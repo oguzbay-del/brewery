@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **267** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **270** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -43,10 +43,13 @@ Sign-in with Apple, Google or an e-mail link
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | POST | `/v1/auth/apple` | Signs in with an Apple ID token. |  |  |  |
+| POST | `/v1/auth/apple/callback` | Callback of Apple (`response_mode=form_post`). Answers `303` in every case. |  |  |  |
 | POST | `/v1/auth/email/start` | Mails a sign-in link. Always `202`; whether the address is known never shows. |  |  |  |
 | POST | `/v1/auth/email/verify` | Exchanges the mailed token for a session. The token works once. |  |  |  |
 | POST | `/v1/auth/google` | Signs in with a Google ID token. |  |  |  |
+| GET | `/v1/auth/google/callback` | Callback of Google (code in the query). Answers `303` in every case. |  |  |  |
 | POST | `/v1/auth/nonce` | Opens a sign-in attempt: a single-use nonce (ADR-0009 rule 1.2). |  |  |  |
+| GET | `/v1/auth/{provider}/start` | Starts a web sign-in with Apple or Google. Answers `303` to the provider authorize page. |  |  |  |
 
 ## batches
 
@@ -490,6 +493,8 @@ Hata gövdesi RFC 9457 ProblemDetails biçimindedir. Zorunlu alanlar: type, titl
 | `If-Match` | Version `ETag` of the batch (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
 | `If-None-Match` | Version `ETag` the client holds (isteğe bağlı) |
 | `Last-Event-ID` | Last event id the client saw; the server replays what followed (one hour) (isteğe bağlı) |
+| `Location` | Web app address (yanıt başlığı) |
 | `Retry-After` | Seconds to wait before retrying (yanıt başlığı) |
+| `Set-Cookie` | `__Host-session` (on success) and the cleared `__Host-oauth_state` (yanıt başlığı) |
 | `X-Device-Key` | The device key (zorunlu) |
 | `X-Request-Id` | Request id (`X-Request-Id`). (yanıt başlığı) |
