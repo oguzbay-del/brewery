@@ -132,13 +132,13 @@ export const features: FeaturePage[] = [
     modules: ["stock","cost-reports"],
     title: "Inventory, ingredients & costing",
     eyebrow: "MATERIALS AND COST",
-    summary: "Manage ingredients from a simple home stock list to professional lot-level traceability, with recipe and batch costs grounded in actual material values.",
+    summary: "Manage ingredients from a simple home stock list to professional lot-level traceability, with planned Home recipe costing and professional batch costs grounded in actual material values.",
     audiences: ["Breweries", "Homebrewers"],
     stages: ["Homebrew MVP", "Business core", "Business second release", "Under consideration"],
     sections: [
       { heading: "Ingredient library", intro: "A shared ingredient catalogue supports recipe design and purchasing.", items: ["Malt, fermentables, hops, yeast, water and miscellaneous ingredients", "Detailed ingredient properties and custom ingredients", "Ingredient substitutions and stock-aware recipe planning", "Ingredient-specific units and regional display", "Custom malt analysis and certificate of analysis (COA) in business mode"] },
       { heading: "Stock and receiving", intro: "Stock handling scales with the workspace mode.", items: ["Home stock quantities, minimum levels and shopping list", "Business stock lots, supplier details, reservations and FIFO valuation", "Goods receiving, barcode support and stock counts", "Movement ledger for receipts, usage, transfers and adjustments", "Lot availability for production"] },
-      { heading: "Recipe and batch costs", intro: "Understand material cost at the level that matters.", items: ["Optional recipe cost for homebrewers", "Business batch and per-litre cost using FIFO lot prices", "Bottle and serving cost based on package size", "Cost estimates based on FIFO lot prices and recorded quantities"] },
+      { heading: "Recipe and batch costs", intro: "Understand material cost at the level that matters.", items: ["Planned optional recipe cost for homebrewers", "Business batch and per-litre cost using FIFO lot prices", "Bottle and serving cost based on package size", "Cost estimates based on FIFO lot prices and recorded quantities"] },
     ]
   },
   {
