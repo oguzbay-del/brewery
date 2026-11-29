@@ -209,6 +209,9 @@ jobs:
           # Aider and litellm compatibility with this model name: to be verified.
           export OPENAI_API_BASE="$DEEPSEEK_BASE_URL"
           export OPENAI_API_KEY="$DEEPSEEK_API_KEY"
+          # Aider writes a cache directory (.aider.tags.cache.*) in the repository root.
+          # Keep it out of git status, so the gate does not count it as a change.
+          printf '.aider*\n' >> "$(git rev-parse --git-path info/exclude)"
           mapfile -t files < "$WORK/targets.txt"
 
           run_aider() {
