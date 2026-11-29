@@ -59,13 +59,12 @@ async fn business_trial_container_read_is_available() {
     };
     let workspace_id = Uuid::parse_str(id).unwrap();
     let pool = sqlx::PgPool::connect(&database_url).await.unwrap();
-    let updated = sqlx::query(
-        "UPDATE workspaces SET created_at = now() - interval '4 months' WHERE id = $1",
-    )
-    .bind(workspace_id)
-    .execute(&pool)
-    .await
-    .unwrap();
+    let updated =
+        sqlx::query("UPDATE workspaces SET created_at = now() - interval '4 months' WHERE id = $1")
+            .bind(workspace_id)
+            .execute(&pool)
+            .await
+            .unwrap();
     assert_eq!(updated.rows_affected(), 1);
     pool.close().await;
 
