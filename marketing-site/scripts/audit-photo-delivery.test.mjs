@@ -152,6 +152,62 @@ test('locale parity differences are reported', (t) => {
   ));
 });
 
+test('locale candidate differences are reported when counts match', (t) => {
+  const dist = createDist(t);
+  const en = pictureFixture({
+    key: 'feature-custom',
+    avifWidths: [640, 960],
+    webpWidths: [640, 960],
+    fallbackWidths: [640, 960],
+  });
+  const tr = pictureFixture({
+    key: 'feature-custom',
+    avifWidths: [640, 896],
+    webpWidths: [640, 896],
+    fallbackWidths: [640, 896],
+  });
+
+  writePage(dist, 'index.html', en.html);
+  writePage(dist, 'tr/index.html', tr.html);
+  writePhotoFiles(dist, [...new Set([...en.urls, ...tr.urls])]);
+
+  const report = auditPhotoDelivery({ distDir: dist });
+
+  assert.equal(report.localeComparisons.length, 1);
+
+  const difference = report.localeComparisons[0].differences
+    .find((item) => item.photoKey === 'feature-custom');
+
+  assert.ok(difference);
+  assert.equal(difference.enCount, 1);
+  assert.equal(difference.trCount, 1);
+  assert.equal(difference.urlDifference, true);
+
+  const mismatch = report.issues.find(
+    (issue) => issue.code === 'locale_candidate_mismatch'
+      && issue.details.photoKey === 'feature-custom',
+  );
+
+  assert.ok(mismatch);
+  assert.equal(mismatch.severity, 'warning');
+  assert.equal(report.summary.localeCandidateMismatches, 1);
+});
+
+test('locale pages with identical candidates and counts have no findings', (t) => {
+  const dist = createDist(t);
+  const en = pictureFixture({ key: 'feature-custom', base: '/gristora' });
+  const tr = pictureFixture({ key: 'feature-custom', base: '/gristora' });
+
+  writePage(dist, 'index.html', en.html);
+  writePage(dist, 'tr/index.html', tr.html);
+  writePhotoFiles(dist, en.urls);
+
+  const report = auditPhotoDelivery({ distDir: dist });
+
+  assert.equal(report.localeComparisons.length, 0);
+  assert.equal(report.issues.length, 0);
+});
+
 test('curated photo uses AVIF, WebP and JPEG fallback', (t) => {
   const dist = createDist(t);
   const picture = pictureFixture({

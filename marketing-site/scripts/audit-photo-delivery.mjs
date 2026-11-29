@@ -19,6 +19,10 @@
  * Findings are report-only unless --strict is given. A missing or unreadable dist
  * directory exits with code 2.
  *
+ * The audit compares EN/TR photo placement by picture count and by normalized
+ * generated source URLs. URL differences with equal counts are report-only
+ * warnings: an intentional locale-specific image is a finding, not a defect.
+ *
  * This script uses Node.js built-ins only. It does not change generated assets.
  */
 
@@ -107,18 +111,32 @@ export function auditPhotoDelivery(options = {}) {
   const parityIssues = [];
   for (const comparison of localeComparisons) {
     for (const difference of comparison.differences) {
-      parityIssues.push(createIssue(
-        {
-          pagePath: comparison.page,
-          locale: null,
-          pictureIndex: null,
-          photoKey: difference.photoKey,
-        },
-        'locale_parity',
-        'warning',
-        `Photo placement differs between locales on ${comparison.page}: ${difference.photoKey} (en=${difference.enCount}, tr=${difference.trCount}).`,
-        difference,
-      ));
+      const countDiffers = difference.enCount !== difference.trCount;
+      const urlDiffers = Boolean(difference.urlDifference);
+      const context = {
+        pagePath: comparison.page,
+        locale: null,
+        pictureIndex: null,
+        photoKey: difference.photoKey,
+      };
+
+      if (countDiffers) {
+        parityIssues.push(createIssue(
+          context,
+          'locale_parity',
+          'warning',
+          `Photo placement differs between locales on ${comparison.page}: ${difference.photoKey} (en=${difference.enCount}, tr=${difference.trCount}).`,
+          difference,
+        ));
+      } else if (urlDiffers) {
+        parityIssues.push(createIssue(
+          context,
+          'locale_candidate_mismatch',
+          'warning',
+          `Photo candidates differ between locales on ${comparison.page}: ${difference.photoKey} uses different generated URLs.`,
+          difference,
+        ));
+      }
     }
   }
 
@@ -136,6 +154,9 @@ export function auditPhotoDelivery(options = {}) {
       (total, comparison) => total + comparison.differences.length,
       0,
     ),
+    localeCandidateMismatches: issues.filter(
+      (issue) => issue.code === 'locale_candidate_mismatch',
+    ).length,
     issues: issues.length,
     errors: issues.filter((issue) => issue.severity === 'error').length,
     warnings: issues.filter((issue) => issue.severity === 'warning').length,
@@ -813,22 +834,28 @@ function compareLocales(pages) {
     if (!group.en || !group.tr) continue;
     checked += 1;
 
-    const enCounts = countPhotoKeys(group.en);
-    const trCounts = countPhotoKeys(group.tr);
-    const keys = new Set([...enCounts.keys(), ...trCounts.keys()]);
+    const enPhotos = collectPhotoUsage(group.en);
+    const trPhotos = collectPhotoUsage(group.tr);
+    const keys = new Set([...enPhotos.keys(), ...trPhotos.keys()]);
     const differences = [];
 
     for (const photoKey of [...keys].sort((a, b) => a.localeCompare(b, 'en'))) {
-      const enCount = enCounts.get(photoKey) ?? 0;
-      const trCount = trCounts.get(photoKey) ?? 0;
-      if (enCount === trCount) continue;
+      const en = enPhotos.get(photoKey) ?? { count: 0, urls: [] };
+      const tr = trPhotos.get(photoKey) ?? { count: 0, urls: [] };
+      const countDiffers = en.count !== tr.count;
+      const urlDifference = !sameUrls(en.urls, tr.urls);
+
+      if (!countDiffers && !urlDifference) continue;
 
       differences.push({
         photoKey,
-        enCount,
-        trCount,
+        enCount: en.count,
+        trCount: tr.count,
+        urlDifference,
         enUrls: urlsForKey(group.en, photoKey),
         trUrls: urlsForKey(group.tr, photoKey),
+        enNormalizedUrls: en.urls,
+        trNormalizedUrls: tr.urls,
       });
     }
 
@@ -845,15 +872,58 @@ function compareLocales(pages) {
   return { comparisons, checked };
 }
 
-function countPhotoKeys(page) {
-  const counts = new Map();
+function collectPhotoUsage(page) {
+  const usage = new Map();
 
   for (const picture of page.pictures) {
     const key = picture.photoKey || picture.urls[0] || '(unknown)';
-    counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (!usage.has(key)) usage.set(key, { count: 0, urls: new Set() });
+    const entry = usage.get(key);
+    entry.count += 1;
+
+    for (const url of picture.urls) {
+      const normalized = normalizedPhotoUrl(url);
+      if (normalized) entry.urls.add(normalized);
+    }
   }
 
-  return counts;
+  const result = new Map();
+  for (const [key, entry] of usage) {
+    result.set(key, {
+      count: entry.count,
+      urls: [...entry.urls].sort((a, b) => a.localeCompare(b, 'en')),
+    });
+  }
+
+  return result;
+}
+
+function normalizedPhotoUrl(url) {
+  const pathname = photoPathname(url);
+  if (!pathname) return null;
+
+  let decoded = pathname;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    decoded = pathname;
+  }
+
+  const normalized = decoded.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
+  const lower = normalized.toLowerCase();
+  const marker = 'images/photos/';
+  const markerIndex = lower.indexOf(marker);
+
+  if (markerIndex === -1) return normalized;
+  return normalized.slice(markerIndex);
+}
+
+function sameUrls(a, b) {
+  if (a.length !== b.length) return false;
+  for (let index = 0; index < a.length; index += 1) {
+    if (a[index] !== b[index]) return false;
+  }
+  return true;
 }
 
 function urlsForKey(page, photoKey) {
