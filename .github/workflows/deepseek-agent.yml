@@ -257,13 +257,18 @@ jobs:
         env:
           WORK: ${{ steps.task.outputs.work }}
         run: |
+          # The shell runs with -e. Turn it off: the gate uses exit code 3 for "no change".
+          set +e
           set -uo pipefail
           python3 -I .github/scripts/deepseek-gate.py check "$WORK/issue-body.md" > "$WORK/changed.txt" 2> "$WORK/reason.txt"
           status=$?
           if (( status == 3 )); then
+            # No change is a failure of the task. Report the end of the Aider log on the issue.
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Aider made no change."
-            exit 0
+            { echo "Aider made no change. End of the Aider log:"; tail -n 30 "$WORK/aider.log"; } > "$WORK/reason.txt"
+            echo "::error title=No change::Aider made no change."
+            tail -n 30 "$WORK/aider.log"
+            exit 1
           fi
           if (( status != 0 )); then
             echo "::error title=Gate failed::$(tr '\n' ' ' < "$WORK/reason.txt")"
