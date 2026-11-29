@@ -120,13 +120,13 @@ export const featuresTr: FeaturePage[] = [
     modules: ["stock","cost-reports"],
     title: "Envanter, malzemeler ve maliyet",
     eyebrow: "MALZEME VE MALİYET",
-    summary: "Malzemeleri basit bir ev stok listesinden profesyonel lot düzeyinde izlenebilirliğe kadar yönetin; reçete ve parti maliyetleri gerçek malzeme değerlerine dayanır.",
+    summary: "Malzemeleri basit bir ev stok listesinden profesyonel lot düzeyinde izlenebilirliğe kadar yönetin; ev biracıları için reçete maliyeti planlanıyor; profesyonel parti maliyetleri gerçek malzeme değerlerine dayanır.",
     audiences: ["Breweries", "Homebrewers"],
     stages: ["Homebrew MVP", "Business core", "Business second release", "Under consideration"],
     sections: [
       { heading: "Malzeme kütüphanesi", intro: "Ortak bir malzeme kataloğu reçete tasarımını ve satın almayı destekler.", items: ["Malt, fermente edilebilir malzemeler, şerbetçiotu, maya, su ve çeşitli malzemeler", "Ayrıntılı malzeme özellikleri ve özel malzemeler", "Malzeme ikameleri ve stoğa duyarlı reçete planlaması", "Malzemeye özgü birimler ve bölgesel gösterim", "İşletme modunda özel malt analizi ve analiz sertifikası (COA)"] },
       { heading: "Stok ve mal kabul", intro: "Stok yönetimi çalışma alanı moduyla birlikte ölçeklenir.", items: ["Ev stok miktarları, asgari seviyeler ve alışveriş listesi", "İşletmede stok lotları, tedarikçi bilgileri, rezervasyonlar ve FIFO değerlemesi", "Mal kabul, barkod desteği ve stok sayımları", "Girişler, kullanım, transferler ve düzeltmeler için hareket defteri", "Üretim için lot kullanılabilirliği"] },
-      { heading: "Reçete ve parti maliyetleri", intro: "Malzeme maliyetini önem taşıyan düzeyde anlayın.", items: ["Ev biracıları için isteğe bağlı reçete maliyeti", "FIFO lot fiyatlarıyla işletmede parti ve litre başına maliyet", "Ambalaj boyutuna göre şişe ve servis maliyeti", "FIFO lot fiyatlarına ve kaydedilen miktarlara dayanan maliyet tahminleri"] },
+      { heading: "Reçete ve parti maliyetleri", intro: "Malzeme maliyetini önem taşıyan düzeyde anlayın.", items: ["Ev biracıları için planlanan isteğe bağlı reçete maliyeti", "FIFO lot fiyatlarıyla işletmede parti ve litre başına maliyet", "Ambalaj boyutuna göre şişe ve servis maliyeti", "FIFO lot fiyatlarına ve kaydedilen miktarlara dayanan maliyet tahminleri"] },
     ]
   },
   {
