@@ -41,6 +41,18 @@ function renderDetails(overrides: Partial<Props> = {}) {
   );
 }
 
+function visibleTextNodes(root: HTMLElement): string[] {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes: string[] = [];
+  let current = walker.nextNode();
+  while (current !== null) {
+    const text = (current.textContent ?? '').trim();
+    if (text !== '') nodes.push(text);
+    current = walker.nextNode();
+  }
+  return nodes;
+}
+
 afterEach(() => {
   cleanup();
 });
@@ -197,8 +209,7 @@ describe('SubscriptionDetails', () => {
       onPortal: vi.fn(),
     });
 
-    const text = (container.textContent ?? '').replace(/\s+/g, ' ').trim();
-    const expected = [
+    expect(visibleTextNodes(container)).toEqual([
       labels.title,
       labels.plan,
       values.planName,
@@ -210,8 +221,6 @@ describe('SubscriptionDetails', () => {
       values.seats,
       labels.checkout,
       labels.portal,
-    ];
-
-    expect(text).toBe(expected.join(' '));
+    ]);
   });
 });
