@@ -253,3 +253,50 @@ Checkpoint: when work is unfinished or an error stopped the run, write one comme
 ### 11.6 Claude side
 
 The Claude watchdog keeps the source true: it edits out a stale status line from an issue body, sets `status:ready` when a dependency is done, sets `status:in-progress` on an issue with a draft PR, removes a stale `loop:fix-requested` (11.4 step 6), reviews ready class C PRs within one run, runs the formatter on a PR with a format `escalate` comment (one commit to the branch, then a `ci-fix` marker; the round limit of section 5 applies), and writes one "mark ready" comment on a draft PR whose checks are green for more than one hour.
+
+## 12. DeepSeek agent (owner approval 2026-11-29)
+
+**Scope (owner decision 2026-11-29, ADR-0017).** The agent does class A, B and C tasks (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Class A and B run at once. Class C runs only with a valid approval (see Gate). Typical class C tasks: Rust, database, API, iOS and infrastructure work that follows an approved design. No approval opens the paths of "Closed paths" in the Gate section.
+
+**How it runs.** Workflow: `.github/workflows/deepseek-agent.yml`. Tool: Aider, version pinned in the workflow. Model and base URL are in the `env:` block at the top (`DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL`). Aider and litellm compatibility with `deepseek-flash`: to be verified until one test issue runs.
+
+Start the agent in one of two ways:
+
+1. Add the label `ai-code` to an issue. Use the template `.github/ISSUE_TEMPLATE/ai-code.md`.
+2. Write a comment that starts with `/kod` on the issue, or on a PR with a `deepseek/` head branch. Only a user with write permission starts it this way.
+
+**Labels.** `ai-code` (start), `assigned-deepseek` (owner of the task, one owner only), `status:review` (PR open), `status:blocked` (gate or run failed). The agent does not set `loop:needs-owner`. The agent does not run on an item with `loop:pause` or `loop:needs-owner`. Issue #344 with `loop:pause` stops all runs.
+
+**Secret.** Repository secret `DEEPSEEK_API_KEY`. Do not write the key in a file, an issue, a comment or a log. The workflow gives it to Aider as an environment variable only.
+
+**Cost limits.**
+
+- At most 15 runs in 24 hours (`gh run list`). The 16th run stops and writes one comment.
+- One run has a limit of 20 minutes. One concurrent run for each issue.
+- Use only the model `deepseek-flash`. Do not use `deepseek-v4-pro`.
+- The API returns HTTP 429 at the concurrency limit. The step retries one time after 60 seconds.
+
+**Gate.** `.github/scripts/deepseek-gate.py` checks the issue text and the working tree before the commit. The workflow runs the gate and the class C list from the default branch, not from the agent branch. The run fails and opens no PR when:
+
+- a class C path changes without a valid approval. A path is class C when it is in `.github/korumali-yollar.txt` or in the extra list of the gate (`tokens.json` and its generators). Every other path is free,
+- a dependency file changes (`package.json`, `Cargo.toml`, lock files) without the approval word `bagimlilik`,
+- a closed path changes (see below),
+- a file changes that "Hedef Dosyalar" does not name. A new file in the same directory as a named file is allowed.
+
+On failure the workflow writes one comment with the reason and sets `status:blocked`.
+
+**Approval of class C.** A comment `/c-onay <hash>` on the issue. Rules:
+
+1. The author has write permission. A bot comment does not count.
+2. `<hash>` is the hash of the issue text: `python3 -I .github/scripts/deepseek-gate.py body-hash <file>`. A change of the issue text after the approval ends the approval.
+3. An edited comment does not count.
+4. Add the word `bagimlilik` (`/c-onay <hash> bagimlilik`) to allow dependency files. Claude gives this approval after an architecture review. A new library is an architecture decision.
+5. The issue names the approved design (ADR, issue or plan section) in its "Sınıf" section. The approval says that the design and the file list are correct.
+
+**Closed paths.** No approval opens: `.github/**` (workflows, the gate, the class C list, templates), `CLAUDE.md` files, `AGENTS.md`, `OTURUM.md`, `adr/**`, `gelistirme/**`, `marketing-site/CHATGPT-SCOPE.md`, `belgeler/GRISTORA-PROJE-TALIMATLARI.md`, visual baselines and snapshots, `.env` files. The agent cannot change its own controls or its secret access. Only Claude or the owner changes these files.
+
+**Merge of a class C PR.** The PR gets the label `class:c`. Only Claude or the owner reviews and merges it (section 7). The agent and Codex do not merge. The protected path check of `yetki.yml` stays active.
+
+**Queue order.** For a small web, test or document task, give the first queue slot to `assigned-deepseek` before `assigned-chatgpt`. A larger task goes to the agent that has capacity (section 7b); one agent that reaches a limit does not stop the other. Review of the PR follows section 7: Claude reviews, and merges when CI is green. How to write a task for the agent: `gelistirme/dongu/chatgpt-deepseek-gorev.md`.
+
+**Known limit.** A PR that the workflow token pushes does not start CI by itself. Close and reopen the PR, or push a commit from another account, to start CI.

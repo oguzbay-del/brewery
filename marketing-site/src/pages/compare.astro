@@ -42,6 +42,7 @@ const stageFor = (slug: string, audience: FeatureAudience) => {
   const availability = feature.modules.map((id) => modules.find((module) => module.id === id)).filter(Boolean).map((module) => audience === "Homebrewers" ? module!.home : module!.brewery);
   if (availability.includes("Included")) return "Included";
   if (availability.includes("Simplified")) return "Simplified";
+  if (availability.includes("Planned")) return "Planned";
   if (availability.includes("Second release")) return "Second release";
   return audience === "Homebrewers" ? "Not in Home path" : "Not in Brewery path";
 };

@@ -42,6 +42,8 @@
 
 ## Open work
 
+0. **Product (2026-11-27 handoff):** read the last entry of `gelistirme/DURUM.md`. Start the next session with Sonnet. Open: PR #441 (M2, review fixes), K4 step 2 PR, K4 steps 3–4 (owner answers), iOS sign-in task.
+
 1. **WP-16 / Issue #145:** access the exact selected first logo artwork; create faithful editable SVG master and only composition-supported lockups; run document 37 QA; owner approval remains pending.
 2. **Trademark/domain / Issue #146:** official record-by-record searches in US, UK, Australia and WIPO/Madrid; counsel must assess C-DAC's official **GistOra Tools** software name (one-letter spelling difference, software-sector adjacency; current commercial activity/rights unknown); verify the official Indonesian GISTORA/BASF application `DID2026030217` post-publication status; separately verify the third-party India lead `7525714` in IP India; capture current RDAP/registrar evidence. Indonesia's gazette publication is confirmed (Classes 1/5/31; 9 Apr–9 Jun 2026 publication period), but current status is unknown. No availability conclusion yet.
 3. **Goods/services:** document 40 is a counsel-review draft. Class 42 is likely core for hosted SaaS; Class 9 depends on branded downloadable software; Class 35 is not automatic merely because software supports a brewery's internal operations; Class 41 depends on separately marketed training.
@@ -58,6 +60,8 @@
 ---
 
 > This section supersedes older dated snapshots below. Older entries are historical records.
+
+- **UI quality program (27 Nov 2026, Oğuz request, Claude):** ADR-0016 and `gelistirme/uiq/README.md` define the GRISTORA React UI Kit, the SwiftUI Kit, adaptive layout and the Visual Quality Gate. Done: UIQ-01, 02, 03a, 05; the contrast-dark web theme fix. ChatGPT issues #444–#447. Product status: `gelistirme/DURUM.md`. Next step: ChatGPT starts #444; Claude does UIQ-07.
 
 - **Development loop v2 (25 Nov 2026, Oğuz decision, Claude):** the Claude ↔ ChatGPT/Codex loop runs only in the cloud. Rules: `gelistirme/dongu/README.md`, Codex: `AGENTS.md`, decision: ADR-0011. Claude side: loop session `session_01DL3udGsAD478rdQFh8h2an` + hourly task (`:17` UTC). Verified: Codex answers an `@codex` comment that Claude writes (needs a Codex cloud environment). Stop switch: `loop:pause` on #344. Owner steps: README › 9. Pilot: #345, #346. Next step: owner creates the Codex environment and the two ChatGPT tasks.
 

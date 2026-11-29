@@ -24,6 +24,7 @@ pub mod internal;
 pub mod library;
 pub mod modules;
 pub mod notifications;
+pub mod oauth;
 pub mod openapi;
 pub mod pagination;
 pub mod ratelimit;
@@ -38,6 +39,7 @@ pub mod stock;
 pub mod subscription;
 pub mod support;
 pub mod support_access;
+pub mod tools;
 pub mod trash;
 
 use std::sync::Arc;

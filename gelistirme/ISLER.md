@@ -144,16 +144,103 @@ Order: decisions (T2.1–T2.3) → data (T2.4–T2.9) → API core (T2.10–T2.1
 | T2.34 | Fixes for the F2.2 findings | All critical and important findings are closed or are in the decision list; the end-to-end suite is green | F2.2 | Claude | Sonnet (fix), Opus (review) | done (2026-11-26) |
 | T2.35 | Stage 2 gate check | The gate items are satisfied; deviations are in an ADR | T2.9, T2.34, T2.36 | Claude | Opus | done (2026-11-27, ADR-0014) |
 
+## Stage 3: Web (Home MVP screens) · ACTIVE
+
+Gate (ADR-0014): Playwright and accessibility tests. Opus wrote this list on 2026-11-28. The screens are in plan › Ekran listesi (stage "Ev MVP") and in the concept. The mode rules are in plan › Mod ayrımı.
+
+Decisions for stage 3 (Claude, 2026-11-28):
+- The web app uses the API on the same origin. The Gateway sends `app.gristora.com/v1/*` to `api`. The host `api.gristora.com` stays for iOS, MCP and the open API. The web app needs no CORS. Local development uses the Vite proxy for `/v1`.
+- Web sign-in uses the redirect code flow of Apple and Google on the server (T3.1). Do not load the Apple JS or Google Identity Services scripts in the web app.
+- The router is our own code on the History API (T3.3). Do not add a router package.
+- Approved new dependencies: `react-aria-components@1.22.1` (UIQ-08) and `@sentry/react` with an exact version (T3.4). Do not add other dependencies without a Claude review.
+- In stage 3, the screens show Home mode. They hide Business fields and Business screens.
+
+Rules:
+- Do not calculate brewing values in the web app. Each calculated number comes from the API.
+- Each screen uses the text catalog (Turkish and English) and Kit parts when the part exists. Until UIQ-09 is done, a form can use native HTML controls with Kit CSS. UIQ-13 moves them to the Kit later.
+- Each screen shows the empty, loading and error states. Each screen hides an action when `permissions` in `GET /v1/me/session` does not have it, and keeps the 403 fallback.
+- Each screen task adds a Playwright spec with an axe check (WCAG 2.2 AA) at 1280 px and 400 px, in the light and dark themes. The spec can use API stubs. T3.27 adds the specs on the real API.
+- Writes send `X-CSRF-Token`, `If-Match` and `Idempotency-Key` as the OpenAPI document requires.
+- Tasks in one row of "Depends on" change the same files. Do them in that order.
+- Web tasks go to ChatGPT, server and infrastructure tasks to Claude (owner split, Oğuz, 2026-11-27). Make a GitHub issue for a row only when the row is ready.
+
+| Task | Description | Done criterion | Depends on | Owner | Model | Status |
+|---|---|---|---|---|---|---|
+| T3.a | Typed API client from the OpenAPI contract (Issue #250) | Unit tests pass | – | ChatGPT | – | done (2026-11-26, #250) |
+| T3.b | Text catalog TR/EN in the web app (Issue #251) | Catalog tests pass | – | ChatGPT | – | done (2026-11-26, #251) |
+| T3.c | App shell, theme and hash routes (Issue #252) | Playwright smoke and theme specs pass | T3.a, T3.b | ChatGPT | – | done (2026-11-25, PR #262) |
+| T3.d | Catalog group `ui` (Issue #314) | Catalog tests pass | T3.b | ChatGPT | – | done (2026-11-26, #314) |
+| T3.1 | Web sign-in on the server: `GET /v1/auth/{apple,google}/start` and the callback (Apple `form_post`) with state, nonce and PKCE; the session cookie and a redirect to the app; the email link opens a web page that calls `POST /v1/auth/email/verify`; the HTTPRoute for `app.` host `/v1/*` | api tests: a bad state gives 400; a callback with a used state gives 400; a good callback sets `__Host-session`; the kind test reaches `/v1/version` through the `app.` host; Opus security review | – | Claude | Sonnet, Opus (review) | done (2026-11-28) |
+| T3.2 | Tools API: thin endpoints on the engine for the tools screen and the water page (gravity, hydrometer, refractometer, alcohol, dilution, carbonation, keg priming, strike and infusion temperature, water calculation, acid, profile match); one endpoint module | Endpoint tests for each tool; the OpenAPI difference has only the new operations; the API does not calculate (to be verified: the recipe calculation already gives the water and pH results) | – | Claude | Sonnet | done (2026-11-28) |
+| T3.3 | Router on the History API (Issue #460): paths with parameters, deep links, back and forward, a not-found view, the breadcrumb on the web; change the current hash routes | vitest for path parse; Playwright: a deep link opens the screen; the back button works | T3.c | ChatGPT | – | todo |
+| T3.4 | Sentry for the web (ADR-0010; Issue #461): `@sentry/react`, DSN from the build setting, no personal data, release tag; source maps are made in CI and are not published | vitest: an error without a DSN sends nothing; the built files have no source map; Claude reviews the dependency | T3.c | ChatGPT | – | todo |
+| T3.5 | Web hosting: a small Rust static file service (`sunucu/crates/web-static`) with the SPA fallback, cache headers and security headers (CSP, HSTS, `frame-ancestors 'none'`); compose service and kind manifests | Unit tests for the fallback and the headers; `make kind-test` opens the app page through the `app.` host | T3.1 | Claude | Sonnet | todo |
+| T3.6 | Sign-in screens: sign in with Apple, Google and email link; the email link page; sign out; session start from `GET /v1/me/session`; a 401 opens sign-in; workspace choice | Playwright with API stubs: each method starts the correct redirect; sign out clears the state; axe clean | T3.1, T3.3 | ChatGPT | – | todo |
+| T3.7 | First open: create the workspace (mode, region, units), the equipment wizard (4 questions, `POST /equipment/wizard`) | Playwright: a new user ends on the recipe list with one equipment profile | T3.6 | ChatGPT | – | todo |
+| T3.8 | Recipe and batch list (Home landing): search, filter, folders, tags, favorites, the active batch card at the top | Playwright: filter and search change the list; an empty workspace shows the empty state | T3.7 | ChatGPT | – | todo |
+| T3.9 | Recipe editor (Home, simple): lines for fermentables, hops, yeast and misc from the library; edit session lock; live calculation from `calculate`; `If-Match` conflict view; publish | Playwright: an edit changes the calculated values from the API; a 412 shows the conflict view | T3.8 | ChatGPT | – | todo |
+| T3.10 | "How calculated" panel and style guide comparison in the editor | Playwright: the panel shows the values of the API; the style range marks out-of-range values | T3.9 | ChatGPT | – | todo |
+| T3.11 | Recipe wizard (Home first): start options (template, existing recipe, blank, import), steps of plan › Tarif sihirbazı; mead, cider and seltzer types | Playwright: each start option makes a draft recipe | T3.9 | ChatGPT | – | todo |
+| T3.12 | Mash steps and yeast starter, boil schedule, fermentation profile editor (profile endpoints and history restore) | Playwright: a changed profile shows in the recipe calculation; history restore works | T3.9 | ChatGPT | – | todo |
+| T3.13 | Water and mash pH page and water report entry | Playwright: a salt change shows the new values of the API | T3.2, T3.12 | ChatGPT | – | todo |
+| T3.14 | Recipe scale and compare (versions and recipes) | Playwright: scale preview does not save; compare shows the differences of the API | T3.9 | ChatGPT | – | todo |
+| T3.15 | Import with the mapping step (BeerXML, BeerJSON, `.bsmx`, Brewfather) and export | Playwright with fixtures: import shows unmatched lines; apply makes the recipe | T3.8 | ChatGPT | – | todo |
+| T3.16 | Ingredient library detail and own ingredient | Playwright: a new own ingredient shows in the editor picker | T3.9 | ChatGPT | – | todo |
+| T3.17 | Batch start: from a published version, equipment, date and volume; stock check and shopping list; calendar entry | Playwright: a batch starts; missing stock goes to the shopping list | T3.9 | ChatGPT | – | todo |
+| T3.18 | Brew day on the web: steps and timers from the API, measurements, actual values, print view of the brew sheet; paper scan upload and correction | Playwright: step state changes save; the print view has no app chrome | T3.17 | ChatGPT | – | todo |
+| T3.19 | Fermentation: measurement chart (`ChartContainer`, plain SVG, table alternative), alert rules, the action "Bottle / keg" (priming, count) | Playwright: a new measurement shows in the chart and the table; the action moves the batch to packaged | T3.18 | ChatGPT | – | todo |
+| T3.20 | Batch summary: plan against actual, tasting note, "new version from the note" | Playwright: the note makes a new recipe version | T3.19 | ChatGPT | – | todo |
+| T3.21 | Tools screen: refractometer, carbonation, dilution, unit converter | Playwright: each tool shows the result of the API | T3.2, T3.3 | ChatGPT | – | todo |
+| T3.22 | Calendar and backward planning | Playwright: backward plan gives the brew date from the target date | T3.17 | ChatGPT | – | todo |
+| T3.23 | Stock and shopping list (Home simple: amount, minimum), add stock | Playwright: add stock changes the total; below minimum shows the mark | T3.8 | ChatGPT | – | todo |
+| T3.24 | Settings (Home): workspace and mode, appearance, region and units, equipment and containers, calibration proposal, calculation, style guides, security (identities, passkeys, sessions, support access), notifications, devices (iSpindel and RAPT address, key rotation), data (export, import, recently deleted), help and support, account and account deletion | Playwright for each category; step-up shows for the actions that need it | T3.6 | ChatGPT | – | todo |
+| T3.25 | Notification bell and global search: list, actions, SSE update; search to the record | Playwright: a new event shows without reload; a search result opens the record | T3.8 | ChatGPT | – | todo |
+| T3.26 | Share a recipe or batch with a friend and accept an invitation on the web | Playwright: the invited user opens the shared recipe and cannot see other records | T3.6 | ChatGPT | – | todo |
+| T3.27 | Web end-to-end suite on compose with the real API (`make e2e-web`, CI job): the full Home flow of T2.33 in the browser; email link through mailpit | `make e2e-web` is green locally and in CI | T3.5, T3.20 | ChatGPT | – | todo |
+| T3.28 | Plan, concept and design system agree with the built web screens (screen list, mode table, screen counts) | `araclar/tutarlilik.py` is clean; concept has no overflow at 1280 px and 400 px | T3.24 | Claude | Sonnet | todo |
+| T3.29 | Stage 3 gate check: Playwright and axe on each Home MVP screen, TR and EN, four themes; UIQ-12 visual gate in report mode | Gate ADR; deviations are in the ADR | T3.27, T3.28, UIQ-12 | Claude | Opus | todo |
+
+Stage 3 also contains these open rows of other tables: B5 (#427), T2.58 (#403), UIQ-03b to UIQ-12, G7 (#435), G8 (#436).
+
 ## Stages 3–6
 
 The stages are in plan › Geliştirme düzeni and plan › Yol haritası. Opus writes the task list of a stage when the previous stage closes.
 
 | Stage | Content | Gate |
 |---|---|---|
-| 3 Web | Home MVP screens | Playwright, accessibility |
+| 3 Web | Home MVP screens (task list above) | Playwright, accessibility |
 | 4 iOS | SwiftUI, brew day package, Live Activity; the iPhone shows only the screens in plan › iPhone kapsamı | macOS CI is green; device test (Oğuz) |
 | 5 Home MVP beta | Cloud setup, beta | Interviews and golden test are complete; independent security review |
 | 6 Business | Business screens | Step by step |
+
+## UI quality program: UIQ (stages 3–4)
+
+Decision (Oğuz, 2026-11-27; ADR-0016): the GRISTORA React UI Kit, the GRISTORA SwiftUI Kit, adaptive layout for web and iPad, and the Visual Quality Gate in CI. The full task table, the standards and the done criteria are in `gelistirme/uiq/README.md` › 9. This table gives only the status and the issue.
+
+Rules:
+- New screens of stage 3 use Kit parts when the part exists. Do not add a screen-specific copy of a Kit part.
+- Do not add a dependency other than `react-aria-components@1.22.1`.
+- Visual baselines are class C. Only Claude commits them.
+
+| Task | Owner | Model | Issue | Status |
+|---|---|---|---|---|
+| UIQ-01 audit | Claude | Sonnet, Opus | – | done (2026-11-27) |
+| UIQ-02 Apple patterns | Claude | Opus | – | done (2026-11-27) |
+| UIQ-03a structural tokens | Claude | Sonnet | – | done (2026-11-27) |
+| UIQ-03b chart palette, design system README and Artifact | Claude | Opus | – | done (2026-11-28) |
+| UIQ-04 React Kit skeleton and gallery | ChatGPT | – | #444 | active (branch `chatgpt/uiq-04-kit`) |
+| UIQ-05 SwiftUI Kit skeleton | Claude | Sonnet | – | done (2026-11-27) |
+| UIQ-06 web adaptive AppShell, `check-css.mjs` | ChatGPT | – | #447 | blocked (UIQ-04, UIQ-08) |
+| UIQ-07 iPad adaptive root | Claude | Sonnet | PR #463 | done (2026-11-28) |
+| UIQ-08 React Aria pilot | ChatGPT | – | #445 | blocked (UIQ-04) |
+| UIQ-09 React Aria rollout | ChatGPT | – | – | todo |
+| UIQ-10 web geometry and screenshot tests | ChatGPT | – | #446 | blocked (UIQ-04) |
+| UIQ-11 iPad screenshot and audit tests | Claude | Sonnet | PR #463 | done (2026-11-28) |
+| UIQ-12 CI Visual Quality Gate | Claude | Sonnet | – | todo |
+| UIQ-13 move screens to the Kit | ChatGPT (web), Claude (iOS) | Sonnet | – | todo |
+| UIQ-14 theme, language, accessibility audit | ChatGPT | – | – | todo |
+| UIQ-15 fix found defects | ChatGPT, Claude | Sonnet | – | todo |
+| UIQ-16 final quality and performance review | Claude | Opus | – | todo |
 
 ## Product modules (stage 5)
 
@@ -182,7 +269,7 @@ Rules:
 | K1 | Data model for `Container`, `ContainerEvent` and `ScanCode` (plan › Veri modeli): serial number, opaque QR code for containers, tanks and lots, `PackageType`, status (clean, filled, out, dirty, maintenance, retired), last fill (packaging run row and lot), event log (scan, user, time, old and new status, note); migration, row level security, and the permissions "field view", "change container status" and "manage containers and labels" with the role "Saha" (plan › Yetki matrisi) | Migration tests; a container of a different workspace is not visible; a dirty container cannot be filled | T2.35 | 6 | ChatGPT | – | done (2026-11-25, #337) |
 | K2 | API endpoints: resolve a scanned code to its target (container, tank or lot) with the permitted actions; list with status counts, detail, bulk create with serial numbers, status change from a scan and from a batch scan, retire; a fill from a packaging run row; recall query from a lot to the container list; label PDF for containers, tanks and lots (QR code, serial number, size) | Endpoint and contract tests; an unknown or revoked code gives 404; a user without the permission does not get the action; the recall query gives each filled container of the lot; the OpenAPI document shows the Production module | K1 | 6 | Claude (#363) | Sonnet | done (2026-11-26) |
 | K3 | Web screen "Fıçılar" (concept pane `kg`): list, status counts, detail with the event log, label print | Playwright and accessibility tests | K2 | 6 | Claude | Sonnet | done (2026-11-27, #365, PR #425) |
-| K4 | iOS field view on the iPhone (concept pane `sh`): one scan screen for tank, lot and container codes, a card with the permitted actions, batch scan, the tabs for the role "Saha", Control Center and Siri shortcuts (App Intents); the iPad shows the list and the detail only | iOS UI tests on macOS CI; device test (Oğuz) | K2 | 6 | Claude | – | active (#391) |
+| K4 | iOS field view on the iPhone (concept pane `sh`): one scan screen for tank, lot and container codes, a card with the permitted actions, batch scan, the tabs for the role "Saha", Control Center and Siri shortcuts (App Intents); the iPad shows the list and the detail only | iOS UI tests on macOS CI; device test (Oğuz) | K2 | 6 | Claude | – | active (#391: steps 1–2 done, PR #440, #443; steps 3–4 open) |
 
 ## Bring your own agent: MCP (stage 5 and Home version 2)
 
@@ -196,9 +283,9 @@ Rules:
 
 | Task | Description | Done criterion | Depends on | Stage | Owner | Model | Status |
 |---|---|---|---|---|---|---|---|
-| M1 | ADR for OAuth 2.1 and MCP: authorization server (PKCE, dynamic client registration as the MCP specification requires), scopes, consent screen, token lifetime and revocation; the list of MCP tools and their scopes; audit entries "via MCP"; rate limits; the risk of prompt injection through user text in tool results; the same OAuth base for the Business open API | `adr/00xx-mcp-ve-oauth.md`; plan and ADR agree | T2.35 | 5 | Claude | – | done (2026-11-27, #389, PR #423; ADR-0015 is "Önerildi"; owner questions open) |
-| M2 | OAuth 2.1 authorization server in the API: authorization code with PKCE, client registration, scopes, consent, refresh and revocation; "Connected apps" endpoints | Endpoint tests: a token without a scope gives 403; a revoked token gives 401; a token of a different workspace gives 404 | M1 | Home v2 | Claude | Sonnet | todo |
-| M3 | Remote MCP server (Rust, Streamable HTTP): tools for search and read (recipes, batches, fermentation data, stock), calculation through the engine, draft recipe, add measurement, shopping list; each tool calls the `/v1` services | Contract tests for each tool; a publish, approve or delete request is not possible; each call writes an audit row | M2 | Home v2 | Claude | Sonnet | todo |
+| M1 | ADR for OAuth 2.1 and MCP: authorization server (PKCE, dynamic client registration as the MCP specification requires), scopes, consent screen, token lifetime and revocation; the list of MCP tools and their scopes; audit entries "via MCP"; rate limits; the risk of prompt injection through user text in tool results; the same OAuth base for the Business open API | `adr/00xx-mcp-ve-oauth.md`; plan and ADR agree | T2.35 | 5 | Claude | – | done (2026-11-27, #389, PR #423; ADR-0015 accepted, PR #432) |
+| M2 | OAuth 2.1 authorization server in the API: authorization code with PKCE, client registration, scopes, consent, refresh and revocation; "Connected apps" endpoints | Endpoint tests: a token without a scope gives 403; a revoked token gives 401; a token of a different workspace gives 404 | M1 | Home v2 | Claude | Sonnet | done (2026-11-27, PR #441, migrations 0257–0259) |
+| M3 | Remote MCP server (Rust, Streamable HTTP): tools for search and read (recipes, batches, fermentation data, stock), calculation through the engine, draft recipe, add measurement, shopping list; each tool calls the `/v1` services | Contract tests for each tool; a publish, approve or delete request is not possible; each write call writes an audit row (ADR-0015) | M2 | Home v2 | Claude | Sonnet | todo |
 | M4 | "Connected apps" screen on web and iOS (Settings): list, scopes, last use, remove; update the concept, the screen list and the design system | Playwright and iOS UI test; `araclar/tutarlilik.py` is clean | M2 | Home v2 | Claude | Sonnet | todo |
 | M5 | Independent security review of OAuth and MCP (token handling, scope checks, prompt injection, data leaks between workspaces) | Report `gelistirme/raporlar/M5-mcp-guvenlik.md`; critical and important findings are closed | M3, M4 | Home v2 | Claude | Fable | todo |
 
@@ -217,8 +304,8 @@ Rules:
 | G2 | Scan for the old product name: list each user-visible "Demleme" text in `web/`, `ios/`, `sozlesme/`, email templates and the concept | A list in `gelistirme/raporlar/G2-ad-taramasi.md` (file, line, text) | G1 | 3 | ChatGPT (#193) | – | done (2026-11-22) |
 | G3 | Product documents: change the product name to GRISTORA in the concept (`arayuz/`), the design system (`tasarim-sistemi/` and its Artifact) and the plan title; add the logo and the accent color tokens to the design system | `araclar/tutarlilik.py` is clean; the concept has no overflow at 1280 px and 400 px | G1, G2 | 3 | ChatGPT (#385) | – | done (2026-11-27) |
 | G4 | Server texts: the email templates (sender name GRISTORA, address `no-reply@gristora.com`), the OpenAPI title; run `make gen` | The generated files are in the difference check; the email test passes | G1, G2 | 3 | ChatGPT (#351) | – | done (2026-11-26) |
-| G5 | Web app brand: the logo in the app header (from `gristora-symbol.svg` and the wordmark), favicon, page title, web manifest; use the tokens of the app design system, not the styles of the marketing site | Playwright and accessibility checks pass; screenshots at 1280 px and 400 px | G3, G4 | 3 | ChatGPT | – | active (#352 done; header logo: #426) |
-| G6 | iOS brand: display name GRISTORA, AppIcon (light, dark, tinted; from the logo symbol, Apple icon rules), launch screen, accent color in the asset catalog | macOS CI is green; device check (Oğuz) | G3, O3 | 4 | Claude | Sonnet | active |
+| G5 | Web app brand: the logo in the app header (from `gristora-symbol.svg` and the wordmark), favicon, page title, web manifest; use the tokens of the app design system, not the styles of the marketing site | Playwright and accessibility checks pass; screenshots at 1280 px and 400 px | G3, G4 | 3 | ChatGPT | – | done (2026-11-27, #352, PR #429) |
+| G6 | iOS brand: display name GRISTORA, AppIcon (light, dark, tinted; from the logo symbol, Apple icon rules), launch screen, accent color in the asset catalog | macOS CI is green; device check (Oğuz) | G3, O3 | 4 | Claude | Sonnet | done (2026-11-27, PR #431) |
 | G7 | Domains and configuration: DNS for gristora.com in Terraform (Cloud DNS); ingress hosts; redirect URIs for Apple and Google sign-in; cookie domain and CORS; SPF, DKIM, DMARC for email; the universal link file (`apple-app-site-association`) | `terraform validate` is clean; `make kind-test` passes with the new hosts | G1, O4, O7 | 5 | Claude | Sonnet | todo |
 | G8 | Brand consistency check: the app (web and iOS screenshots) and the marketing site use the same name, logo and icon; the site does not claim a feature that the app does not have | Report `gelistirme/raporlar/G8-marka-tutarliligi.md` | G5, G6 | 5 | Claude | Sonnet | todo |
 
@@ -242,6 +329,12 @@ Rules:
 | B6 | iOS Settings › Subscription: StoreKit 2 subscription view for Home, restore, manage (Apple sheet); status only for Business; `appAccountToken` is the workspace ID | macOS CI is green; sandbox purchase on a device (Oğuz) | B3, O3 | 4 | Claude | Sonnet | todo |
 | B7 | Notifications for billing: the trial ends in 7 days and in 1 day, a payment failed, the subscription ended | Worker tests for each notification | B2 | 3 | Claude | – | done (2026-11-27, #390, PR #422, migration 0256) |
 
+## DeepSeek agent gate (owner decision, 2026-11-29)
+
+| Task | Description | Done criterion | Depends on | Owner | Model | Status |
+|---|---|---|---|---|---|---|
+| DS-C1 | Class C gate for the DeepSeek agent: path classes, `/c-onay` approval bound to the issue text, closed paths, gate from the default branch, `class:c` label (ADR-0017) | Gate unit tests pass (23); workflow YAML is valid; README 12, SCOPE, AGENTS.md, template and task file agree | – | Claude | Opus | done (2026-11-29) |
+
 ## Tasks for Oğuz (parallel)
 
 | Task | Description | Necessary for | Status |
@@ -250,10 +343,10 @@ Rules:
 | O2 | Golden test numbers from the BeerSmith screen (`formuller/ALTIN-TEST.md`) | Stage 5 gate | todo |
 | O3 | Apple Developer account, macOS CI (GitHub Actions macOS or Xcode Cloud) | T0.9, stage 4 | active: macOS CI runs on GitHub macOS machines; the Apple Developer account and the device test are not done |
 | O4 | Google Cloud organization and billing | Stage 5 | active (owner, 2026-11-25) |
-| O5 | Delete the 7 old branches on GitHub | – | todo: turn on GitHub setting "Automatically delete head branches", then delete the old branches once (#255) |
+| O5 | Delete the 7 old branches on GitHub | – | done (2026-11-27, setting on; #255 ChatGPT deletes the old branches) |
 | O6 | Select a web payment provider (subscriptions outside the App Store). Decision: Paddle (merchant of record). Paddle collects and pays US sales tax and UK VAT. | T2.28 | done (2026-11-20) |
 | O9 | Select a tool for error and crash reports. Decision: Sentry (ADR-0010). Traces, metrics and logs stay in OpenTelemetry. | Stages 3–5 | done (2026-11-24) |
 | O8 | Approve the tier matrix and the prices (Claude writes the draft before the beta, task P2) | Stage 5 | todo: trial decided (Home 3 months, Business 1 month, 2026-11-25); prices wait for #358 |
-| O7 | Buy the gristora.com domain (after the trademark and domain review, Issue #146) | G7 | active (owner, 2026-11-25) |
+| O7 | Buy the gristora.com domain (after the trademark and domain review, Issue #146) | G7 | done (2026-11-27, gristora.com is bought) |
 | O10 | Open the Paddle account and complete the seller verification; give the API key and the webhook secret as cluster secrets (not in the repository) | B3, B5 | active (owner, 2026-11-25) |
 | O11 | App Store Connect: subscription group and product IDs for the Home plans | B6 | todo |

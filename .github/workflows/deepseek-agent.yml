@@ -1,0 +1,498 @@
+# DeepSeek agent (owner approval 2026-11-29). Rules: gelistirme/dongu/README.md > DeepSeek agent, ADR-0017.
+# Scope: class A and B tasks. Class C only with a valid approval comment "/c-onay <hash>" by a user
+# with write permission (hash of the issue body). Dependency files need the word "bagimlilik" in it.
+# Paths that no approval opens (workflows, the gate, ADRs, governance files, baselines): see the gate.
+# The gate and the class C list come from the default branch, not from the agent branch.
+# The workflow never pushes to main. It pushes only the branch deepseek/issue-<N>.
+# Secret: DEEPSEEK_API_KEY (repository secret). Do not print it. Do not write it in a file.
+name: deepseek-agent
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+# One run for each issue. A queued run waits for the running run (no cancel).
+# An event that cannot start work gets its own group, so it cannot replace a queued run.
+concurrency:
+  group: deepseek-${{ github.event.issue.number }}-${{ ((github.event_name == 'issues' && github.event.label.name != 'ai-code') || (github.event_name == 'issue_comment' && !startsWith(github.event.comment.body, '/kod'))) && github.run_id || 'work' }}
+  cancel-in-progress: false
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  # Aider version is pinned (latest release for Python 3.12 on 2026-11-29).
+  AIDER_VERSION: "0.86.2"
+  # Model and endpoint: change here only. DeepSeek API docs, read 2026-11-29.
+  # Do not use deepseek-chat (shut down 2026-07-24). Do not use deepseek-v4-pro (more costly).
+  DEEPSEEK_MODEL: "deepseek-flash"
+  DEEPSEEK_BASE_URL: "https://api.deepseek.com"
+  DAILY_LIMIT: "15"
+  LOOP_CONTROL_ISSUE: "344"
+
+jobs:
+  deepseek:
+    name: Aider with DeepSeek
+    # The bot itself never starts a run. Non-matching events are skipped here.
+    if: >-
+      github.actor != 'github-actions[bot]' &&
+      (
+        (github.event_name == 'issues' && github.event.label.name == 'ai-code') ||
+        (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/kod'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Preflight (pause, owner label, permission, daily limit)
+        id: pre
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          ACTOR: ${{ github.actor }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          IS_PR: ${{ github.event.issue.pull_request != null }}
+          WORKFLOW_FILE: deepseek-agent.yml
+        run: |
+          set -euo pipefail
+          skip() {
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=DeepSeek agent skipped::$1"
+            exit 0
+          }
+
+          # 1. The whole loop is paused.
+          if gh issue view "$LOOP_CONTROL_ISSUE" --json labels --jq '.labels[].name' | grep -qx 'loop:pause'; then
+            skip "Issue #$LOOP_CONTROL_ISSUE has the label loop:pause."
+          fi
+
+          # 2. The item has a pause or owner label.
+          if gh issue view "$ISSUE_NUMBER" --json labels --jq '.labels[].name' | grep -Eqx 'loop:pause|loop:needs-owner'; then
+            skip "Issue or PR #$ISSUE_NUMBER has the label loop:pause or loop:needs-owner."
+          fi
+
+          # 3. The commenter must have write permission.
+          if [[ "$EVENT" == "issue_comment" ]]; then
+            permission="$(gh api "repos/$GH_REPO/collaborators/$ACTOR/permission" --jq '.permission')"
+            case "$permission" in
+              admin|maintain|write) ;;
+              *) skip "The commenter has no write permission." ;;
+            esac
+          fi
+
+          # 4. Find the issue number N and the branch.
+          n="$ISSUE_NUMBER"
+          if [[ "$IS_PR" == "true" ]]; then
+            read -r head_ref cross < <(gh pr view "$ISSUE_NUMBER" --json headRefName,isCrossRepository --jq '[.headRefName, .isCrossRepository] | @tsv')
+            if [[ "$cross" != "false" || ! "$head_ref" =~ ^deepseek/issue-([0-9]+)$ ]]; then
+              skip "The PR head branch is not deepseek/issue-<N> in this repository."
+            fi
+            n="${BASH_REMATCH[1]}"
+          fi
+          if gh issue view "$n" --json labels --jq '.labels[].name' | grep -Eqx 'loop:pause|loop:needs-owner'; then
+            skip "Issue #$n has the label loop:pause or loop:needs-owner."
+          fi
+
+          # 5. Daily limit: runs of this workflow in the last 24 hours (skipped runs do not count).
+          since="$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+          count="$(gh run list --workflow "$WORKFLOW_FILE" --created ">=$since" --limit 100 --json conclusion --jq '[.[] | select(.conclusion != "skipped")] | length')"
+          echo "Runs in the last 24 hours (this run included): $count. Limit: $DAILY_LIMIT."
+          if (( count > DAILY_LIMIT )); then
+            gh issue comment "$n" --body '<!-- loop:v2 actor=deepseek kind=escalate ref=none round=1 -->
+          The DeepSeek agent stopped. It reached the daily limit of runs. Run it again after 24 hours.' || true
+            skip "Daily limit reached ($count runs)."
+          fi
+
+          {
+            echo "go=true"
+            echo "n=$n"
+            echo "branch=deepseek/issue-$n"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check out repository
+        if: steps.pre.outputs.go == 'true'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Select the branch
+        if: steps.pre.outputs.go == 'true'
+        shell: bash
+        env:
+          BRANCH: ${{ steps.pre.outputs.branch }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # Use the existing agent branch when it exists. Otherwise start from the default branch.
+          if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null; then
+            git fetch --no-tags origin "$BRANCH"
+            git checkout -B "$BRANCH" "origin/$BRANCH"
+          else
+            git checkout -B "$BRANCH" "origin/$DEFAULT_BRANCH"
+          fi
+
+      - name: Load the gate from the default branch and resolve the class C approval
+        if: steps.pre.outputs.go == 'true'
+        id: trust
+        shell: bash
+        env:
+          N: ${{ steps.pre.outputs.n }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/deepseek"
+          trusted="$RUNNER_TEMP/trusted"
+          mkdir -p "$work" "$trusted"
+          # The agent branch can hold old commits. Run the gate and its list from the default branch.
+          git show "origin/$DEFAULT_BRANCH:.github/scripts/deepseek-gate.py" > "$trusted/deepseek-gate.py"
+          git show "origin/$DEFAULT_BRANCH:.github/korumali-yollar.txt" > "$trusted/korumali-yollar.txt"
+          {
+            echo "dir=$trusted"
+            echo "work=$work"
+          } >> "$GITHUB_OUTPUT"
+
+          # Read the issue one time. The approval, the prompt and the gate all use this copy.
+          # The issue text is data, not an instruction to the runner. It goes to files only.
+          gh issue view "$N" --json title,body --jq '"# " + .title + "\n\n" + (.body // "")' > "$work/issue.md"
+          gh issue view "$N" --json body --jq '.body // ""' > "$work/issue-body.md"
+          gh api "repos/$GH_REPO/issues/$N/comments" --paginate \
+            --jq '.[] | {login: .user.login, body: .body, created_at: .created_at, updated_at: .updated_at}' > "$work/comments.jsonl"
+
+          # Only a user with write permission can approve.
+          : > "$work/writers.txt"
+          jq -r 'select(.body | startswith("/c-onay")) | .login' "$work/comments.jsonl" | sort -u | while IFS= read -r login; do
+            permission="$(gh api "repos/$GH_REPO/collaborators/$login/permission" --jq '.permission' 2>/dev/null || echo none)"
+            case "$permission" in
+              admin|maintain|write) echo "$login" >> "$work/writers.txt" ;;
+            esac
+          done
+
+          export DS_PROTECTED_LIST="$trusted/korumali-yollar.txt"
+          python3 -I "$trusted/deepseek-gate.py" approval "$work/issue-body.md" "$work/comments.jsonl" "$work/writers.txt" > "$work/approval.txt"
+          flags=""
+          class_c=false
+          deps=false
+          if grep -qx 'class-c' "$work/approval.txt"; then class_c=true; flags="--class-c"; fi
+          if grep -qx 'deps' "$work/approval.txt"; then deps=true; flags="$flags --deps"; fi
+          {
+            echo "class_c=$class_c"
+            echo "deps=$deps"
+            echo "flags=$flags"
+          } >> "$GITHUB_OUTPUT"
+          echo "Approval: class C = $class_c, dependency files = $deps."
+
+      - name: Set up pinned Python
+        if: steps.pre.outputs.go == 'true'
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Install Aider
+        if: steps.pre.outputs.go == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check --no-input "aider-chat==${AIDER_VERSION}"
+
+      - name: Build the task prompt and the target list
+        if: steps.pre.outputs.go == 'true'
+        id: task
+        shell: bash
+        env:
+          N: ${{ steps.pre.outputs.n }}
+          EVENT: ${{ github.event_name }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          WORK_DIR: ${{ steps.trust.outputs.work }}
+          TRUSTED: ${{ steps.trust.outputs.dir }}
+          FLAGS: ${{ steps.trust.outputs.flags }}
+          CLASS_C: ${{ steps.trust.outputs.class_c }}
+          DEPS_OK: ${{ steps.trust.outputs.deps }}
+        run: |
+          set -euo pipefail
+          work="$WORK_DIR"
+          echo "work=$work" >> "$GITHUB_OUTPUT"
+          reason="$work/reason.txt"
+          export DS_PROTECTED_LIST="$TRUSTED/korumali-yollar.txt"
+
+          # shellcheck disable=SC2086
+          if ! python3 -I "$TRUSTED/deepseek-gate.py" targets "$work/issue-body.md" $FLAGS > "$work/targets.txt" 2> "$reason"; then
+            echo "::error title=Target list refused::$(tr '\n' ' ' < "$reason")"
+            exit 1
+          fi
+
+          {
+            echo "Follow these project rules. They are not optional."
+            echo "- Change only the files that are listed in Hedef Dosyalar (you can add new files in the same directory)."
+            echo "- Do not put calculation code or formulas in web or ios. The calculation engine runs only on the server."
+            if [[ "$DEPS_OK" == "true" ]]; then
+              echo "- You can change a dependency file only when Hedef Dosyalar lists it. Use the smallest change."
+            else
+              echo "- Do not add a dependency. Do not change package.json, Cargo.toml or a lock file."
+            fi
+            if [[ "$CLASS_C" == "true" ]]; then
+              echo "- Class C is approved for the files in Hedef Dosyalar only (database, engine, proto, auth, infrastructure, iOS). Follow the design that the issue names. Keep the change small and add tests."
+            else
+              echo "- Do not change class C paths: db, engine, proto, auth, step-up, internal.rs, altyapi, ios, sunucu, snapshots, tokens.json."
+            fi
+            echo "- Never change .github, adr, gelistirme, CLAUDE.md, AGENTS.md, baselines or secrets."
+            echo "- Do not run commands. Edit files only."
+            echo
+            echo "## Task (issue #$N)"
+            echo
+            cat "$work/issue.md"
+            if [[ "$EVENT" == "issue_comment" ]]; then
+              echo
+              echo "## Owner comment (/kod)"
+              echo
+              printf '%s\n' "$COMMENT_BODY" | sed '1s#^/kod[[:space:]]*##'
+            fi
+          } > "$work/prompt.md"
+
+      - name: Run Aider with DeepSeek
+        if: steps.pre.outputs.go == 'true'
+        shell: bash
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          WORK: ${{ steps.task.outputs.work }}
+        run: |
+          set -euo pipefail
+          # Never print the key. Check only that it exists.
+          if [[ -z "${DEEPSEEK_API_KEY:-}" ]]; then
+            echo "The repository secret DEEPSEEK_API_KEY is not set." > "$WORK/reason.txt"
+            echo "::error::The repository secret DEEPSEEK_API_KEY is not set."
+            exit 1
+          fi
+          # Aider reaches the OpenAI-compatible endpoint of DeepSeek through litellm.
+          # Aider and litellm compatibility with this model name: to be verified.
+          export OPENAI_API_BASE="$DEEPSEEK_BASE_URL"
+          export OPENAI_API_KEY="$DEEPSEEK_API_KEY"
+          # Aider writes a cache directory (.aider.tags.cache.*) in the repository root.
+          # Keep it out of git status, so the gate does not count it as a change.
+          printf '.aider*\n' >> "$(git rev-parse --git-path info/exclude)"
+          mapfile -t files < "$WORK/targets.txt"
+
+          run_aider() {
+            # History files stay outside the repository, so they cannot enter the commit.
+            timeout 15m aider \
+              --model "openai/$DEEPSEEK_MODEL" \
+              --no-show-model-warnings \
+              --yes-always \
+              --no-auto-commits \
+              --no-gitignore \
+              --no-auto-lint \
+              --no-suggest-shell-commands \
+              --no-detect-urls \
+              --no-check-update \
+              --no-analytics \
+              --no-pretty \
+              --chat-history-file "$WORK/aider.chat.history.md" \
+              --input-history-file "$WORK/aider.input.history" \
+              --llm-history-file "$WORK/aider.llm.history" \
+              --message-file "$WORK/prompt.md" \
+              "${files[@]}" > "$WORK/aider.log" 2>&1
+          }
+
+          if ! run_aider; then
+            # The API limit returns HTTP 429. Retry one time after 60 seconds.
+            if grep -Eq '(^|[^0-9])429([^0-9]|$)|RateLimitError' "$WORK/aider.log"; then
+              echo "::notice::HTTP 429 from the API. One retry after 60 seconds."
+              sleep 60
+              git checkout -- . 2>/dev/null || true
+              run_aider || { tail -n 20 "$WORK/aider.log" > "$WORK/reason.txt"; echo "::error::Aider failed after the retry."; tail -n 40 "$WORK/aider.log"; exit 1; }
+            else
+              tail -n 20 "$WORK/aider.log" > "$WORK/reason.txt"
+              echo "::error::Aider failed. See the step log."
+              tail -n 40 "$WORK/aider.log"
+              exit 1
+            fi
+          fi
+
+      - name: Gate (approval, class C paths, dependencies, files outside the list)
+        if: steps.pre.outputs.go == 'true'
+        id: gate
+        shell: bash
+        env:
+          WORK: ${{ steps.task.outputs.work }}
+          BRANCH: ${{ steps.pre.outputs.branch }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          TRUSTED: ${{ steps.trust.outputs.dir }}
+          FLAGS: ${{ steps.trust.outputs.flags }}
+        run: |
+          # The shell runs with -e. Turn it off: the gate uses exit code 3 for "no change".
+          set +e
+          set -uo pipefail
+          export DS_PROTECTED_LIST="$TRUSTED/korumali-yollar.txt"
+          # shellcheck disable=SC2086
+          python3 -I "$TRUSTED/deepseek-gate.py" check "$WORK/issue-body.md" $FLAGS > "$WORK/changed.txt" 2> "$WORK/reason.txt"
+          status=$?
+          if (( status == 3 )); then
+            # An earlier run can have pushed the branch and failed to open the PR. Then open it now.
+            ahead="$(git rev-list --count "origin/$DEFAULT_BRANCH..HEAD")"
+            open_prs="$(gh pr list --head "$BRANCH" --state open --json number --jq 'length')"
+            if (( ahead > 0 && open_prs == 0 )); then
+              echo "changed=false" >> "$GITHUB_OUTPUT"
+              echo "open_pr=true" >> "$GITHUB_OUTPUT"
+              echo "::notice::Branch is ahead of $DEFAULT_BRANCH and has no open PR. The workflow opens the PR."
+              git diff --name-only "origin/$DEFAULT_BRANCH..HEAD" > "$WORK/changed.txt"
+              exit 0
+            fi
+            # No change is a failure of the task. Report the end of the Aider log on the issue.
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            { echo "Aider made no change. End of the Aider log:"; tail -n 30 "$WORK/aider.log"; } > "$WORK/reason.txt"
+            echo "::error title=No change::Aider made no change."
+            tail -n 30 "$WORK/aider.log"
+            exit 1
+          fi
+          if (( status != 0 )); then
+            echo "::error title=Gate failed::$(tr '\n' ' ' < "$WORK/reason.txt")"
+            exit 1
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          if grep -q '^web/' "$WORK/changed.txt"; then
+            echo "web=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node for web files
+        if: steps.gate.outputs.web == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Format and lint web files
+        if: steps.gate.outputs.web == 'true'
+        shell: bash
+        env:
+          WORK: ${{ steps.task.outputs.work }}
+          TRUSTED: ${{ steps.trust.outputs.dir }}
+          FLAGS: ${{ steps.trust.outputs.flags }}
+        run: |
+          set -euo pipefail
+          # npm ci installs the locked dependencies. It adds no new dependency.
+          cd web
+          npm ci --no-audit --no-fund
+          grep '^web/' "$WORK/changed.txt" | sed 's#^web/##' | while IFS= read -r file; do
+            [[ -f "$file" ]] && npx prettier --write "$file"
+          done
+          if ! npm run lint > "$WORK/lint.log" 2>&1; then
+            { echo "npm run lint failed:"; tail -n 20 "$WORK/lint.log"; } > "$WORK/reason.txt"
+            tail -n 40 "$WORK/lint.log"
+            exit 1
+          fi
+          cd ..
+          # The formatter changes only the listed files. Check the gate again.
+          export DS_PROTECTED_LIST="$TRUSTED/korumali-yollar.txt"
+          # shellcheck disable=SC2086
+          python3 -I "$TRUSTED/deepseek-gate.py" check "$WORK/issue-body.md" $FLAGS > /dev/null 2> "$WORK/reason.txt"
+
+      - name: Commit, push and open or update the pull request
+        if: steps.gate.outputs.changed == 'true' || steps.gate.outputs.open_pr == 'true'
+        shell: bash
+        env:
+          N: ${{ steps.pre.outputs.n }}
+          BRANCH: ${{ steps.pre.outputs.branch }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          WORK: ${{ steps.task.outputs.work }}
+          OPEN_PR_ONLY: ${{ steps.gate.outputs.open_pr }}
+          CLASS_C: ${{ steps.trust.outputs.class_c }}
+          DEPS_OK: ${{ steps.trust.outputs.deps }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          # Push only a deepseek/ branch. Never push the default branch.
+          if [[ ! "$BRANCH" =~ ^deepseek/issue-[0-9]+$ ]]; then
+            echo "Branch name is not allowed." > "$WORK/reason.txt"
+            exit 1
+          fi
+
+          title="$(gh issue view "$N" --json title --jq .title)"
+          # Add only the paths that passed the gate.
+          if [[ "${OPEN_PR_ONLY:-false}" != "true" ]]; then
+            tr '\n' '\0' < "$WORK/changed.txt" | xargs -0 git add --
+            git commit -q -m "DS-$N: $title
+
+          Written by Aider with $DEEPSEEK_MODEL. Closes #$N.
+
+          Co-Authored-By: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
+            git push origin "HEAD:refs/heads/$BRANCH"
+          fi
+
+          {
+            echo "<!-- loop:v2 actor=deepseek kind=fix-done ref=$(git rev-parse --short=7 HEAD) round=1 -->"
+            echo "Closes #$N"
+            echo
+            echo "Agent: Aider with \`$DEEPSEEK_MODEL\` ([run]($RUN_URL))."
+            echo
+            echo "Files changed:"
+            while IFS= read -r changed_file; do echo "- \`$changed_file\`"; done < "$WORK/changed.txt"
+            echo
+            if [[ "$CLASS_C" == "true" ]]; then
+              echo "**Class C.** A valid \`/c-onay\` approval covers the issue text. Only Claude or the owner reviews and merges this PR (ADR-0017)."
+              if [[ "$DEPS_OK" == "true" ]]; then echo "The approval also allows dependency files."; fi
+              echo "The gate passed: no closed path, no file outside Hedef Dosyalar."
+            else
+              echo "The gate passed: no class C path, no dependency change, no file outside Hedef Dosyalar."
+            fi
+            echo "A pull request from the workflow token does not start CI by itself. Push an empty commit or close and reopen the PR to start CI."
+          } > "$WORK/pr-body.md"
+
+          existing="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
+          if [[ -z "$existing" ]]; then
+            pr_url="$(gh pr create --base "$DEFAULT_BRANCH" --head "$BRANCH" --title "DS-$N: $title" --body-file "$WORK/pr-body.md")"
+            echo "Opened $pr_url"
+          else
+            gh pr comment "$existing" --body-file "$WORK/pr-body.md"
+            echo "Updated PR #$existing"
+          fi
+
+          # Labels. Create the label when it does not exist. One owner and one status only.
+          gh label create assigned-deepseek --color 1d76db --description "Task owner: DeepSeek agent" 2>/dev/null || true
+          gh label create status:review --color fbca04 2>/dev/null || true
+          for label in assigned-claude assigned-chatgpt status:ready status:in-progress status:blocked; do
+            gh issue edit "$N" --remove-label "$label" 2>/dev/null || true
+          done
+          gh issue edit "$N" --add-label assigned-deepseek,status:review
+          pr_number="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
+          gh pr edit "$pr_number" --add-label assigned-deepseek,status:review || true
+          if [[ "$CLASS_C" == "true" ]]; then
+            gh label create class:c --color 5319e7 --description "Class C change: Claude or owner review" 2>/dev/null || true
+            gh pr edit "$pr_number" --add-label class:c || true
+          fi
+
+      - name: Report failure on the issue
+        # A failure of any step after the preflight: comment, set status:blocked only.
+        if: failure() && steps.pre.outputs.go == 'true'
+        shell: bash
+        env:
+          N: ${{ steps.pre.outputs.n }}
+          WORK: ${{ steps.task.outputs.work }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          fence="$(printf '\140\140\140')"
+          reason_file="${WORK:-$RUNNER_TEMP/deepseek}/reason.txt"
+          {
+            echo "<!-- loop:v2 actor=deepseek kind=escalate ref=none round=1 -->"
+            echo "The DeepSeek agent stopped. No PR was opened. [Run log]($RUN_URL)"
+            echo
+            echo "Reason:"
+            echo "$fence"
+            if [[ -s "$reason_file" ]]; then head -c 3000 "$reason_file"; else echo "A step failed. See the run log."; fi
+            echo "$fence"
+            echo
+            echo "Fix the issue text (Hedef Dosyalar) or do the task by hand. Comment \`/kod\` to run the agent again."
+          } > "$RUNNER_TEMP/failure-comment.md"
+          gh issue comment "$N" --body-file "$RUNNER_TEMP/failure-comment.md" || true
+          gh label create status:blocked --color b60205 2>/dev/null || true
+          for label in status:ready status:in-progress status:review; do
+            gh issue edit "$N" --remove-label "$label" 2>/dev/null || true
+          done
+          gh issue edit "$N" --add-label status:blocked || true
