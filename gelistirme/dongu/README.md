@@ -286,4 +286,6 @@ On failure the workflow writes one comment with the reason and sets `status:bloc
 
 **Queue order.** For a small web, test or document task, give the first queue slot to `assigned-deepseek` before `assigned-chatgpt`. Review of the PR follows section 7: Claude reviews, and merges when CI is green.
 
+**ChatGPT part.** The prompt for the ChatGPT status check, dispatch and review is in `gelistirme/dongu/chatgpt-deepseek-gorev.md`.
+
 **Known limit.** A PR that the workflow token pushes does not start CI by itself. Close and reopen the PR, or push a commit from another account, to start CI.
