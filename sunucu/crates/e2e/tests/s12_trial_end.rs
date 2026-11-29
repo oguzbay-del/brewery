@@ -5,7 +5,7 @@ use reqwest::{Method, StatusCode};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
-async fn assert_production_state(ctx: &Context, owner: &User, id: &str, read_only: bool) {
+async fn assert_production_state(ctx: &Context, owner: &User, id: &str, read_only: bool) -> Value {
     let response = ctx
         .request(
             Method::GET,
@@ -36,6 +36,7 @@ async fn assert_production_state(ctx: &Context, owner: &User, id: &str, read_onl
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
+    response.json().await.unwrap()
 }
 
 #[tokio::test]
@@ -50,8 +51,6 @@ async fn business_trial_container_read_is_available() {
         .await
         .unwrap();
     let id = ws["id"].as_str().unwrap();
-
-    assert_production_state(&ctx, &owner, id, false).await;
 
     let response = ctx
         .post_json(
@@ -73,6 +72,7 @@ async fn business_trial_container_read_is_available() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::CREATED);
+    let before_expiry = assert_production_state(&ctx, &owner, id, false).await;
 
     let Ok(database_url) = std::env::var("E2E_DATABASE_URL") else {
         eprintln!("skipping trial expiry: E2E_DATABASE_URL is not set");
@@ -89,7 +89,8 @@ async fn business_trial_container_read_is_available() {
     assert_eq!(updated.rows_affected(), 1);
     pool.close().await;
 
-    assert_production_state(&ctx, &owner, id, true).await;
+    let after_expiry = assert_production_state(&ctx, &owner, id, true).await;
+    assert_eq!(after_expiry, before_expiry);
 
     let response = ctx
         .post_json(
@@ -102,4 +103,7 @@ async fn business_trial_container_read_is_available() {
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
     let problem: Value = response.json().await.unwrap();
     assert_eq!(problem["code"], "module_read_only");
+
+    let after_denied_write = assert_production_state(&ctx, &owner, id, true).await;
+    assert_eq!(after_denied_write, before_expiry);
 }
