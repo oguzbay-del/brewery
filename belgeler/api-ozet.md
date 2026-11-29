@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **253** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **270** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -43,10 +43,13 @@ Sign-in with Apple, Google or an e-mail link
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | POST | `/v1/auth/apple` | Signs in with an Apple ID token. |  |  |  |
+| POST | `/v1/auth/apple/callback` | Callback of Apple (`response_mode=form_post`). Answers `303` in every case. |  |  |  |
 | POST | `/v1/auth/email/start` | Mails a sign-in link. Always `202`; whether the address is known never shows. |  |  |  |
 | POST | `/v1/auth/email/verify` | Exchanges the mailed token for a session. The token works once. |  |  |  |
 | POST | `/v1/auth/google` | Signs in with a Google ID token. |  |  |  |
+| GET | `/v1/auth/google/callback` | Callback of Google (code in the query). Answers `303` in every case. |  |  |  |
 | POST | `/v1/auth/nonce` | Opens a sign-in attempt: a single-use nonce (ADR-0009 rule 1.2). |  |  |  |
+| GET | `/v1/auth/{provider}/start` | Starts a web sign-in with Apple or Google. Answers `303` to the provider authorize page. |  |  |  |
 
 ## batches
 
@@ -415,6 +418,27 @@ Service status and version
 | GET | `/readyz` | Readiness probe (unversioned): the database must answer. |  |  |  |
 | GET | `/v1/version` | Reports the API and engine versions. |  |  |  |
 
+## tools
+
+Calculators and water tools on the engine (no recipe needed)
+
+| Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
+|---|---|---|---|---|---|
+| POST | `/v1/workspaces/{workspace_id}/tools/acid-adjust` | Acid amount for a mash and a sparge target pH. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/alcohol` | Alcohol by volume and by weight from OG and FG. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/carbonation` | Priming sugar by agent, keg pressure and the residual CO2. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/dilution` | Dilutes a batch with water or with wort of another gravity. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/gravity-convert` | Converts a gravity reading between SG, degrees Plato and degrees Brix. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/hydrometer-correct` | Corrects a hydrometer reading for the sample temperature. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/infusion-amount` | Amount of infusion water for a step. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/infusion-temp` | Temperature of the infusion water for a step. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/keg-priming` | Sugar for natural carbonation of a keg, with pressures and warnings. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/profile-match` | Best salt additions for a target water profile. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/refractometer-fermenting` | Refractometer reading of fermenting wort (with a known OG) to the current gravity. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/refractometer-unfermented` | Refractometer reading of unfermented wort to original gravity. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/strike-temp` | Strike water temperature for a mash step. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/tools/water-calculate` | Water screen: ion profiles, mash figures and the mash pH, for one set of source waters and salts. It needs no recipe. |  |  |  |
+
 ## trash
 
 Recently deleted records (30 days) and their restore
@@ -469,6 +493,8 @@ Hata gövdesi RFC 9457 ProblemDetails biçimindedir. Zorunlu alanlar: type, titl
 | `If-Match` | Version `ETag` of the batch (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
 | `If-None-Match` | Version `ETag` the client holds (isteğe bağlı) |
 | `Last-Event-ID` | Last event id the client saw; the server replays what followed (one hour) (isteğe bağlı) |
+| `Location` | Web app address (yanıt başlığı) |
 | `Retry-After` | Seconds to wait before retrying (yanıt başlığı) |
+| `Set-Cookie` | `__Host-session` (on success) and the cleared `__Host-oauth_state` (yanıt başlığı) |
 | `X-Device-Key` | The device key (zorunlu) |
 | `X-Request-Id` | Request id (`X-Request-Id`). (yanıt başlığı) |
