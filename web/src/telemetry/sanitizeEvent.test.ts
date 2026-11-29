@@ -217,6 +217,33 @@ describe('sanitizeEvent', () => {
     });
   });
 
+  it('removes request-like sensitive fields from the breadcrumb level', () => {
+    const event = {
+      event_id: 'event-fake-12',
+      breadcrumbs: [
+        {
+          category: 'http',
+          message: 'kept message',
+          url: 'https://user-fake:pass-fake@example.test/path?token=secret#frag',
+          headers: { authorization: 'Bearer secret-header' },
+          cookies: { session: 'secret-cookie' },
+          query_string: 'token=secret-query',
+          body: 'secret-body',
+        },
+      ],
+    };
+
+    const sanitized = sanitizeEvent(event);
+
+    expect(sanitized.breadcrumbs).toEqual([
+      {
+        category: 'http',
+        message: 'kept message',
+        url: 'https://example.test/path',
+      },
+    ]);
+  });
+
   it('sanitizes request-like breadcrumb data and supports breadcrumb arrays', () => {
     const event = {
       event_id: 'event-fake-6',

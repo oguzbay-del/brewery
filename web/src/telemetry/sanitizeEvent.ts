@@ -7,9 +7,11 @@
  *   `request.queryString`, `request.body`, `request.data`, `request.fragment`
  * - credentials, query strings and fragments from `request.url`;
  *   malformed or unsupported request URLs are dropped entirely
- * - request-like security fields from breadcrumb data
+ * - request-like security fields from breadcrumb data and from the breadcrumb
+ *   level
  * - credentials, queries and fragments from breadcrumb HTTP/navigation URL
- *   fields (`url`, `from`, `to`, `link`, `href`)
+ *   fields (`url`, `from`, `to`, `link`, `href`) at both the breadcrumb data
+ *   and breadcrumb level
  *
  * Preserved: `event_id`, `timestamp`, `platform`, `level`, `message`,
  * `exception`, stack traces, `tags`, `extra`, `contexts`, `transaction`,
@@ -191,18 +193,22 @@ function sanitizeBreadcrumbData(data: Record<string, unknown>): Record<string, u
 function sanitizeBreadcrumb(breadcrumb: Record<string, unknown>): Record<string, unknown> {
   const sanitized: Record<string, unknown> = { ...breadcrumb };
 
+  for (const field of BREADCRUMB_DATA_SENSITIVE_FIELDS) {
+    Reflect.deleteProperty(sanitized, field);
+  }
+
   if (isRecord(breadcrumb.data)) {
     Reflect.set(sanitized, 'data', sanitizeBreadcrumbData(breadcrumb.data));
   } else {
     Reflect.deleteProperty(sanitized, 'data');
   }
 
-  const safeUrl = sanitizeUrl(breadcrumb.url);
+  for (const field of BREADCRUMB_URL_FIELDS) {
+    const safeUrl = sanitizeUrl(breadcrumb[field]);
 
-  if (safeUrl !== undefined) {
-    Reflect.set(sanitized, 'url', safeUrl);
-  } else {
-    Reflect.deleteProperty(sanitized, 'url');
+    if (safeUrl !== undefined) {
+      Reflect.set(sanitized, field, safeUrl);
+    }
   }
 
   return sanitized;
