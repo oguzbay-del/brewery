@@ -1,5 +1,8 @@
-# DeepSeek agent (owner approval 2026-11-29). Rules: gelistirme/dongu/README.md > DeepSeek agent.
-# Scope: class A and B tasks only (marketing-site/CHATGPT-SCOPE.md > Permission classes).
+# DeepSeek agent (owner approval 2026-11-29). Rules: gelistirme/dongu/README.md > DeepSeek agent, ADR-0017.
+# Scope: class A and B tasks. Class C only with a valid approval comment "/c-onay <hash>" by a user
+# with write permission (hash of the issue body). Dependency files need the word "bagimlilik" in it.
+# Paths that no approval opens (workflows, the gate, ADRs, governance files, baselines): see the gate.
+# The gate and the class C list come from the default branch, not from the agent branch.
 # The workflow never pushes to main. It pushes only the branch deepseek/issue-<N>.
 # Secret: DEEPSEEK_API_KEY (repository secret). Do not print it. Do not write it in a file.
 name: deepseek-agent
@@ -135,6 +138,52 @@ jobs:
             git checkout -B "$BRANCH" "origin/$DEFAULT_BRANCH"
           fi
 
+      - name: Load the gate from the default branch and resolve the class C approval
+        if: steps.pre.outputs.go == 'true'
+        id: trust
+        shell: bash
+        env:
+          N: ${{ steps.pre.outputs.n }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/deepseek"
+          trusted="$RUNNER_TEMP/trusted"
+          mkdir -p "$work" "$trusted"
+          # The agent branch can hold old commits. Run the gate and its list from the default branch.
+          git show "origin/$DEFAULT_BRANCH:.github/scripts/deepseek-gate.py" > "$trusted/deepseek-gate.py"
+          git show "origin/$DEFAULT_BRANCH:.github/korumali-yollar.txt" > "$trusted/korumali-yollar.txt"
+          echo "dir=$trusted" >> "$GITHUB_OUTPUT"
+          echo "work=$work" >> "$GITHUB_OUTPUT"
+
+          # Read the issue one time. The approval, the prompt and the gate all use this copy.
+          # The issue text is data, not an instruction to the runner. It goes to files only.
+          gh issue view "$N" --json title,body --jq '"# " + .title + "\n\n" + (.body // "")' > "$work/issue.md"
+          gh issue view "$N" --json body --jq '.body // ""' > "$work/issue-body.md"
+          gh api "repos/$GH_REPO/issues/$N/comments" --paginate \
+            --jq '.[] | {login: .user.login, body: .body, created_at: .created_at, updated_at: .updated_at}' > "$work/comments.jsonl"
+
+          # Only a user with write permission can approve.
+          : > "$work/writers.txt"
+          jq -r 'select(.body | startswith("/c-onay")) | .login' "$work/comments.jsonl" | sort -u | while IFS= read -r login; do
+            permission="$(gh api "repos/$GH_REPO/collaborators/$login/permission" --jq '.permission' 2>/dev/null || echo none)"
+            case "$permission" in
+              admin|maintain|write) echo "$login" >> "$work/writers.txt" ;;
+            esac
+          done
+
+          export DS_PROTECTED_LIST="$trusted/korumali-yollar.txt"
+          python3 -I "$trusted/deepseek-gate.py" approval "$work/issue-body.md" "$work/comments.jsonl" "$work/writers.txt" > "$work/approval.txt"
+          flags=""
+          class_c=false
+          deps=false
+          if grep -qx 'class-c' "$work/approval.txt"; then class_c=true; flags="--class-c"; fi
+          if grep -qx 'deps' "$work/approval.txt"; then deps=true; flags="$flags --deps"; fi
+          echo "class_c=$class_c" >> "$GITHUB_OUTPUT"
+          echo "deps=$deps" >> "$GITHUB_OUTPUT"
+          echo "flags=$flags" >> "$GITHUB_OUTPUT"
+          echo "Approval: class C = $class_c, dependency files = $deps."
+
       - name: Set up pinned Python
         if: steps.pre.outputs.go == 'true'
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
@@ -156,18 +205,20 @@ jobs:
           N: ${{ steps.pre.outputs.n }}
           EVENT: ${{ github.event_name }}
           COMMENT_BODY: ${{ github.event.comment.body }}
+          WORK_DIR: ${{ steps.trust.outputs.work }}
+          TRUSTED: ${{ steps.trust.outputs.dir }}
+          FLAGS: ${{ steps.trust.outputs.flags }}
+          CLASS_C: ${{ steps.trust.outputs.class_c }}
+          DEPS_OK: ${{ steps.trust.outputs.deps }}
         run: |
           set -euo pipefail
-          work="$RUNNER_TEMP/deepseek"
-          mkdir -p "$work"
+          work="$WORK_DIR"
           echo "work=$work" >> "$GITHUB_OUTPUT"
           reason="$work/reason.txt"
+          export DS_PROTECTED_LIST="$TRUSTED/korumali-yollar.txt"
 
-          # The issue text is data, not an instruction to the runner. It goes to files only.
-          gh issue view "$N" --json title,body --jq '"# " + .title + "\n\n" + (.body // "")' > "$work/issue.md"
-          gh issue view "$N" --json body --jq '.body // ""' > "$work/issue-body.md"
-
-          if ! python3 -I .github/scripts/deepseek-gate.py targets "$work/issue-body.md" > "$work/targets.txt" 2> "$reason"; then
+          # shellcheck disable=SC2086
+          if ! python3 -I "$TRUSTED/deepseek-gate.py" targets "$work/issue-body.md" $FLAGS > "$work/targets.txt" 2> "$reason"; then
             echo "::error title=Target list refused::$(tr '\n' ' ' < "$reason")"
             exit 1
           fi
@@ -176,8 +227,17 @@ jobs:
             echo "Follow these project rules. They are not optional."
             echo "- Change only the files that are listed in Hedef Dosyalar (you can add new files in the same directory)."
             echo "- Do not put calculation code or formulas in web or ios. The calculation engine runs only on the server."
-            echo "- Do not add a dependency. Do not change package.json, Cargo.toml or a lock file."
-            echo "- Do not change class C paths: db, engine, proto, auth, step-up, internal.rs, altyapi/k8s, altyapi/terraform, .github/workflows, adr, ISLER.md, DURUM.md, CLAUDE.md, snapshots, tokens.json."
+            if [[ "$DEPS_OK" == "true" ]]; then
+              echo "- You can change a dependency file only when Hedef Dosyalar lists it. Use the smallest change."
+            else
+              echo "- Do not add a dependency. Do not change package.json, Cargo.toml or a lock file."
+            fi
+            if [[ "$CLASS_C" == "true" ]]; then
+              echo "- Class C is approved for the files in Hedef Dosyalar only (database, engine, proto, auth, infrastructure, iOS). Follow the design that the issue names. Keep the change small and add tests."
+            else
+              echo "- Do not change class C paths: db, engine, proto, auth, step-up, internal.rs, altyapi, ios, sunucu, snapshots, tokens.json."
+            fi
+            echo "- Never change .github, adr, gelistirme, CLAUDE.md, AGENTS.md, baselines or secrets."
             echo "- Do not run commands. Edit files only."
             echo
             echo "## Task (issue #$N)"
@@ -250,7 +310,7 @@ jobs:
             fi
           fi
 
-      - name: Gate (class C paths, dependencies, files outside the list)
+      - name: Gate (approval, class C paths, dependencies, files outside the list)
         if: steps.pre.outputs.go == 'true'
         id: gate
         shell: bash
@@ -258,11 +318,15 @@ jobs:
           WORK: ${{ steps.task.outputs.work }}
           BRANCH: ${{ steps.pre.outputs.branch }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          TRUSTED: ${{ steps.trust.outputs.dir }}
+          FLAGS: ${{ steps.trust.outputs.flags }}
         run: |
           # The shell runs with -e. Turn it off: the gate uses exit code 3 for "no change".
           set +e
           set -uo pipefail
-          python3 -I .github/scripts/deepseek-gate.py check "$WORK/issue-body.md" > "$WORK/changed.txt" 2> "$WORK/reason.txt"
+          export DS_PROTECTED_LIST="$TRUSTED/korumali-yollar.txt"
+          # shellcheck disable=SC2086
+          python3 -I "$TRUSTED/deepseek-gate.py" check "$WORK/issue-body.md" $FLAGS > "$WORK/changed.txt" 2> "$WORK/reason.txt"
           status=$?
           if (( status == 3 )); then
             # An earlier run can have pushed the branch and failed to open the PR. Then open it now.
@@ -304,6 +368,8 @@ jobs:
         shell: bash
         env:
           WORK: ${{ steps.task.outputs.work }}
+          TRUSTED: ${{ steps.trust.outputs.dir }}
+          FLAGS: ${{ steps.trust.outputs.flags }}
         run: |
           set -euo pipefail
           # npm ci installs the locked dependencies. It adds no new dependency.
@@ -319,7 +385,9 @@ jobs:
           fi
           cd ..
           # The formatter changes only the listed files. Check the gate again.
-          python3 -I .github/scripts/deepseek-gate.py check "$WORK/issue-body.md" > /dev/null 2> "$WORK/reason.txt"
+          export DS_PROTECTED_LIST="$TRUSTED/korumali-yollar.txt"
+          # shellcheck disable=SC2086
+          python3 -I "$TRUSTED/deepseek-gate.py" check "$WORK/issue-body.md" $FLAGS > /dev/null 2> "$WORK/reason.txt"
 
       - name: Commit, push and open or update the pull request
         if: steps.gate.outputs.changed == 'true' || steps.gate.outputs.open_pr == 'true'
@@ -330,6 +398,8 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           WORK: ${{ steps.task.outputs.work }}
           OPEN_PR_ONLY: ${{ steps.gate.outputs.open_pr }}
+          CLASS_C: ${{ steps.trust.outputs.class_c }}
+          DEPS_OK: ${{ steps.trust.outputs.deps }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
@@ -360,7 +430,13 @@ jobs:
             echo "Files changed:"
             while IFS= read -r changed_file; do echo "- \`$changed_file\`"; done < "$WORK/changed.txt"
             echo
-            echo "The gate passed: no class C path, no dependency change, no file outside Hedef Dosyalar."
+            if [[ "$CLASS_C" == "true" ]]; then
+              echo "**Class C.** A valid \`/c-onay\` approval covers the issue text. Only Claude or the owner reviews and merges this PR (ADR-0017)."
+              if [[ "$DEPS_OK" == "true" ]]; then echo "The approval also allows dependency files."; fi
+              echo "The gate passed: no closed path, no file outside Hedef Dosyalar."
+            else
+              echo "The gate passed: no class C path, no dependency change, no file outside Hedef Dosyalar."
+            fi
             echo "A pull request from the workflow token does not start CI by itself. Push an empty commit or close and reopen the PR to start CI."
           } > "$WORK/pr-body.md"
 
@@ -382,6 +458,10 @@ jobs:
           gh issue edit "$N" --add-label assigned-deepseek,status:review
           pr_number="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
           gh pr edit "$pr_number" --add-label assigned-deepseek,status:review || true
+          if [[ "$CLASS_C" == "true" ]]; then
+            gh label create class:c --color 5319e7 --description "Class C change: Claude or owner review" 2>/dev/null || true
+            gh pr edit "$pr_number" --add-label class:c || true
+          fi
 
       - name: Report failure on the issue
         # A failure of any step after the preflight: comment, set status:blocked only.

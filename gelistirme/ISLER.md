@@ -329,6 +329,12 @@ Rules:
 | B6 | iOS Settings › Subscription: StoreKit 2 subscription view for Home, restore, manage (Apple sheet); status only for Business; `appAccountToken` is the workspace ID | macOS CI is green; sandbox purchase on a device (Oğuz) | B3, O3 | 4 | Claude | Sonnet | todo |
 | B7 | Notifications for billing: the trial ends in 7 days and in 1 day, a payment failed, the subscription ended | Worker tests for each notification | B2 | 3 | Claude | – | done (2026-11-27, #390, PR #422, migration 0256) |
 
+## DeepSeek agent gate (owner decision, 2026-11-29)
+
+| Task | Description | Done criterion | Depends on | Owner | Model | Status |
+|---|---|---|---|---|---|---|
+| DS-C1 | Class C gate for the DeepSeek agent: path classes, `/c-onay` approval bound to the issue text, closed paths, gate from the default branch, `class:c` label (ADR-0017) | Gate unit tests pass (23); workflow YAML is valid; README 12, SCOPE, AGENTS.md, template and task file agree | – | Claude | Opus | done (2026-11-29) |
+
 ## Tasks for Oğuz (parallel)
 
 | Task | Description | Necessary for | Status |
