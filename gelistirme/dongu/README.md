@@ -278,7 +278,7 @@ Start the agent in one of two ways:
 
 **Gate.** `.github/scripts/deepseek-gate.py` checks the issue text and the working tree before the commit. The workflow runs the gate and the class C list from the default branch, not from the agent branch. The run fails and opens no PR when:
 
-- a class C path changes without a valid approval. A path is class C when it is in `.github/korumali-yollar.txt`, in the extra list of the gate (`tokens.json` and its generators), or in no class A or B pattern,
+- a class C path changes without a valid approval. A path is class C when it is in `.github/korumali-yollar.txt` or in the extra list of the gate (`tokens.json` and its generators). Every other path is free,
 - a dependency file changes (`package.json`, `Cargo.toml`, lock files) without the approval word `bagimlilik`,
 - a closed path changes (see below),
 - a file changes that "Hedef Dosyalar" does not name. A new file in the same directory as a named file is allowed.

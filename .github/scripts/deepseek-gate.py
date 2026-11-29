@@ -14,9 +14,9 @@ Commands:
       Print "class-c" and, when the approval allows it, "deps". Print nothing without a valid approval.
 
 Path classes:
-  free   Class A and B paths (FREE_PATTERNS). Always allowed when the issue names them.
-  c      Class C: a path in .github/korumali-yollar.txt, in EXTRA_CLASS_C, or in no free pattern.
-         Allowed only with --class-c (a valid approval comment).
+  free   Every path that is not c, hard or deps. Allowed when the issue names it.
+  c      Class C: a path in .github/korumali-yollar.txt or in EXTRA_CLASS_C (the same list as the
+         guard in yetki.yml). Allowed only with --class-c (a valid approval comment).
   hard   Paths that no approval opens (HARD_DENY): the agent workflow and its gate, the rules of
          the project and its agents, ADRs, baselines. The agent cannot change its own controls.
   deps   Dependency files. Allowed only with --class-c and --deps.
@@ -39,20 +39,6 @@ REPO_ROOT = os.environ.get("DS_REPO_ROOT", ".")
 PROTECTED_LIST = os.environ.get("DS_PROTECTED_LIST") or os.path.join(
     REPO_ROOT, ".github", "korumali-yollar.txt"
 )
-
-# Class A and B paths (CHATGPT-SCOPE.md > Permission classes). Everything else is class C.
-FREE_PATTERNS = [
-    "belgeler/**",
-    "marketing-site/**",
-    "web-stratejisi/**",
-    "**/tests/**",
-    "web/e2e/**",
-    "*.test.ts",
-    "*.test.tsx",
-    "sunucu/crates/e2e/**",
-    "web/src/**",
-    "altyapi/compose/**",
-]
 
 # Class C paths that korumali-yollar.txt does not list (CHATGPT-SCOPE.md > Permission classes).
 EXTRA_CLASS_C = [
@@ -122,9 +108,7 @@ def classify(path, protected):
         return "deps"
     if matches(path, protected):
         return "c"
-    if matches(path, FREE_PATTERNS):
-        return "free"
-    return "c"
+    return "free"
 
 
 def refusal(path, kind, class_c, deps):

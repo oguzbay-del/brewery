@@ -23,14 +23,14 @@ def kind(path):
 class Classify(unittest.TestCase):
     def test_free_paths(self):
         for path in ["web/src/App.tsx", "belgeler/x.md", "marketing-site/a.html",
-                     "altyapi/compose/a.yaml", "sunucu/crates/e2e/tests/a.rs", "web/e2e/a.spec.ts"]:
+                     "altyapi/compose/a.yaml", "sunucu/crates/e2e/tests/a.rs", "web/e2e/a.spec.ts",
+                     "web/index.html", "ios/Demleme/A.swift", "sunucu/crates/api/src/new_module.rs"]:
             self.assertEqual(kind(path), "free", path)
 
     def test_class_c_paths(self):
         for path in ["sunucu/crates/db/migrations/0300.sql", "sunucu/crates/engine/src/a.rs",
                      "sozlesme/proto/a.proto", "sunucu/crates/api/src/auth/a.rs",
                      "altyapi/k8s/a.yaml", "tasarim-sistemi/tokens.json",
-                     "ios/Demleme/A.swift", "sunucu/crates/api/src/new_module.rs",
                      "sunucu/crates/db/tests/a.rs"]:
             self.assertEqual(kind(path), "c", path)
 
@@ -50,11 +50,11 @@ class Classify(unittest.TestCase):
 class Refusal(unittest.TestCase):
     def test_without_approval(self):
         self.assertIsNone(gate.refusal("web/src/a.ts", "free", False, False))
-        self.assertIn("approval", gate.refusal("ios/A.swift", "c", False, False))
+        self.assertIn("approval", gate.refusal("sunucu/crates/db/migrations/0300.sql", "c", False, False))
         self.assertIn("bagimlilik", gate.refusal("web/package.json", "deps", False, False))
 
     def test_class_c_approval(self):
-        self.assertIsNone(gate.refusal("ios/A.swift", "c", True, False))
+        self.assertIsNone(gate.refusal("sunucu/crates/db/migrations/0300.sql", "c", True, False))
         self.assertIn("bagimlilik", gate.refusal("web/package.json", "deps", True, False))
 
     def test_dependency_approval(self):
@@ -66,7 +66,7 @@ class Refusal(unittest.TestCase):
 
 
 class Approval(unittest.TestCase):
-    BODY = "## Hedef\nx\n\n## Hedef Dosyalar\n- `ios/Demleme/A.swift`\n"
+    BODY = "## Hedef\nx\n\n## Hedef Dosyalar\n- `sunucu/crates/db/migrations/0300.sql`\n"
 
     def comment(self, login="owner", text=None, created="t1", updated="t1"):
         text = text if text is not None else f"/c-onay {gate.body_hash(self.BODY)}"
@@ -83,7 +83,7 @@ class Approval(unittest.TestCase):
         self.assertEqual(self.resolve([self.comment(text=text)]), (True, True))
 
     def test_body_changed_after_approval(self):
-        self.assertEqual(self.resolve([self.comment()], body=self.BODY + "- `ios/B.swift`\n"), (False, False))
+        self.assertEqual(self.resolve([self.comment()], body=self.BODY + "- `sunucu/crates/db/migrations/0301.sql`\n"), (False, False))
 
     def test_not_a_writer(self):
         self.assertEqual(self.resolve([self.comment(login="stranger")]), (False, False))
@@ -109,9 +109,9 @@ class Targets(unittest.TestCase):
         self.assertEqual(gate.parse_targets(body), ["a/b.ts", "c.ts"])
 
     def test_validate(self):
-        problems = gate.validate_targets(["ios/A.swift", "web/src/a.ts"], PROTECTED, False, False)
+        problems = gate.validate_targets(["sunucu/crates/db/migrations/0300.sql", "web/src/a.ts"], PROTECTED, False, False)
         self.assertEqual(len(problems), 1)
-        self.assertEqual(gate.validate_targets(["ios/A.swift"], PROTECTED, True, False), [])
+        self.assertEqual(gate.validate_targets(["sunucu/crates/db/migrations/0300.sql"], PROTECTED, True, False), [])
         self.assertTrue(gate.validate_targets(["../x"], PROTECTED, True, True))
         self.assertTrue(gate.validate_targets([], PROTECTED, True, True))
 
@@ -139,10 +139,10 @@ class Check(unittest.TestCase):
         self.assertEqual((allowed, reasons), (["web/src/a.ts"], []))
 
     def test_class_c_needs_approval(self):
-        _, reasons = self.run_check(lambda r: self.write(r, "ios/A.swift"), ["ios/A.swift"])
+        _, reasons = self.run_check(lambda r: self.write(r, "sunucu/crates/db/migrations/0300.sql"), ["sunucu/crates/db/migrations/0300.sql"])
         self.assertEqual(len(reasons), 1)
-        allowed, reasons = self.run_check(lambda r: self.write(r, "ios/A.swift"), ["ios/A.swift"], class_c=True)
-        self.assertEqual((allowed, reasons), (["ios/A.swift"], []))
+        allowed, reasons = self.run_check(lambda r: self.write(r, "sunucu/crates/db/migrations/0300.sql"), ["sunucu/crates/db/migrations/0300.sql"], class_c=True)
+        self.assertEqual((allowed, reasons), (["sunucu/crates/db/migrations/0300.sql"], []))
 
     def test_file_outside_the_list(self):
         def setup(repo):

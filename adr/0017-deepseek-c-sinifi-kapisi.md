@@ -8,7 +8,7 @@ DeepSeek ajanı (ADR-0011, README 12) yalnız A ve B sınıfı işleri yapıyord
 
 ## Karar
 
-1. **Yol sınıfları:** `free` (A ve B desenleri), `c` (korumalı liste, ek liste ve hiçbir serbest desene uymayan her yol), `hard` (hiçbir onayın açmadığı yollar), `deps` (bağımlılık dosyaları). Eskiden listede olmayan yol serbestti; şimdi A ve B dışındaki her yol C'dir (CHATGPT-SCOPE: "diğer tüm yollar").
+1. **Yol sınıfları:** `free` (c, hard ve deps dışındaki her yol), `c` (yalnız korumalı liste ve ek liste; `yetki.yml` ile aynı liste), `hard` (hiçbir onayın açmadığı yollar), `deps` (bağımlılık dosyaları). 
 2. **Kapalı yollar:** `.github/**`, `CLAUDE.md` dosyaları, `AGENTS.md`, `OTURUM.md`, `adr/**`, `gelistirme/**`, `CHATGPT-SCOPE.md`, proje talimatı, snapshot ve baseline dosyaları, `.env`. Gerekçe: ajan kendi kapısını, workflow'unu, kurallarını ve karar kayıtlarını değiştirememeli; baseline yalnız onaylı CI işi üretir.
 3. **C onayı:** issue'da `/c-onay <hash>` yorumu. Yazar yazma yetkili olmalı, bot sayılmaz, yorum düzenlenmemiş olmalı, `<hash>` issue gövdesinin SHA-256 özetinin ilk 12 karakteridir. Gövde onaydan sonra değişirse onay düşer (TOCTOU kapalı). Bağımlılık dosyası için yorumda ek `bagimlilik` sözcüğü gerekir.
 4. **Güvenilir kapı:** workflow gate script'ini ve C listesini varsayılan daldan okur (`git show origin/<default>:...`), ajan dalından değil. Issue gövdesi bir kez okunur; onay, prompt ve kapı aynı kopyayı kullanır.
@@ -20,7 +20,7 @@ DeepSeek ajanı (ADR-0011, README 12) yalnız A ve B sınıfı işleri yapıyord
 
 - Claude, ChatGPT ve owner aynı GitHub hesabıyla yazar (ADR-0011). Onay yorumunu kimin yazdığı kimlikten ayırt edilemez. Koruma kuraldır (yalnız Claude veya owner `/c-onay` yazar; ChatGPT yazmaz) ve asıl güvence C PR'ının insan veya Claude incelemesinden geçmeden merge edilmemesidir. Owner ileride ayrı bir onay hesabı açarsa kapı `writers` listesini o hesaba daraltır.
 - Aider ve litellm uyumu `deepseek-flash` ile hâlâ `to be verified`. C işlerinin ilk koşusu küçük bir iş olmalı.
-- A ve B dışındaki yollar artık onay ister; bu, bugünkü işleri yavaşlatabilir (ör. `web/` altında `src` dışı dosyalar).
+- Kapı eski davranışı korur: listede olmayan yol serbesttir (owner kararı, 29.11.2026: "Her şey C değil"). CHATGPT-SCOPE'taki "diğer tüm yollar C" kuralı ChatGPT içindir; DeepSeek kapısı liste tabanlıdır.
 
 ## Sonuçlar
 
