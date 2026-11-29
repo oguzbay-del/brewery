@@ -271,7 +271,7 @@ Start the agent in one of two ways:
 
 **Cost limits.**
 
-- At most 15 runs in 24 hours (`gh run list`). The 16th run stops and writes one comment.
+- Owner decision (2026-11-29): no repository daily run-count cap. Respect provider quotas and actual usage costs. Do not retry a failed task without a fix or a documented transient failure.
 - One run has a limit of 20 minutes. One concurrent run for each issue.
 - Use only the model `deepseek-flash`. Do not use `deepseek-v4-pro`.
 - The API returns HTTP 429 at the concurrency limit. The step retries one time after 60 seconds.
