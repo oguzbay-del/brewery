@@ -335,7 +335,7 @@ jobs:
             echo "Agent: Aider with \`$DEEPSEEK_MODEL\` ([run]($RUN_URL))."
             echo
             echo "Files changed:"
-            sed 's#^#- `#; s#$#`#' "$WORK/changed.txt"
+            while IFS= read -r changed_file; do echo "- \`$changed_file\`"; done < "$WORK/changed.txt"
             echo
             echo "The gate passed: no class C path, no dependency change, no file outside Hedef Dosyalar."
             echo "A pull request from the workflow token does not start CI by itself. Push an empty commit or close and reopen the PR to start CI."
