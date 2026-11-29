@@ -369,18 +369,17 @@ jobs:
           WORK: ${{ steps.task.outputs.work }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          # The single quotes print literal code fence marks.
-          # shellcheck disable=SC2016
           set -uo pipefail
+          fence="$(printf '\140\140\140')"
           reason_file="${WORK:-$RUNNER_TEMP/deepseek}/reason.txt"
           {
             echo "<!-- loop:v2 actor=deepseek kind=escalate ref=none round=1 -->"
             echo "The DeepSeek agent stopped. No PR was opened. [Run log]($RUN_URL)"
             echo
             echo "Reason:"
-            echo '```'
+            echo "$fence"
             if [[ -s "$reason_file" ]]; then head -c 3000 "$reason_file"; else echo "A step failed. See the run log."; fi
-            echo '```'
+            echo "$fence"
             echo
             echo "Fix the issue text (Hedef Dosyalar) or do the task by hand. Comment \`/kod\` to run the agent again."
           } > "$RUNNER_TEMP/failure-comment.md"
