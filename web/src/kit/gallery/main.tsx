@@ -41,7 +41,8 @@ function Gallery() {
           const status: StatusTone = item.id === 'error' ? 'error' : 'neutral';
           const kind: StateViewProps['kind'] =
             item.id === 'error' ? 'error' : item.id === 'normal' ? 'loading' : 'empty';
-          const action = item.id === 'disabled' ? <button disabled>{text.retry}</button> : undefined;
+          const action =
+            item.id === 'disabled' ? <button disabled>{text.retry}</button> : undefined;
           const stateTitle =
             kind === 'loading' ? text.loading : kind === 'empty' ? text.empty : item.title;
           return (
@@ -56,12 +57,7 @@ function Gallery() {
                 unit={text.unit}
                 description={item.detail}
               />
-              <StateView
-                kind={kind}
-                title={stateTitle}
-                description={item.detail}
-                action={action}
-              />
+              <StateView kind={kind} title={stateTitle} description={item.detail} action={action} />
               <StatusBadge tone={status} label={item.title} />
               <div className="kit-gallery-alarms">
                 <AlarmMark level={1} label={text.alarms[0]} />
