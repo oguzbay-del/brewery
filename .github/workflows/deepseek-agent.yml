@@ -369,6 +369,8 @@ jobs:
           WORK: ${{ steps.task.outputs.work }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
+          # The single quotes print literal code fence marks.
+          # shellcheck disable=SC2016
           set -uo pipefail
           reason_file="${WORK:-$RUNNER_TEMP/deepseek}/reason.txt"
           {
