@@ -5,7 +5,7 @@ Read this file before you write an issue for the DeepSeek agent. Rules: `gelisti
 ## When to use the agent
 
 - Use the agent for a task with clear files and a clear test. Split a task only when it needs a dependency, a long time or a separate check.
-- Give the agent small web, test and document tasks first. Give it larger A, B and C tasks when it has capacity.
+- The agent writes product code, not only tests and documents (owner decision 2026-11-29): web screens, Rust endpoints, iOS views, infrastructure. There is no limit on class A, B or C tasks. Split a feature into steps that one run finishes in 20 minutes.
 - There is no limit on new independent tasks in one turn (owner decision 2026-11-29). There is no repository daily run-count cap. Start tasks in waves, and do not start more tasks than Claude can review. Respect provider limits and do not repeat failed runs without a reason.
 - Do not start a task on a path that another open PR changes.
 
