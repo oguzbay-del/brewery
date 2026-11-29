@@ -1,8 +1,42 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use e2e::Context;
+use e2e::{Context, User};
 use reqwest::{Method, StatusCode};
 use serde_json::Value;
+use uuid::Uuid;
+
+async fn assert_production_state(ctx: &Context, owner: &User, id: &str, read_only: bool) {
+    let response = ctx
+        .request(
+            Method::GET,
+            &format!("/v1/meta?workspace_id={id}"),
+            Some(owner),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+    let meta: Value = response.json().await.unwrap();
+    let production = meta["modules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["id"] == "production")
+        .unwrap();
+    assert_eq!(production["enabled"], true);
+    assert_eq!(production["read_only"], read_only);
+
+    let response = ctx
+        .request(
+            Method::GET,
+            &format!("/v1/workspaces/{id}/containers"),
+            Some(owner),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::OK);
+}
 
 #[tokio::test]
 async fn business_trial_container_read_is_available() {
@@ -17,34 +51,23 @@ async fn business_trial_container_read_is_available() {
         .unwrap();
     let id = ws["id"].as_str().unwrap();
 
-    let response = ctx
-        .request(
-            Method::GET,
-            &format!("/v1/meta?workspace_id={id}"),
-            Some(&owner),
-        )
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(response.status(), StatusCode::OK);
-    let meta: Value = response.json().await.unwrap();
-    let production = meta["modules"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|entry| entry["id"] == "production")
-        .unwrap();
-    assert_eq!(production["enabled"], true);
-    assert_eq!(production["read_only"], false);
+    assert_production_state(&ctx, &owner, id, false).await;
 
-    let response = ctx
-        .request(
-            Method::GET,
-            &format!("/v1/workspaces/{id}/containers"),
-            Some(&owner),
-        )
-        .send()
-        .await
-        .unwrap();
-    assert_eq!(response.status(), StatusCode::OK);
+    let Ok(database_url) = std::env::var("E2E_DATABASE_URL") else {
+        eprintln!("skipping trial expiry: E2E_DATABASE_URL is not set");
+        return;
+    };
+    let workspace_id = Uuid::parse_str(id).unwrap();
+    let pool = sqlx::PgPool::connect(&database_url).await.unwrap();
+    let updated = sqlx::query(
+        "UPDATE workspaces SET created_at = now() - interval '4 months' WHERE id = $1",
+    )
+    .bind(workspace_id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    assert_eq!(updated.rows_affected(), 1);
+    pool.close().await;
+
+    assert_production_state(&ctx, &owner, id, true).await;
 }
