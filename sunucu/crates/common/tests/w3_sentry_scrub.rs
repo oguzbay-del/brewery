@@ -1,0 +1,215 @@
+//! Tests for `common::sentry::scrub` (issue #674, W3-RS-12).
+//!
+//! Each test builds an event with fake private data and calls `scrub`.
+//! The test checks that `scrub` removes the private data and keeps harmless data.
+//! No test calls `init` and no test uses a DSN.
+
+use common::sentry::{FILTERED, scrub};
+use sentry::protocol::{Breadcrumb, Event, Level, Message, Request, User};
+
+fn empty_event() -> Event<'static> {
+    Event::default()
+}
+
+#[test]
+fn keeps_harmless_fields() {
+    let mut event = empty_event();
+    event.level = Level::Error;
+    event.message = Some(Message {
+        formatted: "brew failed".into(),
+        ..Default::default()
+    });
+    event.tags.insert("batch".to_owned(), "12".to_owned());
+    event.server_name = Some("api-1".into());
+
+    let event = scrub(event).expect("scrub returns Some");
+
+    assert_eq!(event.level, Level::Error);
+    assert_eq!(event.tags.get("batch").map(String::as_str), Some("12"));
+    assert_eq!(
+        event.message.as_ref().map(|message| &*message.formatted),
+        Some("brew failed")
+    );
+    assert_eq!(event.server_name.as_deref(), Some("api-1"));
+}
+
+#[test]
+fn clears_user_personal_data() {
+    let mut event = empty_event();
+    event.user = Some(User {
+        id: Some("user-1".into()),
+        email: Some("fake@example.com".into()),
+        username: Some("fake-user".into()),
+        ip_address: Some("203.0.113.7".into()),
+        name: Some("Fake Name".into()),
+        ..Default::default()
+    });
+
+    let event = scrub(event).expect("scrub returns Some");
+    let user = event.user.expect("user stays");
+
+    assert!(user.email.is_none());
+    assert!(user.username.is_none());
+    assert!(user.ip_address.is_none());
+    assert_eq!(user.id.as_deref(), Some("user-1"));
+    assert_eq!(user.name.as_deref(), Some("Fake Name"));
+}
+
+#[test]
+fn clears_request_data_cookies_and_env() {
+    let mut request = Request {
+        method: Some("POST".into()),
+        data: Some("password=hunter2".into()),
+        cookies: Some("session=fake".into()),
+        ..Default::default()
+    };
+    request.env.insert("SECRET".to_owned(), "1".to_owned());
+
+    let mut event = empty_event();
+    event.request = Some(request);
+
+    let event = scrub(event).expect("scrub returns Some");
+    let request = event.request.expect("request stays");
+
+    assert!(request.data.is_none());
+    assert!(request.cookies.is_none());
+    assert!(request.env.is_empty());
+    assert_eq!(request.method.as_deref(), Some("POST"));
+}
+
+#[test]
+fn filters_secret_headers() {
+    let mut request = Request::default();
+    request
+        .headers
+        .insert("authorization".to_owned(), "Bearer fake".to_owned());
+    request
+        .headers
+        .insert("cookie".to_owned(), "session=fake".to_owned());
+    request
+        .headers
+        .insert("x-api-key".to_owned(), "fake-key".to_owned());
+    request
+        .headers
+        .insert("x-custom-token".to_owned(), "fake-token".to_owned());
+    request
+        .headers
+        .insert("accept".to_owned(), "application/json".to_owned());
+
+    let mut event = empty_event();
+    event.request = Some(request);
+
+    let event = scrub(event).expect("scrub returns Some");
+    let headers = event.request.expect("request stays").headers;
+
+    for name in ["authorization", "cookie", "x-api-key", "x-custom-token"] {
+        assert_eq!(
+            headers.get(name).map(String::as_str),
+            Some(FILTERED),
+            "header {name} is filtered"
+        );
+    }
+    assert_eq!(
+        headers.get("accept").map(String::as_str),
+        Some("application/json")
+    );
+}
+
+#[test]
+fn filters_sensitive_query_string() {
+    let mut event = empty_event();
+    event.request = Some(Request {
+        query_string: Some("token=fake&page=2".into()),
+        ..Default::default()
+    });
+
+    let event = scrub(event).expect("scrub returns Some");
+    let request = event.request.expect("request stays");
+    let expected = format!("token={FILTERED}&page=2");
+
+    assert_eq!(request.query_string.as_deref(), Some(expected.as_str()));
+}
+
+#[test]
+fn filters_sensitive_url_query() {
+    let mut event = empty_event();
+    event.request = Some(Request {
+        url: Some(
+            "https://example.com/cb?token=fake&page=2"
+                .parse()
+                .expect("valid URL"),
+        ),
+        ..Default::default()
+    });
+
+    let event = scrub(event).expect("scrub returns Some");
+    let url = event.request.expect("request stays").url.expect("URL stays");
+    let url = url.as_str();
+
+    assert!(!url.contains("fake"), "token value is removed: {url}");
+    assert!(url.contains("Filtered"), "filter marker is present: {url}");
+    assert!(url.contains("page=2"), "harmless parameter stays: {url}");
+}
+
+#[test]
+fn removes_sensitive_extra_keys() {
+    let mut event = empty_event();
+    event.extra.insert("api_key".to_owned(), "fake".into());
+    event.extra.insert("password".to_owned(), "fake".into());
+    event.extra.insert("batch".to_owned(), "12".into());
+
+    let event = scrub(event).expect("scrub returns Some");
+
+    assert!(!event.extra.contains_key("api_key"));
+    assert!(!event.extra.contains_key("password"));
+    assert_eq!(
+        event.extra.get("batch").and_then(|value| value.as_str()),
+        Some("12")
+    );
+}
+
+#[test]
+fn scrubs_breadcrumb_message_and_data() {
+    let mut crumb = Breadcrumb {
+        message: Some("GET /cb?token=fake".into()),
+        ..Default::default()
+    };
+    crumb
+        .data
+        .insert("session_token".to_owned(), "fake".into());
+    crumb
+        .data
+        .insert("url".to_owned(), "https://example.com/cb?token=fake".into());
+
+    let mut event = empty_event();
+    event.breadcrumbs.values.push(crumb);
+
+    let event = scrub(event).expect("scrub returns Some");
+    let crumb = &event.breadcrumbs.values[0];
+
+    assert_eq!(crumb.message.as_deref(), Some("GET /cb?token=[Filtered]"));
+    assert_eq!(
+        crumb
+            .data
+            .get("session_token")
+            .and_then(|value| value.as_str()),
+        Some(FILTERED)
+    );
+    let url = crumb
+        .data
+        .get("url")
+        .and_then(|value| value.as_str())
+        .expect("URL stays");
+    assert!(!url.contains("fake"), "token value is removed: {url}");
+    assert!(url.contains("Filtered"), "filter marker is present: {url}");
+}
+
+#[test]
+fn returns_some_for_empty_event() {
+    let event = scrub(empty_event()).expect("scrub returns Some");
+
+    assert!(event.user.is_none());
+    assert!(event.request.is_none());
+    assert!(event.breadcrumbs.values.is_empty());
+    assert_eq!(event.level, Level::Info);
+}
