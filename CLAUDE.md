@@ -35,6 +35,11 @@ Bu depo bira demleme uygulamasının (Ev ve İşletme modu) planı, tasarımı v
 - `main`'e gönderim 11.11 kuralıyla sürer (testler yeşilse onaysız). İncelenmiş PR'ı CI yeşilse Claude sormadan merge eder; onay beklemez (Oğuz, 27.11.2026). Production yayını, sürüm çıkarma ve production ayarı kullanıcı onayındadır. Ajan köprüsü ve otomatik merge altyapısı yeniden kurulmaz (22.11 iptali).
 - **Bulut geliştirme döngüsü v2 (Oğuz, 25.11.2026):** döngü tamamen bulutta, owner'ın bilgisayarından bağımsız çalışır. Claude tarafı depoya bağlı döngü oturumu + saatlik watchdog + PR aboneliği; ChatGPT tarafı ChatGPT zamanlanmış görevleri ve Codex (`@codex`, otomatik review). Kurallar `gelistirme/dongu/README.md` (her çalışmada okunur), Codex için kök `AGENTS.md`, karar `adr/0011-bulut-gelistirme-dongusu.md`. Köprü, MCP sunucusu, Worker, Vercel, self-hosted runner kurulmaz; ek maliyet owner onayı ister.
 
+## DeepSeek ajanı (Oğuz, 29.11.2026)
+
+- Üçüncü katkıcı: Aider + `deepseek-flash`, GitHub Actions üzerinde (`.github/workflows/deepseek-agent.yml`). Küçük, atomik A ve B sınıfı işler için; issue'ya `ai-code` etiketi ya da `/kod ...` yorumuyla başlar, `deepseek/issue-<N>` dalında PR açar. Kurallar: `gelistirme/dongu/README.md` › 12, ADR-0011. Kapı C sınıfı yolları ve yeni bağımlılığı reddeder.
+- Küçük web, test ve belge işleri önce DeepSeek'e verilir, sonra ChatGPT'ye (Oğuz, 29.11.2026). Claude PR'ı inceler; workflow PR'ında CI başlamaz, PR kapatılıp yeniden açılır. Model adı resmî API belgesinden alınır (`deepseek-chat` kapatıldı).
+
 ## İkinci Claude hesabı: Claude-2 (Oğuz, 26.11.2026)
 
 - **Şu an etkin değil** (limiti yetmedi; işleri Claude-1 alt ajanlarla yapıyor, Oğuz, 26.11.2026). Yeniden açılırsa aşağıdaki kurallar geçerlidir.
