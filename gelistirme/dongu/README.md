@@ -256,7 +256,7 @@ The Claude watchdog keeps the source true: it edits out a stale status line from
 
 ## 12. DeepSeek agent (owner approval 2026-11-29)
 
-**Scope (owner decision 2026-11-29, ADR-0017).** The agent does class A, B and C tasks (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Class A and B run at once. Class C runs only with a valid approval (see Gate). Typical class C tasks: Rust, database, API, iOS and infrastructure work that follows an approved design. No approval opens the paths of "Closed paths" in the Gate section.
+**Scope (owner decision 2026-11-29, ADR-0017).** The agent does class A, B and C tasks (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Class A and B run at once. Class C runs only with a valid approval (see Gate). Standing rule (owner, 2026-11-29): code work goes to this agent by default, including large B and C tasks; Claude does the design, the review and the `/c-onay` comment, in waves of about 20 issues. Typical class C tasks: Rust, database, API, iOS and infrastructure work that follows an approved design. No approval opens the paths of "Closed paths" in the Gate section.
 
 **How it runs.** Workflow: `.github/workflows/deepseek-agent.yml`. Tool: Aider, version pinned in the workflow. Model and base URL are in the `env:` block at the top (`DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL`). Aider and litellm compatibility with `deepseek-flash`: to be verified until one test issue runs.
 

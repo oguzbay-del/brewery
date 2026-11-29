@@ -6,7 +6,8 @@ Read this file before you write an issue for the DeepSeek agent. Rules: `gelisti
 
 - Use the agent for a task with clear files and a clear test. Split a task only when it needs a dependency, a long time or a separate check.
 - Give the agent small web, test and document tasks first. Give it larger A, B and C tasks when it has capacity.
-- Start at most 3 new independent tasks in one turn. There is no repository daily run-count cap. Respect provider limits and do not repeat failed runs without a reason.
+- Standing rule (owner, 2026-11-29): give code work to the agent by default, including large class B and C tasks. Claude writes the design basis and the `/c-onay` comment for class C. Open tasks in waves of about 20. Open the next wave when the PRs of the previous wave are merged.
+- Exception for single tasks: start at most 3 new independent tasks in one turn when you write issues by hand. There is no repository daily run-count cap. Respect provider limits and do not repeat failed runs without a reason.
 - Do not start a task on a path that another open PR changes.
 
 ## Write the issue
