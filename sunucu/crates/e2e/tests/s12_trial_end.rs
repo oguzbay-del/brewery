@@ -2,7 +2,7 @@
 
 use e2e::{Context, User};
 use reqwest::{Method, StatusCode};
-use serde_json::Value;
+use serde_json::{Value, json};
 use uuid::Uuid;
 
 async fn assert_production_state(ctx: &Context, owner: &User, id: &str, read_only: bool) {
@@ -53,6 +53,27 @@ async fn business_trial_container_read_is_available() {
 
     assert_production_state(&ctx, &owner, id, false).await;
 
+    let response = ctx
+        .post_json(
+            &format!("/v1/workspaces/{id}/package-types"),
+            Some(&owner),
+            &json!({"kind": "keg", "name": "Trial test keg", "volume_l": 20.0}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::CREATED);
+    let package: Value = response.json().await.unwrap();
+    let package_id = package["id"].as_str().unwrap();
+    let response = ctx
+        .post_json(
+            &format!("/v1/workspaces/{id}/containers"),
+            Some(&owner),
+            &json!({"package_type_id": package_id, "serial_numbers": ["TRIAL-01"]}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::CREATED);
+
     let Ok(database_url) = std::env::var("E2E_DATABASE_URL") else {
         eprintln!("skipping trial expiry: E2E_DATABASE_URL is not set");
         return;
@@ -69,4 +90,16 @@ async fn business_trial_container_read_is_available() {
     pool.close().await;
 
     assert_production_state(&ctx, &owner, id, true).await;
+
+    let response = ctx
+        .post_json(
+            &format!("/v1/workspaces/{id}/containers"),
+            Some(&owner),
+            &json!({"package_type_id": package_id, "serial_numbers": ["TRIAL-02"]}),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    let problem: Value = response.json().await.unwrap();
+    assert_eq!(problem["code"], "module_read_only");
 }
