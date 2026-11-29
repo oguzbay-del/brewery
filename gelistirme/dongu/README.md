@@ -253,3 +253,37 @@ Checkpoint: when work is unfinished or an error stopped the run, write one comme
 ### 11.6 Claude side
 
 The Claude watchdog keeps the source true: it edits out a stale status line from an issue body, sets `status:ready` when a dependency is done, sets `status:in-progress` on an issue with a draft PR, removes a stale `loop:fix-requested` (11.4 step 6), reviews ready class C PRs within one run, runs the formatter on a PR with a format `escalate` comment (one commit to the branch, then a `ci-fix` marker; the round limit of section 5 applies), and writes one "mark ready" comment on a draft PR whose checks are green for more than one hour.
+
+## 12. DeepSeek agent (owner approval 2026-11-29)
+
+**Scope.** The agent does class A and B tasks only (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Typical tasks: small web changes in `web/src/**`, tests and documents. It does not do class C tasks.
+
+**How it runs.** Workflow: `.github/workflows/deepseek-agent.yml`. Tool: Aider, version pinned in the workflow. Model and base URL are in the `env:` block at the top (`DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL`). Aider and litellm compatibility with `deepseek-flash`: to be verified until one test issue runs.
+
+Start the agent in one of two ways:
+
+1. Add the label `ai-code` to an issue. Use the template `.github/ISSUE_TEMPLATE/ai-code.md`.
+2. Write a comment that starts with `/kod` on the issue, or on a PR with a `deepseek/` head branch. Only a user with write permission starts it this way.
+
+**Labels.** `ai-code` (start), `assigned-deepseek` (owner of the task, one owner only), `status:review` (PR open), `status:blocked` (gate or run failed). The agent does not set `loop:needs-owner`. The agent does not run on an item with `loop:pause` or `loop:needs-owner`. Issue #344 with `loop:pause` stops all runs.
+
+**Secret.** Repository secret `DEEPSEEK_API_KEY`. Do not write the key in a file, an issue, a comment or a log. The workflow gives it to Aider as an environment variable only.
+
+**Cost limits.**
+
+- At most 15 runs in 24 hours (`gh run list`). The 16th run stops and writes one comment.
+- One run has a limit of 20 minutes. One concurrent run for each issue.
+- Use only the model `deepseek-flash`. Do not use `deepseek-v4-pro`.
+- The API returns HTTP 429 at the concurrency limit. The step retries one time after 60 seconds.
+
+**Gate.** `.github/scripts/deepseek-gate.py` checks the working tree before the commit. The run fails and opens no PR when:
+
+- a class C path changes (list: `.github/korumali-yollar.txt` plus snapshots, `tokens.json` and its generators),
+- a dependency file changes (`package.json`, `Cargo.toml`, lock files),
+- a file changes that "Hedef Dosyalar" does not name. A new file in the same directory as a named file is allowed.
+
+On failure the workflow writes one comment with the reason and sets `status:blocked`.
+
+**Queue order.** For a small web, test or document task, give the first queue slot to `assigned-deepseek` before `assigned-chatgpt`. Review of the PR follows section 7: Claude reviews, and merges when CI is green.
+
+**Known limit.** A PR that the workflow token pushes does not start CI by itself. Close and reopen the PR, or push a commit from another account, to start CI.
