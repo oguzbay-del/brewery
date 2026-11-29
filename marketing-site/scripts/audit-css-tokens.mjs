@@ -67,7 +67,6 @@ LIMITS (read before you use the report)
     nested blocks. Unusual syntax can be misread.
   - No network access. Files are read, never written. Symlinks that point outside
     --dir are skipped.`;
-
 class UsageError extends Error {}
 
 function collapseWs(text) {
@@ -596,27 +595,47 @@ function toPosix(p) {
   return p.split(path.sep).join('/');
 }
 
-/** Collects .css files under root. Skips node_modules, .git and escaping symlinks. */
+/**
+ * Collects .css files under root. Skips node_modules, .git and escaping
+ * symlinks. A directory symlink can point to an ancestor inside the root; the
+ * visited set of real directories stops that cycle. Results are the unique real
+ * file paths, so two links to one file are reported once.
+ */
 export function collectCssFiles(rootAbs) {
-  const out = [];
+  let rootReal;
+  try {
+    rootReal = fs.realpathSync(rootAbs);
+  } catch {
+    return [];
+  }
+  const out = new Set();
+  const visitedDirs = new Set();
   const walk = (dir) => {
+    let realDir;
+    try {
+      realDir = fs.realpathSync(dir);
+    } catch {
+      return;
+    }
+    if (visitedDirs.has(realDir)) return;
+    visitedDirs.add(realDir);
     let entries;
     try {
-      entries = fs.readdirSync(dir, { withFileTypes: true });
+      entries = fs.readdirSync(realDir, { withFileTypes: true });
     } catch {
       return;
     }
     entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const entry of entries) {
       if (entry.name === 'node_modules' || entry.name === '.git') continue;
-      const abs = path.join(dir, entry.name);
+      const abs = path.join(realDir, entry.name);
       let real;
       try {
         real = fs.realpathSync(abs);
       } catch {
         continue;
       }
-      if (!isPathWithin(rootAbs, real)) continue;
+      if (!isPathWithin(rootReal, real)) continue;
       let stat;
       try {
         stat = fs.statSync(real);
@@ -624,12 +643,11 @@ export function collectCssFiles(rootAbs) {
         continue;
       }
       if (stat.isDirectory()) walk(real);
-      else if (stat.isFile() && entry.name.toLowerCase().endsWith('.css')) out.push(real);
+      else if (stat.isFile() && entry.name.toLowerCase().endsWith('.css')) out.add(real);
     }
   };
-  walk(rootAbs);
-  out.sort();
-  return out;
+  walk(rootReal);
+  return [...out].sort();
 }
 
 /** Reads a directory and returns the audit report. Throws on input errors. */

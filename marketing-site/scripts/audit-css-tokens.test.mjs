@@ -173,6 +173,44 @@ test('collects only .css files inside the root', (t) => {
   assert.equal(report.counts.customPropertyDeclarations, 1);
 });
 
+test('terminates on a directory symlink cycle and collects unique files', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'css-token-cycle-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(root, 'styles'));
+  fs.writeFileSync(path.join(root, 'styles', 'a.css'), ':root { --a: 1; }');
+
+  const real = fs.realpathSync(root);
+  const linkDir = path.join(real, 'styles', 'loop');
+  try {
+    fs.symlinkSync(real, linkDir, 'dir');
+  } catch {
+    t.skip('directory symlinks are not permitted on this platform');
+    return;
+  }
+
+  // A directory symlink points to its own ancestor inside the root. The walk
+  // must terminate and report the real .css file once.
+  const files = collectCssFiles(real);
+  assert.equal(files.length, 1);
+  assert.ok(files[0].endsWith(`${path.sep}a.css`));
+
+  const report = auditDirectory(root);
+  assert.equal(report.counts.files, 1);
+  assert.equal(report.counts.customPropertyDeclarations, 1);
+
+  // A file symlink to the same real file must not duplicate the entry.
+  const linkFile = path.join(real, 'styles', 'a-link.css');
+  try {
+    fs.symlinkSync(path.join(real, 'styles', 'a.css'), linkFile, 'file');
+  } catch {
+    t.skip('file symlinks are not permitted on this platform');
+    return;
+  }
+  const deduped = collectCssFiles(real);
+  assert.equal(deduped.length, 1);
+  assert.ok(deduped[0].endsWith(`${path.sep}a.css`));
+});
+
 test('blocks paths outside the root', () => {
   const root = path.resolve('/tmp/root');
   assert.equal(isPathWithin(root, path.join(root, 'a.css')), true);
