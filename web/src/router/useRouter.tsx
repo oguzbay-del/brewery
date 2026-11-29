@@ -83,7 +83,7 @@ export type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
   href: string;
 };
 
-export const Link = ({ href, target, onClick, ...rest }: LinkProps): ReactElement => {
+export const Link = ({ href, target, download, onClick, ...rest }: LinkProps): ReactElement => {
   const handleClick = (event: MouseEvent<HTMLAnchorElement>): void => {
     onClick?.(event);
 
@@ -91,7 +91,14 @@ export const Link = ({ href, target, onClick, ...rest }: LinkProps): ReactElemen
       return;
     }
 
-    if (target !== undefined || !isPlainLeftClick(event) || !isLocalPath(href)) {
+    // A link with `download` starts a download. It does not change the route.
+    // Do not call `preventDefault`: the browser must do the default action.
+    if (
+      download !== undefined ||
+      target !== undefined ||
+      !isPlainLeftClick(event) ||
+      !isLocalPath(href)
+    ) {
       return;
     }
 
@@ -99,5 +106,5 @@ export const Link = ({ href, target, onClick, ...rest }: LinkProps): ReactElemen
     navigate(href);
   };
 
-  return <a {...rest} href={href} target={target} onClick={handleClick} />;
+  return <a {...rest} href={href} target={target} download={download} onClick={handleClick} />;
 };
