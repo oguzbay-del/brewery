@@ -17,6 +17,26 @@ Sahip kararı: 29 Kasım 2026. Bu belge Claude, ChatGPT, DeepSeek ve Codex için
 4. Her ekran için API/iş kuralları, gerçek navigasyon, işlev, yükleniyor/boş/hata/izin durumları, TR/EN, erişilebilirlik, responsive yerleşim ve görsel kanıt ayrı kontrol edilir. Web HD+ ve ilgili responsive boyutlar; iPad portrait/landscape ve plan kapsamındaki iPhone cihazları. Apple HIG ve WCAG 2.2 AA; gerçek tarayıcı/cihaz kanıtı olmadan görsel uyum onaylanmaz.
 5. Tamamlandı ancak gerekli platformlar, API bağlantısı, kabul testleri, gerekli CI/guard/review, main merge ve görsel kanıt doğrulanırsa yazılır. Sadece tasarlandı, kodlandı, draft, açık PR, yeşil CI veya tek platform merge'i ekranın tamamlandığı anlamına gelmez. C ve diğer koruma kuralları aynen geçerli. İşlem sonunda issue/PR'da kanıt ve ekran anahtarı yaz; matrisi uygun izinli doküman PR'ında güncelle. Durum raporu öncesi canlı kayıtları yeniden sorgula.
 
+## UIQ — ekran tesliminin sürekli kalite standardı
+
+Kaynak: [UIQ programı](../gelistirme/uiq/README.md), ADR-0016. Ürün planı ne yapılacağını, konsept nasıl görüneceğini, UIQ nasıl uygulanıp doğrulanacağını belirler.
+
+| UIQ | Ekran matrisi ile bağlantı |
+| --- | --- |
+| UIQ-01–03 | Konsept ve Apple desenleri, ortak tokenlar ve görsel denetim; ilgili tüm ekranlar. |
+| UIQ-04–05 | React ve SwiftUI Kit; her yeni ekran mevcut ortak bileşenleri kullanır. |
+| UIQ-06–07 | Adaptif web/iPad yerleşimi; ekran bazında navigasyon, portrait/landscape ve inspector kanıtı. |
+| UIQ-08–09 | Onaylı React Aria pilotu ve bileşen geçişi; yeni bağımlılık yetkisi verilmez. |
+| UIQ-10–12 | Ekran anahtarına bağlı geometri, screenshot, axe ve iPad erişilebilirlik kanıtı; mevcut CI ve baseline kuralları korunur. |
+| UIQ-13 | Mevcut ekranların Kit'e geçişi ve tüm yeni ekranlarda sürekli Kit uyumu. Her ekranın ilgili platformu için ayrı kanıt; mevcut geçiş görevleri ve bağımlılıkları korunur. |
+| UIQ-14–16 | Tema, dil, erişilebilirlik, kusur düzeltme ve son kalite/performance incelemesi; teslim edilen ekran anahtarlarına bağlanır. |
+
+- Her web/iPad ekran issue/PR'ında E anahtarı ve ilgili UIQ maddeleri belirtilir; kullanılan Kit bileşenleri, eksik bileşen bağımlılığı, test ve görsel kanıt kaydedilir. Kit eksiği varsa ayrı bağımsız iş açılır; paralel ekran geliştirmesi mevcut bileşenlerle devam eder. Geçici bileşen varsa UIQ-13 dönüşüm işi bağlanır, tam teslim sayılmaz.
+- UIQ'nun 7 viewport, 4 tema, 2 dil, zoom/reflow, Chromium/WebKit ve iPad 11/13 inch portrait/landscape test kapsamı uygulanır. Geometri, axe, screenshot ve manuel Claude incelemesi UIQ §7–8'e göre kaydedilir. ISA-101 operatör görünümleri korunur. Görsel kanıt bulunmuyorsa test/görsel hücresinde tamamlandı yazılmaz.
+- UIQ-13 sürekli uygulama kuralıdır; 64 plan satırının yalnız ilgili web/iPad yüzeylerine uygulanır. iPhone optimizasyonu ayrı kapsamda kalır, mevcut iPhone kod/testleri korunur; Apple Watch opsiyoneldir. Marketing MQ ve marketing UI Kit bağımsızdır.
+- UIQ-12 report mode ve zorunlu gate'e geçiş kararı değişmez. Baseline yalnız onaylı CI job, mevcut inceleme ve yetkiyle üretilir. CI branch protection, C izinleri ve merge kuralları değiştirilmez.
+- DeepSeek ve ChatGPT ekranları paralel geliştirir; ChatGPT Kit, entegrasyon ve görsel doğrulamayı da yürütür; Claude mimari, kritik inceleme ve zorunlu onayları yönetir. Ortak dosya sahipliği ve bağımlılıklar korunur.
+
 ## Durum kodları
 
 - `?`: kapsam veya teslim kanıtı henüz ekran bazında doğrulanmadı (başlanmadı anlamına gelmez).
