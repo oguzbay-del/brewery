@@ -27,3 +27,7 @@ Node 22 (`.nvmrc`), npm. Chromium e2e testi için sistemde `/opt/pw-browsers/chr
 
 - CSS değişkeni adı token adıyla aynıdır: `bg` → `var(--bg)`. Yazı ailesi `--font-sys`, `--font-round`, `--font-mono`; metin stili `--t-body-size`, `--t-body-line`, `--t-body-weight`.
 - Açık tema `:root`'ta. Koyu tema `prefers-color-scheme: dark` altında ve `[data-theme="dark"]` ile. Yüksek karşıtlık yalnız birkaç token'ı açık temanın üstünde değiştirir; `prefers-contrast: more` altında (açık sistem temasında) ve `[data-theme="contrast"]` ile devreye girer. `[data-theme="light"]` sistem ayarını geçersiz kılar.
+
+## DeepSeek test
+
+Bu bölüm DeepSeek ajan iş akışının uçtan uca testi için eklendi.
