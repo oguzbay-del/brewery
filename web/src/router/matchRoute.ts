@@ -38,7 +38,9 @@ export const parseLocation = (url: string): ParsedLocation => {
   const rawPath = queryIndex === -1 ? withoutHash : withoutHash.slice(0, queryIndex);
   const queryString = queryIndex === -1 ? '' : withoutHash.slice(queryIndex + 1);
 
-  const path = normalizePath(rawPath).split('/').map(decodeSegment).join('/');
+  // Keep the path encoded. `matchRoute` splits on `/` before it decodes a
+  // segment, so an encoded slash (`%2F`) stays inside one segment.
+  const path = normalizePath(rawPath);
 
   return { path, query: new URLSearchParams(queryString) };
 };
@@ -71,11 +73,11 @@ export const matchRoute = (patterns: readonly string[], path: string): RouteMatc
           break;
         }
 
-        params[patternSegment.slice(1)] = pathSegment;
+        params[patternSegment.slice(1)] = decodeSegment(pathSegment);
         continue;
       }
 
-      if (patternSegment !== pathSegment) {
+      if (patternSegment !== decodeSegment(pathSegment)) {
         isMatch = false;
         break;
       }

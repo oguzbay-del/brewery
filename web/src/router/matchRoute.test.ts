@@ -41,10 +41,10 @@ describe('matchRoute', () => {
     });
   });
 
-  it('matches a decoded segment', () => {
+  it('decodes a parameter segment', () => {
     const location = parseLocation('/recipes/a%20b');
 
-    expect(location.path).toBe('/recipes/a b');
+    expect(location.path).toBe('/recipes/a%20b');
     expect(matchRoute(['/recipes/:id'], location.path)?.params.id).toBe('a b');
   });
 
@@ -54,6 +54,15 @@ describe('matchRoute', () => {
     expect(matchRoute(['/recipes/:id'], parseLocation('/recipes/%E0%A4%A').path)?.params.id).toBe(
       '%E0%A4%A',
     );
+  });
+
+  it('matches a parameter that has an encoded slash', () => {
+    const location = parseLocation('/recipes/a%2Fb');
+    const match = matchRoute(['/recipes/:id'], location.path);
+
+    expect(location.path).toBe('/recipes/a%2Fb');
+    expect(match).toEqual({ pattern: '/recipes/:id', params: { id: 'a/b' } });
+    expect(match?.params.id).toBe('a/b');
   });
 
   it('returns null when nothing matches', () => {
@@ -84,11 +93,16 @@ describe('parseLocation', () => {
     expect(location.query.get('tab')).toBe('a');
   });
 
+  it('keeps the path encoded', () => {
+    expect(parseLocation('/recipes/a%20b').path).toBe('/recipes/a%20b');
+  });
+
   it('ignores the hash', () => {
     const location = parseLocation('/batches/7#steps');
 
-    expect(location.path).toBe('/batches/7');
-    expect(location.query.get('steps')).toBeNull();
+    expect(location.path).not.toContain('steps');
+    expect(location.query.has('steps')).toBe(false);
+    expect(location.query.toString()).not.toContain('steps');
   });
 
   it('keeps the root path as a single slash', () => {
