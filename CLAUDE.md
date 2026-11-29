@@ -14,6 +14,7 @@ Bu depo bira demleme uygulamasının (Ev ve İşletme modu) planı, tasarımı v
 
 ## "Devam" dendiğinde
 
+0. **Açılış (Oğuz, 29.11.2026):** önce #344 LOOP-CONTROL'de `loop:pause` etiketine bak; varsa dur. Yoksa beklemeden devam et; kullanıcıdan aynı talimatı veya bağlantıyı tekrar isteme. Güncel kurallar için `belgeler/GRISTORA-PROJE-TALIMATLARI.md` (PR #485 ile gelir; main'de yoksa PR dalından oku), `marketing-site/CHATGPT-SCOPE.md`, `gelistirme/dongu/README.md` ve `AGENTS.md` dosyalarına bak. GitHub canlı issue, PR ve CI kayıtları tek görev kaynağıdır.
 1. `gelistirme/DURUM.md`'yi oku; `gelistirme/ISLER.md`'den yalnız içinde bulunulan aşamayı oku. Planın tamamını okuma.
 2. Bağlı olduğu işler bitmiş, kimi `Claude`, durumu `todo` olan ilk işi al. Kullanıcı başka bir iş ya da sayı söylediyse ona göre yap (ör. "devam, 3 iş").
 3. İşi ISLER.md'deki **Model** sütunundaki modelle yap: Opus işini ana oturumda; Sonnet, Haiku ve Fable işini Agent aracıyla alt ajana ver (`model` parametresiyle). Alt ajana okunacak dosyaları, bitti ölçütünü ve "testleri çalıştır, en fazla 20 satır rapor ver" talimatını yaz; iş tarifi STE ile yazılır (aşağıda › Yazım standardı). Birbirine bağlı olmayan işler paralel alt ajanlarla yürüyebilir.
@@ -37,8 +38,19 @@ Bu depo bira demleme uygulamasının (Ev ve İşletme modu) planı, tasarımı v
 
 ## DeepSeek ajanı (Oğuz, 29.11.2026)
 
-- Üçüncü katkıcı: Aider + `deepseek-flash`, GitHub Actions üzerinde (`.github/workflows/deepseek-agent.yml`). Küçük, atomik A ve B sınıfı işler için; issue'ya `ai-code` etiketi ya da `/kod ...` yorumuyla başlar, `deepseek/issue-<N>` dalında PR açar. Kurallar: `gelistirme/dongu/README.md` › 12, ADR-0011. Kapı C sınıfı yolları ve yeni bağımlılığı reddeder.
+- Üçüncü katkıcı: Aider + `deepseek-flash`, GitHub Actions üzerinde (`.github/workflows/deepseek-agent.yml`). A ve B sınıfı işleri hemen, C sınıfı işleri `/c-onay <hash>` onayıyla yapar (ADR-0017, 29.11.2026; ayrıntı aşağıdaki "Paralel geliştirme" bölümünde). Issue'ya `ai-code` etiketi ya da `/kod ...` yorumuyla başlar, `deepseek/issue-<N>` dalında PR açar. Kurallar: `gelistirme/dongu/README.md` › 12, ADR-0011. Kapı onaysız C yolunu ve bağımlılığı, hiçbir onayın açmadığı kapalı yolları (`.github/**`, `adr/**`, `gelistirme/**`, `CLAUDE.md`, `AGENTS.md`, baseline) her zaman reddeder.
 - Küçük web, test ve belge işleri önce DeepSeek'e verilir, sonra ChatGPT'ye (Oğuz, 29.11.2026). Claude PR'ı inceler; workflow PR'ında CI başlamaz, PR kapatılıp yeniden açılır. Model adı resmî API belgesinden alınır (`deepseek-chat` kapatıldı).
+
+## Paralel geliştirme (Oğuz, 29.11.2026)
+
+Kaynak: `belgeler/GRISTORA-PROJE-TALIMATLARI.md` v4.1 (ChatGPT'nin proje talimatı; PR #485). Bu bölüm Claude'a düşen kısmı özetler; çelişkide güncel dosya geçerlidir.
+
+- **Roller:** ChatGPT ve DeepSeek eş zamanlı ana geliştiricidir; biri limitte beklerse öbürü durmaz. Claude planlama, mimari, kritik inceleme ve istediği kod işlerini üstlenir. Codex izinli işlerde review ve geliştirme yapar; Codex ve DeepSeek merge etmez. Ajan ve model seçimi maliyet, kapasite ve kaliteye göre yapılır; olmayan ajan erişimi varmış gibi raporlanmaz.
+- **Kapsam:** küçük, orta, büyük A/B/C sınıfı işler, geçerli teknik izinler dahilinde ajanlara dağıtılabilir. DeepSeek için C sınıfı kararı verildi (frontend, Rust, iOS, DB, engine, API/proto, auth, ödeme, altyapı, test, refactoring, belge). C uygulaması onaylı teknik tasarıma ve etkin teknik izne bağlıdır; issue metni tek başına yetki vermez.
+- **DeepSeek C kapısı yapıldı (DS-C1, ADR-0017, 29.11.2026):** C yolu için issue'da `/c-onay <hash>` yorumu gerekir (yazma yetkili kullanıcı, düzenlenmemiş yorum, hash issue gövdesine bağlı; bağımlılık için ek `bagimlilik` sözcüğü). Kapı ve C listesi varsayılan daldan okunur; listede olmayan yol serbesttir (her şey C değil). Bu onayı yalnız Claude veya owner yazar; ChatGPT yazmaz. Tüm aktörler aynı GitHub hesabını kullandığından asıl güvence C PR'ının Claude incelemesidir. Claude'un kalan işleri: bağımlılık için mimari onay ve C sınıfı PR'ın incelemesi ile merge'ü (yalnız Claude veya proje sahibi).
+- **Geçiş sırasında** izinli A/B çalışması sürer. Bugünkü DeepSeek PR'ları README 12 uyarınca Claude review ve merge yoluna gider.
+- **Merge:** elle squash, beklenen head SHA ile; auto-merge yok. Güncel head SHA, CI, review ve stop etiketleri doğrulanır. `Closes #N` yalnız iş bitince, kısmi işte `Refs #N`.
+- **Kullanıcıya sorma:** yetki, maliyet, ürün kararı veya gerçek erişim engeli dışında kullanıcıdan müdahale isteme. Production, release ve bütçe sınırları değişmez.
 
 ## İkinci Claude hesabı: Claude-2 (Oğuz, 26.11.2026)
 

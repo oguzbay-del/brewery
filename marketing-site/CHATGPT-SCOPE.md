@@ -73,6 +73,8 @@ Rules for all classes:
 
 The guard check exists (#256 is closed, 2026-11-26). Class B is active.
 
+DeepSeek agent (owner decision, 2026-11-29; ADR-0017): the agent does class A and B tasks at once and class C tasks after a valid `/c-onay <hash>` approval comment (rules: `gelistirme/dongu/README.md` › 12). No approval opens `.github/`, `adr/`, `gelistirme/`, `CLAUDE.md`, `AGENTS.md`, baselines or secrets. You can give the agent independent tasks of any class with `gelistirme/dongu/chatgpt-deepseek-gorev.md`. You do not approve class C for it.
+
 ## Recent owner decisions (keep this list short)
 
 - 2026-11-27: ChatGPT owns marketing website commits and eligible class A merges; keep CI, protected paths and production approval rules.
