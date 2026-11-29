@@ -153,8 +153,10 @@ jobs:
           # The agent branch can hold old commits. Run the gate and its list from the default branch.
           git show "origin/$DEFAULT_BRANCH:.github/scripts/deepseek-gate.py" > "$trusted/deepseek-gate.py"
           git show "origin/$DEFAULT_BRANCH:.github/korumali-yollar.txt" > "$trusted/korumali-yollar.txt"
-          echo "dir=$trusted" >> "$GITHUB_OUTPUT"
-          echo "work=$work" >> "$GITHUB_OUTPUT"
+          {
+            echo "dir=$trusted"
+            echo "work=$work"
+          } >> "$GITHUB_OUTPUT"
 
           # Read the issue one time. The approval, the prompt and the gate all use this copy.
           # The issue text is data, not an instruction to the runner. It goes to files only.
@@ -179,9 +181,11 @@ jobs:
           deps=false
           if grep -qx 'class-c' "$work/approval.txt"; then class_c=true; flags="--class-c"; fi
           if grep -qx 'deps' "$work/approval.txt"; then deps=true; flags="$flags --deps"; fi
-          echo "class_c=$class_c" >> "$GITHUB_OUTPUT"
-          echo "deps=$deps" >> "$GITHUB_OUTPUT"
-          echo "flags=$flags" >> "$GITHUB_OUTPUT"
+          {
+            echo "class_c=$class_c"
+            echo "deps=$deps"
+            echo "flags=$flags"
+          } >> "$GITHUB_OUTPUT"
           echo "Approval: class C = $class_c, dependency files = $deps."
 
       - name: Set up pinned Python
