@@ -4,6 +4,9 @@
 //! The test checks that `scrub` removes the private data and keeps harmless data.
 //! No test calls `init` and no test uses a DSN.
 
+#![cfg(feature = "sentry")]
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
 use common::sentry::{FILTERED, scrub};
 use sentry::protocol::{Breadcrumb, Event, Level, Message, Request, User};
 
