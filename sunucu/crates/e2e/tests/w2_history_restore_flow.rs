@@ -67,6 +67,7 @@ async fn w2_history_restore_flow() {
             &format!("/v1/workspaces/{ws}/mash-profiles"),
             Some(&user),
         )
+        .header("Idempotency-Key", uuid::Uuid::new_v4().to_string())
         .json(&json!({"name": "Base mash"}))
         .send()
         .await
@@ -107,6 +108,7 @@ async fn w2_history_restore_flow() {
             &format!("/v1/workspaces/{ws}/equipment"),
             Some(&user),
         )
+        .header("Idempotency-Key", uuid::Uuid::new_v4().to_string())
         .json(&json!({"name": "Brewhouse", "batch_volume_l": 20.0, "efficiency_pct": 72.0}))
         .send()
         .await
@@ -123,12 +125,10 @@ async fn w2_history_restore_flow() {
     let history = get_json(&ctx, &user, &format!("{eq_path}/history")).await;
     let items = history["items"].as_array().unwrap();
     assert_eq!(items.len(), 2);
-    assert_eq!(
-        items[0]["previous_value"]["efficiency_pct"]
-            .as_f64()
-            .unwrap(),
-        80.0
-    );
+    let previous_pct = items[0]["previous_value"]["efficiency_pct"]
+        .as_f64()
+        .unwrap();
+    assert!((previous_pct - 80.0).abs() < 1e-9);
     let hid = oldest(items)["id"].as_str().unwrap().to_owned();
 
     let restore_path = format!("{eq_path}/history/{hid}/restore");
