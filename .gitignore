@@ -15,8 +15,10 @@ ios/xcuserdata/
 # web
 web/node_modules/
 web/dist/
+web/dist-kit/
 web/test-results/
 web/playwright-report/
+web/e2e/visual/**/*-snapshots/
 
 # sozlesme: üretilen TypeScript tipleri depoda tutulur
 
