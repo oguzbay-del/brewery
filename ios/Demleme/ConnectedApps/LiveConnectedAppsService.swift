@@ -40,7 +40,7 @@ struct LiveConnectedAppsService: ConnectedAppsService {
     }
 
     func revoke(grantID: UUID) async throws {
-        let output = try await api.client.connected_app_revoke(path: .init(grant_id: grantID))
+        let output = try await api.client.connected_app_revoke(path: .init(grant_id: grantID.uuidString))
         guard case .noContent = output else { throw APIError.unexpected(status: 0) }
     }
 
