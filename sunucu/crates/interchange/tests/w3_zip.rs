@@ -29,7 +29,10 @@ fn u32_at(bytes: &[u8], at: usize) -> u32 {
 }
 
 fn to_usize(value: u32) -> usize {
-    usize::try_from(value).expect("32-bit value fits in usize")
+    match usize::try_from(value) {
+        Ok(value) => value,
+        Err(error) => panic!("32-bit value conversion failed: {error}"),
+    }
 }
 
 /// The total entry count of the end record.
@@ -58,7 +61,10 @@ fn read_entries(bytes: &[u8]) -> Vec<Entry<'_>> {
         assert_eq!(extra_len, 0, "the writer adds no extra field");
         let name_start = at + LOCAL_FIXED;
         let name_end = name_start + name_len;
-        let name = std::str::from_utf8(&bytes[name_start..name_end]).expect("entry name is UTF-8");
+        let name = match std::str::from_utf8(&bytes[name_start..name_end]) {
+            Ok(name) => name,
+            Err(error) => panic!("entry name is not UTF-8: {error}"),
+        };
         entries.push(Entry {
             name,
             data: &bytes[name_end..name_end + size],
@@ -115,7 +121,11 @@ fn several_files_set_the_entry_count() {
     zip.add("uc.txt", b"333").expect("third add succeeds");
     let bytes = zip.finish().expect("finish succeeds");
 
-    assert_eq!(u16_at(&bytes, bytes.len() - END_FIXED + 8), 3, "entries on this disk");
+    assert_eq!(
+        u16_at(&bytes, bytes.len() - END_FIXED + 8),
+        3,
+        "entries on this disk"
+    );
     assert_eq!(entry_count(&bytes), 3, "entries in total");
 
     let entries = read_entries(&bytes);
@@ -185,7 +195,10 @@ fn names_with_a_parent_part_are_rejected() {
 #[test]
 fn names_with_a_backslash_or_an_absolute_start_are_rejected() {
     let mut zip = ZipWriter::new();
-    assert!(zip.add("/etc/x", b"x").is_err(), "accepted an absolute name");
+    assert!(
+        zip.add("/etc/x", b"x").is_err(),
+        "accepted an absolute name"
+    );
     assert!(zip.add("a\\b", b"x").is_err(), "accepted a backslash");
 
     let long = "a".repeat(256);
@@ -244,7 +257,11 @@ fn central_directory_follows_the_file_data() {
         .map(|entry| LOCAL_FIXED + entry.name.len() + entry.data.len())
         .sum();
     assert_eq!(dir_offset, body_len, "the directory starts after the data");
-    assert_eq!(dir_offset + dir_size + END_FIXED, bytes.len(), "archive length");
+    assert_eq!(
+        dir_offset + dir_size + END_FIXED,
+        bytes.len(),
+        "archive length"
+    );
 
     let mut at = dir_offset;
     for entry in &entries {
