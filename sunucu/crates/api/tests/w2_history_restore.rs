@@ -67,7 +67,12 @@ async fn call(
     body: Option<Value>,
     extra: &[(&str, &str)],
 ) -> Reply {
-    let mut b = req(method, &format!("/v1/workspaces/{}{path}", w.ws), Some(user));
+    // User settings live under `/v1/me`; every other resource is workspace-scoped.
+    let url = match path.strip_prefix("/me") {
+        Some(rest) => format!("/v1/me{rest}"),
+        None => format!("/v1/workspaces/{}{path}", w.ws),
+    };
+    let mut b = req(method, &url, Some(user));
     for (k, v) in extra {
         b = b.header(*k, *v);
     }
@@ -323,11 +328,7 @@ async fn w2_history_restore_table(pool: PgPool) {
         );
         if settings {
             let settings = r.body["settings"].as_object().unwrap();
-            assert!(
-                settings.get(field).is_none(),
-                "{} key removed",
-                label
-            );
+            assert!(settings.get(field).is_none(), "{} key removed", label);
         } else {
             assert_eq!(r.body[field], restored, "{} restored value", label);
         }
