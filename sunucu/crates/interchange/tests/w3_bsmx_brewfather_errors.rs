@@ -27,32 +27,31 @@ fn brewfather_format_message(input: &[u8]) -> String {
 }
 
 #[test]
-fn bsmx_empty_input_is_format_error() {
-    assert!(matches!(bsmx::parse(b""), Err(Error::Format(_))));
+fn bsmx_empty_input_is_xml_error() {
+    assert!(matches!(bsmx::parse(b""), Err(Error::Xml(_))));
 }
 
 #[test]
 fn bsmx_rejects_json_input() {
     assert!(matches!(
         bsmx::parse(br#"{"recipes": []}"#),
-        Err(Error::Format(_))
+        Err(Error::Xml(_))
     ));
 }
 
 #[test]
 fn bsmx_rejects_truncated_document() {
-    // If the HTML-dialect parser rejects the unclosed document, the error is a parse error. If
-    // it accepts the document, the result is an empty document and the error is the empty-data
-    // error. Both results are `Error::Format`.
+    // The HTML-dialect parser rejects the unclosed document (or finds no root).
+    // Both cases give an `Error::Xml`.
     assert!(matches!(
         bsmx::parse(b"<Selections><Data>"),
-        Err(Error::Format(_))
+        Err(Error::Xml(_))
     ));
 }
 
 #[test]
 fn bsmx_rejects_non_utf8_bytes() {
-    assert!(matches!(bsmx::parse(b"\xff\xfe"), Err(Error::Format(_))));
+    assert!(matches!(bsmx::parse(b"\xff\xfe"), Err(Error::Xml(_))));
 }
 
 #[test]
@@ -82,15 +81,15 @@ fn bsmx_warns_on_grain_type_one() {
 }
 
 #[test]
-fn brewfather_empty_input_is_format_error() {
-    assert!(matches!(brewfather::parse(b""), Err(Error::Format(_))));
+fn brewfather_empty_input_is_json_error() {
+    assert!(matches!(brewfather::parse(b""), Err(Error::Json(_))));
 }
 
 #[test]
 fn brewfather_rejects_xml_input() {
     assert!(matches!(
         brewfather::parse(b"<Selections><Data/></Selections>"),
-        Err(Error::Format(_))
+        Err(Error::Json(_))
     ));
 }
 
@@ -98,7 +97,7 @@ fn brewfather_rejects_xml_input() {
 fn brewfather_rejects_truncated_json() {
     assert!(matches!(
         brewfather::parse(br#"{"recipes": [{"name": "x""#),
-        Err(Error::Format(_))
+        Err(Error::Json(_))
     ));
 }
 
@@ -106,7 +105,7 @@ fn brewfather_rejects_truncated_json() {
 fn brewfather_rejects_non_utf8_bytes() {
     assert!(matches!(
         brewfather::parse(b"\xff\xfe{"),
-        Err(Error::Format(_))
+        Err(Error::Json(_))
     ));
 }
 
