@@ -1,0 +1,135 @@
+import { resolveLocale } from '../i18n/catalog';
+import type { ImportFormat, ImportStatus } from './api';
+
+export type Locale = 'tr' | 'en';
+
+export interface ImportText {
+  title: string;
+  subtitle: string;
+  formatLabel: string;
+  fileLabel: string;
+  fileHint: string;
+  upload: string;
+  uploading: string;
+  applying: string;
+  apply: string;
+  applied: string;
+  retry: string;
+  reset: string;
+  done: string;
+  doneDetail: string;
+  error: string;
+  emptyFile: string;
+  previewTitle: string;
+  recipes: string;
+  noRecipes: string;
+  unnamedRecipe: string;
+  batchSize: string;
+  unmatchedCount: string;
+  unmatchedEmpty: string;
+  unknownReason: string;
+  lineNumber: string;
+  idempotency: string;
+  formats: Record<ImportFormat, string>;
+  statuses: Record<ImportStatus, string>;
+}
+
+export const text: Record<Locale, ImportText> = {
+  tr: {
+    title: 'Tarif içe aktarma',
+    subtitle:
+      'Bir tarif dosyası yükleyin, eşleşmeyen satırları inceleyin ve içe aktarmayı uygulayın.',
+    formatLabel: 'Dosya biçimi',
+    fileLabel: 'Tarif dosyası',
+    fileHint: 'Dosya sunucuda ayrıştırılır.',
+    upload: 'Yükle ve önizle',
+    uploading: 'Yükleniyor…',
+    applying: 'Uygulanıyor…',
+    apply: 'İçe aktarmayı uygula',
+    applied: 'Uygulandı',
+    retry: 'Yeniden dene',
+    reset: 'Yeni dosya',
+    done: 'İçe aktarma tamamlandı.',
+    doneDetail: '{count} tarif içe aktarıldı.',
+    error: 'İçe aktarma başarısız oldu.',
+    emptyFile: 'Lütfen bir dosya seçin.',
+    previewTitle: 'Önizleme',
+    recipes: 'Tarifler',
+    noRecipes: 'Dosyada tarif bulunamadı.',
+    unnamedRecipe: 'Adsız tarif',
+    batchSize: '{liters} L',
+    unmatchedCount: 'Eşleşmeyen satırlar ({count})',
+    unmatchedEmpty: 'Eşleşmeyen satır yok.',
+    unknownReason: 'Neden belirtilmedi',
+    lineNumber: 'Satır {number}',
+    idempotency: 'Aynı dosya ikinci kez uygulanmaz.',
+    formats: {
+      BeerXML: 'BeerXML',
+      BeerJSON: 'BeerJSON',
+      beersmith: 'BeerSmith',
+      Brewfather: 'Brewfather',
+    },
+    statuses: {
+      parsed: 'Ayrıştırıldı',
+      applied: 'Uygulandı',
+    },
+  },
+  en: {
+    title: 'Import recipes',
+    subtitle: 'Upload a recipe file, review the unmatched lines and apply the import.',
+    formatLabel: 'File format',
+    fileLabel: 'Recipe file',
+    fileHint: 'The file is parsed on the server.',
+    upload: 'Upload and preview',
+    uploading: 'Uploading…',
+    applying: 'Applying…',
+    apply: 'Apply import',
+    applied: 'Imported',
+    retry: 'Try again',
+    reset: 'New file',
+    done: 'Import complete.',
+    doneDetail: '{count} recipes imported.',
+    error: 'The import failed.',
+    emptyFile: 'Please choose a file.',
+    previewTitle: 'Preview',
+    recipes: 'Recipes',
+    noRecipes: 'No recipes found in the file.',
+    unnamedRecipe: 'Unnamed recipe',
+    batchSize: '{liters} L',
+    unmatchedCount: 'Unmatched lines ({count})',
+    unmatchedEmpty: 'No unmatched lines.',
+    unknownReason: 'No reason given',
+    lineNumber: 'Line {number}',
+    idempotency: 'The same file is never applied twice.',
+    formats: {
+      BeerXML: 'BeerXML',
+      BeerJSON: 'BeerJSON',
+      beersmith: 'BeerSmith',
+      Brewfather: 'Brewfather',
+    },
+    statuses: {
+      parsed: 'Parsed',
+      applied: 'Applied',
+    },
+  },
+};
+
+/** Resolves the active locale without ever throwing on unexpected values. */
+export function currentLocale(): Locale {
+  const value: unknown = resolveLocale();
+  const raw = typeof value === 'string' ? value.toLowerCase() : '';
+  return raw.startsWith('tr') ? 'tr' : 'en';
+}
+
+/** Strings for the active locale. */
+export function importText(): ImportText {
+  return text[currentLocale()];
+}
+
+/** Replaces `{name}` placeholders in a template string. */
+export function formatTemplate(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => {
+    const value = values[key];
+    return value === undefined ? match : String(value);
+  });
+}
