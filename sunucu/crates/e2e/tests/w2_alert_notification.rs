@@ -18,13 +18,12 @@ const POLL_STEP: Duration = Duration::from_millis(500);
 fn now_rfc3339() -> String {
     let secs = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0);
+        .map_or(0, |d| d.as_secs());
     let days = i64::try_from(secs / 86_400).unwrap_or(0);
     let rem = secs % 86_400;
-    let (h, m, s) = (rem / 3600, (rem % 3600) / 60, rem % 60);
-    let (y, mo, d) = civil_from_days(days);
-    format!("{y:04}-{mo:02}-{d:02}T{h:02}:{m:02}:{s:02}Z")
+    let (hour, minute, second) = (rem / 3600, (rem % 3600) / 60, rem % 60);
+    let (year, month, day) = civil_from_days(days);
+    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}Z")
 }
 
 /// Days since 1970-01-01 to (year, month, day), from Howard Hinnant's `civil_from_days`.
@@ -74,6 +73,7 @@ async fn matching_alert_count(ctx: &Context, user: &User, ws: &str, batch_id: &s
 }
 
 #[tokio::test]
+#[allow(clippy::too_many_lines)]
 async fn measurement_fires_one_alert_and_the_cooldown_blocks_a_second() {
     let Some(ctx) = Context::from_env() else {
         eprintln!("skipping E2E: E2E_BASE_URL is not set");
