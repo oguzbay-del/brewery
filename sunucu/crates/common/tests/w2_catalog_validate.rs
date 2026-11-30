@@ -4,8 +4,10 @@
 //! from `Catalog::fields` and assert the limits that `Catalog::limits` reports. They do not
 //! hardcode the limits of a field.
 //!
-//! A field can set no per-mode limit. Then the mode test compares the mode limits with the
-//! base limits. See the comment in `a_key_with_a_mode_override_accepts_the_narrowed_range`.
+//! A per-mode limit (`modes.home` / `modes.brewery`) sets only the parts it overrides. The
+//! mode limit is `(override.min.unwrap_or(base.min), override.max.unwrap_or(base.max))`. A
+//! mode limit can widen the base range, so the mode test does not assume narrowing. See
+//! `a_key_with_a_mode_override_accepts_the_effective_range`.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::float_cmp)]
 
@@ -14,12 +16,32 @@
 mod w2_catalog_validate {
     use common::catalog;
 
-    /// Two field keys in catalog order. `Catalog::fields` is a `BTreeMap`, so the order is
-    /// stable.
+    /// Two field keys whose `None`-mode limits form a finite range that `± 1.0` can leave.
+    /// The boundary tests subtract and add `1.0`, so a usable key must keep both results finite
+    /// and outside the range. `Catalog::fields` is a `BTreeMap`, so the scan order is stable.
     fn two_keys() -> (String, String) {
-        let mut keys = catalog::catalog().fields.keys();
-        let first = keys.next().expect("the catalog has at least two fields").clone();
-        let second = keys.next().expect("the catalog has at least two fields").clone();
+        let c = catalog::catalog();
+        let mut chosen: Vec<String> = Vec::new();
+        for key in c.fields.keys() {
+            let Some((min, max)) = c.limits(key, None) else {
+                continue;
+            };
+            let below = min - 1.0;
+            let above = max + 1.0;
+            if min < max && below.is_finite() && below < min && above.is_finite() && above > max {
+                chosen.push(key.clone());
+                if chosen.len() == 2 {
+                    break;
+                }
+            }
+        }
+        assert_eq!(
+            chosen.len(),
+            2,
+            "the catalog has at least two fields with a finite range"
+        );
+        let second = chosen.pop().expect("two keys");
+        let first = chosen.pop().expect("two keys");
         (first, second)
     }
 
@@ -93,8 +115,8 @@ mod w2_catalog_validate {
             let base = c.limits(key, None).expect("a known key has limits");
             for mode in [catalog::Mode::Home, catalog::Mode::Brewery] {
                 let override_lim = match mode {
-                    catalog::Mode::Home => def.modes.home,
-                    catalog::Mode::Brewery => def.modes.brewery,
+                    catalog::Mode::Home => def.modes.home.as_ref(),
+                    catalog::Mode::Brewery => def.modes.brewery.as_ref(),
                 };
                 let want = match override_lim {
                     Some(m) => (m.min.unwrap_or(base.0), m.max.unwrap_or(base.1)),
@@ -107,19 +129,31 @@ mod w2_catalog_validate {
     }
 
     #[test]
-    fn a_key_with_a_mode_override_accepts_the_narrowed_range() {
+    fn a_key_with_a_mode_override_accepts_the_effective_range() {
         let Some(key) = key_with_mode_override() else {
-            // No field has a per-mode limit. `mode_limits_differ_from_base_only_where_...`
-            // then checks the base limits only.
+            // No field has a per-mode limit. Then `the_limits_are_inclusive_...` and
+            // `mode_limits_differ_...` cover the `None` mode only.
             return;
         };
         let c = catalog::catalog();
-        let (min, max) = c.limits(&key, None).expect("a known key has limits");
         for mode in [catalog::Mode::Home, catalog::Mode::Brewery] {
             let (lo, hi) = c.limits(&key, Some(mode)).expect("a known key has limits");
-            assert!(lo >= min && hi <= max && lo < hi, "{key} {mode:?}");
+            // A per-mode limit can widen or narrow the base range. Do not assume narrowing.
+            // Assert that the effective boundaries are accepted and that the values just
+            // outside them are rejected with the effective limits.
+            assert!(lo < hi, "{key} {mode:?}");
             assert_eq!(c.validate(&key, lo, Some(mode)), Ok(()), "{key} {mode:?} at min");
             assert_eq!(c.validate(&key, hi, Some(mode)), Ok(()), "{key} {mode:?} at max");
+            let below = lo - 1.0;
+            if below.is_finite() && below < lo {
+                let want = catalog::FieldError::OutOfRange { min: lo, max: hi };
+                assert_eq!(c.validate(&key, below, Some(mode)), Err(want), "{key} {mode:?} below min");
+            }
+            let above = hi + 1.0;
+            if above.is_finite() && above > hi {
+                let want = catalog::FieldError::OutOfRange { min: lo, max: hi };
+                assert_eq!(c.validate(&key, above, Some(mode)), Err(want), "{key} {mode:?} above max");
+            }
         }
     }
 
