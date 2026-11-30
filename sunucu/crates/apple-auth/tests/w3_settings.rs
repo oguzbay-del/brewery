@@ -24,7 +24,10 @@ fn lookup_from(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
 fn client_ids_is_empty_when_variable_is_unset() {
     let lookup = lookup_from(&[]);
     let client_ids = client_ids_from_lookup(&lookup);
-    assert!(client_ids.is_empty(), "unset APPLE_CLIENT_IDS must give no ids");
+    assert!(
+        client_ids.is_empty(),
+        "unset APPLE_CLIENT_IDS must give no ids"
+    );
 }
 
 #[test]
