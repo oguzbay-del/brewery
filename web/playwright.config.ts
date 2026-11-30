@@ -1,20 +1,81 @@
 import { defineConfig } from '@playwright/test';
 
-const port = 4173;
+const productPort = 4173;
+const visualProductPort = 4273;
+const galleryPort = 4274;
+const visualReportEnabled = process.env['UIQ_ROUTE_REPORT'] === '1';
+const visualReportSpecs = ['**/visual/*-report.spec.ts', '**/visual/*-screenshots.spec.ts'];
+const chromiumExecutablePath = process.env['PW_CHROMIUM_PATH'] ?? '/opt/pw-browsers/chromium';
+const productServer = {
+  command: [
+    'npm run build',
+    `npm run preview -- --host 127.0.0.1 --port ${productPort} --strictPort`,
+  ].join(' && '),
+  url: `http://127.0.0.1:${productPort}`,
+  reuseExistingServer: !process.env['CI'],
+  timeout: 120_000,
+};
+const visualProductServer = {
+  command: [
+    'npm run build',
+    `npm run preview -- --host 127.0.0.1 --port ${visualProductPort} --strictPort`,
+  ].join(' && '),
+  url: `http://127.0.0.1:${visualProductPort}`,
+  reuseExistingServer: false,
+  timeout: 120_000,
+};
 
 export default defineConfig({
   testDir: './e2e',
-  reporter: 'list',
+  reporter: visualReportEnabled
+    ? [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]]
+    : 'list',
+  preserveOutput: visualReportEnabled ? 'always' : 'failures-only',
   use: {
-    baseURL: `http://127.0.0.1:${port}`,
-    launchOptions: {
-      executablePath: process.env['PW_CHROMIUM_PATH'] ?? '/opt/pw-browsers/chromium',
+    baseURL: `http://127.0.0.1:${productPort}`,
+  },
+  projects: [
+    {
+      testIgnore: visualReportSpecs,
+      use: {
+        browserName: 'chromium',
+        launchOptions: { executablePath: chromiumExecutablePath },
+      },
     },
-  },
-  webServer: {
-    command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
-    url: `http://127.0.0.1:${port}`,
-    reuseExistingServer: !process.env['CI'],
-    timeout: 120_000,
-  },
+    {
+      name: 'visual',
+      testMatch: visualReportSpecs,
+      use: {
+        baseURL: `http://127.0.0.1:${visualProductPort}`,
+        browserName: 'chromium',
+        deviceScaleFactor: 1,
+        launchOptions: { executablePath: chromiumExecutablePath },
+        reducedMotion: 'reduce',
+      },
+    },
+    {
+      name: 'visual-webkit',
+      testMatch: visualReportSpecs,
+      use: {
+        baseURL: `http://127.0.0.1:${visualProductPort}`,
+        browserName: 'webkit',
+        deviceScaleFactor: 1,
+        reducedMotion: 'reduce',
+      },
+    },
+  ],
+  webServer: visualReportEnabled
+    ? [
+        visualProductServer,
+        {
+          command: [
+            'npm run build:kit',
+            `npm run preview -- --outDir dist-kit --host 127.0.0.1 --port ${galleryPort} --strictPort`,
+          ].join(' && '),
+          url: `http://127.0.0.1:${galleryPort}/kit.html`,
+          reuseExistingServer: false,
+          timeout: 120_000,
+        },
+      ]
+    : productServer,
 });
