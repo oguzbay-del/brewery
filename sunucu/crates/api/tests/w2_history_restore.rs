@@ -67,11 +67,7 @@ async fn call(
     body: Option<Value>,
     extra: &[(&str, &str)],
 ) -> Reply {
-    // User settings live under `/v1/me`; every other resource is workspace-scoped.
-    let url = match path.strip_prefix("/me") {
-        Some(rest) => format!("/v1/me{rest}"),
-        None => format!("/v1/workspaces/{}{path}", w.ws),
-    };
+    let url = format!("/v1/workspaces/{}{path}", w.ws);
     let mut b = req(method, &url, Some(user));
     for (k, v) in extra {
         b = b.header(*k, *v);
