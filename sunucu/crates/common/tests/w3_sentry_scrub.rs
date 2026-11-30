@@ -3,6 +3,10 @@
 //! Each test builds an event with fake private data and calls `scrub`.
 //! The test checks that `scrub` removes the private data and keeps harmless data.
 //! No test calls `init` and no test uses a DSN.
+//!
+//! The whole test crate is gated on the `sentry` feature. Without the feature the
+//! optional `sentry` dependency and the `common::sentry` module do not exist, so the
+//! default build must not compile this file.
 
 #![cfg(feature = "sentry")]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -33,6 +37,7 @@ fn keeps_harmless_fields() {
         event.message.as_ref().map(|message| &*message.formatted),
         Some("brew failed")
     );
+    // `scrub` does not touch the server name, so it must stay as set.
     assert_eq!(event.server_name.as_deref(), Some("api-1"));
 }
 
@@ -211,10 +216,15 @@ fn scrubs_breadcrumb_message_and_data() {
 
 #[test]
 fn returns_some_for_empty_event() {
-    let event = scrub(empty_event()).expect("scrub returns Some");
+    let event = empty_event();
+    // Capture the default level first. The exact default is an SDK detail, but `scrub`
+    // must not change it, so compare before and after instead of hardcoding a value.
+    let level = event.level;
+
+    let event = scrub(event).expect("scrub returns Some");
 
     assert!(event.user.is_none());
     assert!(event.request.is_none());
     assert!(event.breadcrumbs.values.is_empty());
-    assert_eq!(event.level, Level::Info);
+    assert_eq!(event.level, level);
 }
