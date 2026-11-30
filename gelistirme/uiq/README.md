@@ -10,6 +10,7 @@ Decision record: `adr/0016-arayuz-kalite-programi.md`. Owner request: Oğuz, 202
 - Do not change the Rust server, the engine, the OpenAPI contract or business rules. Do not put formulas in a client.
 - Do not add a dependency other than `react-aria-components@1.22.1`. Another dependency needs a Claude architecture approval.
 - Forbidden packages: Material UI, Ant Design, Bootstrap, Tailwind CSS, Radix UI, Base UI, Storybook, TanStack Table, ECharts, Visx, Floating UI (direct), Swift Snapshot Testing, Flutter, React Native.
+- Screen index: `belgeler/URUN-EKRAN-MATRISI.md`. Each UIQ task that changes a product screen writes the screen key (`E01`–`E64`), the concept panel ID (`pane-*`), the platform and the acceptance evidence. The matrix is an index, not a task queue.
 
 ## 2. Apple patterns for GRISTORA (UIQ-02)
 
