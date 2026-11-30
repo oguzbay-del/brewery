@@ -31,14 +31,10 @@ fn empty_mode_uses_business_trial_length() {
 #[test]
 fn trial_end_adds_the_month_count_to_the_created_date() {
     let created = Utc.with_ymd_and_hms(2026, 3, 15, 9, 30, 0).unwrap();
-    assert_eq!(
-        trial_end(created, "business"),
-        Utc.with_ymd_and_hms(2026, 4, 15, 9, 30, 0).unwrap()
-    );
-    assert_eq!(
-        trial_end(created, "home"),
-        Utc.with_ymd_and_hms(2026, 6, 15, 9, 30, 0).unwrap()
-    );
+    let business_end = Utc.with_ymd_and_hms(2026, 4, 15, 9, 30, 0).unwrap();
+    let home_end = Utc.with_ymd_and_hms(2026, 6, 15, 9, 30, 0).unwrap();
+    assert_eq!(trial_end(created, "business"), business_end);
+    assert_eq!(trial_end(created, "home"), home_end);
 }
 
 #[test]
@@ -54,23 +50,17 @@ fn trial_end_clamps_at_the_end_of_a_short_month() {
 fn trial_end_clamps_to_the_leap_day() {
     // 31 January plus one month: February 2028 has 29 days.
     let created = Utc.with_ymd_and_hms(2028, 1, 31, 6, 0, 0).unwrap();
-    assert_eq!(
-        trial_end(created, "business"),
-        Utc.with_ymd_and_hms(2028, 2, 29, 6, 0, 0).unwrap()
-    );
+    let end = trial_end(created, "business");
+    assert_eq!(end, Utc.with_ymd_and_hms(2028, 2, 29, 6, 0, 0).unwrap());
 }
 
 #[test]
 fn trial_end_handles_a_leap_day_start() {
     let created = Utc.with_ymd_and_hms(2028, 2, 29, 0, 0, 0).unwrap();
-    assert_eq!(
-        trial_end(created, "business"),
-        Utc.with_ymd_and_hms(2028, 3, 29, 0, 0, 0).unwrap()
-    );
-    assert_eq!(
-        trial_end(created, "home"),
-        Utc.with_ymd_and_hms(2028, 5, 29, 0, 0, 0).unwrap()
-    );
+    let business_end = Utc.with_ymd_and_hms(2028, 3, 29, 0, 0, 0).unwrap();
+    let home_end = Utc.with_ymd_and_hms(2028, 5, 29, 0, 0, 0).unwrap();
+    assert_eq!(trial_end(created, "business"), business_end);
+    assert_eq!(trial_end(created, "home"), home_end);
 }
 
 #[test]
