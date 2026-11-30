@@ -30,17 +30,21 @@ Ortam değişkenlerinin hepsinin varsayılanı var; değiştirmek için `.env.ex
 | Mailpit | 1025 (SMTP), 8025 (arayüz) | |
 | github-mock | 8090 | WireMock |
 | apns-mock | 8091 | WireMock |
+| apple-mock | 8092 | WireMock; sahte Apple belirteç ve iptal uçları |
 
 `migrate` tek seferlik bir servistir: PostgreSQL sağlıklı olunca `sunucu/migrations` göçlerini uygular ve çıkar (`make ps` içinde çıkmış görünür); api, worker ve ingest başarıyla bitmesini bekler. Göçü elle çalıştırmak: `make migrate`. Göç PostgreSQL'in kurucu kullanıcısıyla (`MIGRATE_DATABASE_URL`) çalışır; ardından `app_api` ve `app_worker` rollerine oturum açma ve parola verir (`APP_API_PASSWORD`, `APP_WORKER_PASSWORD`, yerel örnek değerler). api ve ingest `app_api` ile, worker `app_worker` ile bağlanır; ikisi de tablo sahibi değildir ve RLS altındadır (ADR-0007). Kurucu kullanıcı ile bağlanan testler (`make test`) rolü `SET ROLE` ile alır.
 
 Servislere şu ortam değişkenleri verilir (şimdilik kullanılmayabilir): `DATABASE_URL` (uygulama rolü), `REDIS_URL`, `NATS_URL`, `ENGINE_URL`, `SMTP_HOST`/`SMTP_PORT`, `GITHUB_API_URL`, `APNS_URL`.
+
+Bu tabloyu denetlemek: `python3 -I altyapi/compose/check_readme_ports.py`. Betik `compose.yaml` içindeki yayınlanan bağlantı noktalarını okur ve tabloda eksik olan varsa 1 döner.
 
 ## Sahte servisler
 
 - **Mailpit:** giden e-postayı yakalar, gerçek posta göndermez. Arayüz http://127.0.0.1:8025.
 - **github-mock (WireMock):** `POST /repos/{owner}/{repo}/issues` ve `POST /repos/{owner}/{repo}/issues/{n}/comments` her zaman 201 döner.
 - **apns-mock (WireMock):** `POST /3/device/{token}` 200 döner (`apns-id` başlığıyla). Gerçek APNs HTTPS/HTTP2'dir; burada düz HTTP.
-- Eşlemeler `mocks/github/mappings/` ve `mocks/apns/mappings/` altındadır; yeni uç için bir JSON dosyası eklemek yeter. İstekleri görmek: `http://127.0.0.1:8090/__admin/requests`.
+- **apple-mock (WireMock):** `POST /auth/token` ve `POST /auth/revoke` 200 döner. Apple giriş kodu değişimi ve hesap silmede belirteç iptali için kullanılır.
+- Eşlemeler `mocks/github/mappings/`, `mocks/apns/mappings/` ve `mocks/apple/mappings/` altındadır; yeni uç için bir JSON dosyası eklemek yeter. İstekleri görmek: `http://127.0.0.1:8090/__admin/requests`; aynı yol her WireMock servisinin kendi portunda çalışır.
 
 ## Notlar
 

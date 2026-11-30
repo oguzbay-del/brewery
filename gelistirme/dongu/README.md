@@ -312,3 +312,15 @@ On failure the workflow writes one comment with the reason and sets `status:bloc
 **Dispatch target (owner decision, 2026-11-30, #708).** Start up to 33 new independent DeepSeek tasks per dispatch turn. This is a task count, not a target for simultaneous runs. Dispatch only ready tasks with valid scope and required approval. Keep the 70/30 backlog-first priority in the canonical project instructions. Provider capacity, authorized cost, dependency and file ownership, the 20-minute run limit, session and checkpoint budgets, CI, security and review gates remain in force. The separate Copilot review-request target is in section 7b. This count does not change the two-fix-round limit.
 
 **Known limit.** A PR that the workflow token pushes does not start CI by itself. Close and reopen the PR, or push a commit from another account, to start CI.
+
+**Stale base and the dependency guard.** The dependency review gate of `yetki.yml` compares the PR head with the merge base of the current base branch. It does not use the base SHA of the event. It checks `.github/scripts/dependency-guard.py`, and the tests of the guard run in `belgeler.yml`. A change that is already on the base branch never counts as a new dependency of the PR. A real new dependency still fails the gate.
+
+Use this process when the dependency gate fails on a stale branch and names dependencies that the base branch already has:
+
+1. Read the gate log. The line `Merge base:` shows the base commit of the check.
+2. Run `python3 -I .github/scripts/dependency-guard.py check --base-ref main` on the head of the branch.
+3. When the command passes, the failure came from a stale base. Merge the base branch into the agent branch with a merge commit. Do not force-push.
+4. Resolve a conflict only in a file of the PR itself. When a real conflict exists, stop on that PR and report it to Claude.
+5. Push from an account with write permission to start CI.
+6. Do not change a test or a dependency to make this gate pass.
+
