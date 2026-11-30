@@ -19,3 +19,4 @@ gelistirme/ISLER.md
 gelistirme/DURUM.md
 CLAUDE.md
 **/CLAUDE.md
+.github/scripts/**

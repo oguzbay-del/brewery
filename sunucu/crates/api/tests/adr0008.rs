@@ -6,7 +6,10 @@
 
 mod support;
 
-use std::sync::{Arc, atomic::Ordering};
+use std::{
+    sync::{Arc, atomic::Ordering},
+    time::Duration,
+};
 
 use api::{ApiConfig, redis_client::Redis};
 use axum::{Router, body::Body, http::header};
@@ -881,16 +884,23 @@ async fn api_keeps_working_without_redis(pool: PgPool) {
         cfg_with(&[("RATE_LIMIT_IP_PER_MINUTE", "100")]),
     )
     .await;
-    let ok = send(
-        &w.app,
-        req("GET", "/v1/version", None).body(Body::empty()).unwrap(),
-    )
-    .await;
-    assert_eq!(ok.status, 200);
-    assert!(
-        !ok.header("ratelimit").is_empty(),
-        "limit active while Redis lives"
-    );
+    // The lazy connection manager needs one round trip to connect. A request that arrives
+    // during that connect returns without a snapshot, so poll until the limiter records one.
+    let mut limited = false;
+    for _ in 0..20 {
+        let ok = send(
+            &w.app,
+            req("GET", "/v1/version", None).body(Body::empty()).unwrap(),
+        )
+        .await;
+        assert_eq!(ok.status, 200);
+        if !ok.header("ratelimit").is_empty() {
+            limited = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    assert!(limited, "limit active while Redis lives");
     proxy.cut().await;
     for _ in 0..3 {
         let r = send(

@@ -45,6 +45,12 @@ expect "mailpit arayüz/API" 200 "$(http_status "http://127.0.0.1:${MAILPIT_UI_P
 expect "github-mock sağlık" 200 "$(http_status "http://127.0.0.1:${GITHUB_MOCK_PORT:-8090}/__admin/health")"
 expect "github-mock issue oluştur" 201 "$(http_status -X POST -H 'Content-Type: application/json' -d '{"title":"t"}' "http://127.0.0.1:${GITHUB_MOCK_PORT:-8090}/repos/o/r/issues")"
 expect "github-mock yorum ekle"    201 "$(http_status -X POST -H 'Content-Type: application/json' -d '{"body":"b"}' "http://127.0.0.1:${GITHUB_MOCK_PORT:-8090}/repos/o/r/issues/1/comments")"
+expect "github-mock issue güncelle" 200 "$(http_status -X PATCH -H 'Content-Type: application/json' -d '{"title":"smoke"}' "http://127.0.0.1:${GITHUB_MOCK_PORT:-8090}/repos/o/r/issues/1")"
+expect "github-mock yorumları listele" 200 "$(http_status "http://127.0.0.1:${GITHUB_MOCK_PORT:-8090}/repos/o/r/issues/1/comments")"
+expect "github-mock yorum güncelle" 200 "$(http_status -X PATCH -H 'Content-Type: application/json' -d '{"body":"smoke"}' "http://127.0.0.1:${GITHUB_MOCK_PORT:-8090}/repos/o/r/issues/comments/1")"
+expect "apple-mock sağlık" 200 "$(http_status "http://127.0.0.1:${APPLE_MOCK_PORT:-8092}/__admin/health")"
+expect "apple-mock token" 200 "$(http_status -X POST -H 'Content-Type: application/x-www-form-urlencoded' -d 'grant_type=authorization_code&code=smoke&client_id=smoke&client_secret=smoke' "http://127.0.0.1:${APPLE_MOCK_PORT:-8092}/auth/token")"
+expect "apple-mock revoke" 200 "$(http_status -X POST -H 'Content-Type: application/x-www-form-urlencoded' -d 'token=smoke&client_id=smoke&client_secret=smoke' "http://127.0.0.1:${APPLE_MOCK_PORT:-8092}/auth/revoke")"
 expect "apns-mock sağlık" 200 "$(http_status "http://127.0.0.1:${APNS_MOCK_PORT:-8091}/__admin/health")"
 expect "apns-mock bildirim gönder" 200 "$(http_status -X POST -H 'Content-Type: application/json' -d '{"aps":{"alert":"x"}}' "http://127.0.0.1:${APNS_MOCK_PORT:-8091}/3/device/abcdef0123456789")"
 
