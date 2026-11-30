@@ -37,7 +37,8 @@ async fn seed_notification(pool: &PgPool, ws: Uuid, member: Uuid, status: &str) 
     sqlx::query(
         "INSERT INTO notifications (id, workspace_id, recipient_member_id, priority, kind, \
              text_key, params, status) \
-         VALUES ($1, $2, $3, 2, 'reminder', 'notification.test', '{}'::jsonb, $4)",
+         VALUES ($1, $2, $3, 2, 'reminder', 'notification.test', \
+             '{\"schema_version\": 1}'::jsonb, $4)",
     )
     .bind(id)
     .bind(ws)
