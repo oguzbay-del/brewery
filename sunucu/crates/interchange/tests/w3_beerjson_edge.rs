@@ -1,6 +1,7 @@
 //! Error and edge case tests for `beerjson::parse` and `beerjson::write`.
 //!
 //! These tests use small inline JSON strings and the public API only.
+#![allow(clippy::float_cmp)]
 
 use interchange::{Error, beerjson};
 
@@ -49,6 +50,7 @@ fn recipe_without_name_gets_default_name() {
         br#"{"beerjson":{"version":1.0,"recipes":[{"type":"all grain","ingredients":{}}]}}"#,
     )
     .unwrap();
+    assert_eq!(doc.recipes.len(), 1);
     assert_eq!(doc.recipes[0].name, "Imported recipe");
 }
 
@@ -59,6 +61,7 @@ fn number_field_with_text_value_is_dropped() {
         br#"{"beerjson":{"version":1.0,"recipes":[{"name":"Text Number","type":"all grain","batch_size":{"value":"ten","unit":"l"},"ingredients":{}}]}}"#,
     )
     .unwrap();
+    assert_eq!(doc.recipes.len(), 1);
     assert_eq!(doc.recipes[0].batch_volume_l, None);
 }
 
@@ -68,6 +71,7 @@ fn unknown_extra_keys_are_ignored() {
         br#"{"beerjson":{"version":1.0,"recipes":[{"name":"Extra","type":"all grain","unknown":{"a":1},"ingredients":{}}]},"extra_root":true}"#,
     )
     .unwrap();
+    assert_eq!(doc.recipes.len(), 1);
     assert_eq!(doc.recipes[0].name, "Extra");
 }
 
@@ -78,6 +82,7 @@ fn unknown_unit_adds_a_warning() {
         br#"{"beerjson":{"version":1.0,"recipes":[{"name":"Units","type":"all grain","ingredients":{"fermentable_additions":[{"name":"Malt","type":"grain","amount":{"value":1,"unit":"stone"}}]}}]}}"#,
     )
     .unwrap();
+    assert_eq!(doc.recipes[0].fermentables.len(), 1);
     assert_eq!(doc.recipes[0].fermentables[0].amount_kg, 0.0);
     assert!(
         doc.recipes[0]
@@ -97,7 +102,21 @@ fn write_of_empty_list_has_empty_recipes() {
 #[test]
 fn write_then_parse_keeps_recipe_name() {
     let doc = beerjson::parse(MINIMAL).unwrap();
+    assert_eq!(doc.recipes.len(), 1);
     let text = beerjson::write(&doc.recipes);
     let back = beerjson::parse(text.as_bytes()).unwrap();
+    assert_eq!(back.recipes.len(), 1);
     assert_eq!(back.recipes[0].name, "Simple");
+}
+
+#[test]
+fn write_then_parse_keeps_recipe_kind_and_empty_ingredients() {
+    let doc = beerjson::parse(MINIMAL).unwrap();
+    let text = beerjson::write(&doc.recipes);
+    let back = beerjson::parse(text.as_bytes()).unwrap();
+    let recipe = &back.recipes[0];
+    assert_eq!(recipe.kind, "all_grain");
+    assert!(recipe.fermentables.is_empty());
+    assert!(recipe.hops.is_empty());
+    assert_eq!(text, beerjson::write(&back.recipes));
 }
