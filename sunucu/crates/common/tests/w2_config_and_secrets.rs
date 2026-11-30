@@ -3,8 +3,8 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use common::config::{secret_from_lookup, ServiceConfig, ENV_PORT, ENV_SERVICE_NAME};
 use common::Error;
+use common::config::{ENV_PORT, ENV_SERVICE_NAME, ServiceConfig, secret_from_lookup};
 
 static TEMP_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
@@ -100,7 +100,13 @@ fn empty_secret_file_is_error() {
     let path_string = path.to_string_lossy().into_owned();
     let lookup = move |name: &str| (name == "SECRET_FILE").then(|| path_string.clone());
     let err = secret_from_lookup(lookup, "SECRET", "SECRET_FILE").unwrap_err();
-    assert!(matches!(err, Error::InvalidEnv { name: "SECRET_FILE", .. }));
+    assert!(matches!(
+        err,
+        Error::InvalidEnv {
+            name: "SECRET_FILE",
+            ..
+        }
+    ));
     std::fs::remove_file(&path).unwrap();
 }
 
@@ -110,7 +116,13 @@ fn whitespace_only_secret_file_is_error() {
     let path_string = path.to_string_lossy().into_owned();
     let lookup = move |name: &str| (name == "SECRET_FILE").then(|| path_string.clone());
     let err = secret_from_lookup(lookup, "SECRET", "SECRET_FILE").unwrap_err();
-    assert!(matches!(err, Error::InvalidEnv { name: "SECRET_FILE", .. }));
+    assert!(matches!(
+        err,
+        Error::InvalidEnv {
+            name: "SECRET_FILE",
+            ..
+        }
+    ));
     std::fs::remove_file(&path).unwrap();
 }
 
@@ -119,5 +131,8 @@ fn invalid_env_display_contains_variable_name() {
     let lookup = |name: &str| (name == ENV_PORT).then(|| "65536".to_owned());
     let err = ServiceConfig::from_lookup(lookup, "api", 8080).unwrap_err();
     let text = err.to_string();
-    assert!(text.contains(ENV_PORT), "display text must name the variable: {text}");
+    assert!(
+        text.contains(ENV_PORT),
+        "display text must name the variable: {text}"
+    );
 }
