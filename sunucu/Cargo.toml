@@ -19,6 +19,7 @@ members = [
     "crates/interchange",
     "crates/fake-oidc",
     "crates/e2e",
+    "crates/web-static",
 ]
 
 [workspace.package]

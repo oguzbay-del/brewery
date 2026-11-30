@@ -1,0 +1,328 @@
+//! Static file service with SPA fallback, cache headers and security headers.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use axum::Router;
+use axum::body::Body;
+use axum::extract::State;
+use axum::http::{HeaderValue, Method, Request, Response, StatusCode, header};
+
+const CSP: &str = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
+const HSTS: &str = "max-age=31536000; includeSubDomains";
+const CACHE_INDEX: &str = "no-cache";
+const CACHE_ASSET: &str = "public, max-age=31536000, immutable";
+const CACHE_OTHER: &str = "public, max-age=3600";
+
+/// Builds the router that serves `root`.
+pub fn router(root: impl Into<PathBuf>) -> Router {
+    Router::new()
+        .fallback(serve)
+        .with_state(Arc::new(root.into()))
+}
+
+fn content_type(path: &str) -> &'static str {
+    let ext = path.rsplit_once('.').map_or("", |(_, e)| e);
+    match ext.to_ascii_lowercase().as_str() {
+        "html" => "text/html; charset=utf-8",
+        "js" | "mjs" => "text/javascript; charset=utf-8",
+        "css" => "text/css; charset=utf-8",
+        "svg" => "image/svg+xml",
+        "json" => "application/json",
+        "webmanifest" => "application/manifest+json",
+        "png" => "image/png",
+        "woff2" => "font/woff2",
+        "avif" => "image/avif",
+        "webp" => "image/webp",
+        "ico" => "image/x-icon",
+        _ => "application/octet-stream",
+    }
+}
+
+fn percent_decode(s: &str) -> Option<String> {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%' {
+            let hex = std::str::from_utf8(b.get(i + 1..i + 3)?).ok()?;
+            out.push(u8::from_str_radix(hex, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(b[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
+/// Returns the safe relative path segments, or `None` when the path is unsafe.
+fn safe_segments(raw: &str) -> Option<Vec<String>> {
+    let decoded = percent_decode(raw)?;
+    if decoded.contains('\0') || decoded.contains('\\') {
+        return None;
+    }
+    let mut segs = Vec::new();
+    for s in decoded.split('/') {
+        match s {
+            "" | "." => {}
+            ".." => return None,
+            s => segs.push(s.to_owned()),
+        }
+    }
+    Some(segs)
+}
+
+fn finish(
+    status: StatusCode,
+    cache: Option<&'static str>,
+    ctype: &'static str,
+    body: Vec<u8>,
+) -> Response<Body> {
+    let mut res = Response::new(Body::from(body));
+    *res.status_mut() = status;
+    let h = res.headers_mut();
+    h.insert(header::CONTENT_TYPE, HeaderValue::from_static(ctype));
+    if let Some(c) = cache {
+        h.insert(header::CACHE_CONTROL, HeaderValue::from_static(c));
+    }
+    h.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(CSP),
+    );
+    h.insert(
+        header::STRICT_TRANSPORT_SECURITY,
+        HeaderValue::from_static(HSTS),
+    );
+    h.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    h.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("strict-origin-when-cross-origin"),
+    );
+    res
+}
+
+fn error(status: StatusCode) -> Response<Body> {
+    finish(
+        status,
+        Some("no-store"),
+        "text/plain; charset=utf-8",
+        Vec::new(),
+    )
+}
+
+fn read_file(root: &Path, rel: &Path) -> Option<Vec<u8>> {
+    let root = root.canonicalize().ok()?;
+    let full = root.join(rel).canonicalize().ok()?;
+    if !full.starts_with(&root) || !full.is_file() {
+        return None;
+    }
+    std::fs::read(full).ok()
+}
+
+async fn serve(State(root): State<Arc<PathBuf>>, req: Request<Body>) -> Response<Body> {
+    let head = req.method() == Method::HEAD;
+    if req.method() != Method::GET && !head {
+        return error(StatusCode::METHOD_NOT_ALLOWED);
+    }
+    let Some(segs) = safe_segments(req.uri().path()) else {
+        return error(StatusCode::BAD_REQUEST);
+    };
+    let rel: PathBuf = segs.iter().collect();
+    let root2 = Arc::clone(&root);
+    let rel2 = rel.clone();
+    let direct = tokio::task::spawn_blocking(move || read_file(&root2, &rel2))
+        .await
+        .ok()
+        .flatten();
+
+    let (name, body) = if let (Some(body), false) = (direct, segs.is_empty()) {
+        (segs.join("/"), body)
+    } else {
+        let has_ext = segs.last().is_some_and(|l| l.contains('.'));
+        if !segs.is_empty() && has_ext {
+            return error(StatusCode::NOT_FOUND);
+        }
+        let root3 = Arc::clone(&root);
+        let index = tokio::task::spawn_blocking(move || read_file(&root3, Path::new("index.html")))
+            .await
+            .ok()
+            .flatten();
+        match index {
+            Some(b) => ("index.html".to_owned(), b),
+            None => return error(StatusCode::NOT_FOUND),
+        }
+    };
+
+    let cache = if name == "index.html" {
+        CACHE_INDEX
+    } else if name.starts_with("assets/") {
+        CACHE_ASSET
+    } else {
+        CACHE_OTHER
+    };
+    let mut res = finish(
+        StatusCode::OK,
+        Some(cache),
+        content_type(&name),
+        if head { Vec::new() } else { body },
+    );
+    if head {
+        res.headers_mut().remove(header::CONTENT_LENGTH);
+    }
+    res
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tower::ServiceExt;
+
+    struct Fixture(PathBuf);
+
+    impl Fixture {
+        fn new(tag: &str) -> Self {
+            let dir = std::env::temp_dir().join(format!("web-static-{tag}-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&dir);
+            std::fs::create_dir_all(dir.join("assets")).unwrap();
+            std::fs::write(dir.join("index.html"), "<html>app</html>").unwrap();
+            std::fs::write(dir.join("assets/app-abc123.js"), "x").unwrap();
+            for ext in [
+                "css",
+                "svg",
+                "json",
+                "webmanifest",
+                "png",
+                "woff2",
+                "avif",
+                "webp",
+                "ico",
+            ] {
+                std::fs::write(dir.join(format!("f.{ext}")), "x").unwrap();
+            }
+            Self(dir)
+        }
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    async fn get(fx: &Fixture, uri: &str) -> Response<Body> {
+        router(&fx.0)
+            .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+            .await
+            .unwrap()
+    }
+
+    fn hdr<'a>(r: &'a Response<Body>, name: &str) -> &'a str {
+        r.headers().get(name).map_or("", |v| v.to_str().unwrap())
+    }
+
+    #[tokio::test]
+    async fn spa_fallback_serves_index() {
+        let fx = Fixture::new("spa");
+        for uri in ["/recipes/42", "/"] {
+            let r = get(&fx, uri).await;
+            assert_eq!(r.status(), StatusCode::OK);
+            assert_eq!(hdr(&r, "content-type"), "text/html; charset=utf-8");
+            let body = http_body_util::BodyExt::collect(r.into_body())
+                .await
+                .unwrap()
+                .to_bytes();
+            assert_eq!(&body[..], b"<html>app</html>");
+        }
+    }
+
+    #[tokio::test]
+    async fn missing_asset_is_404() {
+        let fx = Fixture::new("miss");
+        assert_eq!(
+            get(&fx, "/assets/missing.js").await.status(),
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(get(&fx, "/nope.css").await.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[tokio::test]
+    async fn cache_headers() {
+        let fx = Fixture::new("cache");
+        assert_eq!(
+            hdr(&get(&fx, "/index.html").await, "cache-control"),
+            "no-cache"
+        );
+        assert_eq!(
+            hdr(&get(&fx, "/recipes/1").await, "cache-control"),
+            "no-cache"
+        );
+        assert_eq!(
+            hdr(&get(&fx, "/assets/app-abc123.js").await, "cache-control"),
+            "public, max-age=31536000, immutable"
+        );
+        assert_eq!(
+            hdr(&get(&fx, "/f.png").await, "cache-control"),
+            "public, max-age=3600"
+        );
+    }
+
+    #[tokio::test]
+    async fn security_headers_on_every_response() {
+        let fx = Fixture::new("sec");
+        for uri in [
+            "/",
+            "/assets/missing.js",
+            "/a/../b",
+            "/assets/app-abc123.js",
+        ] {
+            let r = get(&fx, uri).await;
+            assert_eq!(hdr(&r, "content-security-policy"), CSP, "{uri}");
+            assert_eq!(hdr(&r, "strict-transport-security"), HSTS, "{uri}");
+            assert_eq!(hdr(&r, "x-content-type-options"), "nosniff", "{uri}");
+            assert_eq!(
+                hdr(&r, "referrer-policy"),
+                "strict-origin-when-cross-origin",
+                "{uri}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn unsafe_paths_are_400() {
+        let fx = Fixture::new("unsafe");
+        for uri in ["/../etc/passwd", "/a/../b", "/%2e%2e/x", "/a%00b", "/a%5Cb"] {
+            assert_eq!(
+                get(&fx, uri).await.status(),
+                StatusCode::BAD_REQUEST,
+                "{uri}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn content_types() {
+        let fx = Fixture::new("ctype");
+        let cases = [
+            ("/index.html", "text/html; charset=utf-8"),
+            ("/assets/app-abc123.js", "text/javascript; charset=utf-8"),
+            ("/f.css", "text/css; charset=utf-8"),
+            ("/f.svg", "image/svg+xml"),
+            ("/f.json", "application/json"),
+            ("/f.webmanifest", "application/manifest+json"),
+            ("/f.png", "image/png"),
+            ("/f.woff2", "font/woff2"),
+            ("/f.avif", "image/avif"),
+            ("/f.webp", "image/webp"),
+            ("/f.ico", "image/x-icon"),
+        ];
+        for (uri, ct) in cases {
+            let r = get(&fx, uri).await;
+            assert_eq!(r.status(), StatusCode::OK, "{uri}");
+            assert_eq!(hdr(&r, "content-type"), ct, "{uri}");
+        }
+    }
+}
