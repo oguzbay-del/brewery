@@ -29,6 +29,7 @@ body {
 .kit-gallery-header select,
 .kit-gallery button {
   min-block-size: var(--control-height);
+  min-inline-size: 0;
   max-inline-size: 100%;
   font: inherit;
   color: var(--label);
