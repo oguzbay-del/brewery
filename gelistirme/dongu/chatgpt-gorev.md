@@ -6,11 +6,11 @@ The owner pastes these prompts into ChatGPT once (README › 9). The rules are i
 
 ```
 Repo oguzbay-del/brewery, branch main. Role: ChatGPT in GRISTORA loop v2.
-Read once, in full, and do not copy into the chat: marketing-site/CHATGPT-SCOPE.md, gelistirme/dongu/README.md (section 11), AGENTS.md.
+Read once, and do not copy into the chat: marketing-site/CHATGPT-SCOPE.md, gelistirme/dongu/README.md (sections 7b, 11 and 12), AGENTS.md.
 Task source = GitHub, live. No chat history, no remembered list, no ISLER.md.
 1. If LOOP-CONTROL (#344) has loop:pause: report "paused", stop. Read its 3 newest comments (checkpoint).
 2. Query (README 11.1 and 11.1a): find the numbers with search_issues (label filters ready, in-progress, review) and search_prs; read the real labels with fetch_issue (max 8). Use the tools that your connector has; the labels of a search result are never the state. Check runs only for the PRs you act on.
-3. Work in the order of README 11.2: fix-requested/red PRs, drafts and in-progress issues, merge ready class A/B PRs with green checks, then start up to 3 ready issues (different files only). Max 8 tool calls for each package. No subagents: do the packages one after the other (max 3 for each run, README 11.5). Run budget 40 calls: no new package after 30; the last 3 calls are for the checkpoint (README 11.3).
+3. Work in the order of README 11.2: fix-requested/red PRs, drafts and in-progress issues, merge ready class A/B PRs with green checks, then start up to 3 ready issues (different files only). Max 8 tool calls for each package. Keep the 3-package run limit and package budgets (README 11.5). Use supported worker fan-out only when needed, within README 7b limits. Target up to 33 independent Copilot review requests per dispatch turn separately from coding issues. For DeepSeek dispatch, apply README 12: target up to 33 new independent eligible tasks per turn and prioritize backlog under the 70/30 policy. Run budget 40 calls: no new package after 30; the last 3 calls are for the checkpoint (README 11.3).
 4. Finish rule (README 11.4): the run must change something (commit, PR, merge, label, marker). Mark a PR ready as soon as the checks of its head are green; a draft has status:in-progress. Never merge class C. Never stop at a status report while ready work exists.
 5. Errors (README 11.3): limit error = stop new work, checkpoint on #344, end; transient = retry once; access error = retry once with one search_issues call, then report the exact error and stop. Never guess from a failed query.
 6. Marker on each automatic comment and PR body: <!-- loop:v2 actor=chatgpt kind=<kind> ref=<sha7> round=<n> -->.
