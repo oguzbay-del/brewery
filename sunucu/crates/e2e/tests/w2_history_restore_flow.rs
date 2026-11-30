@@ -123,12 +123,10 @@ async fn w2_history_restore_flow() {
     let history = get_json(&ctx, &user, &format!("{eq_path}/history")).await;
     let items = history["items"].as_array().unwrap();
     assert_eq!(items.len(), 2);
-    assert_eq!(
-        items[0]["previous_value"]["efficiency_pct"]
-            .as_f64()
-            .unwrap(),
-        80.0
-    );
+    let previous_pct = items[0]["previous_value"]["efficiency_pct"]
+        .as_f64()
+        .unwrap();
+    assert!((previous_pct - 80.0).abs() < 1e-9);
     let hid = oldest(items)["id"].as_str().unwrap().to_owned();
 
     let restore_path = format!("{eq_path}/history/{hid}/restore");

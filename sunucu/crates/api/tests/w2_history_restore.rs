@@ -268,12 +268,11 @@ async fn w2_history_restore_table(pool: PgPool) {
         let h = get(&w, &history_path).await;
         assert_eq!(h.status, StatusCode::OK, "{} history: {}", label, h.body);
         let items = h.body["items"].as_array().unwrap();
-        assert_eq!(items.len(), 2, "{} history rows", label);
+        assert_eq!(items.len(), 2, "{label} history rows");
         assert!(
             items[0]["record_version"].as_i64().unwrap()
                 > items[1]["record_version"].as_i64().unwrap(),
-            "{} newest first",
-            label
+            "{label} newest first"
         );
         let newest_prev = items[0]["previous_value"]
             .as_object()
@@ -281,14 +280,14 @@ async fn w2_history_restore_table(pool: PgPool) {
             .get(field)
             .cloned()
             .unwrap_or(Value::Null);
-        assert_eq!(newest_prev, first, "{} newest previous", label);
+        assert_eq!(newest_prev, first, "{label} newest previous");
         let oldest_prev = items[1]["previous_value"]
             .as_object()
             .unwrap()
             .get(field)
             .cloned()
             .unwrap_or(Value::Null);
-        assert_eq!(oldest_prev, restored, "{} oldest previous", label);
+        assert_eq!(oldest_prev, restored, "{label} oldest previous");
 
         // Cursor paging on the same two rows.
         let page1 = get(&w, &format!("{history_path}?limit=1")).await;
@@ -298,14 +297,12 @@ async fn w2_history_restore_table(pool: PgPool) {
         assert_eq!(
             page2.body["items"].as_array().unwrap().len(),
             1,
-            "{} second page",
-            label
+            "{label} second page"
         );
         assert_eq!(
             page2.body["items"][0]["record_version"].as_i64().unwrap(),
             base_version + 1,
-            "{} cursor order",
-            label
+            "{label} cursor order"
         );
 
         // Restore the oldest entry.
@@ -323,25 +320,23 @@ async fn w2_history_restore_table(pool: PgPool) {
         assert_eq!(
             r.body["version"].as_i64().unwrap(),
             base_version + 3,
-            "{} version grew",
-            label
+            "{label} version grew"
         );
         if settings {
             let settings = r.body["settings"].as_object().unwrap();
-            assert!(settings.get(field).is_none(), "{} key removed", label);
+            assert!(settings.get(field).is_none(), "{label} key removed");
         } else {
-            assert_eq!(r.body[field], restored, "{} restored value", label);
+            assert_eq!(r.body[field], restored, "{label} restored value");
         }
 
         // The restore wrote a new history entry.
         let h2 = get(&w, &history_path).await;
         let items2 = h2.body["items"].as_array().unwrap();
-        assert_eq!(items2.len(), 3, "{} post-restore rows", label);
+        assert_eq!(items2.len(), 3, "{label} post-restore rows");
         assert_eq!(
             items2[0]["record_version"].as_i64().unwrap(),
             base_version + 3,
-            "{} restore row version",
-            label
+            "{label} restore row version"
         );
         let restore_prev = items2[0]["previous_value"]
             .as_object()
@@ -349,6 +344,6 @@ async fn w2_history_restore_table(pool: PgPool) {
             .get(field)
             .cloned()
             .unwrap_or(Value::Null);
-        assert_eq!(restore_prev, second, "{} restore previous", label);
+        assert_eq!(restore_prev, second, "{label} restore previous");
     }
 }
