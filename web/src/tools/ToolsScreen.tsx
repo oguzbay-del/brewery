@@ -67,6 +67,7 @@ export function ToolsScreen() {
     workspace?: { id?: string | null } | null;
     loading?: boolean;
     isLoading?: boolean;
+    status?: string;
   };
 
   const workspaceId =
@@ -308,6 +309,17 @@ export function ToolsScreen() {
         {header}
         <p className="tools-status" role="status">
           {text.loading}
+        </p>
+      </section>
+    );
+  }
+
+  if (workspaceContext.status === 'error') {
+    return (
+      <section className="tools-screen" aria-labelledby="tools-heading">
+        {header}
+        <p className="tools-status" role="alert">
+          {text.error}
         </p>
       </section>
     );

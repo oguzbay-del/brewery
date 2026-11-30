@@ -56,6 +56,14 @@ function readyCard(name: string): HTMLElement {
   return screen.getByRole('region', { name });
 }
 
+function tabAt(index: number): HTMLElement {
+  const tab = screen.getAllByRole('tab')[index];
+  if (!tab) {
+    throw new Error(`No tab at index ${index}`);
+  }
+  return tab;
+}
+
 beforeEach(() => {
   workspaceState.value = { workspaceId: 'ws-1' };
   fetchMock = vi.fn();
@@ -96,15 +104,22 @@ describe('ToolsScreen', () => {
     expect(screen.getByText('Yükleniyor…')).toBeTruthy();
   });
 
+  it('shows an error state when the workspace fails to load', () => {
+    workspaceState.value = { status: 'error' };
+
+    render(<ToolsScreen />);
+
+    expect(screen.getByRole('alert').textContent).toBe('Çalışma alanı yüklenemedi');
+  });
+
   it('moves tab selection and focus with the keyboard', () => {
     render(<ToolsScreen />);
 
-    const tabs = screen.getAllByRole('tab');
-    tabs[0].focus();
-    fireEvent.keyDown(tabs[0], { key: 'ArrowRight' });
+    tabAt(0).focus();
+    fireEvent.keyDown(tabAt(0), { key: 'ArrowRight' });
 
-    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(tabs[1]);
+    expect(tabAt(1).getAttribute('aria-selected')).toBe('true');
+    expect(document.activeElement).toBe(tabAt(1));
   });
 
   it('posts the carbonation tool with the right URL and body', async () => {
