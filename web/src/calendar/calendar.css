@@ -1,0 +1,12 @@
+.calendar {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+}
+.calendar__range,
+.calendar__plan form,
+.calendar__groups {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 32rem;
+}
