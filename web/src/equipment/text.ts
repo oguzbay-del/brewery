@@ -3,6 +3,7 @@ import { resolveLocale } from '../i18n/catalog';
 export interface EquipmentText {
   title: string;
   subtitle: string;
+  wizardTitle: string;
   openWizard: string;
   loading: string;
   error: string;
@@ -22,11 +23,13 @@ export interface EquipmentText {
   created: string;
   close: string;
   invalidFields: string;
+  fieldInvalid: string;
 }
 
 const en: EquipmentText = {
   title: 'Equipment',
   subtitle: 'Manage brew house profiles.',
+  wizardTitle: 'New equipment',
   openWizard: 'Create with wizard',
   loading: 'Loading equipment.',
   error: 'Equipment could not be loaded.',
@@ -46,30 +49,33 @@ const en: EquipmentText = {
   created: 'Equipment created.',
   close: 'Close',
   invalidFields: 'Enter valid values for the required fields.',
+  fieldInvalid: 'Please enter a valid value.',
 };
 
 const tr: EquipmentText = {
   title: 'Ekipman',
-  subtitle: 'Demleme ekipmani profillerini yonetin.',
-  openWizard: 'Sihrbazla olustur',
-  loading: 'Ekipmanlar yukleniyor.',
-  error: 'Ekipmanlar yuklenemedi.',
+  subtitle: 'Demleme ekipmanı profillerini yönetin.',
+  wizardTitle: 'Yeni ekipman',
+  openWizard: 'Sihirbazla oluştur',
+  loading: 'Ekipmanlar yükleniyor.',
+  error: 'Ekipmanlar yüklenemedi.',
   empty: 'Ekipman profili yok.',
   retry: 'Tekrar dene',
-  defaultLabel: 'Varsayilan',
+  defaultLabel: 'Varsayılan',
   batchVolume: 'Parti hacmi (L)',
-  kettleVolume: 'Kazanin hacmi (L)',
+  kettleVolume: 'Kazanın hacmi (L)',
   efficiency: 'Verim (%)',
-  method: 'Yontem',
+  method: 'Yöntem',
   name: 'Ad',
-  allGrain: 'Tam tahil',
+  allGrain: 'Tam tahıl',
   biab: 'BIAB',
   extract: 'Ekstrakt',
-  create: 'Ekipman olustur',
-  cancel: 'Iptal',
-  created: 'Ekipman olusturuldu.',
+  create: 'Ekipman oluştur',
+  cancel: 'İptal',
+  created: 'Ekipman oluşturuldu.',
   close: 'Kapat',
-  invalidFields: 'Zorunlu alanlar icin gecerli degerler girin.',
+  invalidFields: 'Zorunlu alanlar için geçerli değerler girin.',
+  fieldInvalid: 'Lütfen geçerli bir değer girin.',
 };
 
 export function equipmentText(): EquipmentText {
