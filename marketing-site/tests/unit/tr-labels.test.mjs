@@ -2,14 +2,21 @@
 //
 // The label maps live in src/data/features.tr.ts and are keyed by the stage /
 // audience identifiers used by the feature list in src/data/features.ts.
-// This file asserts that every stage and audience actually used by a feature
-// has a Turkish label, and that no label is empty.
+//
+// checks:
+//   1. the feature list is a non-empty array and carries stages and audiences
+//   2. the set of stages and the set of audiences used by features is not empty
+//   3. every used stage / audience has a Turkish label
+//   4. no label used by a feature is empty
+//   5. no entry in a label map is empty
+//   6. no label map entry is stale (each key is used by a feature)
 //
 // Needs native TypeScript type stripping: Node >= 22.6 with
 // --experimental-strip-types, or Node >= 23.6 (enabled by default).
 //
 // Run from marketing-site/:
 //   node --test tests/unit/tr-labels.test.mjs
+//   NODE_OPTIONS=--experimental-strip-types node --test tests/unit/tr-labels.test.mjs
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -56,6 +63,7 @@ function toKey(entry) {
   return undefined;
 }
 
+// FeaturePage declares plural fields: stages: FeatureStage[], audiences: FeatureAudience[].
 function collectKeys(items, field) {
   const keys = new Set();
   for (const item of items) {
@@ -73,19 +81,23 @@ function collectKeys(items, field) {
   return keys;
 }
 
-const stageKeys = collectKeys(features, 'stage');
-const audienceKeys = collectKeys(features, 'audience');
+const stageKeys = collectKeys(features, 'stages');
+const audienceKeys = collectKeys(features, 'audiences');
+
+function sorted(values) {
+  return [...values].sort();
+}
 
 test('feature list is non-empty and declares stages and audiences', () => {
   assert.ok(Array.isArray(features), 'features must be an array');
   assert.ok(features.length > 0, 'features must not be empty');
-  assert.ok(stageKeys.size > 0, 'no stage found on any feature');
-  assert.ok(audienceKeys.size > 0, 'no audience found on any feature');
+  assert.ok(stageKeys.size > 0, 'no stage found on any feature (field: stages)');
+  assert.ok(audienceKeys.size > 0, 'no audience found on any feature (field: audiences)');
 });
 
 const labelMaps = [
-  { field: 'stage', keys: stageKeys, labels: stageLabelTr, labelsName: 'stageLabelTr' },
-  { field: 'audience', keys: audienceKeys, labels: audienceLabelTr, labelsName: 'audienceLabelTr' },
+  { field: 'stages', keys: stageKeys, labels: stageLabelTr, labelsName: 'stageLabelTr' },
+  { field: 'audiences', keys: audienceKeys, labels: audienceLabelTr, labelsName: 'audienceLabelTr' },
 ];
 
 for (const { field, keys, labels, labelsName } of labelMaps) {
@@ -97,30 +109,34 @@ for (const { field, keys, labels, labelsName } of labelMaps) {
     assert.ok(Object.keys(labels).length > 0, `${labelsName} must not be empty`);
   });
 
-  test(`every ${field} used in features has a Turkish label`, () => {
-    const missing = [...keys].filter((key) => !(key in labels)).sort();
+  test(`every ${field} value used in features has a Turkish label`, () => {
+    assert.ok(keys.size > 0, `no ${field} value found in features; the check would be vacuous`);
+    const missing = sorted([...keys].filter((key) => !(key in labels)));
     assert.deepEqual(missing, [], `missing ${field} labels in ${labelsName}: ${missing.join(', ')}`);
   });
 
   test(`no Turkish ${field} label used by a feature is empty`, () => {
-    const empty = [...keys]
-      .filter((key) => {
+    assert.ok(keys.size > 0, `no ${field} value found in features; the check would be vacuous`);
+    const empty = sorted(
+      [...keys].filter((key) => {
         const label = labels[key];
         return typeof label !== 'string' || label.trim() === '';
-      })
-      .sort();
-    assert.deepEqual(
-      empty,
-      [],
-      `empty ${field} labels in ${labelsName}: ${empty.join(', ')}`,
+      }),
     );
+    assert.deepEqual(empty, [], `empty ${field} labels in ${labelsName}: ${empty.join(', ')}`);
   });
 
   test(`no ${labelsName} entry is empty`, () => {
-    const empty = Object.entries(labels)
-      .filter(([, label]) => typeof label !== 'string' || label.trim() === '')
-      .map(([key]) => key)
-      .sort();
+    const empty = sorted(
+      Object.entries(labels)
+        .filter(([, label]) => typeof label !== 'string' || label.trim() === '')
+        .map(([key]) => key),
+    );
     assert.deepEqual(empty, [], `empty entries in ${labelsName}: ${empty.join(', ')}`);
+  });
+
+  test(`no stale ${labelsName} entry (each label key is used by a feature)`, () => {
+    const stale = sorted(Object.keys(labels).filter((key) => !keys.has(key)));
+    assert.deepEqual(stale, [], `unused ${field} labels in ${labelsName}: ${stale.join(', ')}`);
   });
 }
