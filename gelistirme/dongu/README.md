@@ -66,7 +66,7 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 5. **No reply to a reply.** Do not answer a comment only because it exists. Answer only a comment that asks for a change, has a question, or reports a red CI. Do not write "thanks", "done" or acknowledgment comments.
 6. **One `@codex` request for each head SHA.** Write `@codex` only in `@codex review` on a Claude PR (the task path is off, section 6.3). Count a fix request as a round. Do not write `@codex` in other text, because each mention starts the connector.
 7. **Quiet time.** If the other actor wrote a marker on the item in the last 15 minutes, skip the item in this run. The other actor is probably still working.
-8. **Hourly budget.** One Claude run does a maximum of 3 reviews and 1 own task. Write the rest in the run report; the next run takes them.
+8. **Hourly budget.** One Claude run does a maximum of 33 reviews and 1 own task (owner decision, 2026-11-30). Write the rest in the run report; the next run takes them.
 9. **No self-trigger.** Do not react to an event that your own run caused (your marker, your push, your label change).
 
 ## 6. Flows
