@@ -135,11 +135,12 @@ Rules:
 
 1. Do not start a subagent for a check of a few tool calls. Do the check in the session.
 2. Give a subagent only the file paths, the section names, the done criterion and the test commands. Its report has a maximum of 20 lines.
-3. Use a maximum of 2 parallel subagents.
+3. Use up to 10 child workers per primary and up to 2 third-level workers per child when the runtime supports them. Use only the workers that the task needs. Do not claim or bypass unsupported fan-out.
 4. If a subagent fails, give only that task to the next higher model. Do not move all tasks to Opus.
 5. Run a full workspace test only once, at the end of a task. Filter the test output.
 6. If the remaining usage is low, do reviews and merges first. Then stop and write the open items in the run report.
-7. ChatGPT Work (owner decision, 2026-11-25, #344): ChatGPT may use parallel subagents for independent tasks when this saves time or usage. Apply rules 1 to 4 of this section: a maximum of 2 parallel subagents, small checks in the main session, the lowest model that does the task correctly. ChatGPT selects the model and the reasoning level for each task. It does not ask the owner again. Scope, review, budget and production rules do not change.
+7. ChatGPT Work (owner decision, 2026-11-25, #344): ChatGPT may use supported parallel workers for independent tasks when this saves time or usage. Apply rules 1 to 4 of this section: use up to 10 child workers per primary and up to 2 third-level workers per child, small checks in the main session, and the lowest model that does the task correctly. Use only the workers that the task needs. ChatGPT selects the model and the reasoning level for each task. It does not ask the owner again. Scope, review, budget and production rules do not change.
+8. Copilot review requests (owner decision, 2026-11-30, #708): target up to 33 independent review requests per dispatch turn. Count these separately from DeepSeek coding tasks. This does not change the ChatGPT package budget or other session budgets.
 
 ## 8. Watchdog (hourly)
 
@@ -297,6 +298,8 @@ On failure the workflow writes one comment with the reason and sets `status:bloc
 
 **Merge of a class C PR.** The PR gets the label `class:c`. Only Claude or the owner reviews and merges it (section 7). The agent and Codex do not merge. The protected path check of `yetki.yml` stays active.
 
-**Queue order.** For a small web, test or document task, give the first queue slot to `assigned-deepseek` before `assigned-chatgpt`. A larger task goes to the agent that has capacity (section 7b); one agent that reaches a limit does not stop the other. Review of the PR follows section 7: Claude reviews, and merges when CI is green. How to write a task for the agent: `gelistirme/dongu/chatgpt-deepseek-gorev.md`.
+**Queue order.** For a small web, test or document task, give the first queue slot to `assigned-deepseek` before `assigned-chatgpt`. A larger task goes to the agent that has capacity (section 7b); one agent that reaches a limit does not stop the other. ChatGPT independently reviews eligible class A and B PRs and merges them when required checks and guards pass. Claude or the owner reviews and merges class C PRs. DeepSeek does not approve or merge its own PRs. How to write a task for the agent: `gelistirme/dongu/chatgpt-deepseek-gorev.md`.
+
+**Dispatch target (owner decision, 2026-11-30, #708).** Start up to 33 new independent DeepSeek tasks per dispatch turn. This is a task count, not a target for simultaneous runs. Dispatch only ready tasks with valid scope and required approval. Keep the 70/30 backlog-first priority in the canonical project instructions. Provider capacity, authorized cost, dependency and file ownership, the 20-minute run limit, session and checkpoint budgets, CI, security and review gates remain in force. The separate Copilot review-request target is in section 7b. This count does not change the two-fix-round limit.
 
 **Known limit.** A PR that the workflow token pushes does not start CI by itself. Close and reopen the PR, or push a commit from another account, to start CI.
