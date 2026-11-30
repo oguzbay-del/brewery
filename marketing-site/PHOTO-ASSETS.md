@@ -60,4 +60,14 @@ Run `npm run test:photos` to test source precedence, source integrity, EXIF norm
 - Do not change page copy, claims, product functionality or unrelated visuals as part of photo work.
 - Keep alt text in `src/data/photos.ts` accurate in both English and Turkish.
 - Confirm visual crop, focus and mobile presentation in the built site before accepting the change.
+
+## MQ-09C verification evidence
+
+- [Before/after source contact sheet](https://github.com/user-attachments/assets/eb32b1fd-0953-41fa-8c17-55683cc23f87)
+- [Team-notifications crop candidates](https://github.com/user-attachments/assets/cefd07c6-2437-4b33-9f26-9d40dcf8b259)
+- [Desktop preview](https://github.com/user-attachments/assets/aeff2353-3b14-4e4f-97d7-737a43f2ab30)
+- [Mobile preview](https://github.com/user-attachments/assets/05a485bb-99a5-4bd1-bddc-799829a6471f)
+- [Marketing site workflow run 46433507732](https://github.com/oguzbay-del/brewery/actions/runs/46433507732): `action_required`; no jobs started.
+- [Protected path guard run 46433507744](https://github.com/oguzbay-del/brewery/actions/runs/46433507744): `action_required`; no jobs started.
+- [Cloudflare Pages check](https://github.com/oguzbay-del/brewery/runs/141899841890): success.
 - The images are editorial/representative photography, not screenshots or evidence of released product functionality.
