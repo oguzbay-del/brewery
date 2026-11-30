@@ -1,0 +1,26 @@
+.equipment {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+}
+.equipment__header h1,
+.equipment__header p {
+  margin: 0;
+}
+.equipment__list,
+.equipment__wizard {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 32rem;
+}
+.equipment__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.equipment__list li,
+.equipment__actions {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
