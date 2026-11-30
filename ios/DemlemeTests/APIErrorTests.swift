@@ -9,6 +9,8 @@ private struct UnrelatedError: Error {}
 /// Tests for `APIError` mapping and recursive unwrap.
 ///
 /// The `ClientError` cases use the public initializer of `swift-openapi-runtime`.
+/// Optional parameters are left at their defaults so the tests do not depend on
+/// `HTTPTypes` symbols being re-exported into the test target.
 /// Linux cannot compile Swift. The macOS CI in `ios.yml` verifies compilation and the test result.
 @Suite("APIError")
 struct APIErrorTests {
@@ -126,11 +128,9 @@ struct APIErrorTests {
     private func clientError(underlying: any Error) -> ClientError {
         ClientError(
             operationID: "test",
-            request: HTTPRequest(method: .get),
-            requestBody: nil,
+            operationInput: (),
             baseURL: URL(string: "https://example.test") ?? URL(fileURLWithPath: "/"),
-            response: HTTPResponse(statusCode: 500),
-            responseBody: nil,
+            causeDescription: "test failure",
             underlyingError: underlying
         )
     }
