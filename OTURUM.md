@@ -40,6 +40,10 @@
 - 43 — `web-stratejisi/43-gristora-public-homepage-copy-blueprint.md`
 - 44 — `web-stratejisi/44-gristora-trademark-counsel-review-brief.md`
 
+## Current task handoff
+
+- **UIQ-10 / Issue #446 (30 Nov 2026, Codex):** Draft PR #729 adds report-mode visual tests for the Kit gallery and the product routes. The gallery report covers nine viewports and four themes in Turkish; the route report uses the merged UIQ-10B fixtures for five routes, nine viewports, four themes and two locales; screenshots cover the gallery in Turkish and the routes in English at 1366×1024 and 820×1180. Local checks pass: 420 Chromium visual tests, 36 end-to-end tests, 253 unit tests, typecheck, lint, format and token checks. No baseline images are committed. At 320 px, the gallery theme selector causes 31 px horizontal overflow; the five routes report no geometry findings and no axe violations. WebKit is unavailable locally. Next step: Claude review and merge of PR #729, then close #446.
+
 ## Open work
 
 0. **Product (2026-11-27 handoff):** read the last entry of `gelistirme/DURUM.md`. Start the next session with Sonnet. Open: PR #441 (M2, review fixes), K4 step 2 PR, K4 steps 3–4 (owner answers), iOS sign-in task.
