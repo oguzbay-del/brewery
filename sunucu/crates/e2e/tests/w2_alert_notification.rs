@@ -122,11 +122,14 @@ async fn measurement_fires_one_alert_and_the_cooldown_blocks_a_second() {
 
     // A batch from the published version.
     let batch = ctx
-        .post_json(
+        .request(
+            Method::POST,
             &format!("/v1/workspaces/{ws}/batches"),
             Some(&user),
-            &json!({"recipe_version_id": version}),
         )
+        .header("Idempotency-Key", Uuid::new_v4().to_string())
+        .json(&json!({"recipe_version_id": version}))
+        .send()
         .await
         .unwrap();
     assert_eq!(batch.status(), StatusCode::CREATED);
@@ -135,25 +138,31 @@ async fn measurement_fires_one_alert_and_the_cooldown_blocks_a_second() {
 
     // A low-SG rule with no scope (`condition` comes through `Condition::parse`).
     let rule = ctx
-        .post_json(
+        .request(
+            Method::POST,
             &format!("/v1/workspaces/{ws}/alert-rules"),
             Some(&user),
-            &json!({
-                "name": "Low SG",
-                "condition": {"schema_version": 1, "measurement": "sg", "op": "lt", "value": 1.010}
-            }),
         )
+        .header("Idempotency-Key", Uuid::new_v4().to_string())
+        .json(&json!({
+            "name": "Low SG",
+            "condition": {"schema_version": 1, "measurement": "sg", "op": "lt", "value": 1.010}
+        }))
+        .send()
         .await
         .unwrap();
     assert_eq!(rule.status(), StatusCode::CREATED);
 
     // First measurement below the threshold.
     let first = ctx
-        .post_json(
+        .request(
+            Method::POST,
             &format!("/v1/workspaces/{ws}/batches/{batch_id}/measurements"),
             Some(&user),
-            &measurement(Uuid::new_v4(), 1.008),
         )
+        .header("Idempotency-Key", Uuid::new_v4().to_string())
+        .json(&measurement(Uuid::new_v4(), 1.008))
+        .send()
         .await
         .unwrap();
     assert_eq!(first.status(), StatusCode::OK);
@@ -177,11 +186,14 @@ async fn measurement_fires_one_alert_and_the_cooldown_blocks_a_second() {
 
     // A second measurement inside the cooldown window must not create a second notification.
     let second = ctx
-        .post_json(
+        .request(
+            Method::POST,
             &format!("/v1/workspaces/{ws}/batches/{batch_id}/measurements"),
             Some(&user),
-            &measurement(Uuid::new_v4(), 1.005),
         )
+        .header("Idempotency-Key", Uuid::new_v4().to_string())
+        .json(&measurement(Uuid::new_v4(), 1.005))
+        .send()
         .await
         .unwrap();
     assert_eq!(second.status(), StatusCode::OK);

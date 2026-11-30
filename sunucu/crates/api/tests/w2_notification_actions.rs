@@ -13,7 +13,6 @@ mod support;
 
 use axum::http::StatusCode;
 use domain::{get, post, world};
-use serde_json::Value;
 use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
