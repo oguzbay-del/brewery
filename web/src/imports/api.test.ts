@@ -35,7 +35,10 @@ describe('createImport', () => {
     expect(preview.id).toBe('imp-1');
     expect(apiFetch).toHaveBeenCalledTimes(1);
 
-    const [url, init] = apiFetch.mock.calls[0];
+    const call = apiFetch.mock.calls[0];
+    if (!call) throw new Error('apiFetch was not called');
+    const [url, init] = call;
+
     expect(url).toBe('/v1/workspaces/ws%201/imports');
     expect(init.method).toBe('POST');
     expect(init.headers['Idempotency-Key']).toBe('key-1');
@@ -52,7 +55,10 @@ describe('createImport', () => {
 
     await createImport('ws-1', { format: 'beersmith', content: '{"recipes":[]}' }, 'key-2');
 
-    const [url, init] = apiFetch.mock.calls[0];
+    const call = apiFetch.mock.calls[0];
+    if (!call) throw new Error('apiFetch was not called');
+    const [url, init] = call;
+
     expect(url).toBe('/v1/workspaces/ws-1/imports');
     expect(init.headers['Idempotency-Key']).toBe('key-2');
     expect(init.headers['Content-Type']).toBe('application/json');
@@ -74,7 +80,10 @@ describe('getImport', () => {
 
     const preview = await getImport('ws 1', 'imp/2');
 
-    const [url, init] = apiFetch.mock.calls[0];
+    const call = apiFetch.mock.calls[0];
+    if (!call) throw new Error('apiFetch was not called');
+    const [url, init] = call;
+
     expect(url).toBe('/v1/workspaces/ws%201/imports/imp%2F2');
     expect(init.method).toBe('GET');
     expect(preview.unmatchedLines).toHaveLength(1);
@@ -88,7 +97,10 @@ describe('applyImport', () => {
 
     const preview = await applyImport('ws 1', 'imp-1', 'key-3');
 
-    const [url, init] = apiFetch.mock.calls[0];
+    const call = apiFetch.mock.calls[0];
+    if (!call) throw new Error('apiFetch was not called');
+    const [url, init] = call;
+
     expect(url).toBe('/v1/workspaces/ws%201/imports/imp-1/apply');
     expect(init.method).toBe('POST');
     expect(init.headers['Idempotency-Key']).toBe('key-3');

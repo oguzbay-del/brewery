@@ -85,7 +85,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
 
   const onFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
-    const selected = files && files.length > 0 ? files[0] : null;
+    const selected: File | null = files && files.length > 0 ? (files[0] ?? null) : null;
     createKeyRef.current = null;
     applyKeyRef.current = null;
     setFile(selected);
