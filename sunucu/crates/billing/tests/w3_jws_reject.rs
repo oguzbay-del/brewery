@@ -14,9 +14,10 @@ const PAYLOAD: &str = "e30";
 
 /// Verifies `jws` at [`NOW`] and returns the error.
 fn reject(jws: &str) -> JwsError {
-    JwsVerifier::apple()
-        .verify(jws, NOW)
-        .expect_err("the verifier must reject the input")
+    match JwsVerifier::apple().verify(jws, NOW) {
+        Ok(payload) => panic!("the verifier must reject the input, but it returned {payload}"),
+        Err(error) => error,
+    }
 }
 
 #[test]
