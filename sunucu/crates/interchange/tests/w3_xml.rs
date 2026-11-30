@@ -76,15 +76,16 @@ fn number_of_returns_none_for_missing_child() {
 
 #[test]
 fn bool_of_accepts_true_and_false_forms() {
-    let root = parse_ok(
-        "<a><t1>TRUE</t1><t2>true</t2><f1>FALSE</f1><f2>false</f2><f3>0</f3></a>",
-    );
+    let root = parse_ok("<a><t1>TRUE</t1><t2>true</t2><f1>FALSE</f1><f2>false</f2></a>");
 
     assert_eq!(root.bool_of("t1"), Some(true));
     assert_eq!(root.bool_of("t2"), Some(true));
     assert_eq!(root.bool_of("f1"), Some(false));
     assert_eq!(root.bool_of("f2"), Some(false));
-    assert_eq!(root.bool_of("f3"), Some(false));
+
+    let other = parse_ok("<a><f3>0</f3></a>");
+
+    assert_eq!(other.bool_of("f3"), Some(false));
 }
 
 #[test]
@@ -96,30 +97,21 @@ fn bool_of_returns_none_for_missing_child() {
 
 #[test]
 fn input_above_max_bytes_returns_error() {
-    let limits = Limits {
-        max_bytes: 3,
-        ..Limits::default()
-    };
+    let limits = Limits { max_bytes: 3, ..Limits::default() };
 
     assert!(parse(b"<a/>", limits).is_err());
 }
 
 #[test]
 fn input_above_max_depth_returns_error() {
-    let limits = Limits {
-        max_depth: 1,
-        ..Limits::default()
-    };
+    let limits = Limits { max_depth: 1, ..Limits::default() };
 
     assert!(parse(b"<a><b></b></a>", limits).is_err());
 }
 
 #[test]
 fn input_above_max_elements_returns_error() {
-    let limits = Limits {
-        max_elements: 2,
-        ..Limits::default()
-    };
+    let limits = Limits { max_elements: 2, ..Limits::default() };
 
     assert!(parse(b"<a><b/><c/></a>", limits).is_err());
 }
