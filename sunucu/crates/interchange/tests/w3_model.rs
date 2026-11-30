@@ -103,7 +103,10 @@ fn kind_round_trip_keeps_supported_kinds() {
 fn version_input_without_equipment_id_has_no_key() {
     let input = sample_recipe().version_input(None);
     assert!(input.get("equipment_id").is_none());
-    assert_eq!(input.get("kind").and_then(|v| v.as_str()), Some("all_grain"));
+    assert_eq!(
+        input.get("kind").and_then(|v| v.as_str()),
+        Some("all_grain")
+    );
 }
 
 #[test]
@@ -113,13 +116,16 @@ fn version_input_with_equipment_id_sets_key() {
         input.get("equipment_id").and_then(|v| v.as_str()),
         Some("eq-42")
     );
-    assert_eq!(input.get("kind").and_then(|v| v.as_str()), Some("all_grain"));
+    assert_eq!(
+        input.get("kind").and_then(|v| v.as_str()),
+        Some("all_grain")
+    );
 }
 
 #[test]
 fn version_input_maps_source_values_to_targets() {
     let input = sample_recipe().version_input(None);
-    let get = |key: &str| input.get(key).and_then(|v| v.as_f64());
+    let get = |key: &str| input.get(key).and_then(serde_json::Value::as_f64);
     assert_close(get("target_og_sg").expect("target_og_sg"), 1.050);
     assert_close(get("target_fg_sg").expect("target_fg_sg"), 1.010);
     assert_close(get("target_ibu").expect("target_ibu"), 35.0);
@@ -130,7 +136,7 @@ fn version_input_maps_source_values_to_targets() {
 #[test]
 fn version_input_maps_volumes_and_efficiency() {
     let input = sample_recipe().version_input(None);
-    let get = |key: &str| input.get(key).and_then(|v| v.as_f64());
+    let get = |key: &str| input.get(key).and_then(serde_json::Value::as_f64);
     assert_close(get("batch_volume_l").expect("batch_volume_l"), 20.0);
     assert_close(get("boil_volume_l").expect("boil_volume_l"), 25.0);
     assert_close(get("boil_time_min").expect("boil_time_min"), 60.0);
@@ -157,7 +163,10 @@ fn version_input_omits_absent_values() {
     }
     for key in ["fermentables", "hops", "yeasts", "miscs"] {
         assert_eq!(
-            input.get(key).and_then(|v| v.as_array()).map(|a| a.len()),
+            input
+                .get(key)
+                .and_then(serde_json::Value::as_array)
+                .map(Vec::len),
             Some(0),
             "{key} must be an empty array"
         );
@@ -176,10 +185,13 @@ fn version_input_includes_mash_snapshot_when_steps_exist() {
     }];
     let input = recipe.version_input(None);
     let snapshot = input.get("mash_snapshot").expect("mash_snapshot");
-    assert_eq!(snapshot.get("biab").and_then(|v| v.as_bool()), Some(false));
+    assert_eq!(
+        snapshot.get("biab").and_then(serde_json::Value::as_bool),
+        Some(false)
+    );
     let steps = snapshot
         .get("steps")
-        .and_then(|v| v.as_array())
+        .and_then(serde_json::Value::as_array)
         .expect("steps");
     assert_eq!(steps.len(), 1);
     assert_eq!(
@@ -193,14 +205,14 @@ fn version_input_includes_mash_snapshot_when_steps_exist() {
     assert_close(
         steps[0]
             .get("temp_c")
-            .and_then(|v| v.as_f64())
+            .and_then(serde_json::Value::as_f64)
             .expect("temp_c"),
         66.0,
     );
     assert_close(
         steps[0]
             .get("infusion_l")
-            .and_then(|v| v.as_f64())
+            .and_then(serde_json::Value::as_f64)
             .expect("infusion_l"),
         12.0,
     );
@@ -220,7 +232,7 @@ fn version_input_maps_yeast_attenuation_to_both_bounds() {
     let input = recipe.version_input(None);
     let yeasts = input
         .get("yeasts")
-        .and_then(|v| v.as_array())
+        .and_then(serde_json::Value::as_array)
         .expect("yeasts");
     assert_eq!(yeasts.len(), 1);
     let yeast = &yeasts[0];
@@ -229,14 +241,14 @@ fn version_input_maps_yeast_attenuation_to_both_bounds() {
     assert_close(
         yeast
             .get("min_attenuation_pct")
-            .and_then(|v| v.as_f64())
+            .and_then(serde_json::Value::as_f64)
             .expect("min_attenuation_pct"),
         78.0,
     );
     assert_close(
         yeast
             .get("max_attenuation_pct")
-            .and_then(|v| v.as_f64())
+            .and_then(serde_json::Value::as_f64)
             .expect("max_attenuation_pct"),
         78.0,
     );
@@ -267,7 +279,7 @@ fn version_input_drops_null_line_fields() {
     let input = recipe.version_input(None);
     let fermentables = input
         .get("fermentables")
-        .and_then(|v| v.as_array())
+        .and_then(serde_json::Value::as_array)
         .expect("fermentables");
     assert_eq!(fermentables.len(), 1);
     assert!(fermentables[0].get("usage").is_none());
@@ -277,7 +289,7 @@ fn version_input_drops_null_line_fields() {
     );
     let hops = input
         .get("hops")
-        .and_then(|v| v.as_array())
+        .and_then(serde_json::Value::as_array)
         .expect("hops");
     assert_eq!(hops.len(), 1);
     assert!(hops[0].get("whirlpool_temp_c").is_none());
