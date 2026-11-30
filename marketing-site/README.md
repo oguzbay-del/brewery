@@ -4,6 +4,8 @@ An isolated Astro + TypeScript + static-site project for the GRISTORA public mar
 
 ## Brand and design source of truth
 
+Read [`DESIGN-EXCELLENCE.md`](./DESIGN-EXCELLENCE.md) for the marketing-only UI Kit, Linear and Aesop art direction, visual quality gates and phased implementation plan. Live work status remains in GitHub Issues.
+
 **Read [`DESIGN.md`](./DESIGN.md) before making any visual or UI change to the public marketing website.** It is the implementation source of truth for the owner-approved GRISTORA brand-board direction and applies only to `marketing-site/`.
 
 Read [`BRAND-ASSETS.md`](./BRAND-ASSETS.md) for approved logo asset filenames, the recorded palette and asset usage rules. Read [`PHOTO-ASSETS.md`](./PHOTO-ASSETS.md) for the source archive, photo replacement map, responsive formats and build-time optimization. Track final release-readiness evidence in [`ACCEPTANCE.md`](./ACCEPTANCE.md); W12 must pass against the current `main` baseline, not an outdated preview branch.
@@ -102,6 +104,18 @@ npm run test:browser
 - Add or revise feature groups in the data file; the feature index, detail pages and sitemap are generated from the same source.
 - Keep research-only analytical models marked as under consideration; do not present them as committed capabilities.
 - Do not add ERP functions excluded by the product plan (sales, orders, distribution, keg tracking, CRM or accounting).
+
+## Data files
+
+Files under `src/data/`:
+
+- `features.ts` — English feature catalogue, read by `src/pages/features/[slug].astro`, `src/pages/modules/index.astro` and `src/pages/sitemap.xml.ts`.
+- `features.tr.ts` — Turkish feature catalogue and audience labels, read by `src/pages/tr/features/[slug].astro`, `src/pages/tr/modules/index.astro` and `src/pages/sitemap.xml.ts`.
+- `modules.ts` — module definitions and English labels, read by the English feature detail page and both module index pages.
+- `modules.tr.ts` — Turkish module labels, read by `src/pages/tr/features/[slug].astro` and `src/pages/tr/modules/index.astro`.
+- `photos.ts` — photo catalogue and feature photo mapping, read by `src/components/PagePhoto.astro` and both feature detail pages.
+- `productScreens.ts` — product screenshot definitions and placements, read by `src/components/ProductScreens.astro`.
+- `breadcrumbs.ts` — structured breadcrumb data helper, read by both feature detail pages and module index pages.
 
 ## Layout
 

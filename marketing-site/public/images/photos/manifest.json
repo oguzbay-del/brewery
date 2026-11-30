@@ -1,0 +1,782 @@
+{
+  "archive": {
+    "path": "fotograflar-ham/brewing-editorial-photos.zip",
+    "sha256": "cac7add5ae46120ab26777c5c806ecd126218cfa6466eabaca217a36680a1297"
+  },
+  "photos": {
+    "404": {
+      "crop": null,
+      "delivery_dimensions": [
+        1408,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/404.jpg",
+      "source_commit": null,
+      "source_sha256": "f162c047c9736fcd789414f1c30e80583822440db15db2c7e27031a3b4a52986",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1408
+      ]
+    },
+    "breweries-hero": {
+      "crop": null,
+      "delivery_dimensions": [
+        1408,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/breweries-hero.jpg",
+      "source_commit": null,
+      "source_sha256": "5232204560df39be695824d163da1c91459bc52249965da271ac4801a30042bd",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1408
+      ]
+    },
+    "compare-hero": {
+      "crop": null,
+      "delivery_dimensions": [
+        1408,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/compare-hero.jpg",
+      "source_commit": null,
+      "source_sha256": "f992383d56299cd129989233e3ad08079d7d13b75fe61897c6c2073a3990a76e",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1408
+      ]
+    },
+    "faq-hero": {
+      "crop": null,
+      "delivery_dimensions": [
+        1408,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/faq-hero.jpg",
+      "source_commit": null,
+      "source_sha256": "af59eafd56a98778c88ce7a7b409caeb43ffcf4a70e9e200be7b34f5676681fb",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1408
+      ]
+    },
+    "feature-analytics-reports": {
+      "crop": [
+        0,
+        171,
+        1024,
+        853
+      ],
+      "delivery_dimensions": [
+        1024,
+        682
+      ],
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1024,
+        1024
+      ],
+      "source": "fotograflar-ham/feature-analytics-reports.jpeg",
+      "source_commit": "d0ad0e29c3f90f59cfc6acaaedc63a6259424120",
+      "source_sha256": "37c9f00b35617ca9b0ef81bf1b350b38784223bcc70728019c84f356a217bd82",
+      "variant_widths": [
+        640,
+        896
+      ]
+    },
+    "feature-brew-day": {
+      "crop": [
+        128,
+        0,
+        1280,
+        768
+      ],
+      "delivery_dimensions": [
+        1152,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/feature-brew-day.jpg",
+      "source_commit": null,
+      "source_sha256": "48a792896db66f3ec0875cf231fc4d08264d5b500f000b4fad5aa96f234eb309",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1152
+      ]
+    },
+    "feature-brewing-calculations": {
+      "crop": [
+        128,
+        0,
+        1280,
+        768
+      ],
+      "delivery_dimensions": [
+        1152,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/feature-brewing-calculations.jpg",
+      "source_commit": null,
+      "source_sha256": "7d2c45d3f9c3508197c47e43047ad38675f5fc8a43d3b425826e55c4096a206a",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1152
+      ]
+    },
+    "feature-connected-devices": {
+      "crop": [
+        0,
+        171,
+        1024,
+        853
+      ],
+      "delivery_dimensions": [
+        1024,
+        682
+      ],
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1024,
+        1024
+      ],
+      "source": "fotograflar-ham/feature-connected-devices.jpeg",
+      "source_commit": "d0ad0e29c3f90f59cfc6acaaedc63a6259424120",
+      "source_sha256": "927f791dc79abd27939af27eda8e9f927056c37bbb85f6d13a71d9542b443531",
+      "variant_widths": [
+        640,
+        896
+      ]
+    },
+    "feature-equipment-calibration": {
+      "crop": [
+        0,
+        302,
+        896,
+        899
+      ],
+      "delivery_dimensions": [
+        896,
+        597
+      ],
+      "dimensions": [
+        896,
+        1200
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        896,
+        1200
+      ],
+      "source": "fotograflar-ham/brewing-editorial-photos.zip#Feature-equipment-calibration.jpg",
+      "source_commit": null,
+      "source_sha256": "af38b2f01b60c1d2487b42c3af75fb2f8ae63c8647ca8fdbdd258ce490592a1a",
+      "variant_widths": [
+        640,
+        896
+      ]
+    },
+    "feature-fermentation-monitoring": {
+      "crop": [
+        0,
+        302,
+        896,
+        899
+      ],
+      "delivery_dimensions": [
+        896,
+        597
+      ],
+      "dimensions": [
+        896,
+        1200
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        896,
+        1200
+      ],
+      "source": "fotograflar-ham/brewing-editorial-photos.zip#active-fermentation-carboy.jpg",
+      "source_commit": null,
+      "source_sha256": "8eaf8cf4d7a6128e5aea2cda53cdcb180362f3ddb31049beef873d2112c6e92b",
+      "variant_widths": [
+        640,
+        896
+      ]
+    },
+    "feature-imports-exports-tools": {
+      "crop": [
+        0,
+        171,
+        1024,
+        853
+      ],
+      "delivery_dimensions": [
+        1024,
+        682
+      ],
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1024,
+        1024
+      ],
+      "source": "fotograflar-ham/feature-imports-exports-tools.jpeg",
+      "source_commit": "d0ad0e29c3f90f59cfc6acaaedc63a6259424120",
+      "source_sha256": "e147b985fc2e22312ad75042c9893b453f75098381550c7c2fa99dc0f1e9df69",
+      "variant_widths": [
+        640,
+        896
+      ]
+    },
+    "feature-inventory-costing": {
+      "crop": [
+        0,
+        302,
+        896,
+        899
+      ],
+      "delivery_dimensions": [
+        896,
+        597
+      ],
+      "dimensions": [
+        896,
+        1200
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        896,
+        1200
+      ],
+      "source": "fotograflar-ham/brewing-editorial-photos.zip#feature-inventory-costing.jpg",
+      "source_commit": null,
+      "source_sha256": "a6c2dc8dbeb581906e022ce222dcbe6570482c0145671f7dd3637475214b98d3",
+      "variant_widths": [
+        640,
+        896
+      ]
+    },
+    "feature-packaging-compliance": {
+      "crop": [
+        0,
+        171,
+        1024,
+        853
+      ],
+      "delivery_dimensions": [
+        1024,
+        682
+      ],
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1024,
+        1024
+      ],
+      "source": "fotograflar-ham/feature-packaging-compliance.jpeg",
+      "source_commit": "d0ad0e29c3f90f59cfc6acaaedc63a6259424120",
+      "source_sha256": "fb75d3f2d428332b025c3590ee17f4498e44f8d489dd61976773dc489765b71b",
+      "variant_widths": [
+        640,
+        896
+      ]
+    },
+    "feature-planning-scheduling": {
+      "crop": [
+        0,
+        302,
+        896,
+        899
+      ],
+      "delivery_dimensions": [
+        896,
+        597
+      ],
+      "dimensions": [
+        896,
+        1200
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        896,
+        1200
+      ],
+      "source": "fotograflar-ham/brewing-editorial-photos.zip#feature-planning-scheduling.jpg",
+      "source_commit": null,
+      "source_sha256": "4eb433eda496ac65635c62f5c605904bbaf1f6b48ccd058f4c4d4da33b211de8",
+      "variant_widths": [
+        640,
+        896
+      ]
+    },
+    "feature-platform-security-data": {
+      "crop": [
+        0,
+        171,
+        1024,
+        853
+      ],
+      "delivery_dimensions": [
+        1024,
+        682
+      ],
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1024,
+        1024
+      ],
+      "source": "fotograflar-ham/feature-platform-security-data.jpeg",
+      "source_commit": "d0ad0e29c3f90f59cfc6acaaedc63a6259424120",
+      "source_sha256": "827d25cf02660cbbb3c716ed2925d56fa15bc9bbb1ce60cd81cc6b63083fe1c2",
+      "variant_widths": [
+        640,
+        896
+      ]
+    },
+    "feature-production-management": {
+      "crop": [
+        0,
+        302,
+        896,
+        899
+      ],
+      "delivery_dimensions": [
+        896,
+        597
+      ],
+      "dimensions": [
+        896,
+        1200
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        896,
+        1200
+      ],
+      "source": "fotograflar-ham/feature-production-management.jpeg",
+      "source_commit": "d0ad0e29c3f90f59cfc6acaaedc63a6259424120",
+      "source_sha256": "9b1ed8be54edc226f8a7f53e401cfde89052201186b34810ec3e6b4d062c1d7d",
+      "variant_widths": [
+        640,
+        896
+      ]
+    },
+    "feature-quality-laboratory": {
+      "crop": [
+        0,
+        171,
+        1024,
+        853
+      ],
+      "delivery_dimensions": [
+        1024,
+        682
+      ],
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1024,
+        1024
+      ],
+      "source": "fotograflar-ham/feature-quality-laboratory.jpeg",
+      "source_commit": "d0ad0e29c3f90f59cfc6acaaedc63a6259424120",
+      "source_sha256": "c47113d8e2d7a0f3fcf77f61d9bb29de9b4aea3c13803d4d439bde337d5f5a5f",
+      "variant_widths": [
+        640,
+        896
+      ]
+    },
+    "feature-recipe-design": {
+      "crop": [
+        128,
+        0,
+        1280,
+        768
+      ],
+      "delivery_dimensions": [
+        1152,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/feature-recipe-design.jpg",
+      "source_commit": null,
+      "source_sha256": "e3a3e35be4e362a6a98bd5ee1e0d1cf0e1b87e6278e7d7eb30da45dfde56b9a6",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1152
+      ]
+    },
+    "feature-team-notifications": {
+      "crop": [
+        0,
+        68,
+        1024,
+        750
+      ],
+      "delivery_dimensions": [
+        1024,
+        682
+      ],
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1024,
+        1024
+      ],
+      "source": "fotograflar-ham/feature-team-notifications.jpeg",
+      "source_commit": "d0ad0e29c3f90f59cfc6acaaedc63a6259424120",
+      "source_sha256": "6555d5073e5c99e81c21510df74c4761404c8379f80ca5f45a66c9eff0f1067f",
+      "variant_widths": [
+        640,
+        896
+      ]
+    },
+    "feature-water-mash-yeast": {
+      "crop": [
+        128,
+        0,
+        1280,
+        768
+      ],
+      "delivery_dimensions": [
+        1152,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/feature-water-mash-yeast.jpg",
+      "source_commit": null,
+      "source_sha256": "13e049e4a6dcc45397eb8ff2afa88a7c57d355ed921952f852af3eed676b21c9",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1152
+      ]
+    },
+    "features-hero": {
+      "crop": null,
+      "delivery_dimensions": [
+        1408,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/features-hero.jpg",
+      "source_commit": null,
+      "source_sha256": "56252d8bf0089e1d1b37b29a4a3ba0aedf3bac1ac5f95350eb3db85d212b52c5",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1408
+      ]
+    },
+    "get-started-hero": {
+      "crop": null,
+      "delivery_dimensions": [
+        1408,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/get-started-hero.jpg",
+      "source_commit": null,
+      "source_sha256": "58a98118fbc1c300b029df04c9a8a2bfc0b9070beba47f5610b2799cfa0445de",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1408
+      ]
+    },
+    "home-hero": {
+      "crop": null,
+      "delivery_dimensions": [
+        1408,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/home-hero.jpg",
+      "source_commit": null,
+      "source_sha256": "0a20ea7e863f29c16687f3fba3c6109f66aa1ab3396e782a3cb7ed2523308605",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1408
+      ]
+    },
+    "homebrewers-hero": {
+      "crop": null,
+      "delivery_dimensions": [
+        1408,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/homebrewers-hero.jpg",
+      "source_commit": null,
+      "source_sha256": "2a977ab8be4309d13e6bb607c334bb92e85a36ce527b579762c29904f30f1590",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1408
+      ]
+    },
+    "how-it-works-hero": {
+      "crop": null,
+      "delivery_dimensions": [
+        1408,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/how-it-works-hero.jpg",
+      "source_commit": null,
+      "source_sha256": "e40c2d9be4b8d6c54a1fada5c7ba6098fcd0a1f8f80389b0486246826b80ca1a",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1408
+      ]
+    },
+    "pricing-hero": {
+      "crop": null,
+      "delivery_dimensions": [
+        1408,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/pricing-hero.jpg",
+      "source_commit": null,
+      "source_sha256": "ff52b510e9aa857ac087636c97cdfb394d98088e07659a6a7c579adcdad3d96b",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1408
+      ]
+    },
+    "technical-principles-hero": {
+      "crop": null,
+      "delivery_dimensions": [
+        1408,
+        768
+      ],
+      "dimensions": [
+        1408,
+        768
+      ],
+      "format": "JPEG",
+      "orientation": 1,
+      "oriented_dimensions": [
+        1408,
+        768
+      ],
+      "source": "fotograflar-ham/technical-principles-hero.jpg",
+      "source_commit": null,
+      "source_sha256": "64ae605b8bdedaa8a8e66f62c07e8fe65d9e578333b36c00d159ca13044ddce3",
+      "variant_widths": [
+        480,
+        640,
+        768,
+        960,
+        1408
+      ]
+    }
+  },
+  "source_commit": "d0ad0e29c3f90f59cfc6acaaedc63a6259424120"
+}

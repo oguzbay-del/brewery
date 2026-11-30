@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:kit": "vite build --mode kit",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
@@ -17,7 +18,8 @@
     "gen:tokens": "node scripts/gen-tokens.mjs",
     "check:tokens": "node scripts/gen-tokens.mjs --check",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:visual": "UIQ_ROUTE_REPORT=1 playwright test --project=visual --project=visual-webkit"
   },
   "dependencies": {
     "react": "^19.3.1",

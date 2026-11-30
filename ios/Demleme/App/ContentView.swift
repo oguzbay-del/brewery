@@ -2,7 +2,18 @@ import SwiftUI
 
 struct ContentView: View {
     let store: ModulesStore
-    @State private var selection: AppTab = .home
+    let scanStore: ScanStore
+    let batchStore: BatchScanStore
+    // Kept in scene storage, not in a layout-dependent view: a size or orientation change keeps them.
+    @SceneStorage("app.selectedTab") private var tabRaw = AppTab.home.rawValue
+    @SceneStorage("app.selectedModule") private var selectedModule: String?
+
+    private var selection: Binding<AppTab> {
+        Binding(
+            get: { AppTab(rawValue: tabRaw) ?? .home },
+            set: { tabRaw = $0.rawValue }
+        )
+    }
 
     /// Tabs whose module is off are not shown. While the state loads or when it cannot be
     /// loaded, nothing is hidden: the server still enforces the module state.
@@ -11,20 +22,45 @@ struct ContentView: View {
     }
 
     var body: some View {
-        TabView(selection: $selection) {
+        TabView(selection: selection) {
             ForEach(visibleTabs) { tab in
                 Tab(UiText.text(tab.titleKey), systemImage: tab.systemImage, value: tab) {
-                    NavigationStack {
-                        screen(for: tab)
-                            .navigationTitle(UiText.text(tab.titleKey))
-                    }
+                    tabContent(for: tab)
                 }
             }
         }
+        .tabViewStyle(.sidebarAdaptable)
         .tint(DemlemeColor.tint)
         .task { await store.load() }
         .onChange(of: visibleTabs) { _, tabs in
-            if !tabs.contains(selection) { selection = .home }
+            if !tabs.contains(selection.wrappedValue) { selection.wrappedValue = .home }
+        }
+    }
+
+    /// Settings owns a `NavigationSplitView`, so it is not wrapped in a `NavigationStack`.
+    @ViewBuilder
+    private func tabContent(for tab: AppTab) -> some View {
+        if tab == .settings {
+            screen(for: tab)
+        } else {
+            NavigationStack {
+                screen(for: tab)
+                    .navigationTitle(UiText.text(tab.titleKey))
+            }
+        }
+    }
+
+    /// Home: the app name and the scan screen. Scanning reads data only, so a read-only
+    /// module needs no banner here; the screen is hidden only when the module is off.
+    private var home: some View {
+        VStack(spacing: 0) {
+            Text(UiText.text("shell.app_name"))
+                .font(.largeTitle.bold())
+                .foregroundStyle(DemlemeColor.label)
+                .accessibilityIdentifier("app.title")
+            if store.access(for: "production") != .off {
+                ScanView(store: scanStore, batch: batchStore, modules: store)
+            }
         }
     }
 
@@ -35,12 +71,9 @@ struct ContentView: View {
             ModuleGate(moduleID: tab.moduleID, store: store) {
                 switch tab {
                 case .home:
-                    Text(UiText.text("shell.app_name"))
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(DemlemeColor.label)
-                        .accessibilityIdentifier("app.title")
+                    home
                 case .settings:
-                    ModulesListView(store: store)
+                    ModulesSplitView(store: store, selection: $selectedModule)
                 case .containers:
                     ModuleWriteButton(
                         moduleID: "production",
@@ -60,5 +93,9 @@ struct ContentView: View {
 
 #Preview {
     let error = APIConfiguration.ConfigurationError.missingBaseURL
-    return ContentView(store: ModulesStore(service: UnavailableModulesService(error: error)))
+    return ContentView(
+        store: ModulesStore(service: UnavailableModulesService(error: error)),
+        scanStore: ScanStore(service: UnavailableScanService(error: error)),
+        batchStore: BatchScanStore(service: UnavailableScanService(error: error))
+    )
 }

@@ -34,3 +34,16 @@ Owner kararı: sistem tamamen bulutta çalışacak; owner'ın bilgisayarı kapal
 - Risk: iki ajanın aynı hesabı kullanması GitHub'da yazarı ayırt etmeyi engeller; işaretçi ve dal öneki bunu karşılar. Codex'in, Claude'un yazdığı `@codex` yorumuna yanıt verip vermediği pilotla doğrulanır; vermezse ChatGPT'nin saatlik görevi yedektir.
 - Risk: döngü oturumunun bağlamı büyür; otomatik sıkıştırma ve her çalışmada kuralların yeniden okunması bunu sınırlar. Oturum bozulursa yeni bir oturum açılıp saatlik görev ona yönlendirilir.
 - 22.11 kararının "otomatik review yok" kısmının yerini bu karar alır; köprü ve API anahtarı yasağı sürer.
+
+## DeepSeek agent (owner approval 2026-11-29)
+
+Owner added a third contributor: a coding agent in GitHub Actions. Rules: `gelistirme/dongu/README.md` › 12.
+
+- **Kapsam:** yalnız A ve B sınıfı işler (küçük web, test, belge). C sınıfı yollara, bağımlılığa ve "Hedef Dosyalar" dışındaki dosyalara dokunamaz; `.github/scripts/deepseek-gate.py` bunu zorlar, ihlalde PR açılmaz.
+- **Araç ve model:** Aider; model `deepseek-flash` (V4.1 Flash, düşünme varsayılan açık), OpenAI uyumlu uç `https://api.deepseek.com`. `deepseek-chat` adı 24.07.2026'da kapatılmıştır; `deepseek-v4-pro` pahalıdır, kullanılmaz. Aider'in ve litellm kaydının bu model adıyla uyumu doğrulanacak (to be verified) — bir deneme issue'su çalışana kadar. Model adı ve uç iş akışındaki `env:` değişkenlerindedir (`DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL`).
+- **Etiketler:** `ai-code` (başlatır), `assigned-deepseek`, `status:review`, `status:blocked`. `/kod` yorumu yalnız yazma izni olan kullanıcıdan çalışır.
+- **Sır:** depo sırrı `DEEPSEEK_API_KEY`; hiçbir dosyaya, yoruma veya loga yazılmaz.
+- **Maliyet sınırı:** 24 saatte en çok 15 çalışma; çalışma başına 20 dakika; issue başına tek eşzamanlı çalışma. Fiyat (flash, 1M token başına USD, yoğun/yoğun olmayan saat): önbellek ıskası girdi 0,3/0,15, çıktı 1,2/0,6. Eşzamanlılık sınırı 2500; aşılınca HTTP 429 döner, adım 60 saniye sonra bir kez yeniden dener. Fiyat ve sınır DeepSeek API belgelerinden (29.11.2026) alınmıştır.
+- **Kapı:** C sınıfı yol, bağımlılık dosyası değişikliği veya liste dışı dosya varsa çalışma başarısız olur, `status:blocked` ve gerekçe yorumu yazılır.
+- **Kuyruk sırası:** küçük web, test ve belge işlerinde ilk sıra `assigned-deepseek`'indir, sonra `assigned-chatgpt`. İnceleme ve merge değişmez (Claude inceler; CI yeşilse merge).
+- **Risk:** iş akışı belirteciyle açılan PR'da CI kendiliğinden başlamaz; PR kapatıp açmak gerekir.

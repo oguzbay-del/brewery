@@ -1,0 +1,13 @@
+# Examples only. Replace with approved values in the ignored terraform.tfvars.
+# Cloudflare remains authoritative. Do not apply or delegate.
+project_id = "example-project"
+
+# Documentation-only addresses (RFC 5737).
+host_ipv4_addresses = {
+  app  = ["192.0.2.10"]
+  api  = ["192.0.2.20"]
+  auth = ["192.0.2.30"]
+}
+
+# No mail provider is selected.
+mail_authentication = null
