@@ -204,6 +204,54 @@ describe('ImportScreen', () => {
     expect(api.createImport).toHaveBeenCalledTimes(2);
   });
 
+  it('clears the previous preview when a new upload fails', async () => {
+    api.createImport.mockResolvedValueOnce(preview);
+    api.createImport.mockRejectedValueOnce(new Error('Second upload failed'));
+    renderScreen();
+
+    chooseFile();
+    submit();
+    await screen.findByText('Saison Dupont');
+
+    submit();
+
+    expect(await screen.findByText('Second upload failed')).toBeTruthy();
+    expect(screenState()).toBe('error');
+    expect(screen.queryByTestId('import-preview')).toBeNull();
+  });
+
+  it('retries the failed upload instead of applying an old preview', async () => {
+    api.createImport.mockResolvedValueOnce(preview);
+    api.createImport.mockRejectedValueOnce(new Error('Second upload failed'));
+    api.createImport.mockResolvedValueOnce(preview);
+    renderScreen();
+
+    chooseFile();
+    submit();
+    await screen.findByText('Saison Dupont');
+
+    submit();
+    await screen.findByText('Second upload failed');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => expect(api.createImport).toHaveBeenCalledTimes(3));
+    expect(api.applyImport).not.toHaveBeenCalled();
+  });
+
+  it('clears the preview when the format changes', async () => {
+    api.createImport.mockResolvedValue(preview);
+    renderScreen();
+
+    chooseFile();
+    submit();
+    await screen.findByText('Saison Dupont');
+
+    fireEvent.change(screen.getByLabelText('File format'), { target: { value: 'Brewfather' } });
+
+    expect(screenState()).toBe('idle');
+    expect(screen.queryByTestId('import-preview')).toBeNull();
+  });
+
   it('asks for a file when the form is submitted without one', () => {
     renderScreen();
 

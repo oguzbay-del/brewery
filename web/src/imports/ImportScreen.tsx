@@ -23,6 +23,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
   const [applyResult, setApplyResult] = useState<ApplyResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0);
+  const [retryOp, setRetryOp] = useState<'upload' | 'apply'>('upload');
 
   const createKeyRef = useRef<string | null>(null);
   const applyKeyRef = useRef<string | null>(null);
@@ -39,6 +40,10 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
     createKeyRef.current = createKey;
 
     setError(null);
+    setPreview(null);
+    setApplyResult(null);
+    applyKeyRef.current = null;
+    setRetryOp('upload');
     setState('uploading');
     try {
       const result = await createImport(
@@ -64,6 +69,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
     applyKeyRef.current = applyKey;
 
     setError(null);
+    setRetryOp('apply');
     setState('applying');
     try {
       const result = await applyImport(workspaceId, preview.id, applyKey);
@@ -99,7 +105,12 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
 
   const onFormatChange = (event: ChangeEvent<HTMLSelectElement>) => {
     createKeyRef.current = null;
+    applyKeyRef.current = null;
     setFormat(event.target.value as ImportFormat);
+    setPreview(null);
+    setApplyResult(null);
+    setError(null);
+    setState('idle');
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -108,11 +119,11 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
   };
 
   const onRetry = () => {
-    if (preview) {
+    if (retryOp === 'apply' && preview) {
       void apply();
-    } else {
-      void upload();
+      return;
     }
+    void upload();
   };
 
   return (

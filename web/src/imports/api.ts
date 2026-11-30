@@ -50,6 +50,13 @@ function formatQuery(format: ImportFormat): string {
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
 
+/** Request id for the `X-Request-ID` header, as the JSON client sends. */
+function requestId(): string {
+  const cryptoApi = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
+  if (cryptoApi?.randomUUID) return cryptoApi.randomUUID();
+  return `request-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 function requestUrl(path: string): string {
   return /^https?:\/\//i.test(path) ? path : `${baseUrl}${path}`;
 }
@@ -69,6 +76,7 @@ export async function createImport(
       Accept: 'application/json',
       'Content-Type': 'application/octet-stream',
       'Idempotency-Key': idempotencyKey,
+      'X-Request-ID': requestId(),
     },
     body: input.file,
   });
