@@ -9,8 +9,9 @@ use common::Error;
 static TEMP_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 fn write_temp_file(contents: &str) -> std::path::PathBuf {
+    let pid = std::process::id();
     let counter = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
-    let name = format!("gristora-w2-config-{}-{counter}.txt", std::process::id());
+    let name = format!("gristora-w2-config-{pid}-{counter}.txt");
     let path = std::env::temp_dir().join(name);
     std::fs::write(&path, contents).unwrap();
     path
@@ -43,10 +44,8 @@ fn invalid_port_values_are_errors() {
     for raw in ["65536", "-1", "80.5"] {
         let lookup = move |name: &str| (name == ENV_PORT).then(|| raw.to_owned());
         let err = ServiceConfig::from_lookup(lookup, "api", 8080).unwrap_err();
-        assert!(
-            matches!(err, Error::InvalidEnv { name: ENV_PORT, .. }),
-            "port {raw:?} must be rejected with InvalidEnv"
-        );
+        let is_invalid = matches!(err, Error::InvalidEnv { name: ENV_PORT, .. });
+        assert!(is_invalid, "port {raw:?} must give InvalidEnv");
     }
 }
 
@@ -101,13 +100,7 @@ fn empty_secret_file_is_error() {
     let path_string = path.to_string_lossy().into_owned();
     let lookup = move |name: &str| (name == "SECRET_FILE").then(|| path_string.clone());
     let err = secret_from_lookup(lookup, "SECRET", "SECRET_FILE").unwrap_err();
-    assert!(matches!(
-        err,
-        Error::InvalidEnv {
-            name: "SECRET_FILE",
-            ..
-        }
-    ));
+    assert!(matches!(err, Error::InvalidEnv { name: "SECRET_FILE", .. }));
     std::fs::remove_file(&path).unwrap();
 }
 
@@ -117,13 +110,7 @@ fn whitespace_only_secret_file_is_error() {
     let path_string = path.to_string_lossy().into_owned();
     let lookup = move |name: &str| (name == "SECRET_FILE").then(|| path_string.clone());
     let err = secret_from_lookup(lookup, "SECRET", "SECRET_FILE").unwrap_err();
-    assert!(matches!(
-        err,
-        Error::InvalidEnv {
-            name: "SECRET_FILE",
-            ..
-        }
-    ));
+    assert!(matches!(err, Error::InvalidEnv { name: "SECRET_FILE", .. }));
     std::fs::remove_file(&path).unwrap();
 }
 
@@ -132,8 +119,5 @@ fn invalid_env_display_contains_variable_name() {
     let lookup = |name: &str| (name == ENV_PORT).then(|| "65536".to_owned());
     let err = ServiceConfig::from_lookup(lookup, "api", 8080).unwrap_err();
     let text = err.to_string();
-    assert!(
-        text.contains(ENV_PORT),
-        "display text must name the variable: {text}"
-    );
+    assert!(text.contains(ENV_PORT), "display text must name the variable: {text}");
 }
