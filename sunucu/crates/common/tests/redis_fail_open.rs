@@ -1,4 +1,5 @@
 #![cfg(feature = "redis")]
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 //! Fail-open behaviour of the Redis wrapper in `common::redis_client`.
 //!
