@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { initializeSentry } from './sentryConfig';
-import type { SentryBeforeSendHook } from './sentryConfig';
+import type { SentryBeforeSendHook, SentryInitializer } from './sentryConfig';
 
 type TestEvent = {
   event_id: string;
@@ -24,13 +24,10 @@ const typedBeforeSend: SentryBeforeSendHook<TestEvent, TestHint> = (event, hint)
 
 describe('initializeSentry', () => {
   it('does not initialize without a DSN', () => {
-    const initialize = vi.fn();
+    const initialize = vi.fn<SentryInitializer<TestEvent, TestHint>>();
 
     initializeSentry(
-      {
-        VITE_APP_VERSION: '1.2.3',
-        VITE_SENTRY_ENVIRONMENT: 'production',
-      },
+      { VITE_APP_VERSION: '1.2.3', VITE_SENTRY_ENVIRONMENT: 'production' },
       typedBeforeSend,
       initialize,
     );
@@ -39,14 +36,10 @@ describe('initializeSentry', () => {
   });
 
   it('does not initialize for a blank DSN', () => {
-    const initialize = vi.fn();
+    const initialize = vi.fn<SentryInitializer<TestEvent, TestHint>>();
 
     initializeSentry(
-      {
-        VITE_SENTRY_DSN: '   ',
-        VITE_APP_VERSION: '1.2.3',
-        VITE_SENTRY_ENVIRONMENT: 'production',
-      },
+      { VITE_SENTRY_DSN: '   ', VITE_APP_VERSION: '1.2.3', VITE_SENTRY_ENVIRONMENT: 'production' },
       typedBeforeSend,
       initialize,
     );
@@ -55,15 +48,11 @@ describe('initializeSentry', () => {
   });
 
   it('initializes once with privacy-safe options', () => {
-    const initialize = vi.fn();
+    const initialize = vi.fn<SentryInitializer<TestEvent, TestHint>>();
     const dsn = 'https://public@example.com/1';
 
     initializeSentry(
-      {
-        VITE_SENTRY_DSN: dsn,
-        VITE_APP_VERSION: '1.2.3',
-        VITE_SENTRY_ENVIRONMENT: 'production',
-      },
+      { VITE_SENTRY_DSN: dsn, VITE_APP_VERSION: '1.2.3', VITE_SENTRY_ENVIRONMENT: 'production' },
       typedBeforeSend,
       initialize,
     );
@@ -79,7 +68,7 @@ describe('initializeSentry', () => {
   });
 
   it('forwards the supplied hook unchanged', () => {
-    const initialize = vi.fn();
+    const initialize = vi.fn<SentryInitializer<TestEvent, TestHint>>();
 
     initializeSentry(
       { VITE_SENTRY_DSN: 'https://public@example.com/1' },
@@ -87,9 +76,9 @@ describe('initializeSentry', () => {
       initialize,
     );
 
-    const firstCall = initialize.mock.calls[0];
+    const options = initialize.mock.calls[0]?.[0];
 
-    expect(firstCall?.[0].beforeSend).toBe(typedBeforeSend);
+    expect(options?.beforeSend).toBe(typedBeforeSend);
   });
 
   it('keeps the event-or-null contract of the typed hook', () => {
