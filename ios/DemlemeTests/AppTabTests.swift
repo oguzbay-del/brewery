@@ -1,0 +1,85 @@
+import Testing
+
+@testable import Demleme
+
+/// Contract tests for the `AppTab` navigation enum.
+struct AppTabTests {
+    /// The tab order that the app and the web route table expect.
+    private static let expectedOrder: [AppTab] = [.home, .recipes, .batches, .containers, .settings]
+
+    @Test("All tabs exist in the declared order")
+    func allCases() {
+        #expect(AppTab.allCases == Self.expectedOrder)
+        #expect(AppTab.allCases.count == 5)
+    }
+
+    @Test("id equals the raw value", arguments: AppTab.allCases)
+    func idEqualsRawValue(tab: AppTab) {
+        #expect(tab.id == tab.rawValue)
+    }
+
+    @Test("Every tab has a unique id")
+    func uniqueIdentifiers() {
+        let identifiers = AppTab.allCases.map(\.id)
+        #expect(Set(identifiers).count == identifiers.count)
+    }
+
+    @Test("Every tab has a unique raw value")
+    func uniqueRawValues() {
+        let rawValues = AppTab.allCases.map(\.rawValue)
+        #expect(Set(rawValues).count == rawValues.count)
+    }
+
+    @Test("Module mapping follows the navigation contract")
+    func moduleMapping() {
+        #expect(AppTab.home.moduleID == nil)
+        #expect(AppTab.settings.moduleID == nil)
+        #expect(AppTab.recipes.moduleID == "core")
+        #expect(AppTab.batches.moduleID == "core")
+        #expect(AppTab.containers.moduleID == "production")
+    }
+
+    @Test("Only home and settings have no module")
+    func tabsWithoutModule() {
+        let tabsWithoutModule = AppTab.allCases.filter { $0.moduleID == nil }
+        #expect(tabsWithoutModule == [.home, .settings])
+        #expect(AppTab.allCases.filter { $0.moduleID != nil }.count == 3)
+    }
+
+    @Test("Every required module is a known module")
+    func knownModules() {
+        let knownModules: Set<String> = ["core", "production"]
+        for tab in AppTab.allCases {
+            guard let moduleID = tab.moduleID else { continue }
+            #expect(knownModules.contains(moduleID), "Unknown module \(moduleID) for \(tab.rawValue)")
+        }
+    }
+
+    @Test("titleKey is the nav key for the raw value", arguments: AppTab.allCases)
+    func titleKeyFormat(tab: AppTab) {
+        #expect(tab.titleKey == "nav.\(tab.rawValue)")
+        #expect(tab.titleKey.hasPrefix("nav."))
+    }
+
+    @Test("Every title key is unique")
+    func uniqueTitleKeys() {
+        let keys = AppTab.allCases.map(\.titleKey)
+        #expect(Set(keys).count == keys.count)
+    }
+
+    @Test("Every title key resolves to a localized label")
+    func localizedTitles() {
+        for locale in [KatalogLocale.tr, KatalogLocale.en] {
+            for tab in AppTab.allCases {
+                let value = UiText.text(tab.titleKey, locale: locale)
+                #expect(!value.isEmpty, "Empty title for \(tab.titleKey) in \(locale)")
+                #expect(value != tab.titleKey, "Missing translation for \(tab.titleKey) in \(locale)")
+            }
+        }
+    }
+
+    @Test("Every tab has a system image name", arguments: AppTab.allCases)
+    func systemImageIsNotEmpty(tab: AppTab) {
+        #expect(!tab.systemImage.isEmpty)
+    }
+}

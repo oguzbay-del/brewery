@@ -46,6 +46,7 @@ async fn calendar_backward_plan_flow() {
             Some(&user),
         )
         .header(IF_MATCH, etag)
+        .header("Idempotency-Key", uuid::Uuid::new_v4().to_string())
         .json(&json!({}))
         .send()
         .await
