@@ -1,13 +1,16 @@
 use interchange::xml::{Dialect, Element, Limits, escape, parse, parse_with};
 
 fn parse_ok(input: &str) -> Element {
-    parse(input.as_bytes(), Limits::default()).expect("valid XML")
+    match parse(input.as_bytes(), Limits::default()) {
+        Ok(root) => root,
+        Err(error) => panic!("parse of a valid document failed: {error}"),
+    }
 }
 
 #[test]
 fn parses_valid_document_with_nested_children() {
     let root = parse_ok(
-        r#"<recipe><name>Citra Pale Ale</name><batch><number>12</number><og>1.052</og></batch><hops><hop><alpha>12.5</alpha></hop><hop><alpha>8</alpha></hop></hops></recipe>"#,
+        r"<recipe><name>Citra Pale Ale</name><batch><number>12</number><og>1.052</og></batch><hops><hop><alpha>12.5</alpha></hop><hop><alpha>8</alpha></hop></hops></recipe>",
     );
 
     assert_eq!(root.name, "recipe");
@@ -166,7 +169,7 @@ fn html_dialect_accepts_html_entity() {
 #[test]
 fn escape_escapes_markup_characters() {
     let input = r#"a & b < c > d "e" 'f'"#;
-    let expected = r#"a &amp; b &lt; c &gt; d &quot;e&quot; &apos;f&apos;"#;
+    let expected = r"a &amp; b &lt; c &gt; d &quot;e&quot; &apos;f&apos;";
 
     assert_eq!(escape(input), expected);
 }
