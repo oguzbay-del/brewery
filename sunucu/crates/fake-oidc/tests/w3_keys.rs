@@ -157,9 +157,8 @@ fn kids_of(document: &Value) -> Vec<String> {
 
 /// Returns the `n` value (the modulus) of the first key of a `JWKS` document.
 fn modulus_of(document: &Value) -> String {
-    let key = match keys_of(document).first() {
-        Some(key) => key,
-        None => panic!("the document has no key"),
+    let Some(key) = keys_of(document).first() else {
+        panic!("the document has no key");
     };
     match key.get("n").and_then(Value::as_str) {
         Some(modulus) => modulus.to_owned(),
