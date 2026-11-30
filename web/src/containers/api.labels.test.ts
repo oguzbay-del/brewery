@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { printLabels } from './api';
 
+const PDF_BODY = '%PDF-1.4';
+
 function pdfResponse(): Response {
-  return new Response(new Blob(['%PDF-1.4'], { type: 'application/pdf' }), {
+  return new Response(PDF_BODY, {
     status: 200,
     headers: { 'Content-Type': 'application/pdf' },
   });
@@ -50,8 +52,10 @@ describe('printLabels', () => {
         { kind: 'container', id: 'c2' },
       ],
     });
-    expect(result).toBeInstanceOf(Blob);
-    await expect(result.text()).resolves.toBe('%PDF-1.4');
+
+    expect(result.type).toBe('application/pdf');
+    expect(result.size).toBe(PDF_BODY.length);
+    await expect(result.text()).resolves.toBe(PDF_BODY);
   });
 
   it('sends paper=letter when requested', async () => {
