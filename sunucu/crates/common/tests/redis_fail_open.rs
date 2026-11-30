@@ -35,10 +35,18 @@ async fn within_budget<F: std::future::Future>(future: F) -> F::Output {
 #[test]
 fn disabled_client_reports_unavailable() {
     let redis = Redis::disabled();
-    assert!(!redis.is_configured(), "a disabled client is not configured");
+    assert!(
+        !redis.is_configured(),
+        "a disabled client is not configured"
+    );
 
     block_on(async {
-        assert!(redis.incr_expire("test:disabled".to_owned(), 60).await.is_none());
+        assert!(
+            redis
+                .incr_expire("test:disabled".to_owned(), 60)
+                .await
+                .is_none()
+        );
         assert!(redis.get_count("test:disabled".to_owned()).await.is_none());
         assert!(!redis.ping().await);
     });
@@ -48,7 +56,10 @@ fn disabled_client_reports_unavailable() {
 fn unreachable_server_fails_open_within_timeout() {
     block_on(async {
         let redis = Redis::connect_lazy("redis://127.0.0.1:1").expect("a parsable URL");
-        assert!(redis.is_configured(), "a parsable URL configures the client");
+        assert!(
+            redis.is_configured(),
+            "a parsable URL configures the client"
+        );
 
         let count = within_budget(redis.get_count("test:unreachable".to_owned())).await;
         assert!(count.is_none(), "get_count fails open within the budget");
