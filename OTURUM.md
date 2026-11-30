@@ -40,6 +40,10 @@
 - 43 — `web-stratejisi/43-gristora-public-homepage-copy-blueprint.md`
 - 44 — `web-stratejisi/44-gristora-trademark-counsel-review-brief.md`
 
+## Current task handoff
+
+- **UIQ-10 / Issue #446 (30 Nov 2026, Codex):** Draft PR #729 adds report-mode Kit gallery geometry, axe and screenshot tests. PR CI passes. Local checks pass: 40 Chromium visual tests, 30 end-to-end tests, 83 unit tests, typecheck, lint, format and token checks. No baseline images are committed. At 320 px, the report finds 31 px horizontal overflow from the theme selector; axe reports no violations. Product-route screenshot coverage waits for UIQ-10B PR #516. Do not duplicate its route fixtures or report spec. WebKit is unavailable locally. Next step: after #516 merges, add route screenshots and complete #446 in PR #729.
+
 ## Open work
 
 0. **Product (2026-11-27 handoff):** read the last entry of `gelistirme/DURUM.md`. Start the next session with Sonnet. Open: PR #441 (M2, review fixes), K4 step 2 PR, K4 steps 3–4 (owner answers), iOS sign-in task.
