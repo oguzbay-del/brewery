@@ -15,7 +15,10 @@ fn empty_input_is_rejected() {
 
 #[test]
 fn invalid_json_is_rejected() {
-    assert!(matches!(beerjson::parse(b"{not json"), Err(Error::Format(_))));
+    assert!(matches!(
+        beerjson::parse(b"{not json"),
+        Err(Error::Format(_))
+    ));
 }
 
 #[test]
@@ -84,12 +87,7 @@ fn unknown_unit_adds_a_warning() {
     .unwrap();
     assert_eq!(doc.recipes[0].fermentables.len(), 1);
     assert_eq!(doc.recipes[0].fermentables[0].amount_kg, 0.0);
-    assert!(
-        doc.recipes[0]
-            .warnings
-            .iter()
-            .any(|w| w.contains("stone"))
-    );
+    assert!(doc.recipes[0].warnings.iter().any(|w| w.contains("stone")));
 }
 
 #[test]
