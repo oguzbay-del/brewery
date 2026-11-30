@@ -7,10 +7,7 @@ afterEach(() => {
 });
 
 function pdf(body = '%PDF-1.7'): Response {
-  return new Response(new Blob([body], { type: 'application/pdf' }), {
-    status: 200,
-    headers: { 'content-type': 'application/pdf' },
-  });
+  return new Response(body, { status: 200, headers: { 'content-type': 'application/pdf' } });
 }
 
 function problem(status: number, code: string): Response {
@@ -32,8 +29,8 @@ describe('apiFetchBlob', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const blob = await apiFetchBlob('/v1/batches/1/report');
-    expect(blob).toBeInstanceOf(Blob);
     expect(blob.type).toBe('application/pdf');
+    await expect(blob.text()).resolves.toBe('%PDF-1.7');
 
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = new Headers(init.headers);
@@ -45,12 +42,13 @@ describe('apiFetchBlob', () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(
-        new Response(new Blob(['png']), { status: 200, headers: { 'content-type': 'image/png' } }),
+        new Response('PNG', { status: 200, headers: { 'content-type': 'image/png' } }),
       );
     vi.stubGlobal('fetch', fetchMock);
 
     const blob = await apiFetchBlob('/v1/batches/1/label', {}, 'image/png');
-    expect(blob).toBeInstanceOf(Blob);
+    expect(blob.type).toBe('image/png');
+    await expect(blob.text()).resolves.toBe('PNG');
 
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     const headers = new Headers(init.headers);
