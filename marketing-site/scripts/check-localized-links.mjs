@@ -206,7 +206,11 @@ export function stripBasePath(value, basePath) {
 }
 
 /**
- * Make one route key. The key ignores the query, the fragment, "index.html" and a trailing slash.
+ * Make one route key.
+ *
+ * The key ignores the query, the fragment, "index.html", "index.htm" and a trailing slash.
+ * The leading slash is added before the index file is removed. This keeps the root page key
+ * at "/" for every input form: "/", "", "index.html", "/index.html" and "/index.htm".
  *
  * @param {string} value
  * @returns {string}
@@ -215,15 +219,17 @@ export function canonicalPage(value) {
   let result = String(value ?? '');
   const cut = result.search(/[?#]/);
   if (cut !== -1) result = result.slice(0, cut);
-  if (!result.startsWith('/')) result = `/${result}`;
+
   result = result.replace(/\/{2,}/g, '/');
+  if (!result.startsWith('/')) result = `/${result}`;
 
-  if (result.endsWith('/index.html')) result = result.slice(0, -'index.html'.length);
-  else if (result.endsWith('/index.htm')) result = result.slice(0, -'index.htm'.length);
-  else if (result.endsWith('.html')) result = result.slice(0, -'.html'.length);
-  else if (result.endsWith('.htm')) result = result.slice(0, -'.htm'.length);
+  const lower = result.toLowerCase();
+  if (lower.endsWith('/index.html')) result = `${result.slice(0, -'/index.html'.length)}/`;
+  else if (lower.endsWith('/index.htm')) result = `${result.slice(0, -'/index.htm'.length)}/`;
+  else if (lower.endsWith('.html')) result = result.slice(0, -'.html'.length);
+  else if (lower.endsWith('.htm')) result = result.slice(0, -'.htm'.length);
 
-  while (result.length > 1 && result.endsWith('/')) result = result.slice(0, -1);
+  result = result.replace(/\/+$/, '');
   return result === '' ? '/' : result;
 }
 
@@ -472,10 +478,14 @@ export function loadSite(options = {}) {
 }
 
 /**
- * Compare two failure records. The order is stable and free of a locale.
+ * Compare two failure records.
  *
- * @param {{ source: string, code: string, href: string, fragment?: string | null }} left
- * @param {{ source: string, code: string, href: string, fragment?: string | null }} right
+ * The order is stable and free of a locale. The order is source route, failure code, href,
+ * target, fragment and language. Records that share a source route and a code need the
+ * extra keys, or the order changes between two runs.
+ *
+ * @param {{ source: string, code: string, href: string, target?: string, fragment?: string | null, lang?: string }} left
+ * @param {{ source: string, code: string, href: string, target?: string, fragment?: string | null, lang?: string }} right
  * @returns {number}
  */
 function compareFailures(left, right) {
@@ -483,7 +493,9 @@ function compareFailures(left, right) {
     compareText(left.source, right.source) ||
     compareText(left.code, right.code) ||
     compareText(left.href, right.href) ||
-    compareText(left.fragment ?? '', right.fragment ?? '')
+    compareText(left.target ?? '', right.target ?? '') ||
+    compareText(left.fragment ?? '', right.fragment ?? '') ||
+    compareText(left.lang ?? '', right.lang ?? '')
   );
 }
 
