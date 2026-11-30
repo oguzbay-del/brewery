@@ -1,7 +1,7 @@
 //! Tests for the pure trial helpers `trial_months` and `trial_end`.
 //! These tests do not touch the database.
 
-use billing::access::{trial_end, trial_months, TRIAL_MONTHS_BUSINESS, TRIAL_MONTHS_HOME};
+use billing::access::{TRIAL_MONTHS_BUSINESS, TRIAL_MONTHS_HOME, trial_end, trial_months};
 use chrono::{Datelike, TimeZone, Utc};
 
 #[test]
