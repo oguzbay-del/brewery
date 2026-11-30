@@ -5,7 +5,7 @@
 //! The tests do not need a Redis server. They show that a disabled or unreachable Redis
 //! returns `None` or `false`, and not an error or a long wait.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use common::redis_client::{OP_TIMEOUT, Redis};
 
@@ -22,6 +22,14 @@ fn block_on<F: std::future::Future>(future: F) -> F::Output {
         .build()
         .expect("build the current-thread runtime");
     runtime.block_on(future)
+}
+
+/// Awaits `future` and fails when it needs more than [`call_limit`]. The bound uses the Tokio
+/// timer, so a busy CI scheduler does not make the test flaky.
+async fn within_budget<F: std::future::Future>(future: F) -> F::Output {
+    tokio::time::timeout(call_limit(), future)
+        .await
+        .expect("the operation stayed within the fail-open budget")
 }
 
 #[test]
@@ -42,17 +50,14 @@ fn unreachable_server_fails_open_within_timeout() {
         let redis = Redis::connect_lazy("redis://127.0.0.1:1").expect("a parsable URL");
         assert!(redis.is_configured(), "a parsable URL configures the client");
 
-        let start = Instant::now();
-        assert!(redis.get_count("test:unreachable".to_owned()).await.is_none());
-        assert!(start.elapsed() < call_limit(), "get_count waited too long");
+        let count = within_budget(redis.get_count("test:unreachable".to_owned())).await;
+        assert!(count.is_none(), "get_count fails open within the budget");
 
-        let start = Instant::now();
-        assert!(redis.incr_expire("test:unreachable".to_owned(), 60).await.is_none());
-        assert!(start.elapsed() < call_limit(), "incr_expire waited too long");
+        let hit = within_budget(redis.incr_expire("test:unreachable".to_owned(), 60)).await;
+        assert!(hit.is_none(), "incr_expire fails open within the budget");
 
-        let start = Instant::now();
-        assert!(!redis.ping().await);
-        assert!(start.elapsed() < call_limit(), "ping waited too long");
+        let pong = within_budget(redis.ping()).await;
+        assert!(!pong, "ping fails open within the budget");
     });
 }
 
