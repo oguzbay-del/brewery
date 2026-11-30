@@ -111,6 +111,14 @@ test('an empty button has no name', () => {
   assert.ok(rulesFor(html).includes('control-name-missing'));
 });
 
+test('a link with a decorative image and an image label has a name', () => {
+  const html = VALID_EN.replace(
+    '<a href="/recipes">Recipes</a>',
+    '<a href="/recipes"><img src="/logo.svg" alt="" aria-label="GRISTORA"></a>',
+  );
+  assert.ok(!rulesFor(html).includes('control-name-missing'));
+});
+
 test('a link with a visible styled span is an uncertain case, not a failure', () => {
   const html = VALID_EN.replace(
     '<a href="/recipes">Recipes</a>',

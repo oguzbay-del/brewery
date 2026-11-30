@@ -69,9 +69,12 @@ Options:
   --verbose           Print files with no finding.
   --help              Show this text.
 
-Rules:
+Rules that make a failure:
   html-lang-missing, html-lang-invalid, html-lang-mismatch, document-title-missing,
   duplicate-id, img-alt-missing, control-name-missing, main-landmark-missing.
+
+Rules with uncertain evidence (reported, never a failure):
+  img-alt-hidden, control-name-uncertain.
 
 Locale rule:
   A path segment equal to a known locale code sets the expected lang.
@@ -398,8 +401,19 @@ export function evaluateControlName(element, innerTokens) {
 
     if (token.name === 'img') {
       const alt = token.attrs.get('alt');
-      if (alt === undefined) hasVisibleMeaningfulElement = true;
-      else if (alt.trim() !== '') hasVisibleImageAlt = true;
+      if (alt === undefined) {
+        hasVisibleMeaningfulElement = true;
+        continue;
+      }
+      if (alt.trim() !== '') {
+        hasVisibleImageAlt = true;
+        continue;
+      }
+      // An empty alt is decorative, but aria-label, aria-labelledby and title
+      // give the image a name. This image then names the parent control.
+      for (const name of ['aria-label', 'aria-labelledby', 'title']) {
+        if (hasNonEmpty(token.attrs.get(name))) hasVisibleImageAlt = true;
+      }
       continue;
     }
 
