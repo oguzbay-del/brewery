@@ -85,6 +85,7 @@ async fn calendar_window_limits_and_backward_plan_errors(pool: PgPool) {
         json!({"recipe_version_id": Uuid::now_v7(), "ready_date": "2027-02-07"}),
     )
     .await;
-    assert_eq!(missing.status, StatusCode::NOT_FOUND);
+    assert_eq!(missing.status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(missing.body["errors"][0]["field"], "/recipe_version_id");
+    assert_eq!(missing.body["errors"][0]["code"], "not_found");
 }
