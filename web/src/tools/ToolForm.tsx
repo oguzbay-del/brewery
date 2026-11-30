@@ -29,6 +29,7 @@ export type ToolFormText = Pick<
   | 'errorTitle'
   | 'requiredField'
   | 'invalidNumber'
+  | 'fieldInvalid'
   | 'unitsNote'
 >;
 
@@ -115,7 +116,7 @@ export function ToolForm({ fields, text, onSubmit }: ToolFormProps) {
       setResult(output);
       setStatus('success');
     } catch (error) {
-      const fieldErrors = extractFieldErrors(error);
+      const fieldErrors = extractFieldErrors(error, text.fieldInvalid);
       if (Object.keys(fieldErrors).length > 0) {
         setErrors(fieldErrors);
       } else {

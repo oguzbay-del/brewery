@@ -7,7 +7,7 @@ const { workspaceState } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../workspace', () => ({
+vi.mock('../workspace/useWorkspace', () => ({
   useWorkspace: () => workspaceState.value,
 }));
 
@@ -20,13 +20,15 @@ import { ToolsScreen } from './ToolsScreen';
 let fetchMock: ReturnType<typeof vi.fn>;
 
 function jsonResponse(body: unknown, status = 200): Response {
-  return {
+  const response = {
     ok: status >= 200 && status < 300,
     status,
     headers: { get: () => 'application/json' } as unknown as Headers,
     json: async () => body,
     text: async () => JSON.stringify(body),
+    clone: () => response,
   } as unknown as Response;
+  return response;
 }
 
 function calledUrl(call: unknown[]): string {
@@ -151,9 +153,10 @@ describe('ToolsScreen', () => {
     fetchMock.mockResolvedValue(
       jsonResponse(
         {
+          code: 'validation_failed',
           title: 'Validation',
           status: 422,
-          errors: { brix: ['Brix pozitif olmalı'] },
+          errors: [{ field: '/brix', code: 'out_of_range' }],
         },
         422,
       ),
@@ -167,7 +170,7 @@ describe('ToolsScreen', () => {
     });
     fireEvent.click(within(card).getByRole('button', { name: 'Hesapla' }));
 
-    expect(await screen.findByText('Brix pozitif olmalı')).toBeTruthy();
+    expect(await screen.findByText('Bu alan geçersiz.')).toBeTruthy();
   });
 
   it('shows the result returned by the API', async () => {

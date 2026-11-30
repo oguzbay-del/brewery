@@ -56,7 +56,7 @@ async function postTool(workspaceId: string, endpoint: string, body: unknown): P
     {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body,
     },
   );
 }
@@ -101,42 +101,28 @@ export function alcohol(workspaceId: string, body: AlcoholRequest): Promise<Tool
   return postTool(workspaceId, 'alcohol', body);
 }
 
-export function extractFieldErrors(error: unknown): FieldErrors {
+/** Last segment of a JSON Pointer (`/brix` gives `brix`). */
+function lastSegment(pointer: string): string {
+  const parts = pointer.split('/');
+  return parts[parts.length - 1] ?? '';
+}
+
+/**
+ * Field-level problems of a problem+json response, keyed by field name.
+ * The server sends `errors` as `FieldIssue[]` with a JSON Pointer and a code;
+ * the browser shows the message that the caller gives for a field problem.
+ */
+export function extractFieldErrors(error: unknown, message: string): FieldErrors {
   const result: FieldErrors = {};
 
-  if (!error || typeof error !== 'object') {
+  if (!(error instanceof ApiError)) {
     return result;
   }
 
-  const source = error as Record<string, unknown>;
-  const candidates: unknown[] = [
-    source,
-    source.problem,
-    source.body,
-    source.details,
-    source.data,
-    source.errors,
-  ];
-
-  for (const candidate of candidates) {
-    if (!candidate || typeof candidate !== 'object') {
-      continue;
-    }
-
-    const errors = (candidate as Record<string, unknown>).errors;
-    if (!errors || typeof errors !== 'object') {
-      continue;
-    }
-
-    for (const [field, value] of Object.entries(errors as Record<string, unknown>)) {
-      if (typeof value === 'string') {
-        result[field] = value;
-      } else if (Array.isArray(value)) {
-        const messages = value.filter((item): item is string => typeof item === 'string');
-        if (messages.length > 0) {
-          result[field] = messages.join(' ');
-        }
-      }
+  for (const issue of error.errors) {
+    const field = lastSegment(issue.field);
+    if (field !== '') {
+      result[field] = message;
     }
   }
 

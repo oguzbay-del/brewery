@@ -15,6 +15,7 @@ const tr = {
   errorTitle: 'Hesaplama başarısız oldu.',
   requiredField: 'Bu alan zorunludur.',
   invalidNumber: 'Geçerli bir sayı girin.',
+  fieldInvalid: 'Bu alan geçersiz.',
   groups: {
     refractometer: 'Refraktometre',
     carbonation: 'Karbonasyon',
@@ -70,6 +71,7 @@ const en: typeof tr = {
   errorTitle: 'The calculation failed.',
   requiredField: 'This field is required.',
   invalidNumber: 'Enter a valid number.',
+  fieldInvalid: 'This field is invalid.',
   groups: {
     refractometer: 'Refractometer',
     carbonation: 'Carbonation',

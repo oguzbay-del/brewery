@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
-import { useWorkspace } from '../workspace';
+import { useWorkspace } from '../workspace/useWorkspace';
 import {
   alcohol,
   carbonation,

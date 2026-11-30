@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/errors';
 import {
   alcohol,
   carbonation,
@@ -177,17 +178,32 @@ describe('tools api', () => {
 });
 
 describe('extractFieldErrors', () => {
-  it('normalizes problem+json field errors', () => {
-    expect(
-      extractFieldErrors({
-        problem: { errors: { brix: ['Brix pozitif olmalı'] } },
-      }),
-    ).toEqual({ brix: 'Brix pozitif olmalı' });
+  it('maps the FieldIssue array of a problem+json response to field names', () => {
+    const problem = {
+      code: 'validation_failed',
+      errors: [
+        { field: '/brix', code: 'out_of_range' },
+        { field: '/original_gravity', code: 'out_of_range' },
+      ],
+    };
+    const error = new ApiError(422, problem as never);
 
-    expect(extractFieldErrors({ errors: { original_gravity: 'zorunlu' } })).toEqual({
-      original_gravity: 'zorunlu',
+    expect(extractFieldErrors(error, 'invalid')).toEqual({
+      brix: 'invalid',
+      original_gravity: 'invalid',
     });
+  });
 
-    expect(extractFieldErrors(new Error('boom'))).toEqual({});
+  it('ignores an error that is not an ApiError', () => {
+    expect(extractFieldErrors(new Error('boom'), 'invalid')).toEqual({});
+  });
+
+  it('skips an issue with an empty field pointer', () => {
+    const error = new ApiError(422, {
+      code: 'validation_failed',
+      errors: [{ field: '/', code: 'required' }],
+    } as never);
+
+    expect(extractFieldErrors(error, 'invalid')).toEqual({});
   });
 });
