@@ -12,11 +12,11 @@ struct ConnectedAppsView: View {
     var body: some View {
         NavigationStack {
             content
-                .navigationTitle(UiText.text("connected-apps.title", fallback: "Connected apps"))
+                .navigationTitle(UiText.text("connected_apps.title", fallback: "Connected apps"))
                 .toolbar { toolbarContent }
                 .task { await store.load() }
                 .confirmationDialog(
-                    UiText.text("connected-apps.confirm.revoke.title", fallback: "Remove this connection?"),
+                    UiText.text("connected_apps.confirm_revoke_title", fallback: "Remove this connection?"),
                     isPresented: revokeDialogBinding,
                     titleVisibility: .visible,
                     presenting: pendingRevoke
@@ -25,42 +25,42 @@ struct ConnectedAppsView: View {
                         pendingRevoke = nil
                         Task { await store.revoke(grantID: app.id) }
                     } label: {
-                        Text(UiText.text("connected-apps.confirm.remove", fallback: "Remove"))
+                        Text(UiText.text("connected_apps.confirm_remove", fallback: "Remove"))
                     }
                     Button(role: .cancel) {
                         pendingRevoke = nil
                     } label: {
-                        Text(UiText.text("connected-apps.confirm.cancel", fallback: "Cancel"))
+                        Text(UiText.text("connected_apps.confirm_cancel", fallback: "Cancel"))
                     }
                 } message: { app in
                     Text(app.clientName)
                 }
                 .confirmationDialog(
-                    UiText.text("connected-apps.confirm.clear.first", fallback: "Remove all connections?"),
+                    UiText.text("connected_apps.confirm_clear_first", fallback: "Remove all connections?"),
                     isPresented: $showingClearAllFirst,
                     titleVisibility: .visible
                 ) {
                     Button(role: .destructive) {
                         showingClearAllSecond = true
                     } label: {
-                        Text(UiText.text("connected-apps.confirm.continue", fallback: "Continue"))
+                        Text(UiText.text("connected_apps.confirm_continue", fallback: "Continue"))
                     }
                     Button(role: .cancel) {} label: {
-                        Text(UiText.text("connected-apps.confirm.cancel", fallback: "Cancel"))
+                        Text(UiText.text("connected_apps.confirm_cancel", fallback: "Cancel"))
                     }
                 }
                 .confirmationDialog(
-                    UiText.text("connected-apps.confirm.clear.second", fallback: "This cannot be undone. Remove all?"),
+                    UiText.text("connected_apps.confirm_clear_second", fallback: "This cannot be undone. Remove all?"),
                     isPresented: $showingClearAllSecond,
                     titleVisibility: .visible
                 ) {
                     Button(role: .destructive) {
                         Task { await store.clearAll() }
                     } label: {
-                        Text(UiText.text("connected-apps.confirm.remove_all", fallback: "Remove all"))
+                        Text(UiText.text("connected_apps.confirm_remove_all", fallback: "Remove all"))
                     }
                     Button(role: .cancel) {} label: {
-                        Text(UiText.text("connected-apps.confirm.cancel", fallback: "Cancel"))
+                        Text(UiText.text("connected_apps.confirm_cancel", fallback: "Cancel"))
                     }
                 }
         }
@@ -81,18 +81,18 @@ struct ConnectedAppsView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let requestID):
             errorBox(
-                title: UiText.text("connected-apps.error.title", fallback: "Could not load"),
+                title: UiText.text("connected_apps.error_title", fallback: "Could not load"),
                 message: failureMessage(requestID: requestID)
             )
             .padding()
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         case .empty:
             ContentUnavailableView(
-                UiText.text("connected-apps.empty.title", fallback: "No connected apps"),
+                UiText.text("connected_apps.empty_title", fallback: "No connected apps"),
                 systemImage: "link.badge.plus",
                 description: Text(
                     UiText.text(
-                        "connected-apps.empty.message",
+                        "connected_apps.empty_message",
                         fallback: "Apps you connect with your account appear here."
                     )
                 )
@@ -102,7 +102,7 @@ struct ConnectedAppsView: View {
                 if let notice = store.notice {
                     Section {
                         errorBox(
-                            title: UiText.text("connected-apps.notice.title", fallback: "Notice"),
+                            title: UiText.text("connected_apps.notice_title", fallback: "Notice"),
                             message: notice
                         )
                     }
@@ -114,7 +114,7 @@ struct ConnectedAppsView: View {
                                 Button(role: .destructive) {
                                     pendingRevoke = app
                                 } label: {
-                                    Text(UiText.text("connected-apps.remove", fallback: "Remove"))
+                                    Text(UiText.text("connected_apps.remove", fallback: "Remove"))
                                 }
                             }
                     }
@@ -123,14 +123,14 @@ struct ConnectedAppsView: View {
         }
     }
 
-    @ViewBuilder
+    @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         if case .ready = store.phase {
             ToolbarItem(placement: .topBarTrailing) {
                 Button(role: .destructive) {
                     showingClearAllFirst = true
                 } label: {
-                    Text(UiText.text("connected-apps.clear", fallback: "Remove all"))
+                    Text(UiText.text("connected_apps.clear", fallback: "Remove all"))
                 }
             }
         }
@@ -162,7 +162,7 @@ struct ConnectedAppsView: View {
                     Button(role: .destructive) {
                         pendingRevoke = app
                     } label: {
-                        Text(UiText.text("connected-apps.remove", fallback: "Remove"))
+                        Text(UiText.text("connected_apps.remove", fallback: "Remove"))
                             .font(.caption)
                     }
                     .buttonStyle(.borderless)
@@ -201,16 +201,16 @@ struct ConnectedAppsView: View {
     private func lastUsedText(_ app: ConnectedApp) -> String {
         if let last = app.lastUsedAt {
             let formatted = last.formatted(.dateTime.year().month().day())
-            return UiText.text("connected-apps.last_used", fallback: "Last used") + " " + formatted
+            return UiText.text("connected_apps.last_used", fallback: "Last used") + " " + formatted
         }
-        return UiText.text("connected-apps.never_used", fallback: "Never used")
+        return UiText.text("connected_apps.never_used", fallback: "Never used")
     }
 
     private func failureMessage(requestID: String?) -> String {
         if let requestID {
-            return UiText.text("connected-apps.error.message", fallback: "Failed") + " · " + requestID
+            return UiText.text("connected_apps.error_message", fallback: "Failed") + " · " + requestID
         }
-        return UiText.text("connected-apps.error.retry", fallback: "Try again.")
+        return UiText.text("connected_apps.error_retry", fallback: "Try again.")
     }
 }
 

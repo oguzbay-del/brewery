@@ -50,7 +50,7 @@ final class ConnectedAppsStore {
             phase = remaining.isEmpty ? .empty : .ready(remaining)
         } catch {
             notice = UiText.text(
-                "connected-apps.error.revoke",
+                "connected_apps.error_revoke",
                 fallback: "Could not remove the app. Try again."
             )
         }
@@ -67,7 +67,7 @@ final class ConnectedAppsStore {
             phase = .empty
         } catch {
             notice = UiText.text(
-                "connected-apps.error.clear",
+                "connected_apps.error_clear",
                 fallback: "Could not remove all connections. Try again."
             )
         }
