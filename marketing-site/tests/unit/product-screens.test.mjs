@@ -64,7 +64,7 @@ function getFeatureSlugs(value) {
   assert.fail('features must be an array or object');
 }
 
-test('every placement value points to a known screen', () => {
+test('every placement is a non-empty array of known screen keys', () => {
   assert.ok(
     placements && typeof placements === 'object' && !Array.isArray(placements),
     'placements must be an object'
@@ -77,16 +77,27 @@ test('every placement value points to a known screen', () => {
   const screenKeys = new Set(Object.keys(screens));
   assert.ok(screenKeys.size > 0, 'screens must contain at least one screen');
 
-  for (const [placementKey, screenKey] of Object.entries(placements)) {
-    assert.equal(
-      typeof screenKey,
-      'string',
-      `Placement "${placementKey}" must point to a screen key`
+  for (const [placementKey, screenKeysForPlacement] of Object.entries(placements)) {
+    assert.ok(
+      Array.isArray(screenKeysForPlacement),
+      `Placement "${placementKey}" must be an array of screen keys`
     );
     assert.ok(
-      screenKeys.has(screenKey),
-      `Placement "${placementKey}" points to unknown screen "${screenKey}"`
+      screenKeysForPlacement.length > 0,
+      `Placement "${placementKey}" must contain at least one screen key`
     );
+
+    for (const [index, screenKey] of screenKeysForPlacement.entries()) {
+      assert.equal(
+        typeof screenKey,
+        'string',
+        `Placement "${placementKey}"[${index}] must be a screen key string`
+      );
+      assert.ok(
+        screenKeys.has(screenKey),
+        `Placement "${placementKey}" points to unknown screen "${screenKey}"`
+      );
+    }
   }
 });
 
