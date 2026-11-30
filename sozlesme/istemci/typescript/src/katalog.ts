@@ -6,7 +6,7 @@ export type Mode = "home" | "brewery";
 export type QuantityId = "volume" | "mass" | "temperature" | "gravity" | "color" | "pressure" | "time" | "length" | "percent" | "concentration" | "hardness" | "co2" | "dose" | "ratio" | "bitterness" | "ph";
 export type UnitId = "l" | "ml" | "hl" | "gal_us" | "qt_us" | "fl_oz_us" | "gal_uk" | "qt_uk" | "fl_oz_uk" | "bbl_us" | "bbl_uk" | "kg" | "g" | "lb" | "oz" | "c" | "f" | "sg" | "sg_x1000" | "plato" | "brix" | "srm" | "ebc" | "lovibond" | "bar" | "kpa" | "psi" | "min" | "h" | "d" | "m" | "ft" | "pct" | "ppm" | "mg_l" | "caco3_mg_l" | "dh" | "fh" | "meq_l" | "vol" | "g_l_co2" | "g_l" | "oz_gal_us" | "oz_gal_uk" | "lb_bbl_us" | "l_kg" | "qt_lb" | "ibu" | "ph";
 export type FieldKey = "recipe.batch_volume_l" | "recipe.boil_volume_l" | "recipe.boil_time_min" | "recipe.efficiency_pct" | "equipment.trub_loss_l" | "equipment.pre_trub_loss_l" | "equipment.altitude_m" | "equipment.hop_util_pct" | "equipment.whirlpool_time_min" | "fermentable.amount_kg" | "fermentable.yield_pct" | "fermentable.color_srm" | "fermentable.late_extract_min" | "hop.amount_kg" | "hop.alpha_pct" | "hop.time_min" | "hop.whirlpool_temp_c" | "yeast.min_attenuation_pct" | "yeast.max_attenuation_pct" | "yeast.tolerance_abv_pct" | "yeast.viability_pct" | "mash.grain_weight_kg" | "mash.step_temp_c" | "mash.step_time_min" | "mash.thickness_l_per_kg" | "measurement.sg" | "measurement.og_sg" | "measurement.fg_sg" | "measurement.temp_c" | "measurement.ph" | "target.ibu" | "target.color_srm" | "target.mash_ph" | "target.co2_vol" | "process.keg_pressure_bar" | "process.priming_g_per_l" | "water.calcium_ppm" | "water.magnesium_ppm" | "water.sodium_ppm" | "water.chloride_ppm" | "water.sulfate_ppm" | "water.bicarbonate_ppm" | "water.ph" | "tool.volume_l" | "tool.mass_kg";
-export type UiKey = "shell.app_name" | "shell.skip_to_content" | "shell.navigation" | "nav.home" | "nav.recipes" | "nav.batches" | "nav.settings" | "theme.label" | "theme.light" | "theme.dark" | "theme.high_contrast" | "nav.containers" | "modules.title" | "modules.on" | "modules.off" | "modules.read_only" | "modules.loading" | "modules.empty" | "modules.error" | "modules.error_request_id" | "modules.sign_in_required" | "modules.not_member" | "modules.upgrade_title" | "modules.upgrade_body" | "modules.upgrade_link" | "modules.read_only_banner" | "modules.read_only_reason" | "modules.api_disabled" | "modules.api_read_only" | "modules.dismiss" | "module.core" | "module.devices" | "module.stock" | "module.production" | "module.quality" | "module.cost_reports" | "module.tax_compliance" | "module.team" | "containers.title" | "containers.loading" | "containers.empty" | "containers.error" | "containers.status_counts" | "containers.events" | "containers.events_empty" | "containers.print_labels" | "containers.paper_a4" | "containers.paper_letter" | "containers.module_off" | "containers.status_clean" | "containers.status_filled" | "containers.status_out" | "containers.status_dirty" | "containers.status_maintenance" | "containers.status_retired" | "containers.serial" | "containers.status" | "containers.package_type" | "containers.filter_all" | "containers.load_more" | "containers.select_one" | "containers.paper" | "containers.print_none" | "containers.print_error" | "containers.detail" | "containers.close_detail" | "containers.col_event" | "containers.col_note" | "containers.col_when" | "containers.event_scan" | "containers.event_status_changed" | "containers.event_fill" | "containers.event_note" | "containers.retire" | "containers.retire_note" | "containers.action_error" | "containers.create_title" | "containers.prefix" | "containers.count" | "containers.create" | "containers.package_types_empty" | "nav.scan" | "scan.title" | "scan.intro" | "scan.code_label" | "scan.code_placeholder" | "scan.resolve" | "scan.camera" | "scan.camera_close" | "scan.camera_unavailable" | "scan.resolving" | "scan.result_title" | "scan.kind_container" | "scan.kind_vessel" | "scan.kind_lot" | "scan.actions_title" | "scan.no_actions" | "scan.action_view" | "scan.action_change_status" | "scan.action_fill" | "scan.action_retire" | "scan.action_recall" | "scan.action_print_label" | "scan.detail_serial" | "scan.detail_status" | "scan.detail_package" | "scan.detail_volume" | "scan.detail_code" | "scan.detail_name" | "scan.detail_capacity" | "scan.detail_cleaning" | "scan.detail_ingredient" | "scan.detail_quantity" | "scan.detail_expires" | "scan.error_not_found" | "scan.error_forbidden" | "scan.error_generic" | "scan.batch_title" | "scan.batch_close" | "scan.batch_add" | "scan.batch_codes" | "scan.batch_empty" | "scan.batch_remove" | "scan.batch_submit" | "scan.batch_clear" | "scan.batch_summary" | "scan.batch_result_ok" | "scan.batch_result_unchanged" | "scan.batch_error_not_found" | "scan.batch_error_not_a_container" | "scan.batch_error_container_retired" | "scan.batch_error_other" | "scan.new_status" | "scan.note" | "scan.cancel" | "scan.retire_confirm" | "scan.action_done" | "scan.action_error" | "scan.action_conflict";
+export type UiKey = "shell.app_name" | "shell.skip_to_content" | "shell.navigation" | "nav.home" | "nav.recipes" | "nav.batches" | "nav.settings" | "theme.label" | "theme.light" | "theme.dark" | "theme.high_contrast" | "nav.containers" | "modules.title" | "modules.on" | "modules.off" | "modules.read_only" | "modules.loading" | "modules.empty" | "modules.error" | "modules.error_request_id" | "modules.sign_in_required" | "modules.not_member" | "modules.upgrade_title" | "modules.upgrade_body" | "modules.upgrade_link" | "modules.read_only_banner" | "modules.read_only_reason" | "modules.api_disabled" | "modules.api_read_only" | "modules.dismiss" | "module.core" | "module.devices" | "module.stock" | "module.production" | "module.quality" | "module.cost_reports" | "module.tax_compliance" | "module.team" | "containers.title" | "containers.loading" | "containers.empty" | "containers.error" | "containers.status_counts" | "containers.events" | "containers.events_empty" | "containers.print_labels" | "containers.paper_a4" | "containers.paper_letter" | "containers.module_off" | "containers.status_clean" | "containers.status_filled" | "containers.status_out" | "containers.status_dirty" | "containers.status_maintenance" | "containers.status_retired" | "containers.serial" | "containers.status" | "containers.package_type" | "containers.filter_all" | "containers.load_more" | "containers.select_one" | "containers.paper" | "containers.print_none" | "containers.print_error" | "containers.detail" | "containers.close_detail" | "containers.col_event" | "containers.col_note" | "containers.col_when" | "containers.event_scan" | "containers.event_status_changed" | "containers.event_fill" | "containers.event_note" | "containers.retire" | "containers.retire_note" | "containers.action_error" | "containers.create_title" | "containers.prefix" | "containers.count" | "containers.create" | "containers.package_types_empty" | "connected_apps.title" | "connected_apps.remove" | "connected_apps.clear" | "connected_apps.last_used" | "connected_apps.never_used" | "nav.scan" | "scan.title" | "scan.intro" | "scan.code_label" | "scan.code_placeholder" | "scan.resolve" | "scan.camera" | "scan.camera_close" | "scan.camera_unavailable" | "scan.resolving" | "scan.result_title" | "scan.kind_container" | "scan.kind_vessel" | "scan.kind_lot" | "scan.actions_title" | "scan.no_actions" | "scan.action_view" | "scan.action_change_status" | "scan.action_fill" | "scan.action_retire" | "scan.action_recall" | "scan.action_print_label" | "scan.detail_serial" | "scan.detail_status" | "scan.detail_package" | "scan.detail_volume" | "scan.detail_code" | "scan.detail_name" | "scan.detail_capacity" | "scan.detail_cleaning" | "scan.detail_ingredient" | "scan.detail_quantity" | "scan.detail_expires" | "scan.error_not_found" | "scan.error_forbidden" | "scan.error_generic" | "scan.batch_title" | "scan.batch_close" | "scan.batch_add" | "scan.batch_codes" | "scan.batch_empty" | "scan.batch_remove" | "scan.batch_submit" | "scan.batch_clear" | "scan.batch_summary" | "scan.batch_result_ok" | "scan.batch_result_unchanged" | "scan.batch_error_not_found" | "scan.batch_error_not_a_container" | "scan.batch_error_container_retired" | "scan.batch_error_other" | "scan.new_status" | "scan.note" | "scan.cancel" | "scan.retire_confirm" | "scan.action_done" | "scan.action_error" | "scan.action_conflict" | "connected_apps.confirm_cancel" | "connected_apps.confirm_clear_first" | "connected_apps.confirm_clear_second" | "connected_apps.confirm_continue" | "connected_apps.confirm_remove" | "connected_apps.confirm_remove_all" | "connected_apps.confirm_revoke_title" | "connected_apps.empty_message" | "connected_apps.empty_title" | "connected_apps.error_clear" | "connected_apps.error_message" | "connected_apps.error_retry" | "connected_apps.error_revoke" | "connected_apps.error_title" | "connected_apps.notice_title";
 export type FieldErrorCode = "invalid_number" | "out_of_range";
 
 export interface UnitDef {
@@ -603,6 +603,11 @@ export const TEXTS: Record<Locale, LocaleTexts> = {
       "containers.count": "Adet",
       "containers.create": "Ekle",
       "containers.package_types_empty": "Önce bir ambalaj türü tanımla",
+      "connected_apps.title": "Bağlı uygulamalar",
+      "connected_apps.remove": "Kaldır",
+      "connected_apps.clear": "Tümünü kaldır",
+      "connected_apps.last_used": "Son kullanım",
+      "connected_apps.never_used": "Hiç kullanılmadı",
       "nav.scan": "Tara",
       "scan.title": "Tara",
       "scan.intro": "Tank, lot veya fıçı kodunu okut ya da elle yaz.",
@@ -660,7 +665,22 @@ export const TEXTS: Record<Locale, LocaleTexts> = {
       "scan.retire_confirm": "Bu fıçı emekliye ayrılsın mı?",
       "scan.action_done": "Kaydedildi",
       "scan.action_error": "İşlem tamamlanamadı. Tekrar dene.",
-      "scan.action_conflict": "Kayıt bu arada değişti. Kodu yeniden okut."
+      "scan.action_conflict": "Kayıt bu arada değişti. Kodu yeniden okut.",
+      "connected_apps.confirm_cancel": "Vazgeç",
+      "connected_apps.confirm_clear_first": "Tüm bağlantılar kaldırılsın mı?",
+      "connected_apps.confirm_clear_second": "Bu işlem geri alınamaz. Tümü kaldırılsın mı?",
+      "connected_apps.confirm_continue": "Devam et",
+      "connected_apps.confirm_remove": "Kaldır",
+      "connected_apps.confirm_remove_all": "Tümünü kaldır",
+      "connected_apps.confirm_revoke_title": "Bu bağlantı kaldırılsın mı?",
+      "connected_apps.empty_message": "Hesabına bağladığın uygulamalar burada görünür.",
+      "connected_apps.empty_title": "Bağlı uygulama yok",
+      "connected_apps.error_clear": "Tüm bağlantılar kaldırılamadı. Yeniden dene.",
+      "connected_apps.error_message": "İşlem tamamlanamadı",
+      "connected_apps.error_retry": "Yeniden dene.",
+      "connected_apps.error_revoke": "Uygulama kaldırılamadı. Yeniden dene.",
+      "connected_apps.error_title": "Yüklenemedi",
+      "connected_apps.notice_title": "Bilgi"
     }
   },
   "en": {
@@ -1105,6 +1125,11 @@ export const TEXTS: Record<Locale, LocaleTexts> = {
       "containers.count": "Count",
       "containers.create": "Add",
       "containers.package_types_empty": "Define a package type first",
+      "connected_apps.title": "Connected apps",
+      "connected_apps.remove": "Remove",
+      "connected_apps.clear": "Remove all",
+      "connected_apps.last_used": "Last used",
+      "connected_apps.never_used": "Never used",
       "nav.scan": "Scan",
       "scan.title": "Scan",
       "scan.intro": "Scan a tank, lot or keg code, or type it.",
@@ -1162,7 +1187,22 @@ export const TEXTS: Record<Locale, LocaleTexts> = {
       "scan.retire_confirm": "Retire this keg?",
       "scan.action_done": "Saved",
       "scan.action_error": "The action could not be completed. Try again.",
-      "scan.action_conflict": "The record changed in the meantime. Scan the code again."
+      "scan.action_conflict": "The record changed in the meantime. Scan the code again.",
+      "connected_apps.confirm_cancel": "Cancel",
+      "connected_apps.confirm_clear_first": "Remove all connections?",
+      "connected_apps.confirm_clear_second": "This cannot be undone. Remove all?",
+      "connected_apps.confirm_continue": "Continue",
+      "connected_apps.confirm_remove": "Remove",
+      "connected_apps.confirm_remove_all": "Remove all",
+      "connected_apps.confirm_revoke_title": "Remove this connection?",
+      "connected_apps.empty_message": "Apps you connect with your account appear here.",
+      "connected_apps.empty_title": "No connected apps",
+      "connected_apps.error_clear": "Could not remove all connections. Try again.",
+      "connected_apps.error_message": "Failed",
+      "connected_apps.error_retry": "Try again.",
+      "connected_apps.error_revoke": "Could not remove the app. Try again.",
+      "connected_apps.error_title": "Could not load",
+      "connected_apps.notice_title": "Notice"
     }
   }
 };
