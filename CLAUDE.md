@@ -52,6 +52,16 @@ Kaynak: `belgeler/GRISTORA-PROJE-TALIMATLARI.md` v4.1 (ChatGPT'nin proje talimat
 - **Merge:** elle squash, beklenen head SHA ile; auto-merge yok. Güncel head SHA, CI, review ve stop etiketleri doğrulanır. `Closes #N` yalnız iş bitince, kısmi işte `Refs #N`.
 - **Kullanıcıya sorma:** yetki, maliyet, ürün kararı veya gerçek erişim engeli dışında kullanıcıdan müdahale isteme. Production, release ve bütçe sınırları değişmez.
 
+## Ürün ekranı uyumu (Oğuz, 29.11.2026; #705, #707)
+
+- **Kaynak:** Ürün ekranı kapsamı ve kanıt indeksi `belgeler/URUN-EKRAN-MATRISI.md`'dir. Matris ikinci bir görev kuyruğu değildir; canlı görev ve durum kaynağı GitHub issue, PR ve güncel head CI'dır. Kapsam plan › Ekran listesi, görsel ve etkileşim referansı `arayuz/demleme-arayuz-konsepti.html`'dir.
+- **Her ekran işi beş alanı yazar:** sabit ekran anahtarı (`E01`–`E64`), gerçek konsept panel ID'si (`pane-*`), platform ve mod (Ev/İşletme), API bağımlılığı ve kabul kanıtı. Bir panelde birden çok plan satırı varsa tüm anahtarları yaz.
+- **C onaylı issue gövdesi değişmez:** eksik ekran anahtarı yoruma eklenir. Böylece gövdeye bağlı `/c-onay` geçerli kalır.
+- **Ekran tamamlandı sayılmaz:** gerekli platformlar (web, iPad, plan kapsamındaki iPhone), API bağlantısı, kabul testleri, gerekli CI/guard/review, `main` merge ve gerçek görsel kanıt doğrulanmadan. Draft, açık PR, yeşil CI veya tek platform merge'i tamamlanma değildir.
+- **Kapsam farkını Claude çözer:** ajan kendi başına yeni ekran, farklı gezinme veya hesap mantığı oluşturmaz. 64 plan satırı ürün kapsamı değişikliği onaylanmadan azaltılmaz ve yeniden numaralanmaz.
+- **Kapsam kararları (29.11.2026):** Connected Apps E08 alt ekranıdır (`pane-st` › Bağlı uygulamalar), yeni plan satırı değildir. iPhone kapsamı plan › iPhone kapsamı tablosudur: veri görüntüleme ve kısa saha işleri; tasarım, planlama ve yönetim iPad ve web'dedir. Fıçı ve kap takibi iç üretim kaydıdır (QR etiket, durum, lot bağı, yıkama, dolum); müşteride fıçı takibi, depozito ve dağıtım kapsam dışıdır.
+- Güvenlik, yetki, inceleme, CI, merge ve production kuralları değişmez.
+
 ## İkinci Claude hesabı: Claude-2 (Oğuz, 26.11.2026)
 
 - **Şu an etkin değil** (limiti yetmedi; işleri Claude-1 alt ajanlarla yapıyor, Oğuz, 26.11.2026). Yeniden açılırsa aşağıdaki kurallar geçerlidir.
