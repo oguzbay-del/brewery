@@ -105,6 +105,18 @@ npm run test:browser
 - Keep research-only analytical models marked as under consideration; do not present them as committed capabilities.
 - Do not add ERP functions excluded by the product plan (sales, orders, distribution, keg tracking, CRM or accounting).
 
+## Data files
+
+Files under `src/data/`:
+
+- `features.ts` — English feature catalogue, read by `src/pages/features/[slug].astro`, `src/pages/modules/index.astro` and `src/pages/sitemap.xml.ts`.
+- `features.tr.ts` — Turkish feature catalogue and audience labels, read by `src/pages/tr/features/[slug].astro`, `src/pages/tr/modules/index.astro` and `src/pages/sitemap.xml.ts`.
+- `modules.ts` — module definitions and English labels, read by the English feature detail page and both module index pages.
+- `modules.tr.ts` — Turkish module labels, read by `src/pages/tr/features/[slug].astro` and `src/pages/tr/modules/index.astro`.
+- `photos.ts` — photo catalogue and feature photo mapping, read by `src/components/PagePhoto.astro` and both feature detail pages.
+- `productScreens.ts` — product screenshot definitions and placements, read by `src/components/ProductScreens.astro`.
+- `breadcrumbs.ts` — structured breadcrumb data helper, read by both feature detail pages and module index pages.
+
 ## Layout
 
 The site follows the approved Stitch layout. `src/styles/stitch-layout.css` holds the Stitch page patterns and tokens (`--sx-*`), with rules scoped by page class such as `.features-page`, `.feature-detail-page` and `.not-found-page`. `src/components/SiteHeader.astro` (nav set B, with a `current` prop for `aria-current`) and `src/components/SiteFooter.astro` (with back-link props) are shared by every page. Change the navigation or footer in those two components only.
