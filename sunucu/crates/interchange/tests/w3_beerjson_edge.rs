@@ -10,15 +10,12 @@ const MINIMAL: &[u8] = br#"{"beerjson":{"version":1.0,"recipes":[{"name":"Simple
 
 #[test]
 fn empty_input_is_rejected() {
-    assert!(matches!(beerjson::parse(b""), Err(Error::Format(_))));
+    assert!(matches!(beerjson::parse(b""), Err(Error::Json(_))));
 }
 
 #[test]
 fn invalid_json_is_rejected() {
-    assert!(matches!(
-        beerjson::parse(b"{not json"),
-        Err(Error::Format(_))
-    ));
+    assert!(matches!(beerjson::parse(b"{not json"), Err(Error::Json(_))));
 }
 
 #[test]
