@@ -13,7 +13,7 @@ use interchange::{Error, beerxml, xml};
 /// round-trip tests.
 fn recipe_xml(name: &str) -> String {
     format!(
-        r#"<RECIPES><RECIPE>
+        r"<RECIPES><RECIPE>
     <NAME>{name}</NAME>
     <VERSION>1</VERSION>
     <TYPE>Extract</TYPE>
@@ -51,7 +51,7 @@ fn recipe_xml(name: &str) -> String {
     <YEASTS></YEASTS>
     <MISCS></MISCS>
     <WATERS></WATERS>
-  </RECIPE></RECIPES>"#
+  </RECIPE></RECIPES>"
     )
 }
 
