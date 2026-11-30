@@ -1,4 +1,6 @@
+import type { components } from '../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch } from '../api/client';
+import { apiErrorFromResponse } from '../api/errors';
 
 /**
  * Values accepted by the `format` field of `POST /v1/workspaces/{workspace_id}/imports`.
@@ -7,142 +9,25 @@ import { apiFetch } from '../api/client';
 export const IMPORT_FORMATS = ['BeerXML', 'BeerJSON', 'beersmith', 'Brewfather'] as const;
 
 export type ImportFormat = (typeof IMPORT_FORMATS)[number];
+export type ImportStatus = 'parsed' | 'applied';
 
-export type ImportStatus = 'pending' | 'applied' | 'failed';
-
-export interface UnmatchedLine {
-  /** 1-based line number inside the uploaded file. */
-  line: number;
-  /** Reason reported by the server for not matching the line. */
-  reason: string;
-  /** Raw text of the line, when the server sends it back. */
-  text: string | null;
-}
-
-export interface ImportRecipe {
-  id: string;
-  name: string;
-  style: string | null;
-  batchSizeLiters: number | null;
-}
-
-export interface ImportPreview {
-  id: string;
-  format: ImportFormat | null;
-  status: ImportStatus;
-  sourceName: string | null;
-  recipes: ImportRecipe[];
-  unmatchedLines: UnmatchedLine[];
-}
+export type ImportPreview = components['schemas']['ImportPreview'];
+export type ImportRecipe = components['schemas']['ImportItem'];
+export type ApplyResult = components['schemas']['ApplyResult'];
 
 export interface CreateImportInput {
   format: ImportFormat;
-  /** File upload variant: sent as `multipart/form-data`. */
-  file?: File;
-  /** JSON variant: raw file content sent as `application/json`. */
-  content?: string;
+  file: File;
   sourceName?: string;
 }
 
 const BASE_PATH = '/v1/workspaces';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function readString(source: Record<string, unknown>, ...keys: string[]): string | null {
-  for (const key of keys) {
-    const value = source[key];
-    if (typeof value === 'string' && value.trim() !== '') {
-      return value;
-    }
-  }
-  return null;
-}
-
-function readNumber(source: Record<string, unknown>, ...keys: string[]): number | null {
-  for (const key of keys) {
-    const value = source[key];
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      return value;
-    }
-  }
-  return null;
-}
-
-function readRecords(
-  source: Record<string, unknown>,
-  ...keys: string[]
-): Record<string, unknown>[] {
-  for (const key of keys) {
-    const value = source[key];
-    if (Array.isArray(value)) {
-      return value.filter(isRecord);
-    }
-  }
-  return [];
-}
-
-function toImportFormat(value: string | null): ImportFormat | null {
-  if (value === null) {
-    return null;
-  }
-  const normalized = value.toLowerCase();
-  return IMPORT_FORMATS.find((format) => format.toLowerCase() === normalized) ?? null;
-}
-
-function toImportStatus(value: string | null): ImportStatus {
-  switch (value) {
-    case 'applied':
-    case 'completed':
-      return 'applied';
-    case 'failed':
-    case 'error':
-      return 'failed';
-    default:
-      return 'pending';
-  }
-}
-
-function toImportRecipe(value: Record<string, unknown>, index: number): ImportRecipe {
-  return {
-    id: readString(value, 'id', 'recipe_id', 'recipeId') ?? `recipe-${index + 1}`,
-    name: readString(value, 'name', 'recipe_name', 'recipeName') ?? '',
-    style: readString(value, 'style', 'style_name', 'styleName'),
-    batchSizeLiters: readNumber(
-      value,
-      'batch_size_liters',
-      'batchSizeLiters',
-      'batch_size',
-      'batchSize',
-    ),
-  };
-}
-
-function toUnmatchedLine(value: Record<string, unknown>, index: number): UnmatchedLine {
-  return {
-    line: readNumber(value, 'line', 'line_number', 'lineNumber') ?? index + 1,
-    reason: readString(value, 'reason', 'message', 'detail', 'error') ?? '',
-    text: readString(value, 'text', 'raw', 'content'),
-  };
-}
-
-/**
- * Maps the response body of the import endpoints onto the UI model.
- * Accepts both `snake_case` (OpenAPI style) and `camelCase` keys.
- */
 export function toImportPreview(payload: unknown): ImportPreview {
-  const source = isRecord(payload) ? payload : {};
-  return {
-    id: readString(source, 'id', 'import_id', 'importId') ?? '',
-    format: toImportFormat(readString(source, 'format')),
-    status: toImportStatus(readString(source, 'status')),
-    sourceName: readString(source, 'source_name', 'sourceName', 'file_name', 'fileName'),
-    recipes: readRecords(source, 'recipes', 'items').map(toImportRecipe),
-    unmatchedLines: readRecords(source, 'unmatched_lines', 'unmatchedLines', 'unmatched').map(
-      toUnmatchedLine,
-    ),
-  };
+  if (typeof payload !== 'object' || payload === null) {
+    throw new Error('Invalid import preview response');
+  }
+  return payload as ImportPreview;
 }
 
 export function importsPath(workspaceId: string): string {
@@ -153,21 +38,20 @@ export function importPath(workspaceId: string, importId: string): string {
   return `${importsPath(workspaceId)}/${encodeURIComponent(importId)}`;
 }
 
-function toRequestBody(input: CreateImportInput): FormData | string {
-  if (input.file) {
-    const form = new FormData();
-    form.append('format', input.format);
-    form.append('file', input.file, input.sourceName ?? input.file.name);
-    return form;
-  }
-  const payload: Record<string, unknown> = {
-    format: input.format,
-    content: input.content ?? '',
+function formatQuery(format: ImportFormat): string {
+  const values: Record<ImportFormat, string> = {
+    BeerXML: 'beerxml',
+    BeerJSON: 'beerjson',
+    beersmith: 'beersmith',
+    Brewfather: 'brewfather',
   };
-  if (input.sourceName) {
-    payload.source_name = input.sourceName;
-  }
-  return JSON.stringify(payload);
+  return values[format];
+}
+
+const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+
+function requestUrl(path: string): string {
+  return /^https?:\/\//i.test(path) ? path : `${baseUrl}${path}`;
 }
 
 /** Creates an import (upload + server side parse) and returns its preview. */
@@ -176,16 +60,20 @@ export async function createImport(
   input: CreateImportInput,
   idempotencyKey: string,
 ): Promise<ImportPreview> {
-  const body = toRequestBody(input);
-  const headers: Record<string, string> = { 'Idempotency-Key': idempotencyKey };
-  if (typeof body === 'string') {
-    headers['Content-Type'] = 'application/json';
-  }
-  const payload: unknown = await apiFetch(importsPath(workspaceId), {
+  const params = new URLSearchParams({ format: formatQuery(input.format) });
+  if (input.sourceName) params.set('file_name', input.sourceName);
+  const response = await fetch(requestUrl(`${importsPath(workspaceId)}?${params.toString()}`), {
     method: 'POST',
-    headers,
-    body,
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/octet-stream',
+      'Idempotency-Key': idempotencyKey,
+    },
+    body: input.file,
   });
+  if (!response.ok) throw await apiErrorFromResponse(response);
+  const payload: unknown = await response.json();
   return toImportPreview(payload);
 }
 
@@ -200,12 +88,12 @@ export async function applyImport(
   workspaceId: string,
   importId: string,
   idempotencyKey: string,
-): Promise<ImportPreview> {
-  const payload: unknown = await apiFetch(`${importPath(workspaceId, importId)}/apply`, {
+): Promise<ApplyResult> {
+  return apiFetch<ApplyResult>(`${importPath(workspaceId, importId)}/apply`, {
     method: 'POST',
-    headers: { 'Idempotency-Key': idempotencyKey },
+    body: {},
+    idempotencyKey,
   });
-  return toImportPreview(payload);
 }
 
 /** Generates a key for the `Idempotency-Key` header of the POST calls. */
@@ -225,10 +113,11 @@ export function errorMessage(error: unknown): string {
   if (typeof error === 'string' && error.trim() !== '') {
     return error;
   }
-  if (isRecord(error)) {
-    const message = readString(error, 'message', 'detail', 'error');
-    if (message) {
-      return message;
+  if (typeof error === 'object' && error !== null) {
+    const record = error as Record<string, unknown>;
+    for (const key of ['message', 'detail', 'title', 'error']) {
+      const value = record[key];
+      if (typeof value === 'string' && value.trim() !== '') return value;
     }
   }
   return '';

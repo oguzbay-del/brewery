@@ -3,7 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react';
 
 import './imports.css';
 import { applyImport, createImport, errorMessage, IMPORT_FORMATS, newIdempotencyKey } from './api';
-import type { ImportFormat, ImportPreview as ImportPreviewData } from './api';
+import type { ApplyResult, ImportFormat, ImportPreview as ImportPreviewData } from './api';
 import ImportPreview from './ImportPreview';
 import { formatTemplate, importText } from './text';
 
@@ -20,6 +20,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
   const [format, setFormat] = useState<ImportFormat>(IMPORT_FORMATS[0]);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<ImportPreviewData | null>(null);
+  const [applyResult, setApplyResult] = useState<ApplyResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0);
 
@@ -47,6 +48,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
       );
       applyKeyRef.current = newIdempotencyKey();
       setPreview(result);
+      setApplyResult(null);
       setState('preview');
     } catch (caught) {
       setError(errorMessage(caught) || strings.error);
@@ -65,7 +67,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
     setState('applying');
     try {
       const result = await applyImport(workspaceId, preview.id, applyKey);
-      setPreview(result);
+      setApplyResult(result);
       setState('done');
     } catch (caught) {
       setError(errorMessage(caught) || strings.error);
@@ -78,6 +80,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
     applyKeyRef.current = null;
     setFile(null);
     setPreview(null);
+    setApplyResult(null);
     setError(null);
     setState('idle');
     setInputKey((value) => value + 1);
@@ -187,7 +190,10 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
         )}
         {state === 'done' && preview && (
           <p className="imports__done" role="status">
-            {strings.done} {formatTemplate(strings.doneDetail, { count: preview.recipes.length })}
+            {strings.done}{' '}
+            {formatTemplate(strings.doneDetail, {
+              count: applyResult?.recipes.length ?? preview.recipes.length,
+            })}
           </p>
         )}
         {state === 'error' && (

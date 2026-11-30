@@ -70,9 +70,8 @@ export const text: Record<Locale, ImportText> = {
       Brewfather: 'Brewfather',
     },
     statuses: {
-      pending: 'Bekliyor',
+      parsed: 'Ayrıştırıldı',
       applied: 'Uygulandı',
-      failed: 'Başarısız',
     },
   },
   en: {
@@ -109,9 +108,8 @@ export const text: Record<Locale, ImportText> = {
       Brewfather: 'Brewfather',
     },
     statuses: {
-      pending: 'Pending',
+      parsed: 'Parsed',
       applied: 'Applied',
-      failed: 'Failed',
     },
   },
 };

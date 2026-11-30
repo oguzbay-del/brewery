@@ -20,15 +20,18 @@ export default function ImportPreview({
   onApply,
 }: ImportPreviewProps) {
   const recipeCount = preview.recipes.length;
-  const unmatchedLines = preview.unmatchedLines;
+  const warnings = [
+    ...(preview.warnings ?? []),
+    ...preview.recipes.flatMap((recipe) => recipe.warnings ?? []),
+  ];
 
   return (
     <section className="imports__preview" data-testid="import-preview">
       <header className="imports__preview-header">
         <h2 className="imports__preview-title">{strings.previewTitle}</h2>
-        {preview.sourceName && <p className="imports__preview-source">{preview.sourceName}</p>}
+        {preview.file_name && <p className="imports__preview-source">{preview.file_name}</p>}
         <p className="imports__badge" data-status={preview.status}>
-          {strings.statuses[preview.status]}
+          {preview.status === 'applied' ? strings.statuses.applied : strings.statuses.parsed}
         </p>
       </header>
 
@@ -41,13 +44,11 @@ export default function ImportPreview({
         ) : (
           <ul className="imports__recipes" data-testid="import-recipes">
             {preview.recipes.map((recipe) => (
-              <li key={recipe.id} className="imports__recipe">
+              <li key={recipe.index} className="imports__recipe">
                 <span className="imports__recipe-name">{recipe.name || strings.unnamedRecipe}</span>
                 {recipe.style && <span className="imports__recipe-meta">{recipe.style}</span>}
-                {recipe.batchSizeLiters !== null && (
-                  <span className="imports__recipe-meta">
-                    {formatTemplate(strings.batchSize, { liters: recipe.batchSizeLiters })}
-                  </span>
+                {recipe.equipment && (
+                  <span className="imports__recipe-meta">{recipe.equipment}</span>
                 )}
               </li>
             ))}
@@ -57,21 +58,15 @@ export default function ImportPreview({
 
       <div className="imports__section">
         <h3 className="imports__section-title">
-          {formatTemplate(strings.unmatchedCount, { count: unmatchedLines.length })}
+          {formatTemplate(strings.unmatchedCount, { count: warnings.length })}
         </h3>
-        {unmatchedLines.length === 0 ? (
+        {warnings.length === 0 ? (
           <p className="imports__muted">{strings.unmatchedEmpty}</p>
         ) : (
           <ul className="imports__unmatched" data-testid="import-unmatched">
-            {unmatchedLines.map((line, index) => (
-              <li key={`${line.line}-${index}`} className="imports__unmatched-item">
-                <span className="imports__unmatched-line">
-                  {formatTemplate(strings.lineNumber, { number: line.line })}
-                </span>
-                <span className="imports__unmatched-reason">
-                  {line.reason || strings.unknownReason}
-                </span>
-                {line.text && <code className="imports__unmatched-text">{line.text}</code>}
+            {warnings.map((warning, index) => (
+              <li key={`${index}-${warning}`} className="imports__unmatched-item">
+                <span className="imports__unmatched-reason">{warning}</span>
               </li>
             ))}
           </ul>

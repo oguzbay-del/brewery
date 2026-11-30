@@ -20,11 +20,23 @@ import ImportScreen from './ImportScreen';
 
 const preview: ImportPreview = {
   id: 'imp-1',
-  format: 'BeerXML',
-  status: 'pending',
-  sourceName: 'recipe.xml',
-  recipes: [{ id: 'r1', name: 'Saison Dupont', style: 'Saison', batchSizeLiters: 20 }],
-  unmatchedLines: [{ line: 4, reason: 'unknown fermentable', text: 'Mystery malt' }],
+  format: 'beerxml',
+  status: 'parsed',
+  file_name: 'recipe.xml',
+  recipes: [
+    {
+      index: 0,
+      name: 'Saison Dupont',
+      kind: 'all_grain',
+      style: 'Saison',
+      equipment: 'Test kettle',
+      source: {},
+      lines: [1, 1, 1, 0],
+      warnings: ['unknown fermentable: Mystery malt'],
+    },
+  ],
+  equipment: ['Test kettle'],
+  warnings: [],
 };
 
 function renderScreen() {
@@ -110,13 +122,15 @@ describe('ImportScreen', () => {
     chooseFile();
     submit();
 
-    expect(await screen.findByText('unknown fermentable')).toBeTruthy();
-    expect(screen.getByText('Line 4')).toBeTruthy();
-    expect(screen.getByText('Mystery malt')).toBeTruthy();
+    expect(await screen.findByText('unknown fermentable: Mystery malt')).toBeTruthy();
   });
 
   it('shows an empty message when nothing is unmatched', async () => {
-    api.createImport.mockResolvedValue({ ...preview, unmatchedLines: [] });
+    api.createImport.mockResolvedValue({
+      ...preview,
+      warnings: [],
+      recipes: preview.recipes.map((recipe) => ({ ...recipe, warnings: [] })),
+    });
     renderScreen();
 
     chooseFile();
@@ -127,7 +141,14 @@ describe('ImportScreen', () => {
 
   it('applies the import and shows the done state', async () => {
     api.createImport.mockResolvedValue(preview);
-    api.applyImport.mockResolvedValue({ ...preview, status: 'applied' });
+    api.applyImport.mockResolvedValue({
+      import_id: 'imp-1',
+      equipment_ids: [],
+      mapping_decisions: {},
+      recipes: [
+        { index: 0, recipe_id: 'r-1', version_id: 'v-1', name: 'Saison Dupont', source: {} },
+      ],
+    });
     renderScreen();
 
     chooseFile();
