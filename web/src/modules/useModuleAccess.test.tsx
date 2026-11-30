@@ -5,8 +5,8 @@ import { useWorkspace } from '../workspace/useWorkspace';
 import { ModulesProvider, useModuleAccess } from './ModulesProvider';
 import { useModules } from './useModules';
 
-vi.mock('./useModules');
-vi.mock('../workspace/useWorkspace');
+vi.mock('./useModules', () => ({ useModules: vi.fn() }));
+vi.mock('../workspace/useWorkspace', () => ({ useWorkspace: vi.fn() }));
 vi.mock('../api/client', () => ({
   onModuleError: () => () => undefined,
 }));
@@ -41,8 +41,20 @@ function mockLoading(): void {
   } as ReturnType<typeof useModules>);
 }
 
-function renderAccess(moduleId: string | null): ReturnType<typeof renderHook> {
-  return renderHook(({ id }: { id: string | null }) => useModuleAccess(id), {
+function useNullModuleAccess() {
+  return useModuleAccess(null);
+}
+
+function useCoreModuleAccess() {
+  return useModuleAccess('core');
+}
+
+function useModuleAccessWithProps({ id }: { id: string | null }) {
+  return useModuleAccess(id);
+}
+
+function renderAccess(moduleId: string | null) {
+  return renderHook(useModuleAccessWithProps, {
     wrapper: ({ children }) => <ModulesProvider>{children}</ModulesProvider>,
     initialProps: { id: moduleId },
   });
@@ -54,12 +66,12 @@ describe('useModuleAccess', () => {
   });
 
   it('returns "on" for a null module id', () => {
-    const { result } = renderHook(() => useModuleAccess(null));
+    const { result } = renderHook(useNullModuleAccess);
     expect(result.current).toBe('on');
   });
 
   it('returns "unknown" without a provider', () => {
-    const { result } = renderHook(() => useModuleAccess('core'));
+    const { result } = renderHook(useCoreModuleAccess);
     expect(result.current).toBe('unknown');
   });
 
