@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { fetchBilling, type BillingView } from '../api/billing';
 
 type BillingState =
-  | { status: 'loading' }
-  | { status: 'error' }
-  | { status: 'ready'; data: BillingView };
+  { status: 'loading' } | { status: 'error' } | { status: 'ready'; data: BillingView };
 
 interface BillingResult {
   workspaceId: string;
