@@ -64,4 +64,5 @@ test('Kit controls support keyboard navigation and activation', async ({ page })
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(dialogTrigger).toBeFocused();
 });
