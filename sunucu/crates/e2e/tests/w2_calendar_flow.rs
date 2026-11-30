@@ -1,7 +1,10 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use e2e::Context;
-use reqwest::{Method, StatusCode, header::IF_MATCH};
+use reqwest::{
+    Method, StatusCode,
+    header::{ETAG, IF_MATCH},
+};
 use serde_json::json;
 
 #[tokio::test]
@@ -34,7 +37,7 @@ async fn calendar_backward_plan_flow() {
         .await
         .unwrap();
     assert_eq!(version_get.status(), StatusCode::OK);
-    let etag = version_get.headers().get(IF_MATCH).unwrap();
+    let etag = version_get.headers().get(ETAG).unwrap();
 
     let publish = ctx
         .request(
