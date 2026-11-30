@@ -9,6 +9,7 @@
     "check": "astro check",
     "validate:site": "node scripts/validate-site.mjs",
     "test:browser": "playwright test",
+    "test:photos": "npm run optimize:photos && PYTHONPATH=/tmp/gristora-pillow python3 scripts/test_optimize_photos.py",
     "render:social-card": "node scripts/render-social-card.mjs",
     "optimize:photos": "python3 -m pip install --disable-pip-version-check --quiet --target /tmp/gristora-pillow 'Pillow==12.3.0' && PYTHONPATH=/tmp/gristora-pillow python3 scripts/optimize-photos.py"
   },
