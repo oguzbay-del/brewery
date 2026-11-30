@@ -119,6 +119,15 @@ fn one(key: &str, value: Value) -> Value {
     Value::Object(m)
 }
 
+/// Compare two JSON values. Numeric values compare by value, because `serde_json` keeps `80` and
+/// `80.0` distinct. Other values compare with strict equality.
+fn assert_number_eq(actual: &Value, expected: &Value, label: &str) {
+    match (actual.as_f64(), expected.as_f64()) {
+        (Some(a), Some(e)) => assert!((a - e).abs() < f64::EPSILON, "{label}: {a} != {e}"),
+        _ => assert_eq!(actual, expected, "{label}"),
+    }
+}
+
 struct Case {
     label: &'static str,
     base: &'static str,
@@ -278,14 +287,14 @@ async fn w2_history_restore_table(pool: PgPool) {
             .get(field)
             .cloned()
             .unwrap_or(Value::Null);
-        assert_eq!(newest_prev, first, "{label} newest previous");
+        assert_number_eq(&newest_prev, &first, &format!("{label} newest previous"));
         let oldest_prev = items[1]["previous_value"]
             .as_object()
             .unwrap()
             .get(field)
             .cloned()
             .unwrap_or(Value::Null);
-        assert_eq!(oldest_prev, restored, "{label} oldest previous");
+        assert_number_eq(&oldest_prev, &restored, &format!("{label} oldest previous"));
 
         // Cursor paging on the same two rows.
         let page1 = get(&w, &format!("{history_path}?limit=1")).await;
@@ -324,7 +333,11 @@ async fn w2_history_restore_table(pool: PgPool) {
             let settings = r.body["settings"].as_object().unwrap();
             assert!(settings.get(field).is_none(), "{label} key removed");
         } else {
-            assert_eq!(r.body[field], restored, "{label} restored value");
+            assert_number_eq(
+                &r.body[field],
+                &restored,
+                &format!("{label} restored value"),
+            );
         }
 
         // The restore wrote a new history entry.
@@ -342,6 +355,6 @@ async fn w2_history_restore_table(pool: PgPool) {
             .get(field)
             .cloned()
             .unwrap_or(Value::Null);
-        assert_eq!(restore_prev, second, "{label} restore previous");
+        assert_number_eq(&restore_prev, &second, &format!("{label} restore previous"));
     }
 }
