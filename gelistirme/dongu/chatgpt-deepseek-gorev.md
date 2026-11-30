@@ -6,7 +6,8 @@ Read this file before you write an issue for the DeepSeek agent. Rules: `gelisti
 
 - Use the agent for a task with clear files and a clear test. Split a task only when it needs a dependency, a long time or a separate check.
 - Give the agent small web, test and document tasks first. Give it larger A, B and C tasks when it has capacity.
-- Start at most 3 new independent tasks in one turn. There is no repository daily run-count cap. Respect provider limits and do not repeat failed runs without a reason.
+- Start up to 33 new independent DeepSeek tasks in one dispatch turn. Dispatch only ready tasks with valid scope and approval, independent file and dependency ownership, available provider capacity and authorized cost. This is a task-count target, not a simultaneous-run limit. Apply the 70/30 backlog-first priority in the canonical project instructions.
+- Keep the 20-minute run limit and the separate session and checkpoint budgets. There is no repository daily run-count cap. Do not repeat failed runs without a reason.
 - Do not start a task on a path that another open PR changes.
 
 ## Write the issue
@@ -29,6 +30,6 @@ Read this file before you write an issue for the DeepSeek agent. Rules: `gelisti
 ## After the run
 
 - The agent opens a PR on `deepseek/issue-<N>`. The PR has no CI at first. Close and reopen the PR to start CI.
-- Claude reviews and merges. Class C PRs have the label `class:c` and only Claude or the owner merges them.
+- ChatGPT independently reviews eligible class A and B PRs and merges them when required checks and guards pass. Class C PRs have the label `class:c`; Claude or the owner reviews and merges them. DeepSeek does not approve or merge its own PRs.
 - After two failed automatic fix rounds, hand the task to Claude or do it yourself. Do not run the agent again and again.
 - Report only real results. If the agent made no change, say so.

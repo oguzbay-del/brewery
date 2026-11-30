@@ -6,8 +6,11 @@
 
 mod common;
 
-use billing::notify::{BillingNotificationHandler, run_trial_reminders};
-use chrono::Utc;
+use billing::{
+    access::trial_end,
+    notify::{BillingNotificationHandler, run_trial_reminders},
+};
+use chrono::{Duration, Utc};
 use common::{Seed, seed, worker_pool};
 use events::consumer::{Event, Handler};
 use serde_json::json;
@@ -96,21 +99,42 @@ async fn trial_reminders_fire_once_for_each_threshold(base: PgPool) {
     .execute(&base)
     .await
     .unwrap();
-    assert_eq!(run_trial_reminders(&pool, Utc::now()).await.unwrap(), 1);
-    assert_eq!(run_trial_reminders(&pool, Utc::now()).await.unwrap(), 0);
+    let (created_at, mode): (chrono::DateTime<Utc>, String) =
+        sqlx::query_as("SELECT created_at, mode FROM workspaces WHERE id = $1")
+            .bind(s.ws)
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    let ends = trial_end(created_at, &mode);
+    let seven_day_reminder_at = ends - Duration::days(5);
+    assert_eq!(
+        run_trial_reminders(&pool, seven_day_reminder_at)
+            .await
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        run_trial_reminders(&pool, seven_day_reminder_at)
+            .await
+            .unwrap(),
+        0
+    );
     assert_eq!(count(&base, "billing.trial_ending").await, 1);
 
     // 12 hours left: the 1-day reminder, once.
-    sqlx::query(
-        "UPDATE workspaces SET created_at = now() - interval '3 months' + interval '12 hours'
-         WHERE id = $1",
-    )
-    .bind(s.ws)
-    .execute(&base)
-    .await
-    .unwrap();
-    assert_eq!(run_trial_reminders(&pool, Utc::now()).await.unwrap(), 1);
-    assert_eq!(run_trial_reminders(&pool, Utc::now()).await.unwrap(), 0);
+    let one_day_reminder_at = ends - Duration::hours(12);
+    assert_eq!(
+        run_trial_reminders(&pool, one_day_reminder_at)
+            .await
+            .unwrap(),
+        1
+    );
+    assert_eq!(
+        run_trial_reminders(&pool, one_day_reminder_at)
+            .await
+            .unwrap(),
+        0
+    );
     assert_eq!(count(&base, "billing.trial_ending").await, 2);
 }
 
