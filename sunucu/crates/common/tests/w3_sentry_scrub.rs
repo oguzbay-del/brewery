@@ -143,7 +143,11 @@ fn filters_sensitive_url_query() {
     });
 
     let event = scrub(event).expect("scrub returns Some");
-    let url = event.request.expect("request stays").url.expect("URL stays");
+    let url = event
+        .request
+        .expect("request stays")
+        .url
+        .expect("URL stays");
     let url = url.as_str();
 
     assert!(!url.contains("fake"), "token value is removed: {url}");
@@ -174,9 +178,7 @@ fn scrubs_breadcrumb_message_and_data() {
         message: Some("GET /cb?token=fake".into()),
         ..Default::default()
     };
-    crumb
-        .data
-        .insert("session_token".to_owned(), "fake".into());
+    crumb.data.insert("session_token".to_owned(), "fake".into());
     crumb
         .data
         .insert("url".to_owned(), "https://example.com/cb?token=fake".into());
