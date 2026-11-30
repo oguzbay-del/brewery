@@ -120,7 +120,10 @@ fn mint_sets_the_issuer_and_the_subject() {
         payload.get("iss").and_then(Value::as_str),
         Some(issuer.as_str())
     );
-    assert_eq!(payload.get("sub").and_then(Value::as_str), Some("test-user"));
+    assert_eq!(
+        payload.get("sub").and_then(Value::as_str),
+        Some("test-user")
+    );
 }
 
 #[test]
