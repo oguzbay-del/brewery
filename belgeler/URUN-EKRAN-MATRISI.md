@@ -5,7 +5,7 @@ Sahip kararı: 29 Kasım 2026. Bu belge Claude, ChatGPT, DeepSeek ve Codex için
 ## Kaynaklar ve sayım
 
 - Ürün kapsamı: [plan/demleme-plani.md](../plan/demleme-plani.md), Ekran listesi ve Ekran akışı. Kaynak blob: `0d3bb363c19d30338b55db28d8d1cd0044160951`.
-- Görsel/etkileşim referansı: [arayuz/demleme-arayuz-konsepti.html](../arayuz/demleme-arayuz-konsepti.html). Kaynak blob: `3f94ae2302d1cb9a192784e3a9755d3d115ef26d`. Konsept sekmesi `tab-ID`, paneli `pane-ID`.
+- Görsel/etkileşim referansı: [arayuz/demleme-arayuz-konsepti.html](../arayuz/demleme-arayuz-konsepti.html). Kaynak blob: `64e2ea2ec310eb731e2641dcc3fffa9c90437980`. Konsept sekmesi `tab-ID`, paneli `pane-ID`.
 - 64 ayrı ürün planı satırı: 42 Ev MVP, 17 İşletme çekirdek, 4 İşletme 2. sürüm, 1 opsiyonel Apple Watch. 63 benzersiz ürün paneli, çünkü kullanıcı değiştirme ve davet aynı `pane-us` panelinde; `pane-dp` iç destek panelidir ve 64 satıra dahil değildir. Toplam 64 konsept sekmesi. Her plan satırına sabit `E01`–`E64` anahtarı verilmiştir. Satır sırası değişse bile anahtar tekrar kullanılmaz.
 - Connected Apps plan metninde Ayarlar altında yer alıyor. Karar (2026-11-29, #707): E08 alt ekranıdır (`pane-st` › Bağlı uygulamalar); yeni plan satırı değildir. Toplam sayı 64 kalır.
 
