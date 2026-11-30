@@ -31,7 +31,11 @@ import SwiftUI
 
 #Preview("App modules off") {
     ContentView(
-        store: ModulesStore(service: FixtureModulesService(spec: "core:off,production:off,quality:off,recipes:off,batches:off")),
+        store: ModulesStore(
+            service: FixtureModulesService(
+                spec: "core:off,production:off,quality:off,recipes:off,batches:off"
+            )
+        ),
         scanStore: ScanStore(service: FixtureScanService(granted: [])),
         batchStore: BatchScanStore(service: FixtureScanService(granted: []))
     )
