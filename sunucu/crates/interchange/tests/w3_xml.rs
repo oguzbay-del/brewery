@@ -97,21 +97,30 @@ fn bool_of_returns_none_for_missing_child() {
 
 #[test]
 fn input_above_max_bytes_returns_error() {
-    let limits = Limits { max_bytes: 3, ..Limits::default() };
+    let limits = Limits {
+        max_bytes: 3,
+        ..Limits::default()
+    };
 
     assert!(parse(b"<a/>", limits).is_err());
 }
 
 #[test]
 fn input_above_max_depth_returns_error() {
-    let limits = Limits { max_depth: 1, ..Limits::default() };
+    let limits = Limits {
+        max_depth: 1,
+        ..Limits::default()
+    };
 
     assert!(parse(b"<a><b></b></a>", limits).is_err());
 }
 
 #[test]
 fn input_above_max_elements_returns_error() {
-    let limits = Limits { max_elements: 2, ..Limits::default() };
+    let limits = Limits {
+        max_elements: 2,
+        ..Limits::default()
+    };
 
     assert!(parse(b"<a><b/><c/></a>", limits).is_err());
 }
