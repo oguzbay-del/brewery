@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react';
+import { StaleVersionError } from '../api/errors';
+import { deleteAlertRule, listAlertRules, type AlertRule } from './api';
+import AlertRuleForm from './AlertRuleForm';
+import { alertText } from './text';
+import './alerts.css';
+
+type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: AlertRule[] };
+
+export interface AlertRulesScreenProps {
+  workspaceId: string;
+}
+
+export default function AlertRulesScreen({ workspaceId }: AlertRulesScreenProps) {
+  const strings = alertText();
+  const [state, setState] = useState<State>({ kind: 'loading' });
+  const [reload, setReload] = useState(0);
+  const [formRule, setFormRule] = useState<AlertRule | null | false>(false);
+  const [stale, setStale] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listAlertRules(workspaceId, controller.signal).then(
+      (items) => {
+        if (!controller.signal.aborted) setState({ kind: 'ready', items });
+      },
+      () => {
+        if (!controller.signal.aborted) setState({ kind: 'error' });
+      },
+    );
+    return () => controller.abort();
+  }, [workspaceId, reload]);
+
+  async function remove(rule: AlertRule) {
+    if (!window.confirm(strings.confirmRemove)) return;
+    try {
+      await deleteAlertRule(workspaceId, rule.id, rule.version);
+      setReload((value) => value + 1);
+    } catch (caught) {
+      if (caught instanceof StaleVersionError) setStale(true);
+      else setState({ kind: 'error' });
+    }
+  }
+
+  return (
+    <section className="alerts" data-testid="alert-rules-screen" data-state={state.kind}>
+      <header className="alerts__header">
+        <h1>{strings.title}</h1>
+        {formRule === false && (
+          <button type="button" onClick={() => setFormRule(null)}>
+            {strings.create}
+          </button>
+        )}
+      </header>
+      {stale && <p role="alert">{strings.stale}</p>}
+      {state.kind === 'loading' && <p role="status">{strings.loading}</p>}
+      {state.kind === 'error' && (
+        <div role="alert">
+          <p>{strings.error}</p>
+          <button type="button" onClick={() => setReload((value) => value + 1)}>
+            {strings.retry}
+          </button>
+        </div>
+      )}
+      {formRule !== false && (
+        <AlertRuleForm
+          workspaceId={workspaceId}
+          strings={strings}
+          rule={formRule}
+          onSaved={() => {
+            setFormRule(false);
+            setStale(false);
+            setReload((value) => value + 1);
+          }}
+          onCancel={() => setFormRule(false)}
+          onStale={() => setStale(true)}
+        />
+      )}
+      {state.kind === 'ready' &&
+        (state.items.length === 0 ? (
+          <p>{strings.empty}</p>
+        ) : (
+          <ul className="alerts__list">
+            {state.items.map((rule) => (
+              <li key={rule.id}>
+                <strong>{rule.name}</strong>
+                <span>{rule.enabled ? strings.enabled : strings.disabled}</span>
+                <span>{rule.priority}</span>
+                <button type="button" onClick={() => setFormRule(rule)}>
+                  {strings.edit}
+                </button>
+                <button type="button" onClick={() => void remove(rule)}>
+                  {strings.remove}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ))}
+    </section>
+  );
+}

@@ -1,0 +1,23 @@
+[package]
+name = "web-static"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+http-body-util.workspace = true
+tower.workspace = true
+
+[[bin]]
+name = "web-static"
+path = "src/main.rs"
+
+[lints]
+workspace = true

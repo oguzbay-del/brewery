@@ -1,13 +1,18 @@
 ---
 name: AI code task (DeepSeek agent)
-about: A small class A or B task for the DeepSeek agent. Add the label ai-code to start it.
+about: A task for the DeepSeek agent (class A, B or approved C). Add the label ai-code to start it.
 title: "[ai-code] "
 labels: []
 ---
 
 <!--
 The owner writes the headings in Turkish. The agent reads "Hedef Dosyalar" and parses the backticked paths.
-Write each path in backticks, one for each line. Do not name a class C path.
+Write each path in backticks, one for each line.
+Class A and B paths run at once. A class C path runs only after a valid approval comment
+"/c-onay <hash>" by a user with write permission (the hash binds the approval to this text;
+get it with: python3 -I .github/scripts/deepseek-gate.py body-hash <file>). A dependency file also
+needs the word "bagimlilik" in the comment. Edit the text after the approval and the approval ends.
+No approval opens .github, adr, gelistirme, CLAUDE.md, AGENTS.md, baselines or secrets.
 -->
 
 ## Hedef
@@ -28,9 +33,14 @@ Write each path in backticks, one for each line. Do not name a class C path.
 - [ ] <!-- Ölçülebilir kriter 1 -->
 - [ ] <!-- Ölçülebilir kriter 2 -->
 
+## Sınıf
+
+- [ ] A veya B (onay gerekmez)
+- [ ] C: onaylı teknik tasarım: <!-- ADR, issue veya plan bölümü bağlantısı -->
+
 ## Proje kuralları (işaretle)
 
 - [ ] `web/` veya `ios/` içine hesap kodu veya formül girmez (hesap yalnız sunucuda).
-- [ ] Yeni bağımlılık yok (`package.json`, `Cargo.toml`, kilit dosyaları değişmez).
+- [ ] Yeni bağımlılık yok (`package.json`, `Cargo.toml`, kilit dosyaları değişmez; `/c-onay <hash> bagimlilik` yoksa).
 - [ ] Web dosyaları için `npx prettier --write` ve `npm run lint` çalışır (iş akışı yapar).
-- [ ] C sınıfı yollar değişmez (db, engine, proto, auth, step-up, `internal.rs`, `altyapi/k8s`, `altyapi/terraform`, `.github/workflows`, `adr/`, `ISLER.md`, `DURUM.md`, `CLAUDE.md`, snapshot dosyaları, `tokens.json` ve üreteçleri).
+- [ ] C sınıfı yol yalnız geçerli `/c-onay` ile değişir. Hiçbir onay `.github/`, `adr/`, `gelistirme/`, `CLAUDE.md`, `AGENTS.md`, snapshot ve baseline dosyalarını açmaz.
