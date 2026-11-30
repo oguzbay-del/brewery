@@ -58,10 +58,10 @@ describe('useModuleNotice', () => {
       </ModulesProvider>,
     );
     expect(screen.getByTestId('notice')).toHaveTextContent('none');
-    emitModuleError('module_read_only');
-    expect(screen.getByTestId('notice')).toHaveTextContent('module_read_only');
-    emitModuleError('module_disabled');
-    expect(screen.getByTestId('notice')).toHaveTextContent('module_disabled');
+    emitModuleError('read_only');
+    expect(screen.getByTestId('notice')).toHaveTextContent('read_only');
+    emitModuleError('disabled');
+    expect(screen.getByTestId('notice')).toHaveTextContent('disabled');
   });
 
   it('clears the notice when the user dismisses it', () => {
@@ -70,8 +70,8 @@ describe('useModuleNotice', () => {
         <NoticeProbe />
       </ModulesProvider>,
     );
-    emitModuleError('module_disabled');
-    expect(screen.getByTestId('notice')).toHaveTextContent('module_disabled');
+    emitModuleError('disabled');
+    expect(screen.getByTestId('notice')).toHaveTextContent('disabled');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.getByTestId('notice')).toHaveTextContent('none');
   });
@@ -81,7 +81,7 @@ describe('useModuleNotice', () => {
     expect(screen.getByTestId('notice')).toHaveTextContent('none');
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.getByTestId('notice')).toHaveTextContent('none');
-    emitModuleError('module_disabled');
+    emitModuleError('disabled');
     expect(screen.getByTestId('notice')).toHaveTextContent('none');
   });
 });
