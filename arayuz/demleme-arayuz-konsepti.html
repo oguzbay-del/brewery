@@ -3561,9 +3561,10 @@ table.cmp td:first-child{font-weight:600}
               <div class="cell"><span class="seticon" style="background:#8e8e93"><svg class="ico"><use href="#i-checkc"/></svg></span>Kullanıcılar ve roller<span class="pick">8 ›</span></div><div class="cell"><span class="seticon" style="background:#30b0c7"><svg class="ico"><use href="#i-lock"/></svg></span>Güvenlik<span class="pick">2FA açık ›</span></div>
               <div class="cell"><span class="seticon" style="background:#ff3b30"><svg class="ico"><use href="#i-timer"/></svg></span>Bildirimler<span class="pick">›</span></div>
               <div class="cell"><span class="seticon" style="background:#0a84ff"><svg class="ico"><use href="#i-bt"/></svg></span>Cihazlar<span class="pick">Tilt × 3 ›</span></div>
+              <div class="cell"><span class="seticon" style="background:#30b0c7"><svg class="ico"><use href="#i-share"/></svg></span>Bağlı uygulamalar<span class="pick">2 ›</span></div>
               <div class="cell"><span class="seticon" style="background:#636366"><svg class="ico"><use href="#i-share"/></svg></span>Veri ve yedekleme<span class="pick">›</span></div>
             </div>
-            <p style="font-size:12px;color:var(--label2);padding:0 4px">Roller ve yetkiler iPhone'da görüntülenir; düzenleme iPad veya web'den.</p>
+            <p style="font-size:12px;color:var(--label2);padding:0 4px">Roller ve yetkiler iPhone'da görüntülenir; düzenleme iPad veya web'den. Bağlı uygulama izni ekleme ve kaldırma da iPad veya web'den yapılır.</p>
           </div>
           <div class="tabbar"><span><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span><svg class="ico"><use href="#i-chart"/></svg>Fermantasyon</span><span class="on"><svg class="ico"><use href="#i-gear"/></svg>Ayarlar</span></div>
         </div></div>
@@ -3589,6 +3590,7 @@ table.cmp td:first-child{font-weight:600}
         ['dev','Cihazlar','#0a84ff','i-bt', function(){return grp('Bağlı',[row('Tilt Kırmızı','FV1'),row('Tilt Mavi','FV2'),row('iSpindel','FV4')])+'<div class="row"><button class="btn sm">+ Cihaz ekle</button></div>';}],
         ['prn','Yazdırma ve formlar','#636366','i-list', function(){return grp('',[row('Brew sheet','A4 · QR kodlu'),row('Tank turu','Günlük'),sw('Her partide tarama iste',true)]);}],
         ['dat','Veri ve yedekleme','#636366','i-share', function(){return grp('',[row('İçe aktar','BeerXML, BeerJSON, .bsmx'),row('Dışa aktar','BeerXML, BeerJSON, CSV'),row('Yedek','Her gün · bulutta')]);}],
+        ['app','Bağlı uygulamalar','#30b0c7','i-share', function(){return grp('Bağlı ajanlar (MCP)',[row('Claude · MCP istemcisi','okuma ve arama'),row('ChatGPT · MCP istemcisi','taslak tarif')],'Ajan sayı yazmaz; sayıları hesap motoru üretir. Ajan yayımlayamaz, onaylayamaz, silemez.')+grp('Yetkiler',[sw('Okuma ve arama',true),sw('Ölçüm ekleme',true),sw('Alışveriş listesi',true),sw('Taslak tarif',true)],'Maliyet alanları role göre gizli kalır; her işlem denetim kaydına "MCP üzerinden" yazılır.')+grp('Bağlantı',[row('Yöntem','OAuth 2.1 · PKCE'),row('Kapsam','salt okuma ve taslak'),row('Son kullanım','bugün 09:12')])+'<div class="row"><button class="btn sm">Yeni bağlantı izni</button><button class="btn sm" style="color:var(--red)">Bağlantıyı kaldır</button></div>'+grp('Yayın',[row('Durum','Ev 2. sürüm'),row('Sunucu','uygulama katmanı, /v1 üstünde ince katman')]);}],
         ['sub','Abonelik','#34c759','i-cart', function(){return grp('',[row('Plan','İşletme · 8 kullanıcı'),row('Yenileme','1 Ocak 2027')]);}]
       ];
       var cur='role';
@@ -3852,7 +3854,7 @@ table.cmp td:first-child{font-weight:600}
     <thead><tr><th>Platform</th><th>Kapsam</th><th>Teknoloji</th></tr></thead>
     <tbody>
       <tr><td>iPad</td><td>Tam özellik</td><td>SwiftUI (native)</td></tr>
-      <tr><td>iPhone</td><td>Demleme günü, fermantasyon, stok ve alışveriş tam; tarif görüntüleme ve basit düzenleme</td><td>SwiftUI (aynı kod, telefon düzeni)</td></tr>
+      <tr><td>iPhone</td><td>Veri görüntüleme ve sahadaki kısa işler: demleme günü, ölçüm, Saha taraması (tank, lot, fıçı), mal kabul, alışveriş listesi; tarif salt okunur. Ev modunda tarif sihirbazı, ekipman sihirbazı ve hızlı parti başlatma kalır. Tasarım, planlama, yönetim ve geniş tablo iPad ve web'de (plan › iPhone kapsamı)</td><td>SwiftUI (aynı kod, telefon düzeni)</td></tr>
       <tr><td>Apple Watch</td><td>Şimdilik yok; ileride opsiyonel (sayaç, hop alarmı, adım onayı)</td><td>SwiftUI watchOS</td></tr>
       <tr><td>Web (Mac ve PC)</td><td>iPad ile aynı, tam özellik; masaüstünün tek yolu</td><td>React + TypeScript</td></tr>
       <tr><td>Mac uygulaması</td><td>Yok, Mac'te web kullanılır</td><td>–</td></tr>
@@ -3879,7 +3881,7 @@ table.cmp td:first-child{font-weight:600}
     <div><b>Ev modu yayını (MVP)</b><small>App Store ve web</small></div>
     <div><b>İşletme modu</b><small>Üretim panosu ve yazdırılabilir tank turu, çoklu kullanıcı, lot, maliyet, tank planlama, transfer/bölme/birleştirme, mevzuat raporları</small></div>
   </div>
-  <p style="font-size:13px;color:var(--label2)">Kapsam dışı: Android, ayrı Mac ve Windows uygulaması (masaüstü web'den); topluluk ve herkese açık tarif paylaşımı (içe/dışa aktarma var); satış ve sipariş, dağıtım, fıçı takibi, CRM, muhasebe (ERP katmanı).</p>
+  <p style="font-size:13px;color:var(--label2)">Kapsam dışı: Android, ayrı Mac ve Windows uygulaması (masaüstü web'den); topluluk ve herkese açık tarif paylaşımı (içe/dışa aktarma var); satış ve sipariş, dağıtım, müşteride fıçı takibi ve depozito (fıçının hangi müşteride olduğu, geciken fıçı uyarısı), CRM, muhasebe (ERP katmanı). İç fıçı ve kap takibi İşletme 2. sürümde kapsamdadır: QR etiket, durum, lot bağı, yıkama ve dolum kaydı (plan › Üretim).</p>
 </section>
 </main>
 
