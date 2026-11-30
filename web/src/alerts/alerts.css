@@ -1,0 +1,21 @@
+.alerts {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+}
+.alerts__header,
+.alerts__actions,
+.alerts__list li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.alerts__list,
+.alerts__form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 32rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

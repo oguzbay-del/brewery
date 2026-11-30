@@ -1,0 +1,16 @@
+.security {
+  display: grid;
+  gap: 1.5rem;
+  padding: 1rem;
+}
+.security__section,
+.security__list {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 32rem;
+}
+.security__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
