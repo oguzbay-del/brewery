@@ -19,6 +19,7 @@ Do one loop pass now.
 3. **PR reviews (max 3 for each run).** For each open PR on a `chatgpt/` or `codex/` branch, oldest first:
    - Skip it if it has `loop:pause`, `loop:needs-owner`, or a Claude `review` marker for the current head SHA (README › 5.3).
    - Skip it if it is a draft (README › 11.4). If a draft has green checks for more than one hour, write one comment "mark ready" and set the issue to `status:in-progress`.
+   - Skip class A and B PRs. ChatGPT reviews and merges eligible class A and B PRs. Review class C PRs under README › 7 and 12.
    - If it has a ChatGPT `fix-done` marker for the current head and the checks are green: for class A remove `loop:fix-requested` (ChatGPT merges); for class C review it now.
    - Skip it if CI is still running. If CI is red, do README › 6.4.
    - Review the diff: scope, permission class, security, tests, files named by the issue, ASD-STE100 in notes.
@@ -29,7 +30,7 @@ Do one loop pass now.
 5. **Subscriptions.** In the loop session, subscribe to the activity of each open PR that you reviewed or opened (`subscribe_pr_activity`). Unsubscribe when the PR is merged or closed.
 6. **Messages.** Answer each open coord message `to: claude` and each issue comment that starts with `@claude-loop`. A message is not an owner decision. Write scope and product questions in `gelistirme/DURUM.md` as "owner decision needed".
 7. **Stale claims, labels and issue bodies.** Make the issues true (README › 11): an issue with an open PR has `status:review`; an issue whose dependency is done is `status:ready`; a status line in an issue body ("blocked until ...") that is no longer true is edited out; an issue with a wrong `area:` label is corrected; a closed or merged item has no `status:` label. Do README › 5.2. For each issue with `status:blocked`, check if its dependency is merged or closed. If yes, set `status:ready` and write one comment.
-8. **Dispatch.** Make sure that ChatGPT has at least 3 `status:ready` issues that touch different files. Make new issues from open rows of the current stage in `gelistirme/ISLER.md` (not owner tasks `O*`, no migration number that is already in use). For a new class A or class B issue, do README › 6.1 step 2.
+8. **Dispatch.** Make sure that ChatGPT has at least 3 `status:ready` issues that touch different files. For DeepSeek, target up to 33 new independent eligible tasks per dispatch turn and follow the 70/30 backlog-first policy (README › 12). This is a task count, not a simultaneous-run target. Make new issues from open rows of the current stage in `gelistirme/ISLER.md` (not owner tasks `O*`, no migration number that is already in use). For a new class A or class B issue, do README › 6.1 step 2.
 9. **Own task (max 1).** If time is left, take the first `assigned-claude` + `status:ready` issue. Work on a `claude/<issue>-<name>` branch. Open a PR with `Closes #N` and a marker. Write `@codex review` in a PR comment.
 10. **Blocked items.** If an item is blocked, go to the next ready item (README › 7a). Call the owner only for an owner decision, in one sentence.
 11. **Record.** If the pass changed `gelistirme/` files, commit with the message `Loop: ...` and push to `main` only when the root `CLAUDE.md` rule allows it.
