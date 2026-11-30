@@ -111,7 +111,10 @@ fn valid_hop_form_kept_without_note() {
     }];
     let notes = r.fill_defaults();
     assert_eq!(r.hops[0].form.as_deref(), Some("leaf"));
-    assert!(!notes.iter().any(|n| n.contains("form changed")), "{notes:?}");
+    assert!(
+        !notes.iter().any(|n| n.contains("form changed")),
+        "{notes:?}"
+    );
 }
 
 #[test]
@@ -125,7 +128,10 @@ fn invalid_hop_form_changes_to_pellet() {
     }];
     let notes = r.fill_defaults();
     assert_eq!(r.hops[0].form.as_deref(), Some("pellet"));
-    let form_notes = notes.iter().filter(|n| n.contains("form changed to pellet")).count();
+    let form_notes = notes
+        .iter()
+        .filter(|n| n.contains("form changed to pellet"))
+        .count();
     assert_eq!(form_notes, 1, "{notes:?}");
 }
 
@@ -140,7 +146,10 @@ fn missing_hop_form_defaults_to_pellet_without_note() {
     }];
     let notes = r.fill_defaults();
     assert_eq!(r.hops[0].form.as_deref(), Some("pellet"));
-    assert!(!notes.iter().any(|n| n.contains("form changed")), "{notes:?}");
+    assert!(
+        !notes.iter().any(|n| n.contains("form changed")),
+        "{notes:?}"
+    );
 }
 
 #[test]
