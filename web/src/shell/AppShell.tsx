@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { BrandSymbol } from './BrandSymbol';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import { ROUTE_MODULES, type AppRoute } from './navigation';
+import { useHashRoute } from './routes';
 import { useTheme } from './ThemeProvider';
 import type { ThemeChoice } from './ThemeProvider';
 
@@ -36,10 +37,11 @@ function NavLink({
   readOnlyLabel: string;
 }) {
   const access = useModuleAccess(ROUTE_MODULES[route]);
+  const currentRoute = useHashRoute();
   // Hide the entry of a module that is off; keep a read-only entry with text.
   if (access === 'off') return null;
   return (
-    <a href={`#${route}`}>
+    <a href={`#${route}`} aria-current={currentRoute === route ? 'page' : undefined}>
       {label}
       {access === 'read_only' && <span className="app-shell__nav-mark"> ({readOnlyLabel})</span>}
     </a>
