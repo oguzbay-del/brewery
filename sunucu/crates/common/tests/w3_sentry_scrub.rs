@@ -12,7 +12,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use common::sentry::{FILTERED, scrub};
-use sentry::protocol::{Breadcrumb, Event, Level, Message, Request, User};
+use sentry::protocol::{Breadcrumb, Event, Level, Request, User};
 
 fn empty_event() -> Event<'static> {
     Event::default()
@@ -22,10 +22,7 @@ fn empty_event() -> Event<'static> {
 fn keeps_harmless_fields() {
     let mut event = empty_event();
     event.level = Level::Error;
-    event.message = Some(Message {
-        formatted: "brew failed".into(),
-        ..Default::default()
-    });
+    event.message = Some("brew failed".into());
     event.tags.insert("batch".to_owned(), "12".to_owned());
     event.server_name = Some("api-1".into());
 
@@ -33,10 +30,7 @@ fn keeps_harmless_fields() {
 
     assert_eq!(event.level, Level::Error);
     assert_eq!(event.tags.get("batch").map(String::as_str), Some("12"));
-    assert_eq!(
-        event.message.as_ref().map(|message| &*message.formatted),
-        Some("brew failed")
-    );
+    assert_eq!(event.message.as_deref(), Some("brew failed"));
     // `scrub` does not touch the server name, so it must stay as set.
     assert_eq!(event.server_name.as_deref(), Some("api-1"));
 }
@@ -48,9 +42,13 @@ fn clears_user_personal_data() {
         id: Some("user-1".into()),
         email: Some("fake@example.com".into()),
         username: Some("fake-user".into()),
-        ip_address: Some("203.0.113.7".into()),
-        name: Some("Fake Name".into()),
-        ..Default::default()
+        ip_address: Some(
+            "203.0.113.7"
+                .parse::<std::net::IpAddr>()
+                .expect("valid IP")
+                .into(),
+        ),
+        other: [("tenant".to_owned(), "12".into())].into_iter().collect(),
     });
 
     let event = scrub(event).expect("scrub returns Some");
@@ -60,7 +58,11 @@ fn clears_user_personal_data() {
     assert!(user.username.is_none());
     assert!(user.ip_address.is_none());
     assert_eq!(user.id.as_deref(), Some("user-1"));
-    assert_eq!(user.name.as_deref(), Some("Fake Name"));
+    // `other` is free-form and holds harmless data, so it must survive.
+    assert_eq!(
+        user.other.get("tenant").and_then(|value| value.as_str()),
+        Some("12")
+    );
 }
 
 #[test]
