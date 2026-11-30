@@ -1,5 +1,5 @@
-// Owner-supplied editorial photo set (12 feature images, 21 Nov 2026).
-// Curated originals: ../fotograflar-ham/brewing-editorial-photos.zip.
+// Eight 30 Nov feature-photo originals override the matching curated ZIP entries.
+// The ZIP remains the source for the other four curated feature photos.
 // Build outputs: AVIF/WebP plus JPEG fallbacks in public/images/photos/.
 export type PhotoKey = keyof typeof photos;
 
@@ -27,7 +27,7 @@ export const photos = {
   "feature-quality-laboratory": { en: "A lab technician at a microscope with petri dishes and a rack of beer samples.", tr: "Mikroskop başında petri kapları ve bira numunesi rafıyla çalışan bir laboratuvar teknisyeni." },
   "feature-packaging-compliance": { en: "Unlabelled aluminium cans on a small canning line.", tr: "Küçük bir kutulama hattında etiketsiz alüminyum kutular." },
   "feature-team-notifications": { en: "Two brewers in aprons check a valve on a fermenter together.", tr: "Önlüklü iki bira üreticisi fermentördeki bir vanayı birlikte kontrol ediyor." },
-  "feature-connected-devices": { en: "A gloved hand fits a small sensor to the cone of a stainless-steel fermenter.", tr: "Eldivenli bir el, paslanmaz çelik fermentörün konik kısmına küçük bir sensör takıyor." },
+  "feature-connected-devices": { en: "A small sensor is mounted on the side of a stainless-steel fermenter.", tr: "Paslanmaz çelik fermentörün yan tarafına küçük bir sensör monte edilmiş." },
   "feature-imports-exports-tools": { en: "Old handwritten brew logbooks and recipe cards next to a laptop.", tr: "Dizüstü bilgisayarın yanında eski el yazısı bira defterleri ve tarif kartları." },
   "feature-platform-security-data": { en: "A key in the lock of a stainless-steel cabinet in a brewery.", tr: "Bir bira fabrikasındaki paslanmaz çelik dolabın kilidinde bir anahtar." },
   "feature-analytics-reports": { en: "Five glasses of amber beer in a row, from lighter to darker, for batch comparison.", tr: "Parti karşılaştırması için açıktan koyuya sıralanmış beş bardak amber bira." },
