@@ -266,6 +266,11 @@ def optimize_photos(source_dir, output_dir):
         written = save_responsive(
             image, key, CURATED_WIDTHS, output_dir, include_jpeg=True
         )
+        if not written:
+            raise ValueError(
+                "Curated photo source is too small for the minimum 640 px width: "
+                + source_path
+            )
         pruned = prune_stale_variants(key, written, output_dir)
         manifest["photos"][key] = source_record(
             source_path, source_commit, source_hash, metadata, image, crop, written

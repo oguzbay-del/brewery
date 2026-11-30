@@ -96,6 +96,23 @@ class PhotoOptimizerTests(unittest.TestCase):
             with self.assertRaisesRegex(FileNotFoundError, "feature-analytics-reports.jpeg"):
                 optimizer.optimize_photos(source_dir, source_dir / "output")
 
+    def test_too_small_curated_source_fails_instead_of_upscaling(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_dir = root / "fotograflar-ham"
+            source_dir.mkdir()
+            with zipfile.ZipFile(source_dir / "brewing-editorial-photos.zip", "w") as archive:
+                for member_stem, key in optimizer.CURATED_MAP.items():
+                    archive.writestr(f"{member_stem}.jpg", jpeg_bytes((15, 220, 35)))
+                    if key in optimizer.SOURCE_OVERRIDES:
+                        (source_dir / f"{key}.jpg").write_bytes(jpeg_bytes((220, 30, 20)))
+            for key, filename in optimizer.SOURCE_OVERRIDES.items():
+                size = (320, 320) if key == "feature-quality-laboratory" else (1200, 1200)
+                (source_dir / filename).write_bytes(jpeg_bytes((230, 25, 20), size=size))
+
+            with self.assertRaisesRegex(ValueError, "too small"):
+                optimizer.optimize_photos(source_dir, root / "output")
+
     def test_invalid_override_names_the_bad_source(self):
         with tempfile.TemporaryDirectory() as temporary:
             source_dir = Path(temporary)
