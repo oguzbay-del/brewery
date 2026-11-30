@@ -48,10 +48,7 @@ fn rejects_a_string_with_four_parts() {
 
 #[test]
 fn rejects_three_parts_that_are_not_base64() {
-    assert_eq!(
-        reject("!!!.e30.AAAA"),
-        JwsError::Malformed("bad base64url")
-    );
+    assert_eq!(reject("!!!.e30.AAAA"), JwsError::Malformed("bad base64url"));
 }
 
 #[test]
