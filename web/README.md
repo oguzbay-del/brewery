@@ -21,6 +21,21 @@ Node 22 (`.nvmrc`), npm. Chromium e2e testi için sistemde `/opt/pw-browsers/chr
 | `npm run gen:tokens`   | `src/styles/tokens.css` dosyasını yeniden üretir              |
 | `npm run check:tokens` | Üretilen dosya güncel değilse hata verir                      |
 
+## Dizin yapısı
+
+`web/src/` altındaki klasörler:
+
+- `api/`: API istemcisi.
+- `containers/`: Konteyner ekranları.
+- `i18n/`: Yerelleştirme.
+- `kit/`: Ortak arayüz bileşenleri.
+- `modules/`: Modül erişimi ve durumu.
+- `router/`: Yönlendirme.
+- `settings/`: Ayarlar.
+- `shell/`: Uygulama kabuğu ve gezinme.
+- `styles/`: Stiller ve token'lar.
+- `workspace/`: Çalışma alanı bağlamı.
+
 ## Tasarım token'ları
 
 `tasarim-sistemi/tokens.json` asıl kaynaktır; `scripts/gen-tokens.mjs` ondan `src/styles/tokens.css` üretir. Üretilen dosya depoda tutulur ve elle düzenlenmez. Token değişince `npm run gen:tokens` çalıştırılır ve dosya commit'e girer.
