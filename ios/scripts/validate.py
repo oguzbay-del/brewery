@@ -4,6 +4,7 @@
 Usage: python3 -I ios/scripts/validate.py
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -126,12 +127,170 @@ def check_generator():
         err("gen_colors.py --check failed: " + (r.stderr or r.stdout).strip())
 
 
+# --- Catalog key check ----------------------------------------------------
+#
+# Swift code reads user text from sozlesme/katalog/katalog.json with literal
+# keys: UiText.text("nav.home") and titleKey: "containers.title" (or
+# titleKey = "..."). This check confirms that every literal key exists in the
+# `ui` map of the `tr` and `en` locale blocks. The generated Katalog.swift keeps
+# UI text in separate dictionaries (trUi / enUi) apart from field labels, unit
+# names and error text, so only the `ui` map is a UI key source.
+#
+# The check is small and standard-library only. Limitations:
+# - It does not parse Swift. A match inside a string literal is not ignored.
+# - Dynamic strings such as UiText.text("nav.\(tab)") are skipped.
+# - Comments are removed first, so a key in a // or /* */ comment is ignored.
+#   Nested block comments and raw (#"...") or multiline (""") literals are not
+#   understood; such a literal is treated as an ordinary string.
+# - Only literal keys are checked. A computed key (a variable) cannot be checked
+#   on Linux without running the app.
+
+# The map that holds UI text in each locale of the catalog.
+CATALOG_UI_SECTION = "ui"
+
+# UiText.text("key") or UiText.text("key", other arguments)
+_UITEXT_RE = re.compile(r'UiText\.text\(\s*"((?:[^"\\]|\\.)*)"\s*[,)]')
+
+# titleKey: "key" or titleKey = "key"
+_TITLEKEY_RE = re.compile(r'titleKey\s*[:=]\s*"((?:[^"\\]|\\.)*)"')
+
+
+def strip_swift_comments(source):
+    """Replace Swift comments with spaces, keeping newlines and strings.
+
+    Newlines are kept so that line numbers do not change. String contents are
+    kept, so a // or /* inside a literal is not treated as a comment.
+    """
+    out = []
+    index = 0
+    length = len(source)
+    while index < length:
+        pair = source[index:index + 2]
+        if pair == "//":
+            while index < length and source[index] != "\n":
+                out.append(" ")
+                index += 1
+            continue
+        if pair == "/*":
+            index += 2
+            out.append("  ")
+            while index < length and source[index:index + 2] != "*/":
+                out.append("\n" if source[index] == "\n" else " ")
+                index += 1
+            if index < length:
+                out.append("  ")
+                index += 2
+            continue
+        char = source[index]
+        if char == '"':
+            if source[index:index + 3] == '"""':
+                out.append('"""')
+                index += 3
+                while index < length and source[index:index + 3] != '"""':
+                    out.append(source[index])
+                    index += 1
+                if index < length:
+                    out.append('"""')
+                    index += 3
+                continue
+            out.append('"')
+            index += 1
+            while index < length:
+                inner = source[index]
+                if inner == "\\":
+                    out.append(inner)
+                    index += 1
+                    if index < length:
+                        out.append(source[index])
+                        index += 1
+                    continue
+                out.append(inner)
+                index += 1
+                if inner == '"':
+                    break
+            continue
+        out.append(char)
+        index += 1
+    return "".join(out)
+
+
+def scan_catalog_refs(source):
+    """Return sorted (line, key) pairs for literal catalog keys in *source*.
+
+    Line numbers are 1-based and point at the match in the original text.
+    Interpolated (dynamic) string literals and empty keys are skipped.
+    """
+    stripped = strip_swift_comments(source)
+    refs = []
+    for pattern in (_UITEXT_RE, _TITLEKEY_RE):
+        for match in pattern.finditer(stripped):
+            key = match.group(1)
+            if not key or "\\(" in key:
+                continue
+            line = stripped.count("\n", 0, match.start()) + 1
+            refs.append((line, key))
+    refs.sort()
+    return refs
+
+
+def catalog_locale_keys(catalog, locale):
+    """Return the literal UI catalog keys that hold a string in *locale*."""
+    texts = catalog.get("texts")
+    if not isinstance(texts, dict):
+        return set()
+    block = texts.get(locale)
+    if not isinstance(block, dict):
+        return set()
+    values = block.get(CATALOG_UI_SECTION)
+    if not isinstance(values, dict):
+        return set()
+    return {name for name, value in values.items() if isinstance(value, str)}
+
+
+def catalog_ref_errors(refs, catalog, relpath):
+    """Return one error message for each key that a locale is missing."""
+    by_locale = {locale: catalog_locale_keys(catalog, locale) for locale in ("tr", "en")}
+    messages = []
+    for line, key in refs:
+        for locale in ("tr", "en"):
+            if key not in by_locale[locale]:
+                messages.append(
+                    f"{relpath}:{line}: catalog key {key!r} is missing in locale {locale!r}"
+                )
+    return messages
+
+
+def check_catalog_keys():
+    catalog_path = IOS.parent / "sozlesme" / "katalog" / "katalog.json"
+    try:
+        catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        err(f"catalog key check: {catalog_path.name}: {exc}")
+        return
+    if not isinstance(catalog, dict):
+        err("catalog key check: catalog.json top level is not an object")
+        return
+    source_root = IOS / "Demleme"
+    if not source_root.is_dir():
+        err("catalog key check: ios/Demleme directory missing")
+        return
+    for path in sorted(source_root.rglob("*.swift")):
+        relpath = path.relative_to(IOS)
+        try:
+            source = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            err(f"catalog key check: {relpath}: cannot read: {exc}")
+            continue
+        errors.extend(catalog_ref_errors(scan_catalog_refs(source), catalog, str(relpath)))
+
+
 def main():
     check_project_yml()
     check_api_client()
     check_colorsets()
     check_brand()
     check_generator()
+    check_catalog_keys()
     if errors:
         print("\n".join(f"ERROR: {e}" for e in errors), file=sys.stderr)
         return 1
