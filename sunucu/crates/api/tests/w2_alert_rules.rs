@@ -196,5 +196,9 @@ async fn rule_update_toggles_and_deletes_and_muted_until_is_checked(pool: PgPool
         .as_array()
         .map(|a| a.iter().any(|r| r["id"] == json!(id)))
         .unwrap_or(false);
-    assert!(!still, "a deleted rule must not be in the list: {}", list.body);
+    assert!(
+        !still,
+        "a deleted rule must not be in the list: {}",
+        list.body
+    );
 }

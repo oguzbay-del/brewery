@@ -7,10 +7,7 @@
 use std::time::{Duration, Instant};
 
 use e2e::{Context, User};
-use reqwest::{
-    Method, StatusCode,
-    header::ETAG,
-};
+use reqwest::{Method, StatusCode, header::ETAG};
 use serde_json::{Value, json};
 use uuid::Uuid;
 
