@@ -66,7 +66,7 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 5. **No reply to a reply.** Do not answer a comment only because it exists. Answer only a comment that asks for a change, has a question, or reports a red CI. Do not write "thanks", "done" or acknowledgment comments.
 6. **One `@codex` request for each head SHA.** Write `@codex` only in `@codex review` on a Claude PR (the task path is off, section 6.3). Count a fix request as a round. Do not write `@codex` in other text, because each mention starts the connector.
 7. **Quiet time.** If the other actor wrote a marker on the item in the last 15 minutes, skip the item in this run. The other actor is probably still working.
-8. **Hourly budget.** One Claude run does a maximum of 3 reviews and 1 own task. Write the rest in the run report; the next run takes them.
+8. **Hourly budget.** One Claude run does a maximum of 33 reviews and 1 own task (owner decision, 2026-11-30). Write the rest in the run report; the next run takes them.
 9. **No self-trigger.** Do not react to an event that your own run caused (your marker, your push, your label change).
 
 ## 6. Flows
@@ -135,11 +135,12 @@ Rules:
 
 1. Do not start a subagent for a check of a few tool calls. Do the check in the session.
 2. Give a subagent only the file paths, the section names, the done criterion and the test commands. Its report has a maximum of 20 lines.
-3. Use a maximum of 2 parallel subagents.
+3. Use up to 10 child workers per primary and up to 2 third-level workers per child when the runtime supports them. Use only the workers that the task needs. Do not claim or bypass unsupported fan-out.
 4. If a subagent fails, give only that task to the next higher model. Do not move all tasks to Opus.
 5. Run a full workspace test only once, at the end of a task. Filter the test output.
 6. If the remaining usage is low, do reviews and merges first. Then stop and write the open items in the run report.
-7. ChatGPT Work (owner decision, 2026-11-25, #344): ChatGPT may use parallel subagents for independent tasks when this saves time or usage. Apply rules 1 to 4 of this section: a maximum of 2 parallel subagents, small checks in the main session, the lowest model that does the task correctly. ChatGPT selects the model and the reasoning level for each task. It does not ask the owner again. Scope, review, budget and production rules do not change.
+7. ChatGPT Work (owner decision, 2026-11-25, #344): ChatGPT may use supported parallel workers for independent tasks when this saves time or usage. Apply rules 1 to 4 of this section: use up to 10 child workers per primary and up to 2 third-level workers per child, small checks in the main session, and the lowest model that does the task correctly. Use only the workers that the task needs. ChatGPT selects the model and the reasoning level for each task. It does not ask the owner again. Scope, review, budget and production rules do not change.
+8. Copilot review requests (owner decision, 2026-11-30, #708): target up to 33 independent review requests per dispatch turn. Count these separately from DeepSeek coding tasks. This does not change the ChatGPT package budget or other session budgets.
 
 ## 8. Watchdog (hourly)
 
@@ -254,6 +255,15 @@ Checkpoint: when work is unfinished or an error stopped the run, write one comme
 
 The Claude watchdog keeps the source true: it edits out a stale status line from an issue body, sets `status:ready` when a dependency is done, sets `status:in-progress` on an issue with a draft PR, removes a stale `loop:fix-requested` (11.4 step 6), reviews ready class C PRs within one run, runs the formatter on a PR with a format `escalate` comment (one commit to the branch, then a `ci-fix` marker; the round limit of section 5 applies), and writes one "mark ready" comment on a draft PR whose checks are green for more than one hour.
 
+### 11.7 Product screen reference (owner decision, 2026-11-29; #705 and #707)
+
+A product screen task writes five items in its issue or PR: the screen key (`E01`–`E64`), the concept panel ID (`pane-*`), the platform and the mode, the API dependency and the acceptance evidence. The index is `belgeler/URUN-EKRAN-MATRISI.md`.
+
+- Do not edit an approved issue body. Write the screen reference in a comment.
+- Do not make a new screen, a different navigation or a new account rule. Claude resolves a plan and concept gap.
+- A screen is complete only when the required platforms, the API link, the acceptance tests, the required CI and review, the main merge and the real visual evidence pass. A draft, an open PR, a green CI or a one-platform merge is not a complete screen.
+- This section changes no merge, security, production or permission rule.
+
 ## 12. DeepSeek agent (owner approval 2026-11-29)
 
 **Scope (owner decision 2026-11-29, ADR-0017).** The agent does class A, B and C tasks (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Class A and B run at once. Class C runs only with a valid approval (see Gate). Typical class C tasks: Rust, database, API, iOS and infrastructure work that follows an approved design. No approval opens the paths of "Closed paths" in the Gate section.
@@ -271,7 +281,7 @@ Start the agent in one of two ways:
 
 **Cost limits.**
 
-- At most 15 runs in 24 hours (`gh run list`). The 16th run stops and writes one comment.
+- Owner decision (2026-11-29): no repository daily run-count cap. Respect provider quotas and actual usage costs. Do not retry a failed task without a fix or a documented transient failure.
 - One run has a limit of 20 minutes. One concurrent run for each issue.
 - Use only the model `deepseek-flash`. Do not use `deepseek-v4-pro`.
 - The API returns HTTP 429 at the concurrency limit. The step retries one time after 60 seconds.
@@ -297,6 +307,20 @@ On failure the workflow writes one comment with the reason and sets `status:bloc
 
 **Merge of a class C PR.** The PR gets the label `class:c`. Only Claude or the owner reviews and merges it (section 7). The agent and Codex do not merge. The protected path check of `yetki.yml` stays active.
 
-**Queue order.** For a small web, test or document task, give the first queue slot to `assigned-deepseek` before `assigned-chatgpt`. A larger task goes to the agent that has capacity (section 7b); one agent that reaches a limit does not stop the other. Review of the PR follows section 7: Claude reviews, and merges when CI is green. How to write a task for the agent: `gelistirme/dongu/chatgpt-deepseek-gorev.md`.
+**Queue order.** For a small web, test or document task, give the first queue slot to `assigned-deepseek` before `assigned-chatgpt`. A larger task goes to the agent that has capacity (section 7b); one agent that reaches a limit does not stop the other. ChatGPT independently reviews eligible class A and B PRs and merges them when required checks and guards pass. Claude or the owner reviews and merges class C PRs. DeepSeek does not approve or merge its own PRs. How to write a task for the agent: `gelistirme/dongu/chatgpt-deepseek-gorev.md`.
+
+**Dispatch target (owner decision, 2026-11-30, #708).** Start up to 33 new independent DeepSeek tasks per dispatch turn. This is a task count, not a target for simultaneous runs. Dispatch only ready tasks with valid scope and required approval. Keep the 70/30 backlog-first priority in the canonical project instructions. Provider capacity, authorized cost, dependency and file ownership, the 20-minute run limit, session and checkpoint budgets, CI, security and review gates remain in force. The separate Copilot review-request target is in section 7b. This count does not change the two-fix-round limit.
 
 **Known limit.** A PR that the workflow token pushes does not start CI by itself. Close and reopen the PR, or push a commit from another account, to start CI.
+
+**Stale base and the dependency guard.** The dependency review gate of `yetki.yml` compares the PR head with the merge base of the current base branch. It does not use the base SHA of the event. It checks `.github/scripts/dependency-guard.py`, and the tests of the guard run in `belgeler.yml`. A change that is already on the base branch never counts as a new dependency of the PR. A real new dependency still fails the gate.
+
+Use this process when the dependency gate fails on a stale branch and names dependencies that the base branch already has:
+
+1. Read the gate log. The line `Merge base:` shows the base commit of the check.
+2. Run `python3 -I .github/scripts/dependency-guard.py check --base-ref main` on the head of the branch.
+3. When the command passes, the failure came from a stale base. Merge the base branch into the agent branch with a merge commit. Do not force-push.
+4. Resolve a conflict only in a file of the PR itself. When a real conflict exists, stop on that PR and report it to Claude.
+5. Push from an account with write permission to start CI.
+6. Do not change a test or a dependency to make this gate pass.
+

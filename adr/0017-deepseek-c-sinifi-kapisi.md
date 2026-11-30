@@ -14,7 +14,7 @@ DeepSeek ajanı (ADR-0011, README 12) yalnız A ve B sınıfı işleri yapıyord
 4. **Güvenilir kapı:** workflow gate script'ini ve C listesini varsayılan daldan okur (`git show origin/<default>:...`), ajan dalından değil. Issue gövdesi bir kez okunur; onay, prompt ve kapı aynı kopyayı kullanır.
 5. **Ajanın kendi dosyaları:** `.github/scripts/**` korumalı listeye eklendi. `yetki.yml` bunu C sayar; gate testleri `belgeler.yml` içinde koşar.
 6. **Merge:** C sınıfı DeepSeek PR'ı `class:c` etiketi alır; yalnız Claude veya owner inceler ve merge eder. Ajan ve Codex merge etmez. `yetki.yml` korumalı yol denetimi sürer.
-7. **Maliyet sınırları değişmez:** 24 saatte 15 koşu, koşu başına 20 dakika, yalnız `deepseek-flash`, en çok iki otomatik düzeltme turu.
+7. **Maliyet sınırları (29.11.2026 sahip kararı):** repository düzeyindeki günlük 15 koşu sınırı kaldırıldı. Koşu başına 20 dakika, yalnız `deepseek-flash`, en çok iki otomatik düzeltme turu ve sağlayıcı limitleri korunur.
 
 ## Sınırlar ve riskler
 
