@@ -2,12 +2,19 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 const themes = ['light', 'dark', 'contrast', 'contrast-dark'] as const;
+const themeLabels = {
+  light: 'Açık / Light',
+  dark: 'Koyu / Dark',
+  contrast: 'Yüksek karşıtlık / High contrast',
+  'contrast-dark': 'Koyu yüksek karşıtlık / Dark high contrast',
+} as const;
 
 for (const theme of themes) {
   test(`Kit gallery: ${theme}`, async ({ page }, testInfo) => {
     await page.goto('/kit.html');
     await expect(page.getByRole('heading', { level: 1, name: 'GRISTORA UI Kit' })).toBeVisible();
-    await page.getByRole('combobox', { name: 'Tema / Theme' }).selectOption(theme);
+    await page.getByRole('button', { name: /Tema \/ Theme/ }).click();
+    await page.getByRole('option', { name: themeLabels[theme] }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(page.locator('[data-case]')).toHaveCount(5);
     await page.screenshot({
@@ -22,3 +29,39 @@ for (const theme of themes) {
     expect(result.violations).toEqual([]);
   });
 }
+
+test('Kit controls support keyboard navigation and activation', async ({ page }) => {
+  await page.goto('/kit.html');
+
+  const theme = page.getByRole('button', { name: /Tema \/ Theme/ });
+  await theme.focus();
+  await page.keyboard.press('Tab');
+  const primary = page.getByRole('button', { name: 'Kaydı doğrula / Validate record' });
+  await expect(primary).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('Kayıt doğrulandı / Record validated')).toBeVisible();
+
+  const toggle = page.getByRole('switch', {
+    name: 'Bildirimleri etkinleştir / Enable notifications',
+  });
+  await toggle.focus();
+  await page.keyboard.press('Space');
+  await expect(toggle).toBeChecked();
+
+  await theme.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+  const dialogTrigger = page.getByRole('button', {
+    name: 'Arşivleme örneği / Confirmation example',
+  });
+  await dialogTrigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('dialog', { name: 'Partiyi arşivle? / Archive batch?' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+});

@@ -1,0 +1,74 @@
+.kit-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  min-block-size: var(--control-height);
+  color: var(--label);
+  cursor: pointer;
+}
+
+.kit-toggle-copy {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.kit-toggle-label,
+.kit-toggle-description {
+  overflow-wrap: anywhere;
+}
+
+.kit-toggle-description {
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+}
+
+.kit-toggle-track {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  inline-size: 48px;
+  block-size: 28px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  transition: background-color 160ms ease-out;
+}
+
+.kit-toggle-thumb {
+  inline-size: 22px;
+  block-size: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--card);
+  box-shadow: var(--shadow-knob);
+  transition: transform 160ms ease-out;
+}
+
+.kit-toggle[data-selected] .kit-toggle-track {
+  background: var(--tint-fill);
+}
+
+.kit-toggle[data-selected] .kit-toggle-thumb {
+  transform: translateX(20px);
+  background: var(--tint-ink);
+}
+
+.kit-toggle[data-focus-visible] .kit-toggle-track {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.kit-toggle[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-toggle-track,
+  .kit-toggle-thumb {
+    transition: none;
+  }
+}
