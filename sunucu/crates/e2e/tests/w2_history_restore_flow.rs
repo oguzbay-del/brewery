@@ -5,10 +5,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use e2e::{Context, User};
-use reqwest::{
-    Method, StatusCode,
-    header::CONTENT_TYPE,
-};
+use reqwest::{Method, StatusCode, header::CONTENT_TYPE};
 use serde_json::{Value, json};
 
 const MERGE_PATCH: &str = "application/merge-patch+json";
@@ -127,7 +124,9 @@ async fn w2_history_restore_flow() {
     let items = history["items"].as_array().unwrap();
     assert_eq!(items.len(), 2);
     assert_eq!(
-        items[0]["previous_value"]["efficiency_pct"].as_f64().unwrap(),
+        items[0]["previous_value"]["efficiency_pct"]
+            .as_f64()
+            .unwrap(),
         80.0
     );
     let hid = oldest(items)["id"].as_str().unwrap().to_owned();

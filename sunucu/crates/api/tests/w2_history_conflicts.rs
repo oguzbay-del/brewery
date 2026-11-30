@@ -64,7 +64,11 @@ async fn call(
     body: Option<Value>,
     extra: &[(&str, &str)],
 ) -> Reply {
-    let mut b = req(method, &format!("/v1/workspaces/{}{path}", w.ws), Some(user));
+    let mut b = req(
+        method,
+        &format!("/v1/workspaces/{}{path}", w.ws),
+        Some(user),
+    );
     for (k, v) in extra {
         b = b.header(*k, *v);
     }
@@ -128,28 +132,35 @@ async fn w2_history_conflicts_foreign_history_id_is_not_found(pool: PgPool) {
     let w = world(&pool).await;
     let a = make_equipment(&w, "Brewhouse A").await;
     let b = make_equipment(&w, "Brewhouse B").await;
-    patch(&w, &format!("/equipment/{a}"), json!({"efficiency_pct": 80.0})).await;
+    patch(
+        &w,
+        &format!("/equipment/{a}"),
+        json!({"efficiency_pct": 80.0}),
+    )
+    .await;
     let h = get(&w, &format!("/equipment/{a}/history")).await;
     let hid = h.body["items"][0]["id"].as_str().unwrap().to_owned();
 
     // The history row belongs to A; restore it under B.
-    let r = restore(&w, &format!("/equipment/{b}/history/{hid}/restore"), w.admin, None).await;
+    let r = restore(
+        &w,
+        &format!("/equipment/{b}/history/{hid}/restore"),
+        w.admin,
+        None,
+    )
+    .await;
     assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
 
     // Neither record changed.
     assert_eq!(
-        get(&w, &format!("/equipment/{a}/history"))
-            .await
-            .body["items"]
+        get(&w, &format!("/equipment/{a}/history")).await.body["items"]
             .as_array()
             .unwrap()
             .len(),
         1
     );
     assert_eq!(
-        get(&w, &format!("/equipment/{b}/history"))
-            .await
-            .body["items"]
+        get(&w, &format!("/equipment/{b}/history")).await.body["items"]
             .as_array()
             .unwrap()
             .len(),
