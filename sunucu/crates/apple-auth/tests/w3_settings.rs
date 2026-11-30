@@ -57,7 +57,8 @@ fn several_client_ids_keep_their_order() {
 #[test]
 fn empty_values_give_no_client_ids() {
     for raw in ["", "   ", ",", " , , "] {
-        let lookup = lookup_from(&[("APPLE_CLIENT_IDS", raw)]);
+        let pairs = [("APPLE_CLIENT_IDS", raw)];
+        let lookup = lookup_from(&pairs);
         let client_ids = client_ids_from_lookup(&lookup);
         assert!(
             client_ids.is_empty(),
