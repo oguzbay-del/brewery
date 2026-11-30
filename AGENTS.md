@@ -5,6 +5,7 @@ This repository is GRISTORA (brewing software). Claude, ChatGPT/Codex and the De
 1. `gelistirme/dongu/README.md`: the development loop v2 rules (markers, round limit, CI fixes, merge rules).
 2. `marketing-site/CHATGPT-SCOPE.md`: your permission classes A, B and C and the work rules.
 3. The `CLAUDE.md` file of the area that you change (`sunucu/`, `web/`, `ios/`). It has the build and test commands.
+4. `belgeler/URUN-EKRAN-MATRISI.md` when the task changes a product screen. It is the screen index and the delivery evidence index.
 
 Rules for each Codex task:
 
@@ -15,5 +16,6 @@ Rules for each Codex task:
 - The DeepSeek agent writes branches `deepseek/issue-<N>`. Its class C work needs a `/c-onay` approval and a Claude or owner review (`gelistirme/dongu/README.md` › 12). Do not edit its branch or its issue text.
 - Do not put calculation code in `web/` or `ios/`. The calculation engine runs only on the server.
 - Do not add a dependency without a Claude review.
+- Read `belgeler/URUN-EKRAN-MATRISI.md` when the task changes a product screen. Write the screen key and the concept panel ID in the issue or the PR body. Also write the platform, the mode, the API dependency and the acceptance evidence. Do not edit an approved issue body; write the screen reference in a comment. Do not make a new screen, a different navigation or a new account rule. Claude resolves a plan and concept gap. A screen is complete only when the required platforms, the API link, the acceptance tests, the required CI and review, the main merge and the real visual evidence pass. The matrix is an index, not a task queue.
 - Run the checks of the changed area. Report the real result.
 - Write notes, `TODO` text and PR text in ASD-STE100 (root `CLAUDE.md` › Yazım standardı).

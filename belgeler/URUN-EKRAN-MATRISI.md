@@ -7,7 +7,7 @@ Sahip kararı: 29 Kasım 2026. Bu belge Claude, ChatGPT, DeepSeek ve Codex için
 - Ürün kapsamı: [plan/demleme-plani.md](../plan/demleme-plani.md), Ekran listesi ve Ekran akışı. Kaynak blob: `0d3bb363c19d30338b55db28d8d1cd0044160951`.
 - Görsel/etkileşim referansı: [arayuz/demleme-arayuz-konsepti.html](../arayuz/demleme-arayuz-konsepti.html). Kaynak blob: `3f94ae2302d1cb9a192784e3a9755d3d115ef26d`. Konsept sekmesi `tab-ID`, paneli `pane-ID`.
 - 64 ayrı ürün planı satırı: 42 Ev MVP, 17 İşletme çekirdek, 4 İşletme 2. sürüm, 1 opsiyonel Apple Watch. 63 benzersiz ürün paneli, çünkü kullanıcı değiştirme ve davet aynı `pane-us` panelinde; `pane-dp` iç destek panelidir ve 64 satıra dahil değildir. Toplam 64 konsept sekmesi. Her plan satırına sabit `E01`–`E64` anahtarı verilmiştir. Satır sırası değişse bile anahtar tekrar kullanılmaz.
-- Connected Apps plan metninde Ayarlar altında yer alıyor, fakat 64 satırda bağımsız ekran ve ayrı konsept paneli yok. Aşağıda kapsam farkı olarak takip edilir; Claude onayı olmadan ekran sayısı değiştirilmez.
+- Connected Apps plan metninde Ayarlar altında yer alıyor. Karar (2026-11-29, #707): E08 alt ekranıdır (`pane-st` › Bağlı uygulamalar); yeni plan satırı değildir. Toplam sayı 64 kalır.
 
 ## Ortak uygulama kuralı
 
@@ -58,7 +58,7 @@ Kaynak: [UIQ programı](../gelistirme/uiq/README.md), ADR-0016. Ürün planı ne
 | E05 | Kağıt, aktarma ve düzeltme | `pane-pp` | Ev MVP | ? | ? | ? | ? | ? | ? |
 | E06 | Fermantasyon | `pane-fe` | Ev MVP | ? | ? | ? | ? | ? | ? |
 | E07 | Stok ve alışveriş listesi | `pane-inv` | Ev MVP (lotlar işletmede) | ? | ? | ? | ? | ? | ? |
-| E08 | Ayarlar | `pane-st` | Ev MVP | ? | K | K | K | ? | #326 / #405; modül listesi. Tam Ayarlar kapsamı değil. |
+| E08 | Ayarlar | `pane-st` | Ev MVP | ? | K | K | K | ? | #326 / #405; modül listesi. Tam Ayarlar kapsamı değil. Bağlı uygulamalar bu ekranın alt akışıdır (#643 / #646). |
 | E09 | Üretim panosu | `pane-pr` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
 | E10 | İlk açılış: mod, bölge, ekipman sihirbazı, giriş | `pane-ob` | Ev MVP | ? | ? | ? | ? | ? | ? |
 | E11 | Tarif ve parti listesi: arama, filtre, klasör, etiket | `pane-rl` | Ev MVP | ? | PR | ? | ? | ? | #694 / #700; yalnız parti listesi. Tarif listesi ve tüm filtreler doğrulanmadı. |
@@ -120,9 +120,9 @@ Kaynak: [UIQ programı](../gelistirme/uiq/README.md), ADR-0016. Ürün planı ne
 
 | Konu | Kanıt | Karar / takip |
 | --- | --- | --- |
-| Connected Apps | Ürün planında Ayarlar › Bağlı uygulamalar; web #643 / #659, iOS #646 / #658 | Claude: E08 alt ekranı mı yeni plan satırı mı olduğunu netleştir, konsepte gerçek panel veya alt akış ekle. Şimdilik ayrı toplam sayılmaz. |
-| iPhone kapsamı | Planın saha/kısa iş kapsamı, konseptin platform tablosundan daha ayrıntılı | Claude: platform tablosunu ve ilgili ekran panellerini güncel planla hizala. |
-| Fıçı takibi | Konsept yol haritasında kapsam dışı ifade; plan iç fıçı/kap üretim kayıtlarına izin veriyor | Claude: iç üretim takibini dış müşteri fıçı takibi/dağıtım/ERP'den ayıran metni düzelt. |
+| Connected Apps | Ürün planında Ayarlar › Bağlı uygulamalar; web #643 / #659, iOS #646 / #658 | Karar (2026-11-29, #707): E08 alt ekranı, `pane-st` › "Bağlı uygulamalar". Yeni plan satırı değildir; 64 satır korunur. Konsept alt akışı eklendi. |
+| iPhone kapsamı | Planın saha/kısa iş kapsamı, konseptin platform tablosundan daha ayrıntılı | Karar (2026-11-29, #707): konsept platform tablosu plan › iPhone kapsamı ile hizalandı. iPhone veri görüntüler ve kısa saha işlerini yapar; tasarım, planlama ve yönetim iPad ve web'de. Ev modunda tarif sihirbazı, ekipman sihirbazı ve hızlı parti başlatma iPhone'da kalır. |
+| Fıçı takibi | Konsept yol haritasında kapsam dışı ifade; plan iç fıçı/kap üretim kayıtlarına izin veriyor | Karar (2026-11-29, #707): konsept metni düzeltildi. İç fıçı ve kap takibi (QR etiket, durum, lot bağı, yıkama, dolum) İşletme 2. sürümde kapsamdadır; müşteride fıçı takibi, depozito ve dağıtım kapsam dışıdır. |
 | İç destek paneli | `pane-dp` | Ayrı iç uygulama; müşteri ürünü ekran toplamına girmez. |
 
 ## Raporlama

@@ -255,6 +255,15 @@ Checkpoint: when work is unfinished or an error stopped the run, write one comme
 
 The Claude watchdog keeps the source true: it edits out a stale status line from an issue body, sets `status:ready` when a dependency is done, sets `status:in-progress` on an issue with a draft PR, removes a stale `loop:fix-requested` (11.4 step 6), reviews ready class C PRs within one run, runs the formatter on a PR with a format `escalate` comment (one commit to the branch, then a `ci-fix` marker; the round limit of section 5 applies), and writes one "mark ready" comment on a draft PR whose checks are green for more than one hour.
 
+### 11.7 Product screen reference (owner decision, 2026-11-29; #705 and #707)
+
+A product screen task writes five items in its issue or PR: the screen key (`E01`–`E64`), the concept panel ID (`pane-*`), the platform and the mode, the API dependency and the acceptance evidence. The index is `belgeler/URUN-EKRAN-MATRISI.md`.
+
+- Do not edit an approved issue body. Write the screen reference in a comment.
+- Do not make a new screen, a different navigation or a new account rule. Claude resolves a plan and concept gap.
+- A screen is complete only when the required platforms, the API link, the acceptance tests, the required CI and review, the main merge and the real visual evidence pass. A draft, an open PR, a green CI or a one-platform merge is not a complete screen.
+- This section changes no merge, security, production or permission rule.
+
 ## 12. DeepSeek agent (owner approval 2026-11-29)
 
 **Scope (owner decision 2026-11-29, ADR-0017).** The agent does class A, B and C tasks (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Class A and B run at once. Class C runs only with a valid approval (see Gate). Typical class C tasks: Rust, database, API, iOS and infrastructure work that follows an approved design. No approval opens the paths of "Closed paths" in the Gate section.
