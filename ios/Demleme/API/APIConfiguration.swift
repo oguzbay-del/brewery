@@ -11,7 +11,7 @@ public enum APIConfiguration {
 
     public static func baseURL(infoDictionary: [String: Any]? = Bundle.main.infoDictionary) throws -> URL {
         guard let raw = infoDictionary?[baseURLKey] as? String,
-              !raw.trimmingCharacters(in: .whitespaces).isEmpty
+              !raw.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else {
             throw ConfigurationError.missingBaseURL
         }
