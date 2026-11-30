@@ -94,7 +94,7 @@ describe('sanitizeEvent', () => {
 
   it('does not retain raw URL secrets in the sanitized copy', () => {
     const event = {
-      event_id: 'event-fake-secrets',
+      event_id: 'event-fake-13',
       request: {
         url: 'https://user-fake:pass-fake@example.test/path?token=secret#frag',
       },
