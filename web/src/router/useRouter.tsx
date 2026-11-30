@@ -84,6 +84,12 @@ export type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & {
 };
 
 export const Link = ({ href, target, download, onClick, ...rest }: LinkProps): ReactElement => {
+  // React writes the DOM attribute for `true` and for a string. React removes
+  // the DOM attribute for `false`, `null` and `undefined`. Pass only the values
+  // that become a DOM attribute. Then the attribute and the click handler agree.
+  const wantsDownload = download === true || typeof download === 'string';
+  const downloadAttr = wantsDownload ? download : undefined;
+
   const handleClick = (event: MouseEvent<HTMLAnchorElement>): void => {
     onClick?.(event);
 
@@ -91,10 +97,12 @@ export const Link = ({ href, target, download, onClick, ...rest }: LinkProps): R
       return;
     }
 
-    // A link with `download` starts a download. It does not change the route.
-    // Do not call `preventDefault`: the browser must do the default action.
+    // A link with the `download` attribute starts a download. It does not
+    // change the route. Read the DOM attribute, not the prop: `download={false}`
+    // and `download={null}` must still navigate. Do not call `preventDefault`:
+    // the browser must do the default action.
     if (
-      download !== undefined ||
+      event.currentTarget.hasAttribute('download') ||
       target !== undefined ||
       !isPlainLeftClick(event) ||
       !isLocalPath(href)
@@ -106,5 +114,5 @@ export const Link = ({ href, target, download, onClick, ...rest }: LinkProps): R
     navigate(href);
   };
 
-  return <a {...rest} href={href} target={target} download={download} onClick={handleClick} />;
+  return <a {...rest} href={href} target={target} download={downloadAttr} onClick={handleClick} />;
 };
