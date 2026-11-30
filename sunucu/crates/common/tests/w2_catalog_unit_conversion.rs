@@ -94,6 +94,9 @@ mod w2_catalog_unit_conversion {
             nonlinear: Some("plato".to_owned()),
         };
         assert!(unit.to_si(12.0).is_none(), "nonlinear to_si returns None");
-        assert!(unit.from_si(12.0).is_none(), "nonlinear from_si returns None");
+        assert!(
+            unit.from_si(12.0).is_none(),
+            "nonlinear from_si returns None"
+        );
     }
 }
