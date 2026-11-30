@@ -38,6 +38,14 @@ No approval opens .github, adr, gelistirme, CLAUDE.md, AGENTS.md, baselines or s
 - [ ] A veya B (onay gerekmez)
 - [ ] C: onaylı teknik tasarım: <!-- ADR, issue veya plan bölümü bağlantısı -->
 
+## Ekran bağlantısı
+
+<!-- Ürün ekranı işi için. Kaynak: belgeler/URUN-EKRAN-MATRISI.md. Ekran işi değilse "ekran işi değil" yaz. Bir panelde birden çok plan satırı varsa tüm anahtarları yaz. -->
+- Ekran anahtarı: <!-- E01–E64 -->
+- Konsept paneli: <!-- pane-* -->
+- Platform ve mod: <!-- web, iPad, iPhone / Ev, İşletme -->
+- API bağımlılığı: <!-- uç veya modül -->
+
 ## Proje kuralları (işaretle)
 
 - [ ] `web/` veya `ios/` içine hesap kodu veya formül girmez (hesap yalnız sunucuda).

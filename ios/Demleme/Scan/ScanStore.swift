@@ -96,6 +96,10 @@ final class ScanStore {
         }
     }
 
+    /// The field screen needs the server permission `field.view`.
+    /// This is not a role identifier; navigation and server checks remain separate.
+    var canViewField: Bool { permissions.contains("field.view") }
+
     /// The batch scan needs `container.status`.
     var canBatch: Bool { permissions.contains("container.status") }
 

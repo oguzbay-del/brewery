@@ -13,11 +13,12 @@ Read this file before you write an issue for the DeepSeek agent. Rules: `gelisti
 ## Write the issue
 
 1. Copy the template `.github/ISSUE_TEMPLATE/ai-code.md`.
-2. Fill in each heading: Hedef, Hedef Dosyalar, Teknik Uygulama Talimatları, Kabul Kriterleri, Sınıf.
-3. Write each file of "Hedef Dosyalar" in backticks, one for each line. Use real paths. The agent changes only these files (and new files in the same directory).
-4. Write the steps, the test to add and the existing file to copy as an example.
-5. Put no secret in the issue.
-6. Add the label `ai-code` (or comment `/kod`).
+2. Fill in each heading: Hedef, Hedef Dosyalar, Teknik Uygulama Talimatları, Kabul Kriterleri, Sınıf, Ekran bağlantısı.
+3. For a product screen task, fill "Ekran bağlantısı": read `belgeler/URUN-EKRAN-MATRISI.md` and write the screen key (`E01`–`E64`), the concept panel ID (`pane-*`), the platform, the mode and the API dependency. If the task is not a product screen task, write "ekran işi değil". Do not edit an approved issue body; write a missing screen reference in a comment.
+4. Write each file of "Hedef Dosyalar" in backticks, one for each line. Use real paths. The agent changes only these files (and new files in the same directory).
+5. Write the steps, the test to add and the existing file to copy as an example.
+6. Put no secret in the issue.
+7. Add the label `ai-code` (or comment `/kod`).
 
 ## Class C
 

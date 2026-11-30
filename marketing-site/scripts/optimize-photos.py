@@ -22,8 +22,14 @@ FEATURE_WIDTHS = (480, 640, 768, 960, 1152)
 CURATED_WIDTHS = (640, 896)
 
 # Vertical focal position (0 = top, 1 = bottom) for 3:2 feature crops.
+# This is the fraction of the source height that the crop is centred on, not
+# the top edge of the crop.
 FOCUS_Y = {
-    "feature-fermentation-monitoring": 0.50,
+    # The 896x1200 carboy source is cropped to 896x597, so only half of the
+    # frame survives. Centring on 0.33 keeps the airlock and its headroom in
+    # frame (crop top lands at y=98); the previous centred 0.50 cut the airlock
+    # off entirely (crop top at y=302).
+    "feature-fermentation-monitoring": 0.33,
     "feature-quality-laboratory": 0.50,
     "feature-packaging-compliance": 0.50,
     "feature-team-notifications": 0.40,
