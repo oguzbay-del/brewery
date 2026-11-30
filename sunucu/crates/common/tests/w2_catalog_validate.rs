@@ -57,7 +57,11 @@ mod w2_catalog_validate {
     #[test]
     fn an_unknown_key_gives_unknown_field() {
         let c = catalog::catalog();
-        for mode in [None, Some(catalog::Mode::Home), Some(catalog::Mode::Brewery)] {
+        for mode in [
+            None,
+            Some(catalog::Mode::Home),
+            Some(catalog::Mode::Brewery),
+        ] {
             assert!(c.limits("w2.rs02.no_such_field", mode).is_none());
         }
         assert_eq!(
@@ -142,17 +146,33 @@ mod w2_catalog_validate {
             // Assert that the effective boundaries are accepted and that the values just
             // outside them are rejected with the effective limits.
             assert!(lo < hi, "{key} {mode:?}");
-            assert_eq!(c.validate(&key, lo, Some(mode)), Ok(()), "{key} {mode:?} at min");
-            assert_eq!(c.validate(&key, hi, Some(mode)), Ok(()), "{key} {mode:?} at max");
+            assert_eq!(
+                c.validate(&key, lo, Some(mode)),
+                Ok(()),
+                "{key} {mode:?} at min"
+            );
+            assert_eq!(
+                c.validate(&key, hi, Some(mode)),
+                Ok(()),
+                "{key} {mode:?} at max"
+            );
             let below = lo - 1.0;
             if below.is_finite() && below < lo {
                 let want = catalog::FieldError::OutOfRange { min: lo, max: hi };
-                assert_eq!(c.validate(&key, below, Some(mode)), Err(want), "{key} {mode:?} below min");
+                assert_eq!(
+                    c.validate(&key, below, Some(mode)),
+                    Err(want),
+                    "{key} {mode:?} below min"
+                );
             }
             let above = hi + 1.0;
             if above.is_finite() && above > hi {
                 let want = catalog::FieldError::OutOfRange { min: lo, max: hi };
-                assert_eq!(c.validate(&key, above, Some(mode)), Err(want), "{key} {mode:?} above max");
+                assert_eq!(
+                    c.validate(&key, above, Some(mode)),
+                    Err(want),
+                    "{key} {mode:?} above max"
+                );
             }
         }
     }
@@ -164,8 +184,20 @@ mod w2_catalog_validate {
         for key in [first, second] {
             let (min, max) = c.limits(&key, None).expect("a known key has limits");
             let middle = f64::midpoint(min, max);
-            for value in [min, middle, max, min - 1.0, max + 1.0, f64::NAN, f64::INFINITY] {
-                for mode in [None, Some(catalog::Mode::Home), Some(catalog::Mode::Brewery)] {
+            for value in [
+                min,
+                middle,
+                max,
+                min - 1.0,
+                max + 1.0,
+                f64::NAN,
+                f64::INFINITY,
+            ] {
+                for mode in [
+                    None,
+                    Some(catalog::Mode::Home),
+                    Some(catalog::Mode::Brewery),
+                ] {
                     assert_eq!(
                         catalog::validate(&key, value, mode),
                         c.validate(&key, value, mode),
