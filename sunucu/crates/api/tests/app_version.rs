@@ -10,7 +10,9 @@ fn headers(value: &str) -> HeaderMap {
     let mut map = HeaderMap::new();
     map.insert(
         HEADER,
-        value.parse::<HeaderValue>().expect("the test value is a valid header value"),
+        value
+            .parse::<HeaderValue>()
+            .expect("the test value is a valid header value"),
     );
     map
 }
