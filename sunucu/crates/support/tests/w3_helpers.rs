@@ -3,8 +3,8 @@
 //! The tests use public functions only. They do not open a database connection.
 //! The assertions record the behaviour of the code at this commit.
 
-use support::{github_filter, is_customer_comment, sync_filter};
 use support::{CUSTOMER_HEADER, EVENT_ENTITY, MARKER, REQUEST_ENTITY};
+use support::{github_filter, is_customer_comment, sync_filter};
 
 /// Returns a comment that the application writes for a customer message.
 fn customer_comment(text: &str) -> String {
