@@ -16,6 +16,12 @@ pub const EMPTY_SHA256: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934c
 const ALGORITHM: &str = "AWS4-HMAC-SHA256";
 
 /// Lower-case hex.
+///
+/// ```
+/// use storage::sigv4::hex;
+///
+/// assert_eq!(hex(&[0x00, 0xff, 0x10]), "00ff10");
+/// ```
 #[must_use]
 pub fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
@@ -26,6 +32,12 @@ pub fn hex(bytes: &[u8]) -> String {
 }
 
 /// SHA-256 as hex.
+///
+/// ```
+/// use storage::sigv4::{sha256_hex, EMPTY_SHA256};
+///
+/// assert_eq!(sha256_hex(b""), EMPTY_SHA256);
+/// ```
 #[must_use]
 pub fn sha256_hex(data: &[u8]) -> String {
     hex(&Sha256::digest(data))
@@ -43,6 +55,18 @@ fn hmac(key: &[u8], data: &[u8]) -> Vec<u8> {
 }
 
 /// Percent-encodes everything but the unreserved characters; `/` stays when `keep_slash`.
+///
+/// ```
+/// use storage::sigv4::encode;
+///
+/// assert_eq!(encode("a b/c", true), "a%20b/c");
+/// ```
+///
+/// ```
+/// use storage::sigv4::encode;
+///
+/// assert_eq!(encode("a b/c", false), "a%20b%2Fc");
+/// ```
 #[must_use]
 pub fn encode(input: &str, keep_slash: bool) -> String {
     use std::fmt::Write as _;
@@ -60,12 +84,28 @@ pub fn encode(input: &str, keep_slash: bool) -> String {
 }
 
 /// The `yyyymmdd'T'hhmmss'Z'` timestamp.
+///
+/// ```
+/// use chrono::{TimeZone, Utc};
+/// use storage::sigv4::amz_date;
+///
+/// let now = Utc.with_ymd_and_hms(2013, 5, 24, 0, 0, 0).unwrap();
+/// assert_eq!(amz_date(now), "20130524T000000Z");
+/// ```
 #[must_use]
 pub fn amz_date(now: DateTime<Utc>) -> String {
     now.format("%Y%m%dT%H%M%SZ").to_string()
 }
 
 /// Scope `<date>/<region>/s3/aws4_request`.
+///
+/// ```
+/// use chrono::{TimeZone, Utc};
+/// use storage::sigv4::scope;
+///
+/// let now = Utc.with_ymd_and_hms(2013, 5, 24, 0, 0, 0).unwrap();
+/// assert_eq!(scope(now, "us-east-1"), "20130524/us-east-1/s3/aws4_request");
+/// ```
 #[must_use]
 pub fn scope(now: DateTime<Utc>, region: &str) -> String {
     format!("{}/{region}/s3/aws4_request", now.format("%Y%m%d"))
