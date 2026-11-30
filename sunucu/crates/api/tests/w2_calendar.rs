@@ -57,16 +57,16 @@ async fn calendar_window_limits_and_backward_plan_errors(pool: PgPool) {
     let reversed = get(&w, "/calendar?from=2027-02-01&to=2027-01-01").await;
     assert_eq!(reversed.status, StatusCode::UNPROCESSABLE_ENTITY);
     assert_eq!(reversed.body["code"], "validation_failed");
-    assert_eq!(reversed.body["errors"][0]["field"], "/to");
+    assert_eq!(reversed.body["errors"][0]["field"], "to");
     assert_eq!(reversed.body["errors"][0]["code"], "out_of_range");
 
     let too_long = get(&w, "/calendar?from=2027-01-01&to=2028-01-31").await;
     assert_eq!(too_long.status, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(too_long.body["errors"][0]["field"], "/to");
+    assert_eq!(too_long.body["errors"][0]["field"], "to");
 
     let bad_date = get(&w, "/calendar?from=not-a-date&to=2027-01-31").await;
     assert_eq!(bad_date.status, StatusCode::UNPROCESSABLE_ENTITY);
-    assert_eq!(bad_date.body["errors"][0]["field"], "/from");
+    assert_eq!(bad_date.body["errors"][0]["field"], "from");
 
     let plan = post(
         &w,
