@@ -32,7 +32,7 @@ private struct PreviewModulesService: ModulesService {
 }
 
 #Preview("Split - ready") {
-    @Previewable @State var selection: String? = nil
+    @Previewable @State var selection: String?
     let store = ModulesStore(service: PreviewModulesService(output: .modules(previewModules())))
     ModulesSplitView(store: store, selection: $selection)
         .task { await store.load() }
@@ -46,7 +46,7 @@ private struct PreviewModulesService: ModulesService {
 }
 
 #Preview("List - ready") {
-    @Previewable @State var selection: String? = nil
+    @Previewable @State var selection: String?
     let store = ModulesStore(service: PreviewModulesService(output: .modules(previewModules())))
     NavigationStack {
         ModulesListView(store: store, selection: $selection)
@@ -55,28 +55,28 @@ private struct PreviewModulesService: ModulesService {
 }
 
 #Preview("Split - no workspace") {
-    @Previewable @State var selection: String? = nil
+    @Previewable @State var selection: String?
     let store = ModulesStore(service: PreviewModulesService(output: .noWorkspace))
     ModulesSplitView(store: store, selection: $selection)
         .task { await store.load() }
 }
 
 #Preview("Split - sign in required") {
-    @Previewable @State var selection: String? = nil
+    @Previewable @State var selection: String?
     let store = ModulesStore(service: PreviewModulesService(output: .failure(.unexpected(status: 401))))
     ModulesSplitView(store: store, selection: $selection)
         .task { await store.load() }
 }
 
 #Preview("Split - not member") {
-    @Previewable @State var selection: String? = nil
+    @Previewable @State var selection: String?
     let store = ModulesStore(service: PreviewModulesService(output: .failure(.unexpected(status: 404))))
     ModulesSplitView(store: store, selection: $selection)
         .task { await store.load() }
 }
 
 #Preview("Split - failed with request id") {
-    @Previewable @State var selection: String? = nil
+    @Previewable @State var selection: String?
     let store = ModulesStore(
         service: PreviewModulesService(
             output: .failure(
