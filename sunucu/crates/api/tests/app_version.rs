@@ -2,6 +2,7 @@
 //!
 //! The tests use only the public items of `src/app_version.rs`.
 
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 use api::app_version::{AppVersion, Check, HEADER, MinVersions};
 use axum::http::{HeaderMap, HeaderValue};
 
