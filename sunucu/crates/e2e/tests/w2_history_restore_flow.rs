@@ -67,6 +67,7 @@ async fn w2_history_restore_flow() {
             &format!("/v1/workspaces/{ws}/mash-profiles"),
             Some(&user),
         )
+        .header("Idempotency-Key", uuid::Uuid::new_v4().to_string())
         .json(&json!({"name": "Base mash"}))
         .send()
         .await
@@ -107,6 +108,7 @@ async fn w2_history_restore_flow() {
             &format!("/v1/workspaces/{ws}/equipment"),
             Some(&user),
         )
+        .header("Idempotency-Key", uuid::Uuid::new_v4().to_string())
         .json(&json!({"name": "Brewhouse", "batch_volume_l": 20.0, "efficiency_pct": 72.0}))
         .send()
         .await
