@@ -1,0 +1,171 @@
+/*
+ * Subscription details card (Settings).
+ *
+ * Token names follow tasarim-sistemi/tokens.json. Colors come only from the
+ * theme tokens, so the dark and high-contrast themes apply their values.
+ * Non-color fallbacks repeat the base values.
+ * All selectors are local to .subscription-details. Do not add global styles.
+ */
+
+.subscription-details {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--space-4, 16px);
+  border-radius: var(--radius-md, 12px);
+  background-color: var(--card);
+  color: var(--label);
+  font-family: var(
+    --font-sys,
+    -apple-system,
+    BlinkMacSystemFont,
+    'SF Pro Text',
+    'Segoe UI',
+    system-ui,
+    sans-serif
+  );
+  font-size: var(--font-size-body, 1.0625rem);
+  line-height: var(--line-height-body, 1.375rem);
+}
+
+.subscription-details__title {
+  margin-block: 0;
+  margin-inline: 0;
+  font-size: var(--font-size-title-3, 1.25rem);
+  line-height: var(--line-height-title-3, 1.5625rem);
+  font-weight: var(--font-weight-title-3, 600);
+  overflow-wrap: anywhere;
+}
+
+.subscription-details__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  margin-block: 0;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+.subscription-details__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1, 4px) var(--space-3, 12px);
+  min-inline-size: 0;
+}
+
+.subscription-details__term {
+  flex: 0 1 auto;
+  color: var(--label2);
+  font-size: var(--font-size-caption-1, 0.75rem);
+  line-height: var(--line-height-caption-1, 1rem);
+  overflow-wrap: anywhere;
+}
+
+.subscription-details__value {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  margin-block: 0;
+  margin-inline: 0;
+  font-size: var(--font-size-body, 1.0625rem);
+  line-height: var(--line-height-body, 1.375rem);
+  font-weight: 500;
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.subscription-details__status,
+.subscription-details__notice {
+  margin-block: 0;
+  margin-inline: 0;
+  color: var(--label2);
+  font-size: var(--font-size-footnote, 0.8125rem);
+  line-height: var(--line-height-footnote, 1.125rem);
+  overflow-wrap: anywhere;
+}
+
+.subscription-details__notices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  min-inline-size: 0;
+}
+
+.subscription-details__empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+  min-inline-size: 0;
+}
+
+.subscription-details__empty-title {
+  margin-block: 0;
+  margin-inline: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.subscription-details__alert {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3, 12px);
+  padding: var(--space-3, 12px);
+  border-inline-start: 3px solid var(--red);
+  border-start-start-radius: var(--radius-sm, 9px);
+  border-end-start-radius: var(--radius-sm, 9px);
+  background-color: var(--fill2);
+  min-inline-size: 0;
+}
+
+.subscription-details__alert-title {
+  margin-block: 0;
+  margin-inline: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.subscription-details__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+  min-inline-size: 0;
+}
+
+.subscription-details__button {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+  min-block-size: var(--control-height, 44px);
+  padding-block: var(--space-2, 8px);
+  padding-inline: var(--space-4, 16px);
+  border: 0;
+  border-radius: var(--radius-md, 12px);
+  background-color: var(--fill);
+  color: var(--label);
+  font-family: inherit;
+  font-size: var(--font-size-subheadline, 0.9375rem);
+  line-height: var(--line-height-subheadline, 1.25rem);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.subscription-details__button--primary {
+  background-color: var(--tint-fill);
+  color: var(--tint-ink);
+}
+
+.subscription-details__button:focus-visible {
+  outline: var(--focus-ring-width, 3px) solid var(--tint);
+  outline-offset: var(--focus-ring-offset, 2px);
+}
+
+.subscription-details__button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
