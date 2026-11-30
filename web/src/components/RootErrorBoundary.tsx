@@ -38,7 +38,7 @@ export class RootErrorBoundary extends Component<RootErrorBoundaryProps, RootErr
     this.state = { hasError: false };
   }
 
-  override componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
+  componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     this.props.onError?.(error, errorInfo);
   }
 
