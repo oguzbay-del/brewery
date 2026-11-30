@@ -55,7 +55,7 @@ function writeSite(context, files) {
 }
 
 test('normalizes route keys and base paths', () => {
-  assert.equal(canonicalPage('index.html'), '/index');
+  assert.equal(canonicalPage('index.html'), '/');
   assert.equal(canonicalPage('/'), '/');
   assert.equal(canonicalPage('/index.html'), '/');
   assert.equal(canonicalPage('/about/'), '/about');
@@ -202,6 +202,21 @@ test('checks a language switch on an anchor and does not need a translation for 
   assert.deepEqual(checkLinks({ buildDir: directory }).failures, []);
 });
 
+test('ignores an x-default alternate link', (t) => {
+  const directory = writeSite(t, {
+    'index.html': page(
+      '<h1>Ana sayfa</h1>',
+      [
+        '<link rel="alternate" hreflang="en" href="/en/" />',
+        '<link rel="alternate" hreflang="x-default" href="/en/" />',
+      ].join('\n'),
+    ),
+    'en/index.html': page('<h1>Home</h1>', '<link rel="alternate" hreflang="tr" href="/" />'),
+  });
+
+  assert.deepEqual(checkLinks({ buildDir: directory }).failures, []);
+});
+
 test('supports a site base path in the build output', (t) => {
   const directory = writeSite(t, {
     'index.html': page(
@@ -242,11 +257,13 @@ test('reports the failures in a deterministic order', (t) => {
   const second = checkLinks({ buildDir: directory });
 
   assert.deepEqual(first.failures, second.failures);
+  assert.equal(first.failures.length, 4);
+
   const sources = first.failures.map((item) => item.source);
   assert.deepEqual(sources, [...sources].sort());
   assert.deepEqual(
     first.failures.map((item) => item.code),
-    ['missing-fragment', 'missing-target', 'missing-target', 'missing-target', 'missing-target'],
+    ['missing-fragment', 'missing-target', 'missing-target', 'missing-target'],
   );
 });
 
