@@ -1,3 +1,4 @@
+import { test } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
 
 /** Opt-in environment variable for the route report matrix (UIQ-10B). */
@@ -71,6 +72,11 @@ export interface RouteReady {
   heading: string;
   hash: string;
   sectionVisible: boolean;
+}
+
+export interface DefectCounts {
+  geometryFindings: number;
+  axeViolations: number;
 }
 
 export const REPORT_THEMES: ReportTheme[] = ['light', 'dark', 'contrast', 'contrast-dark'];
@@ -213,7 +219,30 @@ export async function installRouteMocks(page: Page): Promise<RouteMockState> {
 
 export async function navigateToRoute(page: Page, route: ReportRoute): Promise<void> {
   await page.goto(`/#${route.path}`, { waitUntil: 'load' });
-  await page.waitForLoadState('networkidle');
+}
+
+/**
+ * Waits until the app used the route mocks.
+ *
+ * The report must not measure or audit an empty page. The loop stops after
+ * `timeoutMs`. It does not use a fixed sleep, so a fast run stays fast.
+ */
+export async function waitForMockResponses(
+  page: Page,
+  state: RouteMockState,
+  timeoutMs = 15_000,
+): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+
+  while (state.sessionResponses === 0 || state.metaResponses === 0) {
+    if (Date.now() > deadline) {
+      throw new Error(
+        `Missing mock responses: session=${state.sessionResponses}, meta=${state.metaResponses}.`,
+      );
+    }
+
+    await nextFrame(page);
+  }
 }
 
 export async function syncPreferenceControls(
@@ -272,4 +301,28 @@ export async function readPreferences(
   }));
 
   return { ...applied, themeControl: controls.theme, localeControl: controls.locale };
+}
+
+/**
+ * Writes a full-page screenshot for a cell that has findings.
+ *
+ * The image is a test artifact, not a baseline. It is written only when the
+ * cell has at least one geometry or axe finding, so clean cells stay small.
+ */
+export async function attachDefectScreenshot(
+  page: Page,
+  cell: ReportCell,
+  counts: DefectCounts,
+): Promise<boolean> {
+  if (counts.geometryFindings === 0 && counts.axeViolations === 0) {
+    return false;
+  }
+
+  const screenshot = await page.screenshot({ fullPage: true });
+  await test.info().attach(`defects-${cell.id}.png`, {
+    body: screenshot,
+    contentType: 'image/png',
+  });
+
+  return true;
 }

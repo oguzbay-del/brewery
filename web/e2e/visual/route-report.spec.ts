@@ -5,6 +5,7 @@ import type { GeometryReport } from './geometry';
 import {
   ROUTE_REPORT_ENV,
   applyPreferences,
+  attachDefectScreenshot,
   buildReportCells,
   installFixedClock,
   installRouteMocks,
@@ -12,9 +13,15 @@ import {
   nextFrame,
   readPreferences,
   syncPreferenceControls,
+  waitForMockResponses,
   waitForRouteReady,
 } from './route-fixtures';
-import type { AppliedPreferences, ReportCell, RouteMockState } from './route-fixtures';
+import type {
+  AppliedPreferences,
+  DefectCounts,
+  ReportCell,
+  RouteMockState,
+} from './route-fixtures';
 
 /**
  * Opt-in report matrix for the current product routes (UIQ-10B).
@@ -22,12 +29,15 @@ import type { AppliedPreferences, ReportCell, RouteMockState } from './route-fix
  * Invocation:
  *   UIQ_ROUTE_REPORT=1 npx playwright test web/e2e/visual/route-report.spec.ts
  *
- * The suite is off by default. The regular e2e job does not run it and the
- * matrix does not block merge. Findings are attachments, not failures.
+ * The suite is off by default. Without the environment variable the describe
+ * block registers no tests and writes the invocation to stdout, so the regular
+ * e2e job keeps its runtime and stays non-blocking. Findings are attachments,
+ * not baselines, and the report does not claim that a defect is fixed.
  */
 const REPORT_ENABLED = process.env[ROUTE_REPORT_ENV] === '1';
 const REPORT_TIMEOUT_MS = 90_000;
 const CELLS = buildReportCells();
+const REPORT_NOTICE = `[UIQ-10B] Route report matrix is off. Set ${ROUTE_REPORT_ENV}=1.\n`;
 
 interface AxeViolation {
   id: string;
@@ -50,7 +60,11 @@ interface CellReport {
 }
 
 test.describe('UIQ-10B product route report', () => {
-  test.skip(!REPORT_ENABLED, `Set ${ROUTE_REPORT_ENV}=1 to run the route report matrix.`);
+  if (!REPORT_ENABLED) {
+    process.stdout.write(REPORT_NOTICE);
+    return;
+  }
+
   test.setTimeout(REPORT_TIMEOUT_MS);
   test.use({ reducedMotion: 'reduce', deviceScaleFactor: 1 });
 
@@ -62,6 +76,7 @@ test.describe('UIQ-10B product route report', () => {
 
       await page.setViewportSize({ width: cell.viewport.width, height: cell.viewport.height });
       await navigateToRoute(page, cell.route);
+      await waitForMockResponses(page, mockState);
 
       const controls = await syncPreferenceControls(page, cell.theme, cell.locale);
       await nextFrame(page);
@@ -74,18 +89,17 @@ test.describe('UIQ-10B product route report', () => {
         .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
         .analyze();
 
-      expect(ready.sectionVisible).toBe(true);
-      expect(ready.hash).toBe(`#${cell.route.path}`);
-      expect(ready.heading.length).toBeGreaterThan(0);
-      expect(mockState.sessionResponses).toBeGreaterThan(0);
-      expect(mockState.metaResponses).toBeGreaterThan(0);
-
       const violations: AxeViolation[] = axeResults.violations.map((violation) => ({
         id: violation.id,
         impact: violation.impact ?? null,
         help: violation.help,
         nodeCount: violation.nodes.length,
       }));
+
+      const counts: DefectCounts = {
+        geometryFindings: geometry.findings.length,
+        axeViolations: violations.length,
+      };
 
       const report: CellReport = {
         cell,
@@ -101,14 +115,13 @@ test.describe('UIQ-10B product route report', () => {
         body: JSON.stringify(report, null, 2),
         contentType: 'application/json',
       });
+      await attachDefectScreenshot(page, cell, counts);
 
-      if (geometry.findings.length > 0 || violations.length > 0) {
-        const screenshot = await page.screenshot({ fullPage: true });
-        await test.info().attach(`defects-${cell.id}.png`, {
-          body: screenshot,
-          contentType: 'image/png',
-        });
-      }
+      expect(ready.sectionVisible).toBe(true);
+      expect(ready.hash).toBe(`#${cell.route.path}`);
+      expect(ready.heading.length).toBeGreaterThan(0);
+      expect(mockState.sessionResponses).toBeGreaterThan(0);
+      expect(mockState.metaResponses).toBeGreaterThan(0);
     });
   }
 });
