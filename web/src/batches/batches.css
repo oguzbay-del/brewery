@@ -1,0 +1,31 @@
+.batches {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+}
+.batches__header,
+.batches__summary-header,
+.batches__list button {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.batches__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.batches__summary {
+  max-width: 32rem;
+  border: 1px solid currentColor;
+  padding: 1rem;
+}
+.batches__table-scroll {
+  overflow-x: auto;
+}
+.batches__summary th,
+.batches__summary td {
+  padding: 0.4rem;
+  text-align: start;
+}
