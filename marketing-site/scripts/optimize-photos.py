@@ -115,6 +115,25 @@ def available_widths(image, widths):
     return tuple(width for width in widths if 0 < width <= image.width)
 
 
+def prune_stale_variants(key, kept_widths, output_dir):
+    """Delete earlier generated variants of a curated key that this run does not write.
+
+    Curated photos are emitted only at CURATED_WIDTHS. A variant outside that set
+    is a stale copy from an older source and no page references it.
+    """
+    kept = set(kept_widths)
+    removed = []
+    for path in sorted(pathlib.Path(output_dir).glob(f"{key}-*")):
+        if path.suffix.lstrip(".").lower() not in {"avif", "webp", "jpg"}:
+            continue
+        width = path.stem.rsplit("-", 1)[-1]
+        if not width.isdigit() or int(width) in kept:
+            continue
+        path.unlink()
+        removed.append(path.name)
+    return removed
+
+
 def save_responsive(image, key, widths, output_dir, include_jpeg=False):
     output_dir = pathlib.Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -247,10 +266,13 @@ def optimize_photos(source_dir, output_dir):
         written = save_responsive(
             image, key, CURATED_WIDTHS, output_dir, include_jpeg=True
         )
+        pruned = prune_stale_variants(key, written, output_dir)
         manifest["photos"][key] = source_record(
             source_path, source_commit, source_hash, metadata, image, crop, written
         )
         print(f"curated {key} from {source_path}: {image.width}x{image.height}")
+        if pruned:
+            print(f"removed stale variants for {key}: {', '.join(pruned)}")
 
     manifest_path = output_dir / "manifest.json"
     manifest_path.write_text(

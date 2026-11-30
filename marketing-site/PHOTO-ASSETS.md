@@ -44,6 +44,7 @@ All eight keys appear on their English and Turkish detail routes listed above. A
 - The team-notifications source uses vertical focus 0.40. Its crop is `(0, 68, 1024, 750)`; the crop retains both faces, the valve, and the hands.
 - The curated photo figure is capped at 896 px on desktop so the site does not enlarge a smaller source beyond its native width.
 - Non-curated feature photos are emitted at 640/768/960/1152 px; page-hero photos are emitted at 640/768/960/1408 px. The 768 px candidate gives mobile browsers a closer 2×-density choice between the 640 and 960 px variants.
+- The optimizer deletes generated variants of the twelve curated keys that are outside `CURATED_WIDTHS`. Such a variant is a stale copy from an older source and no page references it. The 30 Nov run removed 48 stale 960/1152 AVIF and WebP files. The cleanup is deterministic, so each run keeps the same file set.
 
 The existing `<picture>` implementation therefore keeps AVIF/WebP delivery while adding a universally readable JPEG fallback. AVIF/WebP are supported by current major browsers; the JPEG fallback covers older clients and constrained image decoders. See [MDN's image format guide](https://developer.mozilla.org/en-US/docs/Web/Media/Guides/Formats/Image_types).
 
@@ -63,11 +64,9 @@ Run `npm run test:photos` to test source precedence, source integrity, EXIF norm
 
 ## MQ-09C verification evidence
 
-- [Before/after source contact sheet](https://github.com/user-attachments/assets/eb32b1fd-0953-41fa-8c17-55683cc23f87)
-- [Team-notifications crop candidates](https://github.com/user-attachments/assets/cefd07c6-2437-4b33-9f26-9d40dcf8b259)
-- [Desktop preview](https://github.com/user-attachments/assets/aeff2353-3b14-4e4f-97d7-737a43f2ab30)
-- [Mobile preview](https://github.com/user-attachments/assets/05a485bb-99a5-4bd1-bddc-799829a6471f)
-- [Marketing site workflow run 46433507732](https://github.com/oguzbay-del/brewery/actions/runs/46433507732): `action_required`; no jobs started.
-- [Protected path guard run 46433507744](https://github.com/oguzbay-del/brewery/actions/runs/46433507744): `action_required`; no jobs started.
-- [Cloudflare Pages check](https://github.com/oguzbay-del/brewery/runs/141899841890): success.
-- The images are editorial/representative photography, not screenshots or evidence of released product functionality.
+- [Before/after source contact sheet](https://github.com/user-attachments/assets/01e85056-1e4e-4df5-9523-b354b6e323be)
+- [New 896 px delivery crops](https://github.com/user-attachments/assets/1c9e66e3-20ca-4aa1-9771-8cd939b81fde)
+- [Desktop 1440 px page rendering](https://github.com/user-attachments/assets/201e9b74-381f-451c-9690-3d170cf9b3f1)
+- [Mobile 390 px page rendering](https://github.com/user-attachments/assets/c839babf-d309-437f-af44-fbf85bc97d0d)
+- [Tablet 1024 px page rendering](https://github.com/user-attachments/assets/5ee1c3bf-f4dd-48ef-bded-b3a0d82903be)
+- [Full evidence comment on PR #722](https://github.com/oguzbay-del/brewery/pull/722#issuecomment-7290424254)

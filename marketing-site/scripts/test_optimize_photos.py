@@ -155,6 +155,54 @@ class PhotoOptimizerTests(unittest.TestCase):
             )
             self.assertEqual([], list(small_dir.iterdir()))
 
+    def test_stale_curated_variants_are_pruned(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary)
+            stale = [
+                output_dir / f"feature-team-notifications-{width}.{extension}"
+                for width in (960, 1152)
+                for extension in ("avif", "webp")
+            ]
+            for path in stale:
+                path.write_bytes(b"stale variant")
+            unrelated = output_dir / "unrelated-photo-960.avif"
+            unrelated.write_bytes(b"keep me")
+            current = output_dir / "feature-team-notifications-896.avif"
+            current.write_bytes(b"keep me too")
+
+            removed = optimizer.prune_stale_variants(
+                "feature-team-notifications", (640, 896), output_dir
+            )
+
+            self.assertEqual(sorted(path.name for path in stale), removed)
+            for path in stale:
+                self.assertFalse(path.exists(), path.name)
+            self.assertTrue(unrelated.is_file())
+            self.assertTrue(current.is_file())
+
+    @unittest.skipUnless(features.check("avif"), "Pillow AVIF encoder is unavailable")
+    def test_optimizer_removes_stale_curated_variants_on_run(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source_dir = root / "fotograflar-ham"
+            source_dir.mkdir()
+            with zipfile.ZipFile(source_dir / "brewing-editorial-photos.zip", "w") as archive:
+                for member_stem, key in optimizer.CURATED_MAP.items():
+                    archive.writestr(f"{member_stem}.jpg", jpeg_bytes((15, 220, 35)))
+                    if key in optimizer.SOURCE_OVERRIDES:
+                        (source_dir / f"{key}.jpg").write_bytes(jpeg_bytes((220, 30, 20)))
+            for filename in optimizer.SOURCE_OVERRIDES.values():
+                (source_dir / filename).write_bytes(jpeg_bytes((230, 25, 20)))
+
+            output_dir = root / "output"
+            output_dir.mkdir()
+            (output_dir / "feature-team-notifications-960.avif").write_bytes(b"stale variant")
+
+            optimizer.optimize_photos(source_dir, output_dir)
+
+            self.assertFalse((output_dir / "feature-team-notifications-960.avif").exists())
+            self.assertTrue((output_dir / "feature-team-notifications-896.avif").is_file())
+
     @unittest.skipUnless(features.check("avif"), "Pillow AVIF encoder is unavailable")
     def test_curated_outputs_cover_all_keys_formats_and_widths(self):
         with tempfile.TemporaryDirectory() as temporary:
