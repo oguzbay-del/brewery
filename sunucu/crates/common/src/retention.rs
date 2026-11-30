@@ -63,6 +63,53 @@ fn years(lookup: &dyn Fn(&str) -> Option<String>, name: &'static str, default: u
 impl RetentionPeriods {
     /// Reads the periods from `lookup` (the environment in production).
     ///
+    /// # Examples
+    ///
+    /// A lookup with no value returns the default periods. The default values are 3 years
+    /// for `us` and 6 years for `uk`. These values are placeholders. They are
+    /// `to be verified` with the US (TTB) and UK (HMRC) rules.
+    ///
+    /// ```
+    /// use common::retention::RetentionPeriods;
+    ///
+    /// let none = |_: &str| None;
+    /// let periods = RetentionPeriods::from_lookup(&none).unwrap();
+    /// assert_eq!(periods.us_years, 3);
+    /// assert_eq!(periods.uk_years, 6);
+    /// assert_eq!(periods.years_for("de"), None);
+    /// ```
+    ///
+    /// A lookup that returns `5` for the US name sets the US period to 5 years.
+    ///
+    /// ```
+    /// use common::retention::{RetentionPeriods, ENV_RETENTION_YEARS_US};
+    ///
+    /// let lookup = |name: &str| (name == ENV_RETENTION_YEARS_US).then(|| "5".to_owned());
+    /// let periods = RetentionPeriods::from_lookup(&lookup).unwrap();
+    /// assert_eq!(periods.us_years, 5);
+    /// ```
+    ///
+    /// An empty value falls back to the default.
+    ///
+    /// ```
+    /// use common::retention::{RetentionPeriods, ENV_RETENTION_YEARS_US};
+    ///
+    /// let lookup = |name: &str| (name == ENV_RETENTION_YEARS_US).then(|| " ".to_owned());
+    /// let periods = RetentionPeriods::from_lookup(&lookup).unwrap();
+    /// assert_eq!(periods.us_years, 3);
+    /// ```
+    ///
+    /// A value of `0` or `101` returns an error. The valid range is 1 to 100 years.
+    ///
+    /// ```
+    /// use common::retention::{RetentionPeriods, ENV_RETENTION_YEARS_UK};
+    ///
+    /// for bad in ["0", "101"] {
+    ///     let lookup = |name: &str| (name == ENV_RETENTION_YEARS_UK).then(|| bad.to_owned());
+    ///     assert!(RetentionPeriods::from_lookup(&lookup).is_err());
+    /// }
+    /// ```
+    ///
     /// # Errors
     ///
     /// [`Error::InvalidEnv`] for a value that is not a whole number between 1 and 100.
