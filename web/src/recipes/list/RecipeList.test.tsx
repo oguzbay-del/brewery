@@ -137,12 +137,22 @@ it('sends search and each supported filter and resets the cursor', async () => {
   vi.mocked(listRecipes).mockResolvedValue(page([], 'next'));
   render(<RecipeList {...props} />);
   await screen.findByRole('button', { name: 'More' });
-  fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'ale' } });
-  fireEvent.change(screen.getByLabelText('Folder'), { target: { value: 'f1' } });
-  fireEvent.change(screen.getByLabelText('Tag'), { target: { value: 't1' } });
-  fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'mead' } });
-  fireEvent.change(screen.getByLabelText('Sort'), { target: { value: '-name' } });
-  fireEvent.click(screen.getByLabelText('Favorites'));
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search', exact: true }), {
+    target: { value: 'ale' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Folder', exact: true }), {
+    target: { value: 'f1' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Tag', exact: true }), {
+    target: { value: 't1' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Kind', exact: true }), {
+    target: { value: 'mead' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Sort', exact: true }), {
+    target: { value: '-name' },
+  });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Favorites', exact: true }));
   await waitFor(() =>
     expect(vi.mocked(listRecipes).mock.calls.at(-1)?.[1]).toEqual({
       q: 'ale',
@@ -153,6 +163,21 @@ it('sends search and each supported filter and resets the cursor', async () => {
       sort: '-name',
     }),
   );
+});
+
+it('announces when a cursor page is loading', async () => {
+  const next = pending();
+  vi.mocked(listRecipes)
+    .mockResolvedValueOnce(page([recipe('1', 'First')], 'next'))
+    .mockReturnValueOnce(next.promise);
+  render(<RecipeList {...props} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }));
+  expect(screen.getByRole('status')).toHaveTextContent('Loading');
+  expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
+
+  await act(async () => next.resolve(page([recipe('2', 'Second')])));
+  expect(await screen.findByRole('button', { name: 'Second' })).toBeInTheDocument();
+  expect(screen.queryByRole('status')).not.toBeInTheDocument();
 });
 
 it('retries first-page and later-page errors without losing items', async () => {
@@ -176,6 +201,19 @@ it('shows an empty state', async () => {
   vi.mocked(listRecipes).mockResolvedValue(page([]));
   render(<RecipeList {...props} />);
   expect(await screen.findByText('Empty')).toBeInTheDocument();
+});
+
+it('preserves long recipe names as accessible selection labels', async () => {
+  const longName =
+    'Copper Ridge farmhouse ale with toasted malt, orange peel, and a long conditioning finish';
+  const longRecipe = recipe('long', longName);
+  vi.mocked(listRecipes).mockResolvedValueOnce(page([longRecipe]));
+  render(<RecipeList {...props} />);
+
+  const button = await screen.findByRole('button', { name: longName, exact: true });
+  expect(button).toHaveTextContent(longName);
+  fireEvent.click(button);
+  expect(props.onSelect).toHaveBeenCalledWith(longRecipe);
 });
 
 it('aborts and ignores stale filter and workspace responses', async () => {
