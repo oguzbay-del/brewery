@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/errors';
 
 const api = vi.hoisted(() => ({
   listDevices: vi.fn(),
@@ -53,24 +54,36 @@ describe('DevicesScreen', () => {
   });
 
   it('shows error and retries', async () => {
-    api.listDevices
-      .mockRejectedValueOnce(new Error('failed'))
-      .mockResolvedValueOnce({
-        items: [
-          {
-            id: 'd-2',
-            name: 'Recovered device',
-            kind: 'ispindel',
-            version: 1,
-          },
-        ],
-        next_cursor: null,
-      });
+    api.listDevices.mockRejectedValueOnce(new Error('failed')).mockResolvedValueOnce({
+      items: [
+        {
+          id: 'd-2',
+          name: 'Recovered device',
+          kind: 'ispindel',
+          version: 1,
+        },
+      ],
+      next_cursor: null,
+    });
     render(<DevicesScreen workspaceId="ws-1" />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Devices could not be loaded.');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('Recovered device')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows a redacted recoverable state for a permission error', async () => {
+    api.listDevices
+      .mockRejectedValueOnce(new ApiError(403, null))
+      .mockResolvedValueOnce({ items: [], next_cursor: null });
+
+    render(<DevicesScreen workspaceId="ws-1" />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Devices could not be loaded.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/403|forbidden|internal/i);
+    expect(api.createDevice).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('No devices.')).toBeInTheDocument();
   });
 
   it.each(['create', 'delete', 'rotate'] as const)(
@@ -115,19 +128,17 @@ describe('DevicesScreen', () => {
         resolveObsolete = resolve;
         rejectObsolete = reject;
       });
-      api.listDevices
-        .mockReturnValueOnce(obsoleteLoad)
-        .mockResolvedValueOnce({
-          items: [
-            {
-              id: 'd-2',
-              name: 'Current workspace device',
-              kind: 'ispindel',
-              version: 1,
-            },
-          ],
-          next_cursor: null,
-        });
+      api.listDevices.mockReturnValueOnce(obsoleteLoad).mockResolvedValueOnce({
+        items: [
+          {
+            id: 'd-2',
+            name: 'Current workspace device',
+            kind: 'ispindel',
+            version: 1,
+          },
+        ],
+        next_cursor: null,
+      });
 
       const { rerender } = render(<DevicesScreen workspaceId="ws-old" />);
       rerender(<DevicesScreen workspaceId="ws-current" />);
@@ -180,8 +191,13 @@ describe('DevicesScreen', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Device key' });
     expect(within(dialog).getByRole('alert')).toHaveTextContent(/shown once/i);
     expect(within(dialog).getByText('synthetic-ingest-key')).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Copy' })).toBeInTheDocument();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    const copy = within(dialog).getByRole('button', { name: 'Copy' });
+    const close = within(dialog).getByRole('button', { name: 'Close' });
+    copy.focus();
+    expect(copy).toHaveFocus();
+    close.focus();
+    expect(close).toHaveFocus();
+    fireEvent.click(close);
     expect(screen.queryByText('synthetic-ingest-key')).not.toBeInTheDocument();
   });
 
@@ -205,17 +221,23 @@ describe('DevicesScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Copy' }));
     expect(await screen.findByRole('button', { name: 'Copied' })).toBeInTheDocument();
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('synthetic-ingest-key');
   });
 
   it('removes a device after confirmation', async () => {
-    api.listDevices.mockResolvedValue({
-      items: [{ id: 'd-1', name: 'Tank one', kind: 'ispindel', version: 2 }],
-      next_cursor: null,
-    });
+    api.listDevices
+      .mockResolvedValueOnce({
+        items: [{ id: 'd-1', name: 'Tank one', kind: 'ispindel', version: 2 }],
+        next_cursor: null,
+      })
+      .mockResolvedValueOnce({ items: [], next_cursor: null });
     api.deleteDevice.mockResolvedValue(undefined);
     render(<DevicesScreen workspaceId="ws-1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(api.deleteDevice).toHaveBeenCalledWith('ws-1', 'd-1', 2));
+    expect(await screen.findByText('No devices.')).toBeInTheDocument();
+    expect(screen.queryByText('Tank one')).not.toBeInTheDocument();
+    expect(api.listDevices).toHaveBeenCalledTimes(2);
   });
 
   it('does not remove without confirmation', async () => {
@@ -255,6 +277,7 @@ describe('DevicesScreen', () => {
     expect(within(dialog).getByText('synthetic-rotated-key')).toBeInTheDocument();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
     expect(screen.queryByText('synthetic-rotated-key')).not.toBeInTheDocument();
+    expect(api.listDevices).toHaveBeenCalledTimes(2);
   });
 
   it('requires a name before add', async () => {
