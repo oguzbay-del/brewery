@@ -78,4 +78,23 @@ struct RecipeBatchListAPITests {
             URLQueryItem(name: "recipe_id", value: batches.recipeID)
         ) == true)
     }
+
+    @Test func generatedOperationsOmitEmptyOptionalFilters() async throws {
+        let transport = RecipeBatchTransport()
+        let api = APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        let service = LiveRecipeBatchListService(api: api)
+        let workspace = "00000000-0000-0000-0000-000000000004"
+        _ = try await service.recipes(
+            workspaceID: workspace, filters: RecipeListFilters(), cursor: nil
+        )
+        _ = try await service.batches(
+            workspaceID: workspace, filters: BatchListFilters(), cursor: nil
+        )
+        let paths = await transport.paths
+        #expect(paths.count == 2)
+        for path in paths {
+            let url = try #require(URLComponents(string: path))
+            #expect(url.queryItems == nil)
+        }
+    }
 }

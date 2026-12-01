@@ -4,6 +4,7 @@ import Testing
 
 private actor FakeRecipeBatchListService: RecipeBatchListService {
     var recipePages: [String: RecipeBatchPage<RecipeListItem>] = [:]
+    var batchPages: [String: RecipeBatchPage<BatchListItem>] = [:]
     var batchPage = RecipeBatchPage<BatchListItem>(items: [], nextCursor: nil)
     var fail = false
     var delay: Duration?
@@ -14,11 +15,13 @@ private actor FakeRecipeBatchListService: RecipeBatchListService {
 
     func configure(
         pages: [String: RecipeBatchPage<RecipeListItem>] = [:],
+        batchPages: [String: RecipeBatchPage<BatchListItem>] = [:],
         batch: RecipeBatchPage<BatchListItem> = .init(items: [], nextCursor: nil),
         fail: Bool = false,
         delay: Duration? = nil
     ) {
         recipePages = pages
+        self.batchPages = batchPages
         batchPage = batch
         self.fail = fail
         self.delay = delay
@@ -40,7 +43,7 @@ private actor FakeRecipeBatchListService: RecipeBatchListService {
         batchFilters.append(filters)
         cursors.append(cursor)
         if fail { throw APIError.unexpected(status: 500) }
-        return batchPage
+        return batchPages[cursor ?? "first"] ?? batchPage
     }
 }
 
@@ -107,6 +110,30 @@ struct RecipeBatchListTests {
         await store.loadNext(for: request)
         #expect(!store.pageFailed)
         #expect(store.nextCursor == nil)
+    }
+
+    @Test func batchPaginationKeepsEachLoadedPage() async {
+        let first = BatchListItem(
+            id: "b1", name: "Ale", code: "B-1", recipeId: "r1", stage: "planned"
+        )
+        let second = BatchListItem(
+            id: "b2", name: "Lager", code: "B-2", recipeId: "r2", stage: "brewing"
+        )
+        let service = FakeRecipeBatchListService()
+        await service.configure(batchPages: [
+            "first": .init(items: [first], nextCursor: "next"),
+            "next": .init(items: [second], nextCursor: nil),
+        ])
+        let store = RecipeBatchListStore(service: service, workspaceID: "workspace")
+        var request = RecipeBatchListRequest()
+        request.kind = .batches
+        request.batches.stage = "brewing"
+        await store.load(request)
+        await store.loadNext(for: request)
+        #expect(store.rows == [.batch(first), .batch(second)])
+        #expect(store.nextCursor == nil)
+        #expect(await service.batchFilters == [request.batches, request.batches])
+        #expect(await service.cursors == [nil, "next"])
     }
 
     @Test func repeatedCursorDoesNotLoop() async {
