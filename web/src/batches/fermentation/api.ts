@@ -26,9 +26,11 @@ export function createMeasurement(
   workspaceId: string,
   batchId: string,
   measurement: NewMeasurement,
+  signal?: AbortSignal,
 ): Promise<unknown> {
   return apiFetch(base(workspaceId, batchId), {
     method: 'POST',
     body: { items: [measurement] },
+    signal,
   });
 }

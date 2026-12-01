@@ -58,6 +58,14 @@ export interface FermentationMeasurementsProps {
 
 const kinds: MeasurementKind[] = ['sg', 'temp_c', 'ph'];
 
+function isMeasurementKind(value: string): value is MeasurementKind {
+  return kinds.includes(value as MeasurementKind);
+}
+
+function isMeasurementSource(value: string): value is keyof FermentationLabels['sources'] {
+  return value === 'manual' || value === 'paper' || value === 'device';
+}
+
 function emptyCursors(): MeasurementCursors {
   return { sg: null, temp_c: null, ph: null };
 }
@@ -96,6 +104,10 @@ function orderByTime(items: Measurement[]): Measurement[] {
       Date.parse(left.measured_at) - Date.parse(right.measured_at) ||
       left.id.localeCompare(right.id),
   );
+}
+
+function mergeById(current: Measurement[], next: Measurement[]): Measurement[] {
+  return orderByTime([...new Map([...current, ...next].map((item) => [item.id, item])).values()]);
 }
 
 function localDateTimeValue(): string {
@@ -144,10 +156,11 @@ function FermentationMeasurementView({
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(false);
   const loadMoreController = useRef<AbortController | null>(null);
+  const submitController = useRef<AbortController | null>(null);
 
   useEffect(() => {
     if (moduleAccess === 'off') return;
-    if (moduleAccess === 'loading' || moduleAccess === 'unknown') return;
+    if (moduleAccess === 'loading') return;
 
     const controller = new AbortController();
     loadMeasurements(workspaceId, batchId, null, controller.signal).then(
@@ -170,6 +183,9 @@ function FermentationMeasurementView({
     return () => {
       controller.abort();
       loadMoreController.current?.abort();
+      loadMoreController.current = null;
+      submitController.current?.abort();
+      submitController.current = null;
     };
   }, [workspaceId, batchId, requestKey, moduleAccess]);
 
@@ -177,23 +193,35 @@ function FermentationMeasurementView({
     state.requestKey === requestKey ? state : { kind: 'loading', requestKey };
 
   async function submit(measurement: NewMeasurement) {
+    submitController.current?.abort();
+    const controller = new AbortController();
+    submitController.current = controller;
     setSubmitting(true);
     setSubmitError(false);
     try {
-      await createMeasurement(workspaceId, batchId, measurement);
+      await createMeasurement(workspaceId, batchId, measurement, controller.signal);
+      if (controller.signal.aborted) return;
       setPending(null);
       setValue('');
-      setSubmitting(false);
       setReload((count) => count + 1);
     } catch {
-      setSubmitting(false);
-      setSubmitError(true);
+      if (!controller.signal.aborted) setSubmitError(true);
+    } finally {
+      if (submitController.current === controller) submitController.current = null;
+      if (!controller.signal.aborted) setSubmitting(false);
     }
   }
 
   function submitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (moduleAccess !== 'on' || submitting || !Number.isFinite(Number(value))) return;
+    if (
+      (moduleAccess !== 'on' && moduleAccess !== 'unknown') ||
+      submitting ||
+      !value.trim() ||
+      !Number.isFinite(Number(value))
+    ) {
+      return;
+    }
     const measuredAtDate = new Date(measuredAt);
     if (!Number.isFinite(measuredAtDate.getTime())) return;
     const measurement =
@@ -213,7 +241,8 @@ function FermentationMeasurementView({
     if (
       currentState.kind !== 'ready' ||
       !Object.values(currentState.cursors).some(Boolean) ||
-      currentState.loadingMore
+      currentState.loadingMore ||
+      loadMoreController.current
     ) {
       return;
     }
@@ -228,7 +257,7 @@ function FermentationMeasurementView({
         if (previous.kind !== 'ready' || previous.requestKey !== requestKey) return previous;
         return {
           ...previous,
-          items: orderByTime([...previous.items, ...result.items]),
+          items: mergeById(previous.items, result.items),
           cursors: result.cursors,
           loadingMore: false,
           moreError: false,
@@ -241,6 +270,8 @@ function FermentationMeasurementView({
           ? { ...previous, loadingMore: false, moreError: true }
           : previous,
       );
+    } finally {
+      if (loadMoreController.current === controller) loadMoreController.current = null;
     }
   }
 
@@ -257,14 +288,13 @@ function FermentationMeasurementView({
           {labels.moduleDisabled}
         </p>
       )}
-      {(moduleAccess === 'loading' || moduleAccess === 'unknown') && (
+      {moduleAccess === 'loading' && (
         <p role="status" className="fermentation__notice">
           {labels.moduleLoading}
         </p>
       )}
       {moduleAccess !== 'off' &&
         moduleAccess !== 'loading' &&
-        moduleAccess !== 'unknown' &&
         (currentState.kind === 'loading' ? (
           <StateView kind="loading" title={labels.loading} />
         ) : currentState.kind === 'error' ? (
@@ -286,6 +316,7 @@ function FermentationMeasurementView({
                 className="fermentation__table-wrap"
                 role="region"
                 aria-label={labels.tableRegionLabel}
+                data-scroll-region
                 tabIndex={0}
               >
                 <table className="fermentation__table">
@@ -294,7 +325,9 @@ function FermentationMeasurementView({
                     <tr>
                       <th scope="col">{labels.date}</th>
                       <th scope="col">{labels.measurement}</th>
-                      <th scope="col">{labels.value}</th>
+                      <th className="fermentation__value" scope="col">
+                        {labels.value}
+                      </th>
                       <th scope="col">{labels.source}</th>
                     </tr>
                   </thead>
@@ -306,11 +339,10 @@ function FermentationMeasurementView({
                             {new Date(item.measured_at).toLocaleString(locale)}
                           </time>
                         </td>
-                        <td>{labels.kinds[item.kind as MeasurementKind] ?? item.kind}</td>
-                        <td>{String(item.value)}</td>
+                        <td>{isMeasurementKind(item.kind) ? labels.kinds[item.kind] : ''}</td>
+                        <td className="fermentation__value">{String(item.value)}</td>
                         <td>
-                          {labels.sources[item.source as keyof FermentationLabels['sources']] ??
-                            item.source}
+                          {isMeasurementSource(item.source) ? labels.sources[item.source] : ''}
                         </td>
                       </tr>
                     ))}
@@ -333,7 +365,11 @@ function FermentationMeasurementView({
             {moduleAccess === 'read_only' ? (
               <p className="fermentation__notice">{labels.readOnly}</p>
             ) : (
-              <form className="fermentation__form" onSubmit={submitForm}>
+              <form
+                className="fermentation__form"
+                aria-labelledby={`${formId}-title`}
+                onSubmit={submitForm}
+              >
                 <div>
                   <label htmlFor={`${formId}-kind`}>{labels.typeLabel}</label>
                   <select

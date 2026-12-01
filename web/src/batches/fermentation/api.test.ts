@@ -27,6 +27,7 @@ describe('fermentation measurement API', () => {
   });
 
   it('posts the stable measurement ID in the contract request body', async () => {
+    const signal = new AbortController().signal;
     const measurement = {
       id: 'measurement-1',
       kind: 'sg',
@@ -36,11 +37,11 @@ describe('fermentation measurement API', () => {
     };
     request.apiFetch.mockResolvedValue({});
 
-    await createMeasurement('workspace-1', 'batch-1', measurement);
+    await createMeasurement('workspace-1', 'batch-1', measurement, signal);
 
     expect(request.apiFetch).toHaveBeenCalledWith(
       '/v1/workspaces/workspace-1/batches/batch-1/measurements',
-      { method: 'POST', body: { items: [measurement] } },
+      { method: 'POST', body: { items: [measurement] }, signal },
     );
   });
 });

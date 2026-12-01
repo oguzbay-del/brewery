@@ -60,11 +60,19 @@ function reading(
   };
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((resolvePromise) => {
+    resolve = resolvePromise;
+  });
+  return { promise, resolve };
+}
+
 function renderScreen(
   overrides: Partial<{
     workspaceId: string;
     batchId: string;
-    moduleAccess: 'on' | 'read_only' | 'off';
+    moduleAccess: 'on' | 'read_only' | 'off' | 'loading' | 'unknown';
   }> = {},
 ) {
   return render(
@@ -178,6 +186,22 @@ describe('FermentationMeasurements', () => {
     expect(api.listMeasurements).not.toHaveBeenCalled();
   });
 
+  it('keeps the server authoritative when module access is unknown', async () => {
+    api.listMeasurements.mockResolvedValue({ items: [], next_cursor: null });
+    renderScreen({ moduleAccess: 'unknown' });
+
+    expect(await screen.findByText(labels.empty)).toBeInTheDocument();
+    expect(screen.getByRole('form')).toBeInTheDocument();
+    expect(api.listMeasurements).toHaveBeenCalledTimes(3);
+  });
+
+  it('waits for module access while the host is loading it', () => {
+    renderScreen({ moduleAccess: 'loading' });
+
+    expect(screen.getByText(labels.moduleLoading)).toBeInTheDocument();
+    expect(api.listMeasurements).not.toHaveBeenCalled();
+  });
+
   it('loads the next page for the measurement kind that has a cursor', async () => {
     api.listMeasurements.mockImplementation((_workspaceId, _batchId, query) => {
       if (query.kind === 'sg' && query.cursor === undefined) {
@@ -235,5 +259,61 @@ describe('FermentationMeasurements', () => {
       expect(newWorkspaceCalls[0]?.[3]).toBeInstanceOf(AbortSignal);
     });
     expect(await screen.findByText(labels.empty)).toBeInTheDocument();
+  });
+
+  it('aborts stale reads when the workspace changes', async () => {
+    const oldRequest = deferred<{ items: never[]; next_cursor: null }>();
+    api.listMeasurements.mockImplementation((workspaceId) =>
+      workspaceId === 'workspace-1'
+        ? oldRequest.promise
+        : Promise.resolve({ items: [], next_cursor: null }),
+    );
+    const view = renderScreen();
+    await waitFor(() => expect(api.listMeasurements).toHaveBeenCalledTimes(3));
+    const oldSignals = api.listMeasurements.mock.calls.map((call) => call[3] as AbortSignal);
+
+    view.rerender(
+      <FermentationMeasurements
+        workspaceId="workspace-2"
+        batchId="batch-1"
+        moduleAccess="on"
+        labels={labels}
+        locale="en-US"
+      />,
+    );
+
+    await screen.findByText(labels.empty);
+    expect(oldSignals.every((signal) => signal.aborted)).toBe(true);
+    oldRequest.resolve({ items: [], next_cursor: null });
+    await Promise.resolve();
+    expect(screen.getByText(labels.empty)).toBeInTheDocument();
+  });
+
+  it('aborts an in-flight submission when the batch changes', async () => {
+    api.listMeasurements.mockResolvedValue({ items: [], next_cursor: null });
+    const submission = deferred<object>();
+    api.createMeasurement.mockImplementation(() => submission.promise);
+    const view = renderScreen();
+
+    fireEvent.change(await screen.findByLabelText(labels.valueLabel), {
+      target: { value: '1.024' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: labels.submit }));
+    await waitFor(() => expect(api.createMeasurement).toHaveBeenCalledTimes(1));
+    const submitSignal = api.createMeasurement.mock.calls[0]?.[3] as AbortSignal;
+
+    view.rerender(
+      <FermentationMeasurements
+        workspaceId="workspace-1"
+        batchId="batch-2"
+        moduleAccess="on"
+        labels={labels}
+        locale="en-US"
+      />,
+    );
+
+    expect(submitSignal.aborted).toBe(true);
+    submission.resolve({});
+    await screen.findByText(labels.empty);
   });
 });

@@ -2,6 +2,7 @@
   display: grid;
   gap: var(--space-4);
   min-inline-size: 0;
+  container-type: inline-size;
   color: var(--label);
 }
 
@@ -52,6 +53,11 @@
   font-size: var(--t-footnote-size);
   font-weight: var(--t-headline-weight);
   color: var(--label2);
+}
+
+.fermentation__value {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
 .fermentation__more {
@@ -117,7 +123,7 @@
   grid-column: 1 / -1;
 }
 
-@media (max-width: 520px) {
+@container (max-width: 520px) {
   .fermentation__table {
     min-inline-size: 36rem;
   }
