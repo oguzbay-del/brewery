@@ -197,7 +197,7 @@ describe('ConnectedAppsScreen', () => {
     renderScreen();
 
     await screen.findByText('Calendar');
-    fireEvent.click(screen.getByRole('button', { name: labels.remove }));
+    fireEvent.click(getAppRow('Calendar').getByRole('button', { name: labels.remove }));
     fireEvent.click(screen.getByRole('button', { name: labels.confirm }));
 
     await waitFor(() => {
@@ -244,7 +244,7 @@ describe('ConnectedAppsScreen', () => {
     renderScreen();
 
     await screen.findByText('Calendar');
-    fireEvent.click(screen.getByRole('button', { name: labels.remove }));
+    fireEvent.click(getAppRow('Calendar').getByRole('button', { name: labels.remove }));
     const confirmButton = screen.getByRole('button', { name: labels.confirm });
     fireEvent.click(confirmButton);
     fireEvent.click(confirmButton);
