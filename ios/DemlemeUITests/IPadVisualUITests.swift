@@ -102,6 +102,14 @@ final class IPadVisualUITests: XCTestCase {
     }
 
     @MainActor
+    private func auditContrast(_ elements: [XCUIElement]) throws {
+        for element in elements {
+            XCTAssertTrue(element.exists, "The contrast target is missing: \(element.debugDescription)")
+            try element.performAccessibilityAudit(for: .contrast)
+        }
+    }
+
+    @MainActor
     func testKitGallery() throws {
         for (name, orientation) in Self.orientations {
             let app = launch(orientation: orientation, gallery: true)
@@ -130,6 +138,12 @@ final class IPadVisualUITests: XCTestCase {
             // The full Kit audit above covers contrast and type. The AX3 test measures real screen controls
             // because the iOS 26 app-level audit reports SwiftUI text that already grew correctly.
             try app.performAccessibilityAudit(for: .all.subtracting(.contrast).subtracting(.dynamicType))
+            try auditContrast([
+                app.staticTexts["app.title"],
+                app.textFields["scan.code_field"],
+                app.buttons["scan.resolve"],
+                app.buttons["scan.batch_open"],
+            ])
             assertHittableFramesInsideWindow(app)
 
             let settings = settingsNavigationItem(in: app)
@@ -140,6 +154,11 @@ final class IPadVisualUITests: XCTestCase {
             attach("settings-\(name)", from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
             try app.performAccessibilityAudit(for: .all.subtracting(.contrast).subtracting(.dynamicType))
+            try auditContrast([
+                app.descendants(matching: .any)["module.row.core"],
+                app.descendants(matching: .any)["module.row.production"],
+                app.buttons["module.inspector_toggle"],
+            ])
             assertHittableFramesInsideWindow(app)
             app.terminate()
         }
