@@ -82,7 +82,7 @@ it('reads the version, renders the server preview and hands it to the host', asy
   const { props } = renderSheet();
   expect(await screen.findByText('20 L')).toBeInTheDocument();
 
-  fireEvent.change(screen.getByLabelText('Target volume'), { target: { value: '40' } });
+  fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '40' } });
   fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
   expect(await screen.findByText('Pale malt')).toBeInTheDocument();
