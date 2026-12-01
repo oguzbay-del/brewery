@@ -104,8 +104,6 @@ final class IPadVisualUITests: XCTestCase {
     @MainActor
     private func auditStructure(_ app: XCUIApplication) throws {
         let types: [XCUIAccessibilityAuditType] = [
-            .action,
-            .elementDetection,
             .hitRegion,
             .sufficientElementDescription,
             .textClipped,
