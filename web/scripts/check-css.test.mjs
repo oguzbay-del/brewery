@@ -1,10 +1,25 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { scanCss, scanTree } from './check-css.mjs';
+
+const canonicalTokensPath = new URL('../../tasarim-sistemi/tokens.json', import.meta.url);
+
+function makeFixture(t, prefix) {
+  const root = mkdtempSync(join(tmpdir(), prefix));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  return root;
+}
 
 test('reports raw colors, z-index and hidden overflow at the declaration line', () => {
   const css = `@media (min-width: 20px) {
@@ -39,7 +54,7 @@ test('ignores inert content and token values but checks raw custom colors', () =
   color: light-dark(var(--light), var(--dark));
   animation-name: red;
   --status-color: red;
-  z-index: var(--z-overlay) !important;
+  z-index: var(--z-sidebar-overlay) !important;
   overflow: auto;
 }`;
   assert.deepEqual(scanCss(css), [{ line: 9, rule: 'raw color' }]);
@@ -49,8 +64,8 @@ test('checks fallbacks and token-derived values without treating a variable as a
   assert.deepEqual(
     scanCss(`.a {
     color: light-dark(var(--light), blue);
-    z-index: var(--z-overlay, 3);
-    z-index: calc(var(--z-overlay) + 1);
+    z-index: var(--z-sidebar-overlay, 3);
+    z-index: calc(var(--z-sidebar-overlay) + 1);
     overflow: var(--overflow, hidden);
   }`),
     [
@@ -97,9 +112,45 @@ test('counts CR and CRLF lines and associates exceptions across line endings', (
   ]);
 });
 
+test('accepts all canonical z tokens', () => {
+  const tokenNames = JSON.parse(readFileSync(canonicalTokensPath, 'utf8')).z.tokens.map(
+    (token) => token.name,
+  );
+  assert.equal(tokenNames.length, 8);
+  const css = tokenNames
+    .map((name, index) => `.token-${index} { z-index: var(--${name}) !important; }`)
+    .join('\n');
+  assert.deepEqual(scanCss(css), []);
+});
+
+test('rejects unknown z tokens and case mismatches', () => {
+  assert.deepEqual(
+    scanCss(`.a {
+  z-index: var(--z-overlay);
+  z-index: var(--Z-base);
+  z-index: var(--z-Base);
+}`),
+    [
+      { line: 2, rule: 'raw z-index' },
+      { line: 3, rule: 'raw z-index' },
+      { line: 4, rule: 'raw z-index' },
+    ],
+  );
+});
+
+test('limits a z-index exception to one declaration', () => {
+  assert.deepEqual(
+    scanCss(`.a {
+  /* allowed: legacy overlay */
+  z-index: var(--z-overlay);
+  z-index: var(--z-overlay);
+}`),
+    [{ line: 4, rule: 'raw z-index' }],
+  );
+});
+
 test('finds CSS only under src and excludes the kit and generated token file', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'css-policy-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const root = makeFixture(t, '.css-policy-');
   for (const dir of ['src/kit/nested', 'src/styles', 'src/feature', 'other']) {
     mkdirSync(join(root, dir), { recursive: true });
   }
@@ -112,12 +163,14 @@ test('finds CSS only under src and excludes the kit and generated token file', (
 });
 
 test('CLI reports paths and exits nonzero only when there are findings', (t) => {
-  const root = mkdtempSync(join(tmpdir(), 'css-policy-cli-'));
-  t.after(() => rmSync(root, { recursive: true, force: true }));
-  mkdirSync(join(root, 'scripts'));
-  mkdirSync(join(root, 'src'));
-  const script = join(root, 'scripts/check-css.mjs');
-  const css = join(root, 'src/example.css');
+  const root = makeFixture(t, '.css-policy-cli-');
+  const webFixture = join(root, 'web');
+  mkdirSync(join(webFixture, 'scripts'), { recursive: true });
+  mkdirSync(join(webFixture, 'src'));
+  mkdirSync(join(root, 'tasarim-sistemi'));
+  copyFileSync(canonicalTokensPath, join(root, 'tasarim-sistemi/tokens.json'));
+  const script = join(webFixture, 'scripts/check-css.mjs');
+  const css = join(webFixture, 'src/example.css');
   copyFileSync(new URL('./check-css.mjs', import.meta.url), script);
   writeFileSync(css, '.a {\n color: red;\n}');
   const run = () => spawnSync(process.execPath, [script], { cwd: tmpdir(), encoding: 'utf8' });

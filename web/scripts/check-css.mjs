@@ -6,6 +6,19 @@ import { dirname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const webRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const tokensPath = resolve(webRoot, '../tasarim-sistemi/tokens.json');
+const tokens = JSON.parse(readFileSync(tokensPath, 'utf8'));
+if (!Array.isArray(tokens.z?.tokens)) {
+  throw new TypeError(`${tokensPath}: expected z.tokens to be an array`);
+}
+const zTokens = new Set(
+  tokens.z.tokens.map((token) => {
+    if (typeof token?.name !== 'string' || !token.name.startsWith('z-')) {
+      throw new TypeError(`${tokensPath}: z.tokens contains an invalid token name`);
+    }
+    return `--${token.name}`;
+  }),
+);
 const colorNames = new Set(
   `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet
   brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue
@@ -109,8 +122,9 @@ export function scanCss(css) {
     if (before || inside || after) return;
     const line = css.slice(0, propertyOffset).split(/\r\n|\r|\n/).length;
     if (hasRawColor(value, property)) findings.push({ line, rule: 'raw color' });
-    if (property === 'z-index' && !/^var\(\s*--z-[\w-]+\s*\)\s*(?:!important\s*)?$/i.test(value)) {
-      findings.push({ line, rule: 'raw z-index' });
+    if (property === 'z-index') {
+      const match = /^var\(\s*(--z-[\w-]+)\s*\)\s*(?:!important\s*)?$/i.exec(value);
+      if (!match || !zTokens.has(match[1])) findings.push({ line, rule: 'raw z-index' });
     }
     if (
       /^overflow(?:-[xy]|-inline|-block)?$/.test(property) &&
