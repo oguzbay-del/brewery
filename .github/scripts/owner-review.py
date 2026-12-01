@@ -90,9 +90,9 @@ def main():
         number = pr_event["number"]
         if type(number) is not int or number <= 0:
             raise ValueError("Invalid PR number")
-        head = subprocess.run(
-            ["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True
-        ).stdout.strip()
+        head = os.environ["REVIEW_HEAD"]
+        if not SHA.fullmatch(head):
+            return 1
         if head != pr_event["head"]["sha"]:
             return 1
         path = f"/repos/{repo}/pulls/{number}"
