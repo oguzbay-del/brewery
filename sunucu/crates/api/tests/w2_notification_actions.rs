@@ -105,6 +105,29 @@ async fn list_shows_only_the_callers_messages_and_paginates(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn inbox_is_bound_to_the_requested_workspace_member(pool: PgPool) {
+    let w = world(&pool).await;
+    let other_ws = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO workspaces (id, name, mode, time_zone) VALUES ($1, 'Other', 'home', 'UTC')",
+    )
+    .bind(other_ws)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    // Insert the other membership first. The current member lookup has no workspace predicate.
+    let _other_member = seed_member(&pool, other_ws, w.admin).await;
+    let requested_member = seed_member(&pool, w.ws, w.admin).await;
+    let requested = seed_notification(&pool, w.ws, requested_member, "open").await;
+    let r = get(&w, "/notifications").await;
+
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["items"].as_array().unwrap().len(), 1, "{}", r.body);
+    assert_eq!(r.body["items"][0]["id"], json!(requested), "{}", r.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn actions_move_status_and_reject_invalid_input(pool: PgPool) {
     let w = world(&pool).await;
     let mine = seed_member(&pool, w.ws, w.admin).await;
