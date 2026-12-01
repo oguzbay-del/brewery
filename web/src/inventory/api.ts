@@ -1,4 +1,4 @@
-import type { components } from '../../../sozlesme/istemci/typescript/src/schema';
+import type { components, operations } from '../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch } from '../api/client';
 
 export type Totals = components['schemas']['Totals'];
@@ -6,25 +6,8 @@ export type LotPage = components['schemas']['Page_StockLot'];
 export type IngredientPage = components['schemas']['Page_Ingredient'];
 export type Ingredient = components['schemas']['Ingredient'];
 
-export interface LotQuery {
-  ingredient_id?: string;
-  q?: string;
-  negative?: boolean;
-  limit?: number;
-  cursor?: string;
-  sort?: string;
-}
-
-export interface IngredientQuery {
-  kind?: string;
-  source?: string;
-  q?: string;
-  limit?: number;
-  cursor?: string;
-  sort?: string;
-  updated_since?: string;
-  include_deleted?: boolean;
-}
+export type LotQuery = NonNullable<operations['stock_lot_list']['parameters']['query']>;
+export type IngredientQuery = NonNullable<operations['ingredient_list']['parameters']['query']>;
 
 function base(workspaceId: string): string {
   return `/v1/workspaces/${encodeURIComponent(workspaceId)}`;

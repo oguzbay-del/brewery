@@ -1,7 +1,8 @@
 .inventory-read-view {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-4);
-  min-width: 0;
+  min-inline-size: 0;
   overflow-wrap: anywhere;
 }
 
@@ -15,12 +16,29 @@
 .inventory-filters label {
   display: grid;
   gap: var(--space-1);
-  max-width: 100%;
+  max-inline-size: 100%;
 }
 
 .inventory-filters input,
 .inventory-filters select {
-  max-width: 100%;
+  max-inline-size: 100%;
+}
+
+.inventory-filters label:has(input[type='checkbox']) {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--control-height);
+}
+
+.inventory-read-view button,
+.inventory-filters input:not([type='checkbox']),
+.inventory-filters select {
+  min-block-size: var(--control-height);
+}
+
+.inventory-read-view :is(button, input, select):focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .inventory-pagination {
