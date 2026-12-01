@@ -22,6 +22,7 @@ const labels: StartBatchLabels = {
   denied: 'Denied',
   readOnly: 'Read only',
   conflict: 'Conflict',
+  workCommitted: 'Find the created batch before you retry.',
   error: 'Error',
   submitting: 'Submitting',
   created: 'Created',
@@ -132,6 +133,23 @@ describe('StartBatchForm', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Create' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('No approved versions')).toBeInTheDocument();
+    expect(api.createBatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retry a committed request with a lost response', async () => {
+    api.createBatch.mockRejectedValueOnce(
+      new ApiError(409, {
+        code: 'conflict',
+        type: '/errors/conflict',
+        title: 'Conflict',
+        status: 409,
+        errors: [{ field: 'Idempotency-Key', code: 'work_already_committed' }],
+      }),
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Create' }));
+    expect(await screen.findByText('Find the created batch before you retry.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
     expect(api.createBatch).toHaveBeenCalledTimes(1);
   });
 

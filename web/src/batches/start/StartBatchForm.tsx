@@ -20,6 +20,7 @@ export interface StartBatchLabels {
   denied: string;
   readOnly: string;
   conflict: string;
+  workCommitted: string;
   error: string;
   submitting: string;
   created: string;
@@ -44,6 +45,7 @@ type SubmitState =
   | 'validation'
   | 'conflict'
   | 'versionRejected'
+  | 'workCommitted'
   | 'denied'
   | 'readOnly'
   | 'created';
@@ -146,15 +148,23 @@ function StartBatchFormInstance({
           error.errors.some(
             (issue) => issue.field === '/recipe_version_id' && issue.code === 'version_not_approved',
           );
+        const workCommitted =
+          error instanceof ApiError &&
+          error.status === 409 &&
+          error.errors.some(
+            (issue) => issue.field === 'Idempotency-Key' && issue.code === 'work_already_committed',
+          );
         setSubmit(
           access ??
             (validation
               ? 'validation'
-              : rejected
-              ? 'versionRejected'
-              : error instanceof ApiError && error.status === 409
-                ? 'conflict'
-                : 'error'),
+              : workCommitted
+                ? 'workCommitted'
+                : rejected
+                  ? 'versionRejected'
+                  : error instanceof ApiError && error.status === 409
+                    ? 'conflict'
+                    : 'error'),
         );
       }
       inFlight.current = false;
@@ -268,6 +278,7 @@ function StartBatchFormInstance({
               }
             />
           )}
+          {submit === 'workCommitted' && <Callout tone="warning" title={labels.workCommitted} />}
           {submit === 'submitting' && <p role="status">{labels.submitting}</p>}
           {submit === 'created' && <p role="status">{labels.created}</p>}
           <button
@@ -277,6 +288,7 @@ function StartBatchFormInstance({
               submit === 'submitting' ||
               submit === 'created' ||
               submit === 'versionRejected' ||
+              submit === 'workCommitted' ||
               !!access
             }
           >
