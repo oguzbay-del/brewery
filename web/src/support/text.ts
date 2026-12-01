@@ -1,4 +1,4 @@
-import { resolveLocale } from '../i18n/catalog';
+import { resolveLocale, translate } from '../i18n/catalog';
 
 export interface SupportText {
   title: string;
@@ -26,81 +26,43 @@ export interface SupportText {
   required: string;
 }
 
-const en: SupportText = {
-  title: 'Help and support',
-  search: 'Search help requests',
-  topics: {
-    account: 'Account',
-    subscription: 'Subscription',
-    recipes: 'Recipes',
-    device: 'Device',
-    other: 'Other',
-  },
-  newRequest: 'Open a support request',
-  requestTitle: 'Title',
-  description: 'Description',
-  send: 'Send request',
-  sending: 'Sending request…',
-  loading: 'Loading support requests…',
-  error: 'Support requests could not be loaded.',
-  retry: 'Try again',
-  empty: 'No support requests.',
-  myRequests: 'My requests',
-  status: {
-    open: 'Open',
-    answered: 'Answered',
-    resolved: 'Resolved',
-    closed: 'Closed',
-  },
-  details: 'Request',
-  messages: 'Messages',
-  staff: 'Support',
-  customer: 'You',
-  resolve: 'Mark resolved',
-  resolved: 'The request is resolved.',
-  accessNotice: 'Support access',
-  accessBlocked:
-    'This screen does not grant support access. Access grants need a separate authorized flow.',
-  required: 'Enter a title and description.',
-};
-
-const tr: SupportText = {
-  title: 'Yardım ve destek',
-  search: 'Destek taleplerinde ara',
-  topics: {
-    account: 'Hesap',
-    subscription: 'Abonelik',
-    recipes: 'Tarifler',
-    device: 'Cihaz',
-    other: 'Diğer',
-  },
-  newRequest: 'Destek talebi aç',
-  requestTitle: 'Başlık',
-  description: 'Açıklama',
-  send: 'Talep gönder',
-  sending: 'Talep gönderiliyor…',
-  loading: 'Destek talepleri yükleniyor…',
-  error: 'Destek talepleri yüklenemedi.',
-  retry: 'Tekrar dene',
-  empty: 'Destek talebi yok.',
-  myRequests: 'Taleplerim',
-  status: {
-    open: 'Açık',
-    answered: 'Yanıtlandı',
-    resolved: 'Çözüldü',
-    closed: 'Kapandı',
-  },
-  details: 'Talep',
-  messages: 'Mesajlar',
-  staff: 'Destek',
-  customer: 'Siz',
-  resolve: 'Çözüldü olarak işaretle',
-  resolved: 'Talep çözüldü.',
-  accessNotice: 'Destek erişimi',
-  accessBlocked: 'Bu ekran destek erişimi vermez. Erişim izni ayrı bir yetkili akış gerektirir.',
-  required: 'Başlık ve açıklama gir.',
-};
-
 export function supportText(): SupportText {
-  return resolveLocale() === 'tr' ? tr : en;
+  const locale = resolveLocale();
+  const text = (key: string): string => translate(`ui.support.${key}`, locale);
+  return {
+    title: text('title'),
+    search: text('search'),
+    topics: {
+      account: text('topic_account'),
+      subscription: text('topic_subscription'),
+      recipes: text('topic_recipes'),
+      device: text('topic_device'),
+      other: text('topic_other'),
+    },
+    newRequest: text('new_request'),
+    requestTitle: text('request_title'),
+    description: text('description'),
+    send: text('send'),
+    sending: text('sending'),
+    loading: text('loading'),
+    error: text('error'),
+    retry: text('retry'),
+    empty: text('empty'),
+    myRequests: text('my_requests'),
+    status: {
+      open: text('status_open'),
+      answered: text('status_answered'),
+      resolved: text('status_resolved'),
+      closed: text('status_closed'),
+    },
+    details: text('details'),
+    messages: text('messages'),
+    staff: text('staff'),
+    customer: text('customer'),
+    resolve: text('resolve'),
+    resolved: text('resolved'),
+    accessNotice: text('access_notice'),
+    accessBlocked: text('access_blocked'),
+    required: text('required'),
+  };
 }
