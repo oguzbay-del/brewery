@@ -33,5 +33,15 @@ describe('batch start API', () => {
       body,
       idempotencyKey: 'key',
     });
+
+    it('rejects an unexpected cursor instead of presenting an incomplete version list', async () => {
+      const signal = new AbortController().signal;
+      client.apiFetch.mockResolvedValueOnce({
+        items: [{ id: 'draft', number: 2, status: 'draft' }],
+        next_cursor: 'page-2',
+      });
+      await expect(listVersions('w', 'r', signal)).rejects.toThrow();
+      expect(client.apiFetch).toHaveBeenCalledTimes(1);
+    });
   });
 });

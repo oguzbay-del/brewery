@@ -130,7 +130,12 @@ describe('StartBatchForm', () => {
     );
     api.listVersions.mockResolvedValueOnce([approved]).mockResolvedValueOnce([draft]);
     show();
-    fireEvent.click(await screen.findByRole('button', { name: 'Create' }));
+    const button = await screen.findByRole('button', { name: 'Create' });
+    const form = button.closest('form')!;
+    fireEvent.click(button);
+    await screen.findByText('Conflict');
+    fireEvent.submit(form);
+    expect(api.createBatch).toHaveBeenCalledTimes(1);
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('No approved versions')).toBeInTheDocument();
     expect(api.createBatch).toHaveBeenCalledTimes(1);
@@ -150,6 +155,7 @@ describe('StartBatchForm', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Create' }));
     expect(await screen.findByText('Find the created batch before you retry.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+    fireEvent.submit(screen.getByRole('button', { name: 'Create' }).closest('form')!);
     expect(api.createBatch).toHaveBeenCalledTimes(1);
   });
 

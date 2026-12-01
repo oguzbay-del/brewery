@@ -107,6 +107,8 @@ function StartBatchFormInstance({
       !canWrite ||
       inFlight.current ||
       submit === 'created' ||
+      submit === 'versionRejected' ||
+      submit === 'workCommitted' ||
       submit === 'denied' ||
       submit === 'readOnly' ||
       load.kind !== 'ready' ||

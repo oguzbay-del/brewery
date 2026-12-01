@@ -22,6 +22,8 @@ export async function listVersions(
     typeof result !== 'object' ||
     result === null ||
     !('items' in result) ||
+    !('next_cursor' in result) ||
+    result.next_cursor !== null ||
     !Array.isArray(result.items) ||
     !result.items.every(
       (item: unknown) =>
