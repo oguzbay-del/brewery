@@ -145,3 +145,50 @@ struct ModulesListView: View {
         UiText.text(module.readOnly ? "modules.read_only" : (module.enabled ? "modules.on" : "modules.off"))
     }
 }
+
+#if DEBUG
+@MainActor
+private struct ModuleWriteButtonPreview: View {
+    @State private var store: ModulesStore
+
+    init(state: String) {
+        _store = State(initialValue: ModulesStore(
+            service: FixtureModulesService(spec: "production:\(state)")
+        ))
+    }
+
+    var body: some View {
+        ModuleWriteButton(
+            moduleID: "production",
+            store: store,
+            title: UiText.moduleName("production"),
+            action: {}
+        )
+        .padding(DemlemeMetric.space3)
+        .background(DemlemeColor.bg)
+        .task { await store.load() }
+    }
+}
+
+#Preview("Module upgrade") {
+    ModuleUpgradeMessage(moduleID: "production")
+        .background(DemlemeColor.bg)
+}
+
+#Preview("Module read-only banner") {
+    ModuleReadOnlyBanner(moduleID: "production")
+        .background(DemlemeColor.bg)
+}
+
+#Preview("Module write enabled") {
+    ModuleWriteButtonPreview(state: "on")
+}
+
+#Preview("Module write read-only") {
+    ModuleWriteButtonPreview(state: "ro")
+}
+
+#Preview("Module write off") {
+    ModuleWriteButtonPreview(state: "off")
+}
+#endif
