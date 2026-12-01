@@ -450,9 +450,8 @@ mod tests {
             header::COOKIE,
             HeaderValue::from_static("__Host-session=fake-cookie"),
         );
-        let error = match credential(&headers) {
-            Err(error) => error,
-            Ok(_) => panic!("expected ambiguous credentials error"),
+        let Err(error) = credential(&headers) else {
+            panic!("expected ambiguous credentials error");
         };
         assert_eq!(error.code(), ErrorCode::MalformedRequest);
         assert_eq!(
