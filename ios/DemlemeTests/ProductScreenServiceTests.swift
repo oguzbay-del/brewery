@@ -13,6 +13,11 @@ private actor ProductScreenTransport: ClientTransport {
 
     private(set) var records: [RequestRecord] = []
     private let workspaceID = "0192f1c0-7a3b-7000-8000-00000000000c"
+    private let scaleOverride: String?
+
+    init(scaleOverride: String? = nil) {
+        self.scaleOverride = scaleOverride
+    }
 
     func send(
         _ request: HTTPRequest,
@@ -45,7 +50,7 @@ private actor ProductScreenTransport: ClientTransport {
             return (response, HTTPBody(batchJSON))
         }
         if path.contains("/scale") {
-            return (response, HTTPBody(scaleJSON))
+            return (response, HTTPBody(scaleOverride ?? scaleJSON))
         }
         if path.contains("/calculate") {
             return (response, HTTPBody(calculationJSON))
@@ -134,6 +139,31 @@ struct ProductScreenServiceTests {
         let records = await transport.records
         #expect(records.last?.body.contains(#""batch_volume_l":40"#) == true)
         #expect(records.last?.body.contains(#""calculate":true"#) == true)
+    }
+
+    @Test func scaleDecodesEveryServerLineShape() async throws {
+        let transport = ProductScreenTransport(scaleOverride: """
+        {"batch_volume_l":40,"boil_volume_l":50,"factor":2,
+        "fermentables":[],
+        "hops":[],
+        "yeasts":[{"name":"US-05","packs":2}],
+        "miscs":[{"name":"Gypsum","amount":5,"is_liquid":false}],
+        "water_additions":[{"agent":"lactic_acid","amount_kg":0.01}],
+        "summary":null}
+        """)
+        let service = LiveRecipeScaleService(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        let result = try await service.preview(
+            ScalePreviewRequest(
+                recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d",
+                targetVolumeL: 40
+            )
+        )
+
+        #expect(result.lines.map(\.name) == ["US-05", "Gypsum", "lactic_acid"])
+        #expect(result.lines.map(\.amount) == [2, 5, 0.01])
+        #expect(result.lines.map(\.unit) == ["pack", "kg", "kg"])
     }
 
     @Test func calculationKeepsServerStampAndValues() async throws {

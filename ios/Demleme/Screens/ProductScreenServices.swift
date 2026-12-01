@@ -210,10 +210,29 @@ private struct CalculationDTO: Decodable {
 
 private struct ScalePreviewDTO: Decodable {
     struct Line: Decodable {
-        let name: String
+        let name: String?
+        let agent: String?
         let amountKg: Double?
         let amountL: Double?
         let amountG: Double?
+        let amount: Double?
+        let isLiquid: Bool?
+        let totalCellsBillion: Double?
+        let viableCellsBillion: Double?
+        let packs: Double?
+
+        func displayValues() -> [(amount: Double, unit: String)] {
+            if let amountKg { return [(amountKg, "kg")] }
+            if let amountL { return [(amountL, "L")] }
+            if let amountG { return [(amountG, "g")] }
+            if let amount { return [(amount, isLiquid == true ? "L" : "kg")] }
+
+            var values: [(amount: Double, unit: String)] = []
+            if let packs { values.append((packs, "pack")) }
+            if let viableCellsBillion { values.append((viableCellsBillion, "billion viable cells")) }
+            if let totalCellsBillion { values.append((totalCellsBillion, "billion cells")) }
+            return values
+        }
     }
 
     let batchVolumeL: Double
@@ -235,25 +254,17 @@ private struct ScalePreviewDTO: Decodable {
             ("water", waterAdditions),
         ]
         let lines = groups.flatMap { group, items in
-            items.enumerated().compactMap { index, item in
-                let amount: (Double, String)?
-                if let amountKg = item.amountKg {
-                    amount = (amountKg, "kg")
-                } else if let amountL = item.amountL {
-                    amount = (amountL, "L")
-                } else if let amountG = item.amountG {
-                    amount = (amountG, "g")
-                } else {
-                    amount = nil
+            items.enumerated().flatMap { index, item in
+                let values = item.displayValues()
+                return values.enumerated().map { valueIndex, value in
+                    ScaledLine(
+                        id: "\(group)-\(index)-\(valueIndex)",
+                        group: group,
+                        name: item.name ?? item.agent ?? group,
+                        amount: value.amount,
+                        unit: value.unit
+                    )
                 }
-                guard let amount else { return nil }
-                return ScaledLine(
-                    id: "\(group)-\(index)",
-                    group: group,
-                    name: item.name,
-                    amount: amount.0,
-                    unit: amount.1
-                )
             }
         }
         return .init(
