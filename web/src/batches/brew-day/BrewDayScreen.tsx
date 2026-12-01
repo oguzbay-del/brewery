@@ -1,0 +1,337 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { ApiError, StaleVersionError } from '../../api/errors';
+import { Callout, StateView, StatusBadge } from '../../kit';
+import {
+  getBrewDayPackage,
+  listBrewDaySteps,
+  updateBrewDayStep,
+  type BrewDayPackage,
+  type BrewDayStep,
+  type StepInputSource,
+  type StepStatus,
+} from './api';
+import './brew-day.css';
+
+export interface BrewDayLabels {
+  title: string;
+  activeStep: string;
+  steps: string;
+  loading: string;
+  loadError: string;
+  retry: string;
+  empty: string;
+  statuses: Record<StepStatus, string>;
+  unknownStatus: string;
+  start: string;
+  finish: string;
+  readOnly: string;
+  actionError: string;
+  staleAction: string;
+  packageCreated: (version: number) => string;
+  packageError: string;
+  actualStart: string;
+  actualEnd: string;
+}
+
+interface Props {
+  workspaceId: string;
+  batchId: string;
+  canRecord: boolean;
+  inputSource: StepInputSource;
+  labels: BrewDayLabels;
+  locale?: string;
+}
+
+type ReadyPage = {
+  key: string;
+  kind: 'ready';
+  steps: BrewDayStep[];
+  package: BrewDayPackage | null;
+  packageError: boolean;
+};
+
+type PageState = { key: string; kind: 'loading' | 'error' } | ReadyPage;
+
+type StepAction = 'start' | 'finish';
+type ActionNotice = {
+  key: string;
+  kind: 'error' | 'stale' | 'denied';
+  action?: StepAction;
+  step?: BrewDayStep;
+};
+
+function orderedSteps(steps: BrewDayStep[]): BrewDayStep[] {
+  return [...steps].sort((left, right) => left.position - right.position);
+}
+
+function activeStep(steps: BrewDayStep[]): BrewDayStep | null {
+  return (
+    steps.find((step) => step.status === 'running') ??
+    steps.find((step) => step.status === 'pending') ??
+    null
+  );
+}
+
+function statusTone(status: string): 'neutral' | 'info' | 'success' | 'warning' {
+  if (status === 'running') return 'info';
+  if (status === 'done') return 'success';
+  if (status === 'skipped') return 'warning';
+  return 'neutral';
+}
+
+function formatTime(value: string | null | undefined, locale?: string): string | null {
+  if (!value) return null;
+  const timestamp = Date.parse(value);
+  if (Number.isNaN(timestamp)) return null;
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
+    timestamp,
+  );
+}
+
+function actualTime(label: string, value: string | null | undefined, locale?: string): ReactNode {
+  const formatted = value ? formatTime(value, locale) : null;
+  if (!formatted || !value) return null;
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>
+        <time dateTime={value}>{formatted}</time>
+      </dd>
+    </div>
+  );
+}
+
+function actionFor(step: BrewDayStep): StepAction | null {
+  if (step.status === 'pending') return 'start';
+  if (step.status === 'running') return 'finish';
+  return null;
+}
+
+export function BrewDayScreen({
+  workspaceId,
+  batchId,
+  canRecord,
+  inputSource,
+  labels,
+  locale,
+}: Props) {
+  const titleId = useId();
+  const activeTitleId = useId();
+  const [reload, setReload] = useState(0);
+  const [page, setPage] = useState<PageState>({ key: '', kind: 'loading' });
+  const [notice, setNotice] = useState<ActionNotice | null>(null);
+  const [pendingAction, setPendingAction] = useState<{ key: string; stepId: string } | null>(null);
+  const pendingRef = useRef<{ key: string; token: string } | null>(null);
+  const pageKey = `${workspaceId}|${batchId}|${reload}`;
+  const screenKey = `${workspaceId}|${batchId}`;
+  const screenKeyRef = useRef(screenKey);
+  const pageKeyRef = useRef(pageKey);
+
+  useLayoutEffect(() => {
+    screenKeyRef.current = screenKey;
+    pageKeyRef.current = pageKey;
+  }, [screenKey, pageKey]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const stepsRequest = listBrewDaySteps(workspaceId, batchId, controller.signal);
+    const packageRequest = getBrewDayPackage(workspaceId, batchId, controller.signal).then(
+      (data) => ({ data, failed: false }),
+      (error: unknown) => ({
+        data: null,
+        failed: !(error instanceof ApiError && error.status === 404),
+      }),
+    );
+
+    Promise.all([stepsRequest, packageRequest]).then(
+      ([result, packageResult]) => {
+        if (controller.signal.aborted) return;
+        setPage({
+          key: pageKey,
+          kind: 'ready',
+          steps: orderedSteps(result.items),
+          package: packageResult.data,
+          packageError: packageResult.failed,
+        });
+      },
+      () => {
+        if (!controller.signal.aborted) setPage({ key: pageKey, kind: 'error' });
+      },
+    );
+
+    return () => controller.abort();
+  }, [workspaceId, batchId, pageKey]);
+
+  const currentPage = page.key === pageKey ? page : null;
+  const readyPage = currentPage?.kind === 'ready' ? currentPage : null;
+  const focusedStep = readyPage ? activeStep(readyPage.steps) : null;
+  const actionDenied = notice?.key === screenKey && notice.kind === 'denied';
+  const canWrite = canRecord && !actionDenied;
+
+  const writeStep = async (step: BrewDayStep, action: StepAction): Promise<void> => {
+    if (!canWrite || pendingRef.current?.key === screenKey) return;
+    const token = `${screenKey}|${step.id}|${action}`;
+    pendingRef.current = { key: screenKey, token };
+    setPendingAction({ key: screenKey, stepId: step.id });
+    setNotice(null);
+
+    try {
+      const updated = await updateBrewDayStep(workspaceId, batchId, step, {
+        status: action === 'start' ? 'running' : 'done',
+        input_source: inputSource,
+      });
+      if (pageKeyRef.current !== pageKey) return;
+      setPage((current) =>
+        current.key === pageKey && current.kind === 'ready'
+          ? {
+              ...current,
+              steps: orderedSteps(
+                current.steps.map((item) => (item.id === updated.id ? updated : item)),
+              ),
+            }
+          : current,
+      );
+    } catch (error) {
+      if (pageKeyRef.current !== pageKey) return;
+      if (error instanceof ApiError && error.status === 403) {
+        setNotice({ key: screenKey, kind: 'denied' });
+      } else if (error instanceof StaleVersionError) {
+        setNotice({ key: screenKey, kind: 'stale' });
+        setReload((value) => value + 1);
+      } else {
+        setNotice({ key: screenKey, kind: 'error', action, step });
+      }
+    } finally {
+      if (pendingRef.current?.token === token) pendingRef.current = null;
+      if (screenKeyRef.current === screenKey) setPendingAction(null);
+    }
+  };
+
+  const retryLoad = (): void => {
+    setNotice(null);
+    setReload((value) => value + 1);
+  };
+
+  const retryButton = (onClick: () => void) => (
+    <button type="button" onClick={onClick}>
+      {labels.retry}
+    </button>
+  );
+
+  return (
+    <section className="brew-day" aria-labelledby={titleId}>
+      <header className="brew-day__header">
+        <h1 id={titleId}>{labels.title}</h1>
+      </header>
+
+      {!currentPage && <StateView kind="loading" title={labels.loading} />}
+      {currentPage?.kind === 'error' && (
+        <StateView kind="error" title={labels.loadError} action={retryButton(retryLoad)} />
+      )}
+
+      {readyPage && (
+        <>
+          {notice?.key === screenKey && notice.kind === 'denied' && (
+            <Callout tone="warning" title={labels.readOnly} />
+          )}
+          {notice?.key === screenKey && notice.kind === 'stale' && (
+            <Callout tone="warning" title={labels.staleAction} action={retryButton(retryLoad)} />
+          )}
+          {notice?.key === screenKey && notice.kind === 'error' && (
+            <Callout
+              tone="error"
+              title={labels.actionError}
+              action={
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!notice.step || !notice.action) return;
+                    void writeStep(notice.step, notice.action);
+                  }}
+                >
+                  {labels.retry}
+                </button>
+              }
+            />
+          )}
+          {!canRecord && <p className="brew-day__readonly">{labels.readOnly}</p>}
+          {readyPage.package && (
+            <p className="brew-day__package">
+              {labels.packageCreated(readyPage.package.content_version)}{' '}
+              <time dateTime={readyPage.package.created_at}>
+                {formatTime(readyPage.package.created_at, locale)}
+              </time>
+            </p>
+          )}
+          {readyPage.packageError && (
+            <Callout tone="error" title={labels.packageError} action={retryButton(retryLoad)} />
+          )}
+
+          {readyPage.steps.length === 0 ? (
+            <StateView kind="empty" title={labels.empty} />
+          ) : (
+            <div className="brew-day__content">
+              <section className="brew-day__active" aria-labelledby={activeTitleId}>
+                <h2 id={activeTitleId}>{labels.activeStep}</h2>
+                {focusedStep && (
+                  <>
+                    <h3>{focusedStep.name}</h3>
+                    <StatusBadge
+                      tone={statusTone(focusedStep.status)}
+                      label={
+                        labels.statuses[focusedStep.status as StepStatus] ?? labels.unknownStatus
+                      }
+                    />
+                    <dl className="brew-day__times">
+                      {actualTime(labels.actualStart, focusedStep.actual_start_at, locale)}
+                      {actualTime(labels.actualEnd, focusedStep.actual_end_at, locale)}
+                    </dl>
+                  </>
+                )}
+              </section>
+
+              <section className="brew-day__step-list" aria-label={labels.steps}>
+                <ol>
+                  {readyPage.steps.map((step) => {
+                    const action = actionFor(step);
+                    return (
+                      <li key={step.id} data-status={step.status}>
+                        <div className="brew-day__step">
+                          <div className="brew-day__step-copy">
+                            <span className="brew-day__step-name">{step.name}</span>
+                            <StatusBadge
+                              tone={statusTone(step.status)}
+                              label={
+                                labels.statuses[step.status as StepStatus] ?? labels.unknownStatus
+                              }
+                            />
+                          </div>
+                          <dl className="brew-day__times">
+                            {actualTime(labels.actualStart, step.actual_start_at, locale)}
+                            {actualTime(labels.actualEnd, step.actual_end_at, locale)}
+                          </dl>
+                          {action && canWrite && (
+                            <button
+                              type="button"
+                              disabled={pendingAction?.key === screenKey}
+                              aria-busy={
+                                pendingAction?.key === screenKey && pendingAction.stepId === step.id
+                              }
+                              onClick={() => void writeStep(step, action)}
+                            >
+                              {action === 'start' ? labels.start : labels.finish}
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
