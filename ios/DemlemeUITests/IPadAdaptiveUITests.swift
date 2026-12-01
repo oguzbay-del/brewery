@@ -4,11 +4,11 @@ import XCTest
 func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
     func identifiedItem() -> XCUIElement? {
         let queries = [
-            app.buttons.matching(identifier: "shell.tab.settings"),
             app.cells.matching(identifier: "shell.tab.settings"),
+            app.buttons.matching(identifier: "shell.tab.settings"),
         ]
         for query in queries {
-            for item in query.allElementsBoundByIndex where item.isHittable {
+            for item in query.allElementsBoundByIndex.reversed() where item.isHittable {
                 return item
             }
         }
@@ -94,6 +94,18 @@ final class IPadAdaptiveUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["app.title"].waitForExistence(timeout: 5), app.debugDescription)
         XCUIDevice.shared.orientation = orientation
         XCTAssertTrue(app.staticTexts["app.title"].waitForExistence(timeout: 5), app.debugDescription)
+        let window = app.windows.firstMatch.frame
+        let largeTypeControls = [
+            app.staticTexts["app.title"],
+            app.textFields["scan.code_field"],
+            app.buttons["scan.resolve"],
+            app.buttons["scan.batch_open"],
+        ]
+        for control in largeTypeControls {
+            XCTAssertTrue(control.waitForExistence(timeout: 5), control.debugDescription)
+            XCTAssertGreaterThanOrEqual(control.frame.height, 44)
+            XCTAssertTrue(window.contains(control.frame), "\(control.identifier) is outside the window")
+        }
 
         let tab = settingsNavigationItem(in: app)
         XCTAssertTrue(tab.waitForExistence(timeout: 5), app.debugDescription)
