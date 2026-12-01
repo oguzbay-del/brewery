@@ -298,6 +298,52 @@ describe('FermentationMeasurements', () => {
     await act(async () => retryRequest.resolve({}));
   });
 
+  it('aborts an unresolved write when module permission becomes unknown', async () => {
+    const firstRequest = deferred<unknown>();
+    const retryRequest = deferred<unknown>();
+    api.listMeasurements.mockResolvedValue({ items: [], next_cursor: null });
+    api.createMeasurement.mockReturnValueOnce(firstRequest.promise);
+    api.createMeasurement.mockReturnValueOnce(retryRequest.promise);
+    const view = renderScreen();
+
+    fireEvent.change(await screen.findByLabelText(labels.valueLabel), {
+      target: { value: '1.024' },
+    });
+    fireEvent.submit(screen.getByRole('form'));
+    const firstMeasurement = api.createMeasurement.mock.calls[0]?.[2];
+    const signal = api.createMeasurement.mock.calls[0]?.[3] as AbortSignal;
+
+    view.rerender(
+      <FermentationMeasurements
+        workspaceId="workspace-1"
+        batchId="batch-1"
+        moduleAccess="unknown"
+        hostWritePermission="granted"
+        labels={labels}
+        locale="en-US"
+      />,
+    );
+
+    expect(signal.aborted).toBe(true);
+    expect(screen.queryByRole('button', { name: labels.retry })).not.toBeInTheDocument();
+
+    view.rerender(
+      <FermentationMeasurements
+        workspaceId="workspace-1"
+        batchId="batch-1"
+        moduleAccess="on"
+        hostWritePermission="granted"
+        labels={labels}
+        locale="en-US"
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: labels.retry }));
+    expect(api.createMeasurement).toHaveBeenCalledTimes(2);
+    expect(api.createMeasurement.mock.calls[1]?.[2]).toEqual(firstMeasurement);
+    await act(async () => retryRequest.resolve({}));
+  });
+
   it('blocks retries after a server 403 until host permission changes', async () => {
     api.listMeasurements.mockResolvedValue({ items: [], next_cursor: null });
     api.createMeasurement.mockRejectedValueOnce(new ApiError(403, null));
