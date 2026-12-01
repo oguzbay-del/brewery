@@ -117,6 +117,13 @@ class CuratedCropTests(unittest.TestCase):
         )
         self.assertEqual((), optimizer.available_widths(Image.new("RGB", (600, 400)), optimizer.CURATED_WIDTHS))
 
+    def test_curated_widths_keep_allowed_variants_below_an_upscale_boundary(self):
+        image = Image.new("RGB", (800, 1200), "navy")
+        cropped = optimizer.crop_feature(image, "feature-team-notifications")
+
+        self.assertEqual(800, cropped.width)
+        self.assertEqual((640,), optimizer.available_widths(cropped, optimizer.CURATED_WIDTHS))
+
     def test_curated_delivery_dimensions_stay_three_by_two(self):
         _, top, _, bottom = optimizer.feature_crop_bounds(
             *CARBOY_SIZE, "feature-fermentation-monitoring"
