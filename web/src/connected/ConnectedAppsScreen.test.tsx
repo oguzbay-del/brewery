@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ConnectedAppsScreen, type ConnectedAppsLabels } from './ConnectedAppsScreen';
 
 const labels: ConnectedAppsLabels = {
@@ -75,6 +75,22 @@ describe('ConnectedAppsScreen', () => {
     expect(alert.textContent).toContain(labels.loadError);
   });
 
+  it('retries loading after the initial request fails', async () => {
+    const fetchMock = mockFetchSequence(
+      jsonResponse({ message: 'boom' }, 500),
+      jsonResponse({ items: [app] }),
+    );
+
+    renderScreen();
+
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: labels.retry }));
+
+    expect(await screen.findByText('Calendar')).not.toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('shows the empty state', async () => {
     mockFetchSequence(jsonResponse({ items: [] }));
 
@@ -93,6 +109,24 @@ describe('ConnectedAppsScreen', () => {
     expect(screen.getByText('read, write')).not.toBeNull();
     expect(screen.getByText(labels.neverUsed)).not.toBeNull();
     expect(screen.getByRole('button', { name: labels.remove })).not.toBeNull();
+  });
+
+  it('keeps long app names and confirmation actions accessible', async () => {
+    const clientName = `Calendar ${'Customer integration '.repeat(8)}`;
+    const workspaceName = `Acme ${'Regional workspace '.repeat(8)}`;
+    const longNamedApp = { ...app, client_name: clientName, workspace_name: workspaceName };
+    mockFetchSequence(jsonResponse({ items: [longNamedApp] }));
+
+    renderScreen();
+
+    expect(await screen.findByRole('cell', { name: clientName })).not.toBeNull();
+    expect(screen.getByRole('cell', { name: workspaceName })).not.toBeNull();
+
+    const row = screen.getByRole('row', { name: clientName });
+    fireEvent.click(within(row).getByRole('button', { name: labels.remove }));
+
+    expect(within(row).getByRole('button', { name: labels.confirm })).not.toBeNull();
+    expect(within(row).getByRole('button', { name: labels.cancel })).not.toBeNull();
   });
 
   it('cancels remove confirmation without calling delete', async () => {
@@ -126,6 +160,35 @@ describe('ConnectedAppsScreen', () => {
     const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(String(url)).toContain('/v1/me/connected-apps/grant-1');
     expect(init.method).toBe('DELETE');
+  });
+
+  it('disables confirmation controls while removal is pending', async () => {
+    let completeRemoval!: (response: Response) => void;
+    const pendingDelete = new Promise<Response>((resolve) => {
+      completeRemoval = resolve;
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ items: [app] }))
+      .mockReturnValueOnce(pendingDelete);
+    vi.stubGlobal('fetch', fetchMock);
+
+    renderScreen();
+
+    await screen.findByText('Calendar');
+    fireEvent.click(screen.getByRole('button', { name: labels.remove }));
+    fireEvent.click(screen.getByRole('button', { name: labels.confirm }));
+
+    const removingButton = await screen.findByRole('button', { name: labels.removing });
+    const cancelButton = screen.getByRole('button', { name: labels.cancel });
+    expect(removingButton.disabled).toBe(true);
+    expect(cancelButton.disabled).toBe(true);
+
+    completeRemoval(jsonResponse({}));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Calendar')).toBeNull();
+    });
   });
 
   it('keeps the app and shows an error when removal fails', async () => {
