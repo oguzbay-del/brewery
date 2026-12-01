@@ -118,6 +118,30 @@ describe('NotificationInbox', () => {
     expect(screen.queryByText('text:notification.reminder')).not.toBeInTheDocument();
   });
 
+  it('loads and de-duplicates every notification page', async () => {
+    api.listNotifications
+      .mockResolvedValueOnce({
+        items: [openNotification],
+        next_cursor: 'cursor-1',
+      })
+      .mockResolvedValueOnce({
+        items: [openNotification, acknowledgedNotification],
+        next_cursor: null,
+      });
+    render(<NotificationInbox workspaceId="ws-1" />);
+    await screen.findByRole('button', {
+      name: 'Select notification: text:notification.reminder',
+    });
+    expect(api.listNotifications).toHaveBeenNthCalledWith(1, 'ws-1', null, expect.anything());
+    expect(api.listNotifications).toHaveBeenNthCalledWith(2, 'ws-1', 'cursor-1', expect.anything());
+    fireEvent.click(screen.getByRole('button', { name: 'History' }));
+    expect(
+      screen.getAllByRole('button', {
+        name: 'Select notification: text:notification.old',
+      }),
+    ).toHaveLength(1);
+  });
+
   it('selects a notification and navigates to its batch', async () => {
     const onOpenBatch = vi.fn();
     render(<NotificationInbox workspaceId="ws-1" onOpenBatch={onOpenBatch} />);

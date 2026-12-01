@@ -21,6 +21,7 @@ type LoadState =
 export interface NotificationInboxProps {
   workspaceId: string;
   onOpenBatch?: (batchId: string) => void;
+  resolveNotificationText?: (notification: Notification) => string;
 }
 
 function isInboxNotification(item: Notification): boolean {
@@ -31,11 +32,29 @@ function actionWindowConfirmed(action: NotificationAction, confirmText: string):
   return action === 'postpone' || window.confirm(confirmText);
 }
 
-function notificationText(item: Notification): string {
+function catalogNotificationText(item: Notification): string {
   return translate(item.text_key, resolveLocale(), item.params as unknown as TextParams);
 }
 
-export default function NotificationInbox({ workspaceId, onOpenBatch }: NotificationInboxProps) {
+async function loadNotifications(
+  workspaceId: string,
+  signal: AbortSignal,
+): Promise<Notification[]> {
+  const items = new Map<string, Notification>();
+  let cursor: string | null = null;
+  do {
+    const page = await listNotifications(workspaceId, cursor, signal);
+    for (const item of page.items) items.set(item.id, item);
+    cursor = page.next_cursor ?? null;
+  } while (cursor);
+  return [...items.values()];
+}
+
+export default function NotificationInbox({
+  workspaceId,
+  onOpenBatch,
+  resolveNotificationText = catalogNotificationText,
+}: NotificationInboxProps) {
   const strings = notificationInboxText();
   const detailHeadingId = useId();
   const access = useModuleAccess('core');
@@ -54,10 +73,10 @@ export default function NotificationInbox({ workspaceId, onOpenBatch }: Notifica
     activeWorkspace.current = workspaceId;
     loadGeneration.current += 1;
     const controller = new AbortController();
-    listNotifications(workspaceId, null, controller.signal).then(
-      (result) => {
+    loadNotifications(workspaceId, controller.signal).then(
+      (items) => {
         if (!controller.signal.aborted) {
-          setLoad({ workspaceId, kind: 'ready', items: result.items });
+          setLoad({ workspaceId, kind: 'ready', items });
           setSelectedId((current) => (current?.workspaceId === workspaceId ? current : null));
         }
       },
@@ -189,10 +208,10 @@ export default function NotificationInbox({ workspaceId, onOpenBatch }: Notifica
                     <button
                       type="button"
                       aria-current={selected?.id === item.id ? 'true' : undefined}
-                      aria-label={`${strings.select}: ${notificationText(item)}`}
+                      aria-label={`${strings.select}: ${resolveNotificationText(item)}`}
                       onClick={() => setSelectedId({ workspaceId, id: item.id })}
                     >
-                      <strong>{notificationText(item)}</strong>
+                      <strong>{resolveNotificationText(item)}</strong>
                       <span>
                         {strings.status}: {item.status}
                       </span>
@@ -209,7 +228,7 @@ export default function NotificationInbox({ workspaceId, onOpenBatch }: Notifica
             {selected ? (
               <>
                 <h2 id={detailHeadingId}>{strings.detail}</h2>
-                <p>{notificationText(selected)}</p>
+                <p>{resolveNotificationText(selected)}</p>
                 <dl>
                   <div>
                     <dt>{strings.created}</dt>
