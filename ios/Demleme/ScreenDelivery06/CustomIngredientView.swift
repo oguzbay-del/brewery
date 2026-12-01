@@ -1,10 +1,10 @@
 import SwiftUI
 
 enum IngredientKind: String, CaseIterable, Identifiable, Sendable {
-    case malt
+    case fermentable
     case hop
     case yeast
-    case other
+    case misc
 
     var id: String { rawValue }
 }
@@ -12,10 +12,10 @@ enum IngredientKind: String, CaseIterable, Identifiable, Sendable {
 struct CustomIngredientDraft: Sendable, Equatable {
     var kind: IngredientKind
     var name: String
-    var producer: String
-    var family: String
-    var template: String
-    var analysis: [DeliveryEditableField]
+    var manufacturer: String
+    var origin: String
+    var notes: String
+    var detail: [DeliveryEditableField]
 
     var canSave: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -31,9 +31,10 @@ struct CustomIngredientView: View {
     struct Copy: Sendable {
         let title = DeliveryText(key: "ingredient.custom.title", fallback: "New ingredient")
         let name = DeliveryText(key: "ingredient.custom.name", fallback: "Name")
-        let producer = DeliveryText(key: "ingredient.custom.producer", fallback: "Producer")
-        let family = DeliveryText(key: "ingredient.custom.family", fallback: "Type")
-        let template = DeliveryText(key: "ingredient.custom.template", fallback: "Start from")
+        let kind = DeliveryText(key: "ingredient.custom.kind", fallback: "Kind")
+        let manufacturer = DeliveryText(key: "ingredient.custom.manufacturer", fallback: "Manufacturer")
+        let origin = DeliveryText(key: "ingredient.custom.origin", fallback: "Origin")
+        let notes = DeliveryText(key: "ingredient.custom.notes", fallback: "Notes")
         let analysis = DeliveryText(key: "ingredient.custom.analysis", fallback: "Analysis from technical sheet")
         let save = DeliveryText(key: "ingredient.custom.save", fallback: "Save")
         let privateNote = DeliveryText(
@@ -50,7 +51,7 @@ struct CustomIngredientView: View {
         DeliveryScreen(title: copy.title, accessibilityID: "screen.e52") {
             Form {
                 Section {
-                    Picker(copy.family.localized(), selection: $draft.kind) {
+                    Picker(copy.kind.localized(), selection: $draft.kind) {
                         ForEach(IngredientKind.allCases) { kind in
                             Text(kindText(kind)).tag(kind)
                         }
@@ -59,12 +60,13 @@ struct CustomIngredientView: View {
                     .accessibilityIdentifier("e52.kind")
                     TextField(copy.name.localized(), text: $draft.name)
                         .accessibilityIdentifier("e52.name")
-                    TextField(copy.producer.localized(), text: $draft.producer)
-                    TextField(copy.family.localized(), text: $draft.family)
-                    TextField(copy.template.localized(), text: $draft.template)
+                    TextField(copy.manufacturer.localized(), text: $draft.manufacturer)
+                    TextField(copy.origin.localized(), text: $draft.origin)
+                    TextField(copy.notes.localized(), text: $draft.notes, axis: .vertical)
+                        .lineLimit(3...6)
                 }
                 Section(copy.analysis.localized()) {
-                    DeliveryEditGrid(fields: $draft.analysis)
+                    DeliveryEditGrid(fields: $draft.detail)
                 }
                 Section {
                     Callout(
@@ -99,12 +101,12 @@ struct CustomIngredientView: View {
 #if DEBUG
 #Preview("E52 · light") {
     @Previewable @State var draft = CustomIngredientDraft(
-        kind: .malt,
+        kind: .fermentable,
         name: "Local Pilsner",
-        producer: "Region Malt",
-        family: "Base malt",
-        template: "Pilsner malt",
-        analysis: [
+        manufacturer: "Region Malt",
+        origin: "Örebro, Sweden",
+        notes: "Private ingredient",
+        detail: [
             DeliveryEditableField(
                 id: "extract",
                 label: DeliveryText(key: "ingredient.extract", fallback: "Extract"),
@@ -126,12 +128,12 @@ struct CustomIngredientView: View {
 
 #Preview("E52 · dark, long name") {
     @Previewable @State var draft = CustomIngredientDraft(
-        kind: .malt,
+        kind: .fermentable,
         name: "A very long local malt name for Dynamic Type",
-        producer: "",
-        family: "",
-        template: "",
-        analysis: []
+        manufacturer: "",
+        origin: "",
+        notes: "",
+        detail: []
     )
     NavigationStack {
         CustomIngredientView(draft: $draft, canWrite: false, copy: .init()) {}

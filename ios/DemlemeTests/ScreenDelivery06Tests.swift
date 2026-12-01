@@ -43,16 +43,22 @@ struct DeliveryFoundationTests {
 struct DeliveryFeatureModelTests {
     @Test func customIngredientRequiresANameAfterTrimming() {
         var draft = CustomIngredientDraft(
-            kind: .malt,
+            kind: .fermentable,
             name: " \n ",
-            producer: "",
-            family: "",
-            template: "",
-            analysis: []
+            manufacturer: "",
+            origin: "",
+            notes: "",
+            detail: []
         )
         #expect(!draft.canSave)
         draft.name = "Local Pilsner"
         #expect(draft.canSave)
+    }
+
+    @Test func customIngredientKindsMatchTheDocumentedAPI() {
+        #expect(IngredientKind.allCases.map(\.rawValue) == [
+            "fermentable", "hop", "yeast", "misc",
+        ])
     }
 
     @Test func waterReportRequiresAProfileNameAfterTrimming() {
