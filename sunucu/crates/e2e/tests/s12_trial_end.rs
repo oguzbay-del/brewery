@@ -23,7 +23,9 @@ async fn assert_production_state(ctx: &Context, owner: &User, id: &str, read_onl
         .iter()
         .find(|entry| entry["id"] == "production")
         .unwrap();
-    assert_eq!(production["enabled"], true);
+    // `enabled` is only true for `Full` access; an expired trial leaves the module `ReadOnly`,
+    // which the meta payload reports as `enabled: false, read_only: true` (see s11_modules.rs).
+    assert_eq!(production["enabled"], !read_only);
     assert_eq!(production["read_only"], read_only);
 
     let response = ctx
@@ -102,7 +104,9 @@ async fn business_trial_container_read_is_available() {
         .unwrap();
     assert_eq!(response.status(), StatusCode::FORBIDDEN);
     let problem: Value = response.json().await.unwrap();
-    assert_eq!(problem["code"], "module_read_only");
+    // The contract only defines `module_disabled` for blocked module writes; a read-only
+    // module rejects writes with the same code as a disabled one (sozlesme/openapi).
+    assert_eq!(problem["code"], "module_disabled");
 
     let after_denied_write = assert_production_state(&ctx, &owner, id, true).await;
     assert_eq!(after_denied_write, before_expiry);
