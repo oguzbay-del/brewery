@@ -42,10 +42,16 @@ final class IPadAdaptiveUITests: XCTestCase {
     @MainActor
     private func assertSelectionSurvivesRotation(startingAt orientation: UIDeviceOrientation) {
         let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += [
+            "-AppleLanguages", "(en)",
+            "-AppleLocale", "en_US",
+            "-ApplePersistenceIgnoreState", "YES",
+        ]
         app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
-        XCUIDevice.shared.orientation = orientation
         app.launch()
+        XCTAssertTrue(app.staticTexts["app.title"].waitForExistence(timeout: 5), app.debugDescription)
+        XCUIDevice.shared.orientation = orientation
+        XCTAssertTrue(app.staticTexts["app.title"].waitForExistence(timeout: 5), app.debugDescription)
 
         let tab = settingsNavigationItem(in: app)
         XCTAssertTrue(tab.waitForExistence(timeout: 5), app.debugDescription)

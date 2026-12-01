@@ -24,11 +24,8 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: selection) {
             ForEach(visibleTabs) { tab in
-                Tab(value: tab) {
+                Tab(UiText.text(tab.titleKey), systemImage: tab.systemImage, value: tab) {
                     tabContent(for: tab)
-                } label: {
-                    Label(UiText.text(tab.titleKey), systemImage: tab.systemImage)
-                        .font(.body)
                 }
             }
         }
@@ -91,6 +88,7 @@ struct ContentView: View {
             .frame(maxHeight: .infinity)
         }
         .background(DemlemeColor.bg.ignoresSafeArea())
+        .accessibilityIdentifier("shell.screen.\(tab.rawValue)")
     }
 }
 
