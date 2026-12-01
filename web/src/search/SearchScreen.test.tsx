@@ -18,6 +18,7 @@ const labels: SearchLabels = {
   initial: 'Enter a query',
   loading: 'Loading',
   empty: 'No results',
+  results: 'Results',
   error: 'Search failed',
   retry: 'Retry',
   queryTooLong: 'Query is too long',
@@ -56,12 +57,7 @@ describe('SearchScreen', () => {
     expect(screen.getByText('Enter a query')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Query'), { target: { value: '  citra  ' } });
     expect(await screen.findByText('one subtitle')).toBeInTheDocument();
-    expect(api.searchWorkspace).toHaveBeenCalledWith(
-      'ws',
-      'citra',
-      'all',
-      expect.any(AbortSignal),
-    );
+    expect(api.searchWorkspace).toHaveBeenCalledWith('ws', 'citra', 'all', expect.any(AbortSignal));
     for (const name of Object.values(labels.categories)) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument();
     }
@@ -97,7 +93,9 @@ describe('SearchScreen', () => {
       .mockReturnValue(new Promise(() => {}))
       .mockReturnValueOnce(first.promise)
       .mockReturnValueOnce(second.promise);
-    const { rerender } = render(<SearchScreen workspaceId="a" labels={labels} onSelect={vi.fn()} />);
+    const { rerender } = render(
+      <SearchScreen workspaceId="a" labels={labels} onSelect={vi.fn()} />,
+    );
     fireEvent.change(screen.getByLabelText('Query'), { target: { value: 'ale' } });
     const firstSignal = api.searchWorkspace.mock.calls[0]![3] as AbortSignal;
     rerender(<SearchScreen workspaceId="b" labels={labels} onSelect={vi.fn()} />);
@@ -107,8 +105,12 @@ describe('SearchScreen', () => {
     await act(async () => first.resolve({ items: [hit('recipe', 'old workspace')] }));
     expect(screen.getByText('new workspace')).toBeInTheDocument();
     expect(screen.queryByText('old workspace')).not.toBeInTheDocument();
-    rerender(<SearchScreen workspaceId="c" labels={labels} onSelect={vi.fn()} />);
+    rerender(<SearchScreen workspaceId="a" labels={labels} onSelect={vi.fn()} />);
     expect(screen.queryByText('new workspace')).not.toBeInTheDocument();
+    expect(screen.getByText('Loading')).toBeInTheDocument();
+    rerender(<SearchScreen workspaceId="b" labels={labels} onSelect={vi.fn()} />);
+    expect(screen.queryByText('new workspace')).not.toBeInTheDocument();
+    expect(screen.getByText('Loading')).toBeInTheDocument();
   });
 
   it('ignores out-of-order queries and aborts when cleared', async () => {

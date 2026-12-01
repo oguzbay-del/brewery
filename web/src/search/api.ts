@@ -7,7 +7,7 @@ export interface SearchHit {
   type: SearchType;
   id: string;
   title: string;
-  subtitle: string | null;
+  subtitle?: string | null;
   rank: number;
 }
 
