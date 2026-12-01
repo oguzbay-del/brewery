@@ -74,6 +74,19 @@ export interface AppliedPreferences {
   localeControl: boolean;
 }
 
+export interface AxeViolation {
+  id: string;
+  impact: string | null;
+  help: string;
+  nodeCount: number;
+  nodes: {
+    target: unknown[];
+    html: string;
+    impact: string | null;
+    failureSummary: string | null;
+  }[];
+}
+
 export interface RouteMockState {
   mode: ReportMode;
   scenario: BatchReportScenario;
@@ -129,6 +142,35 @@ export const REPORT_REFLOW_VIEWPORTS: ReportViewport[] = [
   { label: 'reflow-320x800', width: 320, height: 800 },
   { label: 'reflow-640x800', width: 640, height: 800 },
 ];
+
+interface AxeResultsLike {
+  violations: {
+    id: string;
+    impact?: string | null;
+    help: string;
+    nodes: {
+      target: unknown[];
+      html: string;
+      impact?: string | null;
+      failureSummary?: string;
+    }[];
+  }[];
+}
+
+export function summarizeAxeResults(results: AxeResultsLike): AxeViolation[] {
+  return results.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact ?? null,
+    help: violation.help,
+    nodeCount: violation.nodes.length,
+    nodes: violation.nodes.map((node) => ({
+      target: node.target,
+      html: node.html,
+      impact: node.impact ?? null,
+      failureSummary: node.failureSummary ?? null,
+    })),
+  }));
+}
 
 export function buildReportCells(): ReportCell[] {
   const cells: ReportCell[] = [];

@@ -12,6 +12,7 @@ import {
   navigateToRoute,
   nextFrame,
   openBatchSummary,
+  summarizeAxeResults,
   waitForBatchListScenario,
   waitForBatchSummaryScenario,
   waitForMockResponses,
@@ -72,12 +73,7 @@ test.describe('UIQ-10C batch screen state report', () => {
           scenario,
           viewport: VIEWPORT,
           geometry,
-          axe: axe.violations.map((violation) => ({
-            id: violation.id,
-            impact: violation.impact ?? null,
-            help: violation.help,
-            nodeCount: violation.nodes.length,
-          })),
+          axe: summarizeAxeResults(axe),
           mockState,
         };
         await attachJsonReport(testInfo, `report-E11-${mode}-${scenario}.json`, report);
@@ -111,12 +107,7 @@ test.describe('UIQ-10C batch screen state report', () => {
             scenario,
             viewport: VIEWPORT,
             geometry: summaryGeometry,
-            axe: summaryAxe.violations.map((violation) => ({
-              id: violation.id,
-              impact: violation.impact ?? null,
-              help: violation.help,
-              nodeCount: violation.nodes.length,
-            })),
+            axe: summarizeAxeResults(summaryAxe),
             mockState,
           });
           await testInfo.attach(`screen-E15-${mode}-read-only.png`, {
@@ -162,12 +153,7 @@ test.describe('UIQ-10C batch screen state report', () => {
           scenario,
           viewport: VIEWPORT,
           geometry,
-          axe: axe.violations.map((violation) => ({
-            id: violation.id,
-            impact: violation.impact ?? null,
-            help: violation.help,
-            nodeCount: violation.nodes.length,
-          })),
+          axe: summarizeAxeResults(axe),
           mockState,
         };
         await attachJsonReport(testInfo, `report-E15-${mode}-${scenario}.json`, report);

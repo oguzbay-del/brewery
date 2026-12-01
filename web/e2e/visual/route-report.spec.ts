@@ -14,12 +14,14 @@ import {
   nextFrame,
   openBatchSummary,
   readPreferences,
+  summarizeAxeResults,
   syncPreferenceControls,
   waitForMockResponses,
   waitForRouteReady,
 } from './route-fixtures';
 import type {
   AppliedPreferences,
+  AxeViolation,
   BatchSummaryReady,
   DefectCounts,
   ReportCell,
@@ -42,13 +44,6 @@ const REPORT_ENABLED = process.env[ROUTE_REPORT_ENV] === '1';
 const REPORT_TIMEOUT_MS = 90_000;
 const CELLS = buildReportCells();
 const REPORT_NOTICE = `[UIQ-10C] Screen report matrix is off. Set ${ROUTE_REPORT_ENV}=1.\n`;
-
-interface AxeViolation {
-  id: string;
-  impact: string | null;
-  help: string;
-  nodeCount: number;
-}
 
 interface CellReport {
   cell: ReportCell;
@@ -78,12 +73,7 @@ async function analyzeScreen(page: Parameters<typeof collectGeometryFindings>[0]
 
   return {
     geometry,
-    violations: axeResults.violations.map((violation) => ({
-      id: violation.id,
-      impact: violation.impact ?? null,
-      help: violation.help,
-      nodeCount: violation.nodes.length,
-    })),
+    violations: summarizeAxeResults(axeResults),
   };
 }
 
