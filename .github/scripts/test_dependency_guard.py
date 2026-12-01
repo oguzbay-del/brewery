@@ -144,5 +144,74 @@ class DependencyGuard(unittest.TestCase):
         self.assertEqual(code, 0, output)
 
 
+
+class OwnerReview(unittest.TestCase):
+    def setUp(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "owner_review", os.path.join(HERE, "owner-review.py")
+        )
+        self.module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(self.module)
+        self.head = "a" * 40
+        self.pr = {
+            "number": 728, "state": "open",
+            "base": {"ref": "main", "repo": {
+                "id": 123, "full_name": "owner/repo",
+                "owner": {"id": 1, "type": "User"},
+            }},
+            "head": {"sha": self.head},
+            "user": {"id": 2},
+        }
+        self.review = {
+            "user": {"id": 1, "type": "User"},
+            "state": "APPROVED", "author_association": "OWNER",
+            "commit_id": self.head, "body": f"/c-review {self.head}",
+        }
+
+    def approved(self, reviews):
+        return self.module.approved(
+            self.pr, reviews, "owner/repo", 728, self.head, "main", 123
+        )
+
+    def test_exact_independent_owner_review(self):
+        self.assertTrue(self.approved([self.review]))
+
+    def test_no_review(self):
+        self.assertFalse(self.approved([]))
+
+    def test_self_review(self):
+        self.pr["user"]["id"] = 1
+        self.assertFalse(self.approved([self.review]))
+
+    def test_wrong_account_or_bot(self):
+        for user in ({"id": 2, "type": "User"}, {"id": 1, "type": "Bot"}):
+            self.assertFalse(self.approved([{**self.review, "user": user}]))
+
+    def test_wrong_association(self):
+        self.assertFalse(self.approved([{**self.review, "author_association": "MEMBER"}]))
+
+    def test_stale_commit(self):
+        self.assertFalse(self.approved([{**self.review, "commit_id": "b" * 40}]))
+
+    def test_wrong_body(self):
+        self.assertFalse(self.approved([{**self.review, "body": "approved"}]))
+
+    def test_dismissed_or_changes_requested(self):
+        for state in ("DISMISSED", "CHANGES_REQUESTED"):
+            self.assertFalse(self.approved([self.review, {**self.review, "state": state}]))
+
+    def test_changed_head_or_closed_pr(self):
+        self.pr["head"]["sha"] = "b" * 40
+        self.assertFalse(self.approved([self.review]))
+        self.pr["head"]["sha"] = self.head
+        self.pr["state"] = "closed"
+        self.assertFalse(self.approved([self.review]))
+
+    def test_wrong_repository(self):
+        self.pr["base"]["repo"]["id"] = 999
+        self.assertFalse(self.approved([self.review]))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
