@@ -7,6 +7,7 @@ const api = vi.hoisted(() => ({
   listCalendar: vi.fn(),
   createBackwardPlan: vi.fn(),
 }));
+const locale = vi.hoisted(() => ({ value: 'en' }));
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -19,16 +20,21 @@ function deferred<T>() {
 }
 
 vi.mock('./api', () => api);
-vi.mock('../i18n/catalog', () => ({ resolveLocale: () => 'en' }));
+vi.mock('../i18n/catalog', () => ({ resolveLocale: () => locale.value }));
 
 import CalendarScreen from './CalendarScreen';
 
 beforeEach(() => {
+  locale.value = 'en';
   api.listCalendar.mockReset();
   api.createBackwardPlan.mockReset();
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
 });
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 describe('CalendarScreen', () => {
   it('shows loading state', () => {
@@ -37,7 +43,7 @@ describe('CalendarScreen', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading calendar.');
   });
 
-  it('exposes accessible date-range controls', () => {
+  it('exposes accessible keyboard-focusable date-range controls', () => {
     api.listCalendar.mockReturnValue(new Promise(() => {}));
     render(<CalendarScreen workspaceId="ws-1" />);
     const from = screen.getByLabelText('From');
@@ -47,6 +53,24 @@ describe('CalendarScreen', () => {
     expect(from).toHaveAccessibleName('From');
     expect(to).toHaveAttribute('type', 'date');
     expect(to).toHaveAccessibleName('To');
+    from.focus();
+    expect(from).toHaveFocus();
+    to.focus();
+    expect(to).toHaveFocus();
+  });
+
+  it.each([
+    ['en', 'Calendar', 'From', 'To', 'Loading calendar.'],
+    ['tr', 'Takvim', 'Baslangic', 'Bitis', 'Takvim yukleniyor.'],
+  ])('keeps %s range controls and loading text accessible', (value, title, from, to, loading) => {
+    locale.value = value;
+    api.listCalendar.mockReturnValue(new Promise(() => {}));
+    render(<CalendarScreen workspaceId="ws-1" />);
+
+    expect(screen.getByRole('heading', { name: title, level: 1 })).toBeInTheDocument();
+    expect(screen.getByLabelText(from)).toHaveAccessibleName(from);
+    expect(screen.getByLabelText(to)).toHaveAccessibleName(to);
+    expect(screen.getByRole('status')).toHaveTextContent(loading);
   });
 
   it('shows empty state', async () => {
@@ -72,6 +96,27 @@ describe('CalendarScreen', () => {
     expect(await screen.findByText('House IPA')).toBeInTheDocument();
     expect(screen.getByText('B-0001')).toBeInTheDocument();
     expect(screen.getByRole('region', { name: '2026-11-28' })).toBeInTheDocument();
+  });
+
+  it('displays the server calendar date without a timezone conversion', async () => {
+    vi.stubEnv('TZ', 'Pacific/Kiritimati');
+    api.listCalendar.mockResolvedValue({
+      items: [
+        {
+          batch_id: 'batch-timezone',
+          code: 'B-TZ',
+          name: 'Timezone-safe batch',
+          planned_date: '2026-01-01',
+          stage: 'planned',
+          steps: [],
+        },
+      ],
+    });
+    render(<CalendarScreen workspaceId="ws-1" />);
+
+    expect(await screen.findByText('Timezone-safe batch')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '2026-01-01' })).toBeInTheDocument();
+    expect(screen.queryByText('2025-12-31')).not.toBeInTheDocument();
   });
 
   it('shows error and retries', async () => {
@@ -120,6 +165,40 @@ describe('CalendarScreen', () => {
     );
   });
 
+  it('passes empty and reversed ranges to the server without client date calculations', async () => {
+    api.listCalendar.mockResolvedValue({ items: [] });
+    render(<CalendarScreen workspaceId="ws-1" />);
+    await screen.findByText('No calendar entries.');
+
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-31' } });
+    await waitFor(() =>
+      expect(api.listCalendar).toHaveBeenCalledWith(
+        'ws-1',
+        '2026-12-31',
+        expect.any(String),
+        expect.any(AbortSignal),
+      ),
+    );
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-01-01' } });
+    await waitFor(() =>
+      expect(api.listCalendar).toHaveBeenCalledWith(
+        'ws-1',
+        '2026-12-31',
+        '2026-01-01',
+        expect.any(AbortSignal),
+      ),
+    );
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '' } });
+    await waitFor(() =>
+      expect(api.listCalendar).toHaveBeenCalledWith(
+        'ws-1',
+        '',
+        '2026-01-01',
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
   it('does not replace current results with a stale date-range response', async () => {
     const initialRequest = deferred<{ items: CalendarEntry[] }>();
     const staleRequest = deferred<{ items: CalendarEntry[] }>();
@@ -131,10 +210,14 @@ describe('CalendarScreen', () => {
     render(<CalendarScreen workspaceId="ws-1" />);
 
     await waitFor(() => expect(api.listCalendar).toHaveBeenCalledTimes(1));
+    const initialSignal = api.listCalendar.mock.calls[0]?.[3] as AbortSignal;
     fireEvent.change(screen.getByLabelText('From'), { target: { value: '2020-01-01' } });
     await waitFor(() => expect(api.listCalendar).toHaveBeenCalledTimes(2));
+    expect(initialSignal.aborted).toBe(true);
+    const staleSignal = api.listCalendar.mock.calls[1]?.[3] as AbortSignal;
     fireEvent.change(screen.getByLabelText('To'), { target: { value: '2020-02-01' } });
     await waitFor(() => expect(api.listCalendar).toHaveBeenCalledTimes(3));
+    expect(staleSignal.aborted).toBe(true);
 
     await act(async () =>
       currentRequest.resolve({
@@ -169,6 +252,33 @@ describe('CalendarScreen', () => {
     expect(screen.getByText('Current result')).toBeInTheDocument();
     expect(screen.queryByText('Stale result')).not.toBeInTheDocument();
   });
+
+  it.each([320, 820, 2560])(
+    'keeps ready-state controls and results available at %i CSS px',
+    async (width) => {
+      locale.value = 'tr';
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+      api.listCalendar.mockResolvedValue({
+        items: [
+          {
+            batch_id: `batch-${width}`,
+            code: 'B-RESP',
+            name: 'Uzun Parti Adi',
+            planned_date: '2026-03-12',
+            stage: 'planned',
+            steps: [],
+          },
+        ],
+      });
+      render(<CalendarScreen workspaceId="ws-1" />);
+
+      expect(await screen.findByText('Uzun Parti Adi')).toBeInTheDocument();
+      expect(screen.getByTestId('calendar-screen')).toHaveAttribute('data-state', 'ready');
+      expect(screen.getByLabelText('Baslangic')).toBeVisible();
+      expect(screen.getByLabelText('Bitis')).toBeVisible();
+      expect(screen.getByRole('region', { name: '2026-03-12' })).toBeVisible();
+    },
+  );
 
   it('plans backward dates', async () => {
     api.listCalendar.mockResolvedValue({ items: [] });
