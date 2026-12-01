@@ -1,4 +1,5 @@
 .recipe-comparison {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-4);
   min-inline-size: 0;
@@ -19,6 +20,7 @@
 .recipe-comparison__selectors label {
   display: grid;
   gap: var(--space-1);
+  min-inline-size: 0;
 }
 
 .recipe-comparison select,
@@ -47,7 +49,15 @@
 
 .recipe-comparison table {
   inline-size: 100%;
+  min-inline-size: 42rem;
   border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.recipe-comparison thead th {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--card);
 }
 
 .recipe-comparison th,
@@ -56,4 +66,21 @@
   padding: var(--space-2);
   text-align: start;
   overflow-wrap: anywhere;
+}
+
+.recipe-comparison__toggle {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+  gap: var(--space-2);
+}
+
+@container (max-width: 36rem) {
+  .recipe-comparison__selectors {
+    display: grid;
+  }
+
+  .recipe-comparison select {
+    inline-size: 100%;
+  }
 }

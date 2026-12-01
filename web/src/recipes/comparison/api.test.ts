@@ -37,3 +37,13 @@ it('validates compare data and the requested version IDs', async () => {
   });
   await expect(compareVersions('ws', 'a', 'other', signal)).rejects.toThrow();
 });
+
+it('rejects malformed version list items', async () => {
+  const signal = new AbortController().signal;
+  vi.mocked(apiFetch).mockResolvedValue({
+    items: [{ id: 'a', number: '1', status: 'draft' }],
+    next_cursor: null,
+  });
+
+  await expect(listVersions('ws', 'r', signal)).rejects.toThrow('Invalid recipe version response');
+});

@@ -259,7 +259,7 @@ function ComparisonForRecipes({
           />
         ) : current?.kind === 'ready' ? (
           <>
-            <label>
+            <label className="recipe-comparison__toggle">
               <input
                 type="checkbox"
                 checked
@@ -275,6 +275,7 @@ function ComparisonForRecipes({
                 className="recipe-comparison__table"
                 role="region"
                 aria-label={labels.title}
+                data-scroll-region
                 tabIndex={0}
               >
                 <table>

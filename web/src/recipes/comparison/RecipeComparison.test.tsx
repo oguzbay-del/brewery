@@ -166,3 +166,80 @@ it('shows access errors from the comparison request', async () => {
   await selectVersions();
   expect(await screen.findByText('Access denied')).toBeInTheDocument();
 });
+
+it('shows list access errors and retries the request', async () => {
+  vi.mocked(listVersions)
+    .mockRejectedValueOnce(new ApiError(403, null))
+    .mockResolvedValueOnce(versions);
+  render(
+    <RecipeComparison workspaceId="ws" firstRecipeId="r1" secondRecipeId="r2" labels={labels} />,
+  );
+
+  expect(await screen.findByText('Access denied')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByLabelText('First version')).toBeEnabled();
+});
+
+it('retries a failed comparison without changing the selections', async () => {
+  vi.mocked(compareVersions).mockRejectedValueOnce(new Error()).mockResolvedValueOnce(comparison);
+  render(
+    <RecipeComparison workspaceId="ws" firstRecipeId="r1" secondRecipeId="r1" labels={labels} />,
+  );
+  await selectVersions();
+
+  expect(await screen.findByText('Error')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('table')).toBeInTheDocument();
+  expect(compareVersions).toHaveBeenCalledTimes(2);
+});
+
+it('isolates selections and results when the workspace changes', async () => {
+  const view = render(
+    <RecipeComparison workspaceId="ws-1" firstRecipeId="r1" secondRecipeId="r1" labels={labels} />,
+  );
+  await selectVersions();
+  await screen.findByRole('table');
+
+  vi.mocked(listVersions).mockClear();
+  vi.mocked(compareVersions).mockClear();
+  view.rerender(
+    <RecipeComparison workspaceId="ws-2" firstRecipeId="r1" secondRecipeId="r1" labels={labels} />,
+  );
+
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(await screen.findByLabelText('First version')).toHaveValue('');
+  expect(compareVersions).not.toHaveBeenCalled();
+  expect(listVersions).toHaveBeenCalledWith('ws-2', 'r1', expect.any(AbortSignal));
+});
+
+it('keeps the comparison table in the keyboard order and exposes the scroll region', async () => {
+  render(
+    <RecipeComparison workspaceId="ws" firstRecipeId="r1" secondRecipeId="r1" labels={labels} />,
+  );
+  await selectVersions();
+
+  const table = await screen.findByRole('table');
+  const region = table.closest('[role="region"]');
+  expect(region).not.toBeNull();
+  expect(region).toHaveAttribute('tabindex', '0');
+  expect(region).toHaveAttribute('data-scroll-region');
+  expect(table.querySelectorAll('thead th[scope="col"]')).toHaveLength(4);
+  expect(table.querySelectorAll('tbody th[scope="row"]').length).toBeGreaterThan(0);
+});
+
+it('uses host-provided Turkish labels without hard-coded visible text', async () => {
+  const turkish = {
+    ...labels,
+    title: 'Tarifleri karşılaştır',
+    firstVersion: 'İlk sürüm',
+    secondVersion: 'İkinci sürüm',
+    chooseVersion: 'Sürüm seç',
+    loading: 'Yükleniyor',
+  };
+  render(
+    <RecipeComparison workspaceId="ws" firstRecipeId="r1" secondRecipeId="r1" labels={turkish} />,
+  );
+
+  expect(await screen.findByRole('heading', { name: 'Tarifleri karşılaştır' })).toBeInTheDocument();
+  expect(screen.getAllByRole('combobox', { name: /sürüm/i })).toHaveLength(2);
+});
