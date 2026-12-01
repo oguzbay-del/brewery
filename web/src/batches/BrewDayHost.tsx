@@ -1,0 +1,42 @@
+import { resolveLocale } from '../i18n/catalog';
+import { useModuleAccess } from '../modules/ModulesProvider';
+import { BrewDayScreen } from './brew-day/BrewDayScreen';
+import { batchText } from './text';
+
+interface BrewDayHostProps {
+  workspaceId: string;
+  batchId: string;
+  batchName: string;
+  onBack: () => void;
+}
+
+export default function BrewDayHost({
+  workspaceId,
+  batchId,
+  batchName,
+  onBack,
+}: BrewDayHostProps) {
+  const strings = batchText();
+  const moduleAccess = useModuleAccess('core');
+
+  return (
+    <section className="batches__brew-day">
+      <div className="batches__brew-day-nav">
+        <button type="button" onClick={onBack}>
+          {strings.backToSummary}
+        </button>
+        <span className="batches__brew-day-batch">
+          {strings.batchName}: {batchName}
+        </span>
+      </div>
+      <BrewDayScreen
+        workspaceId={workspaceId}
+        batchId={batchId}
+        canRecord={moduleAccess === 'on'}
+        inputSource="manual"
+        labels={strings.brewDay}
+        locale={resolveLocale()}
+      />
+    </section>
+  );
+}

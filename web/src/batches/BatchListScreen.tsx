@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getBatchSummary, listBatches, type Batch, type BatchSummaryData } from './api';
 import BatchSummary from './BatchSummary';
+import BrewDayHost from './BrewDayHost';
 import { batchText } from './text';
 import './batches.css';
 
@@ -22,11 +23,13 @@ function BatchSummaryRequest({
   batchId,
   strings,
   onClose,
+  onOpenBrewDay,
 }: {
   workspaceId: string;
   batchId: string;
   strings: ReturnType<typeof batchText>;
   onClose: () => void;
+  onOpenBrewDay: () => void;
 }) {
   const [state, setState] = useState<
     { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; summary: BatchSummaryData }
@@ -47,7 +50,14 @@ function BatchSummaryRequest({
   }, [workspaceId, batchId, reload]);
 
   if (state.kind === 'ready') {
-    return <BatchSummary summary={state.summary} strings={strings} onClose={onClose} />;
+    return (
+      <>
+        <BatchSummary summary={state.summary} strings={strings} onClose={onClose} />
+        <button className="batches__open-brew-day" type="button" onClick={onOpenBrewDay}>
+          {strings.openBrewDay}
+        </button>
+      </>
+    );
   }
 
   return (
@@ -85,6 +95,7 @@ function BatchListForWorkspace({ workspaceId }: BatchListScreenProps) {
   const [stage, setStage] = useState('');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Batch | null>(null);
+  const [selectedView, setSelectedView] = useState<'summary' | 'brew-day'>('summary');
   const [cursor, setCursor] = useState<string | null>(null);
   const [more, setMore] = useState<'idle' | 'loading' | 'error'>('idle');
 
@@ -123,6 +134,7 @@ function BatchListForWorkspace({ workspaceId }: BatchListScreenProps) {
     setMore('idle');
     setState({ kind: 'loading' });
     setSelected(null);
+    setSelectedView('summary');
   }
 
   function loadMore(nextCursor: string) {
@@ -140,6 +152,19 @@ function BatchListForWorkspace({ workspaceId }: BatchListScreenProps) {
     completed: strings.completed,
     cancelled: strings.cancelled,
   };
+
+  if (selected && selectedView === 'brew-day') {
+    return (
+      <BrewDayHost
+        workspaceId={workspaceId}
+        batchId={selected.id}
+        batchName={selected.name}
+        onBack={() => {
+          setSelectedView('summary');
+        }}
+      />
+    );
+  }
 
   return (
     <section className="batches" data-testid="batch-list-screen" data-state={state.kind}>
@@ -193,7 +218,13 @@ function BatchListForWorkspace({ workspaceId }: BatchListScreenProps) {
           <ul className="batches__list">
             {state.items.map((batch) => (
               <li key={batch.id}>
-                <button type="button" onClick={() => setSelected(batch)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelected(batch);
+                    setSelectedView('summary');
+                  }}
+                >
                   <strong>{batch.name}</strong>
                   <span>{batch.code}</span>
                   <span>{stageLabel[batch.stage] ?? batch.stage}</span>
@@ -224,6 +255,7 @@ function BatchListForWorkspace({ workspaceId }: BatchListScreenProps) {
           batchId={selected.id}
           strings={strings}
           onClose={() => setSelected(null)}
+          onOpenBrewDay={() => setSelectedView('brew-day')}
         />
       )}
     </section>
