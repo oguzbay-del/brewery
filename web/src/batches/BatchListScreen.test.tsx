@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
@@ -96,5 +96,79 @@ describe('BatchListScreen', () => {
     expect(screen.getByText('3 / 7')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByText('Summary')).not.toBeInTheDocument();
+  });
+
+  it('shows a summary error and retries without losing the batch list', async () => {
+    api.listBatches.mockResolvedValue({
+      items: [{ id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'brewing' }],
+      next_cursor: null,
+    });
+    api.getBatchSummary
+      .mockRejectedValueOnce(new Error('summary failed'))
+      .mockResolvedValueOnce({ steps: { done: 2, total: 5, items: [] } });
+    render(<BatchListScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: /House IPA/ }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /House IPA/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('2 / 5')).toBeInTheDocument();
+    expect(api.getBatchSummary).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores an older summary after selecting another batch', async () => {
+    api.listBatches.mockResolvedValue({
+      items: [
+        { id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'brewing' },
+        { id: 'batch-2', name: 'Pale Ale', code: 'B-0002', stage: 'fermenting' },
+      ],
+      next_cursor: null,
+    });
+    let resolveOld!: (value: unknown) => void;
+    api.getBatchSummary
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveOld = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({ steps: { done: 2, total: 5, items: [] } });
+    render(<BatchListScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: /House IPA/ }));
+    await waitFor(() => expect(api.getBatchSummary).toHaveBeenCalledTimes(1));
+    const signal = api.getBatchSummary.mock.calls[0]![2] as AbortSignal;
+    fireEvent.click(screen.getByRole('button', { name: /Pale Ale/ }));
+    expect(await screen.findByText('2 / 5')).toBeInTheDocument();
+    expect(signal.aborted).toBe(true);
+    await act(async () => {
+      resolveOld({ steps: { done: 9, total: 10, items: [] } });
+    });
+    expect(screen.queryByText('9 / 10')).not.toBeInTheDocument();
+    expect(screen.getByText('2 / 5')).toBeInTheDocument();
+  });
+
+  it('aborts the summary when the workspace changes', async () => {
+    api.listBatches.mockResolvedValue({
+      items: [{ id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'brewing' }],
+      next_cursor: null,
+    });
+    let resolveOld!: (value: unknown) => void;
+    api.getBatchSummary.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOld = resolve;
+        }),
+    );
+    const { rerender } = render(<BatchListScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: /House IPA/ }));
+    await waitFor(() => expect(api.getBatchSummary).toHaveBeenCalledTimes(1));
+    const signal = api.getBatchSummary.mock.calls[0]![2] as AbortSignal;
+    api.listBatches.mockResolvedValue({ items: [], next_cursor: null });
+    rerender(<BatchListScreen workspaceId="ws-2" />);
+    expect(signal.aborted).toBe(true);
+    await act(async () => {
+      resolveOld({ steps: { done: 9, total: 10, items: [] } });
+    });
+    expect(await screen.findByText('No batches.')).toBeInTheDocument();
+    expect(screen.queryByText('9 / 10')).not.toBeInTheDocument();
   });
 });
