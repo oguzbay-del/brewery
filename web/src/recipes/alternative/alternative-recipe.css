@@ -1,0 +1,50 @@
+.alternative-recipe {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: min(100%, var(--form-max));
+  min-inline-size: 0;
+  container-type: inline-size;
+  color: var(--label);
+}
+
+.alternative-recipe h1,
+.alternative-recipe p {
+  margin: 0;
+}
+
+.alternative-recipe header,
+.alternative-recipe form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.alternative-recipe input,
+.alternative-recipe select,
+.alternative-recipe button {
+  box-sizing: border-box;
+  min-block-size: var(--control-height);
+  max-inline-size: 100%;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+}
+
+.alternative-recipe button {
+  min-block-size: var(--tap-min);
+  background: var(--tint-fill);
+  color: var(--tint-ink);
+}
+
+.alternative-recipe :focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.alternative-recipe button:disabled,
+.alternative-recipe input:disabled,
+.alternative-recipe select:disabled {
+  opacity: 0.6;
+}
