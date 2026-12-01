@@ -2,18 +2,37 @@ import XCTest
 
 @MainActor
 func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
-    let candidates = [
-        app.descendants(matching: .any)["shell.tab.settings"],
-        app.cells["Settings"],
-        app.buttons["Settings"],
-        app.tabBars.buttons["Settings"],
-    ]
-    for candidate in candidates {
-        if candidate.waitForExistence(timeout: 2), candidate.isHittable {
+    func candidates() -> [XCUIElement] {
+        [
+            app.cells.matching(identifier: "shell.tab.settings").firstMatch,
+            app.buttons.matching(identifier: "shell.tab.settings").firstMatch,
+            app.cells["Settings"],
+            app.buttons["Settings"],
+            app.tabBars.buttons["Settings"],
+        ]
+    }
+
+    for candidate in candidates() {
+        if candidate.exists, candidate.isHittable {
             return candidate
         }
     }
-    return candidates[0]
+
+    let sidebarToggles = [
+        app.buttons.matching(identifier: "ToggleSideBar").firstMatch,
+        app.buttons.matching(identifier: "ToggleSidebar").firstMatch,
+        app.buttons["Toggle sidebar"],
+    ]
+    if let toggle = sidebarToggles.first(where: { $0.exists && $0.isHittable }) {
+        toggle.tap()
+    }
+
+    for candidate in candidates() {
+        if candidate.waitForExistence(timeout: 5), candidate.isHittable {
+            return candidate
+        }
+    }
+    return candidates()[0]
 }
 
 /// iPad only. Run on an iPad simulator; the tests skip on an iPhone.
