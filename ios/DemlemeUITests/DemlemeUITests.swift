@@ -52,13 +52,20 @@ final class DemlemeUITests: XCTestCase {
     }
 
     @MainActor
-    func testSettingsListsModules() throws {
+    func testSettingsUsesDeviceScope() throws {
         let app = launch(modules: "core:on,production:off")
         let tab = app.tabBars.buttons["Settings"]
         XCTAssertTrue(tab.waitForExistence(timeout: 5))
         tab.tap()
         let row = app.descendants(matching: .any)["module.row.production"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let darkMode = app.switches["phone.settings.dark_mode"]
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertTrue(darkMode.waitForExistence(timeout: 5))
+            XCTAssertFalse(row.exists)
+        } else {
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            XCTAssertFalse(darkMode.exists)
+        }
     }
 
     @MainActor

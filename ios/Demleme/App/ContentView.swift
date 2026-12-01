@@ -1,9 +1,11 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     let store: ModulesStore
     let scanStore: ScanStore
     let batchStore: BatchScanStore
+    @AppStorage("phone.appearance") private var phoneAppearanceValue = PhoneAppearance.system.rawValue
     // Kept in scene storage, not in a layout-dependent view: a size or orientation change keeps them.
     @SceneStorage("app.selectedTab") private var tabRaw = AppTab.home.rawValue
     @SceneStorage("app.selectedModule") private var selectedModule: String?
@@ -31,6 +33,7 @@ struct ContentView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tint(DemlemeColor.tint)
+        .preferredColorScheme(phonePreferredColorScheme)
         .task { await store.load() }
         .onChange(of: visibleTabs) { _, tabs in
             if !tabs.contains(selection.wrappedValue) { selection.wrappedValue = .home }
@@ -73,7 +76,7 @@ struct ContentView: View {
                 case .home:
                     home
                 case .settings:
-                    ModulesSplitView(store: store, selection: $selectedModule)
+                    settings
                 case .containers:
                     ModuleWriteButton(
                         moduleID: "production",
@@ -88,6 +91,20 @@ struct ContentView: View {
             .frame(maxHeight: .infinity)
         }
         .background(DemlemeColor.bg.ignoresSafeArea())
+    }
+
+    @ViewBuilder
+    private var settings: some View {
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            PhoneSettingsView()
+        } else {
+            ModulesSplitView(store: store, selection: $selectedModule)
+        }
+    }
+
+    private var phonePreferredColorScheme: ColorScheme? {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return nil }
+        return PhoneAppearance(storedValue: phoneAppearanceValue).preferredColorScheme
     }
 }
 
