@@ -228,14 +228,13 @@ describe('StartBatchForm', () => {
   it('ignores a stale version load after the workspace changes', async () => {
     const stale = { id: 'stale', number: 1, status: 'approved' };
     let resolveStale!: (versions: typeof approved[]) => void;
-    api.listVersions
-      .mockImplementationOnce(
-        () =>
-          new Promise((resolve) => {
-            resolveStale = resolve;
-          }),
-      )
-      .mockResolvedValueOnce([approved]);
+    api.listVersions.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveStale = resolve;
+        }),
+    );
+    api.listVersions.mockResolvedValueOnce([approved]);
     const view = render(
       <StartBatchForm
         workspaceId="workspace-a"
