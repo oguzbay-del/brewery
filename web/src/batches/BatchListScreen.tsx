@@ -190,31 +190,35 @@ function BatchListForWorkspace({ workspaceId, workspaceCanRecord = false }: Batc
     <section className="batches" data-testid="batch-list-screen" data-state={state.kind}>
       <header className="batches__header">
         <h1>{strings.title}</h1>
-        <label htmlFor="batch-search">{strings.search}</label>
-        <input
-          id="batch-search"
-          value={query}
-          onChange={(event) => {
-            resetPages();
-            setQuery(event.target.value);
-          }}
-        />
-        <label htmlFor="batch-stage">{strings.stage}</label>
-        <select
-          id="batch-stage"
-          value={stage}
-          onChange={(event) => {
-            resetPages();
-            setStage(event.target.value);
-          }}
-        >
-          <option value="">{strings.allStages}</option>
-          {Object.keys(stageLabel).map((value) => (
-            <option key={value} value={value}>
-              {stageLabel[value]}
-            </option>
-          ))}
-        </select>
+        <div className="batches__filter">
+          <label htmlFor="batch-search">{strings.search}</label>
+          <input
+            id="batch-search"
+            value={query}
+            onChange={(event) => {
+              resetPages();
+              setQuery(event.target.value);
+            }}
+          />
+        </div>
+        <div className="batches__filter">
+          <label htmlFor="batch-stage">{strings.stage}</label>
+          <select
+            id="batch-stage"
+            value={stage}
+            onChange={(event) => {
+              resetPages();
+              setStage(event.target.value);
+            }}
+          >
+            <option value="">{strings.allStages}</option>
+            {Object.keys(stageLabel).map((value) => (
+              <option key={value} value={value}>
+                {stageLabel[value]}
+              </option>
+            ))}
+          </select>
+        </div>
       </header>
       {state.kind === 'loading' && <p role="status">{strings.loading}</p>}
       {state.kind === 'error' && (

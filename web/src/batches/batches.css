@@ -1,55 +1,73 @@
 .batches {
   display: grid;
-  gap: 1rem;
-  padding: 1rem;
+  gap: var(--space-4);
   min-inline-size: 0;
+  padding: var(--space-4);
+  container-type: inline-size;
 }
 .batches__header,
 .batches__summary-header,
 .batches__list button {
   display: flex;
-  gap: 0.75rem;
+  gap: var(--space-3);
   align-items: center;
 }
-.batches__header,
-.batches__summary-header,
-.batches__list button {
-  flex-wrap: wrap;
+.batches__header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
 }
+.batches button {
+  min-block-size: var(--tap-min);
+}
 .batches__header h1 {
-  flex-basis: 100%;
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
-.batches__header input,
-.batches__header select {
-  flex: 1 1 12rem;
+.batches__filter {
+  display: grid;
+  gap: var(--space-1);
   min-inline-size: 0;
-  max-inline-size: 100%;
+}
+.batches__filter input,
+.batches__filter select {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--tap-min);
+}
+@container (min-width: 40rem) {
+  .batches__header {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .batches__header h1 {
+    grid-column: 1 / -1;
+  }
+  .batches__list strong {
+    flex-basis: auto;
+  }
 }
 .batches__list {
+  min-inline-size: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.batches__list li,
-.batches__list button {
+.batches__list li {
   min-inline-size: 0;
 }
 .batches__list button {
   inline-size: 100%;
+  min-inline-size: 0;
+  flex-wrap: wrap;
   justify-content: space-between;
   text-align: start;
 }
-.batches__list strong {
-  flex-basis: 100%;
+.batches__list button > * {
   min-inline-size: 0;
   overflow-wrap: anywhere;
 }
-.batches__list span {
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
+.batches__list strong {
+  flex-basis: 100%;
 }
 .batches__summary {
   min-inline-size: 0;
@@ -64,11 +82,9 @@
   gap: var(--space-2);
   min-inline-size: 0;
 }
-.batches button,
-.batches__header input,
-.batches__header select,
-.batches__brew-day-nav button {
-  min-block-size: var(--tap-min);
+.batches__summary-header {
+  flex-wrap: wrap;
+  min-inline-size: 0;
 }
 .batches__summary dl,
 .batches__summary dd {
@@ -96,13 +112,4 @@
 .batches__brew-day-batch {
   min-inline-size: 0;
   overflow-wrap: anywhere;
-}
-
-@media (min-width: 48rem) {
-  .batches__header h1 {
-    flex-basis: auto;
-  }
-  .batches__list strong {
-    flex-basis: auto;
-  }
 }
