@@ -1,4 +1,4 @@
-import { resolveLocale } from '../../i18n/catalog';
+import { resolveLocale, translate } from '../../i18n/catalog';
 
 export interface WaterProfileText {
   title: string;
@@ -33,84 +33,53 @@ export interface WaterProfileText {
   invalidValues: string;
   staleSave: string;
   conflict: string;
+  inProgress: string;
+  idempotencyConflict: string;
   error: string;
   saved: string;
 }
 
-const en: WaterProfileText = {
-  title: 'Water profiles',
-  source: 'Source',
-  target: 'Target',
-  loading: 'Loading water profiles.',
-  loadError: 'Water profiles could not be loaded.',
-  empty: 'No water profiles.',
-  retry: 'Retry',
-  denied: 'You do not have permission to access water profiles.',
-  readOnly: 'Water profiles are read-only in this workspace.',
-  stale: 'The workspace changed. Reload before continuing.',
-  changeWorkspace: 'Change workspace',
-  name: 'Name',
-  kind: 'Profile type',
-  calcium: 'Calcium (mg/L)',
-  magnesium: 'Magnesium (mg/L)',
-  sodium: 'Sodium (mg/L)',
-  chloride: 'Chloride (mg/L)',
-  sulfate: 'Sulfate (mg/L)',
-  bicarbonate: 'Bicarbonate (mg/L)',
-  alkalinity: 'Alkalinity (mg/L)',
-  ph: 'pH',
-  sourceDocument: 'Source document ID',
-  notes: 'Notes',
-  create: 'Create profile',
-  edit: 'Edit',
-  cancel: 'Cancel',
-  save: 'Save',
-  select: 'Use profile',
-  validation: 'Check the profile values.',
-  invalidValues: 'Name is required and numeric values must be valid.',
-  staleSave: 'The profile changed. Reload and try again.',
-  conflict: 'The request conflicts with an existing state.',
-  error: 'The profile could not be saved.',
-  saved: 'Water profile saved.',
-};
-
-const tr: WaterProfileText = {
-  title: 'Su profilleri',
-  source: 'Kaynak',
-  target: 'Hedef',
-  loading: 'Su profilleri yükleniyor.',
-  loadError: 'Su profilleri yüklenemedi.',
-  empty: 'Su profili yok.',
-  retry: 'Tekrar dene',
-  denied: 'Su profillerine erişim izniniz yok.',
-  readOnly: 'Bu çalışma alanında su profilleri salt okunur.',
-  stale: 'Çalışma alanı değişti. Devam etmek için yeniden yükleyin.',
-  changeWorkspace: 'Çalışma alanını değiştir',
-  name: 'Ad',
-  kind: 'Profil türü',
-  calcium: 'Kalsiyum (mg/L)',
-  magnesium: 'Magnesium (mg/L)',
-  sodium: 'Sodyum (mg/L)',
-  chloride: 'Klorür (mg/L)',
-  sulfate: 'Sülfat (mg/L)',
-  bicarbonate: 'Bikarbonat (mg/L)',
-  alkalinity: 'Alkalinite (mg/L)',
-  ph: 'pH',
-  sourceDocument: 'Kaynak belge kimliği',
-  notes: 'Notlar',
-  create: 'Profil oluştur',
-  edit: 'Düzenle',
-  cancel: 'İptal',
-  save: 'Kaydet',
-  select: 'Profili kullan',
-  validation: 'Profil değerlerini kontrol edin.',
-  invalidValues: 'Ad zorunludur; sayısal değerler geçerli olmalıdır.',
-  staleSave: 'Profil değişti. Yeniden yükleyip tekrar deneyin.',
-  conflict: 'İstek mevcut durumla çakışıyor.',
-  error: 'Su profili kaydedilemedi.',
-  saved: 'Su profili kaydedildi.',
-};
-
 export function waterProfileText(): WaterProfileText {
-  return resolveLocale() === 'tr' ? tr : en;
+  const locale = resolveLocale();
+  const ui = (key: string): string => translate(`ui.water_profiles.${key}`, locale);
+  const field = (key: string): string =>
+    translate(`fields.water.${key}.label`, locale);
+  return {
+    title: ui('title'),
+    source: ui('source'),
+    target: ui('target'),
+    loading: ui('loading'),
+    loadError: ui('load_error'),
+    empty: ui('empty'),
+    retry: ui('retry'),
+    denied: ui('denied'),
+    readOnly: ui('read_only'),
+    stale: ui('stale'),
+    changeWorkspace: ui('change_workspace'),
+    name: ui('name'),
+    kind: ui('kind'),
+    calcium: `${field('calcium_ppm')} (mg/L)`,
+    magnesium: `${field('magnesium_ppm')} (mg/L)`,
+    sodium: `${field('sodium_ppm')} (mg/L)`,
+    chloride: `${field('chloride_ppm')} (mg/L)`,
+    sulfate: `${field('sulfate_ppm')} (mg/L)`,
+    bicarbonate: `${field('bicarbonate_ppm')} (mg/L)`,
+    alkalinity: ui('alkalinity'),
+    ph: ui('ph'),
+    sourceDocument: ui('source_document'),
+    notes: ui('notes'),
+    create: ui('create'),
+    edit: ui('edit'),
+    cancel: ui('cancel'),
+    save: ui('save'),
+    select: ui('select'),
+    validation: ui('validation'),
+    invalidValues: ui('invalid_values'),
+    staleSave: ui('stale_save'),
+    conflict: ui('conflict'),
+    inProgress: ui('in_progress'),
+    idempotencyConflict: ui('idempotency_conflict'),
+    error: ui('error'),
+    saved: ui('saved'),
+  };
 }

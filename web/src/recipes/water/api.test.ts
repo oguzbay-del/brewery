@@ -21,10 +21,19 @@ describe('water profile api', () => {
 
   it('creates with an idempotency key', async () => {
     vi.mocked(apiFetch).mockResolvedValue({ id: 'p-1', name: 'Tap', kind: 'source', version: 1 });
-    await createWaterProfile('ws-1', { name: 'Tap', kind: 'source' });
+    await createWaterProfile('ws-1', { name: 'Tap', kind: 'source' }, 'idem-1');
     expect(apiFetch).toHaveBeenCalledWith(
       '/v1/workspaces/ws-1/water-profiles',
       expect.objectContaining({ method: 'POST', idempotencyKey: expect.any(String) }),
+    );
+  });
+
+  it('passes a cursor to list requests', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ items: [], next_cursor: null });
+    await listWaterProfiles('ws-1', undefined, 'page-2');
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/v1/workspaces/ws-1/water-profiles?cursor=page-2',
+      { signal: undefined },
     );
   });
 

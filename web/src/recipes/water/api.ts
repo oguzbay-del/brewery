@@ -14,18 +14,23 @@ function base(workspaceId: string): string {
 export function listWaterProfiles(
   workspaceId: string,
   signal?: AbortSignal,
+  cursor?: string | null,
 ): Promise<WaterProfileList> {
-  return apiFetch(`${base(workspaceId)}`, { signal });
+  const params = new URLSearchParams();
+  if (cursor) params.set('cursor', cursor);
+  const suffix = params.size > 0 ? `?${params.toString()}` : '';
+  return apiFetch(`${base(workspaceId)}${suffix}`, { signal });
 }
 
 export function createWaterProfile(
   workspaceId: string,
   body: WaterProfileCreate,
+  idempotencyKey: string,
 ): Promise<WaterProfile> {
   return apiFetch(`${base(workspaceId)}`, {
     method: 'POST',
     body,
-    idempotencyKey: crypto.randomUUID(),
+    idempotencyKey,
   });
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError, StaleVersionError, type ApiFieldIssue } from '../../api/errors';
 import { Callout, StateView } from '../../kit';
 import {
@@ -16,6 +16,7 @@ export interface WaterProfilesProps {
   workspaceId: string;
   canWrite: boolean;
   labels: WaterProfileText;
+  sourceDocumentId?: string | null;
   onSelect: (profile: WaterProfile) => void;
   onWorkspaceStale: () => void;
 }
@@ -44,6 +45,7 @@ function WaterProfilesInstance({
   workspaceId,
   canWrite,
   labels,
+  sourceDocumentId,
   onSelect,
   onWorkspaceStale,
 }: WaterProfilesProps) {
@@ -54,16 +56,25 @@ function WaterProfilesInstance({
 
   useEffect(() => {
     const controller = new AbortController();
-    listWaterProfiles(workspaceId, controller.signal).then(
-      (result) => {
-        if (!controller.signal.aborted) setLoad({ kind: 'ready', profiles: result.items });
-      },
-      (error: unknown) => {
+    const loadPages = async () => {
+      try {
+        const profiles = new Map<string, WaterProfile>();
+        let cursor: string | null = null;
+        while (!controller.signal.aborted) {
+          const result = await listWaterProfiles(workspaceId, controller.signal, cursor);
+          for (const profile of result.items) profiles.set(profile.id, profile);
+          if (!result.next_cursor || result.next_cursor === cursor) break;
+          cursor = result.next_cursor;
+        }
+        if (!controller.signal.aborted) {
+          setLoad({ kind: 'ready', profiles: [...profiles.values()] });
+        }
+      } catch (error: unknown) {
         if (controller.signal.aborted) return;
         if (error instanceof ApiError) {
           if (error.status === 403) {
             setLoad({ kind: String(error.code) === 'module_read_only' ? 'readOnly' : 'denied' });
-          } else if (error.status === 409 || error.status === 412) {
+          } else if (error.status === 412) {
             setLoad({ kind: 'stale' });
           } else {
             setLoad({ kind: 'error' });
@@ -71,8 +82,9 @@ function WaterProfilesInstance({
         } else {
           setLoad({ kind: 'error' });
         }
-      },
-    );
+      }
+    };
+    void loadPages();
     return () => controller.abort();
   }, [workspaceId, attempt]);
 
@@ -102,9 +114,14 @@ function WaterProfilesInstance({
           tone="warning"
           title={labels.stale}
           action={
-            <button type="button" onClick={onWorkspaceStale}>
-              {labels.changeWorkspace}
-            </button>
+            <>
+              <button type="button" onClick={reload}>
+                {labels.retry}
+              </button>
+              <button type="button" onClick={onWorkspaceStale}>
+                {labels.changeWorkspace}
+              </button>
+            </>
           }
         />
       )}
@@ -117,13 +134,16 @@ function WaterProfilesInstance({
           {editing ? (
             <WaterProfileForm
               workspaceId={workspaceId}
+              canWrite={canWrite}
               profile={editing === 'create' ? null : editing}
+              sourceDocumentId={sourceDocumentId}
               labels={labels}
               onSaved={(profile) => {
                 reload();
                 onSelect(profile);
               }}
               onCancel={() => setEditing(null)}
+              onStale={reload}
             />
           ) : (
             <>
@@ -173,18 +193,27 @@ function parseOptionalNumber(value: string): number | null | undefined {
 
 function WaterProfileForm({
   workspaceId,
+  canWrite,
   profile,
+  sourceDocumentId,
   labels,
   onSaved,
   onCancel,
+  onStale,
 }: {
   workspaceId: string;
+  canWrite: boolean;
   profile: WaterProfile | null;
+  sourceDocumentId?: string | null;
   labels: WaterProfileText;
   onSaved: (profile: WaterProfile) => void;
   onCancel: () => void;
+  onStale: () => void;
 }) {
   const id = useId();
+  const mounted = useRef(true);
+  const inFlight = useRef(false);
+  const createIntent = useRef<{ key: string; body: WaterProfileCreate } | null>(null);
   const [name, setName] = useState(profile?.name ?? '');
   const [kind, setKind] = useState<'source' | 'target'>(profile?.kind ?? 'source');
   const [calcium, setCalcium] = useState(fieldValue(profile, 'calcium_mg_l'));
@@ -195,14 +224,25 @@ function WaterProfileForm({
   const [bicarbonate, setBicarbonate] = useState(fieldValue(profile, 'bicarbonate_mg_l'));
   const [alkalinity, setAlkalinity] = useState(fieldValue(profile, 'alkalinity_mg_l'));
   const [ph, setPh] = useState(fieldValue(profile, 'ph'));
-  const [sourceDocument, setSourceDocument] = useState(profile?.source_document_id ?? '');
   const [notes, setNotes] = useState(profile?.notes ?? '');
   const [issues, setIssues] = useState<ApiFieldIssue[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!canWrite) onCancel();
+  }, [canWrite, onCancel]);
+
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (!canWrite || inFlight.current) return;
     setError('');
     setIssues([]);
     if (!name.trim()) {
@@ -235,9 +275,12 @@ function WaterProfileForm({
       setError(labels.invalidValues);
       return;
     }
+    inFlight.current = true;
     setBusy(true);
     const optionalNumber = (field: (typeof numericFields)[number]): number | undefined =>
       typeof numbers[field] === 'number' ? numbers[field] : undefined;
+    const hostSourceDocumentId =
+      sourceDocumentId ?? profile?.source_document_id ?? null;
     let promise: Promise<WaterProfile>;
     if (profile) {
       const body: WaterProfilePatch = {
@@ -251,12 +294,12 @@ function WaterProfileForm({
         bicarbonate_mg_l: optionalNumber('bicarbonate_mg_l'),
         alkalinity_mg_l: alkalinity.trim() === '' ? null : optionalNumber('alkalinity_mg_l'),
         ph: ph.trim() === '' ? null : optionalNumber('ph'),
-        source_document_id: sourceDocument.trim() || null,
+        source_document_id: hostSourceDocumentId,
         notes: notes.trim() || null,
       };
       promise = updateWaterProfile(workspaceId, profile.id, body, profile.version);
     } else {
-      const body: WaterProfileCreate = {
+      const body = Object.freeze({
         name: name.trim(),
         kind,
         calcium_mg_l: optionalNumber('calcium_mg_l'),
@@ -267,25 +310,43 @@ function WaterProfileForm({
         bicarbonate_mg_l: optionalNumber('bicarbonate_mg_l'),
         alkalinity_mg_l: optionalNumber('alkalinity_mg_l'),
         ph: optionalNumber('ph'),
-        source_document_id: sourceDocument.trim() || null,
+        source_document_id: hostSourceDocumentId,
         notes: notes.trim() || null,
-      };
-      promise = createWaterProfile(workspaceId, body);
+      } satisfies WaterProfileCreate) as WaterProfileCreate;
+      const bodyKey = JSON.stringify(body);
+      if (!createIntent.current || createIntent.current.key === '') {
+        createIntent.current = {
+          key: crypto.randomUUID(),
+          body,
+        };
+      } else if (JSON.stringify(createIntent.current.body) !== bodyKey) {
+        createIntent.current = {
+          key: crypto.randomUUID(),
+          body,
+        };
+      }
+      promise = createWaterProfile(workspaceId, createIntent.current.body, createIntent.current.key);
     }
     promise.then(
       (saved) => {
+        inFlight.current = false;
+        if (!mounted.current || !canWrite) return;
+        if (!profile) createIntent.current = null;
         setBusy(false);
         onSaved(saved);
       },
       (caught: unknown) => {
+        inFlight.current = false;
+        if (!mounted.current || !canWrite) return;
         setBusy(false);
         if (caught instanceof StaleVersionError) {
-          setError(labels.staleSave);
+          onStale();
         } else if (caught instanceof ApiError) {
           if (caught.status === 403) setError(labels.denied);
-          else if (caught.status === 409) setError(labels.conflict);
+          else if (caught.status === 409) setError(labels.inProgress);
           else if (caught.errors.length) setIssues(caught.errors);
-          else setError(caught.problem?.title ?? labels.error);
+          else if (caught.status === 422) setError(labels.idempotencyConflict);
+          else setError(labels.error);
         } else {
           setError(labels.error);
         }
@@ -347,14 +408,6 @@ function WaterProfileForm({
       {numberInput('alkalinity_mg_l', labels.alkalinity, alkalinity, setAlkalinity)}
       {numberInput('ph', labels.ph, ph, setPh)}
       <div>
-        <label htmlFor={`${id}-document`}>{labels.sourceDocument}</label>
-        <input
-          id={`${id}-document`}
-          value={sourceDocument}
-          onChange={(event) => setSourceDocument(event.target.value)}
-        />
-      </div>
-      <div>
         <label htmlFor={`${id}-notes`}>{labels.notes}</label>
         <textarea
           id={`${id}-notes`}
@@ -366,9 +419,7 @@ function WaterProfileForm({
       {issues.length > 0 && (
         <Callout tone="warning" title={labels.validation}>
           {issues.map((issue) => (
-            <span key={`${issue.field}-${issue.code}`}>
-              {issue.field}: {issue.code}
-            </span>
+            <span key={`${issue.field}-${issue.code}`}>{labels.invalidValues}</span>
           ))}
         </Callout>
       )}
