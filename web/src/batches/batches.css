@@ -20,3 +20,28 @@
   border: 1px solid currentColor;
   padding: 1rem;
 }
+.batches__open-brew-day {
+  min-block-size: var(--tap-min);
+}
+.batches__brew-day {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+.batches__brew-day .brew-day button {
+  background: var(--tint-fill);
+}
+.batches__brew-day-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.batches__brew-day-nav button {
+  min-block-size: var(--tap-min);
+}
+.batches__brew-day-batch {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}

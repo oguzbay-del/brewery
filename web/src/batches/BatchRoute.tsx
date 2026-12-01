@@ -11,5 +11,11 @@ export default function BatchRoute() {
   if (workspace.status === 'loading') return <p role="status">{loading}</p>;
   if (workspace.status === 'empty') return <p>{empty}</p>;
   if (workspace.status === 'error') return <p role="alert">{error}</p>;
-  return <BatchListScreen key={workspace.workspaceId} workspaceId={workspace.workspaceId} />;
+  return (
+    <BatchListScreen
+      key={workspace.workspaceId}
+      workspaceId={workspace.workspaceId}
+      workspaceCanRecord={workspace.permissions.includes('batch.record')}
+    />
+  );
 }

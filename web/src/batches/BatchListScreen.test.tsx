@@ -6,7 +6,14 @@ const api = vi.hoisted(() => ({
   getBatchSummary: vi.fn(),
 }));
 
+const brewDayApi = vi.hoisted(() => ({
+  listBrewDaySteps: vi.fn(),
+  getBrewDayPackage: vi.fn(),
+  updateBrewDayStep: vi.fn(),
+}));
+
 vi.mock('./api', () => api);
+vi.mock('./brew-day/api', () => brewDayApi);
 vi.mock('../i18n/catalog', () => ({ resolveLocale: () => 'en' }));
 
 import BatchListScreen from './BatchListScreen';
@@ -14,6 +21,9 @@ import BatchListScreen from './BatchListScreen';
 beforeEach(() => {
   api.listBatches.mockReset();
   api.getBatchSummary.mockReset();
+  brewDayApi.listBrewDaySteps.mockReset();
+  brewDayApi.getBrewDayPackage.mockReset();
+  brewDayApi.updateBrewDayStep.mockReset();
 });
 
 afterEach(() => cleanup());
@@ -247,5 +257,92 @@ describe('BatchListScreen', () => {
     });
     expect(await screen.findByText('No batches.')).toBeInTheDocument();
     expect(screen.queryByText('9 / 10')).not.toBeInTheDocument();
+  });
+
+  it('opens brew day from the summary, returns to a refreshed summary, and retains list pages', async () => {
+    const first = { id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'brewing' };
+    const second = { id: 'batch-2', name: 'Pale Ale', code: 'B-0002', stage: 'brewing' };
+    api.listBatches
+      .mockResolvedValueOnce({ items: [first], next_cursor: 'next' })
+      .mockResolvedValueOnce({ items: [second], next_cursor: null });
+    api.getBatchSummary
+      .mockResolvedValueOnce({ steps: { done: 3, total: 7, items: [] } })
+      .mockResolvedValueOnce({ steps: { done: 4, total: 7, items: [] } });
+    brewDayApi.listBrewDaySteps.mockResolvedValue({ items: [], next_cursor: null });
+    brewDayApi.getBrewDayPackage.mockResolvedValue({
+      content_version: 1,
+      created_at: '2026-12-01T00:00:00Z',
+    });
+
+    render(<BatchListScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Pale Ale')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /House IPA/ }));
+    expect(await screen.findByText('3 / 7')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Open brew day' }));
+
+    expect(await screen.findByRole('heading', { name: 'Brew day', level: 1 })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(brewDayApi.listBrewDaySteps).toHaveBeenCalledWith(
+      'ws-1',
+      'batch-1',
+      expect.any(AbortSignal),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to summary' }));
+    expect(await screen.findByText('4 / 7')).toBeInTheDocument();
+    expect(screen.getByText('Pale Ale')).toBeInTheDocument();
+    expect(screen.getByText('House IPA')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    expect(api.getBatchSummary).toHaveBeenCalledTimes(2);
+  });
+
+  it('aborts the selected brew day when the workspace changes', async () => {
+    api.listBatches
+      .mockResolvedValueOnce({
+        items: [{ id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'brewing' }],
+        next_cursor: null,
+      })
+      .mockResolvedValueOnce({ items: [], next_cursor: null });
+    api.getBatchSummary.mockResolvedValue({ steps: { done: 0, total: 1, items: [] } });
+    let resolveOld!: (value: unknown) => void;
+    brewDayApi.listBrewDaySteps.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveOld = resolve;
+        }),
+    );
+    brewDayApi.getBrewDayPackage.mockResolvedValue({
+      content_version: 1,
+      created_at: '2026-12-01T00:00:00Z',
+    });
+
+    const { rerender } = render(<BatchListScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: /House IPA/ }));
+    await screen.findByText('0 / 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Open brew day' }));
+    await screen.findByRole('heading', { name: 'Brew day', level: 1 });
+    expect(screen.getByRole('status')).toHaveTextContent('Loading brew day.');
+    await waitFor(() => expect(brewDayApi.listBrewDaySteps).toHaveBeenCalledTimes(1));
+    const signal = brewDayApi.listBrewDaySteps.mock.calls[0]![2] as AbortSignal;
+
+    rerender(<BatchListScreen workspaceId="ws-2" />);
+    expect(await screen.findByText('No batches.')).toBeInTheDocument();
+    expect(signal.aborted).toBe(true);
+    await act(async () => {
+      resolveOld({
+        items: [
+          {
+            id: 'old-step',
+            name: 'Old workspace step',
+            position: 1,
+            status: 'pending',
+            version: 1,
+          },
+        ],
+        next_cursor: null,
+      });
+    });
+    expect(screen.queryByText('Old workspace step')).not.toBeInTheDocument();
   });
 });
