@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
@@ -55,20 +55,100 @@ describe('DevicesScreen', () => {
   it('shows error and retries', async () => {
     api.listDevices
       .mockRejectedValueOnce(new Error('failed'))
-      .mockResolvedValueOnce({ items: [], next_cursor: null });
+      .mockResolvedValueOnce({
+        items: [{ id: 'd-2', name: 'Recovered device', kind: 'ispindel', version: 1 }],
+        next_cursor: null,
+      });
     render(<DevicesScreen workspaceId="ws-1" />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Devices could not be loaded.');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(api.listDevices).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Recovered device')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('adds a device and shows the key once', async () => {
+  it.each(['create', 'delete', 'rotate'] as const)(
+    'recovers from a failed %s request',
+    async (operation) => {
+      const device = { id: 'd-1', name: 'Tank one', kind: 'ispindel', version: 2 };
+      api.listDevices.mockResolvedValue({
+        items: operation === 'create' ? [] : [device],
+        next_cursor: null,
+      });
+      api.createDevice.mockRejectedValue(new Error('synthetic create failure'));
+      api.deleteDevice.mockRejectedValue(new Error('synthetic delete failure'));
+      api.rotateDeviceKey.mockRejectedValue(new Error('synthetic rotate failure'));
+
+      render(<DevicesScreen workspaceId="ws-1" />);
+      if (operation === 'create') {
+        await screen.findByText('No devices.');
+        fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'New device' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
+      } else {
+        fireEvent.click(
+          await screen.findByRole('button', {
+            name: operation === 'delete' ? 'Remove' : 'Rotate key',
+          }),
+        );
+      }
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Devices could not be loaded.');
+      api.listDevices.mockResolvedValueOnce({ items: [], next_cursor: null });
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(await screen.findByText('No devices.')).toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    },
+  );
+
+  it.each(['resolve', 'reject'] as const)(
+    'ignores an obsolete workspace load that %ss',
+    async (outcome) => {
+      type DeviceList = {
+        items: { id: string; name: string; kind: 'ispindel'; version: number }[];
+        next_cursor: null;
+      };
+      let resolveObsolete!: (value: DeviceList) => void;
+      let rejectObsolete!: (error: Error) => void;
+      const obsoleteLoad = new Promise<DeviceList>((resolve, reject) => {
+        resolveObsolete = resolve;
+        rejectObsolete = reject;
+      });
+      api.listDevices
+        .mockReturnValueOnce(obsoleteLoad)
+        .mockResolvedValueOnce({
+          items: [{ id: 'd-2', name: 'Current workspace device', kind: 'ispindel', version: 1 }],
+          next_cursor: null,
+        });
+
+      const { rerender } = render(<DevicesScreen workspaceId="ws-old" />);
+      rerender(<DevicesScreen workspaceId="ws-current" />);
+      expect(await screen.findByText('Current workspace device')).toBeInTheDocument();
+
+      await act(async () => {
+        if (outcome === 'resolve') {
+          resolveObsolete({
+            items: [{ id: 'd-1', name: 'Obsolete workspace device', kind: 'ispindel', version: 1 }],
+            next_cursor: null,
+          });
+          await obsoleteLoad;
+        } else {
+          rejectObsolete(new Error('synthetic obsolete load failure'));
+          await obsoleteLoad.catch(() => undefined);
+        }
+      });
+
+      expect(screen.getByText('Current workspace device')).toBeInTheDocument();
+      expect(screen.queryByText('Obsolete workspace device')).not.toBeInTheDocument();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    },
+  );
+
+  it('adds a device and exposes its one-time key through accessible dialog controls', async () => {
     api.listDevices.mockResolvedValue({ items: [], next_cursor: null });
     api.createDevice.mockResolvedValue({
       id: 'd-1',
       kind: 'ispindel',
       name: 'Tank one',
-      ingest_key: 'secret-key',
+      ingest_key: 'synthetic-ingest-key',
       ingest_path: '/ingest',
       ingest_url: null,
       ingest_key_rotated_at: '2026-11-30',
@@ -80,10 +160,12 @@ describe('DevicesScreen', () => {
     await screen.findByText('No devices.');
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Tank one' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
-    expect(await screen.findByText('secret-key')).toBeInTheDocument();
-    expect(screen.getByText(/shown once/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(screen.queryByText('secret-key')).not.toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: 'Device key' });
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(/shown once/i);
+    expect(within(dialog).getByText('synthetic-ingest-key')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Copy' })).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText('synthetic-ingest-key')).not.toBeInTheDocument();
   });
 
   it('copies the key and confirms copy', async () => {
@@ -92,7 +174,7 @@ describe('DevicesScreen', () => {
       id: 'd-1',
       kind: 'ispindel',
       name: 'Tank one',
-      ingest_key: 'secret-key',
+      ingest_key: 'synthetic-ingest-key',
       ingest_path: '/ingest',
       ingest_url: null,
       ingest_key_rotated_at: '2026-11-30',
@@ -142,7 +224,7 @@ describe('DevicesScreen', () => {
       id: 'd-1',
       name: 'Tank one',
       kind: 'ispindel',
-      ingest_key: 'rotated-key',
+      ingest_key: 'synthetic-rotated-key',
       ingest_path: '/ingest',
       ingest_url: null,
       ingest_key_rotated_at: '2026-11-30',
@@ -152,7 +234,10 @@ describe('DevicesScreen', () => {
     });
     render(<DevicesScreen workspaceId="ws-1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Rotate key' }));
-    expect(await screen.findByText('rotated-key')).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: 'Device key' });
+    expect(within(dialog).getByText('synthetic-rotated-key')).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(screen.queryByText('synthetic-rotated-key')).not.toBeInTheDocument();
   });
 
   it('requires a name before add', async () => {
