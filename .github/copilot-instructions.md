@@ -14,6 +14,11 @@
 - Do not add, upgrade, or remove external dependencies without explicit approval.
 - Do not run package installs unless the task requires a manifest change.
 
+## Model preference
+- Use `mai-code-2` for delegated work that starts from this repository when the tool supports it.
+- Follow an explicit task-specific model assignment when one exists.
+- If `mai-code-2` is unavailable, state the limitation and use the model required by the task instructions.
+
 ## Reading context
 - Read only the files directly relevant to the task.
 - Do not scan the whole repository, all lockfiles, or unrelated directories.
