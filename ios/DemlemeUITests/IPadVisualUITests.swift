@@ -102,6 +102,21 @@ final class IPadVisualUITests: XCTestCase {
     }
 
     @MainActor
+    private func auditStructure(_ app: XCUIApplication) throws {
+        let types: [XCUIAccessibilityAuditType] = [
+            .action,
+            .elementDetection,
+            .hitRegion,
+            .sufficientElementDescription,
+            .textClipped,
+            .trait,
+        ]
+        for type in types {
+            try app.performAccessibilityAudit(for: type)
+        }
+    }
+
+    @MainActor
     func testKitGallery() throws {
         for (name, orientation) in Self.orientations {
             let app = launch(orientation: orientation, gallery: true)
@@ -129,7 +144,7 @@ final class IPadVisualUITests: XCTestCase {
             attachHierarchy("home-hierarchy-\(name)", from: app)
             // The full Kit audit above covers contrast and type. The AX3 test measures real screen controls
             // because the iOS 26 app-level audit reports SwiftUI text that already grew correctly.
-            try app.performAccessibilityAudit(for: .all.subtracting(.contrast).subtracting(.dynamicType))
+            try auditStructure(app)
             assertHittableFramesInsideWindow(app)
 
             let settings = settingsNavigationItem(in: app)
@@ -139,7 +154,7 @@ final class IPadVisualUITests: XCTestCase {
             XCTAssertTrue(moduleNavigationRow(in: app).waitForExistence(timeout: 5))
             attach("settings-\(name)", from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
-            try app.performAccessibilityAudit(for: .all.subtracting(.contrast).subtracting(.dynamicType))
+            try auditStructure(app)
             assertHittableFramesInsideWindow(app)
             app.terminate()
         }

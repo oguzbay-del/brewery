@@ -2,6 +2,11 @@ import XCTest
 
 @MainActor
 func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
+    let nextPage = app.buttons["Next Page"]
+    if nextPage.waitForExistence(timeout: 2), nextPage.isHittable {
+        nextPage.tap()
+    }
+
     func identifiedItem() -> XCUIElement? {
         let queries = [
             app.cells.matching(identifier: "shell.tab.settings"),
