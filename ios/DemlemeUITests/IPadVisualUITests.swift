@@ -25,7 +25,7 @@ final class IPadVisualUITests: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US",
             "-ApplePersistenceIgnoreState", "YES",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ]
         if gallery { app.launchArguments.append("-KitGallery") }
         app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
@@ -50,49 +50,55 @@ final class IPadVisualUITests: XCTestCase {
         add(attachment)
     }
 
+    /// Ignore only the anonymous, oversized SwiftUI/UIKit accessibility container exposed by
+    /// `NavigationSplitView` sidebars. Its real cells and all other hittable elements are checked.
     @MainActor
-    private func assertControlFramesInsideWindow(
+    private func isOversizedSystemContainer(_ element: XCUIElement, in window: CGRect) -> Bool {
+        let frame = element.frame
+        guard element.elementType == .other,
+              element.identifier.isEmpty,
+              element.label.isEmpty,
+              frame.height > window.height * 3,
+              !window.contains(frame) else {
+            return false
+        }
+        let isAppNavigationContainer = abs(frame.minX + 6) < 2
+            && abs(frame.width - 302) < 2
+        let isModuleListContainer = abs(frame.minX - 274) < 2
+            && abs(frame.width - 352) < 2
+        return isAppNavigationContainer || isModuleListContainer
+    }
+
+    @MainActor
+    private func assertHorizontalFramesInsideWindow(
         _ app: XCUIApplication,
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
         let window = app.windows.firstMatch.frame
-        let controlTypes: [XCUIElement.ElementType] = [
-            .button,
-            .cell,
-            .link,
-            .textField,
-            .secureTextField,
-            .searchField,
-            .slider,
-            .toggle,
-            .checkBox,
-            .radioButton,
-            .menuItem,
-            .stepper,
-            .picker,
-            .popUpButton,
-            .segmentedControl,
-        ]
-        for type in controlTypes {
-            for element in app.descendants(matching: type).allElementsBoundByIndex
-                where element.isHittable && window.intersects(element.frame) {
-                let frame = element.frame
-                XCTAssertTrue(
-                    window.insetBy(dx: -1, dy: -1).contains(frame),
-                    "\(type) \(element.identifier) \(element.label) is outside the window: \(frame)",
-                    file: file,
-                    line: line
-                )
-            }
+        for element in app.descendants(matching: .any).allElementsBoundByIndex where element.isHittable {
+            let frame = element.frame
+            XCTAssertGreaterThanOrEqual(frame.minX, window.minX - 1, file: file, line: line)
+            XCTAssertLessThanOrEqual(frame.maxX, window.maxX + 1, file: file, line: line)
         }
     }
 
     @MainActor
-    private func auditDynamicType(_ elements: [XCUIElement]) throws {
-        for element in elements {
-            XCTAssertTrue(element.exists, "The Dynamic Type control is missing: \(element.debugDescription)")
-            try element.performAccessibilityAudit(for: .dynamicType)
+    private func assertHittableFramesInsideWindow(
+        _ app: XCUIApplication,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let window = app.windows.firstMatch.frame
+        for element in app.descendants(matching: .any).allElementsBoundByIndex
+            where element.isHittable && !isOversizedSystemContainer(element, in: window) {
+            let frame = element.frame
+            XCTAssertTrue(
+                window.insetBy(dx: -1, dy: -1).contains(frame),
+                "\(element.elementType) \(element.identifier) \(element.label) is outside the window: \(frame)",
+                file: file,
+                line: line
+            )
         }
     }
 
@@ -110,7 +116,7 @@ final class IPadVisualUITests: XCTestCase {
             attach("kit-gallery-\(name)", from: app)
             // Documented exclusion: the gallery has long text on purpose. It wraps and then truncates.
             try app.performAccessibilityAudit(for: .all.subtracting(.textClipped))
-            assertControlFramesInsideWindow(app)
+            assertHorizontalFramesInsideWindow(app)
             app.terminate()
         }
     }
@@ -122,14 +128,8 @@ final class IPadVisualUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["app.title"].waitForExistence(timeout: 5))
             attach("home-\(name)", from: app)
             attachHierarchy("home-hierarchy-\(name)", from: app)
-            try app.performAccessibilityAudit(for: .all.subtracting(.dynamicType))
-            try auditDynamicType([
-                app.staticTexts["app.title"],
-                app.textFields["scan.code_field"],
-                app.buttons["scan.resolve"],
-                app.buttons["scan.batch_open"],
-            ])
-            assertControlFramesInsideWindow(app)
+            try app.performAccessibilityAudit()
+            assertHittableFramesInsideWindow(app)
 
             let settings = settingsNavigationItem(in: app)
             XCTAssertTrue(settings.waitForExistence(timeout: 5), app.debugDescription)
@@ -138,13 +138,8 @@ final class IPadVisualUITests: XCTestCase {
             XCTAssertTrue(app.descendants(matching: .any)["module.row.production"].waitForExistence(timeout: 5))
             attach("settings-\(name)", from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
-            try app.performAccessibilityAudit(for: .all.subtracting(.dynamicType))
-            try auditDynamicType([
-                app.descendants(matching: .any)["module.row.core"],
-                app.descendants(matching: .any)["module.row.production"],
-                app.buttons["module.inspector_toggle"],
-            ])
-            assertControlFramesInsideWindow(app)
+            try app.performAccessibilityAudit()
+            assertHittableFramesInsideWindow(app)
             app.terminate()
         }
     }

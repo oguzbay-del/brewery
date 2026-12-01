@@ -2,20 +2,21 @@ import XCTest
 
 @MainActor
 func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
-    func candidates() -> [XCUIElement] {
-        [
-            app.cells.matching(identifier: "shell.tab.settings").firstMatch,
-            app.buttons.matching(identifier: "shell.tab.settings").firstMatch,
-            app.cells["Settings"],
-            app.buttons["Settings"],
-            app.tabBars.buttons["Settings"],
+    func identifiedItem() -> XCUIElement? {
+        let queries = [
+            app.buttons.matching(identifier: "shell.tab.settings"),
+            app.cells.matching(identifier: "shell.tab.settings"),
         ]
+        for query in queries {
+            for item in query.allElementsBoundByIndex where item.isHittable {
+                return item
+            }
+        }
+        return nil
     }
 
-    for candidate in candidates() {
-        if candidate.exists, candidate.isHittable {
-            return candidate
-        }
+    if let item = identifiedItem() {
+        return item
     }
 
     let sidebarToggles = [
@@ -27,12 +28,16 @@ func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
         toggle.tap()
     }
 
-    for candidate in candidates() {
+    let fallbacks = [app.cells["Settings"], app.buttons["Settings"], app.tabBars.buttons["Settings"]]
+    for candidate in fallbacks {
         if candidate.waitForExistence(timeout: 5), candidate.isHittable {
             return candidate
         }
     }
-    return candidates()[0]
+    if let item = identifiedItem() {
+        return item
+    }
+    return app.buttons.matching(identifier: "shell.tab.settings").firstMatch
 }
 
 /// iPad only. Run on an iPad simulator; the tests skip on an iPhone.
@@ -64,7 +69,7 @@ final class IPadAdaptiveUITests: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US",
             "-ApplePersistenceIgnoreState", "YES",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ]
         app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
         app.launch()
