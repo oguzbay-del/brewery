@@ -21,7 +21,11 @@ final class IPadVisualUITests: XCTestCase {
     @MainActor
     private func launch(orientation: UIDeviceOrientation, gallery: Bool) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += [
+            "-AppleLanguages", "(en)",
+            "-AppleLocale", "en_US",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge",
+        ]
         if gallery { app.launchArguments.append("-KitGallery") }
         app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
         XCUIDevice.shared.orientation = orientation
@@ -45,42 +49,34 @@ final class IPadVisualUITests: XCTestCase {
         add(attachment)
     }
 
-    /// The window must contain every hittable control. System scroll containers can expose
-    /// accessibility frames larger than the window even when their controls are visible.
+    /// Ignore only the anonymous, oversized SwiftUI/UIKit accessibility container exposed by
+    /// `NavigationSplitView` sidebars. Its real cells and all other hittable elements are checked.
     @MainActor
-    private func assertControlFramesInsideWindow(
+    private func isOversizedSystemContainer(_ element: XCUIElement, in window: CGRect) -> Bool {
+        let frame = element.frame
+        return element.elementType == .other
+            && element.identifier.isEmpty
+            && element.label.isEmpty
+            && frame.height > window.height * 3
+            && !window.contains(frame)
+    }
+
+    @MainActor
+    private func assertHittableFramesInsideWindow(
         _ app: XCUIApplication,
         file: StaticString = #filePath,
         line: UInt = #line
     ) {
         let window = app.windows.firstMatch.frame
-        let controlTypes: [XCUIElement.ElementType] = [
-            .button,
-            .cell,
-            .link,
-            .textField,
-            .secureTextField,
-            .searchField,
-            .slider,
-            .toggle,
-            .checkBox,
-            .radioButton,
-            .menuItem,
-            .stepper,
-            .picker,
-            .popUpButton,
-            .segmentedControl,
-        ]
-        for type in controlTypes {
-            for element in app.descendants(matching: type).allElementsBoundByIndex where element.isHittable {
-                let frame = element.frame
-                XCTAssertTrue(
-                    window.insetBy(dx: -1, dy: -1).contains(frame),
-                    "\(type) \(element.identifier) \(element.label) is outside the window: \(frame)",
-                    file: file,
-                    line: line
-                )
-            }
+        for element in app.descendants(matching: .any).allElementsBoundByIndex
+            where element.isHittable && !isOversizedSystemContainer(element, in: window) {
+            let frame = element.frame
+            XCTAssertTrue(
+                window.insetBy(dx: -1, dy: -1).contains(frame),
+                "\(element.elementType) \(element.identifier) \(element.label) is outside the window: \(frame)",
+                file: file,
+                line: line
+            )
         }
     }
 
@@ -98,6 +94,7 @@ final class IPadVisualUITests: XCTestCase {
             attach("kit-gallery-\(name)", from: app)
             // Documented exclusion: the gallery has long text on purpose. It wraps and then truncates.
             try app.performAccessibilityAudit(for: .all.subtracting(.textClipped))
+            assertHittableFramesInsideWindow(app)
             app.terminate()
         }
     }
@@ -110,7 +107,7 @@ final class IPadVisualUITests: XCTestCase {
             attach("home-\(name)", from: app)
             attachHierarchy("home-hierarchy-\(name)", from: app)
             try app.performAccessibilityAudit()
-            assertControlFramesInsideWindow(app)
+            assertHittableFramesInsideWindow(app)
 
             let settings = settingsNavigationItem(in: app)
             XCTAssertTrue(settings.waitForExistence(timeout: 5), app.debugDescription)
@@ -120,7 +117,7 @@ final class IPadVisualUITests: XCTestCase {
             attach("settings-\(name)", from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
             try app.performAccessibilityAudit()
-            assertControlFramesInsideWindow(app)
+            assertHittableFramesInsideWindow(app)
             app.terminate()
         }
     }

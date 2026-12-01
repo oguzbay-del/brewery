@@ -2,19 +2,18 @@ import XCTest
 
 @MainActor
 func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
-    let sidebarItem = app.cells["gearshape"]
-    if sidebarItem.waitForExistence(timeout: 5), sidebarItem.isHittable {
-        return sidebarItem
+    let candidates = [
+        app.descendants(matching: .any)["shell.tab.settings"],
+        app.cells["Settings"],
+        app.buttons["Settings"],
+        app.tabBars.buttons["Settings"],
+    ]
+    for candidate in candidates {
+        if candidate.waitForExistence(timeout: 2), candidate.isHittable {
+            return candidate
+        }
     }
-    let toolbarItem = app.buttons.matching(identifier: "gearshape").firstMatch
-    if toolbarItem.waitForExistence(timeout: 5), toolbarItem.isHittable {
-        return toolbarItem
-    }
-    let tabBarItem = app.tabBars.buttons["Settings"]
-    if tabBarItem.waitForExistence(timeout: 5), tabBarItem.isHittable {
-        return tabBarItem
-    }
-    return toolbarItem
+    return candidates[0]
 }
 
 /// iPad only. Run on an iPad simulator; the tests skip on an iPhone.
@@ -42,10 +41,15 @@ final class IPadAdaptiveUITests: XCTestCase {
     @MainActor
     private func assertSelectionSurvivesRotation(startingAt orientation: UIDeviceOrientation) {
         let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments += [
+            "-AppleLanguages", "(en)",
+            "-AppleLocale", "en_US",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge",
+        ]
         app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
         XCUIDevice.shared.orientation = orientation
         app.launch()
+        defer { app.terminate() }
 
         let tab = settingsNavigationItem(in: app)
         XCTAssertTrue(tab.waitForExistence(timeout: 5), app.debugDescription)
