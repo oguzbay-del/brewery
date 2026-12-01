@@ -243,6 +243,49 @@ describe('StockReceiving', () => {
     expect(api.receiveStock.mock.calls[1]?.[2]).not.toBe(api.receiveStock.mock.calls[0]?.[2]);
   });
 
+  it('creates a fresh key after an idempotency mismatch', async () => {
+    api.receiveStock
+      .mockRejectedValueOnce(apiError(422, 'idempotency_mismatch'))
+      .mockResolvedValueOnce(movementResult());
+    show();
+
+    fireEvent.change(await screen.findByLabelText('Ingredient'), {
+      target: { value: 'ingredient-1' },
+    });
+    fireEvent.change(screen.getAllByLabelText('Quantity')[0]!, { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Receive stock' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    await screen.findByText('Received into M-1');
+
+    expect(api.receiveStock.mock.calls[1]?.[2]).not.toBe(api.receiveStock.mock.calls[0]?.[2]);
+  });
+
+  it('unlocks a committed count only after stock refresh and clears the counted value', async () => {
+    api.countStock
+      .mockRejectedValueOnce(
+        apiError(409, 'conflict', [{ field: 'Idempotency-Key', code: 'work_already_committed' }]),
+      )
+      .mockResolvedValueOnce(movementResult());
+    show();
+
+    const quantity = (await screen.findAllByLabelText('Quantity'))[1]!;
+    fireEvent.change(quantity, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record count' }));
+
+    expect(await screen.findByText('The operation may already be recorded')).toBeInTheDocument();
+    expect(quantity).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh stock' }));
+
+    expect(quantity).toBeEnabled();
+    expect(quantity).toHaveValue(null);
+    await waitFor(() => expect(api.listStockLots).toHaveBeenCalledTimes(2));
+
+    fireEvent.change(quantity, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Record count' }));
+    await screen.findByText('Server movement: -0.25');
+    expect(api.countStock.mock.calls[1]?.[3]).not.toBe(api.countStock.mock.calls[0]?.[3]);
+  });
+
   it('shows read-only, denied, and stale-workspace states', async () => {
     const { rerender } = show({ canWrite: false });
     expect(await screen.findByText('Read only')).toBeInTheDocument();

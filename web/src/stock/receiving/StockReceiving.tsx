@@ -261,7 +261,7 @@ function ReceiptForm({
         return;
       }
       const failure = submitError(error);
-      if (failure === 'validation') intent.current = null;
+      if (requiresNewIntent(error)) intent.current = null;
       setIssues(error instanceof ApiError ? error.errors : []);
       setState(failure);
       inFlight.current = false;
@@ -278,6 +278,17 @@ function ReceiptForm({
     if (state !== 'submitting' && state !== 'success') setState('idle');
     setIssues([]);
     setInvalidQuantity(false);
+  }
+
+  function refreshAfterCommit() {
+    intent.current = null;
+    setQuantity('');
+    setLotCode('');
+    setResult(null);
+    setIssues([]);
+    setInvalidQuantity(false);
+    setState('idle');
+    onRefresh();
   }
 
   return (
@@ -355,7 +366,7 @@ function ReceiptForm({
           result={result}
           resultText={labels.receiptResult}
           labels={labels}
-          onRefresh={onRefresh}
+          onRefresh={refreshAfterCommit}
           onWorkspaceStale={onWorkspaceStale}
         />
         <button type="submit" disabled={!canWrite || locked(state)}>
@@ -424,7 +435,7 @@ function CountForm({
         return;
       }
       const failure = submitError(error);
-      if (failure === 'validation') intent.current = null;
+      if (requiresNewIntent(error)) intent.current = null;
       setIssues(error instanceof ApiError ? error.errors : []);
       setState(failure);
       inFlight.current = false;
@@ -441,6 +452,16 @@ function CountForm({
     if (state !== 'submitting' && state !== 'success') setState('idle');
     setIssues([]);
     setInvalidQuantity(false);
+  }
+
+  function refreshAfterCommit() {
+    intent.current = null;
+    setQuantity('');
+    setResult(null);
+    setIssues([]);
+    setInvalidQuantity(false);
+    setState('idle');
+    onRefresh();
   }
 
   return (
@@ -495,7 +516,7 @@ function CountForm({
           result={result}
           resultText={labels.countResult}
           labels={labels}
-          onRefresh={onRefresh}
+          onRefresh={refreshAfterCommit}
           onWorkspaceStale={onWorkspaceStale}
         />
         <button type="submit" disabled={!canWrite || locked(state) || !selectedLot}>
@@ -640,6 +661,13 @@ function submitError(
     if (error.status === 409) return 'conflict';
   }
   return 'error';
+}
+
+function requiresNewIntent(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    (error.code === 'validation_failed' || error.code === 'idempotency_mismatch')
+  );
 }
 
 function locked(state: SubmitState): boolean {
