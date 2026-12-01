@@ -18,7 +18,7 @@ struct ContentView: View {
     /// Tabs whose module is off are not shown. While the state loads or when it cannot be
     /// loaded, nothing is hidden: the server still enforces the module state.
     private var visibleTabs: [AppTab] {
-        AppTab.allCases.filter { store.access(for: $0.moduleID) != .off }
+        AppTab.allCases.filter { $0.isVisible(for: store.access(for: $0.moduleID)) }
     }
 
     var body: some View {
