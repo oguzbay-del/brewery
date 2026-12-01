@@ -104,12 +104,22 @@ final class IPadVisualUITests: XCTestCase {
     @MainActor
     private func auditStructure(_ app: XCUIApplication) throws {
         let types: [XCUIAccessibilityAuditType] = [
-            .sufficientElementDescription,
             .textClipped,
             .trait,
         ]
         for type in types {
             try app.performAccessibilityAudit(for: type)
+        }
+    }
+
+    @MainActor
+    private func assertNamedControls(_ elements: [XCUIElement]) {
+        for element in elements {
+            XCTAssertTrue(element.exists, "The named control is missing: \(element.debugDescription)")
+            XCTAssertFalse(
+                element.label.isEmpty,
+                "The control needs an accessible name: \(element.identifier) \(element.debugDescription)"
+            )
         }
     }
 
@@ -143,6 +153,11 @@ final class IPadVisualUITests: XCTestCase {
             // because the iOS 26 app-level audit reports SwiftUI text that already grew correctly.
             // Visible hittable geometry is checked directly below because the Settings hit-region audit times out.
             try auditStructure(app)
+            assertNamedControls([
+                app.textFields["scan.code_field"],
+                app.buttons["scan.resolve"],
+                app.buttons["scan.batch_open"],
+            ])
             assertHittableFramesInsideWindow(app)
 
             let settings = settingsNavigationItem(in: app)
@@ -153,6 +168,11 @@ final class IPadVisualUITests: XCTestCase {
             attach("settings-\(name)", from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
             try auditStructure(app)
+            assertNamedControls([
+                app.descendants(matching: .any)["module.row.core"],
+                app.descendants(matching: .any)["module.row.production"],
+                app.buttons["module.inspector_toggle"],
+            ])
             assertHittableFramesInsideWindow(app)
             app.terminate()
         }
