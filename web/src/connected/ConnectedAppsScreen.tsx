@@ -31,10 +31,7 @@ export interface ConnectedAppsScreenProps {
 }
 
 type ConnectedAppsPayload = ConnectedApps | ConnectedApp[];
-type FocusTarget =
-  | { type: 'cancel' }
-  | { type: 'remove'; grantId: string }
-  | { type: 'heading' };
+type FocusTarget = { type: 'cancel' } | { type: 'remove'; grantId: string } | { type: 'heading' };
 
 type ConnectedAppFields = {
   grant_id?: string;
