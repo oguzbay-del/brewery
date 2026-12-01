@@ -102,18 +102,9 @@ describe('DevicesScreen', () => {
   it.each(['resolve', 'reject'] as const)(
     'ignores an obsolete workspace load that %ss',
     async (outcome) => {
-      type DeviceList = {
-        items: {
-          id: string;
-          name: string;
-          kind: 'ispindel';
-          version: number;
-        }[];
-        next_cursor: null;
-      };
-      let resolveObsolete!: (value: DeviceList) => void;
+      let resolveObsolete!: (value: unknown) => void;
       let rejectObsolete!: (error: Error) => void;
-      const obsoleteLoad = new Promise<DeviceList>((resolve, reject) => {
+      const obsoleteLoad = new Promise<unknown>((resolve, reject) => {
         resolveObsolete = resolve;
         rejectObsolete = reject;
       });
