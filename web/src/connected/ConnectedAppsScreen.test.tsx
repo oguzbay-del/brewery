@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { ConnectedAppsScreen, type ConnectedAppsLabels } from './ConnectedAppsScreen';
 
 const labels: ConnectedAppsLabels = {
@@ -18,6 +18,24 @@ const labels: ConnectedAppsLabels = {
   cancel: 'Cancel',
   removing: 'Removing',
   removeError: 'Could not remove app',
+};
+
+const turkishLabels: ConnectedAppsLabels = {
+  title: 'Bağlı uygulamalar',
+  loading: 'Bağlı uygulamalar yükleniyor',
+  loadError: 'Bağlı uygulamalar yüklenemedi',
+  retry: 'Yeniden dene',
+  empty: 'Bağlı uygulama yok',
+  appName: 'Uygulama',
+  workspace: 'Çalışma alanı',
+  scopes: 'İzinler',
+  lastUsed: 'Son kullanım',
+  neverUsed: 'Hiç kullanılmadı',
+  remove: 'Kaldır',
+  confirm: 'Onayla',
+  cancel: 'İptal',
+  removing: 'Kaldırılıyor',
+  removeError: 'Uygulama kaldırılamadı',
 };
 
 const app = {
@@ -47,13 +65,27 @@ function mockFetchSequence(...responses: Response[]) {
   return fetchMock;
 }
 
-function renderScreen() {
-  return render(<ConnectedAppsScreen labels={labels} locale="en-US" />);
+function renderScreen(screenLabels = labels, locale = 'en-US') {
+  return render(<ConnectedAppsScreen labels={screenLabels} locale={locale} />);
+}
+
+function getAppRow(clientName: string) {
+  const cell = screen.getByText(clientName);
+  const row = cell.closest('tr');
+
+  expect(row).not.toBeNull();
+
+  return within(row as HTMLTableRowElement);
 }
 
 describe('ConnectedAppsScreen', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    document.documentElement.removeAttribute('data-theme');
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 1280,
+    });
   });
 
   it('shows the loading state', () => {
@@ -75,6 +107,22 @@ describe('ConnectedAppsScreen', () => {
     expect(alert.textContent).toContain(labels.loadError);
   });
 
+  it.each([403, 409, 503])('retries loading after a %s response', async (status) => {
+    const fetchMock = mockFetchSequence(
+      jsonResponse({ message: 'boom' }, status),
+      jsonResponse({ items: [app] }),
+    );
+
+    renderScreen();
+
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByRole('button', { name: labels.retry }));
+
+    expect(await screen.findByText('Calendar')).not.toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('shows the empty state', async () => {
     mockFetchSequence(jsonResponse({ items: [] }));
 
@@ -93,6 +141,24 @@ describe('ConnectedAppsScreen', () => {
     expect(screen.getByText('read, write')).not.toBeNull();
     expect(screen.getByText(labels.neverUsed)).not.toBeNull();
     expect(screen.getByRole('button', { name: labels.remove })).not.toBeNull();
+  });
+
+  it('keeps long app names and confirmation actions accessible', async () => {
+    const clientName = ['Calendar', ...Array(8).fill('Customer integration')].join(' ');
+    const workspaceName = ['Acme', ...Array(8).fill('Regional workspace')].join(' ');
+    const longNamedApp = { ...app, client_name: clientName, workspace_name: workspaceName };
+    mockFetchSequence(jsonResponse({ items: [longNamedApp] }));
+
+    renderScreen();
+
+    expect(await screen.findByText(clientName)).not.toBeNull();
+    expect(screen.getByText(workspaceName)).not.toBeNull();
+
+    const row = getAppRow(clientName);
+    fireEvent.click(row.getByRole('button', { name: labels.remove }));
+
+    expect(row.getByRole('button', { name: labels.confirm })).not.toBeNull();
+    expect(row.getByRole('button', { name: labels.cancel })).not.toBeNull();
   });
 
   it('cancels remove confirmation without calling delete', async () => {
@@ -128,25 +194,106 @@ describe('ConnectedAppsScreen', () => {
     expect(init.method).toBe('DELETE');
   });
 
-  it('keeps the app and shows an error when removal fails', async () => {
-    const fetchMock = mockFetchSequence(
-      jsonResponse({ items: [app] }),
-      jsonResponse({ message: 'nope' }, 500),
-    );
+  it('disables confirmation controls while removal is pending', async () => {
+    let completeRemoval!: (response: Response) => void;
+    const pendingDelete = new Promise<Response>((resolve) => {
+      completeRemoval = resolve;
+    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ items: [app] }))
+      .mockReturnValueOnce(pendingDelete);
+    vi.stubGlobal('fetch', fetchMock);
 
     renderScreen();
 
     await screen.findByText('Calendar');
     fireEvent.click(screen.getByRole('button', { name: labels.remove }));
-    fireEvent.click(screen.getByRole('button', { name: labels.confirm }));
+    const confirmButton = screen.getByRole('button', { name: labels.confirm });
+    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton);
 
-    const alert = await screen.findByRole('alert');
-
-    expect(alert.textContent).toContain(labels.removeError);
-    expect(screen.getByText('Calendar')).not.toBeNull();
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: labels.remove })).not.toBeNull();
-    });
+    const removingButton = await screen.findByRole('button', { name: labels.removing });
+    const cancelButton = screen.getByRole('button', { name: labels.cancel });
+    expect(removingButton.hasAttribute('disabled')).toBe(true);
+    expect(cancelButton.hasAttribute('disabled')).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    completeRemoval(jsonResponse({}));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Calendar')).toBeNull();
+    });
+  });
+
+  it.each([403, 409, 500])(
+    'keeps the stale app and shows an error after a %s removal response',
+    async (status) => {
+      const fetchMock = mockFetchSequence(
+        jsonResponse({ items: [app] }),
+        jsonResponse({ message: 'nope' }, status),
+      );
+
+      renderScreen();
+
+      await screen.findByText('Calendar');
+      fireEvent.click(screen.getByRole('button', { name: labels.remove }));
+      fireEvent.click(screen.getByRole('button', { name: labels.confirm }));
+
+      const alert = await screen.findByRole('alert');
+
+      expect(alert.textContent).toContain(labels.removeError);
+      expect(screen.getByText('Calendar')).not.toBeNull();
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: labels.remove })).not.toBeNull();
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('keeps confirmation actions keyboard accessible across language, theme and width states', async () => {
+    const variants = [
+      { labels, locale: 'en-US' },
+      { labels: turkishLabels, locale: 'tr-TR' },
+    ];
+    const themes = ['light', 'dark', 'contrast', 'contrast-dark'] as const;
+    const widths = [320, 1180, 1920];
+
+    for (const variant of variants) {
+      for (const theme of themes) {
+        for (const width of widths) {
+          document.documentElement.dataset.theme = theme;
+          Object.defineProperty(window, 'innerWidth', {
+            configurable: true,
+            value: width,
+          });
+          mockFetchSequence(jsonResponse({ items: [app] }));
+
+          const view = renderScreen(variant.labels, variant.locale);
+          const removeButton = await screen.findByRole('button', {
+            name: variant.labels.remove,
+          });
+
+          removeButton.focus();
+          fireEvent.click(removeButton);
+
+          const confirmButton = screen.getByRole('button', {
+            name: variant.labels.confirm,
+          });
+          const cancelButton = screen.getByRole('button', {
+            name: variant.labels.cancel,
+          });
+
+          expect(confirmButton.tabIndex).toBe(0);
+          expect(cancelButton.tabIndex).toBe(0);
+          confirmButton.focus();
+          expect(document.activeElement).toBe(confirmButton);
+          cancelButton.focus();
+          expect(document.activeElement).toBe(cancelButton);
+
+          view.unmount();
+        }
+      }
+    }
   });
 });
