@@ -92,8 +92,8 @@ describe('BatchListScreen', () => {
     });
     render(<BatchListScreen workspaceId="ws-1" />);
     fireEvent.click(await screen.findByRole('button', { name: /House IPA/ }));
-    expect(await screen.findByText('Summary')).toBeInTheDocument();
-    expect(screen.getByText('3 / 7')).toBeInTheDocument();
+    expect(await screen.findByText('3 / 7')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByText('Summary')).not.toBeInTheDocument();
   });
