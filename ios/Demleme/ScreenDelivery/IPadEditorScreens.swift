@@ -4,14 +4,14 @@ private enum FermentationProfileField {
     case name
     case temperature
     case duration
-    case condition
+    case ramp
 
     func value(in step: FermentationProfileStep) -> String {
         switch self {
         case .name: step.name
         case .temperature: step.temperature
         case .duration: step.duration
-        case .condition: step.condition
+        case .ramp: step.ramp
         }
     }
 
@@ -20,7 +20,7 @@ private enum FermentationProfileField {
         case .name: step.name = value
         case .temperature: step.temperature = value
         case .duration: step.duration = value
-        case .condition: step.condition = value
+        case .ramp: step.ramp = value
         }
     }
 }
@@ -59,17 +59,6 @@ struct FermentationProfileIPadScreen: View {
                     )
                     .frame(minHeight: 320)
                     if horizontalSizeClass != .compact {
-                        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
-                            Toggle(data.triggerTitle, isOn: gravityTrigger(data))
-                                .accessibilityIdentifier("e27.gravity_trigger")
-                            Toggle(data.confirmTitle, isOn: confirmation(data))
-                                .accessibilityIdentifier("e27.confirm")
-                        }
-                        .padding(DemlemeMetric.space3)
-                        .background(
-                            DemlemeColor.card,
-                            in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd)
-                        )
                         Button(data.text.saveTitle) {
                             onSave(currentDraft(data))
                         }
@@ -90,28 +79,6 @@ struct FermentationProfileIPadScreen: View {
         draft ?? data.draft
     }
 
-    private func gravityTrigger(_ data: FermentationProfileScreenData) -> Binding<Bool> {
-        Binding(
-            get: { currentDraft(data).gravityTrigger },
-            set: { newValue in
-                var next = currentDraft(data)
-                next.gravityTrigger = newValue
-                draft = next
-            }
-        )
-    }
-
-    private func confirmation(_ data: FermentationProfileScreenData) -> Binding<Bool> {
-        Binding(
-            get: { currentDraft(data).requiresConfirmation },
-            set: { newValue in
-                var next = currentDraft(data)
-                next.requiresConfirmation = newValue
-                draft = next
-            }
-        )
-    }
-
     private func stepEditor(
         _ step: FermentationProfileStep,
         data: FermentationProfileScreenData
@@ -122,7 +89,7 @@ struct FermentationProfileIPadScreen: View {
                 DeliveryValueList(values: [
                     ScreenDeliveryValue(label: data.temperatureTitle, value: step.temperature),
                     ScreenDeliveryValue(label: data.durationTitle, value: step.duration),
-                    ScreenDeliveryValue(label: data.conditionTitle, value: step.condition),
+                    ScreenDeliveryValue(label: data.rampTitle, value: step.ramp),
                 ])
             } else {
                 TextField(data.text.subtitle, text: binding(for: step, data: data, field: .name))
@@ -147,8 +114,8 @@ struct FermentationProfileIPadScreen: View {
                     }
                 }
                 TextField(
-                    data.conditionTitle,
-                    text: binding(for: step, data: data, field: .condition)
+                    data.rampTitle,
+                    text: binding(for: step, data: data, field: .ramp)
                 )
                 .textInputAutocapitalization(.sentences)
             }
@@ -377,16 +344,10 @@ struct EquipmentWizardIPadScreen: View {
             }
             .padding(.vertical, DemlemeMetric.space2)
         case 2:
-            Group {
-                LabeledContent(data.lossLabels[safe: 0] ?? "") {
-                    TextField("", text: $draft.boilLoss).multilineTextAlignment(.trailing)
-                }
-                LabeledContent(data.lossLabels[safe: 1] ?? "") {
-                    TextField("", text: $draft.kettleLoss).multilineTextAlignment(.trailing)
-                }
-                LabeledContent(data.lossLabels[safe: 2] ?? "") {
-                    TextField("", text: $draft.efficiency).multilineTextAlignment(.trailing)
-                }
+            LabeledContent(data.efficiencyTitle) {
+                TextField("", text: $draft.efficiency)
+                    .multilineTextAlignment(.trailing)
+                    .keyboardType(.decimalPad)
             }
             .padding(.vertical, DemlemeMetric.space2)
         default:

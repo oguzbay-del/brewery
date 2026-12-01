@@ -117,22 +117,18 @@ struct FermentationDeliveryTests {
         name: "Primary",
         temperature: "19",
         duration: "4",
-        condition: "Time"
+        ramp: "0"
     )
     private let second = FermentationProfileStep(
         id: "rest",
         name: "Rest",
         temperature: "21",
         duration: "2",
-        condition: "Gravity"
+        ramp: "60"
     )
 
     @Test func reorderKeepsStepIdentityAndValues() {
-        var draft = FermentationProfileDraft(
-            steps: [first, second],
-            gravityTrigger: true,
-            requiresConfirmation: false
-        )
+        var draft = FermentationProfileDraft(steps: [first, second])
 
         draft.moveStep(from: IndexSet(integer: 0), to: 2)
 
@@ -141,11 +137,7 @@ struct FermentationDeliveryTests {
     }
 
     @Test func unknownUpdateDoesNotCreateAStep() {
-        var draft = FermentationProfileDraft(
-            steps: [first],
-            gravityTrigger: false,
-            requiresConfirmation: false
-        )
+        var draft = FermentationProfileDraft(steps: [first])
         draft.update(second)
         #expect(draft.steps == [first])
     }
@@ -187,7 +179,7 @@ struct EquipmentWizardDeliveryTests {
     @Test func eachStepRequiresOnlyItsAuthorizedInput() {
         var draft = EquipmentWizardDraft.empty
         #expect(!draft.isComplete(at: 0))
-        draft.systemType = "single"
+        draft.systemType = "all_grain"
         #expect(draft.isComplete(at: 0))
 
         #expect(!draft.isComplete(at: 1))
@@ -196,8 +188,6 @@ struct EquipmentWizardDeliveryTests {
         #expect(draft.isComplete(at: 1))
 
         #expect(!draft.isComplete(at: 2))
-        draft.boilLoss = "3"
-        draft.kettleLoss = "1.5"
         draft.efficiency = "72"
         #expect(draft.isComplete(at: 2))
         #expect(draft.isComplete(at: 3))
@@ -205,6 +195,12 @@ struct EquipmentWizardDeliveryTests {
 
     @Test func unknownStepIsNeverComplete() {
         #expect(!EquipmentWizardDraft.empty.isComplete(at: 4))
+    }
+
+    @Test func unsupportedMethodCannotAdvance() {
+        var draft = EquipmentWizardDraft.empty
+        draft.systemType = "single"
+        #expect(!draft.isComplete(at: 0))
     }
 }
 

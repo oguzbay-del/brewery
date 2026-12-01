@@ -244,22 +244,14 @@ struct FermentationProfileStep: Identifiable, Sendable, Equatable {
     var name: String
     var temperature: String
     var duration: String
-    var condition: String
+    var ramp: String
 }
 
 struct FermentationProfileDraft: Sendable, Equatable {
     private(set) var steps: [FermentationProfileStep]
-    var gravityTrigger: Bool
-    var requiresConfirmation: Bool
 
-    init(
-        steps: [FermentationProfileStep],
-        gravityTrigger: Bool,
-        requiresConfirmation: Bool
-    ) {
+    init(steps: [FermentationProfileStep]) {
         self.steps = steps
-        self.gravityTrigger = gravityTrigger
-        self.requiresConfirmation = requiresConfirmation
     }
 
     mutating func moveStep(from source: IndexSet, to destination: Int) {
@@ -276,9 +268,7 @@ struct FermentationProfileScreenData: Sendable, Equatable {
     let text: ScreenDeliveryText
     let temperatureTitle: String
     let durationTitle: String
-    let conditionTitle: String
-    let triggerTitle: String
-    let confirmTitle: String
+    let rampTitle: String
     let draft: FermentationProfileDraft
 }
 
@@ -328,28 +318,26 @@ struct EquipmentWizardDraft: Sendable, Equatable {
     var systemType: String?
     var kettleVolume: String
     var targetVolume: String
-    var boilLoss: String
-    var kettleLoss: String
     var efficiency: String
 
     static let empty = EquipmentWizardDraft(
         systemType: nil,
         kettleVolume: "",
         targetVolume: "",
-        boilLoss: "",
-        kettleLoss: "",
         efficiency: ""
     )
 
     func isComplete(at step: Int) -> Bool {
         switch step {
-        case 0: systemType != nil
+        case 0: systemType.map(Self.supportedSystemTypes.contains) == true
         case 1: !kettleVolume.isEmpty && !targetVolume.isEmpty
-        case 2: !boilLoss.isEmpty && !kettleLoss.isEmpty && !efficiency.isEmpty
+        case 2: !efficiency.isEmpty
         case 3: true
         default: false
         }
     }
+
+    private static let supportedSystemTypes = Set(["all_grain", "biab", "extract"])
 }
 
 struct EquipmentWizardScreenData: Sendable, Equatable {
@@ -357,7 +345,7 @@ struct EquipmentWizardScreenData: Sendable, Equatable {
     let stepTitles: [String]
     let choices: [EquipmentWizardChoice]
     let volumeLabels: [String]
-    let lossLabels: [String]
+    let efficiencyTitle: String
     let nextTitle: String
     let backTitle: String
     let finishTitle: String

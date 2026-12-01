@@ -49,7 +49,6 @@ final class ScreenDeliveryUITests: XCTestCase {
                 }
                 if screenID.contains(".e27.") {
                     XCTAssertFalse(app.buttons["e27.save"].exists)
-                    XCTAssertFalse(app.switches["e27.gravity_trigger"].exists)
                 }
                 assertHittableFramesInsideWindow(app)
                 try app.performAccessibilityAudit()
