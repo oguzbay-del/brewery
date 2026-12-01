@@ -20,7 +20,7 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
     }
 
     // This switch is the package's explicit ten-screen API map.
-    // swiftlint:disable:next function_body_length cyclomatic_complexity
+    // swiftlint:disable:next function_body_length
     func overview(_ screen: IPadScreenKey) async throws -> IPadScreenSnapshot {
         if screen == .e10 {
             var sections = [try await loadSession()]

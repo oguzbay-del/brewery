@@ -64,23 +64,29 @@ private struct StubIPadE01E10Service: IPadE01E10Service {
 
 struct IPadE01E10MetadataTests {
     @Test func everyScreenKeepsItsConceptPanelAndMode() {
-        let expected: [(IPadScreenKey, String, IPadProductMode)] = [
-            (.e01, "pane-wiz", .home),
-            (.e02, "pane-ed", .home),
-            (.e03, "pane-tl", .home),
-            (.e04, "pane-bd", .home),
-            (.e05, "pane-pp", .home),
-            (.e06, "pane-fe", .home),
-            (.e07, "pane-inv", .home),
-            (.e08, "pane-st", .home),
-            (.e09, "pane-pr", .business),
-            (.e10, "pane-ob", .home),
+        struct Expectation {
+            let screen: IPadScreenKey
+            let panel: String
+            let mode: IPadProductMode
+        }
+
+        let expected = [
+            Expectation(screen: .e01, panel: "pane-wiz", mode: .home),
+            Expectation(screen: .e02, panel: "pane-ed", mode: .home),
+            Expectation(screen: .e03, panel: "pane-tl", mode: .home),
+            Expectation(screen: .e04, panel: "pane-bd", mode: .home),
+            Expectation(screen: .e05, panel: "pane-pp", mode: .home),
+            Expectation(screen: .e06, panel: "pane-fe", mode: .home),
+            Expectation(screen: .e07, panel: "pane-inv", mode: .home),
+            Expectation(screen: .e08, panel: "pane-st", mode: .home),
+            Expectation(screen: .e09, panel: "pane-pr", mode: .business),
+            Expectation(screen: .e10, panel: "pane-ob", mode: .home),
         ]
-        for (screen, panel, mode) in expected {
-            #expect(screen.panelID == panel)
-            #expect(screen.mode == mode)
-            #expect(!screen.apiNames.isEmpty)
-            #expect(screen.implementationGap != nil)
+        for expectation in expected {
+            #expect(expectation.screen.panelID == expectation.panel)
+            #expect(expectation.screen.mode == expectation.mode)
+            #expect(!expectation.screen.apiNames.isEmpty)
+            #expect(expectation.screen.implementationGap != nil)
         }
     }
 

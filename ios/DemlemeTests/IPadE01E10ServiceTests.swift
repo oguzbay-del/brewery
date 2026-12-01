@@ -58,6 +58,21 @@ private actor ScreenPackageTransport: ClientTransport {
 }
 
 struct IPadE01E10ServiceTests {
+    @Test func everyScreenLoadsItsDeclaredOverviewAPIs() async throws {
+        for screen in IPadScreenKey.allCases {
+            let transport = ScreenPackageTransport()
+            let service = LiveIPadE01E10Service(
+                api: APIClient(
+                    serverURL: URL(string: "https://api.example.test")!,
+                    transport: transport
+                )
+            )
+            _ = try await service.overview(screen)
+            let paths = await transport.paths
+            #expect(!paths.isEmpty, "No API call for \(screen.displayKey)")
+        }
+    }
+
     @Test func recipeWizardLoadsAllServerOptions() async throws {
         let transport = ScreenPackageTransport()
         let service = LiveIPadE01E10Service(
@@ -106,5 +121,20 @@ struct IPadE01E10ServiceTests {
                 $0.label == IPadText.fieldLabel("enabled")
             } == true
         )
+    }
+
+    @Test func everyDetailScreenUsesItsDetailAPI() async throws {
+        for screen in IPadScreenKey.allCases.filter({ $0.hasDetail(for: "record-1") }) {
+            let transport = ScreenPackageTransport()
+            let service = LiveIPadE01E10Service(
+                api: APIClient(
+                    serverURL: URL(string: "https://api.example.test")!,
+                    transport: transport
+                )
+            )
+            _ = try await service.detail(screen, recordID: "record-1")
+            let paths = await transport.paths
+            #expect(paths.count >= 2, "No detail boundary call for \(screen.displayKey)")
+        }
     }
 }
