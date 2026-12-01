@@ -1,0 +1,85 @@
+.fermentation-profile,
+.fermentation-profile__editor,
+.fermentation-profile__fields {
+  display: grid;
+  gap: var(--space-3, 12px);
+}
+
+.fermentation-profile {
+  max-width: 920px;
+}
+
+.fermentation-profile > header p,
+.fermentation-profile__list p {
+  color: var(--color-text-secondary);
+}
+
+.fermentation-profile__toolbar,
+.fermentation-profile__row-actions,
+.fermentation-profile__actions,
+.fermentation-profile__step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+
+.fermentation-profile__list,
+.fermentation-profile__steps {
+  display: grid;
+  gap: var(--space-2, 8px);
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+}
+
+.fermentation-profile__list > li,
+.fermentation-profile__steps > li {
+  display: grid;
+  gap: var(--space-2, 8px);
+  padding: var(--space-3, 12px);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-2, 8px);
+  background: var(--color-surface);
+}
+
+.fermentation-profile__list > li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.fermentation-profile__list [aria-current='true'] {
+  border-color: var(--color-accent);
+}
+
+.fermentation-profile__editor input,
+.fermentation-profile__editor textarea,
+.fermentation-profile__editor button {
+  font: inherit;
+}
+
+.fermentation-profile__editor > input,
+.fermentation-profile__editor > textarea,
+.fermentation-profile__fields input {
+  min-height: 40px;
+}
+
+.fermentation-profile__fields {
+  grid-template-columns: repeat(4, minmax(120px, 1fr));
+}
+
+.fermentation-profile__fields label {
+  display: grid;
+  gap: var(--space-1, 4px);
+}
+
+.fermentation-profile__validation {
+  color: var(--color-danger);
+}
+
+@media (max-width: 720px) {
+  .fermentation-profile__list > li,
+  .fermentation-profile__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
