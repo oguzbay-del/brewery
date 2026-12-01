@@ -3,7 +3,6 @@ import { apiFetch } from '../api/client';
 
 interface WorkspaceSummary {
   id: string;
-  permissions: string[];
 }
 interface SessionInfo {
   workspaces: WorkspaceSummary[];
@@ -11,7 +10,7 @@ interface SessionInfo {
 
 export type WorkspaceState =
   | { status: 'loading'; workspaceId: null }
-  | { status: 'ready'; workspaceId: string; permissions: readonly string[] }
+  | { status: 'ready'; workspaceId: string }
   | { status: 'empty'; workspaceId: null }
   | { status: 'error'; workspaceId: null; error: unknown };
 
@@ -54,11 +53,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           return;
         }
         saveWorkspaceId(selected.id);
-        setState({
-          status: 'ready',
-          workspaceId: selected.id,
-          permissions: Array.isArray(selected.permissions) ? selected.permissions : [],
-        });
+        setState({ status: 'ready', workspaceId: selected.id });
       },
       (error: unknown) => {
         if (!controller.signal.aborted) setState({ status: 'error', workspaceId: null, error });

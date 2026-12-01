@@ -12,12 +12,7 @@ function json(body: unknown, status = 200) {
 }
 
 function sessionResponse(ids: string[]) {
-  return json({
-    workspaces: ids.map((id, index) => ({
-      id,
-      permissions: index === 0 ? ['batch.record'] : ['recipe.view'],
-    })),
-  });
+  return json({ workspaces: ids.map((id) => ({ id })) });
 }
 
 function stubFetch(ids: string[]) {
@@ -39,7 +34,6 @@ function Probe() {
       data-testid="workspace-state"
       data-status={state.status}
       data-workspace={state.workspaceId ?? ''}
-      data-permissions={state.status === 'ready' ? state.permissions.join(',') : ''}
     />
   );
 }
@@ -71,7 +65,6 @@ describe('WorkspaceProvider', () => {
 
     await waitFor(() => expect(element.dataset.status).toBe('ready'));
     expect(element.dataset.workspace).toBe('ws-1');
-    expect(element.dataset.permissions).toBe('batch.record');
     expect(sessionStorage.getItem(STORAGE_KEY)).toBe('ws-1');
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -84,7 +77,6 @@ describe('WorkspaceProvider', () => {
 
     await waitFor(() => expect(element.dataset.status).toBe('ready'));
     expect(element.dataset.workspace).toBe('ws-2');
-    expect(element.dataset.permissions).toBe('recipe.view');
     expect(sessionStorage.getItem(STORAGE_KEY)).toBe('ws-2');
   });
 

@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { resolveLocale } from '../i18n/catalog';
 import { useModuleAccess } from '../modules/ModulesProvider';
-import { BrewDayScreen } from './brew-day/BrewDayScreen';
+import { BrewDayScreen, type BrewDayScreenCallbacks } from './brew-day/BrewDayScreen';
+import { getBrewDayPackage, listBrewDaySteps, updateBrewDayStep } from './brew-day/api';
 import { batchText } from './text';
 
 interface BrewDayHostProps {
@@ -22,6 +23,31 @@ export default function BrewDayHost({
   const strings = batchText();
   const moduleAccess = useModuleAccess('core');
   const hostRef = useRef<HTMLElement>(null);
+  const mounted = useRef(true);
+  const [writePending, setWritePending] = useState(false);
+
+  useEffect(
+    () => () => {
+      mounted.current = false;
+    },
+    [],
+  );
+
+  const callbacks = useMemo<BrewDayScreenCallbacks>(
+    () => ({
+      listSteps: listBrewDaySteps,
+      getPackage: getBrewDayPackage,
+      updateStep: async (...args) => {
+        setWritePending(true);
+        try {
+          return await updateBrewDayStep(...args);
+        } finally {
+          if (mounted.current) setWritePending(false);
+        }
+      },
+    }),
+    [],
+  );
 
   useEffect(() => {
     hostRef.current?.focus();
@@ -35,7 +61,7 @@ export default function BrewDayHost({
       tabIndex={-1}
     >
       <div className="batches__brew-day-nav">
-        <button type="button" onClick={onBack}>
+        <button type="button" disabled={writePending} aria-busy={writePending} onClick={onBack}>
           {strings.backToSummary}
         </button>
         <span className="batches__brew-day-batch">
@@ -49,6 +75,7 @@ export default function BrewDayHost({
         inputSource="manual"
         labels={strings.brewDay}
         locale={resolveLocale()}
+        callbacks={callbacks}
       />
     </section>
   );
