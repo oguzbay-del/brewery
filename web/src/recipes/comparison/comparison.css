@@ -1,0 +1,59 @@
+.recipe-comparison {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  color: var(--label);
+}
+
+.recipe-comparison h1,
+.recipe-comparison p {
+  margin: 0;
+}
+
+.recipe-comparison__selectors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.recipe-comparison__selectors label {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.recipe-comparison select,
+.recipe-comparison button {
+  min-block-size: var(--tap-min);
+  max-inline-size: 100%;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+}
+
+.recipe-comparison select:focus-visible,
+.recipe-comparison button:focus-visible,
+.recipe-comparison__table:focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.recipe-comparison__table {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.recipe-comparison table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.recipe-comparison th,
+.recipe-comparison td {
+  border-block-end: 1px solid var(--sep);
+  padding: var(--space-2);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
