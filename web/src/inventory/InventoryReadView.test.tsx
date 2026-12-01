@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/errors';
 import { InventoryReadView, type InventoryLabels } from './InventoryReadView';
 import * as api from './api';
 
@@ -14,6 +15,12 @@ const labels: InventoryLabels = {
   empty: 'Empty',
   error: 'Error',
   unavailable: 'Unavailable',
+  denied: 'Access denied',
+  retry: 'Retry',
+  all: 'All',
+  unknown: 'Unknown',
+  kinds: { fermentable: 'Malt', hop: 'Hops', yeast: 'Yeast', misc: 'Other' },
+  sources: { library: 'Shared', user: 'Custom' },
   negativeStock: 'Negative stock',
   search: 'Search',
   ingredientId: 'Ingredient ID',
@@ -110,6 +117,8 @@ describe('InventoryReadView', () => {
     expect(await screen.findByText('Cascade — L1: -2 kg')).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Select ingredient: Cascade' }));
     expect(await screen.findByText('US')).toBeInTheDocument();
+    expect(screen.getAllByText('Hops').length).toBeGreaterThan(0);
+    expect(within(screen.getByRole('region', { name: 'Ingredient detail' })).getByText('Shared')).toBeInTheDocument();
     expect(screen.getByText('5.5')).toBeInTheDocument();
     expect(screen.queryByText('99')).not.toBeInTheDocument();
     expect(screen.queryByText('12')).not.toBeInTheDocument();
@@ -238,9 +247,84 @@ describe('InventoryReadView', () => {
   it('does not request data without module access', () => {
     render(<InventoryReadView workspaceId="workspace-a" canRead={false} labels={labels} />);
     expect(screen.getByText('Unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('Empty')).not.toBeInTheDocument();
     expect(api.getTotals).not.toHaveBeenCalled();
     expect(api.listLots).not.toHaveBeenCalled();
     expect(api.listIngredients).not.toHaveBeenCalled();
+  });
+
+  it('uses localized filter options and a safe fallback for unknown enum values', async () => {
+    const unknown = { ...ingredient, kind: '__proto__', source: 'future-source' };
+    vi.mocked(api.listIngredients).mockResolvedValue({ items: [unknown], next_cursor: null });
+    vi.mocked(api.getIngredient).mockResolvedValue(unknown);
+    render(<InventoryReadView workspaceId="workspace-a" canRead labels={labels} />);
+    const section = screen.getByRole('region', { name: 'Ingredients' });
+    expect(within(section).getByRole('option', { name: 'Hops' })).toHaveValue('hop');
+    expect(within(section).getByRole('option', { name: 'Shared' })).toHaveValue('library');
+    fireEvent.click(await within(section).findByRole('button', { name: 'Select ingredient: Cascade' }));
+    const detail = await within(section).findByRole('region', { name: 'Ingredient detail' });
+    await waitFor(() => expect(within(detail).getAllByText('Unknown')).toHaveLength(2));
+    expect(within(section).getByText(/— Unknown/)).toBeInTheDocument();
+    expect(within(section).queryByText('__proto__')).not.toBeInTheDocument();
+    expect(within(section).queryByText('future-source')).not.toBeInTheDocument();
+  });
+
+  it('retries all failed requests and distinguishes forbidden responses', async () => {
+    vi.mocked(api.getTotals).mockRejectedValueOnce(new Error('offline'));
+    vi.mocked(api.listLots).mockRejectedValueOnce(new ApiError(403, null));
+    vi.mocked(api.listIngredients).mockRejectedValueOnce(new Error('offline'));
+    vi.mocked(api.getIngredient).mockRejectedValueOnce(new Error('offline'));
+    render(<InventoryReadView workspaceId="workspace-a" canRead labels={labels} />);
+    const inventory = screen.getByRole('region', { name: 'Inventory' });
+    const lots = screen.getByRole('region', { name: 'Lots' });
+    const ingredients = screen.getByRole('region', { name: 'Ingredients' });
+    expect(await within(lots).findByText('Access denied')).toBeInTheDocument();
+    expect(within(lots).queryByText('Empty')).not.toBeInTheDocument();
+    fireEvent.click(await within(inventory).findByRole('button', { name: 'Retry' }));
+    fireEvent.click(within(lots).getByRole('button', { name: 'Retry' }));
+    fireEvent.click(await within(ingredients).findByRole('button', { name: 'Retry' }));
+    expect(await within(inventory).findByText('Cascade: -2 kg')).toBeInTheDocument();
+    expect(await within(lots).findByText('Cascade — L1: -2 kg')).toBeInTheDocument();
+    fireEvent.click(await within(ingredients).findByRole('button', { name: 'Select ingredient: Cascade' }));
+    const detail = screen.getByRole('region', { name: 'Ingredient detail' });
+    fireEvent.click(await within(detail).findByRole('button', { name: 'Retry' }));
+    expect(await within(detail).findByText('US')).toBeInTheDocument();
+  });
+
+  it('reapplies identical filters after an error', async () => {
+    render(<InventoryReadView workspaceId="workspace-a" canRead labels={labels} />);
+    const lots = screen.getByRole('region', { name: 'Lots' });
+    await within(lots).findByText('Cascade — L1: -2 kg');
+    fireEvent.click(within(lots).getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(api.listLots).toHaveBeenCalledTimes(2));
+    vi.mocked(api.listLots).mockRejectedValueOnce(new Error('offline'));
+    fireEvent.click(within(lots).getByRole('button', { name: 'Apply' }));
+    await within(lots).findByText('Error');
+    fireEvent.click(within(lots).getByRole('button', { name: 'Apply' }));
+    expect(await within(lots).findByText('Cascade — L1: -2 kg')).toBeInTheDocument();
+    expect(api.listLots).toHaveBeenCalledTimes(4);
+  });
+
+  it.each(['lots', 'ingredients'] as const)('stops repeated cursor cycles for %s', async (type) => {
+    const nextPage = (cursor: string | undefined) => ({
+      items: [],
+      next_cursor: cursor === 'b' ? 'a' : cursor === 'a' ? 'b' : 'a',
+    });
+    if (type === 'lots') {
+      vi.mocked(api.listLots).mockImplementation((_workspace, query) => Promise.resolve(nextPage(query.cursor)));
+    } else {
+      vi.mocked(api.listIngredients).mockImplementation((_workspace, query) => Promise.resolve(nextPage(query.cursor)));
+    }
+    const mock = type === 'lots' ? vi.mocked(api.listLots) : vi.mocked(api.listIngredients);
+    render(<InventoryReadView workspaceId="workspace-a" canRead labels={labels} />);
+    const section = screen.getByRole('region', { name: type === 'lots' ? 'Lots' : 'Ingredients' });
+    const next = await within(section).findByRole('button', { name: 'Next' });
+    fireEvent.click(next);
+    await waitFor(() => expect(mock).toHaveBeenCalledWith('workspace-a', expect.objectContaining({ cursor: 'a' }), expect.any(AbortSignal)));
+    await waitFor(() => expect(next).toBeEnabled());
+    fireEvent.click(next);
+    await waitFor(() => expect(mock).toHaveBeenCalledWith('workspace-a', expect.objectContaining({ cursor: 'b' }), expect.any(AbortSignal)));
+    await waitFor(() => expect(next).toBeDisabled());
   });
 
   it('discards late results from an old workspace and removes data when access is revoked', async () => {

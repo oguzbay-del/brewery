@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { ApiError } from '../api/errors';
 import { Callout, StateView } from '../kit';
 import {
   getIngredient,
@@ -14,6 +15,11 @@ import {
 } from './api';
 import './inventory.css';
 
+type IngredientKind = 'fermentable' | 'hop' | 'yeast' | 'misc';
+type IngredientSource = 'library' | 'user';
+const ingredientKinds: IngredientKind[] = ['fermentable', 'hop', 'yeast', 'misc'];
+const ingredientSources: IngredientSource[] = ['library', 'user'];
+
 export interface InventoryLabels {
   inventory: string;
   lots: string;
@@ -23,6 +29,12 @@ export interface InventoryLabels {
   empty: string;
   error: string;
   unavailable: string;
+  denied: string;
+  retry: string;
+  all: string;
+  unknown: string;
+  kinds: Record<IngredientKind, string>;
+  sources: Record<IngredientSource, string>;
   negativeStock: string;
   search: string;
   ingredientId: string;
@@ -87,45 +99,75 @@ export interface InventoryReadViewProps {
   labels: InventoryLabels;
 }
 
-type LoadState<T> = { key: string; status: 'ready'; data: T } | { key: string; status: 'error' };
+type LoadState<T> =
+  | { key: string; status: 'ready'; data: T }
+  | { key: string; status: 'error' | 'denied' };
 
 function useRead<T>(key: string, load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<LoadState<T> | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const requestKey = JSON.stringify([key, attempt]);
   useEffect(() => {
     const controller = new AbortController();
     load(controller.signal).then(
       (data) => {
-        if (!controller.signal.aborted) setState({ key, status: 'ready', data });
+        if (!controller.signal.aborted) setState({ key: requestKey, status: 'ready', data });
       },
-      () => {
-        if (!controller.signal.aborted) setState({ key, status: 'error' });
+      (error: unknown) => {
+        if (!controller.signal.aborted) {
+          setState({
+            key: requestKey,
+            status: error instanceof ApiError && error.status === 403 ? 'denied' : 'error',
+          });
+        }
       },
     );
     return () => controller.abort();
-  }, [key, load]);
-  return state?.key === key ? state : null;
+  }, [requestKey, load]);
+  return {
+    result: state?.key === requestKey ? state : null,
+    retry: () => setAttempt((value) => value + 1),
+  };
 }
 
 function ResultState({
   state,
   labels,
+  retry,
 }: {
-  state: 'loading' | 'error' | 'empty';
+  state: 'loading' | 'error' | 'empty' | 'denied';
   labels: InventoryLabels;
+  retry?: () => void;
 }) {
-  return <StateView kind={state} title={labels[state]} />;
+  return (
+    <StateView
+      kind={state === 'denied' ? 'error' : state}
+      title={labels[state]}
+      action={retry && <button type="button" onClick={retry}>{labels.retry}</button>}
+    />
+  );
+}
+
+function enumLabel<T extends string>(
+  value: string,
+  options: readonly T[],
+  translations: Record<T, string>,
+  fallback: string,
+): string {
+  const match = options.find((option) => option === value);
+  return match === undefined ? fallback : translations[match];
 }
 
 function TotalsView({ workspaceId, labels }: { workspaceId: string; labels: InventoryLabels }) {
   const load = useCallback((signal: AbortSignal) => getTotals(workspaceId, signal), [workspaceId]);
-  const result = useRead<Totals>(workspaceId, load);
+  const { result, retry } = useRead<Totals>(workspaceId, load);
   return (
     <section aria-label={labels.inventory}>
       <h2>{labels.inventory}</h2>
       {!result ? (
         <ResultState state="loading" labels={labels} />
-      ) : result.status === 'error' ? (
-        <ResultState state="error" labels={labels} />
+      ) : result.status !== 'ready' ? (
+        <ResultState state={result.status} labels={labels} retry={retry} />
       ) : (
         <>
           {result.data.warnings
@@ -196,7 +238,7 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
     (signal: AbortSignal) => listLots(workspaceId, JSON.parse(key) as LotQuery, signal),
     [workspaceId, key],
   );
-  const result = useRead<LotPage>(key, load);
+  const { result, retry } = useRead<LotPage>(key, load);
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -208,6 +250,7 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
       sort: String(data.get('sort') ?? ''),
       limit: Number(data.get('limit')),
     });
+    retry();
   }
   return (
     <section aria-labelledby={`${id}-title`}>
@@ -240,8 +283,8 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
       </form>
       {!result ? (
         <ResultState state="loading" labels={labels} />
-      ) : result.status === 'error' ? (
-        <ResultState state="error" labels={labels} />
+      ) : result.status !== 'ready' ? (
+        <ResultState state={result.status} labels={labels} retry={retry} />
       ) : (
         <>
           {result.data.items.length === 0 ? (
@@ -257,7 +300,12 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
           )}
           <Pagination
             labels={labels}
-            next={result.data.next_cursor}
+            next={
+              result.data.next_cursor === query.cursor ||
+              history.includes(result.data.next_cursor ?? undefined)
+                ? null
+                : result.data.next_cursor
+            }
             previous={history.length > 0}
             onNext={(cursor) => {
               setHistory([...history, query.cursor]);
@@ -287,22 +335,22 @@ function IngredientDetail({
     (signal: AbortSignal) => getIngredient(workspaceId, ingredientId, signal),
     [workspaceId, ingredientId],
   );
-  const result = useRead<Ingredient>(ingredientId, load);
+  const { result, retry } = useRead<Ingredient>(ingredientId, load);
   return (
     <section aria-label={labels.ingredientDetail}>
       <h3>{labels.ingredientDetail}</h3>
       {!result ? (
         <ResultState state="loading" labels={labels} />
-      ) : result.status === 'error' ? (
-        <ResultState state="error" labels={labels} />
+      ) : result.status !== 'ready' ? (
+        <ResultState state={result.status} labels={labels} retry={retry} />
       ) : (
         <dl>
           <dt>{labels.name}</dt>
           <dd>{result.data.name}</dd>
           <dt>{labels.kind}</dt>
-          <dd>{result.data.kind}</dd>
+          <dd>{enumLabel(result.data.kind, ingredientKinds, labels.kinds, labels.unknown)}</dd>
           <dt>{labels.source}</dt>
-          <dd>{result.data.source}</dd>
+          <dd>{enumLabel(result.data.source, ingredientSources, labels.sources, labels.unknown)}</dd>
           {result.data.manufacturer && (
             <>
               <dt>{labels.manufacturer}</dt>
@@ -360,7 +408,7 @@ function IngredientsView({
       listIngredients(workspaceId, JSON.parse(key) as IngredientQuery, signal),
     [workspaceId, key],
   );
-  const result = useRead<IngredientPage>(key, load);
+  const { result, retry } = useRead<IngredientPage>(key, load);
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -382,6 +430,7 @@ function IngredientsView({
       sort: String(data.get('sort') ?? ''),
       limit: Number(data.get('limit')),
     });
+    retry();
   }
   return (
     <section aria-labelledby={`${id}-title`}>
@@ -393,11 +442,17 @@ function IngredientsView({
         </label>
         <label>
           {labels.kind}
-          <input name="kind" />
+          <select name="kind">
+            <option value="">{labels.all}</option>
+            {ingredientKinds.map((kind) => <option key={kind} value={kind}>{labels.kinds[kind]}</option>)}
+          </select>
         </label>
         <label>
           {labels.source}
-          <input name="source" />
+          <select name="source">
+            <option value="">{labels.all}</option>
+            {ingredientSources.map((source) => <option key={source} value={source}>{labels.sources[source]}</option>)}
+          </select>
         </label>
         <label>
           {labels.updatedSince}
@@ -426,8 +481,8 @@ function IngredientsView({
       </form>
       {!result ? (
         <ResultState state="loading" labels={labels} />
-      ) : result.status === 'error' ? (
-        <ResultState state="error" labels={labels} />
+      ) : result.status !== 'ready' ? (
+        <ResultState state={result.status} labels={labels} retry={retry} />
       ) : (
         <>
           {result.data.items.length === 0 ? (
@@ -443,14 +498,19 @@ function IngredientsView({
                   >
                     {ingredient.name}
                   </button>{' '}
-                  — {ingredient.kind}
+                  — {enumLabel(ingredient.kind, ingredientKinds, labels.kinds, labels.unknown)}
                 </li>
               ))}
             </ul>
           )}
           <Pagination
             labels={labels}
-            next={result.data.next_cursor}
+            next={
+              result.data.next_cursor === query.cursor ||
+              history.includes(result.data.next_cursor ?? undefined)
+                ? null
+                : result.data.next_cursor
+            }
             previous={history.length > 0}
             onNext={(cursor) => {
               setSelected(null);
@@ -473,7 +533,7 @@ function IngredientsView({
 }
 
 export function InventoryReadView({ workspaceId, canRead, labels }: InventoryReadViewProps) {
-  if (!workspaceId || !canRead) return <StateView kind="empty" title={labels.unavailable} />;
+  if (!workspaceId || !canRead) return <Callout tone="warning" title={labels.unavailable} />;
   return (
     <div className="inventory-read-view" key={workspaceId}>
       <TotalsView workspaceId={workspaceId} labels={labels} />
