@@ -45,6 +45,7 @@ export interface StockReceivingLabels {
   conflict: string;
   alreadyCommitted: string;
   refresh: string;
+  newOperation: string;
   validation: string;
   validationErrors: (issues: ApiFieldIssue[]) => string[];
   invalidQuantity: string;
@@ -233,7 +234,7 @@ function ReceiptForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canWrite || inFlight.current || locked(state)) return;
+    if (!canWrite || inFlight.current || submitBlocked(state)) return;
     const amount = Number(quantity);
     if (!Number.isFinite(amount) || amount <= 0) {
       setInvalidQuantity(true);
@@ -248,6 +249,10 @@ function ReceiptForm({
       lot_code: lotCode.trim() || null,
     };
     const currentIntent = getIntent(intent, body);
+    if (!currentIntent) {
+      setState('alreadyCommitted');
+      return;
+    }
     inFlight.current = true;
     setState('submitting');
     setIssues([]);
@@ -261,7 +266,7 @@ function ReceiptForm({
         return;
       }
       const failure = submitError(error);
-      if (requiresNewIntent(error)) intent.current = null;
+      if (isConfirmedValidationRejection(error)) intent.current = null;
       setIssues(error instanceof ApiError ? error.errors : []);
       setState(failure);
       inFlight.current = false;
@@ -275,14 +280,16 @@ function ReceiptForm({
   }
 
   function changed() {
-    if (state !== 'submitting' && state !== 'success') setState('idle');
+    if (state === 'validation' || state === 'invalidQuantity') setState('idle');
     setIssues([]);
     setInvalidQuantity(false);
   }
 
-  function refreshAfterCommit() {
+  function startNewOperation() {
     intent.current = null;
+    setIngredientId('');
     setQuantity('');
+    setUnit('kg');
     setLotCode('');
     setResult(null);
     setIssues([]);
@@ -295,12 +302,13 @@ function ReceiptForm({
     <section className="stock-receiving-card" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{labels.receiptTitle}</h2>
       <form onSubmit={(event) => void submit(event)}>
-        <fieldset disabled={!canWrite || locked(state)}>
+        <fieldset disabled={!canWrite || fieldsLocked(state)}>
           <label htmlFor={`${id}-ingredient`}>{labels.ingredient}</label>
           <select
             id={`${id}-ingredient`}
             value={ingredientId}
             onChange={(event) => {
+              if (fieldsLocked(state)) return;
               setIngredientId(event.target.value);
               changed();
             }}
@@ -324,6 +332,7 @@ function ReceiptForm({
             aria-invalid={invalidQuantity}
             aria-describedby={invalidQuantity ? `${id}-quantity-error` : undefined}
             onChange={(event) => {
+              if (fieldsLocked(state)) return;
               setQuantity(event.target.value);
               changed();
             }}
@@ -339,6 +348,7 @@ function ReceiptForm({
             id={`${id}-unit`}
             value={unit}
             onChange={(event) => {
+              if (fieldsLocked(state)) return;
               setUnit(event.target.value as StockUnit);
               changed();
             }}
@@ -355,6 +365,7 @@ function ReceiptForm({
             id={`${id}-lot-code`}
             value={lotCode}
             onChange={(event) => {
+              if (fieldsLocked(state)) return;
               setLotCode(event.target.value);
               changed();
             }}
@@ -366,10 +377,11 @@ function ReceiptForm({
           result={result}
           resultText={labels.receiptResult}
           labels={labels}
-          onRefresh={refreshAfterCommit}
+          onRefresh={onRefresh}
+          onNewOperation={startNewOperation}
           onWorkspaceStale={onWorkspaceStale}
         />
-        <button type="submit" disabled={!canWrite || locked(state)}>
+        <button type="submit" disabled={!canWrite || submitBlocked(state)}>
           {submitLabel(state, labels.receive, labels.retry)}
         </button>
       </form>
@@ -407,7 +419,7 @@ function CountForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canWrite || inFlight.current || locked(state) || !selectedLot) return;
+    if (!canWrite || inFlight.current || submitBlocked(state) || !selectedLot) return;
     const amount = Number(quantity);
     if (!Number.isFinite(amount) || amount < 0) {
       setInvalidQuantity(true);
@@ -417,6 +429,10 @@ function CountForm({
 
     const intentBody = { lotId: selectedLot.id, quantity: amount };
     const currentIntent = getIntent(intent, intentBody);
+    if (!currentIntent) {
+      setState('alreadyCommitted');
+      return;
+    }
     inFlight.current = true;
     setState('submitting');
     setIssues([]);
@@ -435,7 +451,7 @@ function CountForm({
         return;
       }
       const failure = submitError(error);
-      if (requiresNewIntent(error)) intent.current = null;
+      if (isConfirmedValidationRejection(error)) intent.current = null;
       setIssues(error instanceof ApiError ? error.errors : []);
       setState(failure);
       inFlight.current = false;
@@ -449,12 +465,12 @@ function CountForm({
   }
 
   function changed() {
-    if (state !== 'submitting' && state !== 'success') setState('idle');
+    if (state === 'validation' || state === 'invalidQuantity') setState('idle');
     setIssues([]);
     setInvalidQuantity(false);
   }
 
-  function refreshAfterCommit() {
+  function startNewOperation() {
     intent.current = null;
     setQuantity('');
     setResult(null);
@@ -468,12 +484,13 @@ function CountForm({
     <section className="stock-receiving-card" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{labels.countTitle}</h2>
       <form onSubmit={(event) => void submit(event)}>
-        <fieldset disabled={!canWrite || locked(state)}>
+        <fieldset disabled={!canWrite || fieldsLocked(state)}>
           <label htmlFor={`${id}-lot`}>{labels.stockLot}</label>
           <select
             id={`${id}-lot`}
             value={lotId}
             onChange={(event) => {
+              if (fieldsLocked(state)) return;
               setLotId(event.target.value);
               changed();
             }}
@@ -499,6 +516,7 @@ function CountForm({
             aria-invalid={invalidQuantity}
             aria-describedby={invalidQuantity ? `${id}-quantity-error` : undefined}
             onChange={(event) => {
+              if (fieldsLocked(state)) return;
               setQuantity(event.target.value);
               changed();
             }}
@@ -516,10 +534,11 @@ function CountForm({
           result={result}
           resultText={labels.countResult}
           labels={labels}
-          onRefresh={refreshAfterCommit}
+          onRefresh={onRefresh}
+          onNewOperation={startNewOperation}
           onWorkspaceStale={onWorkspaceStale}
         />
-        <button type="submit" disabled={!canWrite || locked(state) || !selectedLot}>
+        <button type="submit" disabled={!canWrite || submitBlocked(state) || !selectedLot}>
           {submitLabel(state, labels.count, labels.retry)}
         </button>
       </form>
@@ -534,6 +553,7 @@ interface FeedbackProps {
   resultText: (result: StockMovementResult) => string;
   labels: StockReceivingLabels;
   onRefresh: () => void;
+  onNewOperation: () => void;
   onWorkspaceStale: () => void;
 }
 
@@ -544,12 +564,21 @@ function Feedback({
   resultText,
   labels,
   onRefresh,
+  onNewOperation,
   onWorkspaceStale,
 }: FeedbackProps) {
   if (state === 'success' && result) {
     return (
       <>
-        <Callout tone="success" title={labels.completed}>
+        <Callout
+          tone="success"
+          title={labels.completed}
+          action={
+            <button type="button" onClick={onNewOperation}>
+              {labels.newOperation}
+            </button>
+          }
+        >
           {resultText(result)}
         </Callout>
         {result.warnings
@@ -608,11 +637,12 @@ function Feedback({
   return null;
 }
 
-function getIntent<T>(ref: { current: Intent<T> | null }, body: T): Intent<T> {
+function getIntent<T>(ref: { current: Intent<T> | null }, body: T): Intent<T> | null {
   const signature = JSON.stringify(body);
-  if (ref.current?.signature !== signature) {
+  if (ref.current === null) {
     ref.current = { signature, body, key: crypto.randomUUID() };
   }
+  if (ref.current.signature !== signature) return null;
   return ref.current;
 }
 
@@ -647,6 +677,9 @@ function submitError(
       return String(error.code) === 'module_read_only' ? 'readOnly' : 'denied';
     }
     if (error.status === 422 && String(error.code) === 'validation_failed') return 'validation';
+    if (error.status === 422 && String(error.code) === 'idempotency_mismatch') {
+      return 'alreadyCommitted';
+    }
     if (
       error.status === 409 &&
       error.errors.some(
@@ -663,14 +696,24 @@ function submitError(
   return 'error';
 }
 
-function requiresNewIntent(error: unknown): boolean {
+function isConfirmedValidationRejection(error: unknown): boolean {
+  return error instanceof ApiError && error.status === 422 && error.code === 'validation_failed';
+}
+
+function fieldsLocked(state: SubmitState): boolean {
   return (
-    error instanceof ApiError &&
-    (error.code === 'validation_failed' || error.code === 'idempotency_mismatch')
+    state === 'submitting' ||
+    state === 'error' ||
+    state === 'conflict' ||
+    state === 'success' ||
+    state === 'alreadyCommitted' ||
+    state === 'staleWorkspace' ||
+    state === 'denied' ||
+    state === 'readOnly'
   );
 }
 
-function locked(state: SubmitState): boolean {
+function submitBlocked(state: SubmitState): boolean {
   return (
     state === 'submitting' ||
     state === 'success' ||
