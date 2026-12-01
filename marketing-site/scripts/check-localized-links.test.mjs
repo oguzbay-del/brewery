@@ -187,6 +187,9 @@ test('does not read markup in attributes or unclosed comments and raw-text eleme
   );
   assert.deepEqual([...document.ids], ['real', 'script-element']);
   assert.deepEqual(document.anchors, []);
+  assert.deepEqual([...parseHtmlDocument('<style id="style-element"></style>').ids], [
+    'style-element',
+  ]);
   assert.deepEqual(parseHtmlDocument('<!-- <a href="/fake"><i id="fake">').anchors, []);
   assert.deepEqual([...parseHtmlDocument('<!-- <i id="fake">').ids], []);
   assert.deepEqual(parseHtmlDocument('<style><a href="/fake">').anchors, []);
