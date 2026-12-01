@@ -69,9 +69,9 @@ describe('BoilProgram', () => {
       />,
     );
 
-    expect(await screen.findByRole('cell', { name: 'Magnum' })).toBeVisible();
+    expect(await screen.findByRole('rowheader', { name: 'Magnum' })).toBeVisible();
     expect(screen.getByText('19 g')).toBeVisible();
-    expect(screen.getByText('60 min')).toBeVisible();
+    expect(screen.getAllByText('60 min')).toHaveLength(2);
     expect(getVersion).toHaveBeenCalledWith('workspace 1', 'version 1', expect.any(AbortSignal));
   });
 
@@ -89,7 +89,7 @@ describe('BoilProgram', () => {
       />,
     );
     fireEvent.click(await screen.findByRole('button', { name: labels.retry }));
-    expect(await screen.findByRole('cell', { name: 'Magnum' })).toBeVisible();
+    expect(await screen.findByRole('rowheader', { name: 'Magnum' })).toBeVisible();
 
     view.unmount();
     getVersion.mockRejectedValue(new ApiError(403, null));
@@ -129,8 +129,8 @@ describe('BoilProgram', () => {
         callbacks={{ getVersion }}
       />,
     );
-    expect(await screen.findByRole('cell', { name: 'Cascade' })).toBeVisible();
+    expect(await screen.findByRole('rowheader', { name: 'Cascade' })).toBeVisible();
     resolveOld(version);
-    await waitFor(() => expect(screen.queryByRole('cell', { name: 'Magnum' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('rowheader', { name: 'Magnum' })).toBeNull());
   });
 });
