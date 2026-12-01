@@ -109,6 +109,29 @@ describe('AlertRulesScreen', () => {
     expect(screen.queryByText('Previous workspace rule')).not.toBeInTheDocument();
   });
 
+  it('removes the previous workspace screen while the next workspace loads', async () => {
+    api.listAlertRules
+      .mockResolvedValueOnce([
+        {
+          id: 'r-1',
+          name: 'Previous workspace rule',
+          condition: {},
+          priority: 1,
+          enabled: true,
+          version: 1,
+        },
+      ])
+      .mockReturnValueOnce(new Promise(() => {}));
+    const { rerender } = render(<AlertRulesScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+
+    rerender(<AlertRulesScreen workspaceId="ws-2" />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading alert rules.');
+    expect(screen.queryByText('Previous workspace rule')).not.toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Edit rule' })).not.toBeInTheDocument();
+  });
+
   it('aborts an active request when the screen unmounts', () => {
     api.listAlertRules.mockReturnValue(new Promise(() => {}));
     const { unmount } = render(<AlertRulesScreen workspaceId="ws-1" />);

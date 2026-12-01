@@ -386,7 +386,7 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
   const current = page?.key === key ? page : null;
   if (!current && !page) return <p role="status">{loading}</p>;
 
-  const data = page?.state === 'ready' ? page.data : null;
+  const data = current?.state === 'ready' ? current.data : null;
   const items = data ? [...data.items, ...more] : [];
   const nextCursor = moreCursor === undefined ? (data?.next_cursor ?? null) : moreCursor;
 
@@ -565,5 +565,5 @@ export function ContainersScreen() {
   if (workspace.status === 'loading') return <p role="status">{loading}</p>;
   if (workspace.status === 'empty') return <p>{empty}</p>;
   if (workspace.status === 'error') return <p role="alert">{failed}</p>;
-  return <ContainersForWorkspace workspaceId={workspace.workspaceId} />;
+  return <ContainersForWorkspace key={workspace.workspaceId} workspaceId={workspace.workspaceId} />;
 }

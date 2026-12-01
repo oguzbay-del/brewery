@@ -55,6 +55,7 @@ function json(body: unknown, status = 200) {
 interface ApiOptions {
   production?: { enabled: boolean; read_only: boolean };
   labels?: () => Response;
+  containers?: () => Response | Promise<Response>;
 }
 
 function stubApi(options: ApiOptions = {}) {
@@ -77,7 +78,9 @@ function stubApi(options: ApiOptions = {}) {
       return Promise.resolve(json({ items: [] }));
     }
     if (url.includes(`/containers/${kegId}`)) return Promise.resolve(json(detail));
-    if (url.includes('/containers')) return Promise.resolve(json(list));
+    if (url.includes('/containers')) {
+      return Promise.resolve(options.containers?.() ?? json(list));
+    }
     return Promise.resolve(json({ code: 'not_found', status: 404, title: 'x', type: 'x' }, 404));
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -116,6 +119,24 @@ describe('containers screen', () => {
       await within(section).findByText(/Status changed \(Clean → Filled\)/),
     ).toBeInTheDocument();
     expect(within(section).getByText('BBT1')).toBeInTheDocument();
+  });
+
+  it('removes the previous filter result while the next filter loads', async () => {
+    let containerRequests = 0;
+    stubApi({
+      containers: () => {
+        containerRequests += 1;
+        if (containerRequests === 1) return json(list);
+        return new Promise<Response>(() => {});
+      },
+    });
+    render(<App />);
+    await screen.findByRole('button', { name: 'KEG-0001' });
+
+    fireEvent.click(screen.getByRole('button', { name: /Dirty\s*2/ }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading kegs');
+    expect(screen.queryByRole('button', { name: 'KEG-0001' })).not.toBeInTheDocument();
   });
 
   it('requests the label PDF for the selected kegs', async () => {
