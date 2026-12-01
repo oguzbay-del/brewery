@@ -11,14 +11,77 @@ export interface BatchListScreenProps {
 }
 
 export default function BatchListScreen({ workspaceId }: BatchListScreenProps) {
+  return <BatchListForWorkspace key={workspaceId} workspaceId={workspaceId} />;
+}
+
+function BatchSummaryRequest({
+  workspaceId,
+  batchId,
+  strings,
+  onClose,
+}: {
+  workspaceId: string;
+  batchId: string;
+  strings: ReturnType<typeof batchText>;
+  onClose: () => void;
+}) {
+  const [state, setState] = useState<
+    { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; summary: BatchSummaryData }
+  >({ kind: 'loading' });
+  const [reload, setReload] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getBatchSummary(workspaceId, batchId, controller.signal).then(
+      (summary) => {
+        if (!controller.signal.aborted) setState({ kind: 'ready', summary });
+      },
+      () => {
+        if (!controller.signal.aborted) setState({ kind: 'error' });
+      },
+    );
+    return () => controller.abort();
+  }, [workspaceId, batchId, reload]);
+
+  if (state.kind === 'ready') {
+    return <BatchSummary summary={state.summary} strings={strings} onClose={onClose} />;
+  }
+
+  return (
+    <aside className="batches__summary" aria-label={strings.summary}>
+      <div className="batches__summary-header">
+        <h2>{strings.summary}</h2>
+        <button type="button" onClick={onClose}>
+          {strings.close}
+        </button>
+      </div>
+      {state.kind === 'loading' ? (
+        <p role="status">{strings.loading}</p>
+      ) : (
+        <div role="alert">
+          <p>{strings.error}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setState({ kind: 'loading' });
+              setReload((value) => value + 1);
+            }}
+          >
+            {strings.retry}
+          </button>
+        </div>
+      )}
+    </aside>
+  );
+}
+
+function BatchListForWorkspace({ workspaceId }: BatchListScreenProps) {
   const strings = batchText();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [reload, setReload] = useState(0);
   const [stage, setStage] = useState('');
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<{ batch: Batch; summary: BatchSummaryData } | null>(
-    null,
-  );
+  const [selected, setSelected] = useState<Batch | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -36,11 +99,6 @@ export default function BatchListScreen({ workspaceId }: BatchListScreenProps) {
     );
     return () => controller.abort();
   }, [workspaceId, reload, stage, query]);
-
-  async function openSummary(batch: Batch) {
-    const summary = await getBatchSummary(workspaceId, batch.id);
-    setSelected({ batch, summary });
-  }
 
   const stageLabel: Record<string, string> = {
     planned: strings.planned,
@@ -84,7 +142,7 @@ export default function BatchListScreen({ workspaceId }: BatchListScreenProps) {
           <ul className="batches__list">
             {state.items.map((batch) => (
               <li key={batch.id}>
-                <button type="button" onClick={() => void openSummary(batch)}>
+                <button type="button" onClick={() => setSelected(batch)}>
                   <strong>{batch.name}</strong>
                   <span>{batch.code}</span>
                   <span>{stageLabel[batch.stage] ?? batch.stage}</span>
@@ -94,8 +152,10 @@ export default function BatchListScreen({ workspaceId }: BatchListScreenProps) {
           </ul>
         ))}
       {selected && (
-        <BatchSummary
-          summary={selected.summary}
+        <BatchSummaryRequest
+          key={selected.id}
+          workspaceId={workspaceId}
+          batchId={selected.id}
           strings={strings}
           onClose={() => setSelected(null)}
         />
