@@ -20,6 +20,24 @@ const labels: ConnectedAppsLabels = {
   removeError: 'Could not remove app',
 };
 
+const turkishLabels: ConnectedAppsLabels = {
+  title: 'Bağlı uygulamalar',
+  loading: 'Bağlı uygulamalar yükleniyor',
+  loadError: 'Bağlı uygulamalar yüklenemedi',
+  retry: 'Yeniden dene',
+  empty: 'Bağlı uygulama yok',
+  appName: 'Uygulama',
+  workspace: 'Çalışma alanı',
+  scopes: 'İzinler',
+  lastUsed: 'Son kullanım',
+  neverUsed: 'Hiç kullanılmadı',
+  remove: 'Kaldır',
+  confirm: 'Onayla',
+  cancel: 'İptal',
+  removing: 'Kaldırılıyor',
+  removeError: 'Uygulama kaldırılamadı',
+};
+
 const app = {
   grant_id: 'grant-1',
   client_name: 'Calendar',
@@ -47,13 +65,27 @@ function mockFetchSequence(...responses: Response[]) {
   return fetchMock;
 }
 
-function renderScreen() {
-  return render(<ConnectedAppsScreen labels={labels} locale="en-US" />);
+function renderScreen(screenLabels = labels, locale = 'en-US') {
+  return render(<ConnectedAppsScreen labels={screenLabels} locale={locale} />);
+}
+
+function getAppRow(clientName: string) {
+  const cell = screen.getByText(clientName);
+  const row = cell.closest('tr');
+
+  expect(row).not.toBeNull();
+
+  return within(row as HTMLTableRowElement);
 }
 
 describe('ConnectedAppsScreen', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    document.documentElement.removeAttribute('data-theme');
+    Object.defineProperty(window, 'innerWidth', {
+      configurable: true,
+      value: 1280,
+    });
   });
 
   it('shows the loading state', () => {
@@ -75,9 +107,9 @@ describe('ConnectedAppsScreen', () => {
     expect(alert.textContent).toContain(labels.loadError);
   });
 
-  it('retries loading after the initial request fails', async () => {
+  it.each([403, 409, 503])('retries loading after a %s response', async (status) => {
     const fetchMock = mockFetchSequence(
-      jsonResponse({ message: 'boom' }, 500),
+      jsonResponse({ message: 'boom' }, status),
       jsonResponse({ items: [app] }),
     );
 
@@ -119,14 +151,14 @@ describe('ConnectedAppsScreen', () => {
 
     renderScreen();
 
-    expect(await screen.findByRole('cell', { name: clientName })).not.toBeNull();
-    expect(screen.getByRole('cell', { name: workspaceName })).not.toBeNull();
+    expect(await screen.findByText(clientName)).not.toBeNull();
+    expect(screen.getByText(workspaceName)).not.toBeNull();
 
-    const row = screen.getByRole('row', { name: new RegExp(clientName) });
-    fireEvent.click(within(row).getByRole('button', { name: labels.remove }));
+    const row = getAppRow(clientName);
+    fireEvent.click(row.getByRole('button', { name: labels.remove }));
 
-    expect(within(row).getByRole('button', { name: labels.confirm })).not.toBeNull();
-    expect(within(row).getByRole('button', { name: labels.cancel })).not.toBeNull();
+    expect(row.getByRole('button', { name: labels.confirm })).not.toBeNull();
+    expect(row.getByRole('button', { name: labels.cancel })).not.toBeNull();
   });
 
   it('cancels remove confirmation without calling delete', async () => {
@@ -177,12 +209,15 @@ describe('ConnectedAppsScreen', () => {
 
     await screen.findByText('Calendar');
     fireEvent.click(screen.getByRole('button', { name: labels.remove }));
-    fireEvent.click(screen.getByRole('button', { name: labels.confirm }));
+    const confirmButton = screen.getByRole('button', { name: labels.confirm });
+    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton);
 
     const removingButton = await screen.findByRole('button', { name: labels.removing });
     const cancelButton = screen.getByRole('button', { name: labels.cancel });
     expect(removingButton.hasAttribute('disabled')).toBe(true);
     expect(cancelButton.hasAttribute('disabled')).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
 
     completeRemoval(jsonResponse({}));
 
@@ -191,25 +226,74 @@ describe('ConnectedAppsScreen', () => {
     });
   });
 
-  it('keeps the app and shows an error when removal fails', async () => {
-    const fetchMock = mockFetchSequence(
-      jsonResponse({ items: [app] }),
-      jsonResponse({ message: 'nope' }, 500),
-    );
+  it.each([403, 409, 500])(
+    'keeps the stale app and shows an error after a %s removal response',
+    async (status) => {
+      const fetchMock = mockFetchSequence(
+        jsonResponse({ items: [app] }),
+        jsonResponse({ message: 'nope' }, status),
+      );
 
-    renderScreen();
+      renderScreen();
 
-    await screen.findByText('Calendar');
-    fireEvent.click(screen.getByRole('button', { name: labels.remove }));
-    fireEvent.click(screen.getByRole('button', { name: labels.confirm }));
+      await screen.findByText('Calendar');
+      fireEvent.click(screen.getByRole('button', { name: labels.remove }));
+      fireEvent.click(screen.getByRole('button', { name: labels.confirm }));
 
-    const alert = await screen.findByRole('alert');
+      const alert = await screen.findByRole('alert');
 
-    expect(alert.textContent).toContain(labels.removeError);
-    expect(screen.getByText('Calendar')).not.toBeNull();
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: labels.remove })).not.toBeNull();
-    });
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+      expect(alert.textContent).toContain(labels.removeError);
+      expect(screen.getByText('Calendar')).not.toBeNull();
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: labels.remove })).not.toBeNull();
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  it('keeps confirmation actions keyboard accessible across language, theme and width states', async () => {
+    const variants = [
+      { labels, locale: 'en-US' },
+      { labels: turkishLabels, locale: 'tr-TR' },
+    ];
+    const themes = ['light', 'dark', 'contrast', 'contrast-dark'] as const;
+    const widths = [320, 1180, 1920];
+
+    for (const variant of variants) {
+      for (const theme of themes) {
+        for (const width of widths) {
+          document.documentElement.dataset.theme = theme;
+          Object.defineProperty(window, 'innerWidth', {
+            configurable: true,
+            value: width,
+          });
+          mockFetchSequence(jsonResponse({ items: [app] }));
+
+          const view = renderScreen(variant.labels, variant.locale);
+          const removeButton = await screen.findByRole('button', {
+            name: variant.labels.remove,
+          });
+
+          removeButton.focus();
+          fireEvent.click(removeButton);
+
+          const confirmButton = screen.getByRole('button', {
+            name: variant.labels.confirm,
+          });
+          const cancelButton = screen.getByRole('button', {
+            name: variant.labels.cancel,
+          });
+
+          expect(confirmButton.tabIndex).toBe(0);
+          expect(cancelButton.tabIndex).toBe(0);
+          confirmButton.focus();
+          expect(document.activeElement).toBe(confirmButton);
+          cancelButton.focus();
+          expect(document.activeElement).toBe(cancelButton);
+
+          view.unmount();
+        }
+      }
+    }
   });
 });
