@@ -6,7 +6,7 @@ export type Mode = "home" | "brewery";
 export type QuantityId = "volume" | "mass" | "temperature" | "gravity" | "color" | "pressure" | "time" | "length" | "percent" | "concentration" | "hardness" | "co2" | "dose" | "ratio" | "bitterness" | "ph";
 export type UnitId = "l" | "ml" | "hl" | "gal_us" | "qt_us" | "fl_oz_us" | "gal_uk" | "qt_uk" | "fl_oz_uk" | "bbl_us" | "bbl_uk" | "kg" | "g" | "lb" | "oz" | "c" | "f" | "sg" | "sg_x1000" | "plato" | "brix" | "srm" | "ebc" | "lovibond" | "bar" | "kpa" | "psi" | "min" | "h" | "d" | "m" | "ft" | "pct" | "ppm" | "mg_l" | "caco3_mg_l" | "dh" | "fh" | "meq_l" | "vol" | "g_l_co2" | "g_l" | "oz_gal_us" | "oz_gal_uk" | "lb_bbl_us" | "l_kg" | "qt_lb" | "ibu" | "ph";
 export type FieldKey = "recipe.batch_volume_l" | "recipe.boil_volume_l" | "recipe.boil_time_min" | "recipe.efficiency_pct" | "equipment.trub_loss_l" | "equipment.pre_trub_loss_l" | "equipment.altitude_m" | "equipment.hop_util_pct" | "equipment.whirlpool_time_min" | "fermentable.amount_kg" | "fermentable.yield_pct" | "fermentable.color_srm" | "fermentable.late_extract_min" | "hop.amount_kg" | "hop.alpha_pct" | "hop.time_min" | "hop.whirlpool_temp_c" | "yeast.min_attenuation_pct" | "yeast.max_attenuation_pct" | "yeast.tolerance_abv_pct" | "yeast.viability_pct" | "mash.grain_weight_kg" | "mash.step_temp_c" | "mash.step_time_min" | "mash.thickness_l_per_kg" | "measurement.sg" | "measurement.og_sg" | "measurement.fg_sg" | "measurement.temp_c" | "measurement.ph" | "target.ibu" | "target.color_srm" | "target.mash_ph" | "target.co2_vol" | "process.keg_pressure_bar" | "process.priming_g_per_l" | "water.calcium_ppm" | "water.magnesium_ppm" | "water.sodium_ppm" | "water.chloride_ppm" | "water.sulfate_ppm" | "water.bicarbonate_ppm" | "water.ph" | "tool.volume_l" | "tool.mass_kg";
-export type UiKey = "shell.app_name" | "shell.skip_to_content" | "shell.navigation" | "nav.home" | "nav.recipes" | "nav.batches" | "nav.settings" | "theme.label" | "theme.light" | "theme.dark" | "theme.high_contrast" | "nav.containers" | "modules.title" | "modules.on" | "modules.off" | "modules.read_only" | "modules.loading" | "modules.empty" | "modules.error" | "modules.error_request_id" | "modules.sign_in_required" | "modules.not_member" | "modules.upgrade_title" | "modules.upgrade_body" | "modules.upgrade_link" | "modules.read_only_banner" | "modules.read_only_reason" | "modules.api_disabled" | "modules.api_read_only" | "modules.dismiss" | "module.core" | "module.devices" | "module.stock" | "module.production" | "module.quality" | "module.cost_reports" | "module.tax_compliance" | "module.team" | "containers.title" | "containers.loading" | "containers.empty" | "containers.error" | "containers.status_counts" | "containers.events" | "containers.events_empty" | "containers.print_labels" | "containers.paper_a4" | "containers.paper_letter" | "containers.module_off" | "containers.status_clean" | "containers.status_filled" | "containers.status_out" | "containers.status_dirty" | "containers.status_maintenance" | "containers.status_retired" | "containers.serial" | "containers.status" | "containers.package_type" | "containers.filter_all" | "containers.load_more" | "containers.select_one" | "containers.paper" | "containers.print_none" | "containers.print_error" | "containers.detail" | "containers.close_detail" | "containers.col_event" | "containers.col_note" | "containers.col_when" | "containers.event_scan" | "containers.event_status_changed" | "containers.event_fill" | "containers.event_note" | "containers.retire" | "containers.retire_note" | "containers.action_error" | "containers.create_title" | "containers.prefix" | "containers.count" | "containers.create" | "containers.package_types_empty" | "connected_apps.title" | "connected_apps.remove" | "connected_apps.clear" | "connected_apps.last_used" | "connected_apps.never_used" | "nav.scan" | "scan.title" | "scan.intro" | "scan.code_label" | "scan.code_placeholder" | "scan.resolve" | "scan.camera" | "scan.camera_close" | "scan.camera_unavailable" | "scan.resolving" | "scan.result_title" | "scan.kind_container" | "scan.kind_vessel" | "scan.kind_lot" | "scan.actions_title" | "scan.no_actions" | "scan.action_view" | "scan.action_change_status" | "scan.action_fill" | "scan.action_retire" | "scan.action_recall" | "scan.action_print_label" | "scan.detail_serial" | "scan.detail_status" | "scan.detail_package" | "scan.detail_volume" | "scan.detail_code" | "scan.detail_name" | "scan.detail_capacity" | "scan.detail_cleaning" | "scan.detail_ingredient" | "scan.detail_quantity" | "scan.detail_expires" | "scan.error_not_found" | "scan.error_forbidden" | "scan.error_generic" | "scan.batch_title" | "scan.batch_close" | "scan.batch_add" | "scan.batch_codes" | "scan.batch_empty" | "scan.batch_remove" | "scan.batch_submit" | "scan.batch_clear" | "scan.batch_summary" | "scan.batch_result_ok" | "scan.batch_result_unchanged" | "scan.batch_error_not_found" | "scan.batch_error_not_a_container" | "scan.batch_error_container_retired" | "scan.batch_error_other" | "scan.new_status" | "scan.note" | "scan.cancel" | "scan.retire_confirm" | "scan.action_done" | "scan.action_error" | "scan.action_conflict" | "connected_apps.confirm_cancel" | "connected_apps.confirm_clear_first" | "connected_apps.confirm_clear_second" | "connected_apps.confirm_continue" | "connected_apps.confirm_remove" | "connected_apps.confirm_remove_all" | "connected_apps.confirm_revoke_title" | "connected_apps.empty_message" | "connected_apps.empty_title" | "connected_apps.error_clear" | "connected_apps.error_message" | "connected_apps.error_retry" | "connected_apps.error_revoke" | "connected_apps.error_title" | "connected_apps.notice_title" | "boil_program.title" | "boil_program.loading" | "boil_program.error" | "boil_program.denied" | "boil_program.empty" | "boil_program.retry" | "boil_program.boil_time" | "boil_program.boil_volume" | "boil_program.total_bitterness" | "boil_program.ingredient" | "boil_program.amount" | "boil_program.alpha" | "boil_program.use" | "boil_program.time" | "boil_program.temperature" | "boil_program.minute_unit" | "boil_program.volume_unit" | "boil_program.mass_unit" | "boil_program.bitterness_unit" | "boil_program.temperature_unit" | "boil_program.unknown" | "boil_program.no_value" | "boil_program.usage_boil" | "boil_program.usage_dry_hop" | "boil_program.usage_mash" | "boil_program.usage_first_wort" | "boil_program.usage_whirlpool" | "paper_transfer.title" | "paper_transfer.loading" | "paper_transfer.error" | "paper_transfer.denied" | "paper_transfer.empty" | "paper_transfer.retry" | "paper_transfer.step" | "paper_transfer.planned" | "paper_transfer.started" | "paper_transfer.ended" | "paper_transfer.status" | "paper_transfer.save" | "paper_transfer.read_only" | "paper_transfer.action_error" | "paper_transfer.stale" | "paper_transfer.invalid_range" | "paper_transfer.unknown_status" | "paper_transfer.status_pending" | "paper_transfer.status_running" | "paper_transfer.status_done" | "paper_transfer.status_skipped";
+export type UiKey = "shell.app_name" | "shell.skip_to_content" | "shell.navigation" | "nav.home" | "nav.recipes" | "nav.batches" | "nav.settings" | "theme.label" | "theme.light" | "theme.dark" | "theme.high_contrast" | "nav.containers" | "modules.title" | "modules.on" | "modules.off" | "modules.read_only" | "modules.loading" | "modules.empty" | "modules.error" | "modules.error_request_id" | "modules.sign_in_required" | "modules.not_member" | "modules.upgrade_title" | "modules.upgrade_body" | "modules.upgrade_link" | "modules.read_only_banner" | "modules.read_only_reason" | "modules.api_disabled" | "modules.api_read_only" | "modules.dismiss" | "module.core" | "module.devices" | "module.stock" | "module.production" | "module.quality" | "module.cost_reports" | "module.tax_compliance" | "module.team" | "containers.title" | "containers.loading" | "containers.empty" | "containers.error" | "containers.status_counts" | "containers.events" | "containers.events_empty" | "containers.print_labels" | "containers.paper_a4" | "containers.paper_letter" | "containers.module_off" | "containers.status_clean" | "containers.status_filled" | "containers.status_out" | "containers.status_dirty" | "containers.status_maintenance" | "containers.status_retired" | "containers.serial" | "containers.status" | "containers.package_type" | "containers.filter_all" | "containers.load_more" | "containers.select_one" | "containers.paper" | "containers.print_none" | "containers.print_error" | "containers.detail" | "containers.close_detail" | "containers.col_event" | "containers.col_note" | "containers.col_when" | "containers.event_scan" | "containers.event_status_changed" | "containers.event_fill" | "containers.event_note" | "containers.retire" | "containers.retire_note" | "containers.action_error" | "containers.create_title" | "containers.prefix" | "containers.count" | "containers.create" | "containers.package_types_empty" | "connected_apps.title" | "connected_apps.remove" | "connected_apps.clear" | "connected_apps.last_used" | "connected_apps.never_used" | "nav.scan" | "scan.title" | "scan.intro" | "scan.code_label" | "scan.code_placeholder" | "scan.resolve" | "scan.camera" | "scan.camera_close" | "scan.camera_unavailable" | "scan.resolving" | "scan.result_title" | "scan.kind_container" | "scan.kind_vessel" | "scan.kind_lot" | "scan.actions_title" | "scan.no_actions" | "scan.action_view" | "scan.action_change_status" | "scan.action_fill" | "scan.action_retire" | "scan.action_recall" | "scan.action_print_label" | "scan.detail_serial" | "scan.detail_status" | "scan.detail_package" | "scan.detail_volume" | "scan.detail_code" | "scan.detail_name" | "scan.detail_capacity" | "scan.detail_cleaning" | "scan.detail_ingredient" | "scan.detail_quantity" | "scan.detail_expires" | "scan.error_not_found" | "scan.error_forbidden" | "scan.error_generic" | "scan.batch_title" | "scan.batch_close" | "scan.batch_add" | "scan.batch_codes" | "scan.batch_empty" | "scan.batch_remove" | "scan.batch_submit" | "scan.batch_clear" | "scan.batch_summary" | "scan.batch_result_ok" | "scan.batch_result_unchanged" | "scan.batch_error_not_found" | "scan.batch_error_not_a_container" | "scan.batch_error_container_retired" | "scan.batch_error_other" | "scan.new_status" | "scan.note" | "scan.cancel" | "scan.retire_confirm" | "scan.action_done" | "scan.action_error" | "scan.action_conflict" | "connected_apps.confirm_cancel" | "connected_apps.confirm_clear_first" | "connected_apps.confirm_clear_second" | "connected_apps.confirm_continue" | "connected_apps.confirm_remove" | "connected_apps.confirm_remove_all" | "connected_apps.confirm_revoke_title" | "connected_apps.empty_message" | "connected_apps.empty_title" | "connected_apps.error_clear" | "connected_apps.error_message" | "connected_apps.error_retry" | "connected_apps.error_revoke" | "connected_apps.error_title" | "connected_apps.notice_title" | "boil_program.title" | "boil_program.loading" | "boil_program.error" | "boil_program.denied" | "boil_program.empty" | "boil_program.retry" | "boil_program.boil_time" | "boil_program.boil_volume" | "boil_program.total_bitterness" | "boil_program.ingredient" | "boil_program.amount" | "boil_program.alpha" | "boil_program.use" | "boil_program.time" | "boil_program.temperature" | "boil_program.minute_unit" | "boil_program.volume_unit" | "boil_program.mass_unit" | "boil_program.bitterness_unit" | "boil_program.temperature_unit" | "boil_program.unknown" | "boil_program.no_value" | "boil_program.usage_boil" | "boil_program.usage_dry_hop" | "boil_program.usage_mash" | "boil_program.usage_first_wort" | "boil_program.usage_whirlpool" | "paper_transfer.title" | "paper_transfer.loading" | "paper_transfer.error" | "paper_transfer.denied" | "paper_transfer.empty" | "paper_transfer.retry" | "paper_transfer.step" | "paper_transfer.planned" | "paper_transfer.started" | "paper_transfer.ended" | "paper_transfer.status" | "paper_transfer.save" | "paper_transfer.read_only" | "paper_transfer.action_error" | "paper_transfer.stale" | "paper_transfer.invalid_range" | "paper_transfer.unknown_status" | "paper_transfer.status_pending" | "paper_transfer.status_running" | "paper_transfer.status_done" | "paper_transfer.status_skipped" | "mash_profiles.title" | "mash_profiles.profiles" | "mash_profiles.new_profile" | "mash_profiles.loading" | "mash_profiles.empty" | "mash_profiles.error" | "mash_profiles.retry" | "mash_profiles.load_more" | "mash_profiles.name" | "mash_profiles.notes" | "mash_profiles.biab" | "mash_profiles.grain_temperature" | "mash_profiles.sparge_temperature" | "mash_profiles.target_ph" | "mash_profiles.steps" | "mash_profiles.add_step" | "mash_profiles.remove_step" | "mash_profiles.step_name" | "mash_profiles.kind" | "mash_profiles.kind_infusion" | "mash_profiles.kind_decoction" | "mash_profiles.kind_temperature" | "mash_profiles.temperature" | "mash_profiles.duration" | "mash_profiles.ramp" | "mash_profiles.infusion_volume" | "mash_profiles.infusion_temperature" | "mash_profiles.save" | "mash_profiles.saving" | "mash_profiles.delete" | "mash_profiles.deleting" | "mash_profiles.edit" | "mash_profiles.cancel" | "mash_profiles.read_only";
 export type FieldErrorCode = "invalid_number" | "out_of_range";
 
 export interface UnitDef {
@@ -728,7 +728,41 @@ export const TEXTS: Record<Locale, LocaleTexts> = {
       "paper_transfer.status_pending": "Bekliyor",
       "paper_transfer.status_running": "Sürüyor",
       "paper_transfer.status_done": "Tamamlandı",
-      "paper_transfer.status_skipped": "Atlandı"
+      "paper_transfer.status_skipped": "Atlandı",
+      "mash_profiles.title": "Mash",
+      "mash_profiles.profiles": "Mash profilleri",
+      "mash_profiles.new_profile": "Yeni profil",
+      "mash_profiles.loading": "Mash profilleri yükleniyor",
+      "mash_profiles.empty": "Mash profili yok",
+      "mash_profiles.error": "Mash isteği başarısız",
+      "mash_profiles.retry": "Yeniden dene",
+      "mash_profiles.load_more": "Daha fazla yükle",
+      "mash_profiles.name": "Ad",
+      "mash_profiles.notes": "Notlar",
+      "mash_profiles.biab": "Torba içinde demleme",
+      "mash_profiles.grain_temperature": "Tahıl sıcaklığı",
+      "mash_profiles.sparge_temperature": "Sıcaklık",
+      "mash_profiles.target_ph": "Hedef pH",
+      "mash_profiles.steps": "Adımlar",
+      "mash_profiles.add_step": "Adım ekle",
+      "mash_profiles.remove_step": "Adımı kaldır",
+      "mash_profiles.step_name": "Adım adı",
+      "mash_profiles.kind": "Tür",
+      "mash_profiles.kind_infusion": "İnfüzyon",
+      "mash_profiles.kind_decoction": "Dekoksiyon",
+      "mash_profiles.kind_temperature": "Sıcaklık",
+      "mash_profiles.temperature": "Sıcaklık",
+      "mash_profiles.duration": "Süre",
+      "mash_profiles.ramp": "Geçiş",
+      "mash_profiles.infusion_volume": "İnfüzyon hacmi",
+      "mash_profiles.infusion_temperature": "İnfüzyon sıcaklığı",
+      "mash_profiles.save": "Kaydet",
+      "mash_profiles.saving": "Kaydediliyor",
+      "mash_profiles.delete": "Sil",
+      "mash_profiles.deleting": "Siliniyor",
+      "mash_profiles.edit": "Düzenle",
+      "mash_profiles.cancel": "Vazgeç",
+      "mash_profiles.read_only": "Salt okunur"
     }
   },
   "en": {
@@ -1298,7 +1332,41 @@ export const TEXTS: Record<Locale, LocaleTexts> = {
       "paper_transfer.status_pending": "Pending",
       "paper_transfer.status_running": "Running",
       "paper_transfer.status_done": "Done",
-      "paper_transfer.status_skipped": "Skipped"
+      "paper_transfer.status_skipped": "Skipped",
+      "mash_profiles.title": "Mash",
+      "mash_profiles.profiles": "Mash profiles",
+      "mash_profiles.new_profile": "New profile",
+      "mash_profiles.loading": "Loading mash profiles",
+      "mash_profiles.empty": "No mash profiles",
+      "mash_profiles.error": "The mash request failed",
+      "mash_profiles.retry": "Try again",
+      "mash_profiles.load_more": "Load more",
+      "mash_profiles.name": "Name",
+      "mash_profiles.notes": "Notes",
+      "mash_profiles.biab": "Brew in a bag",
+      "mash_profiles.grain_temperature": "Grain temperature",
+      "mash_profiles.sparge_temperature": "Sparge temperature",
+      "mash_profiles.target_ph": "Target pH",
+      "mash_profiles.steps": "Steps",
+      "mash_profiles.add_step": "Add step",
+      "mash_profiles.remove_step": "Remove step",
+      "mash_profiles.step_name": "Step name",
+      "mash_profiles.kind": "Kind",
+      "mash_profiles.kind_infusion": "Infusion",
+      "mash_profiles.kind_decoction": "Decoction",
+      "mash_profiles.kind_temperature": "Temperature",
+      "mash_profiles.temperature": "Temperature",
+      "mash_profiles.duration": "Duration",
+      "mash_profiles.ramp": "Ramp",
+      "mash_profiles.infusion_volume": "Infusion volume",
+      "mash_profiles.infusion_temperature": "Infusion temperature",
+      "mash_profiles.save": "Save",
+      "mash_profiles.saving": "Saving",
+      "mash_profiles.delete": "Delete",
+      "mash_profiles.deleting": "Deleting",
+      "mash_profiles.edit": "Edit",
+      "mash_profiles.cancel": "Cancel",
+      "mash_profiles.read_only": "Read only"
     }
   }
 };

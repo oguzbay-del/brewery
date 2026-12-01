@@ -1,5 +1,6 @@
 import type { PaperTransferLabels } from '../batches/paper/PaperTransfer';
 import type { BoilProgramLabels } from '../recipes/boil/BoilProgram';
+import type { MashScreenLabels } from '../recipes/mash/MashScreen';
 import type { TextKey, TextParams } from './catalog';
 
 type Translate = (key: TextKey, params?: TextParams) => string;
@@ -63,5 +64,46 @@ export function paperTransferLabels(translate: Translate): PaperTransferLabels {
       done: translate('ui.paper_transfer.status_done'),
       skipped: translate('ui.paper_transfer.status_skipped'),
     },
+  };
+}
+
+export function mashScreenLabels(translate: Translate): MashScreenLabels {
+  return {
+    title: translate('ui.mash_profiles.title'),
+    profiles: translate('ui.mash_profiles.profiles'),
+    newProfile: translate('ui.mash_profiles.new_profile'),
+    loading: translate('ui.mash_profiles.loading'),
+    empty: translate('ui.mash_profiles.empty'),
+    error: translate('ui.mash_profiles.error'),
+    retry: translate('ui.mash_profiles.retry'),
+    loadMore: translate('ui.mash_profiles.load_more'),
+    name: translate('ui.mash_profiles.name'),
+    notes: translate('ui.mash_profiles.notes'),
+    biab: translate('ui.mash_profiles.biab'),
+    grainTemperature: translate('ui.mash_profiles.grain_temperature'),
+    spargeTemperature: translate('ui.mash_profiles.sparge_temperature'),
+    targetPh: translate('ui.mash_profiles.target_ph'),
+    steps: translate('ui.mash_profiles.steps'),
+    addStep: translate('ui.mash_profiles.add_step'),
+    removeStep: translate('ui.mash_profiles.remove_step'),
+    stepName: translate('ui.mash_profiles.step_name'),
+    kind: translate('ui.mash_profiles.kind'),
+    kinds: {
+      infusion: translate('ui.mash_profiles.kind_infusion'),
+      decoction: translate('ui.mash_profiles.kind_decoction'),
+      temperature: translate('ui.mash_profiles.kind_temperature'),
+    },
+    temperature: translate('ui.mash_profiles.temperature'),
+    duration: translate('ui.mash_profiles.duration'),
+    ramp: translate('ui.mash_profiles.ramp'),
+    infusionVolume: translate('ui.mash_profiles.infusion_volume'),
+    infusionTemperature: translate('ui.mash_profiles.infusion_temperature'),
+    save: translate('ui.mash_profiles.save'),
+    saving: translate('ui.mash_profiles.saving'),
+    delete: translate('ui.mash_profiles.delete'),
+    deleting: translate('ui.mash_profiles.deleting'),
+    edit: translate('ui.mash_profiles.edit'),
+    cancel: translate('ui.mash_profiles.cancel'),
+    readOnly: translate('ui.mash_profiles.read_only'),
   };
 }

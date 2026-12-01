@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { translate, type TextKey } from './catalog';
-import { boilProgramLabels, paperTransferLabels } from './productScreenLabels';
+import { boilProgramLabels, mashScreenLabels, paperTransferLabels } from './productScreenLabels';
 
 describe('product screen labels', () => {
   it.each([
@@ -16,6 +16,13 @@ describe('product screen labels', () => {
     expect(paperTransferLabels(text)).toMatchObject({
       title: paper,
       statuses: { pending: locale === 'tr' ? 'Bekliyor' : 'Pending' },
+    });
+    expect(mashScreenLabels(text)).toMatchObject({
+      title: 'Mash',
+      kinds: {
+        infusion: locale === 'tr' ? 'İnfüzyon' : 'Infusion',
+        decoction: locale === 'tr' ? 'Dekoksiyon' : 'Decoction',
+      },
     });
   });
 });
