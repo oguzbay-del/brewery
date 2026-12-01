@@ -31,6 +31,33 @@ const values = {
   seats: 'VAL_SEATS',
 };
 
+const localizedLabels = {
+  en: {
+    ...labels,
+    title: 'Subscription summary',
+    loading: 'Loading subscription',
+    errorTitle: 'The subscription did not load',
+    retry: 'Try again',
+    plan: 'Plan',
+    state: 'Status',
+    checkout: 'Open checkout',
+    portal: 'Open billing details',
+    pending: 'The request is pending',
+  },
+  tr: {
+    ...labels,
+    title: 'Abonelik özeti',
+    loading: 'Abonelik yükleniyor',
+    errorTitle: 'Abonelik yüklenemedi',
+    retry: 'Tekrar dene',
+    plan: 'Paket',
+    state: 'Durum',
+    checkout: 'Ödeme sayfasını aç',
+    portal: 'Faturalama bilgilerini aç',
+    pending: 'İşlem sürüyor',
+  },
+} satisfies Record<string, SubscriptionDetailsLabels>;
+
 const granted = { permission: true, available: true };
 
 type Props = ComponentProps<typeof SubscriptionDetails>;
@@ -55,6 +82,7 @@ function visibleTextNodes(root: HTMLElement): string[] {
 
 afterEach(() => {
   cleanup();
+  document.documentElement.removeAttribute('data-theme');
 });
 
 describe('SubscriptionDetails', () => {
@@ -116,12 +144,46 @@ describe('SubscriptionDetails', () => {
     expect(screen.getByRole('alert').textContent).toContain(labels.errorTitle);
   });
 
-  it('renders the error alert and calls the retry handler', () => {
+  it('clears stale workspace values while the next summary loads', () => {
+    const staleValues = {
+      planName: 'OLD_WORKSPACE_PLAN',
+      state: 'OLD_WORKSPACE_STATE',
+      trialEnd: 'OLD_WORKSPACE_TRIAL_END',
+      seats: 'OLD_WORKSPACE_SEATS',
+    };
+    const nextValues = {
+      planName: 'NEXT_WORKSPACE_PLAN',
+      state: 'NEXT_WORKSPACE_STATE',
+    };
+    const { rerender } = renderDetails({ values: staleValues });
+
+    expect(screen.getByText(staleValues.planName)).toBeTruthy();
+
+    rerender(<SubscriptionDetails status="loading" labels={labels} />);
+
+    expect(screen.getByRole('status')).toHaveTextContent(labels.loading);
+    expect(screen.queryByText(staleValues.planName)).toBeNull();
+    expect(screen.queryByText(staleValues.state)).toBeNull();
+
+    rerender(<SubscriptionDetails status="ready" labels={labels} values={nextValues} />);
+
+    expect(screen.getByText(nextValues.planName)).toBeTruthy();
+    expect(screen.queryByText(staleValues.planName)).toBeNull();
+    expect(screen.queryByText(labels.trialEnd)).toBeNull();
+  });
+
+  it('renders a 5xx load error alert with a named, focusable retry control', () => {
     const onRetry = vi.fn();
     renderDetails({ status: 'error', onRetry });
-    expect(screen.getByRole('alert').textContent).toContain(labels.errorTitle);
+    const alert = screen.getByRole('alert');
+    const retry = screen.getByRole('button', { name: labels.retry });
 
-    fireEvent.click(screen.getByRole('button', { name: labels.retry }));
+    expect(alert).toContainElement(retry);
+    expect(alert).toHaveTextContent(labels.errorTitle);
+    retry.focus();
+    expect(retry).toHaveFocus();
+
+    fireEvent.click(retry);
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
@@ -191,10 +253,16 @@ describe('SubscriptionDetails', () => {
     const onPortal = vi.fn();
     renderDetails({ checkout: granted, portal: granted, onCheckout, onPortal });
 
-    fireEvent.click(screen.getByRole('button', { name: labels.checkout }));
+    const checkoutButton = screen.getByRole('button', { name: labels.checkout });
+    const portalButton = screen.getByRole('button', { name: labels.portal });
+    checkoutButton.focus();
+    expect(checkoutButton).toHaveFocus();
+    fireEvent.click(checkoutButton);
     expect(onCheckout).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: labels.portal }));
+    portalButton.focus();
+    expect(portalButton).toHaveFocus();
+    fireEvent.click(portalButton);
     expect(onPortal).toHaveBeenCalledTimes(1);
   });
 
@@ -251,7 +319,29 @@ describe('SubscriptionDetails', () => {
     expect(onPortal).not.toHaveBeenCalled();
   });
 
-  it('hides checkout after an existing subscription and keeps the portal', () => {
+  it('removes stale actions and pending status after a 403 action response', () => {
+    const onCheckout = vi.fn();
+    const onPortal = vi.fn();
+    const { rerender } = renderDetails({
+      checkout: granted,
+      portal: granted,
+      onCheckout,
+      onPortal,
+      pendingAction: 'checkout',
+    });
+    expect(screen.getByRole('status')).toHaveTextContent(labels.pending);
+
+    rerender(<SubscriptionDetails status="ready" labels={labels} values={values} />);
+
+    const region = screen.getByRole('region', { name: labels.title });
+    expect(region).toHaveAttribute('aria-busy', 'false');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.queryByRole('button', { name: labels.checkout })).toBeNull();
+    expect(screen.queryByRole('button', { name: labels.portal })).toBeNull();
+    expect(screen.getByText(values.planName)).toBeTruthy();
+  });
+
+  it('handles a 409 existing subscription with a live status and portal action', () => {
     renderDetails({
       checkout: granted,
       portal: granted,
@@ -261,13 +351,65 @@ describe('SubscriptionDetails', () => {
     });
 
     expect(screen.getByText(labels.alreadySubscribed)).toBeTruthy();
+    expect(screen.getByRole('status')).toHaveTextContent(labels.alreadySubscribed);
     expect(screen.queryByRole('button', { name: labels.checkout })).toBeNull();
     expect(screen.getByRole('button', { name: labels.portal })).toBeTruthy();
   });
 
-  it('shows the billing unavailable notice', () => {
-    renderDetails({ billingUnavailable: true });
-    expect(screen.getByText(labels.billingUnavailable)).toBeTruthy();
+  it('shows the 503 billing unavailable notice without a stale pending status', () => {
+    const { rerender } = renderDetails({
+      checkout: granted,
+      onCheckout: vi.fn(),
+      pendingAction: 'checkout',
+    });
+
+    rerender(
+      <SubscriptionDetails status="ready" labels={labels} values={values} billingUnavailable />,
+    );
+
+    expect(screen.getByRole('status')).toHaveTextContent(labels.billingUnavailable);
+    expect(screen.queryByText(labels.pending)).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('keeps localized named controls and live status semantics in every UIQ theme and viewport', () => {
+    const themes = ['light', 'dark', 'contrast', 'contrast-dark'];
+    const viewports = [320, 640, 820, 1024, 1180, 1280, 1366, 1920, 2560];
+
+    for (const currentLabels of Object.values(localizedLabels)) {
+      for (const theme of themes) {
+        for (const width of viewports) {
+          document.documentElement.dataset.theme = theme;
+          Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+          const result = renderDetails({
+            labels: currentLabels,
+            checkout: granted,
+            portal: granted,
+            onCheckout: vi.fn(),
+            onPortal: vi.fn(),
+            pendingAction: 'checkout',
+          });
+
+          const region = screen.getByRole('region', { name: currentLabels.title });
+          const checkoutButton = screen.getByRole('button', {
+            name: currentLabels.checkout,
+          });
+          const portalButton = screen.getByRole('button', {
+            name: currentLabels.portal,
+          });
+
+          expect(region).toHaveAttribute('aria-busy', 'true');
+          expect(screen.getByRole('status')).toHaveTextContent(currentLabels.pending);
+          expect(checkoutButton).toBeDisabled();
+          expect(portalButton).toBeDisabled();
+          expect(checkoutButton).toHaveClass('subscription-details__button--primary');
+          expect(document.documentElement.dataset.theme).toBe(theme);
+          expect(window.innerWidth).toBe(width);
+
+          result.unmount();
+        }
+      }
+    }
   });
 
   it('renders only caller-provided text', () => {
