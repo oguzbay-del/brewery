@@ -11,15 +11,68 @@ export interface SearchHit {
   rank: number;
 }
 
-export function searchWorkspace(
+export interface SearchResults {
+  items: SearchHit[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isSearchType(value: unknown): value is SearchType {
+  return typeof value === 'string' && searchTypes.some((type) => type === value);
+}
+
+function isUuid(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+  );
+}
+
+function parseSearchResults(value: unknown): SearchResults {
+  if (!isRecord(value) || !Array.isArray(value.items)) {
+    throw new TypeError('Invalid search response');
+  }
+  const items = value.items.map((item, index) => {
+    if (
+      !isRecord(item) ||
+      !isSearchType(item.type) ||
+      !isUuid(item.id) ||
+      typeof item.title !== 'string' ||
+      !item.title ||
+      (item.subtitle !== undefined &&
+        item.subtitle !== null &&
+        typeof item.subtitle !== 'string') ||
+      typeof item.rank !== 'number' ||
+      !Number.isFinite(item.rank)
+    ) {
+      throw new TypeError(`Invalid search result at index ${index}`);
+    }
+    return {
+      type: item.type,
+      id: item.id,
+      title: item.title,
+      subtitle: item.subtitle,
+      rank: item.rank,
+    };
+  });
+  return { items };
+}
+
+export async function searchWorkspace(
   workspaceId: string,
   query: string,
   type: SearchType | 'all',
   signal: AbortSignal,
-): Promise<{ items: SearchHit[] }> {
+): Promise<SearchResults> {
   const params = new URLSearchParams({ q: query });
   if (type !== 'all') params.set('types', type);
-  return apiFetch(`/v1/workspaces/${encodeURIComponent(workspaceId)}/search?${params}`, {
-    signal,
-  });
+  const response = await apiFetch<unknown>(
+    `/v1/workspaces/${encodeURIComponent(workspaceId)}/search?${params}`,
+    {
+      signal,
+    },
+  );
+  return parseSearchResults(response);
 }

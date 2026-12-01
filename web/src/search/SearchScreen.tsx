@@ -1,7 +1,10 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ApiError } from '../api/errors';
 import { StateView } from '../kit';
 import { searchTypes, searchWorkspace, type SearchHit, type SearchType } from './api';
 import './search.css';
+
+const SEARCH_DEBOUNCE_MS = 250;
 
 export interface SearchLabels {
   title: string;
@@ -13,6 +16,7 @@ export interface SearchLabels {
   loading: string;
   empty: string;
   results: string;
+  forbidden: string;
   error: string;
   retry: string;
   queryTooLong: string;
@@ -24,39 +28,99 @@ export interface SearchScreenProps {
   onSelect: (hit: SearchHit) => void;
 }
 
-type SearchState = { kind: 'ready'; items: SearchHit[] } | { kind: 'error' };
+type SearchState =
+  | { key: string; kind: 'ready'; items: SearchHit[] }
+  | { key: string; kind: 'error'; forbidden: boolean };
 
 export default function SearchScreen({ workspaceId, labels, onSelect }: SearchScreenProps) {
-  const queryId = useId();
-  const categoryId = useId();
+  const id = useId();
+  const input = useRef<HTMLInputElement>(null);
+  const resultButtons = useRef<Array<HTMLButtonElement | null>>([]);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<SearchType | 'all'>('all');
   const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<SearchState | null>(null);
   const text = query.trim();
   const tooLong = Array.from(text).length > 200;
   const key = JSON.stringify([workspaceId, text, category, attempt]);
 
+  useEffect(() => {
+    if (!workspaceId || !text || tooLong) return;
+
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      searchWorkspace(workspaceId, text, category, controller.signal).then(
+        ({ items }) => {
+          if (!controller.signal.aborted) setState({ key, kind: 'ready', items });
+        },
+        (error: unknown) => {
+          if (!controller.signal.aborted) {
+            setState({
+              key,
+              kind: 'error',
+              forbidden: error instanceof ApiError && error.status === 403,
+            });
+          }
+        },
+      );
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [category, key, text, tooLong, workspaceId]);
+
+  const current = state?.key === key ? state : null;
+  const items =
+    current?.kind === 'ready'
+      ? searchTypes.flatMap((type) => current.items.filter((item) => item.type === type))
+      : [];
+  const resultId = `${id}-results`;
+
+  function focusResult(index: number) {
+    if (items.length === 0) return;
+    const next = (index + items.length) % items.length;
+    resultButtons.current[next]?.focus();
+  }
+
+  function retry() {
+    input.current?.focus();
+    setAttempt((value) => value + 1);
+  }
+
   return (
-    <section className="workspace-search" aria-labelledby={`${queryId}-title`}>
-      <h1 id={`${queryId}-title`}>{labels.title}</h1>
+    <section className="workspace-search" aria-labelledby={`${id}-title`}>
+      <h1 id={`${id}-title`}>{labels.title}</h1>
       <div className="workspace-search__controls">
-        <label htmlFor={queryId}>{labels.query}</label>
+        <label htmlFor={`${id}-query`}>{labels.query}</label>
         <input
-          id={queryId}
+          ref={input}
+          id={`${id}-query`}
           type="search"
           value={query}
           aria-invalid={tooLong}
-          aria-describedby={tooLong ? `${queryId}-error` : undefined}
+          aria-describedby={tooLong ? `${id}-query-error` : undefined}
+          aria-controls={items.length > 0 ? resultId : undefined}
           onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown' && items.length > 0) {
+              event.preventDefault();
+              focusResult(0);
+            } else if (event.key === 'ArrowUp' && items.length > 0) {
+              event.preventDefault();
+              focusResult(items.length - 1);
+            }
+          }}
         />
         {tooLong && (
-          <p id={`${queryId}-error`} role="alert">
+          <p id={`${id}-query-error`} role="alert">
             {labels.queryTooLong}
           </p>
         )}
-        <label htmlFor={categoryId}>{labels.category}</label>
+        <label htmlFor={`${id}-category`}>{labels.category}</label>
         <select
-          id={categoryId}
+          id={`${id}-category`}
           value={category}
           onChange={(event) => setCategory(event.target.value as SearchType | 'all')}
         >
@@ -69,98 +133,84 @@ export default function SearchScreen({ workspaceId, labels, onSelect }: SearchSc
         </select>
       </div>
       {!text && <StateView kind="empty" title={labels.initial} />}
-      {text && !tooLong && workspaceId && (
-        <SearchResults
-          key={key}
-          workspaceId={workspaceId}
-          query={text}
-          category={category}
-          labels={labels}
-          onSelect={onSelect}
-          onRetry={() => setAttempt((value) => value + 1)}
-        />
+      {text && tooLong === false && workspaceId && (
+        <>
+          <div role="status" aria-live="polite">
+            {current?.kind === 'ready' && items.length > 0
+              ? `${labels.results}: ${items.length}`
+              : null}
+          </div>
+          {!current && <StateView kind="loading" title={labels.loading} />}
+          {current?.kind === 'error' && (
+            <StateView
+              kind="error"
+              title={current.forbidden ? labels.forbidden : labels.error}
+              action={
+                current.forbidden ? undefined : (
+                  <button type="button" onClick={retry}>
+                    {labels.retry}
+                  </button>
+                )
+              }
+            />
+          )}
+          {current?.kind === 'ready' &&
+            (items.length === 0 ? (
+              <StateView kind="empty" title={labels.empty} />
+            ) : (
+              <div id={resultId} className="workspace-search__groups">
+                {searchTypes.map((type) => {
+                  const groupedItems = items.filter((item) => item.type === type);
+                  return groupedItems.length ? (
+                    <section key={type} aria-label={labels.categories[type]}>
+                      <h2>{labels.categories[type]}</h2>
+                      <ul>
+                        {groupedItems.map((item) => {
+                          const index = items.indexOf(item);
+                          return (
+                            <li key={`${item.type}-${item.id}`}>
+                              <button
+                                ref={(node) => {
+                                  resultButtons.current[index] = node;
+                                }}
+                                type="button"
+                                onClick={() => onSelect(item)}
+                                onKeyDown={(event) => {
+                                  if (event.key === 'ArrowDown') {
+                                    event.preventDefault();
+                                    focusResult(index + 1);
+                                  } else if (event.key === 'ArrowUp') {
+                                    event.preventDefault();
+                                    if (index === 0) input.current?.focus();
+                                    else focusResult(index - 1);
+                                  } else if (event.key === 'Escape') {
+                                    event.preventDefault();
+                                    input.current?.focus();
+                                  } else if (event.key === 'Enter' || event.key === ' ') {
+                                    event.preventDefault();
+                                    onSelect(item);
+                                  }
+                                }}
+                              >
+                                <span>{item.title}</span>
+                                {item.subtitle && (
+                                  <>
+                                    {' '}
+                                    <span>{item.subtitle}</span>
+                                  </>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  ) : null;
+                })}
+              </div>
+            ))}
+        </>
       )}
     </section>
-  );
-}
-
-interface SearchResultsProps extends SearchScreenProps {
-  query: string;
-  category: SearchType | 'all';
-  onRetry: () => void;
-}
-
-function SearchResults({
-  workspaceId,
-  query,
-  category,
-  labels,
-  onSelect,
-  onRetry,
-}: SearchResultsProps) {
-  const [state, setState] = useState<SearchState | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    searchWorkspace(workspaceId, query, category, controller.signal).then(
-      ({ items }) => {
-        if (!controller.signal.aborted) setState({ kind: 'ready', items });
-      },
-      () => {
-        if (!controller.signal.aborted) setState({ kind: 'error' });
-      },
-    );
-    return () => controller.abort();
-  }, [workspaceId, query, category]);
-
-  return (
-    <>
-      <div role="status" aria-live="polite">
-        {state?.kind === 'ready' &&
-          state.items.length > 0 &&
-          `${labels.results}: ${state.items.length}`}
-      </div>
-      {!state && <StateView kind="loading" title={labels.loading} />}
-      {state?.kind === 'error' && (
-        <StateView
-          kind="error"
-          title={labels.error}
-          action={
-            <button type="button" onClick={onRetry}>
-              {labels.retry}
-            </button>
-          }
-        />
-      )}
-      {state?.kind === 'ready' &&
-        (state.items.length === 0 ? (
-          <StateView kind="empty" title={labels.empty} />
-        ) : (
-          <div className="workspace-search__groups">
-            {searchTypes.map((type) => {
-              const items = state.items.filter((item) => item.type === type);
-              return items.length ? (
-                <section key={type} aria-label={labels.categories[type]}>
-                  <h2>{labels.categories[type]}</h2>
-                  <ul>
-                    {items.map((item) => (
-                      <li key={item.id}>
-                        <button type="button" onClick={() => onSelect(item)}>
-                          <span>{item.title}</span>
-                          {item.subtitle && (
-                            <>
-                              {' '}
-                              <span>{item.subtitle}</span>
-                            </>
-                          )}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : null;
-            })}
-          </div>
-        ))}
-    </>
   );
 }

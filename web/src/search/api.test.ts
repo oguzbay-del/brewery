@@ -23,3 +23,26 @@ it('encodes the workspace and query and sends only supported categories', async 
   await searchWorkspace('ws', 'citra', 'all', signal);
   expect(apiFetch).toHaveBeenLastCalledWith('/v1/workspaces/ws/search?q=citra', { signal });
 });
+
+it('rejects search results that do not match the API contract', async () => {
+  const signal = new AbortController().signal;
+  vi.mocked(apiFetch).mockResolvedValue({
+    items: [
+      {
+        type: 'unknown',
+        id: '0192f1c0-7a3b-7000-8000-00000000000b',
+        title: 'Invalid',
+        rank: 1,
+      },
+    ],
+  });
+
+  await expect(searchWorkspace('ws', 'invalid', 'all', signal)).rejects.toThrow(
+    'Invalid search result',
+  );
+
+  vi.mocked(apiFetch).mockResolvedValue({ items: [{ type: 'recipe' }] });
+  await expect(searchWorkspace('ws', 'invalid', 'all', signal)).rejects.toThrow(
+    'Invalid search result',
+  );
+});
