@@ -12,7 +12,9 @@ private struct PreviewRecipeBatchListService: RecipeBatchListService {
     func batches(workspaceID: String, filters: BatchListFilters, cursor: String?) async throws
         -> RecipeBatchPage<BatchListItem> {
         .init(
-            items: empty ? [] : [.init(id: "1", name: "Citra Pale Ale", code: "B-0001", recipeId: "1", stage: "planned")],
+            items: empty ? [] : [
+                .init(id: "1", name: "Citra Pale Ale", code: "B-0001", recipeId: "1", stage: "planned")
+            ],
             nextCursor: nil
         )
     }
