@@ -34,4 +34,25 @@ struct ProductScreenReferenceTests {
             .map(\.key)
         #expect(compact == [.e46, .e48, .e49, .e50, .e51])
     }
+
+    @Test func routesPreserveBlockedOwnersAndEligibleFlows() {
+        #expect(ProductScreenReference.reference(for: .e46).route == .batchStart)
+        #expect(ProductScreenReference.reference(for: .e47).route == .recipeScale)
+        #expect(ProductScreenReference.reference(for: .e51).route == .calculationResult)
+        #expect(
+            ProductScreenReference.reference(for: .e48).route
+                == .blocked(.activeSecurityOwner)
+        )
+        #expect(
+            ProductScreenReference.reference(for: .e49).route
+                == .blocked(.activePullRequest(776))
+        )
+    }
+
+    @Test func copyHasTurkishAndEnglishScreenNames() {
+        #expect(ProductScreenCopy.title(.e42, locale: .tr) == "Denetim kaydı")
+        #expect(ProductScreenCopy.title(.e42, locale: .en) == "Audit log")
+        #expect(ProductScreenCopy.text("batch.create", locale: .tr) == "Parti oluştur")
+        #expect(ProductScreenCopy.text("batch.create", locale: .en) == "Create batch")
+    }
 }

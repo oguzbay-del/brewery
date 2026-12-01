@@ -1,0 +1,153 @@
+@testable import Demleme
+import Foundation
+import HTTPTypes
+import OpenAPIRuntime
+import Testing
+
+private actor ProductScreenTransport: ClientTransport {
+    struct RequestRecord: Sendable {
+        let path: String
+        let body: String
+        let idempotencyKey: String?
+    }
+
+    private(set) var records: [RequestRecord] = []
+    private let workspaceID = "0192f1c0-7a3b-7000-8000-00000000000c"
+
+    func send(
+        _ request: HTTPRequest,
+        body: HTTPBody?,
+        baseURL _: URL,
+        operationID _: String
+    ) async throws -> (HTTPResponse, HTTPBody?) {
+        let bodyData = if let body {
+            try await Data(collecting: body, upTo: 1 << 20)
+        } else {
+            Data()
+        }
+        let path = request.path ?? ""
+        records.append(
+            RequestRecord(
+                path: path,
+                body: String(decoding: bodyData, as: UTF8.self),
+                idempotencyKey: request.headerFields[HTTPField.Name("Idempotency-Key")!]
+            )
+        )
+
+        var response = HTTPResponse(status: .ok)
+        response.headerFields[.contentType] = "application/json"
+        if path.hasPrefix("/v1/me/session") {
+            return (response, HTTPBody(sessionJSON))
+        }
+        if path.hasSuffix("/batches") {
+            response = HTTPResponse(status: .created)
+            response.headerFields[.contentType] = "application/json"
+            return (response, HTTPBody(batchJSON))
+        }
+        if path.contains("/scale") {
+            return (response, HTTPBody(scaleJSON))
+        }
+        if path.contains("/calculate") {
+            return (response, HTTPBody(calculationJSON))
+        }
+        throw ProductScreenServiceError.unreadableResponse
+    }
+
+    private var sessionJSON: String {
+        """
+        {"session":{"client":"ios","created_at":"2026-11-13T10:00:00Z","csrf_token":"x",\
+        "expires_at":"2026-11-13T22:00:00Z","id":"0192f1c0-7a3b-7000-8000-00000000000b","step_up_at":null},\
+        "user":{"contact_email":"a@example.com","display_name":"A","id":"0192f1c0-7a3b-7000-8000-00000000000a"},\
+        "workspaces":[{"id":"\(workspaceID)","mode":"home","name":"Home","region":"us","status":"active",\
+        "permissions":["batch.plan","recipe.view"]}]}
+        """
+    }
+
+    private var batchJSON: String {
+        """
+        {"id":"0192f1c0-7a3b-7000-8000-00000000000e","code":"B-0002","name":"Pale Ale",\
+        "stage":"planned","target_volume_l":20.0}
+        """
+    }
+
+    private var scaleJSON: String {
+        """
+        {"batch_volume_l":40.0,"boil_volume_l":50.0,"factor":2.0,\
+        "fermentables":[{"name":"Pale Malt","amount_kg":9.0}],\
+        "hops":[{"name":"Cascade","amount_kg":0.06}],\
+        "yeasts":[],"miscs":[],"water_additions":[],\
+        "summary":{"og_sg":1.052,"fg_sg":1.012,"abv_pct":5.2,"ibu":40.0,\
+        "color_srm":6.0,"engine_version":"1.0.0","source":"engine"}}
+        """
+    }
+
+    private var calculationJSON: String {
+        """
+        {"og_sg":1.052,"fg_sg":1.012,"abv_pct":5.2,"ibu":40.0,\
+        "color_srm":6.0,"engine_version":"1.0.0","source":"engine"}
+        """
+    }
+}
+
+struct ProductScreenServiceTests {
+    @Test func batchStartUsesAuthorizedEndpointAndIdempotency() async throws {
+        let transport = ProductScreenTransport()
+        let service = LiveBatchStartService(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        let result = try await service.start(
+            BatchStartRequest(
+                recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d",
+                name: "Pale Ale",
+                targetVolumeL: 20,
+                equipmentID: nil,
+                notes: nil
+            )
+        )
+
+        #expect(result.code == "B-0002")
+        #expect(result.stage == "planned")
+        let records = await transport.records
+        let create = try #require(records.last)
+        #expect(create.path.hasSuffix("/batches"))
+        #expect(create.idempotencyKey != nil)
+        #expect(create.body.contains(#""target_volume_l":20"#))
+        #expect(create.body.contains(#""recipe_version_id":"0192f1c0-7a3b-7000-8000-00000000000d""#))
+    }
+
+    @Test func scaleDisplaysServerAmountsWithoutClientCalculation() async throws {
+        let transport = ProductScreenTransport()
+        let service = LiveRecipeScaleService(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        let result = try await service.preview(
+            ScalePreviewRequest(
+                recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d",
+                targetVolumeL: 40
+            )
+        )
+
+        #expect(result.factor == 2)
+        #expect(result.batchVolumeL == 40)
+        #expect(result.lines.map(\.amount) == [9, 0.06])
+        #expect(result.engineSummary?.engineVersion == "1.0.0")
+        let records = await transport.records
+        #expect(records.last?.body.contains(#""batch_volume_l":40"#) == true)
+        #expect(records.last?.body.contains(#""calculate":true"#) == true)
+    }
+
+    @Test func calculationKeepsServerStampAndValues() async throws {
+        let transport = ProductScreenTransport()
+        let service = LiveRecipeCalculationService(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        let result = try await service.calculate(
+            recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d"
+        )
+
+        #expect(result.og == 1.052)
+        #expect(result.ibu == 40)
+        #expect(result.engineVersion == "1.0.0")
+        #expect(result.source == "engine")
+    }
+}

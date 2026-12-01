@@ -127,3 +127,26 @@ struct ProductScreenReference: Equatable, Identifiable, Sendable {
         all.first { $0.key == key }!
     }
 }
+
+enum ProductScreenRoute: Equatable, Sendable {
+    case batchStart
+    case recipeScale
+    case calculationResult
+    case blocked(ProductScreenBlocker)
+}
+
+extension ProductScreenReference {
+    var route: ProductScreenRoute {
+        switch key {
+        case .e46: .batchStart
+        case .e47: .recipeScale
+        case .e51: .calculationResult
+        default:
+            if case let .blocked(blocker) = availability {
+                .blocked(blocker)
+            } else {
+                .blocked(.missingAuthorizedAPI)
+            }
+        }
+    }
+}
