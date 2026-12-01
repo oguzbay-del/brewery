@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>E02 recipe version reader visual evidence</title>
+    <script>
+      const recipe = {
+        id: 'recipe-1',
+        name: 'House IPA',
+        folder_id: null,
+        is_locked: false,
+        notes: 'Server-owned recipe metadata and calculation summary.',
+        approved_version_id: 'version-1',
+        draft_version_id: 'version-2',
+        kind: 'all_grain',
+        tag_ids: [],
+        is_favorite: true,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-02T00:00:00Z',
+        deleted_at: null,
+        version: 1,
+      };
+      const summaries = [
+        {
+          id: 'version-2',
+          recipe_id: recipe.id,
+          number: 2,
+          status: 'draft',
+          kind: 'all_grain',
+          batch_volume_l: 20,
+          change_note: 'Server preview of the active draft.',
+          approved_at: null,
+          created_at: '2026-01-02T00:00:00Z',
+          version: 1,
+        },
+        {
+          id: 'version-1',
+          recipe_id: recipe.id,
+          number: 1,
+          status: 'approved',
+          kind: 'all_grain',
+          batch_volume_l: 20,
+          change_note: null,
+          approved_at: '2026-01-01T00:00:00Z',
+          created_at: '2026-01-01T00:00:00Z',
+          version: 2,
+        },
+      ];
+      const detail = {
+        ...summaries[0],
+        boil_time_min: 60,
+        efficiency_pct: 72,
+        updated_at: '2026-01-02T00:00:00Z',
+        fermentables: [
+          {
+            id: 'fermentable-1',
+            ingredient_id: 'ingredient-1',
+            name: 'Pale Ale malt',
+            amount_kg: 4.5,
+            yield_pct: 80,
+            color_srm: 3,
+            usage: 'mash',
+          },
+        ],
+        hops: [
+          {
+            id: 'hop-1',
+            ingredient_id: 'ingredient-2',
+            name: 'Citra',
+            amount_kg: 0.08,
+            alpha_pct: 12.5,
+            time_min: 15,
+            usage: 'boil',
+          },
+        ],
+        yeasts: [
+          {
+            id: 'yeast-1',
+            ingredient_id: 'ingredient-3',
+            name: 'London Ale III',
+            packs: 1,
+            amount_kg: null,
+          },
+        ],
+        miscs: [
+          {
+            id: 'misc-1',
+            ingredient_id: 'ingredient-4',
+            name: 'Irish moss',
+            amount: 0.01,
+            is_liquid: false,
+            time_min: 15,
+            usage: 'boil',
+          },
+        ],
+        water_additions: [
+          {
+            id: 'water-1',
+            agent: 'Gypsum',
+            amount_kg: 0.006,
+            concentration_pct: null,
+            stage: 'mash',
+          },
+        ],
+        calc_summary: { og_sg: 1.052, fg_sg: 1.012, abv_pct: 5.2, ibu: 38, color_srm: 7 },
+      };
+      globalThis.fetch = async (input) => {
+        const url = new URL(String(input), location.href);
+        if (url.pathname.endsWith('/versions')) {
+          return new Response(JSON.stringify({ items: summaries, next_cursor: null }));
+        }
+        if (url.pathname.includes('/recipe-versions/')) return new Response(JSON.stringify(detail));
+        return new Response(JSON.stringify(recipe));
+      };
+    </script>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./visual.tsx"></script>
+  </body>
+</html>
