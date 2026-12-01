@@ -17,6 +17,9 @@
   grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
 }
+.batches button {
+  min-block-size: var(--tap-min);
+}
 .batches__header h1 {
   min-inline-size: 0;
   overflow-wrap: anywhere;
@@ -52,7 +55,6 @@
 .batches__list button {
   inline-size: 100%;
   min-inline-size: 0;
-  min-block-size: var(--tap-min);
   flex-wrap: wrap;
 }
 .batches__list button > * {
@@ -67,12 +69,6 @@
 .batches__summary-header {
   flex-wrap: wrap;
   min-inline-size: 0;
-}
-.batches__summary-header button {
-  min-block-size: var(--tap-min);
-}
-.batches__open-brew-day {
-  min-block-size: var(--tap-min);
 }
 .batches__brew-day {
   display: grid;
