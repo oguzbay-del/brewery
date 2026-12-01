@@ -3,6 +3,7 @@ import type { ShellLabels } from './AppShell';
 import { ModulesList } from '../settings/ModulesList';
 
 import { ContainersScreen } from '../containers/ContainersScreen';
+import BatchRoute from '../batches/BatchRoute';
 import { ModuleGate, ModuleNotice } from '../modules/ModuleGate';
 import { ROUTE_MODULES, ROUTES, type AppRoute } from './navigation';
 
@@ -38,10 +39,14 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
   };
 
   return (
-    <section aria-labelledby="app-route-heading">
-      <h1 id="app-route-heading">{title[route]}</h1>
+    <section
+      aria-labelledby={route === '/batches' ? undefined : 'app-route-heading'}
+      aria-label={route === '/batches' ? title[route] : undefined}
+    >
+      {route !== '/batches' && <h1 id="app-route-heading">{title[route]}</h1>}
       <ModuleNotice />
       <ModuleGate moduleId={ROUTE_MODULES[route]}>
+        {route === '/batches' && <BatchRoute />}
         {route === '/containers' && <ContainersScreen />}
         {route === '/settings' && <ModulesList />}
       </ModuleGate>
