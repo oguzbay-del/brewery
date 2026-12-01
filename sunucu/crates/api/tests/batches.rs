@@ -25,6 +25,20 @@ fn key() {
     api::brew_day::set_signing_key(b"test-signing-key-of-the-brew-day-package", "k-test");
 }
 
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn today_lists_only_visible_open_steps_for_the_day(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let batch = start_batch(&w, &version, json!({"planned_date": "2027-01-10"})).await;
+    let batch_id = batch["id"].as_str().unwrap();
+
+    let today = get(&w, "/production/today?date=2027-01-10").await;
+    assert_eq!(today.status, StatusCode::OK, "{}", today.body);
+    assert_eq!(today.body["date"], "2027-01-10");
+    assert_eq!(today.body["items"].as_array().unwrap().len(), 6);
+    assert_eq!(today.body["items"][0]["batch_id"], json!(batch_id));
+}
+
 async fn start_batch(w: &World, version: &str, extra: Value) -> Value {
     let mut body = json!({"recipe_version_id": version});
     if let (Some(b), Some(e)) = (body.as_object_mut(), extra.as_object()) {
