@@ -7,6 +7,7 @@
   --imports-accent: var(--blue);
   --imports-danger: var(--red);
   --imports-warning: var(--yellow);
+  --imports-neutral-fill: var(--fill2);
 
   display: flex;
   flex-direction: column;
@@ -162,7 +163,7 @@
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--imports-danger);
   border-radius: 0.5rem;
-  background: var(--imports-background);
+  background: var(--imports-neutral-fill);
 }
 
 .imports__error-message {
@@ -212,12 +213,12 @@
 }
 
 .imports__badge[data-status='applied'] {
-  background: var(--imports-background);
+  background: var(--imports-neutral-fill);
   color: var(--imports-accent);
 }
 
 .imports__badge[data-status='failed'] {
-  background: var(--imports-background);
+  background: var(--imports-neutral-fill);
   color: var(--imports-danger);
 }
 
@@ -262,12 +263,16 @@
 }
 
 .imports__recipe-name {
+  min-width: 0;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .imports__recipe-meta {
+  min-width: 0;
   color: var(--imports-muted);
   font-size: 0.85rem;
+  overflow-wrap: anywhere;
 }
 
 .imports__unmatched-item {
@@ -282,11 +287,15 @@
 }
 
 .imports__unmatched-line {
+  min-width: 0;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .imports__unmatched-reason {
+  min-width: 0;
   color: var(--imports-warning);
+  overflow-wrap: anywhere;
 }
 
 .imports__unmatched-text {
