@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -86,6 +87,12 @@ test('does not allow a trailing exception to suppress the next declaration', () 
   assert.deepEqual(scanCss('.a { /* allowed: reason */ color: red; }'), []);
 });
 
+test('counts CR and CRLF lines and associates exceptions across line endings', () => {
+  assert.deepEqual(scanCss('.a {\r color: red;\r/* allowed: reason */\r\n overflow: hidden;\r}'), [
+    { line: 2, rule: 'raw color' },
+  ]);
+});
+
 test('finds CSS only under src and excludes the kit and generated token file', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'css-policy-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -98,4 +105,23 @@ test('finds CSS only under src and excludes the kit and generated token file', (
   writeFileSync(join(root, 'src/feature/a.css'), '.a {\n z-index: 3;\n}');
   writeFileSync(join(root, 'src/feature/a.txt'), '.a { color: red; }');
   assert.deepEqual(scanTree(root), [{ path: 'src/feature/a.css', line: 2, rule: 'raw z-index' }]);
+});
+
+test('CLI reports paths and exits nonzero only when there are findings', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'css-policy-cli-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  mkdirSync(join(root, 'scripts'));
+  mkdirSync(join(root, 'src'));
+  const script = join(root, 'scripts/check-css.mjs');
+  const css = join(root, 'src/example.css');
+  copyFileSync(new URL('./check-css.mjs', import.meta.url), script);
+  writeFileSync(css, '.a {\n color: red;\n}');
+  const run = () => spawnSync(process.execPath, [script], { cwd: tmpdir(), encoding: 'utf8' });
+  const failure = run();
+  assert.equal(failure.status, 1);
+  assert.match(failure.stdout, /web\/src\/example\.css:2: raw color/);
+  writeFileSync(css, '.a { color: var(--color); }');
+  const success = run();
+  assert.equal(success.status, 0);
+  assert.match(success.stdout, /0 CSS policy finding\(s\)/);
 });

@@ -85,16 +85,16 @@ export function scanCss(css) {
     const preceding = comments.filter((c) => c.start >= start && c.end <= propertyOffset).at(-1);
     const precedingIsTrailing =
       preceding && text[previousDelimiter] === ';' &&
-      !css.slice(previousDelimiter + 1, preceding.start).includes('\n');
+      !/[\r\n]/.test(css.slice(previousDelimiter + 1, preceding.start));
     const before = preceding && !precedingIsTrailing &&
       !text.slice(preceding.end, propertyOffset).trim() && allowed.test(preceding.text);
     const inside = comments.some((c) => c.start >= propertyOffset && c.end <= end && allowed.test(c.text));
     const after = delimiter === ';' && comments.some((c) =>
-      c.start >= end + 1 && !css.slice(end + 1, c.start).includes('\n') &&
+      c.start >= end + 1 && !/[\r\n]/.test(css.slice(end + 1, c.start)) &&
       !text.slice(end + 1, c.start).trim() && allowed.test(c.text),
     );
     if (before || inside || after) return;
-    const line = css.slice(0, propertyOffset).split('\n').length;
+    const line = css.slice(0, propertyOffset).split(/\r\n|\r|\n/).length;
     if (hasRawColor(value, property)) findings.push({ line, rule: 'raw color' });
     if (property === 'z-index' && !/^var\(\s*--z-[\w-]+\s*\)\s*(?:!important\s*)?$/i.test(value)) {
       findings.push({ line, rule: 'raw z-index' });
