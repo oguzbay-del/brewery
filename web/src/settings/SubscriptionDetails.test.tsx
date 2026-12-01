@@ -73,6 +73,50 @@ describe('SubscriptionDetails', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('updates the named region busy state across loading, ready, pending and error', () => {
+    const onCheckout = vi.fn();
+    const onPortal = vi.fn();
+    const onRetry = vi.fn();
+    const sharedProps = {
+      labels,
+      checkout: granted,
+      portal: granted,
+      onCheckout,
+      onPortal,
+      onRetry,
+    };
+    const { rerender } = render(<SubscriptionDetails status="loading" {...sharedProps} />);
+    const expectRegionBusy = (busy: boolean) => {
+      expect(
+        screen.getByRole('region', { name: labels.title }).getAttribute('aria-busy'),
+      ).toBe(String(busy));
+    };
+
+    expectRegionBusy(true);
+    expect(screen.getByRole('status').textContent).toBe(labels.loading);
+
+    rerender(<SubscriptionDetails status="ready" values={values} {...sharedProps} />);
+
+    expectRegionBusy(false);
+
+    rerender(
+      <SubscriptionDetails
+        status="ready"
+        values={values}
+        pendingAction="checkout"
+        {...sharedProps}
+      />,
+    );
+
+    expectRegionBusy(true);
+    expect(screen.getByRole('status').textContent).toBe(labels.pending);
+
+    rerender(<SubscriptionDetails status="error" {...sharedProps} />);
+
+    expectRegionBusy(false);
+    expect(screen.getByRole('alert').textContent).toContain(labels.errorTitle);
+  });
+
   it('renders the error alert and calls the retry handler', () => {
     const onRetry = vi.fn();
     renderDetails({ status: 'error', onRetry });
@@ -180,6 +224,32 @@ describe('SubscriptionDetails', () => {
 
     fireEvent.click(button);
     expect(onCheckout).not.toHaveBeenCalled();
+  });
+
+  it('disables both named actions when the portal action is pending', () => {
+    const onCheckout = vi.fn();
+    const onPortal = vi.fn();
+    renderDetails({
+      checkout: granted,
+      portal: granted,
+      onCheckout,
+      onPortal,
+      pendingAction: 'portal',
+    });
+
+    const checkoutButton = screen.getByRole('button', {
+      name: labels.checkout,
+    }) as HTMLButtonElement;
+    const portalButton = screen.getByRole('button', { name: labels.portal }) as HTMLButtonElement;
+
+    expect(checkoutButton.disabled).toBe(true);
+    expect(portalButton.disabled).toBe(true);
+    expect(screen.getByRole('status').textContent).toBe(labels.pending);
+
+    fireEvent.click(checkoutButton);
+    fireEvent.click(portalButton);
+    expect(onCheckout).not.toHaveBeenCalled();
+    expect(onPortal).not.toHaveBeenCalled();
   });
 
   it('hides checkout after an existing subscription and keeps the portal', () => {
