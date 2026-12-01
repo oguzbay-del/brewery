@@ -146,7 +146,8 @@ function StartBatchFormInstance({
           error instanceof ApiError &&
           error.status === 409 &&
           error.errors.some(
-            (issue) => issue.field === '/recipe_version_id' && issue.code === 'version_not_approved',
+            (issue) =>
+              issue.field === '/recipe_version_id' && issue.code === 'version_not_approved',
           );
         const workCommitted =
           error instanceof ApiError &&
@@ -213,7 +214,7 @@ function StartBatchFormInstance({
       )}
       {load.kind === 'ready' && load.versions.length > 0 && (
         <form onSubmit={(event) => void handleSubmit(event)}>
-          <fieldset disabled={locked || submit === 'submitting'}>
+          <fieldset disabled={locked}>
             <label htmlFor={`${id}-version`}>{labels.version}</label>
             <select
               id={`${id}-version`}
