@@ -50,6 +50,7 @@ function isHopLine(value: unknown): value is components['schemas']['HopLine'] {
     isRecord(value) &&
     isFiniteNumber(value.amount_kg) &&
     isNullableNumber(value.alpha_pct) &&
+    isNullableString(value.form) &&
     isNullableString(value.name)
   );
 }
@@ -61,6 +62,9 @@ function isYeastLine(value: unknown): value is components['schemas']['YeastLine'
     isNullableNumber(value.packs) &&
     isNullableNumber(value.total_cells_billion) &&
     isNullableNumber(value.viable_cells_billion) &&
+    (value.use_packages === undefined ||
+      value.use_packages === null ||
+      typeof value.use_packages === 'boolean') &&
     isNullableString(value.name)
   );
 }

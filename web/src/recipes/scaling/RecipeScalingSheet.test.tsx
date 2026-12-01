@@ -106,6 +106,36 @@ it('reads the version, renders the server preview and hands it to the host', asy
   expect(props.onApply).toHaveBeenCalledWith(preview, expect.any(String));
 });
 
+it('renders packaged yeast as packs and extract hops in liters', async () => {
+  vi.mocked(previewRecipeScale).mockResolvedValue({
+    ...preview,
+    hops: [
+      {
+        name: 'Iso extract',
+        amount_kg: 0.025,
+        form: 'isomerized_extract',
+      },
+    ],
+    yeasts: [
+      {
+        name: 'US-05',
+        amount_kg: 0,
+        packs: 2,
+        use_packages: true,
+      },
+    ],
+  });
+  renderSheet();
+  fireEvent.change(await screen.findByRole('spinbutton'), { target: { value: '40' } });
+  fireEvent.click(screen.getByRole('button', { name: labels.preview }));
+
+  expect(await screen.findByText('Iso extract')).toBeInTheDocument();
+  expect(screen.getByText('0.025 L')).toBeInTheDocument();
+  expect(screen.getByText('US-05')).toBeInTheDocument();
+  expect(screen.getByText('2 packs')).toBeInTheDocument();
+  expect(screen.queryByText('0 kg')).not.toBeInTheDocument();
+});
+
 it('renders host-provided Turkish labels without internal visible copy', async () => {
   renderSheet({
     labels: {

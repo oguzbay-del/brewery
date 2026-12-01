@@ -71,8 +71,18 @@ function lineName(line: Record<string, unknown>): string {
   return '';
 }
 
-function lineQuantity(line: Record<string, unknown>, labels: RecipeScalingLabels): string {
-  if (typeof line.amount_kg === 'number') return `${line.amount_kg} ${labels.kilogramUnit}`;
+function lineQuantity(
+  section: SectionName,
+  line: Record<string, unknown>,
+  labels: RecipeScalingLabels,
+): string {
+  if (section === 'yeasts' && line.use_packages !== false && typeof line.packs === 'number') {
+    return `${line.packs} ${labels.packUnit}`;
+  }
+  if (typeof line.amount_kg === 'number') {
+    const isExtract = section === 'hops' && line.form === 'co2_extract';
+    return `${line.amount_kg} ${isExtract || (section === 'hops' && line.form === 'isomerized_extract') ? labels.literUnit : labels.kilogramUnit}`;
+  }
   if (typeof line.amount === 'number') {
     return `${line.amount} ${line.is_liquid === true ? labels.literUnit : labels.kilogramUnit}`;
   }
@@ -457,7 +467,7 @@ function RecipeScalingSheetForVersion({
                       {currentPreview[section].map((line, index) => {
                         const record = line as unknown as Record<string, unknown>;
                         const name = lineName(record);
-                        const quantity = lineQuantity(record, labels);
+                        const quantity = lineQuantity(section, record, labels);
                         return (
                           <li key={('id' in line && line.id) || `${section}-${index}`}>
                             <span>{name}</span>
