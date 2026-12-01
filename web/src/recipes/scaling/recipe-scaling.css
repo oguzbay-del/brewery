@@ -121,6 +121,11 @@
   cursor: not-allowed;
 }
 
+.recipe-scaling:focus {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
 @container (max-width: 420px) {
   .recipe-scaling__volumes {
     align-items: stretch;

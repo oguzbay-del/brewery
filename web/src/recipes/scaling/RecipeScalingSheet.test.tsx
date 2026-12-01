@@ -1,7 +1,8 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { ApiError } from '../../api/errors';
 import RecipeScalingSheet, { type RecipeScalingLabels } from './RecipeScalingSheet';
-import { getRecipeVersion, previewRecipeScale, type ScalePreview } from './api';
+import { getRecipeVersion, previewRecipeScale, type ScalePreview, type SourceVersion } from './api';
 
 vi.mock('./api', () => ({
   getRecipeVersion: vi.fn(),
@@ -21,6 +22,8 @@ const labels: RecipeScalingLabels = {
   retry: 'Retry',
   invalidTarget: 'Enter a positive target volume.',
   readOnly: 'This version cannot be changed.',
+  forbidden: 'You cannot open this recipe.',
+  empty: 'No scaled ingredients.',
   ingredients: 'Scaled ingredients',
   sections: {
     fermentables: 'Fermentables',
@@ -34,6 +37,8 @@ const labels: RecipeScalingLabels = {
   kilogramUnit: 'kg',
   literUnit: 'L',
   packUnit: 'packs',
+  applying: 'Applying',
+  applyError: 'Could not apply the preview',
 };
 
 const preview: ScalePreview = {
@@ -49,10 +54,12 @@ const preview: ScalePreview = {
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 function renderSheet(overrides: Partial<Parameters<typeof RecipeScalingSheet>[0]> = {}) {
@@ -96,7 +103,22 @@ it('reads the version, renders the server preview and hands it to the host', asy
   );
 
   fireEvent.click(screen.getByRole('button', { name: 'Apply to draft' }));
-  expect(props.onApply).toHaveBeenCalledWith(preview);
+  expect(props.onApply).toHaveBeenCalledWith(preview, expect.any(String));
+});
+
+it('renders host-provided Turkish labels without internal visible copy', async () => {
+  renderSheet({
+    labels: {
+      ...labels,
+      title: 'Tarifi ölçekle',
+      targetVolume: 'Hedef hacim',
+      preview: 'Önizle',
+    },
+  });
+
+  expect(await screen.findByRole('dialog', { name: 'Tarifi ölçekle' })).toBeInTheDocument();
+  expect(screen.getByLabelText('Hedef hacim')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Önizle' })).toBeInTheDocument();
 });
 
 it('does not request a preview for an empty, zero, or negative target', async () => {
@@ -111,8 +133,8 @@ it('does not request a preview for an empty, zero, or negative target', async ()
 });
 
 it('ignores a stale response after the target volume changes', async () => {
-  const first = deferred<unknown>();
-  const second = deferred<unknown>();
+  const first = deferred<ScalePreview>();
+  const second = deferred<ScalePreview>();
   vi.mocked(previewRecipeScale)
     .mockReturnValueOnce(first.promise)
     .mockReturnValueOnce(second.promise);
@@ -131,7 +153,7 @@ it('ignores a stale response after the target volume changes', async () => {
 });
 
 it('cancels a pending preview and never applies it', async () => {
-  const pending = deferred<unknown>();
+  const pending = deferred<ScalePreview>();
   vi.mocked(previewRecipeScale).mockReturnValue(pending.promise);
   const { props } = renderSheet();
   fireEvent.change(await screen.findByRole('spinbutton'), { target: { value: '40' } });
@@ -150,8 +172,8 @@ it('keeps the apply action disabled for read-only and approved versions', async 
   expect(await screen.findByText(labels.readOnly)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Apply to draft' })).toBeDisabled();
 
-  vi.mocked(getRecipeVersion).mockResolvedValue({ batch_volume_l: 20, status: 'published' });
-  rerender(<RecipeScalingSheet {...props} readOnly={false} versionId="published-version" />);
+  vi.mocked(getRecipeVersion).mockResolvedValue({ batch_volume_l: 20, status: 'approved' });
+  rerender(<RecipeScalingSheet {...props} readOnly={false} versionId="approved-version" />);
   expect(await screen.findByText(labels.readOnly)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Apply to draft' })).toBeDisabled();
 });
@@ -172,4 +194,121 @@ it('shows preview errors and retries the same target', async () => {
     { batch_volume_l: 40 },
     expect.any(AbortSignal),
   );
+});
+
+it('shows an empty ingredient state while keeping the server summary', async () => {
+  vi.mocked(previewRecipeScale).mockResolvedValue({
+    ...preview,
+    fermentables: [],
+  });
+  renderSheet();
+  fireEvent.change(await screen.findByRole('spinbutton'), { target: { value: '40' } });
+  fireEvent.click(screen.getByRole('button', { name: labels.preview }));
+
+  expect(await screen.findByText(labels.empty)).toBeInTheDocument();
+  expect(screen.getByText('{"gravity":1.05}')).toBeInTheDocument();
+});
+
+it('does not offer retry for a forbidden recipe', async () => {
+  vi.mocked(getRecipeVersion).mockRejectedValue(new ApiError(403, null));
+  renderSheet();
+
+  expect(await screen.findByText(labels.forbidden)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: labels.retry })).not.toBeInTheDocument();
+});
+
+it('shows access and target errors separately from transient preview errors', async () => {
+  vi.mocked(previewRecipeScale)
+    .mockRejectedValueOnce(new ApiError(403, null))
+    .mockRejectedValueOnce(
+      new ApiError(422, {
+        code: 'validation_failed',
+        errors: [{ field: '/factor', code: 'out_of_range' }],
+      } as never),
+    );
+  renderSheet();
+  const target = await screen.findByRole('spinbutton');
+  fireEvent.change(target, { target: { value: '40' } });
+  fireEvent.click(screen.getByRole('button', { name: labels.preview }));
+  expect(await screen.findByText(labels.forbidden)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: labels.retry })).not.toBeInTheDocument();
+
+  fireEvent.change(target, { target: { value: '20020' } });
+  fireEvent.click(screen.getByRole('button', { name: labels.preview }));
+  expect(await screen.findAllByText(labels.invalidTarget)).not.toHaveLength(0);
+  expect(screen.queryByRole('button', { name: labels.retry })).not.toBeInTheDocument();
+});
+
+it('isolates the draft callback and keeps one idempotent apply intent on retry', async () => {
+  const first = deferred<void>();
+  const received: { preview?: ScalePreview; key?: string } = {};
+  const onApply = vi
+    .fn()
+    .mockImplementationOnce((draft: ScalePreview, key: string) => {
+      received.preview = draft;
+      received.key = key;
+      draft.batch_volume_l = 1;
+      return first.promise;
+    })
+    .mockResolvedValueOnce(undefined);
+  renderSheet({ onApply });
+  fireEvent.change(await screen.findByRole('spinbutton'), { target: { value: '40' } });
+  fireEvent.click(screen.getByRole('button', { name: labels.preview }));
+  expect(await screen.findByText('Pale malt')).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: labels.apply }));
+  fireEvent.click(screen.getByRole('button', { name: labels.applying }));
+  expect(onApply).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('40 L')).toBeInTheDocument();
+
+  await act(async () => first.reject(new Error('patch failed')));
+  expect(await screen.findByText(labels.applyError)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: labels.retry }));
+  expect(onApply).toHaveBeenCalledTimes(2);
+  expect(onApply.mock.calls[1]?.[1]).toBe(received.key);
+  expect(received.preview).not.toBe(preview);
+});
+
+it('moves focus into the dialog, traps Tab, and restores focus after cancel', async () => {
+  const opener = document.createElement('button');
+  opener.textContent = 'Open';
+  document.body.append(opener);
+  opener.focus();
+  const { unmount, props } = renderSheet();
+
+  expect(screen.getByRole('dialog')).toHaveFocus();
+  const target = await screen.findByRole('spinbutton');
+  await waitFor(() => expect(target).toHaveFocus());
+  screen.getByRole('button', { name: labels.preview }).focus();
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Tab' });
+  expect(screen.getByRole('button', { name: labels.cancel })).toHaveFocus();
+
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+  expect(props.onCancel).toHaveBeenCalledOnce();
+  unmount();
+  expect(opener).toHaveFocus();
+  opener.remove();
+});
+
+it('cancels stale source and preview requests after the workspace changes', async () => {
+  const pendingSource = deferred<SourceVersion>();
+  vi.mocked(getRecipeVersion).mockReturnValueOnce(pendingSource.promise).mockResolvedValue({
+    batch_volume_l: 20,
+    status: 'draft',
+  });
+  const pendingPreview = deferred<ScalePreview>();
+  vi.mocked(previewRecipeScale).mockReturnValueOnce(pendingPreview.promise);
+  const { props, rerender } = renderSheet();
+  rerender(<RecipeScalingSheet {...props} workspaceId="ws-2" versionId="version-2" />);
+  const target = await screen.findByRole('spinbutton');
+
+  fireEvent.change(target, { target: { value: '40' } });
+  fireEvent.click(screen.getByRole('button', { name: labels.preview }));
+  rerender(<RecipeScalingSheet {...props} workspaceId="ws-3" versionId="version-3" />);
+  await act(async () => pendingPreview.resolve(preview));
+
+  expect(vi.mocked(previewRecipeScale).mock.calls[0]?.[3]?.aborted).toBe(true);
+  expect(screen.queryByText('Pale malt')).not.toBeInTheDocument();
+  expect(screen.queryByText('20 L')).toBeInTheDocument();
+  await act(async () => pendingSource.resolve({ batch_volume_l: 10, status: 'draft' }));
 });
