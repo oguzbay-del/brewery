@@ -26,7 +26,8 @@ const colorNames = new Set(
     .filter(Boolean),
 );
 const colorFunctions = /^(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color|device-cmyk)$/i;
-const colorProperty = /^(?:--|.*color$|background(?:-image)?$|border|outline|box-shadow$|text-shadow$|text-decoration|text-emphasis|column-rule|fill$|stroke$|filter$|caret$|accent|stop-color$|flood-color$|lighting-color$)/i;
+const colorProperty =
+  /^(?:--[\w-]+|.*color$|background(?:-image)?$|border|outline|box-shadow$|text-shadow$|text-decoration|text-emphasis|column-rule|fill$|stroke$|filter$|caret$|accent|stop-color$|flood-color$|lighting-color$)/i;
 const allowed = /^\/\*\s*allowed:\s*\S(?:[\s\S]*?\S)?\s*\*\/$/i;
 
 function maskCss(css) {
@@ -60,7 +61,8 @@ function maskCss(css) {
 function hasRawColor(value, property) {
   // URL contents are not CSS colors, including unquoted SVG fragments.
   value = value.replace(/\burl\(\s*(?:\\.|[^\\)])*\)/gi, ' ');
-  if (/(?:^|[^\w-])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{4}|[\da-f]{3})(?![\w-])/i.test(value)) return true;
+  if (/(?:^|[^\w-])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{4}|[\da-f]{3})(?![\w-])/i.test(value))
+    return true;
   for (const match of value.matchAll(/(?:^|[^\w-])([a-z][\w-]*)(\s*\()?/gi)) {
     const name = match[1].toLowerCase();
     if (match[2] && colorFunctions.test(name)) return true;
@@ -84,22 +86,36 @@ export function scanCss(css) {
     const value = match[2].trim();
     const preceding = comments.filter((c) => c.start >= start && c.end <= propertyOffset).at(-1);
     const precedingIsTrailing =
-      preceding && text[previousDelimiter] === ';' &&
+      preceding &&
+      text[previousDelimiter] === ';' &&
       !/[\r\n]/.test(css.slice(previousDelimiter + 1, preceding.start));
-    const before = preceding && !precedingIsTrailing &&
-      !text.slice(preceding.end, propertyOffset).trim() && allowed.test(preceding.text);
-    const inside = comments.some((c) => c.start >= propertyOffset && c.end <= end && allowed.test(c.text));
-    const after = delimiter === ';' && comments.some((c) =>
-      c.start >= end + 1 && !/[\r\n]/.test(css.slice(end + 1, c.start)) &&
-      !text.slice(end + 1, c.start).trim() && allowed.test(c.text),
+    const before =
+      preceding &&
+      !precedingIsTrailing &&
+      !text.slice(preceding.end, propertyOffset).trim() &&
+      allowed.test(preceding.text);
+    const inside = comments.some(
+      (c) => c.start >= propertyOffset && c.end <= end && allowed.test(c.text),
     );
+    const after =
+      delimiter === ';' &&
+      comments.some(
+        (c) =>
+          c.start >= end + 1 &&
+          !/[\r\n]/.test(css.slice(end + 1, c.start)) &&
+          !text.slice(end + 1, c.start).trim() &&
+          allowed.test(c.text),
+      );
     if (before || inside || after) return;
     const line = css.slice(0, propertyOffset).split(/\r\n|\r|\n/).length;
     if (hasRawColor(value, property)) findings.push({ line, rule: 'raw color' });
     if (property === 'z-index' && !/^var\(\s*--z-[\w-]+\s*\)\s*(?:!important\s*)?$/i.test(value)) {
       findings.push({ line, rule: 'raw z-index' });
     }
-    if (/^overflow(?:-[xy]|-inline|-block)?$/.test(property) && /(?:^|[^\w-])hidden(?:$|[^\w-])/i.test(value)) {
+    if (
+      /^overflow(?:-[xy]|-inline|-block)?$/.test(property) &&
+      /(?:^|[^\w-])hidden(?:$|[^\w-])/i.test(value)
+    ) {
       findings.push({ line, rule: 'overflow: hidden' });
     }
   };
@@ -124,11 +140,17 @@ export function scanTree(root = webRoot) {
   const src = resolve(root, 'src');
   const findings = [];
   function walk(dir) {
-    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    )) {
       const path = resolve(dir, entry.name);
       if (entry.isDirectory()) {
         if (path !== resolve(src, 'kit')) walk(path);
-      } else if (entry.isFile() && entry.name.endsWith('.css') && path !== resolve(src, 'styles/tokens.css')) {
+      } else if (
+        entry.isFile() &&
+        entry.name.endsWith('.css') &&
+        path !== resolve(src, 'styles/tokens.css')
+      ) {
         for (const finding of scanCss(readFileSync(path, 'utf8'))) {
           findings.push({ path: relative(root, path).split(sep).join('/'), ...finding });
         }

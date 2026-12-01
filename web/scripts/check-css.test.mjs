@@ -29,7 +29,7 @@ test('reports raw colors, z-index and hidden overflow at the declaration line', 
   ]);
 });
 
-test('ignores comments, strings, selectors, URLs and token values', () => {
+test('ignores inert content and token values but checks raw custom colors', () => {
   const css = `/* color: red; z-index: 99; overflow: hidden; */
 #abc:hover {
   content: "color: red; overflow: hidden";
@@ -38,24 +38,28 @@ test('ignores comments, strings, selectors, URLs and token values', () => {
   background-image: linear-gradient(var(--a), var(--b));
   color: light-dark(var(--light), var(--dark));
   animation-name: red;
+  --status-color: red;
   z-index: var(--z-overlay) !important;
   overflow: auto;
 }`;
-  assert.deepEqual(scanCss(css), []);
+  assert.deepEqual(scanCss(css), [{ line: 9, rule: 'raw color' }]);
 });
 
 test('checks fallbacks and token-derived values without treating a variable as an exception', () => {
-  assert.deepEqual(scanCss(`.a {
+  assert.deepEqual(
+    scanCss(`.a {
     color: light-dark(var(--light), blue);
     z-index: var(--z-overlay, 3);
     z-index: calc(var(--z-overlay) + 1);
     overflow: var(--overflow, hidden);
-  }`), [
-    { line: 2, rule: 'raw color' },
-    { line: 3, rule: 'raw z-index' },
-    { line: 4, rule: 'raw z-index' },
-    { line: 5, rule: 'overflow: hidden' },
-  ]);
+  }`),
+    [
+      { line: 2, rule: 'raw color' },
+      { line: 3, rule: 'raw z-index' },
+      { line: 4, rule: 'raw z-index' },
+      { line: 5, rule: 'overflow: hidden' },
+    ],
+  );
 });
 
 test('allows only a reasoned comment attached to one declaration', () => {
