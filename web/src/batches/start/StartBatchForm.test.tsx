@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError } from '../../api/errors';
+import { ApiError, apiErrorFromResponse } from '../../api/errors';
 import StartBatchForm, { type StartBatchLabels } from './StartBatchForm';
 
 const api = vi.hoisted(() => ({ listVersions: vi.fn(), createBatch: vi.fn() }));
@@ -28,17 +28,40 @@ const labels: StartBatchLabels = {
   created: 'Created',
 };
 
+const turkishLabels: StartBatchLabels = {
+  title: 'Parti başlat',
+  version: 'Tarif sürümü',
+  versionNumber: (number) => `Sürüm ${number}`,
+  name: 'Parti adı',
+  plannedDate: 'Planlanan tarih',
+  targetVolume: 'Hedef hacim',
+  invalidVolume: 'Hacim sıfırdan büyük olmalı.',
+  create: 'Parti oluştur',
+  retry: 'Tekrar dene',
+  loading: 'Sürümler yükleniyor',
+  empty: 'Onaylanmış sürüm yok',
+  loadError: 'Sürümler yüklenemedi',
+  denied: 'Erişim yok',
+  readOnly: 'Salt okunur',
+  conflict: 'Çakışma',
+  workCommitted: 'Oluşturulan partiyi bulun. Yeniden denemeyin.',
+  error: 'Hata',
+  submitting: 'Gönderiliyor',
+  created: 'Oluşturuldu',
+};
+
 const approved = { id: 'approved', number: 2, status: 'approved' };
 const draft = { id: 'draft', number: 3, status: 'draft' };
 const onCreated = vi.fn();
+const initialInnerWidth = window.innerWidth;
 
-function show(canWrite = true) {
+function show(canWrite = true, text = labels) {
   return render(
     <StartBatchForm
       workspaceId="workspace"
       recipeId="recipe"
       canWrite={canWrite}
-      labels={labels}
+      labels={text}
       onCreated={onCreated}
     />,
   );
@@ -49,7 +72,13 @@ beforeEach(() => {
   api.createBatch.mockReset();
   onCreated.mockReset();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  Object.defineProperty(window, 'innerWidth', {
+    configurable: true,
+    value: initialInnerWidth,
+  });
+});
 
 describe('StartBatchForm', () => {
   it('gives each form control an accessible name', async () => {
@@ -58,6 +87,33 @@ describe('StartBatchForm', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toBeInTheDocument();
     expect(screen.getByLabelText('Date')).toHaveAccessibleName('Date');
     expect(screen.getByRole('spinbutton', { name: 'Volume' })).toBeInTheDocument();
+  });
+
+  it.each([
+    { locale: 'EN', width: 320, text: labels },
+    { locale: 'EN', width: 1280, text: labels },
+    { locale: 'TR', width: 320, text: turkishLabels },
+    { locale: 'TR', width: 1280, text: turkishLabels },
+  ])('keeps accessible keyboard order at $width px in $locale', async ({ width, text }) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+    show(true, text);
+    const version = await screen.findByRole('combobox', { name: text.version });
+    const name = screen.getByRole('textbox', { name: text.name });
+    const date = screen.getByLabelText(text.plannedDate);
+    const volume = screen.getByRole('spinbutton', { name: text.targetVolume });
+    const submit = screen.getByRole('button', { name: text.create });
+    const form = submit.closest('form')!;
+    expect(Array.from(form.querySelectorAll('select, input, button[type="submit"]'))).toEqual([
+      version,
+      name,
+      date,
+      volume,
+      submit,
+    ]);
+    expect(version).toBeRequired();
+    expect(name).not.toBeRequired();
+    expect(date).not.toBeRequired();
+    expect(volume).not.toBeRequired();
   });
 
   it('only offers approved versions and submits the real inputs', async () => {
@@ -82,6 +138,18 @@ describe('StartBatchForm', () => {
       expect.any(String),
     );
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+  });
+
+  it('submits required values and omits empty optional values', async () => {
+    api.createBatch.mockResolvedValue({ id: 'batch' });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(api.createBatch).toHaveBeenCalledTimes(1));
+    expect(api.createBatch).toHaveBeenCalledWith(
+      'workspace',
+      { recipe_version_id: 'approved' },
+      expect.any(String),
+    );
   });
 
   it('does not allow a draft or an empty approved list to be submitted', async () => {
@@ -200,6 +268,29 @@ describe('StartBatchForm', () => {
     expect(api.createBatch).not.toHaveBeenCalled();
   });
 
+  it.each([
+    { code: 'forbidden', message: 'Denied' },
+    { code: 'module_read_only', message: 'Read only' },
+  ] as const)('maps a submit 403 $code response to $message', async ({ code, message }) => {
+    const error = await apiErrorFromResponse(
+      Response.json(
+        {
+          code,
+          type: `/errors/${code}`,
+          title: message,
+          status: 403,
+        },
+        { status: 403 },
+      ),
+    );
+    api.createBatch.mockRejectedValueOnce(error);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Create' }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByLabelText('Version')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+  });
+
   it('retries a failed version load', async () => {
     api.listVersions.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce([approved]);
     show();
@@ -207,16 +298,18 @@ describe('StartBatchForm', () => {
     expect(await screen.findByRole('option', { name: 'Version 2' })).toBeInTheDocument();
   });
 
-  it('rejects zero volume without a request', async () => {
+  it('rejects zero volume and keeps keyboard focus on the first error', async () => {
     show();
     await screen.findByRole('option', { name: 'Version 2' });
     const volume = screen.getByLabelText('Volume');
     fireEvent.change(volume, { target: { value: '0' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    volume.focus();
+    fireEvent.submit(screen.getByRole('button', { name: 'Create' }).closest('form')!);
     const volumeError = screen.getByText('Invalid volume');
     expect(volume).toHaveAttribute('aria-invalid', 'true');
     expect(volume).toHaveAttribute('aria-describedby', volumeError.id);
     expect(volumeError.id).toContain('volume-error');
+    expect(volume).toHaveFocus();
     expect(api.createBatch).not.toHaveBeenCalled();
 
     fireEvent.change(volume, { target: { value: '20' } });
@@ -260,13 +353,14 @@ describe('StartBatchForm', () => {
     expect(screen.getByRole('option', { name: 'Version 2' })).toBeInTheDocument();
   });
 
-  it('allows correction after a validation response', async () => {
+  it('maps a 422 validation response to a new intent for correction', async () => {
     api.createBatch.mockRejectedValueOnce(
       new ApiError(422, {
         code: 'validation_failed',
         type: '/errors/validation_failed',
         title: 'Invalid',
         status: 422,
+        errors: [{ field: '/name', code: 'required' }],
       }),
     );
     api.createBatch.mockResolvedValueOnce({ id: 'batch' });
