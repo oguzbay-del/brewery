@@ -118,7 +118,9 @@ describe('InventoryReadView', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Select ingredient: Cascade' }));
     expect(await screen.findByText('US')).toBeInTheDocument();
     expect(screen.getAllByText('Hops').length).toBeGreaterThan(0);
-    expect(within(screen.getByRole('region', { name: 'Ingredient detail' })).getByText('Shared')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: 'Ingredient detail' })).getByText('Shared'),
+    ).toBeInTheDocument();
     expect(screen.getByText('5.5')).toBeInTheDocument();
     expect(screen.queryByText('99')).not.toBeInTheDocument();
     expect(screen.queryByText('12')).not.toBeInTheDocument();
@@ -261,7 +263,9 @@ describe('InventoryReadView', () => {
     const section = screen.getByRole('region', { name: 'Ingredients' });
     expect(within(section).getByRole('option', { name: 'Hops' })).toHaveValue('hop');
     expect(within(section).getByRole('option', { name: 'Shared' })).toHaveValue('library');
-    fireEvent.click(await within(section).findByRole('button', { name: 'Select ingredient: Cascade' }));
+    fireEvent.click(
+      await within(section).findByRole('button', { name: 'Select ingredient: Cascade' }),
+    );
     const detail = await within(section).findByRole('region', { name: 'Ingredient detail' });
     await waitFor(() => expect(within(detail).getAllByText('Unknown')).toHaveLength(2));
     expect(within(section).getByText(/— Unknown/)).toBeInTheDocument();
@@ -285,7 +289,9 @@ describe('InventoryReadView', () => {
     fireEvent.click(await within(ingredients).findByRole('button', { name: 'Retry' }));
     expect(await within(inventory).findByText('Cascade: -2 kg')).toBeInTheDocument();
     expect(await within(lots).findByText('Cascade — L1: -2 kg')).toBeInTheDocument();
-    fireEvent.click(await within(ingredients).findByRole('button', { name: 'Select ingredient: Cascade' }));
+    fireEvent.click(
+      await within(ingredients).findByRole('button', { name: 'Select ingredient: Cascade' }),
+    );
     const detail = screen.getByRole('region', { name: 'Ingredient detail' });
     fireEvent.click(await within(detail).findByRole('button', { name: 'Retry' }));
     expect(await within(detail).findByText('US')).toBeInTheDocument();
@@ -311,20 +317,36 @@ describe('InventoryReadView', () => {
       next_cursor: cursor === 'b' ? 'a' : cursor === 'a' ? 'b' : 'a',
     });
     if (type === 'lots') {
-      vi.mocked(api.listLots).mockImplementation((_workspace, query) => Promise.resolve(nextPage(query.cursor)));
+      vi.mocked(api.listLots).mockImplementation((_workspace, query) =>
+        Promise.resolve(nextPage(query.cursor)),
+      );
     } else {
-      vi.mocked(api.listIngredients).mockImplementation((_workspace, query) => Promise.resolve(nextPage(query.cursor)));
+      vi.mocked(api.listIngredients).mockImplementation((_workspace, query) =>
+        Promise.resolve(nextPage(query.cursor)),
+      );
     }
     const mock = type === 'lots' ? vi.mocked(api.listLots) : vi.mocked(api.listIngredients);
     render(<InventoryReadView workspaceId="workspace-a" canRead labels={labels} />);
     const section = screen.getByRole('region', { name: type === 'lots' ? 'Lots' : 'Ingredients' });
-    const next = await within(section).findByRole('button', { name: 'Next' });
-    fireEvent.click(next);
-    await waitFor(() => expect(mock).toHaveBeenCalledWith('workspace-a', expect.objectContaining({ cursor: 'a' }), expect.any(AbortSignal)));
-    await waitFor(() => expect(next).toBeEnabled());
-    fireEvent.click(next);
-    await waitFor(() => expect(mock).toHaveBeenCalledWith('workspace-a', expect.objectContaining({ cursor: 'b' }), expect.any(AbortSignal)));
-    await waitFor(() => expect(next).toBeDisabled());
+    fireEvent.click(await within(section).findByRole('button', { name: 'Next' }));
+    await waitFor(() =>
+      expect(mock).toHaveBeenCalledWith(
+        'workspace-a',
+        expect.objectContaining({ cursor: 'a' }),
+        expect.any(AbortSignal),
+      ),
+    );
+    const second = await within(section).findByRole('button', { name: 'Next' });
+    expect(second).toBeEnabled();
+    fireEvent.click(second);
+    await waitFor(() =>
+      expect(mock).toHaveBeenCalledWith(
+        'workspace-a',
+        expect.objectContaining({ cursor: 'b' }),
+        expect.any(AbortSignal),
+      ),
+    );
+    await waitFor(() => expect(within(section).getByRole('button', { name: 'Next' })).toBeDisabled());
   });
 
   it('discards late results from an old workspace and removes data when access is revoked', async () => {

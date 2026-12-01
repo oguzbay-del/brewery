@@ -143,7 +143,13 @@ function ResultState({
     <StateView
       kind={state === 'denied' ? 'error' : state}
       title={labels[state]}
-      action={retry && <button type="button" onClick={retry}>{labels.retry}</button>}
+      action={
+        retry && (
+          <button type="button" onClick={retry}>
+            {labels.retry}
+          </button>
+        )
+      }
     />
   );
 }
@@ -444,14 +450,22 @@ function IngredientsView({
           {labels.kind}
           <select name="kind">
             <option value="">{labels.all}</option>
-            {ingredientKinds.map((kind) => <option key={kind} value={kind}>{labels.kinds[kind]}</option>)}
+            {ingredientKinds.map((kind) => (
+              <option key={kind} value={kind}>
+                {labels.kinds[kind]}
+              </option>
+            ))}
           </select>
         </label>
         <label>
           {labels.source}
           <select name="source">
             <option value="">{labels.all}</option>
-            {ingredientSources.map((source) => <option key={source} value={source}>{labels.sources[source]}</option>)}
+            {ingredientSources.map((source) => (
+              <option key={source} value={source}>
+                {labels.sources[source]}
+              </option>
+            ))}
           </select>
         </label>
         <label>
