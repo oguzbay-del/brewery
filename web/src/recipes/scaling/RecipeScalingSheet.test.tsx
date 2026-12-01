@@ -101,7 +101,7 @@ it('reads the version, renders the server preview and hands it to the host', asy
 
 it('does not request a preview for an empty, zero, or negative target', async () => {
   renderSheet();
-  const target = await screen.findByLabelText('Target volume');
+  const target = await screen.findByRole('spinbutton');
 
   fireEvent.change(target, { target: { value: '0' } });
   expect(screen.getByText(labels.invalidTarget)).toBeInTheDocument();
@@ -117,7 +117,7 @@ it('ignores a stale response after the target volume changes', async () => {
     .mockReturnValueOnce(first.promise)
     .mockReturnValueOnce(second.promise);
   renderSheet();
-  const target = await screen.findByLabelText('Target volume');
+  const target = await screen.findByRole('spinbutton');
 
   fireEvent.change(target, { target: { value: '30' } });
   fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
@@ -134,7 +134,7 @@ it('cancels a pending preview and never applies it', async () => {
   const pending = deferred<unknown>();
   vi.mocked(previewRecipeScale).mockReturnValue(pending.promise);
   const { props } = renderSheet();
-  fireEvent.change(await screen.findByLabelText('Target volume'), { target: { value: '40' } });
+  fireEvent.change(await screen.findByRole('spinbutton'), { target: { value: '40' } });
   fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
 
@@ -161,7 +161,7 @@ it('shows preview errors and retries the same target', async () => {
     .mockRejectedValueOnce(new Error('request failed'))
     .mockResolvedValueOnce(preview);
   renderSheet();
-  fireEvent.change(await screen.findByLabelText('Target volume'), { target: { value: '40' } });
+  fireEvent.change(await screen.findByRole('spinbutton'), { target: { value: '40' } });
   fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
 
   fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
