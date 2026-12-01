@@ -7,11 +7,13 @@ const api = vi.hoisted(() => ({
   updateAlertRule: vi.fn(),
   deleteAlertRule: vi.fn(),
 }));
+const locale = vi.hoisted(() => ({ value: 'en' as 'en' | 'tr' }));
 
 vi.mock('./api', () => api);
-vi.mock('../i18n/catalog', () => ({ resolveLocale: () => 'en' }));
+vi.mock('../i18n/catalog', () => ({ resolveLocale: () => locale.value }));
 
 import AlertRulesScreen from './AlertRulesScreen';
+import { ApiError } from '../api/errors';
 import type { AlertRule } from './api';
 
 beforeEach(() => {
@@ -19,6 +21,7 @@ beforeEach(() => {
   api.createAlertRule.mockReset();
   api.updateAlertRule.mockReset();
   api.deleteAlertRule.mockReset();
+  locale.value = 'en';
   vi.stubGlobal(
     'confirm',
     vi.fn(() => true),
@@ -50,6 +53,25 @@ describe('AlertRulesScreen', () => {
     render(<AlertRulesScreen workspaceId="ws-1" />);
     expect(await screen.findByText('Too warm')).toBeInTheDocument();
     expect(screen.getByText('Enabled')).toBeInTheDocument();
+  });
+
+  it('keeps loading and empty states available in Turkish', async () => {
+    locale.value = 'tr';
+    let resolveRequest!: (items: AlertRule[]) => void;
+    api.listAlertRules.mockReturnValue(
+      new Promise<AlertRule[]>((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Uyari kurallari yukleniyor.');
+    await act(async () => {
+      resolveRequest([]);
+    });
+    expect(screen.getByText('Uyari kurali yok.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kural olustur' })).toBeInTheDocument();
   });
 
   it('ignores a stale response after the workspace changes', async () => {
@@ -87,6 +109,16 @@ describe('AlertRulesScreen', () => {
     expect(screen.queryByText('Previous workspace rule')).not.toBeInTheDocument();
   });
 
+  it('aborts an active request when the screen unmounts', () => {
+    api.listAlertRules.mockReturnValue(new Promise(() => {}));
+    const { unmount } = render(<AlertRulesScreen workspaceId="ws-1" />);
+    const signal = api.listAlertRules.mock.calls[0]?.[1] as AbortSignal | undefined;
+
+    unmount();
+
+    expect(signal?.aborted).toBe(true);
+  });
+
   it('shows an accessible error and recovers after retry', async () => {
     api.listAlertRules.mockRejectedValueOnce(new Error('failed')).mockResolvedValueOnce([
       {
@@ -104,6 +136,17 @@ describe('AlertRulesScreen', () => {
     expect(await screen.findByText('Recovered rule')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(api.listAlertRules).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a permission failure as an accessible load error', async () => {
+    api.listAlertRules.mockRejectedValue(new ApiError(403, null));
+
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Alert rules could not be loaded.');
+    expect(screen.queryByText('No alert rules.')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Retry' })).toHaveAttribute('type', 'button');
   });
 
   it('keeps the full long rule name available as text', async () => {
@@ -140,6 +183,58 @@ describe('AlertRulesScreen', () => {
     );
   });
 
+  it('keeps the rule form and its controls keyboard reachable', async () => {
+    api.listAlertRules.mockResolvedValue([]);
+    api.createAlertRule.mockResolvedValue({ id: 'r-1' });
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+    const create = await screen.findByRole('button', { name: 'Create rule' });
+    create.focus();
+
+    expect(create).toHaveFocus();
+    expect(create.tabIndex).toBe(0);
+    fireEvent.click(create);
+
+    const name = screen.getByLabelText('Name');
+    name.focus();
+    fireEvent.change(name, { target: { value: 'Too warm' } });
+    const form = screen.getByRole('form', { name: 'Create rule' });
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(name).toHaveFocus();
+    expect(save).toHaveAttribute('type', 'submit');
+    save.focus();
+    expect(save).toHaveFocus();
+
+    fireEvent.submit(form);
+
+    await waitFor(() => expect(api.createAlertRule).toHaveBeenCalledTimes(1));
+  });
+
+  it('returns to the list after the form is cancelled', async () => {
+    api.listAlertRules.mockResolvedValue([]);
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Create rule' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('form', { name: 'Create rule' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create rule' })).toBeInTheDocument();
+    expect(screen.getByText('No alert rules.')).toBeInTheDocument();
+  });
+
+  it('keeps the form open when a write permission request fails', async () => {
+    api.listAlertRules.mockResolvedValue([]);
+    api.createAlertRule.mockRejectedValue(new ApiError(403, null));
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Create rule' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Too warm' } });
+
+    fireEvent.submit(screen.getByRole('form', { name: 'Create rule' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Alert rules could not be loaded.');
+    expect(screen.getByLabelText('Name')).toHaveValue('Too warm');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
   it('edits a rule', async () => {
     const rule = {
       id: 'r-1',
@@ -167,11 +262,12 @@ describe('AlertRulesScreen', () => {
       enabled: true,
       version: 2,
     };
-    api.listAlertRules.mockResolvedValue([rule]);
+    api.listAlertRules.mockResolvedValueOnce([rule]).mockResolvedValueOnce([]);
     api.deleteAlertRule.mockResolvedValue(undefined);
     render(<AlertRulesScreen workspaceId="ws-1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
     await waitFor(() => expect(api.deleteAlertRule).toHaveBeenCalledWith('ws-1', 'r-1', 2));
+    expect(await screen.findByText('No alert rules.')).toBeInTheDocument();
   });
 
   it('does not remove when confirmation is rejected', async () => {
