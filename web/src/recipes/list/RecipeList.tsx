@@ -174,7 +174,9 @@ function RecipeListForWorkspace({ workspaceId, labels, folders, tags, onSelect }
           <select value={folder} onChange={(event) => setFolder(event.target.value)}>
             <option value="">{labels.allFolders}</option>
             {folders.map((option) => (
-              <option key={option.id} value={option.id}>{option.label}</option>
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
             ))}
           </select>
         </label>
@@ -183,7 +185,9 @@ function RecipeListForWorkspace({ workspaceId, labels, folders, tags, onSelect }
           <select value={tag} onChange={(event) => setTag(event.target.value)}>
             <option value="">{labels.allTags}</option>
             {tags.map((option) => (
-              <option key={option.id} value={option.id}>{option.label}</option>
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
             ))}
           </select>
         </label>
@@ -192,7 +196,9 @@ function RecipeListForWorkspace({ workspaceId, labels, folders, tags, onSelect }
           <select value={kind} onChange={(event) => setKind(event.target.value)}>
             <option value="">{labels.allKinds}</option>
             {kinds.map((value) => (
-              <option key={value} value={value}>{labels.kinds[value]}</option>
+              <option key={value} value={value}>
+                {labels.kinds[value]}
+              </option>
             ))}
           </select>
         </label>
@@ -232,7 +238,9 @@ function RecipeListForWorkspace({ workspaceId, labels, folders, tags, onSelect }
             <ul className="recipe-list__items">
               {current.items.map((recipe) => (
                 <li key={recipe.id}>
-                  <button type="button" onClick={() => onSelect(recipe)}>{recipe.name}</button>
+                  <button type="button" onClick={() => onSelect(recipe)}>
+                    {recipe.name}
+                  </button>
                 </li>
               ))}
             </ul>

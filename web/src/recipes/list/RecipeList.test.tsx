@@ -6,33 +6,73 @@ vi.mock('./api', () => ({ listRecipes: vi.fn() }));
 import { listRecipes } from './api';
 
 const labels: RecipeListLabels = {
-  title: 'Recipes', search: 'Search', folder: 'Folder', allFolders: 'All folders',
-  tag: 'Tag', allTags: 'All tags', favorite: 'Favorites', kind: 'Kind', allKinds: 'All kinds',
-  kinds: { extract: 'Extract', partial_mash: 'Partial mash', all_grain: 'All grain', cider: 'Cider',
-    mead: 'Mead', wine: 'Wine', seltzer: 'Seltzer' },
-  sort: 'Sort', sortAscending: 'Ascending', sortDescending: 'Descending',
-  loading: 'Loading', empty: 'Empty', error: 'Error', retry: 'Retry', loadMore: 'More',
+  title: 'Recipes',
+  search: 'Search',
+  folder: 'Folder',
+  allFolders: 'All folders',
+  tag: 'Tag',
+  allTags: 'All tags',
+  favorite: 'Favorites',
+  kind: 'Kind',
+  allKinds: 'All kinds',
+  kinds: {
+    extract: 'Extract',
+    partial_mash: 'Partial mash',
+    all_grain: 'All grain',
+    cider: 'Cider',
+    mead: 'Mead',
+    wine: 'Wine',
+    seltzer: 'Seltzer',
+  },
+  sort: 'Sort',
+  sortAscending: 'Ascending',
+  sortDescending: 'Descending',
+  loading: 'Loading',
+  empty: 'Empty',
+  error: 'Error',
+  retry: 'Retry',
+  loadMore: 'More',
 };
 const props = {
-  workspaceId: 'ws1', labels, folders: [{ id: 'f1', label: 'Folder 1' }],
-  tags: [{ id: 't1', label: 'Tag 1' }], onSelect: vi.fn(),
+  workspaceId: 'ws1',
+  labels,
+  folders: [{ id: 'f1', label: 'Folder 1' }],
+  tags: [{ id: 't1', label: 'Tag 1' }],
+  onSelect: vi.fn(),
 };
 const recipe = (id: string, name: string) => ({
-  id, name, created_at: '', updated_at: '', is_favorite: false, is_locked: false, tag_ids: [], version: 1,
+  id,
+  name,
+  created_at: '',
+  updated_at: '',
+  is_favorite: false,
+  is_locked: false,
+  tag_ids: [],
+  version: 1,
 });
-const page = (items: ReturnType<typeof recipe>[], next_cursor: string | null = null) => ({ items, next_cursor });
+const page = (items: ReturnType<typeof recipe>[], next_cursor: string | null = null) => ({
+  items,
+  next_cursor,
+});
 const pending = () => {
   let resolve!: (value: ReturnType<typeof page>) => void;
-  const promise = new Promise<ReturnType<typeof page>>((done) => { resolve = done; });
+  const promise = new Promise<ReturnType<typeof page>>((done) => {
+    resolve = done;
+  });
   return { promise, resolve };
 };
 
-beforeEach(() => { vi.mocked(listRecipes).mockReset(); props.onSelect.mockReset(); });
+beforeEach(() => {
+  vi.mocked(listRecipes).mockReset();
+  props.onSelect.mockReset();
+});
 afterEach(() => cleanup());
 
 it('shows loading, selects a recipe, and appends cursor pages', async () => {
   const first = pending();
-  vi.mocked(listRecipes).mockReturnValueOnce(first.promise).mockResolvedValueOnce(page([recipe('2', 'Second')]));
+  vi.mocked(listRecipes)
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce(page([recipe('2', 'Second')]));
   render(<RecipeList {...props} />);
   expect(screen.getByRole('status')).toHaveTextContent('Loading');
   await act(async () => first.resolve(page([recipe('1', 'First')], 'next')));
@@ -55,14 +95,24 @@ it('sends search and each supported filter and resets the cursor', async () => {
   fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'mead' } });
   fireEvent.change(screen.getByLabelText('Sort'), { target: { value: '-name' } });
   fireEvent.click(screen.getByLabelText('Favorites'));
-  await waitFor(() => expect(vi.mocked(listRecipes).mock.calls.at(-1)?.[1]).toEqual({
-    q: 'ale', folder_id: 'f1', tag_id: 't1', favorite: true, kind: 'mead', sort: '-name',
-  }));
+  await waitFor(() =>
+    expect(vi.mocked(listRecipes).mock.calls.at(-1)?.[1]).toEqual({
+      q: 'ale',
+      folder_id: 'f1',
+      tag_id: 't1',
+      favorite: true,
+      kind: 'mead',
+      sort: '-name',
+    }),
+  );
 });
 
 it('retries first-page and later-page errors without losing items', async () => {
-  vi.mocked(listRecipes).mockRejectedValueOnce(new Error()).mockResolvedValueOnce(page([recipe('1', 'First')], 'next'))
-    .mockRejectedValueOnce(new Error()).mockResolvedValueOnce(page([recipe('2', 'Second')]));
+  vi.mocked(listRecipes)
+    .mockRejectedValueOnce(new Error())
+    .mockResolvedValueOnce(page([recipe('1', 'First')], 'next'))
+    .mockRejectedValueOnce(new Error())
+    .mockResolvedValueOnce(page([recipe('2', 'Second')]));
   render(<RecipeList {...props} />);
   await screen.findByText('Error');
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
@@ -84,7 +134,9 @@ it('aborts and ignores stale filter and workspace responses', async () => {
   const old = pending();
   const filtered = pending();
   const replacement = pending();
-  vi.mocked(listRecipes).mockReturnValueOnce(old.promise).mockReturnValueOnce(filtered.promise)
+  vi.mocked(listRecipes)
+    .mockReturnValueOnce(old.promise)
+    .mockReturnValueOnce(filtered.promise)
     .mockReturnValueOnce(replacement.promise);
   const view = render(<RecipeList {...props} />);
   const oldSignal = vi.mocked(listRecipes).mock.calls[0]?.[2];
@@ -106,7 +158,8 @@ it('aborts and ignores stale filter and workspace responses', async () => {
 
 it('discards an old cursor page after the filters change', async () => {
   const oldPage = pending();
-  vi.mocked(listRecipes).mockResolvedValueOnce(page([recipe('1', 'First')], 'next'))
+  vi.mocked(listRecipes)
+    .mockResolvedValueOnce(page([recipe('1', 'First')], 'next'))
     .mockReturnValueOnce(oldPage.promise)
     .mockResolvedValueOnce(page([recipe('3', 'Current')]));
   render(<RecipeList {...props} />);
