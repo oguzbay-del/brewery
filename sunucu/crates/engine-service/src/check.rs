@@ -48,7 +48,7 @@ mod tests {
     use super::*;
     use tonic::Code;
 
-    fn assert_value(result: Result<f64, Status>, expected: f64) {
+    fn assert_value(result: &Result<f64, Status>, expected: f64) {
         assert!(matches!(result, Ok(value) if value.to_bits() == expected.to_bits()));
     }
 
@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn finite_accepts_zero_negative_and_large_values() {
         for value in [0.0, -2.5, f64::MAX] {
-            assert_value(finite("gravity", value), value);
+            assert_value(&finite("gravity", value), value);
         }
     }
 
@@ -80,7 +80,7 @@ mod tests {
     #[test]
     fn non_negative_accepts_zero_and_positive_values() {
         for value in [0.0, 2.5] {
-            assert_value(non_negative("volume", value), value);
+            assert_value(&non_negative("volume", value), value);
         }
     }
 
@@ -99,7 +99,7 @@ mod tests {
     #[test]
     fn out_preserves_finite_values() {
         for value in [0.0, -2.5, 2.5] {
-            assert_value(out("result", value), value);
+            assert_value(&out("result", value), value);
         }
     }
 
