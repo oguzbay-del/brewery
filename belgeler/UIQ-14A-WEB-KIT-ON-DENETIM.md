@@ -2,7 +2,7 @@
 
 **Denetim tarihi:** 2026-12-01
 
-**İncelenen ana dal tabanı:** `8b8977a` (`main`, #808)
+**İncelenen ana dal tabanı:** `43544ce` (`main`, #826; #808 tabanından güncellendi)
 **Kapsam:** Yalnız ürün web arayüzü; UIQ-14 nihai kabulü değildir.
 
 Bu rapor, ana daldaki kodu ve mevcut test tanımlarını inceler. Görsel testleri çalıştırmaz. UIQ-10B çalışma zamanı ekran kanıtı #802'nin kapsamındadır. Kod, ekran veya test değişikliği içermez.
@@ -11,7 +11,7 @@ Bu rapor, ana daldaki kodu ve mevcut test tanımlarını inceler. Görsel testle
 
 Ana dalda gezinme beş hash yolu tanımlar. Bunlardan yalnız `/batches`, `/containers` ve `/settings` ürün içeriğine bağlıdır. `/` ve `/recipes` başlık gösterir; tarif listesi bileşeni `/recipes` yoluna bağlanmamıştır. Mevcut görsel rapor bu beş yolu denetler, E01–E64 ekranlarını denetlemez.
 
-Kit beş dışa aktarılan bileşen içerir. Ürün bileşenlerinde `StateView`, `Callout` ve `StatusBadge` kullanımı vardır; `SummaryCard` ile `AlarmMark` incelenen ürün kodunda kullanılmaz. UIQ §4.2'deki modül uyarısı ve tema seçimi kopyaları hâlâ mevcuttur. Bazı özellik bileşenleri ve testleri vardır, ancak ürün rotasına bağlanmamıştır.
+Kit beş dışa aktarılan bileşen içerir. Ürün kodundaki üç Kit ithalatı yalnız tarif listesi, parti başlatma ve demleme günü bileşenlerindedir. Bu ithalatlarda `StateView`, `Callout` ve `StatusBadge` kullanılır; `SummaryCard` ile `AlarmMark` galeri dışında ürün koduna bağlanmaz. UIQ §4.2'deki üç modül uyarısı sınıfı, yerel fıçı `StatusBadge` bileşeni ve tema seçicisi kopyaları hâlâ mevcuttur. Ürün, shell veya test hazırlığı kodunda Kit galerisi dışında 14 yerel `<select>` vardır. Bazı özellik bileşenleri ve testleri vardır, ancak ürün rotasına bağlanmamıştır.
 
 Kodda dört CSS tema değeri ile TR/EN katalogları bulunur. Mevcut route fixture'ı istenen tema ve dili gerçek uygulama tercihine bağladığını kanıtlamaz. Görsel rapor istenen ve uygulanan değerleri kaydeder, ancak eşit olduklarını doğrulamaz. Gerçek viewport, axe, tema ve dil sonucu bu denetimde elde edilmemiştir.
 
@@ -22,8 +22,8 @@ Kodda dört CSS tema değeri ile TR/EN katalogları bulunur. Mevcut route fixtur
 | **M** | Ekran adı, `pane-*` kimliği ve Ev/İşletme kapsamı: [`belgeler/URUN-EKRAN-MATRISI.md:54-117`](URUN-EKRAN-MATRISI.md). |
 | **R** | Uygulama yolları: [`web/src/shell/navigation.ts:1-13`](../web/src/shell/navigation.ts); gerçek içerik dalları: [`web/src/shell/routes.tsx:40-65`](../web/src/shell/routes.tsx). |
 | **S** | Shell, tema seçicisi ve navigation: [`web/src/shell/AppShell.tsx:24-85`](../web/src/shell/AppShell.tsx). |
-| **K** | Kit'in dışa aktarılan parçaları: [`web/src/kit/index.ts:1-10`](../web/src/kit/index.ts). Ürün kullanımları: [`web/src/recipes/list/RecipeList.tsx:2,235-250`](../web/src/recipes/list/RecipeList.tsx), [`web/src/batches/start/StartBatchForm.tsx:3,192-284`](../web/src/batches/start/StartBatchForm.tsx), [`web/src/batches/brew-day/BrewDayScreen.tsx:3,268-353`](../web/src/batches/brew-day/BrewDayScreen.tsx). `SummaryCard` ve `AlarmMark` incelenen ürün kodunda değil, galeri örneklerinde kullanılır: [`web/src/kit/gallery/main.tsx:49-68`](../web/src/kit/gallery/main.tsx). |
-| **D** | Tekrarlı modül uyarıları: [`web/src/modules/ModuleGate.tsx:21-110`](../web/src/modules/ModuleGate.tsx), [`web/src/shell/shell.css:100-116`](../web/src/shell/shell.css). Yerel fıçı durum rozeti: [`web/src/containers/ContainersScreen.tsx:36-42`](../web/src/containers/ContainersScreen.tsx). |
+| **K** | Kit'in dışa aktarılan beş parçası: [`web/src/kit/index.ts:1-10`](../web/src/kit/index.ts). Ürün kodundaki tek Kit ithalatları tarif listesinde `StateView` için [`web/src/recipes/list/RecipeList.tsx:2,235-250`](../web/src/recipes/list/RecipeList.tsx), parti başlatmada `Callout` ve `StateView` için [`web/src/batches/start/StartBatchForm.tsx:3,192-284`](../web/src/batches/start/StartBatchForm.tsx), demleme gününde üç parça için [`web/src/batches/brew-day/BrewDayScreen.tsx:3,268-353`](../web/src/batches/brew-day/BrewDayScreen.tsx). `SummaryCard` ve `AlarmMark` yalnız galeri örneklerindedir: [`web/src/kit/gallery/main.tsx:49-68`](../web/src/kit/gallery/main.tsx). |
+| **D** | Tekrarlı modül uyarıları: [`web/src/modules/ModuleGate.tsx:21-110`](../web/src/modules/ModuleGate.tsx), [`web/src/shell/shell.css:100-116`](../web/src/shell/shell.css). Yerel fıçı `StatusBadge`: [`web/src/containers/ContainersScreen.tsx:36-42`](../web/src/containers/ContainersScreen.tsx). Galeri dışındaki 14 yerel `<select>`; shell [`web/src/shell/AppShell.tsx:73`](../web/src/shell/AppShell.tsx), özellikler [`web/src/imports/ImportScreen.tsx:141`](../web/src/imports/ImportScreen.tsx), [`web/src/devices/DevicesScreen.tsx:95`](../web/src/devices/DevicesScreen.tsx), [`web/src/alerts/AlertRuleForm.tsx:117`](../web/src/alerts/AlertRuleForm.tsx), [`web/src/tools/ToolForm.tsx:148`](../web/src/tools/ToolForm.tsx), [`web/src/equipment/EquipmentWizard.tsx:130`](../web/src/equipment/EquipmentWizard.tsx), parti listesi/başlatma [`web/src/batches/BatchListScreen.tsx:158`](../web/src/batches/BatchListScreen.tsx), [`web/src/batches/start/StartBatchForm.tsx:221`](../web/src/batches/start/StartBatchForm.tsx), fıçılar [`web/src/containers/ContainersScreen.tsx:282,468`](../web/src/containers/ContainersScreen.tsx), tarif listesi [`web/src/recipes/list/RecipeList.tsx:188-221`](../web/src/recipes/list/RecipeList.tsx). |
 | **V** | Kit gallery raporu: [`web/e2e/visual/gallery-report.spec.ts:9-98`](../web/e2e/visual/gallery-report.spec.ts); ürün rota raporu: [`web/e2e/visual/route-report.spec.ts:28-125`](../web/e2e/visual/route-report.spec.ts); fixture ve rotalar: [`web/e2e/visual/route-fixtures.ts:82-292`](../web/e2e/visual/route-fixtures.ts); kapsam özeti: [`web/e2e/visual/README.md:1-9`](../web/e2e/visual/README.md). |
 | **T** | Gerçek yerel tercih anahtarları: [`web/src/i18n/catalog.ts:4-48`](../web/src/i18n/catalog.ts), [`web/src/shell/ThemeProvider.tsx:4-42`](../web/src/shell/ThemeProvider.tsx). Tema token seçicileri: [`web/src/styles/tokens.css:181-275`](../web/src/styles/tokens.css). |
 | **B** | Parti rotası, listesi ve özeti: [`web/src/batches/BatchRoute.tsx:1-15`](../web/src/batches/BatchRoute.tsx), [`web/src/batches/BatchRoute.test.tsx`](../web/src/batches/BatchRoute.test.tsx), [`web/src/batches/BatchListScreen.tsx:20-69,81-216`](../web/src/batches/BatchListScreen.tsx), [`web/src/batches/BatchListScreen.test.tsx:21-251`](../web/src/batches/BatchListScreen.test.tsx), [`web/src/batches/api.ts`](../web/src/batches/api.ts). |
@@ -33,6 +33,16 @@ Kodda dört CSS tema değeri ile TR/EN katalogları bulunur. Mevcut route fixtur
 | **N** | Mevcut route görsel hücreleri yalnızca fixture rotalarına dayanır. `waitForRouteReady` genel shell başlığını arar; route testi bu başlığı, hash'i ve session/meta mock'larını doğrular. Feature endpoint eşleşmeyen istekler 404 alır ve `unmatchedRequests` sayacı route raporunda boş olma koşulu değildir. Kaynak: **V**. |
 
 Satırdaki **Rota**, **Bileşen**, **Kısmi** ve `—` değerleri sırasıyla rota içeriğini, rotaya bağlanmamış bileşeni, kısmi/çapraz kesen kanıtı ve incelenen ana dalda kanıt yokluğunu gösterir. Bunlar ekran tamamlanma durumu değildir. Köşeli kanıt anahtarları yukarıdaki dosya referanslarına gider. `API` ifadesi web istemcisinin entegrasyon kanıtını belirtir; sunucu endpoint'inin yokluğu hakkında hüküm vermez.
+
+Rota kanıtı ile özellik kanıtı ayrıdır. **Rota** yalnız `/batches`, `/containers` veya `/settings` içeriğine bağlı bileşenleri belirtir. **Bileşen** değeri, kaynak ve testleri bulunup `RouteContent` tarafından çağrılmayan özelliği belirtir. İçe aktarma, araçlar, uyarılar, ekipman, cihaz, takvim, parti başlatma, demleme günü, bağlı uygulamalar, güvenlik ve abonelik bunun örnekleridir.
+
+Doğrulanan ürün Kit kullanımı yalnız şu üç bağdır:
+
+| Bağlı dosya | İthal edilen Kit parçaları | Rota durumu |
+|---|---|---|
+| `web/src/recipes/list/RecipeList.tsx` | `StateView` | `/recipes` rotasına bağlı değil. |
+| `web/src/batches/start/StartBatchForm.tsx` | `Callout`, `StateView` | `RouteContent` rotasına bağlı değil. |
+| `web/src/batches/brew-day/BrewDayScreen.tsx` | `Callout`, `StateView`, `StatusBadge` | `RouteContent` rotasına bağlı değil. |
 
 ## E01–E64 ekran envanteri
 
@@ -50,7 +60,7 @@ Matriste web kapsamı açıkça dışlanmayan tüm ekranlar incelendi. E37 yaln�
 | E08 Ayarlar · `pane-st` | Ev MVP | Kısmi; `/settings` yalnızca modül listesini gösterir. Connected Apps bileşen/testi var, Ayarlar'a bağlanmamış [R/X]. | `ModuleGate` uyarıları mevcut kopyalardır [D]; ekranın kendisi Kit kullanmaz. | Tam Ayarlar akışı ve Connected Apps için route/API-görsel kabul kanıtı yok. |
 | E09 Üretim panosu · `pane-pr` | İşletme çekirdek | —; **R** yollarında ekran yok. | — | Route, API, test ve ISA-101 görsel kanıtı yok. |
 | E10 İlk açılış · `pane-ob` | Ev MVP | Kısmi; ekipman sihirbazı ayrı bileşen olarak mevcut [F], onboarding rotası değil. | Ekipman formunda Kit kullanımı doğrulanmadı. | Mod/bölge/ekipman/giriş birleşik akışı için route ve kabul kanıtı yok. |
-| E11 Tarif ve parti listesi · `pane-rl` | Ev MVP | Kısmi; `/batches` parti listesi/arama/filtre/pagination API ve testleriyle bağlı [R/B]. `RecipeList` API/testi mevcut, `/recipes` içinde render edilmez [C/X]. | `RecipeList` `StateView` kullanır; batch listesi yerel `<select>` kullanır [K]. | Tarif ve parti tek ekran kapsamı, klasör/etiket filtreleri ve route görsel kanıtı eksik. |
+| E11 Tarif ve parti listesi · `pane-rl` | Ev MVP | Kısmi; `/batches` parti listesi/arama/filtre/pagination API ve testleriyle bağlı [R/B]. `RecipeList` API/testi mevcut, `/recipes` içinde render edilmez [X]. | `RecipeList` `StateView` kullanır; parti ve tarif filtrelerinde yerel `<select>` kullanılır [K/D]. | Tarif ve parti tek ekran kapsamı, klasör/etiket filtreleri ve gerçek tarif route görsel kanıtı eksik. |
 | E12 Su ve mash pH · `pane-wa` | Ev MVP | —; **R** yollarında ekran yok. | — | Route, API, test ve hesap sonucu kabul kanıtı yok. |
 | E13 Mash adımları ve maya starter · `pane-mm` | Ev MVP | —; **R** yollarında ekran yok. | — | Route, API, test ve görsel kanıt yok. |
 | E14 İçe aktarma eşleştirme · `pane-im` | Ev MVP | Bileşen; import akışı ve component/API testleri var, route yok [F]. | Mevcut Kit kullanımı saptanmadı. | Route ve eşleştirme akışının gerçek ekran/API görsel kanıtı yok. |
@@ -131,4 +141,4 @@ Bu öneriler dosya kapsamı içindir; bu rapor issue açmaz ve sahipli dosyalar�
 
 - #447, UIQ-06 shell işidir; #809/#810 CSS denetimidir; #802 çalışma zamanı görsel kapsamını yönetir; #804 nihai gate etkinleştirmesini kapsar. Bu rapor bu işlerin kodunu veya branch'lerini değiştirmez.
 - Bu denetimde `npm run format:check`, lint, typecheck, unit test, E2E, axe veya tarayıcı görseli çalıştırılmamıştır. Yalnızca doküman değişikliği yapıldığı için kod doğrulaması iddiası yoktur.
-- Rota/özellik ayrımı ve takip önerileri 2026-12-01 ana dal snapshot'ına aittir. Yeni route, test, merge veya CI kanıtı eklenince ilgili ekranlar yeniden incelenmelidir.
+- Rota/özellik ayrımı ve takip önerileri `43544ce` ana dal snapshot'ına aittir. #826 yalnız shell focus/skip-link token kullanımını değiştirdi; bu denetimin ekran ve Kit envanterini değiştirmedi. Yeni route, test, merge veya CI kanıtı eklenince ilgili ekranlar yeniden incelenmelidir.
