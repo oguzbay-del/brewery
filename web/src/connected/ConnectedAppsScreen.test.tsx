@@ -265,6 +265,48 @@ describe('ConnectedAppsScreen', () => {
     });
   });
 
+  it('filters a refreshed list after a pending removal and focuses a surviving row', async () => {
+    let completeRemoval!: (response: Response) => void;
+    const pendingDelete = new Promise<Response>((resolve) => {
+      completeRemoval = resolve;
+    });
+    const refreshedApp = { ...anotherApp, grant_id: 'grant-3', client_name: 'Brewday' };
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ items: [app, anotherApp] }))
+      .mockReturnValueOnce(pendingDelete)
+      .mockResolvedValueOnce(jsonResponse({ items: [app, refreshedApp] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const view = renderScreen();
+
+    await screen.findByText('Calendar');
+    fireEvent.click(getAppRow('Calendar').getByRole('button', { name: labels.remove }));
+    fireEvent.click(screen.getByRole('button', { name: labels.confirm }));
+
+    view.rerender(
+      <ConnectedAppsScreen
+        labels={{ ...labels, loadError: 'Could not refresh connected apps' }}
+        locale="en-US"
+      />,
+    );
+
+    expect(await screen.findByText('Brewday')).not.toBeNull();
+    completeRemoval(jsonResponse({}));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Calendar')).toBeNull();
+      expect(screen.queryByText('Drive')).toBeNull();
+
+      const survivingRemoveButton = getAppRow('Brewday').getByRole('button', {
+        name: labels.remove,
+      });
+
+      expect(document.activeElement).toBe(survivingRemoveButton);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it.each([403, 409, 500])(
     'keeps the stale app and shows an error after a %s removal response',
     async (status) => {

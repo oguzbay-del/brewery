@@ -31,7 +31,11 @@ export interface ConnectedAppsScreenProps {
 }
 
 type ConnectedAppsPayload = ConnectedApps | ConnectedApp[];
-type FocusTarget = { type: 'cancel' } | { type: 'remove'; grantId: string } | { type: 'heading' };
+type FocusTarget =
+  | { type: 'cancel' }
+  | { type: 'remove'; grantId: string }
+  | { type: 'removed'; preferredGrantId: string | null }
+  | { type: 'heading' };
 
 type ConnectedAppFields = {
   grant_id?: string;
@@ -162,6 +166,16 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
       cancelButtonRef.current?.focus();
     } else if (target.type === 'heading') {
       headingRef.current?.focus();
+    } else if (target.type === 'removed') {
+      const preferredApp = apps.find(
+        (app) => getGrantId(app) === target.preferredGrantId,
+      );
+      const focusApp = preferredApp ?? apps[0];
+      const focusButton = focusApp
+        ? removeButtonRefs.current.get(getGrantId(focusApp))
+        : null;
+
+      (focusButton ?? headingRef.current)?.focus();
     } else {
       removeButtonRefs.current.get(target.grantId)?.focus();
     }
@@ -197,27 +211,18 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
       return;
     }
 
+    const removedIndex = apps.findIndex((app) => getGrantId(app) === grantId);
+    const preferredApp = apps[removedIndex + 1] ?? apps[removedIndex - 1];
+    const preferredGrantId = preferredApp ? getGrantId(preferredApp) : null;
+
     removalInProgressRef.current = true;
     setRemovingId(grantId);
     setActionError(null);
 
     try {
       await removeConnectedApp(grantId);
-      const remainingApps = apps.filter((app) => getGrantId(app) !== grantId);
-      const removedIndex = apps.findIndex((app) => getGrantId(app) === grantId);
-
-      if (remainingApps.length === 0) {
-        focusTargetRef.current = { type: 'heading' };
-      } else {
-        const focusIndex = Math.min(Math.max(removedIndex, 0), remainingApps.length - 1);
-        const focusApp = remainingApps[focusIndex];
-
-        focusTargetRef.current = focusApp
-          ? { type: 'remove', grantId: getGrantId(focusApp) }
-          : { type: 'heading' };
-      }
-
-      setApps(remainingApps);
+      focusTargetRef.current = { type: 'removed', preferredGrantId };
+      setApps((current) => current.filter((app) => getGrantId(app) !== grantId));
       setConfirmingId(null);
     } catch {
       focusTargetRef.current = { type: 'remove', grantId };
