@@ -103,7 +103,12 @@ function lineQuantity(line: Record<string, unknown>, labels: RecipeScalingLabels
   return '';
 }
 
-export default function RecipeScalingSheet({
+export default function RecipeScalingSheet(props: RecipeScalingSheetProps) {
+  const key = JSON.stringify([props.workspaceId, props.versionId]);
+  return <RecipeScalingSheetForVersion key={key} {...props} />;
+}
+
+function RecipeScalingSheetForVersion({
   workspaceId,
   versionId,
   labels,
@@ -114,8 +119,12 @@ export default function RecipeScalingSheet({
 }: RecipeScalingSheetProps) {
   const id = useId();
   const key = JSON.stringify([workspaceId, versionId]);
-  const [sourceState, setSourceState] = useState<SourceState>({ key, kind: 'loading' });
   const [sourceRetry, setSourceRetry] = useState(0);
+  const sourceKey = `${key}:${sourceRetry}`;
+  const [sourceState, setSourceState] = useState<SourceState>({
+    key: sourceKey,
+    kind: 'loading',
+  });
   const [targetVolume, setTargetVolume] = useState('');
   const [previewState, setPreviewState] = useState<PreviewState>({ key, kind: 'idle' });
   const requestId = useRef(0);
@@ -125,28 +134,25 @@ export default function RecipeScalingSheet({
   useEffect(() => {
     const request = new AbortController();
     sourceRequest.current = request;
-    setSourceState({ key, kind: 'loading' });
-    setTargetVolume('');
-    setPreviewState({ key, kind: 'idle' });
     getRecipeVersion(workspaceId, versionId, request.signal).then(
       (value) => {
         if (!request.signal.aborted) {
           try {
-            setSourceState({ key, kind: 'ready', source: parseSourceVersion(value) });
+            setSourceState({ key: sourceKey, kind: 'ready', source: parseSourceVersion(value) });
           } catch {
-            setSourceState({ key, kind: 'error' });
+            setSourceState({ key: sourceKey, kind: 'error' });
           }
         }
       },
       () => {
-        if (!request.signal.aborted) setSourceState({ key, kind: 'error' });
+        if (!request.signal.aborted) setSourceState({ key: sourceKey, kind: 'error' });
       },
     );
     return () => {
       request.abort();
       if (sourceRequest.current === request) sourceRequest.current = null;
     };
-  }, [key, sourceRetry, versionId, workspaceId]);
+  }, [sourceKey, versionId, workspaceId]);
 
   useEffect(
     () => () => {
@@ -157,7 +163,7 @@ export default function RecipeScalingSheet({
   );
 
   const source =
-    sourceState.key === key && sourceState.kind === 'ready' ? sourceState.source : null;
+    sourceState.key === sourceKey && sourceState.kind === 'ready' ? sourceState.source : null;
   const currentPreview =
     previewState.key === `${key}:${targetVolume}` && previewState.kind === 'ready'
       ? previewState.preview
@@ -232,7 +238,7 @@ export default function RecipeScalingSheet({
   }
 
   const currentSourceState =
-    sourceState.key === key ? sourceState : ({ key, kind: 'loading' } as const);
+    sourceState.key === sourceKey ? sourceState : ({ key: sourceKey, kind: 'loading' } as const);
   const currentPreviewState =
     previewState.key === `${key}:${targetVolume}`
       ? previewState
