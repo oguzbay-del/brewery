@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   listConnectedApps,
   removeConnectedApp,
@@ -31,6 +31,11 @@ export interface ConnectedAppsScreenProps {
 }
 
 type ConnectedAppsPayload = ConnectedApps | ConnectedApp[];
+type FocusTarget =
+  | { type: 'cancel' }
+  | { type: 'remove'; grantId: string }
+  | { type: 'removed'; preferredGrantId: string | null }
+  | { type: 'heading' };
 
 type ConnectedAppFields = {
   grant_id?: string;
@@ -104,6 +109,11 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement | null>(null);
+  const removeButtonRefs = useRef(new Map<string, HTMLButtonElement>());
+  const focusTargetRef = useRef<FocusTarget | null>(null);
+  const removalInProgressRef = useRef(false);
 
   const loadApps = useCallback(
     (signal?: AbortSignal) => {
@@ -143,6 +153,30 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
     };
   }, [loadApps]);
 
+  useEffect(() => {
+    const target = focusTargetRef.current;
+
+    if (!target) {
+      return;
+    }
+
+    focusTargetRef.current = null;
+
+    if (target.type === 'cancel') {
+      cancelButtonRef.current?.focus();
+    } else if (target.type === 'heading') {
+      headingRef.current?.focus();
+    } else if (target.type === 'removed') {
+      const preferredApp = apps.find((app) => getGrantId(app) === target.preferredGrantId);
+      const focusApp = preferredApp ?? apps[0];
+      const focusButton = focusApp ? removeButtonRefs.current.get(getGrantId(focusApp)) : null;
+
+      (focusButton ?? headingRef.current)?.focus();
+    } else {
+      removeButtonRefs.current.get(target.grantId)?.focus();
+    }
+  }, [apps, confirmingId]);
+
   const handleRetry = () => {
     setLoading(true);
     setError(null);
@@ -150,39 +184,72 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
   };
 
   const handleStartRemove = (grantId: string) => {
+    if (removalInProgressRef.current) {
+      return;
+    }
+
+    focusTargetRef.current = { type: 'cancel' };
     setConfirmingId(grantId);
     setActionError(null);
   };
 
-  const handleCancelRemove = () => {
+  const handleCancelRemove = (grantId: string) => {
+    if (removalInProgressRef.current) {
+      return;
+    }
+
+    focusTargetRef.current = { type: 'remove', grantId };
     setConfirmingId(null);
   };
 
   const handleConfirmRemove = async (grantId: string) => {
+    if (removalInProgressRef.current) {
+      return;
+    }
+
+    const removedIndex = apps.findIndex((app) => getGrantId(app) === grantId);
+    const preferredApp = apps[removedIndex + 1] ?? apps[removedIndex - 1];
+    const preferredGrantId = preferredApp ? getGrantId(preferredApp) : null;
+
+    removalInProgressRef.current = true;
     setRemovingId(grantId);
     setActionError(null);
 
     try {
       await removeConnectedApp(grantId);
+      focusTargetRef.current = { type: 'removed', preferredGrantId };
       setApps((current) => current.filter((app) => getGrantId(app) !== grantId));
       setConfirmingId(null);
     } catch {
+      focusTargetRef.current = { type: 'remove', grantId };
       setActionError(labels.removeError);
       setConfirmingId(null);
     } finally {
+      removalInProgressRef.current = false;
       setRemovingId(null);
     }
   };
 
   return (
     <section className="connected-apps" aria-labelledby="connected-apps-title">
-      <h1 className="connected-apps__title" id="connected-apps-title">
+      <h1
+        className="connected-apps__title"
+        id="connected-apps-title"
+        ref={headingRef}
+        tabIndex={-1}
+      >
         {labels.title}
       </h1>
 
       {actionError ? (
         <p className="connected-apps__error" role="alert">
           {actionError}
+        </p>
+      ) : null}
+
+      {removingId ? (
+        <p className="connected-apps__status" role="status" aria-live="polite">
+          {labels.removing}
         </p>
       ) : null}
 
@@ -252,7 +319,8 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
                             className="connected-apps__button"
                             type="button"
                             disabled={isRemoving}
-                            onClick={handleCancelRemove}
+                            ref={cancelButtonRef}
+                            onClick={() => handleCancelRemove(grantId)}
                           >
                             {labels.cancel}
                           </button>
@@ -261,6 +329,14 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
                         <button
                           className="connected-apps__button"
                           type="button"
+                          disabled={removingId !== null}
+                          ref={(element) => {
+                            if (element) {
+                              removeButtonRefs.current.set(grantId, element);
+                            } else {
+                              removeButtonRefs.current.delete(grantId);
+                            }
+                          }}
                           onClick={() => handleStartRemove(grantId)}
                         >
                           {labels.remove}
