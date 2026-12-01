@@ -53,6 +53,7 @@ describe('batch route', () => {
     stubFetch(new Promise(() => {}));
     render(<App />);
     expect(screen.getByRole('status')).toHaveTextContent(text('ui.modules.loading'));
+    expect(screen.getAllByRole('heading', { name: 'Batches', level: 1 })).toHaveLength(1);
     expect(api.listBatches).not.toHaveBeenCalled();
   });
 
@@ -60,6 +61,7 @@ describe('batch route', () => {
     stubFetch(Promise.resolve(json({ workspaces: [] })));
     render(<App />);
     expect(await screen.findByText(text('ui.modules.empty'))).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Batches', level: 1 })).toHaveLength(1);
     expect(api.listBatches).not.toHaveBeenCalled();
   });
 
@@ -69,6 +71,21 @@ describe('batch route', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       text('ui.connected_apps.error_title'),
     );
+    expect(screen.getAllByRole('heading', { name: 'Batches', level: 1 })).toHaveLength(1);
+    expect(api.listBatches).not.toHaveBeenCalled();
+  });
+
+  it('keeps the page heading while module access is loading', async () => {
+    const fetch = vi.fn((url: string) => {
+      if (url.includes('/v1/me/session')) {
+        return Promise.resolve(json({ workspaces: [{ id: workspaceId }] }));
+      }
+      return new Promise<Response>(() => {});
+    });
+    vi.stubGlobal('fetch', fetch);
+    render(<App />);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByRole('heading', { name: 'Batches', level: 1 })).toHaveLength(1);
     expect(api.listBatches).not.toHaveBeenCalled();
   });
 
@@ -80,6 +97,7 @@ describe('batch route', () => {
         name: text('ui.modules.upgrade_title', { module: 'Core' }),
       }),
     ).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Batches', level: 1 })).toHaveLength(1);
     expect(api.listBatches).not.toHaveBeenCalled();
     expect(api.getBatchSummary).not.toHaveBeenCalled();
   });
@@ -130,8 +148,12 @@ describe('batch route', () => {
         ).toBeInTheDocument();
       }
       fireEvent.click(batch);
-      expect(await screen.findByRole('heading', { name: 'Summary' })).toBeInTheDocument();
-      expect(api.getBatchSummary).toHaveBeenCalledWith(workspaceId, 'batch-1');
+      expect(await screen.findByText('3 / 7')).toBeInTheDocument();
+      expect(api.getBatchSummary).toHaveBeenCalledWith(
+        workspaceId,
+        'batch-1',
+        expect.any(AbortSignal),
+      );
       fireEvent.click(screen.getByRole('button', { name: 'Close' }));
       expect(screen.queryByRole('heading', { name: 'Summary' })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('link', { name: 'Home' }));

@@ -5,6 +5,8 @@ import { ModulesList } from '../settings/ModulesList';
 import { ContainersScreen } from '../containers/ContainersScreen';
 import BatchRoute from '../batches/BatchRoute';
 import { ModuleGate, ModuleNotice } from '../modules/ModuleGate';
+import { useModuleAccess } from '../modules/ModulesProvider';
+import { useWorkspace } from '../workspace/useWorkspace';
 import { ROUTE_MODULES, ROUTES, type AppRoute } from './navigation';
 
 export { ROUTES, type AppRoute };
@@ -28,6 +30,13 @@ export function useHashRoute(): AppRoute {
   return useSyncExternalStore(subscribe, getSnapshot, () => '/');
 }
 
+function BatchHeading({ title }: { title: string }) {
+  const workspace = useWorkspace();
+  const access = useModuleAccess(ROUTE_MODULES['/batches']);
+  if (workspace.status === 'ready' && access !== 'loading' && access !== 'off') return null;
+  return <h1>{title}</h1>;
+}
+
 export function RouteContent({ labels }: { labels: ShellLabels }) {
   const route = useHashRoute();
   const title: Record<AppRoute, string> = {
@@ -43,7 +52,11 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
       aria-labelledby={route === '/batches' ? undefined : 'app-route-heading'}
       aria-label={route === '/batches' ? title[route] : undefined}
     >
-      {route !== '/batches' && <h1 id="app-route-heading">{title[route]}</h1>}
+      {route === '/batches' ? (
+        <BatchHeading title={title[route]} />
+      ) : (
+        <h1 id="app-route-heading">{title[route]}</h1>
+      )}
       <ModuleNotice />
       <ModuleGate moduleId={ROUTE_MODULES[route]}>
         {route === '/batches' && <BatchRoute />}
