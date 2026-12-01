@@ -1,0 +1,124 @@
+.fermentation {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  color: var(--label);
+}
+
+.fermentation h1 {
+  margin: 0;
+  font-size: var(--t-title-2-size);
+  line-height: var(--t-title-2-line);
+  font-weight: var(--t-title-2-weight);
+}
+
+.fermentation__notice {
+  margin: 0;
+  color: var(--label2);
+}
+
+.fermentation__table-wrap {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.fermentation__table-wrap:focus-visible {
+  outline: var(--focus-ring-width) solid var(--tint);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.fermentation__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  text-align: start;
+}
+
+.fermentation__table caption {
+  padding: var(--space-3);
+  text-align: start;
+  color: var(--label2);
+}
+
+.fermentation__table th,
+.fermentation__table td {
+  padding: var(--space-3);
+  border-block-end: 1px solid var(--sep);
+  white-space: nowrap;
+}
+
+.fermentation__table th {
+  font-size: var(--t-footnote-size);
+  font-weight: var(--t-headline-weight);
+  color: var(--label2);
+}
+
+.fermentation__more {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.fermentation__more p {
+  margin: 0;
+}
+
+.fermentation__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  align-items: end;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.fermentation__form > div:not(.fermentation__submit-error) {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.fermentation__form label {
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+}
+
+.fermentation__form input,
+.fermentation__form select,
+.fermentation button {
+  min-block-size: var(--control-height);
+  max-inline-size: 100%;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  padding-inline: var(--space-3);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+}
+
+.fermentation :is(button, input, select):focus-visible {
+  outline: var(--focus-ring-width) solid var(--tint);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.fermentation button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.fermentation__submit-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 520px) {
+  .fermentation__table {
+    min-inline-size: 36rem;
+  }
+}
