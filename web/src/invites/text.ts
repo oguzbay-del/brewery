@@ -12,7 +12,14 @@ export interface InviteText {
   expired: string;
   error: string;
   detailsBlocked: string;
-  pinBlocked: string;
+  pinAfterAccept: string;
+  pinIntro: string;
+  pinLabel: string;
+  pinInvalid: string;
+  pinSave: string;
+  pinSaving: string;
+  pinSaved: string;
+  pinError: string;
 }
 
 const en: InviteText = {
@@ -27,7 +34,14 @@ const en: InviteText = {
   expired: 'This invitation is expired or already used. Request a new invitation.',
   error: 'The invitation could not be accepted.',
   detailsBlocked: 'Invitation details and role are not available before acceptance in this API.',
-  pinBlocked: 'A shared-device PIN flow is not available in the web contract.',
+  pinAfterAccept: 'Shared-device PIN setup is available after the invitation is accepted.',
+  pinIntro: 'Set a six-digit PIN for switching to this account on a shared device.',
+  pinLabel: 'Shared-device PIN',
+  pinInvalid: 'Enter exactly six digits.',
+  pinSave: 'Save PIN',
+  pinSaving: 'Saving PIN…',
+  pinSaved: 'Shared-device PIN saved.',
+  pinError: 'The PIN could not be saved.',
 };
 
 const tr: InviteText = {
@@ -42,7 +56,14 @@ const tr: InviteText = {
   expired: 'Bu davetin süresi dolmuş veya daha önce kullanılmış. Yeni davet iste.',
   error: 'Davet kabul edilemedi.',
   detailsBlocked: 'Bu API, kabulden önce davet ayrıntılarını ve rolü sunmaz.',
-  pinBlocked: 'Web sözleşmesinde ortak cihaz PIN akışı yok.',
+  pinAfterAccept: 'Davet kabul edildikten sonra ortak cihaz PIN kurulumu yapılabilir.',
+  pinIntro: 'Ortak cihazda bu hesaba geçmek için altı haneli bir PIN belirle.',
+  pinLabel: 'Ortak cihaz PIN kodu',
+  pinInvalid: 'Tam altı rakam gir.',
+  pinSave: 'PIN kodunu kaydet',
+  pinSaving: 'PIN kaydediliyor…',
+  pinSaved: 'Ortak cihaz PIN kodu kaydedildi.',
+  pinError: 'PIN kaydedilemedi.',
 };
 
 export function inviteText(): InviteText {
