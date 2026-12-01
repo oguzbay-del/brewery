@@ -93,7 +93,6 @@ struct ContentView: View {
             .frame(maxHeight: .infinity)
         }
         .background(DemlemeColor.bg.ignoresSafeArea())
-        .accessibilityIdentifier("shell.screen.\(tab.rawValue)")
     }
 }
 
