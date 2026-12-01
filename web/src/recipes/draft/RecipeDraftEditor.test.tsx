@@ -55,8 +55,20 @@ const labels: RecipeDraftEditorLabels = {
   moduleDisabled: 'This module is disabled',
   accessUnknown: 'Write access is not available',
   conflict: 'The draft changed elsewhere',
+  reapplyChanges: 'Reapply my changes',
+  discardChanges: 'Use server version',
   calculationFailed: 'Could not calculate',
 };
+
+const kindOptions = [
+  { value: 'extract', label: 'Extract' },
+  { value: 'partial_mash', label: 'Partial mash' },
+  { value: 'all_grain', label: 'All grain' },
+  { value: 'cider', label: 'Cider' },
+  { value: 'mead', label: 'Mead' },
+  { value: 'wine', label: 'Wine' },
+  { value: 'seltzer', label: 'Seltzer' },
+] as const;
 
 const createdRecipe: Recipe = {
   id: 'recipe-1',
@@ -80,7 +92,7 @@ const initialDraft: VersionInput = {
 type CreateOverrides = Partial<
   Pick<
     Extract<RecipeDraftEditorProps, { mode: 'create' }>,
-    'moduleAccess' | 'permission' | 'onCancel'
+    'moduleAccess' | 'permission' | 'onCancel' | 'onCreateIntentChange' | 'initialCreateIntent'
   >
 >;
 
@@ -104,6 +116,7 @@ function renderCreate(overrides: CreateOverrides = {}) {
       moduleAccess="on"
       permission="allowed"
       labels={labels}
+      kindOptions={kindOptions}
       {...overrides}
     />,
   );
@@ -120,6 +133,7 @@ function renderEdit(overrides: EditOverrides = {}) {
       moduleAccess="on"
       permission="allowed"
       labels={labels}
+      kindOptions={kindOptions}
       {...overrides}
     />,
   );
@@ -210,6 +224,7 @@ describe('RecipeDraftEditor', () => {
         moduleAccess="on"
         permission="allowed"
         labels={labels}
+        kindOptions={kindOptions}
         initialMetadata={{ notes: 'First note', tag_ids: ['tag-1'] }}
         initialDraft={initialDraft}
         onCreated={onCreated}
@@ -237,19 +252,239 @@ describe('RecipeDraftEditor', () => {
   });
 
   it('retries a create with the same idempotency key when the request fails', async () => {
+    const onCreateIntentChange = vi.fn();
     api.createRecipe.mockRejectedValueOnce(new Error('temporary')).mockResolvedValue(createdRecipe);
-    renderCreate();
+    renderCreate({ onCreateIntentChange });
     fireEvent.change(screen.getByLabelText(labels.recipeName), {
       target: { value: 'Test recipe' },
     });
 
     submitForm();
     await screen.findByText(labels.saveFailed);
+    expect(screen.getByLabelText(labels.recipeName)).toBeDisabled();
     submitForm();
 
     await waitFor(() => expect(api.createRecipe).toHaveBeenCalledTimes(2));
     expect(api.createRecipe.mock.calls[0]?.[2]).toBe('key-1');
     expect(api.createRecipe.mock.calls[1]?.[2]).toBe('key-1');
+    expect(api.createRecipe.mock.calls[0]?.[1]).toEqual(api.createRecipe.mock.calls[1]?.[1]);
+    expect(onCreateIntentChange.mock.calls[0]?.[0]).toEqual({
+      payload: api.createRecipe.mock.calls[0]?.[1],
+      idempotencyKey: 'key-1',
+    });
+    expect(onCreateIntentChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it('does not send duplicate requests when save is submitted rapidly', () => {
+    api.createRecipe.mockReturnValue(new Promise(() => {}));
+    renderCreate();
+    fireEvent.change(screen.getByLabelText(labels.recipeName), {
+      target: { value: 'Test recipe' },
+    });
+
+    submitForm();
+    submitForm();
+
+    expect(api.createRecipe).toHaveBeenCalledOnce();
+  });
+
+  it('aborts and resets state when the workspace changes', () => {
+    let requestSignal: AbortSignal | undefined;
+    api.createRecipe.mockImplementation(
+      (_workspaceId: string, _payload: unknown, _key: string, signal: AbortSignal) => {
+        requestSignal = signal;
+        return new Promise(() => {});
+      },
+    );
+    const view = render(
+      <RecipeDraftEditor
+        mode="create"
+        workspaceId="workspace-1"
+        moduleAccess="on"
+        permission="allowed"
+        labels={labels}
+        kindOptions={kindOptions}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(labels.recipeName), {
+      target: { value: 'First workspace recipe' },
+    });
+    submitForm();
+
+    view.rerender(
+      <RecipeDraftEditor
+        mode="create"
+        workspaceId="workspace-2"
+        moduleAccess="on"
+        permission="allowed"
+        labels={labels}
+        kindOptions={kindOptions}
+      />,
+    );
+
+    expect(requestSignal?.aborted).toBe(true);
+    expect(screen.getByLabelText(labels.recipeName)).toHaveValue('');
+  });
+
+  it('aborts the old edit when the version changes and ignores its late response', async () => {
+    let requestSignal: AbortSignal | undefined;
+    let resolveOld: ((value: { body: unknown; etag: string }) => void) | undefined;
+    const onSavedOld = vi.fn();
+    api.updateRecipeDraft
+      .mockImplementationOnce(
+        (
+          _workspaceId: string,
+          _versionId: string,
+          _patch: VersionInput,
+          _etag: string,
+          signal: AbortSignal,
+        ) => {
+          requestSignal = signal;
+          return new Promise((resolve) => {
+            resolveOld = resolve;
+          });
+        },
+      )
+      .mockResolvedValueOnce({ body: { version: 2 }, etag: '"version-2"' });
+    const view = render(
+      <RecipeDraftEditor
+        mode="edit"
+        workspaceId="workspace-1"
+        versionId="draft-1"
+        etag='"version-1"'
+        initialDraft={initialDraft}
+        moduleAccess="on"
+        permission="allowed"
+        labels={labels}
+        kindOptions={kindOptions}
+        onSaved={onSavedOld}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText(labels.targetOg), {
+      target: { value: '1.055' },
+    });
+    submitForm();
+
+    view.rerender(
+      <RecipeDraftEditor
+        mode="edit"
+        workspaceId="workspace-1"
+        versionId="draft-2"
+        etag='"version-7"'
+        initialDraft={{ kind: 'mead', target_og_sg: 1.07 }}
+        moduleAccess="on"
+        permission="allowed"
+        labels={labels}
+        kindOptions={kindOptions}
+      />,
+    );
+    resolveOld?.({ body: { version: 2 }, etag: '"version-2"' });
+    await waitFor(() => expect(requestSignal?.aborted).toBe(true));
+
+    expect(screen.getByLabelText(labels.targetOg)).toHaveValue('1.07');
+    expect(onSavedOld).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(labels.targetOg), {
+      target: { value: '1.08' },
+    });
+    submitForm();
+
+    await waitFor(() =>
+      expect(api.updateRecipeDraft).toHaveBeenLastCalledWith(
+        'workspace-1',
+        'draft-2',
+        { target_og_sg: 1.08 },
+        '"version-7"',
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  it('aborts a write immediately when verified write access is revoked', () => {
+    let requestSignal: AbortSignal | undefined;
+    api.updateRecipeDraft.mockImplementation(
+      (
+        _workspaceId: string,
+        _versionId: string,
+        _patch: VersionInput,
+        _etag: string,
+        signal: AbortSignal,
+      ) => {
+        requestSignal = signal;
+        return new Promise(() => {});
+      },
+    );
+    const view = renderEdit();
+    fireEvent.change(screen.getByLabelText(labels.targetOg), {
+      target: { value: '1.055' },
+    });
+    submitForm();
+
+    view.rerender(
+      <RecipeDraftEditor
+        mode="edit"
+        workspaceId="workspace-1"
+        versionId="draft-1"
+        etag='"version-1"'
+        initialDraft={initialDraft}
+        moduleAccess="on"
+        permission="denied"
+        labels={labels}
+        kindOptions={kindOptions}
+      />,
+    );
+
+    expect(requestSignal?.aborted).toBe(true);
+    expect(screen.getByRole('button', { name: labels.save })).toBeDisabled();
+  });
+
+  it('requires a fresh server revision before reapplying changes after 412', async () => {
+    const stale = new StaleVersionError(412, null);
+    api.updateRecipeDraft
+      .mockRejectedValueOnce(stale)
+      .mockResolvedValueOnce({ body: { version: 8 }, etag: '"version-8"' });
+    const view = renderEdit();
+    fireEvent.change(screen.getByLabelText(labels.targetOg), {
+      target: { value: '1.055' },
+    });
+    submitForm();
+    expect(await screen.findByText(labels.conflict)).toBeInTheDocument();
+
+    view.rerender(
+      <RecipeDraftEditor
+        mode="edit"
+        workspaceId="workspace-1"
+        versionId="draft-1"
+        etag='"version-7"'
+        initialDraft={{ ...initialDraft, target_og_sg: 1.06 }}
+        moduleAccess="on"
+        permission="allowed"
+        labels={labels}
+        kindOptions={kindOptions}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: labels.reapplyChanges }));
+    submitForm();
+
+    await waitFor(() =>
+      expect(api.updateRecipeDraft).toHaveBeenLastCalledWith(
+        'workspace-1',
+        'draft-1',
+        { target_og_sg: 1.055 },
+        '"version-7"',
+        expect.any(AbortSignal),
+      ),
+    );
+  });
+
+  it('renders only the contract-backed recipe kinds with host-provided labels', () => {
+    renderCreate();
+    const kind = screen.getByLabelText(labels.kind) as HTMLSelectElement;
+
+    expect(Array.from(kind.options).map((option) => option.value)).toEqual([
+      '',
+      ...kindOptions.map((option) => option.value),
+    ]);
+    expect(screen.getByRole('option', { name: 'Partial mash' })).toBeInTheDocument();
   });
 
   it('patches only changed draft fields and leaves all untouched line arrays alone', async () => {
@@ -329,6 +564,45 @@ describe('RecipeDraftEditor', () => {
     submitForm();
 
     expect(await screen.findByText(labels.permissionDenied)).toBeInTheDocument();
+  });
+
+  it('keeps writes blocked after a server 403 until host access changes', async () => {
+    api.createRecipe
+      .mockRejectedValueOnce(Object.assign(new Error('forbidden'), { status: 403 }))
+      .mockResolvedValueOnce(createdRecipe);
+    const view = renderCreate();
+    fireEvent.change(screen.getByLabelText(labels.recipeName), {
+      target: { value: 'Test recipe' },
+    });
+    submitForm();
+    expect(await screen.findByText(labels.permissionDenied)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: labels.save })).toBeDisabled();
+
+    view.rerender(
+      <RecipeDraftEditor
+        mode="create"
+        workspaceId="workspace-1"
+        moduleAccess="on"
+        permission="unknown"
+        labels={labels}
+        kindOptions={kindOptions}
+      />,
+    );
+    view.rerender(
+      <RecipeDraftEditor
+        mode="create"
+        workspaceId="workspace-1"
+        moduleAccess="on"
+        permission="allowed"
+        labels={labels}
+        kindOptions={kindOptions}
+      />,
+    );
+    expect(screen.getByRole('button', { name: labels.save })).toBeEnabled();
+    submitForm();
+    await waitFor(() => expect(api.createRecipe).toHaveBeenCalledTimes(2));
+    expect(api.createRecipe.mock.calls[0]?.[2]).toBe(api.createRecipe.mock.calls[1]?.[2]);
+    expect(api.createRecipe.mock.calls[0]?.[1]).toEqual(api.createRecipe.mock.calls[1]?.[1]);
   });
 
   it('aborts an in-flight save when the host cancels the editor', async () => {

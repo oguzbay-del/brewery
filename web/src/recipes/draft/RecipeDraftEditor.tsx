@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 
 import { StaleVersionError } from '../../api/errors';
 import { Callout } from '../../kit';
@@ -94,7 +100,22 @@ export interface RecipeDraftEditorLabels {
   moduleDisabled: string;
   accessUnknown: string;
   conflict: string;
+  reapplyChanges: string;
+  discardChanges: string;
   calculationFailed: string;
+}
+
+export type RecipeKind =
+  'extract' | 'partial_mash' | 'all_grain' | 'cider' | 'mead' | 'wine' | 'seltzer';
+
+export interface RecipeKindOption {
+  value: RecipeKind;
+  label: string;
+}
+
+export interface RecipeCreateIntent {
+  payload: NewRecipe;
+  idempotencyKey: string;
 }
 
 export type RecipeDraftEditorProps =
@@ -104,8 +125,11 @@ export type RecipeDraftEditorProps =
       moduleAccess: ModuleAccess;
       permission: 'allowed' | 'denied' | 'unknown';
       labels: RecipeDraftEditorLabels;
+      kindOptions: readonly RecipeKindOption[];
       initialMetadata?: Partial<Pick<NewRecipe, 'folder_id' | 'notes' | 'tag_ids'>>;
       initialDraft?: VersionInput;
+      initialCreateIntent?: RecipeCreateIntent | null;
+      onCreateIntentChange?: (intent: RecipeCreateIntent | null) => void;
       renderLineSections?: (
         draft: VersionInput,
         onChange: (sections: RecipeLineSections) => void,
@@ -123,6 +147,7 @@ export type RecipeDraftEditorProps =
       moduleAccess: ModuleAccess;
       permission: 'allowed' | 'denied' | 'unknown';
       labels: RecipeDraftEditorLabels;
+      kindOptions: readonly RecipeKindOption[];
       renderLineSections?: (
         draft: VersionInput,
         onChange: (sections: RecipeLineSections) => void,
@@ -134,6 +159,11 @@ export type RecipeDraftEditorProps =
       onConflict?: (error: StaleVersionError) => void;
       onCancel?: () => void;
     };
+
+interface PendingRevision {
+  etag: string;
+  draft: VersionInput;
+}
 
 function valueFor(draft: VersionInput | undefined, key: VersionFieldKey): string {
   const value = draft?.[key];
@@ -214,21 +244,46 @@ function parseFieldValue(key: VersionFieldKey, value: string): string | number |
 }
 
 export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
-  const { labels, mode, workspaceId, moduleAccess, permission, renderLineSections } = props;
-  const [name, setName] = useState('');
-  const [notes, setNotes] = useState(
-    props.mode === 'create' ? (props.initialMetadata?.notes ?? '') : '',
-  );
-  const [folderId, setFolderId] = useState(
-    props.mode === 'create' ? (props.initialMetadata?.folder_id ?? '') : '',
-  );
-  const [tagIds, setTagIds] = useState(
-    props.mode === 'create' ? (props.initialMetadata?.tag_ids ?? []).join(', ') : '',
-  );
+  const key = JSON.stringify([
+    props.workspaceId,
+    props.mode,
+    props.mode === 'edit' ? props.versionId : null,
+    props.moduleAccess,
+    props.permission,
+  ]);
+  return <RecipeDraftEditorStateful key={key} props={props} />;
+}
+
+function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps }) {
+  const { labels, mode, workspaceId, moduleAccess, permission, renderLineSections, kindOptions } =
+    props;
+  const initialCreateIntent = props.mode === 'create' ? (props.initialCreateIntent ?? null) : null;
+  const initialPayload =
+    initialCreateIntent?.payload ??
+    (props.mode === 'create'
+      ? {
+          name: '',
+          folder_id: props.initialMetadata?.folder_id,
+          notes: props.initialMetadata?.notes,
+          tag_ids: props.initialMetadata?.tag_ids,
+          version: props.initialDraft,
+        }
+      : null);
+  const [name, setName] = useState(initialPayload?.name ?? '');
+  const [notes, setNotes] = useState(initialPayload?.notes ?? '');
+  const [folderId, setFolderId] = useState(initialPayload?.folder_id ?? '');
+  const [tagIds, setTagIds] = useState((initialPayload?.tag_ids ?? []).join(', '));
   const [fieldValues, setFieldValues] = useState<VersionFieldValues>(
     () =>
       Object.fromEntries(
-        versionFieldKeys.map((key) => [key, valueFor(props.initialDraft, key)]),
+        versionFieldKeys.map((key) => [
+          key,
+          valueFor(
+            initialPayload?.version ??
+              (props.mode === 'edit' ? props.initialDraft : undefined),
+            key,
+          ),
+        ]),
       ) as VersionFieldValues,
   );
   const [dirtyFields, setDirtyFields] = useState<Set<VersionFieldKey>>(() => new Set());
@@ -237,7 +292,10 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
     props.mode === 'edit' ? props.initialDraft : undefined,
   );
   const [currentEtag, setCurrentEtag] = useState(props.mode === 'edit' ? props.etag : '');
-  const [pending, setPending] = useState<'save' | 'calculate' | null>(null);
+  const [pendingState, setPendingState] = useState<{
+    operation: 'save' | 'calculate';
+    contextKey: string;
+  } | null>(null);
   const [feedback, setFeedback] = useState<{
     tone: 'success' | 'warning' | 'error';
     text: string;
@@ -245,29 +303,121 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
   const [calculation, setCalculation] = useState<unknown>(null);
   const [numberError, setNumberError] = useState<VersionFieldKey | null>(null);
   const [created, setCreated] = useState(false);
+  const [createIntent, setCreateIntent] = useState<RecipeCreateIntent | null>(initialCreateIntent);
+  const [deniedAccess, setDeniedAccess] = useState<{
+    moduleAccess: ModuleAccess;
+    permission: 'allowed' | 'denied' | 'unknown';
+  } | null>(null);
+  const [revisionConflict, setRevisionConflict] = useState(false);
+  const [pendingRevision, setPendingRevision] = useState<PendingRevision | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
-  const createKeyRef = useRef<{ fingerprint: string; key: string } | null>(null);
+  const operationContextRef = useRef<string | null>(null);
+  const receivedEtagRef = useRef(props.mode === 'edit' ? props.etag : null);
+  const abortedEtagRef = useRef(props.mode === 'edit' ? props.etag : null);
 
-  const writable = isWritable(moduleAccess, permission);
+  const contextKey = JSON.stringify([
+    workspaceId,
+    mode,
+    props.mode === 'edit' ? props.versionId : null,
+    props.mode === 'edit' ? props.etag : null,
+    moduleAccess,
+    permission,
+  ]);
+  const pending =
+    pendingState?.contextKey === contextKey &&
+    operationContextRef.current === contextKey &&
+    controllerRef.current !== null
+      ? pendingState.operation
+      : null;
+  const serverPermissionDenied =
+    deniedAccess?.moduleAccess === moduleAccess && deniedAccess.permission === permission;
+  const writable = isWritable(moduleAccess, permission) && !serverPermissionDenied;
   const readAvailable = moduleAccess === 'on' || moduleAccess === 'read_only';
-  const blocked = blockedMessage(moduleAccess, permission, labels);
+  const blocked = serverPermissionDenied
+    ? labels.permissionDenied
+    : blockedMessage(moduleAccess, permission, labels);
   const dirty = dirtyFields.size > 0 || Object.keys(dirtySections).length > 0;
+  const incomingEtag = props.mode === 'edit' ? props.etag : null;
 
-  useEffect(
+  useLayoutEffect(
     () => () => {
       controllerRef.current?.abort();
     },
     [],
   );
 
+  if (props.mode === 'edit' && receivedEtagRef.current !== props.etag) {
+    receivedEtagRef.current = props.etag;
+    const revision = { etag: props.etag, draft: props.initialDraft };
+    if (dirty) {
+      setPendingRevision(revision);
+      setRevisionConflict(true);
+    } else {
+      applyRevision(revision);
+    }
+  }
+
+  useLayoutEffect(() => {
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+    operationContextRef.current = null;
+  }, [moduleAccess, permission]);
+
+  useLayoutEffect(() => {
+    if (incomingEtag === null || abortedEtagRef.current === incomingEtag) return;
+    abortedEtagRef.current = incomingEtag;
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+    operationContextRef.current = null;
+  }, [incomingEtag]);
+
+  function isCurrentOperation(controller: AbortController, operationContext: string): boolean {
+    return (
+      !controller.signal.aborted &&
+      controllerRef.current === controller &&
+      operationContextRef.current === operationContext
+    );
+  }
+
   function cancel(): void {
     controllerRef.current?.abort();
     controllerRef.current = null;
-    setPending(null);
+    operationContextRef.current = null;
+    setPendingState(null);
     props.onCancel?.();
   }
 
+  function applyRevision(revision: PendingRevision): void {
+    setCurrentEtag(revision.etag);
+    setSavedDraft(revision.draft);
+    setFieldValues(
+      Object.fromEntries(
+        versionFieldKeys.map((key) => [key, valueFor(revision.draft, key)]),
+      ) as VersionFieldValues,
+    );
+    setDirtyFields(new Set());
+    setDirtySections({});
+    setPendingRevision(null);
+    setRevisionConflict(false);
+    setCalculation(null);
+  }
+
+  function reconcileRevision(action: 'reapply' | 'discard'): void {
+    if (!pendingRevision || !writable || pending || controllerRef.current) return;
+    if (action === 'discard') {
+      applyRevision(pendingRevision);
+      setFeedback(null);
+      return;
+    }
+    setCurrentEtag(pendingRevision.etag);
+    setSavedDraft(pendingRevision.draft);
+    setPendingRevision(null);
+    setRevisionConflict(false);
+    setFeedback(null);
+  }
+
   function changeField(key: VersionFieldKey, value: string): void {
+    if (mode === 'create' && createIntent) return;
     setFieldValues((current) => ({ ...current, [key]: value }));
     const parsed = parseFieldValue(key, value);
     const baseline = mode === 'edit' ? savedDraft : props.initialDraft;
@@ -285,6 +435,11 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
     setCalculation(null);
   }
 
+  function changeCreateIntent(intent: RecipeCreateIntent | null): void {
+    setCreateIntent(intent);
+    if (props.mode === 'create') props.onCreateIntentChange?.(intent);
+  }
+
   function buildVersionChanges(): VersionInput | null {
     const changes: Partial<Record<VersionFieldKey, string | number | null>> = {};
     for (const key of dirtyFields) {
@@ -300,7 +455,7 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
 
   async function submit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    if (!writable || pending || created) return;
+    if (!writable || pending || controllerRef.current || created || revisionConflict) return;
 
     if (mode === 'create') {
       if (!name.trim()) {
@@ -321,41 +476,43 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
 
     const controller = new AbortController();
     controllerRef.current = controller;
-    setPending('save');
+    operationContextRef.current = contextKey;
+    setPendingState({ operation: 'save', contextKey });
     setFeedback(null);
 
     try {
       if (mode === 'create') {
-        const version = { ...props.initialDraft, ...versionChanges };
-        const payload: NewRecipe = {
-          name: name.trim(),
-          folder_id: folderId.trim() || null,
-          notes: notes.trim() || null,
-          tag_ids: tagIds
-            .split(',')
-            .map((tagId) => tagId.trim())
-            .filter(Boolean),
-          version,
-        };
-        const fingerprint = JSON.stringify(payload);
-        if (createKeyRef.current?.fingerprint !== fingerprint) {
-          createKeyRef.current = { fingerprint, key: newIdempotencyKey() };
+        let intent = createIntent;
+        if (!intent) {
+          const version = { ...props.initialDraft, ...versionChanges };
+          const payload: NewRecipe = {
+            name: name.trim(),
+            folder_id: folderId.trim() || null,
+            notes: notes.trim() || null,
+            tag_ids: tagIds
+              .split(',')
+              .map((tagId) => tagId.trim())
+              .filter(Boolean),
+            version,
+          };
+          intent = { payload, idempotencyKey: newIdempotencyKey() };
+          changeCreateIntent(intent);
         }
         const recipe = await createRecipe(
           workspaceId,
-          payload,
-          createKeyRef.current.key,
+          intent.payload,
+          intent.idempotencyKey,
           controller.signal,
         );
-        if (controller.signal.aborted) return;
-        createKeyRef.current = null;
+        if (!isCurrentOperation(controller, contextKey)) return;
+        changeCreateIntent(null);
         setCreated(true);
         setFeedback({ tone: 'success', text: labels.saved });
         props.onCreated?.(recipe);
       } else {
         const patch = { ...versionChanges, ...dirtySections } as VersionInput;
         if (!Object.keys(patch).length) {
-          setPending(null);
+          setPendingState(null);
           return;
         }
         const result = await updateRecipeDraft(
@@ -365,7 +522,7 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
           currentEtag,
           controller.signal,
         );
-        if (controller.signal.aborted) return;
+        if (!isCurrentOperation(controller, contextKey)) return;
         const nextDraft = { ...savedDraft, ...patch };
         setSavedDraft(nextDraft);
         setCurrentEtag(result.etag);
@@ -375,8 +532,17 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
         props.onSaved?.(result.body, result.etag);
       }
     } catch (error) {
-      if (!controller.signal.aborted) {
+      if (isCurrentOperation(controller, contextKey)) {
+        if (
+          typeof error === 'object' &&
+          error !== null &&
+          'status' in error &&
+          (error as { status?: unknown }).status === 403
+        ) {
+          setDeniedAccess({ moduleAccess, permission });
+        }
         if (error instanceof StaleVersionError && mode === 'edit') {
+          setRevisionConflict(true);
           props.onConflict?.(error);
         }
         setFeedback({ tone: 'error', text: errorMessage(error, labels) });
@@ -384,25 +550,43 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
     } finally {
       if (controllerRef.current === controller) {
         controllerRef.current = null;
-        setPending(null);
+        operationContextRef.current = null;
+        setPendingState(null);
       }
     }
   }
 
   async function calculate(): Promise<void> {
-    if (mode !== 'edit' || !readAvailable || pending || dirty) return;
+    if (
+      mode !== 'edit' ||
+      !readAvailable ||
+      pending ||
+      controllerRef.current ||
+      dirty ||
+      revisionConflict
+    )
+      return;
     const controller = new AbortController();
     controllerRef.current = controller;
-    setPending('calculate');
+    operationContextRef.current = contextKey;
+    setPendingState({ operation: 'calculate', contextKey });
     setFeedback(null);
     try {
       const result = await calculateRecipeDraft(workspaceId, props.versionId, controller.signal);
-      if (controller.signal.aborted) return;
+      if (!isCurrentOperation(controller, contextKey)) return;
       setCalculation(result);
       props.onCalculation?.(result);
       setFeedback({ tone: 'success', text: labels.calculationComplete });
     } catch (error) {
-      if (!controller.signal.aborted) {
+      if (isCurrentOperation(controller, contextKey)) {
+        if (
+          typeof error === 'object' &&
+          error !== null &&
+          'status' in error &&
+          (error as { status?: unknown }).status === 403
+        ) {
+          setDeniedAccess({ moduleAccess, permission });
+        }
         const message =
           typeof error === 'object' && error !== null && 'status' in error
             ? (error as { status?: unknown }).status === 403
@@ -414,15 +598,21 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
     } finally {
       if (controllerRef.current === controller) {
         controllerRef.current = null;
-        setPending(null);
+        operationContextRef.current = null;
+        setPendingState(null);
       }
     }
   }
 
   const title = mode === 'create' ? labels.createTitle : labels.editTitle;
-  const fieldsDisabled = !writable || pending !== null || created;
-  const saveDisabled = fieldsDisabled || (mode === 'edit' && !dirty);
-  const calculateDisabled = mode !== 'edit' || !readAvailable || pending !== null || dirty;
+  const fieldsDisabled =
+    !writable || pending !== null || created || (mode === 'create' && createIntent !== null);
+  const saveDisabled =
+    !writable || pending !== null || created || revisionConflict || (mode === 'edit' && !dirty);
+  const calculateDisabled =
+    mode !== 'edit' || !readAvailable || pending !== null || dirty || revisionConflict;
+  const canReconcile =
+    mode === 'edit' && pendingRevision !== null && pendingRevision.etag !== currentEtag;
 
   return (
     <section className="recipe-draft-editor" aria-labelledby="recipe-draft-editor-title">
@@ -435,10 +625,36 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
           {null}
         </Callout>
       )}
-      {feedback && (
+      {feedback &&
+        !revisionConflict &&
+        !(serverPermissionDenied && feedback.text === labels.permissionDenied) && (
         <Callout tone={feedback.tone} title={feedback.text}>
           {null}
         </Callout>
+      )}
+      {revisionConflict && mode === 'edit' && (
+        <Callout
+          tone="warning"
+          title={labels.conflict}
+          action={
+            <div className="recipe-draft-editor__actions">
+              <button
+                type="button"
+                disabled={!canReconcile || pending !== null || !writable}
+                onClick={() => reconcileRevision('reapply')}
+              >
+                {labels.reapplyChanges}
+              </button>
+              <button
+                type="button"
+                disabled={!canReconcile || pending !== null || !writable}
+                onClick={() => reconcileRevision('discard')}
+              >
+                {labels.discardChanges}
+              </button>
+            </div>
+          }
+        />
       )}
 
       <form className="recipe-draft-editor__form" onSubmit={(event) => void submit(event)}>
@@ -498,15 +714,30 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
             {versionFieldKeys.map((key) => (
               <label className="recipe-draft-editor__field" key={key}>
                 <span>{fieldLabel(key, labels)}</span>
-                <input
-                  autoComplete="off"
-                  aria-invalid={numberError === key || undefined}
-                  inputMode={numberFieldKeys.has(key) ? 'decimal' : undefined}
-                  name={key}
-                  type="text"
-                  value={fieldValues[key]}
-                  onChange={(event) => changeField(key, event.target.value)}
-                />
+                {key === 'kind' ? (
+                  <select
+                    name={key}
+                    value={fieldValues[key]}
+                    onChange={(event) => changeField(key, event.target.value)}
+                  >
+                    {fieldValues[key] === '' && <option value="">{labels.kind}</option>}
+                    {kindOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    autoComplete="off"
+                    aria-invalid={numberError === key || undefined}
+                    inputMode={numberFieldKeys.has(key) ? 'decimal' : undefined}
+                    name={key}
+                    type="text"
+                    value={fieldValues[key]}
+                    onChange={(event) => changeField(key, event.target.value)}
+                  />
+                )}
               </label>
             ))}
           </div>

@@ -61,6 +61,7 @@
 }
 
 .recipe-draft-editor__field input,
+.recipe-draft-editor__field select,
 .recipe-draft-editor__field textarea {
   inline-size: 100%;
   min-inline-size: 0;
@@ -79,6 +80,7 @@
 }
 
 .recipe-draft-editor__field input:focus-visible,
+.recipe-draft-editor__field select:focus-visible,
 .recipe-draft-editor__field textarea:focus-visible,
 .recipe-draft-editor__actions button:focus-visible {
   outline: var(--focus-ring-width) solid var(--blue);
@@ -90,6 +92,7 @@
 }
 
 .recipe-draft-editor__field input:disabled,
+.recipe-draft-editor__field select:disabled,
 .recipe-draft-editor__field textarea:disabled {
   cursor: not-allowed;
   opacity: 0.65;
