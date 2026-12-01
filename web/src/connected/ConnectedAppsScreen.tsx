@@ -231,7 +231,12 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
 
   return (
     <section className="connected-apps" aria-labelledby="connected-apps-title">
-      <h1 className="connected-apps__title" id="connected-apps-title" ref={headingRef} tabIndex={-1}>
+      <h1
+        className="connected-apps__title"
+        id="connected-apps-title"
+        ref={headingRef}
+        tabIndex={-1}
+      >
         {labels.title}
       </h1>
 
