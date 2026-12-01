@@ -112,8 +112,8 @@ describe('ConnectedAppsScreen', () => {
   });
 
   it('keeps long app names and confirmation actions accessible', async () => {
-    const clientName = `Calendar ${'Customer integration '.repeat(8)}`;
-    const workspaceName = `Acme ${'Regional workspace '.repeat(8)}`;
+    const clientName = ['Calendar', ...Array(8).fill('Customer integration')].join(' ');
+    const workspaceName = ['Acme', ...Array(8).fill('Regional workspace')].join(' ');
     const longNamedApp = { ...app, client_name: clientName, workspace_name: workspaceName };
     mockFetchSequence(jsonResponse({ items: [longNamedApp] }));
 
