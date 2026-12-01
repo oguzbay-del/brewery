@@ -4,7 +4,10 @@ import BatchSummary from './BatchSummary';
 import { batchText } from './text';
 import './batches.css';
 
-type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: Batch[] };
+type State =
+  | { kind: 'loading' }
+  | { kind: 'error' }
+  | { kind: 'ready'; items: Batch[]; nextCursor: string | null };
 
 export interface BatchListScreenProps {
   workspaceId: string;
@@ -82,23 +85,51 @@ function BatchListForWorkspace({ workspaceId }: BatchListScreenProps) {
   const [stage, setStage] = useState('');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Batch | null>(null);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [more, setMore] = useState<'idle' | 'loading' | 'error'>('idle');
 
   useEffect(() => {
     const controller = new AbortController();
     listBatches(
       workspaceId,
-      { stage: stage || undefined, q: query || undefined },
+      { stage: stage || undefined, q: query || undefined, ...(cursor ? { cursor } : {}) },
       controller.signal,
     ).then(
       (result) => {
-        if (!controller.signal.aborted) setState({ kind: 'ready', items: result.items });
+        if (controller.signal.aborted) return;
+        setState((previous) => {
+          const items = cursor && previous.kind === 'ready' ? previous.items : [];
+          const unique = new Map(items.map((item) => [item.id, item]));
+          for (const item of result.items) unique.set(item.id, item);
+          return {
+            kind: 'ready',
+            items: [...unique.values()],
+            nextCursor: result.next_cursor === cursor ? null : result.next_cursor,
+          };
+        });
+        setMore('idle');
       },
       () => {
-        if (!controller.signal.aborted) setState({ kind: 'error' });
+        if (controller.signal.aborted) return;
+        if (cursor) setMore('error');
+        else setState({ kind: 'error' });
       },
     );
     return () => controller.abort();
-  }, [workspaceId, reload, stage, query]);
+  }, [workspaceId, reload, stage, query, cursor]);
+
+  function resetPages() {
+    setCursor(null);
+    setMore('idle');
+    setState({ kind: 'loading' });
+    setSelected(null);
+  }
+
+  function loadMore(nextCursor: string) {
+    setMore('loading');
+    setCursor(nextCursor);
+    setReload((value) => value + 1);
+  }
 
   const stageLabel: Record<string, string> = {
     planned: strings.planned,
@@ -115,9 +146,23 @@ function BatchListForWorkspace({ workspaceId }: BatchListScreenProps) {
       <header className="batches__header">
         <h1>{strings.title}</h1>
         <label htmlFor="batch-search">{strings.search}</label>
-        <input id="batch-search" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input
+          id="batch-search"
+          value={query}
+          onChange={(event) => {
+            resetPages();
+            setQuery(event.target.value);
+          }}
+        />
         <label htmlFor="batch-stage">{strings.stage}</label>
-        <select id="batch-stage" value={stage} onChange={(event) => setStage(event.target.value)}>
+        <select
+          id="batch-stage"
+          value={stage}
+          onChange={(event) => {
+            resetPages();
+            setStage(event.target.value);
+          }}
+        >
           <option value="">{strings.allStages}</option>
           {Object.keys(stageLabel).map((value) => (
             <option key={value} value={value}>
@@ -130,7 +175,13 @@ function BatchListForWorkspace({ workspaceId }: BatchListScreenProps) {
       {state.kind === 'error' && (
         <div role="alert">
           <p>{strings.error}</p>
-          <button type="button" onClick={() => setReload((value) => value + 1)}>
+          <button
+            type="button"
+            onClick={() => {
+              setState({ kind: 'loading' });
+              setReload((value) => value + 1);
+            }}
+          >
             {strings.retry}
           </button>
         </div>
@@ -151,6 +202,21 @@ function BatchListForWorkspace({ workspaceId }: BatchListScreenProps) {
             ))}
           </ul>
         ))}
+      {state.kind === 'ready' && state.nextCursor && (
+        <div>
+          {more === 'loading' && <p role="status">{strings.loading}</p>}
+          {more === 'error' && <p role="alert">{strings.error}</p>}
+          <button
+            type="button"
+            disabled={more === 'loading'}
+            onClick={() => {
+              if (state.nextCursor) loadMore(state.nextCursor);
+            }}
+          >
+            {more === 'error' ? strings.retry : strings.loadMore}
+          </button>
+        </div>
+      )}
       {selected && (
         <BatchSummaryRequest
           key={selected.id}
