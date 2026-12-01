@@ -21,6 +21,8 @@ node e2e/visual/package-artifacts.mjs --browser chromium --webkit-status unavail
 ```
 
 The command reads `test-results/` and writes a self-contained
-`test-results/uiq10c-portable/manifest.json`, plus `reports/` and `screenshots/`.
+`test-results/uiq10c-portable-chromium/summary.json`,
+`test-results/uiq10c-portable-chromium/manifest.json`, plus `reports/` and
+`screenshots/`.
 It does not create visual baselines. WebKit must be marked `unavailable` unless the
 lockfile browser was actually run; the script never infers a WebKit result.

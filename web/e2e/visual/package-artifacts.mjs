@@ -175,10 +175,20 @@ const manifest = {
   coverageReports: coverageReports.map(({ file }) => file),
   screenshots,
 };
+const summary = {
+  schemaVersion: manifest.schemaVersion,
+  screenKeys: manifest.screenKeys,
+  conceptPanels: manifest.conceptPanels,
+  sourceHead: manifest.sourceHead,
+  browser: manifest.browser,
+  webkit: manifest.webkit,
+  tests: manifest.tests,
+  matrix: manifest.matrix,
+  findings: manifest.findings,
+};
 
-await writeFile(
-  path.join(output, 'manifest.json'),
-  `${JSON.stringify(manifest, null, 2)}\n`,
-  'utf8',
-);
+await Promise.all([
+  writeFile(path.join(output, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8'),
+  writeFile(path.join(output, 'summary.json'), `${JSON.stringify(summary, null, 2)}\n`, 'utf8'),
+]);
 process.stdout.write(`${path.relative(webRoot, output)}\n`);
