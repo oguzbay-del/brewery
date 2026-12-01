@@ -34,7 +34,7 @@ private actor ProductScreenTransport: ClientTransport {
         records.append(
             RequestRecord(
                 path: path,
-                body: String(decoding: bodyData, as: UTF8.self),
+                body: String(data: bodyData, encoding: .utf8) ?? "",
                 idempotencyKey: request.headerFields[HTTPField.Name("Idempotency-Key")!]
             )
         )

@@ -45,34 +45,31 @@ enum ProductScreenCopy {
     }
 
     static func title(_ key: ProductScreenKey, locale: KatalogLocale = .device) -> String {
-        let fallback: String = switch locale {
-        case .tr:
-            switch key {
-            case .e42: "Denetim kaydı"
-            case .e43: "Sapma kaydı"
-            case .e44: "Etiket bilgisi"
-            case .e45: "Günlük tank turu"
-            case .e46: "Parti başlat"
-            case .e47: "Tarifi ölçekle"
-            case .e48: "Hesap"
-            case .e49: "Tank detayı"
-            case .e50: "Lot izlenebilirliği"
-            case .e51: "Nasıl hesaplandı"
-            }
-        case .en:
-            switch key {
-            case .e42: "Audit log"
-            case .e43: "Quality deviation"
-            case .e44: "Label information"
-            case .e45: "Daily tank round"
-            case .e46: "Start batch"
-            case .e47: "Scale recipe"
-            case .e48: "Account"
-            case .e49: "Tank detail"
-            case .e50: "Lot traceability"
-            case .e51: "How it was calculated"
-            }
-        }
+        let turkish: [ProductScreenKey: String] = [
+            .e42: "Denetim kaydı",
+            .e43: "Sapma kaydı",
+            .e44: "Etiket bilgisi",
+            .e45: "Günlük tank turu",
+            .e46: "Parti başlat",
+            .e47: "Tarifi ölçekle",
+            .e48: "Hesap",
+            .e49: "Tank detayı",
+            .e50: "Lot izlenebilirliği",
+            .e51: "Nasıl hesaplandı",
+        ]
+        let english: [ProductScreenKey: String] = [
+            .e42: "Audit log",
+            .e43: "Quality deviation",
+            .e44: "Label information",
+            .e45: "Daily tank round",
+            .e46: "Start batch",
+            .e47: "Scale recipe",
+            .e48: "Account",
+            .e49: "Tank detail",
+            .e50: "Lot traceability",
+            .e51: "How it was calculated",
+        ]
+        let fallback = (locale == .tr ? turkish : english)[key] ?? key.rawValue
         return localized("title.\(key.rawValue)", fallback: fallback, locale: locale)
     }
 
@@ -170,11 +167,14 @@ enum ProductScreenCopy {
     }
 
     static func calculationPartial(locale: KatalogLocale = .device) -> String {
-        localized(
+        let fallback = locale == .tr
+            ? "Sunucu yalnız hesap sonucunu ve motor sürümünü verir. "
+                + "Formül açıklaması ayrı API olmadan gösterilmez."
+            : "The server returns calculated values and the engine version. "
+                + "Formula details are not shown without a dedicated API."
+        return localized(
             "calculation_partial",
-            fallback: locale == .tr
-                ? "Sunucu yalnız hesap sonucunu ve motor sürümünü verir. Formül açıklaması ayrı API olmadan gösterilmez."
-                : "The server returns calculated values and the engine version. Formula details are not shown without a dedicated API.",
+            fallback: fallback,
             locale: locale
         )
     }
