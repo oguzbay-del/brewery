@@ -43,6 +43,12 @@ export default function SearchScreen({ workspaceId, labels, onSelect }: SearchSc
   const text = query.trim();
   const tooLong = Array.from(text).length > 200;
   const key = JSON.stringify([workspaceId, text, category, attempt]);
+  const [previousKey, setPreviousKey] = useState(key);
+
+  if (previousKey !== key) {
+    setPreviousKey(key);
+    setState(null);
+  }
 
   useEffect(() => {
     if (!workspaceId || !text || tooLong) return;
@@ -71,7 +77,7 @@ export default function SearchScreen({ workspaceId, labels, onSelect }: SearchSc
     };
   }, [category, key, text, tooLong, workspaceId]);
 
-  const current = state?.key === key ? state : null;
+  const current = previousKey === key && state?.key === key ? state : null;
   const items =
     current?.kind === 'ready'
       ? searchTypes.flatMap((type) => current.items.filter((item) => item.type === type))

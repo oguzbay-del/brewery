@@ -43,10 +43,12 @@ const hit = (type: SearchHit['type'], index: number): SearchHit => ({
 
 function deferred() {
   let resolve!: (value: SearchResults) => void;
-  const promise = new Promise<SearchResults>((done) => {
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<SearchResults>((done, fail) => {
     resolve = done;
+    reject = fail;
   });
-  return { promise, resolve };
+  return { promise, resolve, reject };
 }
 
 async function finishDebounce() {
@@ -145,6 +147,91 @@ describe('SearchScreen', () => {
     await act(async () => first.resolve({ items: [hit('recipe', 0)] }));
     expect(screen.getByText('item 2')).toBeInTheDocument();
     expect(screen.queryByText('item 1')).not.toBeInTheDocument();
+  });
+
+  it('does not reuse settled results when a query returns to an earlier value', async () => {
+    const first = deferred();
+    const second = deferred();
+    const third = deferred();
+    api.searchWorkspace
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+      .mockReturnValueOnce(third.promise);
+    const onSelect = vi.fn();
+    render(<SearchScreen workspaceId="ws" labels={labels} onSelect={onSelect} />);
+    const input = screen.getByRole('searchbox', { name: 'Query' });
+
+    fireEvent.change(input, { target: { value: 'ale' } });
+    await finishDebounce();
+    await act(async () => first.resolve({ items: [hit('recipe', 0)] }));
+    expect(screen.getByText('item 1')).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'stout' } });
+    await finishDebounce();
+    const secondSignal = api.searchWorkspace.mock.calls[1]![3] as AbortSignal;
+    fireEvent.change(input, { target: { value: 'ale' } });
+    expect(secondSignal.aborted).toBe(true);
+    expect(screen.getByText('Loading')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'item 1 subtitle 1' })).not.toBeInTheDocument();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(onSelect).not.toHaveBeenCalled();
+    await finishDebounce();
+    await act(async () => second.resolve({ items: [hit('batch', 1)] }));
+    expect(screen.queryByText('item 2')).not.toBeInTheDocument();
+    await act(async () => third.reject(apiError(403, 'forbidden')));
+    expect(screen.getByText('Search access denied')).toBeInTheDocument();
+    expect(screen.queryByText('item 1')).not.toBeInTheDocument();
+  });
+
+  it('does not reuse settled results when the workspace returns to an earlier value', async () => {
+    const first = deferred();
+    const second = deferred();
+    const third = deferred();
+    api.searchWorkspace
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise)
+      .mockReturnValueOnce(third.promise);
+    const onSelect = vi.fn();
+    const { rerender } = render(
+      <SearchScreen workspaceId="a" labels={labels} onSelect={onSelect} />,
+    );
+    const input = screen.getByRole('searchbox', { name: 'Query' });
+    fireEvent.change(input, { target: { value: 'ale' } });
+    await finishDebounce();
+    await act(async () => first.resolve({ items: [hit('recipe', 0)] }));
+    expect(screen.getByText('item 1')).toBeInTheDocument();
+    rerender(<SearchScreen workspaceId="b" labels={labels} onSelect={onSelect} />);
+    await finishDebounce();
+    const secondSignal = api.searchWorkspace.mock.calls[1]![3] as AbortSignal;
+    rerender(<SearchScreen workspaceId="a" labels={labels} onSelect={onSelect} />);
+    expect(secondSignal.aborted).toBe(true);
+    expect(screen.getByText('Loading')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'item 1 subtitle 1' })).not.toBeInTheDocument();
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    expect(onSelect).not.toHaveBeenCalled();
+    await finishDebounce();
+    await act(async () => second.resolve({ items: [hit('batch', 1)] }));
+    expect(screen.queryByText('item 2')).not.toBeInTheDocument();
+    await act(async () => third.reject(apiError(403, 'forbidden')));
+    expect(screen.getByText('Search access denied')).toBeInTheDocument();
+    expect(screen.queryByText('item 1')).not.toBeInTheDocument();
+  });
+
+  it('does not reuse settled results after clearing and re-entering the query', async () => {
+    const pending = deferred();
+    api.searchWorkspace.mockResolvedValueOnce({ items: [hit('recipe', 0)] });
+    api.searchWorkspace.mockReturnValueOnce(pending.promise);
+    render(<SearchScreen workspaceId="ws" labels={labels} onSelect={vi.fn()} />);
+    const input = screen.getByRole('searchbox', { name: 'Query' });
+    fireEvent.change(input, { target: { value: 'ale' } });
+    await finishDebounce();
+    expect(screen.getByText('item 1')).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: '' } });
+    fireEvent.change(input, { target: { value: 'ale' } });
+    expect(screen.getByText('Loading')).toBeInTheDocument();
+    expect(screen.queryByText('item 1')).not.toBeInTheDocument();
+    await finishDebounce();
+    await act(async () => pending.reject(apiError(403, 'forbidden')));
+    expect(screen.getByText('Search access denied')).toBeInTheDocument();
   });
 
   it('cancels stale queries during the debounce and after the request starts', async () => {
