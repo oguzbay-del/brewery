@@ -9,13 +9,7 @@ vi.mock('../modules/ModulesProvider', () => ({
   useModuleAccess: vi.fn(() => moduleAccess.value),
 }));
 vi.mock('./brew-day/BrewDayScreen', () => ({
-  BrewDayScreen: ({
-    workspaceId,
-    batchId,
-    canRecord,
-    inputSource,
-    labels,
-  }: BrewDayScreenProps) => (
+  BrewDayScreen: ({ workspaceId, batchId, canRecord, inputSource, labels }: BrewDayScreenProps) => (
     <div
       data-testid="brew-day-screen"
       data-workspace-id={workspaceId}

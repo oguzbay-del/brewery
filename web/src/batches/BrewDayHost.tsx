@@ -10,12 +10,7 @@ interface BrewDayHostProps {
   onBack: () => void;
 }
 
-export default function BrewDayHost({
-  workspaceId,
-  batchId,
-  batchName,
-  onBack,
-}: BrewDayHostProps) {
+export default function BrewDayHost({ workspaceId, batchId, batchName, onBack }: BrewDayHostProps) {
   const strings = batchText();
   const moduleAccess = useModuleAccess('core');
 
