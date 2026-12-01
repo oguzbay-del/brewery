@@ -110,11 +110,14 @@ enum ScreenDeliveryJSONParser {
             ?? string(object["file_name"])
             ?? string(object["title"])
             ?? string(object["kind"])
-            ?? "\(index + 1)"
+            ?? ""
         let identifier = string(object["id"]) ?? "item-\(index)"
         let subtitle = string(object["subtitle"]) ?? string(object["kind"]) ?? string(object["format"])
         let status = string(object["status"]) ?? string(object["source"])
-        let excluded = ["id", "name", "title", "file_name", "kind", "format", "status", "source", "created_at", "updated_at", "deleted_at"]
+        let excluded = [
+            "id", "name", "title", "file_name", "kind", "format", "status", "source",
+            "created_at", "updated_at", "deleted_at",
+        ]
         let fields = object.keys
             .filter { !excluded.contains($0) && !Self.isCursor($0) }
             .sorted()

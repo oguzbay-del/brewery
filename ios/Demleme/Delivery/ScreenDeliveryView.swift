@@ -73,7 +73,11 @@ struct ScreenDeliveryView: View {
                         selectedID = record.id
                         onSelect(record)
                     } label: {
-                        ScreenDeliveryRow(record: record, selected: record.id == selectedID)
+                        ScreenDeliveryRow(
+                            record: record,
+                            selected: record.id == selectedID,
+                            fallbackTitle: labels.fallbackItem
+                        )
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("\(presentation.accessibilityPrefix).row.\(record.id)")
@@ -106,11 +110,12 @@ struct ScreenDeliveryView: View {
 private struct ScreenDeliveryRow: View {
     let record: ScreenDeliveryRecord
     let selected: Bool
+    let fallbackTitle: String
 
     var body: some View {
         HStack(alignment: .top, spacing: DemlemeMetric.space3) {
             VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
-                Text(record.title)
+                Text(record.title.isEmpty ? fallbackTitle : record.title)
                     .font(.body.weight(.semibold))
                     .foregroundStyle(DemlemeColor.label)
                     .lineLimit(2)
@@ -141,12 +146,14 @@ private struct ScreenDeliveryDetailView: View {
     let labels: ScreenDeliveryLabels
     let presentation: ScreenDeliveryPresentation
 
-    private let columns = [GridItem(.adaptive(minimum: 260), spacing: DemlemeMetric.space3)]
+    private let columns = [
+        GridItem(.adaptive(minimum: ScreenDeliveryLayout.minimumColumnWidth), spacing: DemlemeMetric.space3),
+    ]
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-                Text(record.title)
+                Text(record.title.isEmpty ? labels.fallbackItem : record.title)
                     .font(.largeTitle.weight(.semibold))
                     .foregroundStyle(DemlemeColor.label)
                     .fixedSize(horizontal: false, vertical: true)

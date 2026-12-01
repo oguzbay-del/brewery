@@ -39,6 +39,14 @@ enum ScreenDeliveryAccess: Equatable, Sendable {
     case denied
 }
 
+enum ScreenDeliveryLayout {
+    static let minimumColumnWidth: CGFloat = 260
+
+    static func columnCount(for width: CGFloat, spacing: CGFloat) -> Int {
+        max(1, Int((width + spacing) / (minimumColumnWidth + spacing)))
+    }
+}
+
 enum ScreenDeliveryPresentation: String, CaseIterable, Sendable {
     case water = "E12"
     case mash = "E13"
