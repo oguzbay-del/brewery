@@ -109,11 +109,11 @@ describe('CalendarScreen', () => {
     api.listCalendar.mockResolvedValue({ items: [] });
     render(<CalendarScreen workspaceId="ws-1" />);
     await screen.findByText('No calendar entries.');
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-01' } });
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2020-01-01' } });
     await waitFor(() =>
       expect(api.listCalendar).toHaveBeenCalledWith(
         'ws-1',
-        '2026-12-01',
+        '2020-01-01',
         expect.any(String),
         expect.any(AbortSignal),
       ),
@@ -131,9 +131,9 @@ describe('CalendarScreen', () => {
     render(<CalendarScreen workspaceId="ws-1" />);
 
     await waitFor(() => expect(api.listCalendar).toHaveBeenCalledTimes(1));
-    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2026-12-01' } });
+    fireEvent.change(screen.getByLabelText('From'), { target: { value: '2020-01-01' } });
     await waitFor(() => expect(api.listCalendar).toHaveBeenCalledTimes(2));
-    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2026-12-31' } });
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: '2020-02-01' } });
     await waitFor(() => expect(api.listCalendar).toHaveBeenCalledTimes(3));
 
     await act(async () =>
