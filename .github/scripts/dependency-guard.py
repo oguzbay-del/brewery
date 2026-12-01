@@ -128,7 +128,7 @@ def check(repo, base_ref, head_ref="HEAD", approved_head=None):
     git.run("fetch", "--no-tags", "--quiet", "origin",
             f"+refs/heads/{base_ref}:{remote_base}")
 
-    head_sha = git.run("rev-parse", "--verify", f"{head_ref}^{{commit}}").stdout.strip()
+    head_sha = git.run("rev-parse", "--verify", "--end-of-options", f"{head_ref}^{{commit}}").stdout.strip()
     if not re.fullmatch(r"[0-9a-f]{40}", head_sha):
         return 1
     try:
@@ -141,8 +141,8 @@ def check(repo, base_ref, head_ref="HEAD", approved_head=None):
     print(f"Base ref: origin/{base_ref}. Merge base: {merge_base}. Head: {head_sha}.")
 
     changed = git.run(
-        "diff", "--name-only", "--no-renames", f"{merge_base}...{head_sha}"
-    ).stdout.splitlines()
+        "diff", "--name-only", "-z", "--no-renames", f"{merge_base}...{head_sha}"
+    ).stdout.split("\0")
 
     manifests = sorted(
         path
