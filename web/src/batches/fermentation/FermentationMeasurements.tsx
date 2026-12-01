@@ -1,4 +1,13 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type Dispatch,
+  type FormEvent,
+  type SetStateAction,
+} from 'react';
+import { ApiError } from '../../api/errors';
 import type { ModuleAccess } from '../../modules/ModulesProvider';
 import { StateView } from '../../kit/StateView/StateView';
 import {
@@ -11,6 +20,10 @@ import {
 import './fermentation.css';
 
 type MeasurementCursors = Record<MeasurementKind, string | null>;
+type MeasurementCursorState = {
+  cursors: MeasurementCursors;
+  seenCursors: Record<MeasurementKind, string[]>;
+};
 type FermentationState =
   | { kind: 'loading'; requestKey: string }
   | { kind: 'error'; requestKey: string }
@@ -18,7 +31,7 @@ type FermentationState =
       kind: 'ready';
       requestKey: string;
       items: Measurement[];
-      cursors: MeasurementCursors;
+      pagination: MeasurementCursorState;
       loadingMore: boolean;
       moreError: boolean;
     };
@@ -52,6 +65,7 @@ export interface FermentationMeasurementsProps {
   workspaceId: string;
   batchId: string;
   moduleAccess: ModuleAccess;
+  hostWritePermission: 'granted' | 'denied' | 'unknown';
   labels: FermentationLabels;
   locale: string;
 }
@@ -73,29 +87,46 @@ function emptyCursors(): MeasurementCursors {
 async function loadMeasurements(
   workspaceId: string,
   batchId: string,
-  cursors: MeasurementCursors | null,
+  pagination: MeasurementCursorState | null,
   signal: AbortSignal,
-): Promise<{ items: Measurement[]; cursors: MeasurementCursors }> {
-  const requestedKinds = cursors ? kinds.filter((kind) => cursors[kind]) : kinds;
+): Promise<{ items: Measurement[]; pagination: MeasurementCursorState }> {
+  const requestedKinds = pagination
+    ? kinds.filter((kind) => pagination.cursors[kind] !== null)
+    : kinds;
   const pages = await Promise.all(
     requestedKinds.map((kind) =>
       listMeasurements(
         workspaceId,
         batchId,
-        { kind, cursor: cursors?.[kind] ?? undefined },
+        { kind, cursor: pagination?.cursors[kind] ?? undefined },
         signal,
       ),
     ),
   );
-  const nextCursors = { ...(cursors ?? emptyCursors()) };
+  const nextPagination: MeasurementCursorState = {
+    cursors: { ...(pagination?.cursors ?? emptyCursors()) },
+    seenCursors: {
+      sg: [...(pagination?.seenCursors.sg ?? [])],
+      temp_c: [...(pagination?.seenCursors.temp_c ?? [])],
+      ph: [...(pagination?.seenCursors.ph ?? [])],
+    },
+  };
   requestedKinds.forEach((kind, index) => {
     const page = pages[index];
-    if (page) nextCursors[kind] = page.next_cursor ?? null;
+    if (!page) return;
+    const requestedCursor = pagination?.cursors[kind] ?? null;
+    const seenCursors = nextPagination.seenCursors[kind];
+    if (requestedCursor && !seenCursors.includes(requestedCursor)) {
+      seenCursors.push(requestedCursor);
+    }
+    const nextCursor = page.next_cursor ?? null;
+    nextPagination.cursors[kind] =
+      nextCursor && seenCursors.includes(nextCursor) ? null : nextCursor;
   });
   const items = [
     ...new Map(pages.flatMap((page) => page.items).map((item) => [item.id, item])).values(),
   ];
-  return { items, cursors: nextCursors };
+  return { items, pagination: nextPagination };
 }
 
 function orderByTime(items: Measurement[]): Measurement[] {
@@ -120,16 +151,43 @@ export default function FermentationMeasurements({
   workspaceId,
   batchId,
   moduleAccess,
+  hostWritePermission,
   labels,
   locale,
 }: FermentationMeasurementsProps) {
   const key = JSON.stringify([workspaceId, batchId]);
   return (
-    <FermentationMeasurementView
+    <FermentationMeasurementScope
       key={key}
       workspaceId={workspaceId}
       batchId={batchId}
       moduleAccess={moduleAccess}
+      hostWritePermission={hostWritePermission}
+      labels={labels}
+      locale={locale}
+    />
+  );
+}
+
+function FermentationMeasurementScope({
+  workspaceId,
+  batchId,
+  moduleAccess,
+  hostWritePermission,
+  labels,
+  locale,
+}: FermentationMeasurementsProps) {
+  const [pending, setPending] = useState<NewMeasurement | null>(null);
+  const permissionKey = JSON.stringify([moduleAccess, hostWritePermission]);
+  return (
+    <FermentationMeasurementView
+      key={permissionKey}
+      workspaceId={workspaceId}
+      batchId={batchId}
+      moduleAccess={moduleAccess}
+      hostWritePermission={hostWritePermission}
+      pending={pending}
+      setPending={setPending}
       labels={labels}
       locale={locale}
     />
@@ -140,23 +198,30 @@ function FermentationMeasurementView({
   workspaceId,
   batchId,
   moduleAccess,
+  hostWritePermission,
+  pending,
+  setPending,
   labels,
   locale,
-}: FermentationMeasurementsProps) {
+}: FermentationMeasurementsProps & {
+  pending: NewMeasurement | null;
+  setPending: Dispatch<SetStateAction<NewMeasurement | null>>;
+}) {
   const scope = JSON.stringify([workspaceId, batchId]);
   const [reload, setReload] = useState(0);
-  const requestKey = JSON.stringify([scope, reload, moduleAccess]);
+  const requestKey = JSON.stringify([scope, reload, moduleAccess, hostWritePermission]);
   const formId = useId();
   const [state, setState] = useState<FermentationState>({ kind: 'loading', requestKey });
   const [kind, setKind] = useState<MeasurementKind>('sg');
   const [value, setValue] = useState('');
   const [measuredAt, setMeasuredAt] = useState(localDateTimeValue);
   const [source, setSource] = useState<'manual' | 'paper'>('manual');
-  const [pending, setPending] = useState<NewMeasurement | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState(false);
+  const [serverWriteDenied, setServerWriteDenied] = useState(false);
   const loadMoreController = useRef<AbortController | null>(null);
   const submitController = useRef<AbortController | null>(null);
+  const serverWriteDeniedRef = useRef(false);
+  const canWrite = moduleAccess === 'on' && hostWritePermission === 'granted' && !serverWriteDenied;
 
   useEffect(() => {
     if (moduleAccess === 'off') return;
@@ -170,7 +235,7 @@ function FermentationMeasurementView({
             kind: 'ready',
             requestKey,
             items: orderByTime(result.items),
-            cursors: result.cursors,
+            pagination: result.pagination,
             loadingMore: false,
             moreError: false,
           });
@@ -185,38 +250,54 @@ function FermentationMeasurementView({
       loadMoreController.current?.abort();
       loadMoreController.current = null;
       submitController.current?.abort();
-      submitController.current = null;
     };
   }, [workspaceId, batchId, requestKey, moduleAccess]);
 
   const currentState: FermentationState =
     state.requestKey === requestKey ? state : { kind: 'loading', requestKey };
 
-  async function submit(measurement: NewMeasurement) {
-    submitController.current?.abort();
+  function submit(measurement: NewMeasurement) {
+    if (!canWrite || serverWriteDeniedRef.current || submitController.current) return;
     const controller = new AbortController();
     submitController.current = controller;
+    controller.signal.addEventListener(
+      'abort',
+      () => {
+        if (submitController.current !== controller) return;
+        submitController.current = null;
+        setSubmitting(false);
+      },
+      { once: true },
+    );
     setSubmitting(true);
-    setSubmitError(false);
-    try {
-      await createMeasurement(workspaceId, batchId, measurement, controller.signal);
-      if (controller.signal.aborted) return;
-      setPending(null);
-      setValue('');
-      setReload((count) => count + 1);
-    } catch {
-      if (!controller.signal.aborted) setSubmitError(true);
-    } finally {
-      if (submitController.current === controller) submitController.current = null;
-      if (!controller.signal.aborted) setSubmitting(false);
-    }
+    setPending(measurement);
+    void createMeasurement(workspaceId, batchId, measurement, controller.signal)
+      .then(() => {
+        if (controller.signal.aborted) return;
+        setPending(null);
+        setValue('');
+        setReload((count) => count + 1);
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        if (error instanceof ApiError && error.status === 403) {
+          serverWriteDeniedRef.current = true;
+          setServerWriteDenied(true);
+        }
+      })
+      .finally(() => {
+        if (submitController.current !== controller) return;
+        submitController.current = null;
+        setSubmitting(false);
+      });
   }
 
   function submitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (
-      (moduleAccess !== 'on' && moduleAccess !== 'unknown') ||
-      submitting ||
+      !canWrite ||
+      serverWriteDeniedRef.current ||
+      submitController.current ||
       !value.trim() ||
       !Number.isFinite(Number(value))
     ) {
@@ -238,9 +319,11 @@ function FermentationMeasurementView({
   }
 
   async function loadMore() {
+    const pagination = currentState.kind === 'ready' ? currentState.pagination : null;
     if (
       currentState.kind !== 'ready' ||
-      !Object.values(currentState.cursors).some(Boolean) ||
+      !pagination ||
+      !Object.values(pagination.cursors).some(Boolean) ||
       currentState.loadingMore ||
       loadMoreController.current
     ) {
@@ -248,7 +331,7 @@ function FermentationMeasurementView({
     }
     const controller = new AbortController();
     loadMoreController.current = controller;
-    const cursors = currentState.cursors;
+    const cursors = pagination;
     setState({ ...currentState, loadingMore: true, moreError: false });
     try {
       const result = await loadMeasurements(workspaceId, batchId, cursors, controller.signal);
@@ -258,7 +341,7 @@ function FermentationMeasurementView({
         return {
           ...previous,
           items: mergeById(previous.items, result.items),
-          cursors: result.cursors,
+          pagination: result.pagination,
           loadingMore: false,
           moreError: false,
         };
@@ -275,11 +358,6 @@ function FermentationMeasurementView({
     }
   }
 
-  const clearPending = () => {
-    setPending(null);
-    setSubmitError(false);
-  };
-
   return (
     <section className="fermentation" aria-labelledby={`${formId}-title`}>
       <h1 id={`${formId}-title`}>{labels.title}</h1>
@@ -288,7 +366,9 @@ function FermentationMeasurementView({
           {labels.moduleDisabled}
         </p>
       )}
-      {moduleAccess === 'loading' && (
+      {(moduleAccess === 'loading' ||
+        moduleAccess === 'unknown' ||
+        hostWritePermission === 'unknown') && (
         <p role="status" className="fermentation__notice">
           {labels.moduleLoading}
         </p>
@@ -348,21 +428,30 @@ function FermentationMeasurementView({
                     ))}
                   </tbody>
                 </table>
-                {Object.values(currentState.cursors).some(Boolean) && (
-                  <div className="fermentation__more">
-                    <button
-                      type="button"
-                      onClick={() => void loadMore()}
-                      disabled={currentState.loadingMore}
-                    >
-                      {labels.loadMore}
-                    </button>
-                    {currentState.moreError && <p role="alert">{labels.error}</p>}
-                  </div>
-                )}
               </div>
             )}
-            {moduleAccess === 'read_only' ? (
+            {Object.values(currentState.pagination.cursors).some(Boolean) && (
+              <div className="fermentation__more">
+                <button
+                  type="button"
+                  onClick={() => void loadMore()}
+                  disabled={currentState.loadingMore}
+                >
+                  {labels.loadMore}
+                </button>
+                {currentState.moreError && <p role="alert">{labels.error}</p>}
+              </div>
+            )}
+            {pending ? (
+              <div role="alert" className="fermentation__submit-error">
+                <span>{labels.submitError}</span>
+                {canWrite && (
+                  <button type="button" onClick={() => submit(pending)} disabled={submitting}>
+                    {labels.retry}
+                  </button>
+                )}
+              </div>
+            ) : !canWrite ? (
               <p className="fermentation__notice">{labels.readOnly}</p>
             ) : (
               <form
@@ -376,10 +465,7 @@ function FermentationMeasurementView({
                     id={`${formId}-kind`}
                     value={kind}
                     disabled={submitting}
-                    onChange={(event) => {
-                      setKind(event.target.value as MeasurementKind);
-                      clearPending();
-                    }}
+                    onChange={(event) => setKind(event.target.value as MeasurementKind)}
                   >
                     {kinds.map((measurementKind) => (
                       <option key={measurementKind} value={measurementKind}>
@@ -397,10 +483,7 @@ function FermentationMeasurementView({
                     required
                     value={value}
                     disabled={submitting}
-                    onChange={(event) => {
-                      setValue(event.target.value);
-                      clearPending();
-                    }}
+                    onChange={(event) => setValue(event.target.value)}
                   />
                 </div>
                 <div>
@@ -411,10 +494,7 @@ function FermentationMeasurementView({
                     required
                     value={measuredAt}
                     disabled={submitting}
-                    onChange={(event) => {
-                      setMeasuredAt(event.target.value);
-                      clearPending();
-                    }}
+                    onChange={(event) => setMeasuredAt(event.target.value)}
                   />
                 </div>
                 <div>
@@ -423,10 +503,7 @@ function FermentationMeasurementView({
                     id={`${formId}-source`}
                     value={source}
                     disabled={submitting}
-                    onChange={(event) => {
-                      setSource(event.target.value as 'manual' | 'paper');
-                      clearPending();
-                    }}
+                    onChange={(event) => setSource(event.target.value as 'manual' | 'paper')}
                   >
                     <option value="manual">{labels.sources.manual}</option>
                     <option value="paper">{labels.sources.paper}</option>
@@ -435,18 +512,6 @@ function FermentationMeasurementView({
                 <button type="submit" disabled={submitting || !value}>
                   {labels.submit}
                 </button>
-                {submitError && pending && (
-                  <div role="alert" className="fermentation__submit-error">
-                    <span>{labels.submitError}</span>
-                    <button
-                      type="button"
-                      onClick={() => void submit(pending)}
-                      disabled={submitting}
-                    >
-                      {labels.retry}
-                    </button>
-                  </div>
-                )}
               </form>
             )}
           </>

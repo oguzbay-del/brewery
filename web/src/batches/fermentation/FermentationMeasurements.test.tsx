@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../api/errors';
 
 const api = vi.hoisted(() => ({
   listMeasurements: vi.fn(),
@@ -73,6 +74,7 @@ function renderScreen(
     workspaceId: string;
     batchId: string;
     moduleAccess: 'on' | 'read_only' | 'off' | 'loading' | 'unknown';
+    hostWritePermission: 'granted' | 'denied' | 'unknown';
   }> = {},
 ) {
   return render(
@@ -80,6 +82,7 @@ function renderScreen(
       workspaceId={overrides.workspaceId ?? 'workspace-1'}
       batchId={overrides.batchId ?? 'batch-1'}
       moduleAccess={overrides.moduleAccess ?? 'on'}
+      hostWritePermission={overrides.hostWritePermission ?? 'granted'}
       labels={labels}
       locale="en-US"
     />,
@@ -169,6 +172,51 @@ describe('FermentationMeasurements', () => {
     expect(typeof firstMeasurement?.id).toBe('string');
   });
 
+  it('does not send duplicate reading intents from repeated submit events', async () => {
+    const request = deferred<unknown>();
+    api.listMeasurements.mockResolvedValue({ items: [], next_cursor: null });
+    api.createMeasurement.mockReturnValue(request.promise);
+    renderScreen();
+
+    fireEvent.change(await screen.findByLabelText(labels.valueLabel), {
+      target: { value: '1.024' },
+    });
+    const form = screen.getByRole('form');
+    act(() => {
+      fireEvent.submit(form);
+      fireEvent.submit(form);
+    });
+
+    expect(api.createMeasurement).toHaveBeenCalledTimes(1);
+    const measurement = api.createMeasurement.mock.calls[0]?.[2];
+    expect(typeof measurement?.id).toBe('string');
+    await act(async () => request.resolve({}));
+  });
+
+  it('does not send duplicate retry intents', async () => {
+    const retryRequest = deferred<unknown>();
+    api.listMeasurements.mockResolvedValue({ items: [], next_cursor: null });
+    api.createMeasurement.mockRejectedValueOnce(new Error('network failure'));
+    api.createMeasurement.mockReturnValueOnce(retryRequest.promise);
+    renderScreen();
+
+    fireEvent.change(await screen.findByLabelText(labels.valueLabel), {
+      target: { value: '1.024' },
+    });
+    fireEvent.submit(screen.getByRole('form'));
+    const alert = await screen.findByRole('alert');
+    act(() => {
+      fireEvent.click(within(alert).getByRole('button', { name: labels.retry }));
+      fireEvent.click(within(alert).getByRole('button', { name: labels.retry }));
+    });
+
+    expect(api.createMeasurement).toHaveBeenCalledTimes(2);
+    expect(api.createMeasurement.mock.calls[0]?.[2]?.id).toEqual(
+      api.createMeasurement.mock.calls[1]?.[2]?.id,
+    );
+    await act(async () => retryRequest.resolve({}));
+  });
+
   it('allows reading access but hides entry when the module is read-only', async () => {
     api.listMeasurements.mockResolvedValue({ items: [], next_cursor: null });
     renderScreen({ moduleAccess: 'read_only' });
@@ -191,8 +239,99 @@ describe('FermentationMeasurements', () => {
     renderScreen({ moduleAccess: 'unknown' });
 
     expect(await screen.findByText(labels.empty)).toBeInTheDocument();
-    expect(screen.getByRole('form')).toBeInTheDocument();
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
     expect(api.listMeasurements).toHaveBeenCalledTimes(3);
+  });
+
+  it('requires verified host write permission before it shows the entry form', async () => {
+    api.listMeasurements.mockResolvedValue({ items: [], next_cursor: null });
+    renderScreen({ hostWritePermission: 'unknown' });
+
+    expect(await screen.findByText(labels.empty)).toBeInTheDocument();
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(api.createMeasurement).not.toHaveBeenCalled();
+  });
+
+  it('retains the unresolved ID and waits for verified permission before retry', async () => {
+    const firstRequest = deferred<unknown>();
+    const retryRequest = deferred<unknown>();
+    api.listMeasurements.mockResolvedValue({ items: [], next_cursor: null });
+    api.createMeasurement.mockReturnValueOnce(firstRequest.promise);
+    api.createMeasurement.mockReturnValueOnce(retryRequest.promise);
+    const view = renderScreen();
+
+    fireEvent.change(await screen.findByLabelText(labels.valueLabel), {
+      target: { value: '1.024' },
+    });
+    fireEvent.submit(screen.getByRole('form'));
+    const firstMeasurement = api.createMeasurement.mock.calls[0]?.[2];
+    const signal = api.createMeasurement.mock.calls[0]?.[3] as AbortSignal;
+
+    view.rerender(
+      <FermentationMeasurements
+        workspaceId="workspace-1"
+        batchId="batch-1"
+        moduleAccess="on"
+        hostWritePermission="unknown"
+        labels={labels}
+        locale="en-US"
+      />,
+    );
+
+    expect(signal.aborted).toBe(true);
+    expect(screen.queryByRole('button', { name: labels.retry })).not.toBeInTheDocument();
+    view.rerender(
+      <FermentationMeasurements
+        workspaceId="workspace-1"
+        batchId="batch-1"
+        moduleAccess="on"
+        hostWritePermission="granted"
+        labels={labels}
+        locale="en-US"
+      />,
+    );
+
+    const retry = await screen.findByRole('button', { name: labels.retry });
+    fireEvent.click(retry);
+    expect(api.createMeasurement).toHaveBeenCalledTimes(2);
+    expect(api.createMeasurement.mock.calls[1]?.[2]).toEqual(firstMeasurement);
+    await act(async () => retryRequest.resolve({}));
+  });
+
+  it('blocks retries after a server 403 until host permission changes', async () => {
+    api.listMeasurements.mockResolvedValue({ items: [], next_cursor: null });
+    api.createMeasurement.mockRejectedValueOnce(new ApiError(403, null));
+    const view = renderScreen();
+
+    fireEvent.change(await screen.findByLabelText(labels.valueLabel), {
+      target: { value: '1.024' },
+    });
+    fireEvent.submit(screen.getByRole('form'));
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('button', { name: labels.retry })).not.toBeInTheDocument();
+
+    view.rerender(
+      <FermentationMeasurements
+        workspaceId="workspace-1"
+        batchId="batch-1"
+        moduleAccess="on"
+        hostWritePermission="unknown"
+        labels={labels}
+        locale="en-US"
+      />,
+    );
+    expect(screen.queryByRole('button', { name: labels.retry })).not.toBeInTheDocument();
+    view.rerender(
+      <FermentationMeasurements
+        workspaceId="workspace-1"
+        batchId="batch-1"
+        moduleAccess="on"
+        hostWritePermission="granted"
+        labels={labels}
+        locale="en-US"
+      />,
+    );
+    expect(await screen.findByRole('button', { name: labels.retry })).toBeInTheDocument();
   });
 
   it('waits for module access while the host is loading it', () => {
@@ -202,34 +341,42 @@ describe('FermentationMeasurements', () => {
     expect(api.listMeasurements).not.toHaveBeenCalled();
   });
 
-  it('loads the next page for the measurement kind that has a cursor', async () => {
+  it('shows pagination for empty pages and stops a repeated per-kind cursor', async () => {
     api.listMeasurements.mockImplementation((_workspaceId, _batchId, query) => {
       if (query.kind === 'sg' && query.cursor === undefined) {
-        return Promise.resolve({
-          items: [reading('first', '2026-11-29T12:00:00Z')],
-          next_cursor: 'sg-next',
-        });
+        return Promise.resolve({ items: [], next_cursor: 'sg-first' });
+      }
+      if (query.kind === 'sg' && query.cursor === 'sg-first') {
+        return Promise.resolve({ items: [], next_cursor: 'sg-second' });
       }
       if (query.kind === 'sg') {
-        return Promise.resolve({
-          items: [reading('second', '2026-11-30T12:00:00Z')],
-          next_cursor: null,
-        });
+        return Promise.resolve({ items: [], next_cursor: 'sg-first' });
       }
       return Promise.resolve({ items: [], next_cursor: null });
     });
     renderScreen();
 
-    const table = await screen.findByRole('table', { name: labels.title });
-    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(await screen.findByText(labels.empty)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: labels.loadMore }));
-    await waitFor(() => expect(within(table).getAllByRole('row')).toHaveLength(3));
-    expect(api.listMeasurements).toHaveBeenCalledWith(
-      'workspace-1',
-      'batch-1',
-      { kind: 'sg', cursor: 'sg-next' },
-      expect.any(AbortSignal),
+    await waitFor(() =>
+      expect(api.listMeasurements).toHaveBeenCalledWith(
+        'workspace-1',
+        'batch-1',
+        { kind: 'sg', cursor: 'sg-first' },
+        expect.any(AbortSignal),
+      ),
     );
+    fireEvent.click(await screen.findByRole('button', { name: labels.loadMore }));
+    await waitFor(() =>
+      expect(api.listMeasurements).toHaveBeenCalledWith(
+        'workspace-1',
+        'batch-1',
+        { kind: 'sg', cursor: 'sg-second' },
+        expect.any(AbortSignal),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole('button', { name: labels.loadMore })).toBeNull());
+    expect(api.listMeasurements).toHaveBeenCalledTimes(5);
   });
 
   it('reloads measurements when the workspace or batch changes', async () => {
@@ -241,6 +388,7 @@ describe('FermentationMeasurements', () => {
         workspaceId="workspace-2"
         batchId="batch-2"
         moduleAccess="on"
+        hostWritePermission="granted"
         labels={labels}
         locale="en-US"
       />,
@@ -277,6 +425,7 @@ describe('FermentationMeasurements', () => {
         workspaceId="workspace-2"
         batchId="batch-1"
         moduleAccess="on"
+        hostWritePermission="granted"
         labels={labels}
         locale="en-US"
       />,
@@ -307,6 +456,7 @@ describe('FermentationMeasurements', () => {
         workspaceId="workspace-1"
         batchId="batch-2"
         moduleAccess="on"
+        hostWritePermission="granted"
         labels={labels}
         locale="en-US"
       />,
