@@ -46,6 +46,8 @@ const app = {
   last_used_at: null,
 };
 
+const anotherApp = { ...app, grant_id: 'grant-2', client_name: 'Drive' };
+
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
@@ -167,16 +169,30 @@ describe('ConnectedAppsScreen', () => {
     renderScreen();
 
     await screen.findByText('Calendar');
-    fireEvent.click(screen.getByRole('button', { name: labels.remove }));
-    fireEvent.click(screen.getByRole('button', { name: labels.cancel }));
+    const removeButton = screen.getByRole('button', { name: labels.remove });
+    removeButton.focus();
+    fireEvent.click(removeButton);
+
+    const cancelButton = await screen.findByRole('button', { name: labels.cancel });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(cancelButton);
+    });
+
+    fireEvent.click(cancelButton);
 
     expect(screen.queryByRole('button', { name: labels.confirm })).toBeNull();
     expect(screen.getByText('Calendar')).not.toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole('button', { name: labels.remove }));
+    });
   });
 
   it('removes an app after confirmation', async () => {
-    const fetchMock = mockFetchSequence(jsonResponse({ items: [app] }), jsonResponse({}));
+    const fetchMock = mockFetchSequence(
+      jsonResponse({ items: [app, anotherApp] }),
+      jsonResponse({}),
+    );
 
     renderScreen();
 
@@ -192,6 +208,26 @@ describe('ConnectedAppsScreen', () => {
     const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(String(url)).toContain('/v1/me/connected-apps/grant-1');
     expect(init.method).toBe('DELETE');
+    await waitFor(() => {
+      const survivingRemoveButton = getAppRow('Drive').getByRole('button', { name: labels.remove });
+
+      expect(document.activeElement).toBe(survivingRemoveButton);
+    });
+  });
+
+  it('moves focus to the section heading after removing the last app', async () => {
+    mockFetchSequence(jsonResponse({ items: [app] }), jsonResponse({}));
+
+    renderScreen();
+
+    await screen.findByText('Calendar');
+    fireEvent.click(screen.getByRole('button', { name: labels.remove }));
+    fireEvent.click(screen.getByRole('button', { name: labels.confirm }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Calendar')).toBeNull();
+      expect(document.activeElement).toBe(screen.getByRole('heading', { name: labels.title }));
+    });
   });
 
   it('disables confirmation controls while removal is pending', async () => {
@@ -201,7 +237,7 @@ describe('ConnectedAppsScreen', () => {
     });
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(jsonResponse({ items: [app] }))
+      .mockResolvedValueOnce(jsonResponse({ items: [app, anotherApp] }))
       .mockReturnValueOnce(pendingDelete);
     vi.stubGlobal('fetch', fetchMock);
 
@@ -217,6 +253,9 @@ describe('ConnectedAppsScreen', () => {
     const cancelButton = screen.getByRole('button', { name: labels.cancel });
     expect(removingButton.hasAttribute('disabled')).toBe(true);
     expect(cancelButton.hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('status').textContent).toContain(labels.removing);
+    const otherRemoveButton = getAppRow('Drive').getByRole('button', { name: labels.remove });
+    expect(otherRemoveButton.hasAttribute('disabled')).toBe(true);
     expect(fetchMock).toHaveBeenCalledTimes(2);
 
     completeRemoval(jsonResponse({}));
@@ -246,6 +285,7 @@ describe('ConnectedAppsScreen', () => {
       expect(screen.getByText('Calendar')).not.toBeNull();
       await waitFor(() => {
         expect(screen.getByRole('button', { name: labels.remove })).not.toBeNull();
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: labels.remove }));
       });
       expect(fetchMock).toHaveBeenCalledTimes(2);
     },
