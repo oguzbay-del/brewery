@@ -137,22 +137,22 @@ it('sends search and each supported filter and resets the cursor', async () => {
   vi.mocked(listRecipes).mockResolvedValue(page([], 'next'));
   render(<RecipeList {...props} />);
   await screen.findByRole('button', { name: 'More' });
-  fireEvent.change(screen.getByRole('searchbox', { name: 'Search', exact: true }), {
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), {
     target: { value: 'ale' },
   });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Folder', exact: true }), {
+  fireEvent.change(screen.getByRole('combobox', { name: 'Folder' }), {
     target: { value: 'f1' },
   });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Tag', exact: true }), {
+  fireEvent.change(screen.getByRole('combobox', { name: 'Tag' }), {
     target: { value: 't1' },
   });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Kind', exact: true }), {
+  fireEvent.change(screen.getByRole('combobox', { name: 'Kind' }), {
     target: { value: 'mead' },
   });
-  fireEvent.change(screen.getByRole('combobox', { name: 'Sort', exact: true }), {
+  fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), {
     target: { value: '-name' },
   });
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Favorites', exact: true }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Favorites' }));
   await waitFor(() =>
     expect(vi.mocked(listRecipes).mock.calls.at(-1)?.[1]).toEqual({
       q: 'ale',
@@ -210,7 +210,7 @@ it('preserves long recipe names as accessible selection labels', async () => {
   vi.mocked(listRecipes).mockResolvedValueOnce(page([longRecipe]));
   render(<RecipeList {...props} />);
 
-  const button = await screen.findByRole('button', { name: longName, exact: true });
+  const button = await screen.findByRole('button', { name: longName });
   expect(button).toHaveTextContent(longName);
   fireEvent.click(button);
   expect(props.onSelect).toHaveBeenCalledWith(longRecipe);
