@@ -20,7 +20,7 @@ struct ScreenPackageTests {
         #expect(ScreenPackageKey.e35.apiOperations.contains("subscription_get"))
         #expect(ScreenPackageKey.e36.apiOperations.contains("search"))
         #expect(ScreenPackageKey.e38.apiOperations.contains("style_mapping_list"))
-        #expect(ScreenPackageKey.e39.apiOperations == ["vessels_list", "vessel_get"])
+        #expect(ScreenPackageKey.e39.apiOperations == ["vessels_list", "vessels_get"])
         #expect(ScreenPackageKey.e40.apiOperations.contains("shareddevices_switch"))
         #expect(ScreenPackageKey.e41.apiOperations.contains("invitations_create"))
         #expect(ScreenPackageKey.e34.apiOperations.isEmpty)
@@ -167,5 +167,107 @@ struct ScreenPackageTests {
     @Test func controlsMeetMinimumTouchTarget() {
         #expect(ScreenPackageLayout.controlHeight() >= 44)
         #expect(ScreenPackageLayout.controlHeight() == Double(DemlemeMetric.tapMin))
+    }
+
+    @MainActor
+    @Test func liveStoreLoadsThroughAPIServiceBoundary() async {
+        let snapshot = ScreenPackageSnapshot(
+            metrics: [],
+            sections: [
+                .init(
+                    id: "items",
+                    title: "Items",
+                    rows: [.init(id: "1", title: "One", detail: nil, value: nil, tone: .neutral)]
+                ),
+            ],
+            inspectorFields: [],
+            actions: [],
+            notice: nil
+        )
+        let store = ScreenPackageStore(
+            key: .e31,
+            service: FixtureScreenPackageService(snapshots: [.e31: snapshot])
+        )
+
+        await store.load()
+
+        #expect(store.phase == .ready(snapshot))
+    }
+
+    @MainActor
+    @Test func storePreservesEmptyPermissionAndAPIRequestErrors() async {
+        let emptyStore = ScreenPackageStore(
+            key: .e36,
+            service: FixtureScreenPackageService(snapshots: [:])
+        )
+        await emptyStore.load()
+        #expect(emptyStore.phase == .empty(ScreenPackageMessage(title: "No data", detail: "No records are available.")))
+
+        let deniedStore = ScreenPackageStore(
+            key: .e41,
+            service: FixtureScreenPackageService(
+                snapshots: [:],
+                failure: APIError.problem(
+                    code: "forbidden",
+                    status: 403,
+                    requestId: "req-package",
+                    title: nil
+                )
+            )
+        )
+        await deniedStore.load()
+        #expect(
+            deniedStore.phase == .permission(
+                ScreenPackageProblem(
+                    title: "Access denied",
+                    detail: "You cannot view this screen.",
+                    requestID: "req-package"
+                )
+            )
+        )
+
+        let readOnlyStore = ScreenPackageStore(
+            key: .e31,
+            service: FixtureScreenPackageService(
+                snapshots: [.e31: .preview]
+            )
+        )
+        await readOnlyStore.load(permission: .readOnly(reason: "Read-only workspace"))
+        #expect(readOnlyStore.phase == .ready(.preview))
+    }
+
+    @MainActor
+    @Test func storeSendsWriteActionAndReloads() async {
+        let snapshot = ScreenPackageSnapshot(
+            metrics: [],
+            sections: [
+                .init(
+                    id: "lots",
+                    title: "Lots",
+                    rows: [.init(id: "1", title: "Malt", detail: nil, value: "4 kg", tone: .ok)]
+                ),
+            ],
+            inspectorFields: [],
+            actions: [],
+            notice: nil
+        )
+        let store = ScreenPackageStore(
+            key: .e31,
+            service: FixtureScreenPackageService(snapshots: [.e31: snapshot])
+        )
+
+        let succeeded = await store.perform(
+            action: "receive-stock",
+            values: ["ingredient_id": UUID().uuidString, "quantity": "4"]
+        )
+
+        #expect(succeeded)
+        #expect(store.phase == .ready(snapshot))
+        let blocked = await store.perform(
+            action: "receive-stock",
+            values: [:],
+            permission: .readOnly(reason: "Read-only")
+        )
+        #expect(!blocked)
     }
 }

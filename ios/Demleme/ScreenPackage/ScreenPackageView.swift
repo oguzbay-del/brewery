@@ -365,6 +365,51 @@ struct ScreenPackageView: View {
     }
 }
 
+@MainActor
+struct ScreenPackageServiceView: View {
+    let permission: ScreenPackagePermission
+    let locale: KatalogLocale
+    let onAction: (String, [String: String]) -> Void
+
+    @State private var store: ScreenPackageStore
+
+    init(
+        key: ScreenPackageKey,
+        service: any ScreenPackageService,
+        request: ScreenPackageRequest = .init(),
+        permission: ScreenPackagePermission = .allowed,
+        locale: KatalogLocale = .device,
+        onAction: @escaping (String, [String: String]) -> Void = { _, _ in }
+    ) {
+        self.permission = permission
+        self.locale = locale
+        self.onAction = onAction
+        _store = State(initialValue: ScreenPackageStore(key: key, service: service, request: request))
+    }
+
+    var body: some View {
+        ScreenPackageView(
+            key: store.key,
+            phase: store.phase,
+            permission: permission,
+            locale: locale,
+            onRetry: {
+                Task { await store.load(permission: permission) }
+            },
+            onAction: { action, values in
+                Task {
+                    if await store.perform(action: action, values: values, permission: permission) {
+                        onAction(action, values)
+                    }
+                }
+            }
+        )
+        .task {
+            await store.load(permission: permission)
+        }
+    }
+}
+
 #if DEBUG
 #Preview("iPad · light · TR") {
     ScreenPackageView(

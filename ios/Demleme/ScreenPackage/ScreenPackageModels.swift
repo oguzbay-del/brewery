@@ -73,7 +73,7 @@ enum ScreenPackageKey: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e35: ["billing_get", "subscription_get", "billing_checkout", "billing_portal"]
         case .e36: ["search"]
         case .e38: ["style_guide_list", "style_guide_styles", "style_mapping_list"]
-        case .e39: ["vessels_list", "vessel_get"]
+        case .e39: ["vessels_list", "vessels_get"]
         case .e40: ["shareddevices_members", "shareddevices_switch", "shareddevices_lock"]
         case .e41: ["invitations_list", "invitations_create", "invitations_revoke"]
         }
