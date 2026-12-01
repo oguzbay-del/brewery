@@ -167,13 +167,9 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
     } else if (target.type === 'heading') {
       headingRef.current?.focus();
     } else if (target.type === 'removed') {
-      const preferredApp = apps.find(
-        (app) => getGrantId(app) === target.preferredGrantId,
-      );
+      const preferredApp = apps.find((app) => getGrantId(app) === target.preferredGrantId);
       const focusApp = preferredApp ?? apps[0];
-      const focusButton = focusApp
-        ? removeButtonRefs.current.get(getGrantId(focusApp))
-        : null;
+      const focusButton = focusApp ? removeButtonRefs.current.get(getGrantId(focusApp)) : null;
 
       (focusButton ?? headingRef.current)?.focus();
     } else {
