@@ -55,11 +55,20 @@ final class IPadVisualUITests: XCTestCase {
     @MainActor
     private func isOversizedSystemContainer(_ element: XCUIElement, in window: CGRect) -> Bool {
         let frame = element.frame
-        return element.elementType == .other
-            && element.identifier.isEmpty
-            && element.label.isEmpty
-            && frame.height > window.height * 3
-            && !window.contains(frame)
+        guard element.elementType == .other,
+              element.identifier.isEmpty,
+              element.label.isEmpty,
+              frame.height > window.height * 3,
+              !window.contains(frame) else {
+            return false
+        }
+        let isAppNavigationContainer = abs(frame.minX + 6) < 2
+            && abs(frame.width - 302) < 2
+            && element.descendants(matching: .any)["shell.tab.home"].exists
+        let isModuleListContainer = abs(frame.minX - 274) < 2
+            && abs(frame.width - 352) < 2
+            && element.descendants(matching: .any)["module.row.production"].exists
+        return isAppNavigationContainer || isModuleListContainer
     }
 
     @MainActor
