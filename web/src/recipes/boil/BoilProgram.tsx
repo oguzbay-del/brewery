@@ -1,0 +1,191 @@
+import { useEffect, useId, useState } from 'react';
+import { ApiError } from '../../api/errors';
+import { StateView } from '../../kit';
+import { getRecipeBoilVersion, type HopLine, type RecipeBoilVersion } from './api';
+import './boilProgram.css';
+
+const HOP_USAGES = ['boil', 'dry_hop', 'mash', 'first_wort', 'whirlpool'] as const;
+type HopUsage = (typeof HOP_USAGES)[number];
+
+export interface BoilProgramLabels {
+  title: string;
+  loading: string;
+  error: string;
+  denied: string;
+  empty: string;
+  retry: string;
+  boilTime: string;
+  boilVolume: string;
+  totalBitterness: string;
+  ingredient: string;
+  amount: string;
+  alpha: string;
+  use: string;
+  time: string;
+  temperature: string;
+  minuteUnit: string;
+  volumeUnit: string;
+  massUnit: string;
+  bitternessUnit: string;
+  temperatureUnit: string;
+  unknown: string;
+  noValue: string;
+  usages: Record<HopUsage, string>;
+}
+
+export interface BoilProgramProps {
+  workspaceId: string;
+  versionId: string;
+  labels: BoilProgramLabels;
+  locale?: string;
+  callbacks?: {
+    getVersion: typeof getRecipeBoilVersion;
+  };
+}
+
+type LoadState =
+  | { key: string; status: 'loading' | 'error' | 'denied' }
+  | { key: string; status: 'ready'; data: RecipeBoilVersion };
+
+function hopUsage(value: string | null | undefined, labels: BoilProgramLabels): string {
+  const usage = HOP_USAGES.find((candidate) => candidate === value);
+  return usage ? labels.usages[usage] : labels.unknown;
+}
+
+function formatNumber(value: number | null | undefined, locale?: string): string | null {
+  if (value === null || value === undefined || !Number.isFinite(value)) return null;
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(value);
+}
+
+function amount(hop: HopLine, labels: BoilProgramLabels, locale?: string): string {
+  const value = formatNumber(hop.amount_kg * 1000, locale);
+  return value ? `${value} ${labels.massUnit}` : labels.noValue;
+}
+
+function BoilHopTable({
+  hops,
+  labels,
+  locale,
+}: {
+  hops: HopLine[];
+  labels: BoilProgramLabels;
+  locale?: string;
+}) {
+  return (
+    <div className="boil-program__table-region" data-scroll-region>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">{labels.ingredient}</th>
+            <th scope="col">{labels.amount}</th>
+            <th scope="col">{labels.alpha}</th>
+            <th scope="col">{labels.use}</th>
+            <th scope="col">{labels.time}</th>
+            <th scope="col">{labels.temperature}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {hops.map((hop, index) => {
+            const name = hop.name || hop.ingredient_id || `${labels.ingredient} ${index + 1}`;
+            const alpha = formatNumber(hop.alpha_pct, locale);
+            const time = formatNumber(hop.time_min, locale);
+            const temperature = formatNumber(hop.whirlpool_temp_c, locale);
+            return (
+              <tr key={hop.id ?? `${hop.ingredient_id ?? name}-${index}`}>
+                <th scope="row">{name}</th>
+                <td>{amount(hop, labels, locale)}</td>
+                <td>{alpha ? `${alpha}%` : labels.noValue}</td>
+                <td>{hopUsage(hop.usage, labels)}</td>
+                <td>{time ? `${time} ${labels.minuteUnit}` : labels.noValue}</td>
+                <td>{temperature ? `${temperature} ${labels.temperatureUnit}` : labels.noValue}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export function BoilProgram({
+  workspaceId,
+  versionId,
+  labels,
+  locale,
+  callbacks,
+}: BoilProgramProps) {
+  const getVersion = callbacks?.getVersion ?? getRecipeBoilVersion;
+  const titleId = useId();
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<LoadState | null>(null);
+  const key = JSON.stringify([workspaceId, versionId, attempt]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getVersion(workspaceId, versionId, controller.signal).then(
+      (data) => {
+        if (!controller.signal.aborted) setState({ key, status: 'ready', data });
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setState({
+          key,
+          status: error instanceof ApiError && error.status === 403 ? 'denied' : 'error',
+        });
+      },
+    );
+    return () => controller.abort();
+  }, [getVersion, key, versionId, workspaceId]);
+
+  const current = state?.key === key ? state : null;
+  const retry = (
+    <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+      {labels.retry}
+    </button>
+  );
+
+  return (
+    <section className="boil-program" aria-labelledby={titleId} data-state={current?.status}>
+      <header>
+        <h1 id={titleId}>{labels.title}</h1>
+        {current?.status === 'ready' && (
+          <dl className="boil-program__summary">
+            <div>
+              <dt>{labels.boilTime}</dt>
+              <dd>
+                {formatNumber(current.data.boil_time_min, locale) ?? labels.noValue}{' '}
+                {labels.minuteUnit}
+              </dd>
+            </div>
+            <div>
+              <dt>{labels.boilVolume}</dt>
+              <dd>
+                {formatNumber(current.data.boil_volume_l, locale) ?? labels.noValue}{' '}
+                {labels.volumeUnit}
+              </dd>
+            </div>
+            <div>
+              <dt>{labels.totalBitterness}</dt>
+              <dd>
+                {formatNumber(current.data.calc_summary?.ibu, locale) ?? labels.noValue}{' '}
+                {labels.bitternessUnit}
+              </dd>
+            </div>
+          </dl>
+        )}
+      </header>
+
+      {!current && <StateView kind="loading" title={labels.loading} />}
+      {current?.status === 'error' && (
+        <StateView kind="error" title={labels.error} action={retry} />
+      )}
+      {current?.status === 'denied' && <StateView kind="error" title={labels.denied} />}
+      {current?.status === 'ready' &&
+        ((current.data.hops?.length ?? 0) === 0 ? (
+          <StateView kind="empty" title={labels.empty} />
+        ) : (
+          <BoilHopTable hops={current.data.hops ?? []} labels={labels} locale={locale} />
+        ))}
+    </section>
+  );
+}
