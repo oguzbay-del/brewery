@@ -100,7 +100,7 @@ final class SupportStore {
     }
 
     func reply(body: String) async -> Bool {
-        guard !isSaving, body.trimmingCharacters(in: .whitespacesAndNewlines).count > 0,
+        guard !isSaving, !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let current = detail else {
             return false
         }
