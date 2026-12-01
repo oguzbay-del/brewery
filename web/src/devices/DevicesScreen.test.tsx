@@ -103,7 +103,12 @@ describe('DevicesScreen', () => {
     'ignores an obsolete workspace load that %ss',
     async (outcome) => {
       type DeviceList = {
-        items: { id: string; name: string; kind: 'ispindel'; version: number }[];
+        items: {
+          id: string;
+          name: string;
+          kind: 'ispindel';
+          version: number;
+        }[];
         next_cursor: null;
       };
       let resolveObsolete!: (value: DeviceList) => void;
