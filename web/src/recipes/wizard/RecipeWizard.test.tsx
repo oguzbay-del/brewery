@@ -1,6 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { resolveLocale, translate } from '../../i18n/catalog';
 import {
   listRecipeWizardOptions,
   type Equipment,
@@ -45,7 +44,10 @@ const labels: RecipeWizardLabels = {
   noStyles: 'No styles are available.',
   selectPlaceholder: 'Select an option',
   targetsDescription: 'Set supported recipe targets.',
+  batchVolumeLabel: 'Batch volume',
   originalGravityLabel: 'Original gravity',
+  bitternessLabel: 'Bitterness',
+  colorLabel: 'Color',
   nameLabel: 'Recipe name',
   reviewEmptyValue: 'Not set',
   loading: 'Loading recipe options.',
@@ -65,10 +67,6 @@ const labels: RecipeWizardLabels = {
     nameRequired: 'Enter a recipe name.',
   },
 };
-
-const batchVolumeLabel = translate('fields.recipe.batch_volume_l.label', resolveLocale());
-const bitternessLabel = translate('fields.target.ibu.label', resolveLocale());
-const colorLabel = translate('fields.target.color_srm.label', resolveLocale());
 
 const options: RecipeWizardOptions = {
   equipment: [{ id: 'equipment-1', name: 'Kettle' } as Equipment],
@@ -93,6 +91,28 @@ function renderWizard(onDraft = vi.fn(), onCancel = vi.fn()) {
 
 function advanceForm() {
   fireEvent.submit(screen.getByRole('form', { name: labels.form }));
+}
+
+async function completeWizardToReview(name: string) {
+  fireEvent.change(await screen.findByRole('combobox', { name: labels.kindLabel }), {
+    target: { value: 'all_grain' },
+  });
+  advanceForm();
+  fireEvent.change(await screen.findByRole('combobox', { name: labels.equipmentLabel }), {
+    target: { value: 'equipment-1' },
+  });
+  advanceForm();
+  fireEvent.change(await screen.findByRole('combobox', { name: labels.styleGuideLabel }), {
+    target: { value: 'guide-1' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: labels.styleLabel }), {
+    target: { value: 'style-1' },
+  });
+  advanceForm();
+  advanceForm();
+  fireEvent.change(await screen.findByRole('textbox', { name: labels.nameLabel }), {
+    target: { value: name },
+  });
 }
 
 afterEach(() => {
@@ -129,22 +149,22 @@ describe('RecipeWizard', () => {
     });
     advanceForm();
 
-    fireEvent.change(await screen.findByRole('spinbutton', { name: batchVolumeLabel }), {
+    fireEvent.change(await screen.findByRole('spinbutton', { name: labels.batchVolumeLabel }), {
       target: { value: '20' },
     });
     fireEvent.change(screen.getByRole('spinbutton', { name: labels.originalGravityLabel }), {
       target: { value: '1.05' },
     });
-    fireEvent.change(screen.getByRole('spinbutton', { name: bitternessLabel }), {
+    fireEvent.change(screen.getByRole('spinbutton', { name: labels.bitternessLabel }), {
       target: { value: '35' },
     });
-    fireEvent.change(screen.getByRole('spinbutton', { name: colorLabel }), {
+    fireEvent.change(screen.getByRole('spinbutton', { name: labels.colorLabel }), {
       target: { value: '8' },
     });
     advanceForm();
 
     fireEvent.click(screen.getByRole('button', { name: labels.back }));
-    expect(screen.getByRole('spinbutton', { name: batchVolumeLabel })).toHaveValue(20);
+    expect(screen.getByRole('spinbutton', { name: labels.batchVolumeLabel })).toHaveValue(20);
     expect(screen.getByRole('spinbutton', { name: labels.originalGravityLabel })).toHaveValue(1.05);
     advanceForm();
 
@@ -190,7 +210,7 @@ describe('RecipeWizard', () => {
       target: { value: 'style-1' },
     });
     advanceForm();
-    fireEvent.change(await screen.findByRole('spinbutton', { name: batchVolumeLabel }), {
+    fireEvent.change(await screen.findByRole('spinbutton', { name: labels.batchVolumeLabel }), {
       target: { value: '-1' },
     });
     advanceForm();
@@ -220,7 +240,7 @@ describe('RecipeWizard', () => {
     expect(onCancel).toHaveBeenCalledOnce();
   });
 
-  it('hides stale style choices after a workspace change', async () => {
+  it('resets the step and style selections after a workspace change', async () => {
     const nextOptions: RecipeWizardOptions = {
       equipment: [{ id: 'equipment-2', name: 'New kettle' } as Equipment],
       styleGuides: [{ id: 'guide-2', name: 'New guide' } as StyleGuide],
@@ -247,11 +267,15 @@ describe('RecipeWizard', () => {
 
     rerender(<RecipeWizard workspaceId="workspace-2" {...props} />);
 
-    expect(await screen.findByRole('combobox', { name: labels.styleGuideLabel })).toHaveValue('');
+    expect(await screen.findByRole('combobox', { name: labels.kindLabel })).toHaveValue('');
+    expect(screen.getByRole('heading', { name: labels.steps.kind })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('combobox', { name: labels.styleGuideLabel }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: labels.styleLabel })).not.toBeInTheDocument();
   });
 
-  it('requires workspace-scoped options to be selected again after a workspace change', async () => {
+  it('loads the new workspace options without emitting the previous draft', async () => {
     const nextOptions: RecipeWizardOptions = {
       equipment: [{ id: 'equipment-2', name: 'New kettle' } as Equipment],
       styleGuides: [{ id: 'guide-2', name: 'New guide' } as StyleGuide],
@@ -287,12 +311,76 @@ describe('RecipeWizard', () => {
     });
 
     rerender(<RecipeWizard workspaceId="workspace-2" {...props} />);
-    await screen.findByRole('button', { name: labels.createDraft });
+    fireEvent.change(await screen.findByRole('combobox', { name: labels.kindLabel }), {
+      target: { value: 'all_grain' },
+    });
     advanceForm();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(labels.errors.equipmentRequired);
-    expect(screen.getByRole('heading', { name: labels.steps.equipment })).toBeInTheDocument();
+    const equipmentSelect = await screen.findByRole('combobox', { name: labels.equipmentLabel });
+    expect(equipmentSelect).toHaveValue('');
+    expect(within(equipmentSelect).getByRole('option', { name: 'New kettle' })).toHaveValue(
+      'equipment-2',
+    );
+    expect(
+      within(equipmentSelect).queryByRole('option', { name: 'Kettle' }),
+    ).not.toBeInTheDocument();
     expect(onDraft).not.toHaveBeenCalled();
+  });
+
+  it('resets the full draft when the workspace changes at review', async () => {
+    const nextOptions: RecipeWizardOptions = {
+      equipment: [{ id: 'equipment-2', name: 'New kettle' } as Equipment],
+      styleGuides: [{ id: 'guide-2', name: 'New guide' } as StyleGuide],
+      styles: [{ id: 'style-2', guide_id: 'guide-2', name: 'New style' } as Style],
+    };
+    vi.mocked(listRecipeWizardOptions)
+      .mockResolvedValueOnce(options)
+      .mockResolvedValueOnce(nextOptions);
+    const onDraft = vi.fn();
+    const props = { labels, onDraft, onCancel: vi.fn() };
+    const { rerender } = render(<RecipeWizard workspaceId="workspace-1" {...props} />);
+
+    await completeWizardToReview('Old workspace recipe');
+    expect(screen.getByRole('heading', { name: labels.steps.review })).toBeInTheDocument();
+
+    rerender(<RecipeWizard workspaceId="workspace-2" {...props} />);
+
+    expect(await screen.findByRole('combobox', { name: labels.kindLabel })).toHaveValue('');
+    expect(screen.getByRole('heading', { name: labels.steps.kind })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: labels.nameLabel })).not.toBeInTheDocument();
+    advanceForm();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(labels.errors.kindRequired);
+    expect(onDraft).not.toHaveBeenCalled();
+  });
+
+  it('emits one draft per host reset key', async () => {
+    vi.mocked(listRecipeWizardOptions).mockResolvedValue(options);
+    const onDraft = vi.fn();
+    const props = { labels, onDraft, onCancel: vi.fn() };
+    const { rerender } = render(<RecipeWizard workspaceId="workspace-1" resetKey={0} {...props} />);
+
+    await completeWizardToReview('First recipe');
+    const form = screen.getByRole('form', { name: labels.form });
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+
+    await waitFor(() => expect(onDraft).toHaveBeenCalledOnce());
+    expect(screen.getByRole('button', { name: labels.createDraft })).toBeDisabled();
+
+    rerender(<RecipeWizard workspaceId="workspace-1" resetKey={1} {...props} />);
+    await completeWizardToReview('Second recipe');
+    advanceForm();
+
+    await waitFor(() => expect(onDraft).toHaveBeenCalledTimes(2));
+    expect(onDraft).toHaveBeenLastCalledWith({
+      name: 'Second recipe',
+      version: {
+        kind: 'all_grain',
+        equipment_id: 'equipment-1',
+        style_id: 'style-1',
+      },
+    });
   });
 
   it('uses native form submission for keyboard activation', async () => {

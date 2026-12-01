@@ -1,6 +1,5 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
-import { useText } from '../../i18n/useText';
 import { StateView } from '../../kit';
 import { listRecipeWizardOptions, type RecipeWizardOptions } from './api';
 import './recipeWizard.css';
@@ -35,6 +34,9 @@ export interface RecipeWizardLabels {
   noEquipment: string;
   styleGuideLabel: string;
   styleLabel: string;
+  batchVolumeLabel: string;
+  bitternessLabel: string;
+  colorLabel: string;
   noStyleGuides: string;
   noStyles: string;
   selectPlaceholder: string;
@@ -62,6 +64,7 @@ export interface RecipeWizardLabels {
 
 export interface RecipeWizardProps {
   workspaceId: string;
+  resetKey?: number;
   labels: RecipeWizardLabels;
   onDraft: (draft: NewRecipe) => void;
   onCancel: () => void;
@@ -111,12 +114,15 @@ function buildDraft(
   };
 }
 
-export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeWizardProps) {
+export function RecipeWizard(props: RecipeWizardProps) {
+  const { workspaceId, resetKey = 0 } = props;
+  return <RecipeWizardSession key={JSON.stringify([workspaceId, resetKey])} {...props} />;
+}
+
+function RecipeWizardSession({ workspaceId, labels, onDraft, onCancel }: RecipeWizardProps) {
   const titleId = useId();
   const errorId = useId();
-  const batchVolumeLabel = useText('fields.recipe.batch_volume_l.label');
-  const bitternessLabel = useText('fields.target.ibu.label');
-  const colorLabel = useText('fields.target.color_srm.label');
+  const { batchVolumeLabel, bitternessLabel, colorLabel } = labels;
   const [retry, setRetry] = useState(0);
   const [loadState, setLoadState] = useState<LoadState>({ workspaceId, kind: 'loading' });
   const [step, setStep] = useState<Step>('kind');
@@ -132,6 +138,8 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
     color: '',
   });
   const [error, setError] = useState('');
+  const [draftHandedOff, setDraftHandedOff] = useState(false);
+  const draftHandoffStarted = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -226,7 +234,11 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
       return;
     }
 
-    if (kind) onDraft(buildDraft(name, kind, selectedEquipmentId, selectedStyleId, targets));
+    if (kind && !draftHandoffStarted.current) {
+      draftHandoffStarted.current = true;
+      setDraftHandedOff(true);
+      onDraft(buildDraft(name, kind, selectedEquipmentId, selectedStyleId, targets));
+    }
   }
 
   function updateTarget(field: keyof Targets, value: string): void {
@@ -525,7 +537,7 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
             >
               {labels.back}
             </button>
-            <button type="submit" className="recipe-wizard__primary">
+            <button type="submit" className="recipe-wizard__primary" disabled={draftHandedOff}>
               {step === 'review' ? labels.createDraft : labels.next}
             </button>
           </footer>
