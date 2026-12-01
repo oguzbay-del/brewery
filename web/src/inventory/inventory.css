@@ -1,0 +1,30 @@
+.inventory-read-view {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.inventory-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.inventory-filters label {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 100%;
+}
+
+.inventory-filters input,
+.inventory-filters select {
+  max-width: 100%;
+}
+
+.inventory-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
