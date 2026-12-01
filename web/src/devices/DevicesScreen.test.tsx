@@ -56,7 +56,14 @@ describe('DevicesScreen', () => {
     api.listDevices
       .mockRejectedValueOnce(new Error('failed'))
       .mockResolvedValueOnce({
-        items: [{ id: 'd-2', name: 'Recovered device', kind: 'ispindel', version: 1 }],
+        items: [
+          {
+            id: 'd-2',
+            name: 'Recovered device',
+            kind: 'ispindel',
+            version: 1,
+          },
+        ],
         next_cursor: null,
       });
     render(<DevicesScreen workspaceId="ws-1" />);
@@ -111,7 +118,14 @@ describe('DevicesScreen', () => {
       api.listDevices
         .mockReturnValueOnce(obsoleteLoad)
         .mockResolvedValueOnce({
-          items: [{ id: 'd-2', name: 'Current workspace device', kind: 'ispindel', version: 1 }],
+          items: [
+            {
+              id: 'd-2',
+              name: 'Current workspace device',
+              kind: 'ispindel',
+              version: 1,
+            },
+          ],
           next_cursor: null,
         });
 
@@ -122,7 +136,14 @@ describe('DevicesScreen', () => {
       await act(async () => {
         if (outcome === 'resolve') {
           resolveObsolete({
-            items: [{ id: 'd-1', name: 'Obsolete workspace device', kind: 'ispindel', version: 1 }],
+            items: [
+              {
+                id: 'd-1',
+                name: 'Obsolete workspace device',
+                kind: 'ispindel',
+                version: 1,
+              },
+            ],
             next_cursor: null,
           });
           await obsoleteLoad;
