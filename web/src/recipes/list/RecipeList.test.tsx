@@ -33,6 +33,34 @@ const labels: RecipeListLabels = {
   retry: 'Retry',
   loadMore: 'More',
 };
+const turkishLabels: RecipeListLabels = {
+  title: 'Tarifler',
+  search: 'Ara',
+  folder: 'Klasör',
+  allFolders: 'Tüm klasörler',
+  tag: 'Etiket',
+  allTags: 'Tüm etiketler',
+  favorite: 'Favoriler',
+  kind: 'Tür',
+  allKinds: 'Tüm türler',
+  kinds: {
+    extract: 'Ekstrakt',
+    partial_mash: 'Kısmi mash',
+    all_grain: 'Tam tahıl',
+    cider: 'Elma şarabı',
+    mead: 'Bal likörü',
+    wine: 'Şarap',
+    seltzer: 'Seltzer',
+  },
+  sort: 'Sırala',
+  sortAscending: 'Artan',
+  sortDescending: 'Azalan',
+  loading: 'Yükleniyor',
+  empty: 'Boş',
+  error: 'Hata',
+  retry: 'Tekrar dene',
+  loadMore: 'Daha fazla',
+};
 const props = {
   workspaceId: 'ws1',
   labels,
@@ -137,12 +165,22 @@ it('sends search and each supported filter and resets the cursor', async () => {
   vi.mocked(listRecipes).mockResolvedValue(page([], 'next'));
   render(<RecipeList {...props} />);
   await screen.findByRole('button', { name: 'More' });
-  fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'ale' } });
-  fireEvent.change(screen.getByLabelText('Folder'), { target: { value: 'f1' } });
-  fireEvent.change(screen.getByLabelText('Tag'), { target: { value: 't1' } });
-  fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'mead' } });
-  fireEvent.change(screen.getByLabelText('Sort'), { target: { value: '-name' } });
-  fireEvent.click(screen.getByLabelText('Favorites'));
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), {
+    target: { value: 'ale' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Folder' }), {
+    target: { value: 'f1' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Tag' }), {
+    target: { value: 't1' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Kind' }), {
+    target: { value: 'mead' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Sort' }), {
+    target: { value: '-name' },
+  });
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Favorites' }));
   await waitFor(() =>
     expect(vi.mocked(listRecipes).mock.calls.at(-1)?.[1]).toEqual({
       q: 'ale',
@@ -153,6 +191,37 @@ it('sends search and each supported filter and resets the cursor', async () => {
       sort: '-name',
     }),
   );
+});
+
+it.each([
+  ['EN', labels],
+  ['TR', turkishLabels],
+] as const)('exposes localized filter names in %s', async (_language, localizedLabels) => {
+  vi.mocked(listRecipes).mockResolvedValue(page([]));
+  render(<RecipeList {...props} labels={localizedLabels} />);
+
+  expect(screen.getByRole('searchbox', { name: localizedLabels.search })).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: localizedLabels.folder })).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: localizedLabels.tag })).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: localizedLabels.kind })).toBeInTheDocument();
+  expect(screen.getByRole('combobox', { name: localizedLabels.sort })).toBeInTheDocument();
+  expect(screen.getByRole('checkbox', { name: localizedLabels.favorite })).toBeInTheDocument();
+  expect(await screen.findByText(localizedLabels.empty)).toBeInTheDocument();
+});
+
+it('announces when a cursor page is loading', async () => {
+  const next = pending();
+  vi.mocked(listRecipes)
+    .mockResolvedValueOnce(page([recipe('1', 'First')], 'next'))
+    .mockReturnValueOnce(next.promise);
+  render(<RecipeList {...props} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }));
+  expect(screen.getByRole('status')).toHaveTextContent('Loading');
+  expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
+
+  await act(async () => next.resolve(page([recipe('2', 'Second')])));
+  expect(await screen.findByRole('button', { name: 'Second' })).toBeInTheDocument();
+  expect(screen.queryByRole('status')).not.toBeInTheDocument();
 });
 
 it('retries first-page and later-page errors without losing items', async () => {
@@ -176,6 +245,79 @@ it('shows an empty state', async () => {
   vi.mocked(listRecipes).mockResolvedValue(page([]));
   render(<RecipeList {...props} />);
   expect(await screen.findByText('Empty')).toBeInTheDocument();
+});
+
+it('keeps retry available after a permission-denied response', async () => {
+  const denied = Object.assign(new Error('Forbidden'), { status: 403 });
+  vi.mocked(listRecipes)
+    .mockRejectedValueOnce(denied)
+    .mockResolvedValueOnce(page([recipe('allowed', 'Allowed')]));
+  render(<RecipeList {...props} />);
+
+  expect(await screen.findByText('Error')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('button', { name: 'Allowed' })).toBeInTheDocument();
+  expect(screen.queryByText('Error')).not.toBeInTheDocument();
+});
+
+it('preserves long recipe names as accessible selection labels', async () => {
+  const longName =
+    'Copper Ridge farmhouse ale with toasted malt, orange peel, and a long conditioning finish';
+  const longRecipe = recipe('long', longName);
+  vi.mocked(listRecipes).mockResolvedValueOnce(page([longRecipe]));
+  render(<RecipeList {...props} />);
+
+  const button = await screen.findByRole('button', { name: longName });
+  expect(button).toHaveTextContent(longName);
+  fireEvent.click(button);
+  expect(props.onSelect).toHaveBeenCalledWith(longRecipe);
+});
+
+it('keeps native keyboard selection usable through filter and workspace refreshes', async () => {
+  vi.mocked(listRecipes)
+    .mockResolvedValueOnce(page([recipe('1', 'First')]))
+    .mockResolvedValueOnce(page([recipe('2', 'Filtered')]))
+    .mockResolvedValueOnce(page([recipe('3', 'Workspace recipe')]));
+  const view = render(<RecipeList {...props} />);
+  const first = await screen.findByRole('button', { name: 'First' });
+  first.focus();
+  expect(first).toHaveFocus();
+  fireEvent.click(first);
+
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), {
+    target: { value: 'filtered' },
+  });
+  const filtered = await screen.findByRole('button', { name: 'Filtered' });
+  filtered.focus();
+  expect(filtered).toHaveFocus();
+  fireEvent.click(filtered);
+
+  view.rerender(<RecipeList {...props} workspaceId="ws2" />);
+  const workspaceRecipe = await screen.findByRole('button', { name: 'Workspace recipe' });
+  workspaceRecipe.focus();
+  expect(workspaceRecipe).toHaveFocus();
+  fireEvent.click(workspaceRecipe);
+
+  expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('');
+  expect(props.onSelect.mock.calls).toEqual([
+    [recipe('1', 'First')],
+    [recipe('2', 'Filtered')],
+    [recipe('3', 'Workspace recipe')],
+  ]);
+});
+
+it('keeps all controls and long selection names available in a narrow layout', async () => {
+  const longName =
+    'A very long recipe name that must remain an accessible selection target at narrow widths';
+  vi.mocked(listRecipes).mockResolvedValueOnce(page([recipe('narrow', longName)]));
+  render(<RecipeList {...props} labels={turkishLabels} />);
+
+  expect(screen.getAllByRole('combobox')).toHaveLength(4);
+  expect(screen.getByRole('checkbox', { name: turkishLabels.favorite })).toBeInTheDocument();
+  const selection = await screen.findByRole('button', { name: longName });
+  expect(selection.closest('li')).toBeInTheDocument();
+  fireEvent.click(selection);
+  expect(props.onSelect).toHaveBeenCalledWith(recipe('narrow', longName));
 });
 
 it('aborts and ignores stale filter and workspace responses', async () => {
