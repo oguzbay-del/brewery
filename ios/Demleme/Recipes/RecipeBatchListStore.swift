@@ -47,6 +47,7 @@ final class RecipeBatchListStore {
     }
 
     func load(_ request: RecipeBatchListRequest) async {
+        guard !Task.isCancelled else { return }
         generation += 1
         let current = generation
         self.request = request
@@ -70,7 +71,7 @@ final class RecipeBatchListStore {
     }
 
     func loadNext(for expectedRequest: RecipeBatchListRequest) async {
-        guard !loadingMore, let request, request == expectedRequest,
+        guard !Task.isCancelled, !loadingMore, let request, request == expectedRequest,
               let cursor = nextCursor, phase == .ready else { return }
         let current = generation
         loadingMore = true

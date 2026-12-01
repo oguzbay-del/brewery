@@ -126,4 +126,20 @@ struct RecipeBatchListTests {
         await task.value
         #expect(store.phase == .idle)
     }
+
+    @Test func alreadyCancelledLoadDoesNotReplaceCurrentResults() async {
+        let service = FakeRecipeBatchListService()
+        await service.configure(pages: ["first": .init(items: [recipe], nextCursor: nil)])
+        let store = RecipeBatchListStore(service: service, workspaceID: "w")
+        let request = RecipeBatchListRequest()
+        await store.load(request)
+        let task = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            await store.load(request)
+        }
+        await task.value
+        #expect(store.phase == .ready)
+        #expect(store.rows == [.recipe(recipe)])
+        #expect(await service.workspaces.count == 1)
+    }
 }
