@@ -63,9 +63,9 @@ class Fixture:
         self.commit(message)
         self.push()
 
-    def guard(self):
+    def guard(self, *args):
         result = subprocess.run(
-            [sys.executable, "-I", GUARD, "check", "--base-ref", "main", "--repo", self.work],
+            [sys.executable, "-I", GUARD, "check", "--base-ref", "main", "--repo", self.work, *args],
             capture_output=True,
             text=True,
         )
@@ -143,6 +143,28 @@ class DependencyGuard(unittest.TestCase):
 
         self.assertEqual(code, 0, output)
 
+
+
+
+    def test_reviewed_exact_head_passes_without_checkout(self):
+        self.start_branch(
+            "web/package.json",
+            '{"dependencies":{"react":"^19","new-ui-lib":"1.2.3"}}',
+        )
+        head = git(self.repo.work, "rev-parse", "HEAD").stdout.strip()
+        git(self.repo.work, "checkout", "--quiet", "main")
+        code, output = self.repo.guard("--head-sha", head)
+        self.assertEqual(code, 1, output)
+        code, output = self.repo.guard("--head-sha", head, "--approved-head", head)
+        self.assertEqual(code, 0, output)
+        code, output = self.repo.guard("--head-sha", head, "--approved-head", "b" * 40)
+        self.assertEqual(code, 1, output)
+
+    def test_approval_does_not_accept_invalid_manifest(self):
+        self.start_branch("web/package.json", "{invalid JSON")
+        head = git(self.repo.work, "rev-parse", "HEAD").stdout.strip()
+        code, output = self.repo.guard("--approved-head", head)
+        self.assertEqual(code, 1, output)
 
 
 class OwnerReview(unittest.TestCase):
