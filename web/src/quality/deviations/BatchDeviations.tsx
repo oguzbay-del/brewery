@@ -48,8 +48,14 @@ export default function BatchDeviations({
   canRead,
   labels,
 }: BatchDeviationsProps) {
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [history, setHistory] = useState<(string | null)[]>([]);
+  const resource = JSON.stringify([workspaceId, batchId]);
+  const [pagination, setPagination] = useState<{
+    resource: string;
+    cursor: string | null;
+    history: (string | null)[];
+  }>({ resource, cursor: null, history: [] });
+  const cursor = pagination.resource === resource ? pagination.cursor : null;
+  const history = pagination.resource === resource ? pagination.history : [];
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState | null>(null);
   const key = JSON.stringify([workspaceId, batchId, cursor, attempt]);
@@ -75,16 +81,23 @@ export default function BatchDeviations({
 
   if (!canRead) return <Callout tone="warning" title={labels.denied} />;
   const current = state?.key === key ? state : null;
+  const candidateNextCursor =
+    current?.status === 'ready' ? (current.page.next_cursor ?? null) : null;
+  const nextCursor =
+    candidateNextCursor && candidateNextCursor !== cursor && !history.includes(candidateNextCursor)
+      ? candidateNextCursor
+      : null;
 
   function goNext(next: string): void {
-    setHistory((items) => [...items, cursor]);
-    setCursor(next);
+    setPagination({ resource, cursor: next, history: [...history, cursor] });
   }
 
   function goPrevious(): void {
-    const previous = history[history.length - 1] ?? null;
-    setHistory((items) => items.slice(0, -1));
-    setCursor(previous);
+    setPagination({
+      resource,
+      cursor: history[history.length - 1] ?? null,
+      history: history.slice(0, -1),
+    });
   }
 
   return (
@@ -147,9 +160,9 @@ export default function BatchDeviations({
             </button>
             <button
               type="button"
-              disabled={!current.page.next_cursor}
+              disabled={!nextCursor}
               onClick={() => {
-                if (current.page.next_cursor) goNext(current.page.next_cursor);
+                if (nextCursor) goNext(nextCursor);
               }}
             >
               {labels.next}

@@ -86,4 +86,42 @@ describe('LotTraceability', () => {
       expect.any(AbortSignal),
     );
   });
+
+  it('resets pagination when the lot changes and rejects cursor cycles', async () => {
+    api.listRecallContainers
+      .mockResolvedValueOnce({ items: [], next_cursor: 'page-2' })
+      .mockResolvedValueOnce({ items: [], next_cursor: 'page-2' })
+      .mockResolvedValueOnce({ items: [], next_cursor: null });
+    const { rerender } = render(
+      <LotTraceability
+        workspaceId="workspace"
+        lotId="lot-1"
+        lotName="Lot 1"
+        canRead
+        labels={labels}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: labels.next }));
+    expect(await screen.findByRole('button', { name: labels.previous })).toBeEnabled();
+    expect(screen.getByRole('button', { name: labels.next })).toBeDisabled();
+
+    rerender(
+      <LotTraceability
+        workspaceId="workspace"
+        lotId="lot-2"
+        lotName="Lot 2"
+        canRead
+        labels={labels}
+      />,
+    );
+
+    expect(await screen.findByRole('button', { name: labels.previous })).toBeDisabled();
+    expect(api.listRecallContainers).toHaveBeenLastCalledWith(
+      'workspace',
+      'lot-2',
+      null,
+      expect.any(AbortSignal),
+    );
+  });
 });

@@ -80,4 +80,28 @@ describe('BatchDeviations', () => {
       expect.any(AbortSignal),
     );
   });
+
+  it('resets pagination when the batch changes and rejects cursor cycles', async () => {
+    api.listActualAmounts
+      .mockResolvedValueOnce({ items: [deviation], next_cursor: 'page-2' })
+      .mockResolvedValueOnce({ items: [deviation], next_cursor: 'page-2' })
+      .mockResolvedValueOnce({ items: [deviation], next_cursor: null });
+    const { rerender } = render(
+      <BatchDeviations workspaceId="workspace" batchId="batch-1" canRead labels={labels} />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: labels.next }));
+    expect(await screen.findByRole('button', { name: labels.previous })).toBeEnabled();
+    expect(screen.getByRole('button', { name: labels.next })).toBeDisabled();
+
+    rerender(<BatchDeviations workspaceId="workspace" batchId="batch-2" canRead labels={labels} />);
+
+    expect(await screen.findByRole('button', { name: labels.previous })).toBeDisabled();
+    expect(api.listActualAmounts).toHaveBeenLastCalledWith(
+      'workspace',
+      'batch-2',
+      null,
+      expect.any(AbortSignal),
+    );
+  });
 });

@@ -47,8 +47,14 @@ export default function LotTraceability({
   canRead,
   labels,
 }: LotTraceabilityProps) {
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [history, setHistory] = useState<(string | null)[]>([]);
+  const resource = JSON.stringify([workspaceId, lotId]);
+  const [pagination, setPagination] = useState<{
+    resource: string;
+    cursor: string | null;
+    history: (string | null)[];
+  }>({ resource, cursor: null, history: [] });
+  const cursor = pagination.resource === resource ? pagination.cursor : null;
+  const history = pagination.resource === resource ? pagination.history : [];
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState | null>(null);
   const key = JSON.stringify([workspaceId, lotId, cursor, attempt]);
@@ -74,6 +80,12 @@ export default function LotTraceability({
 
   if (!canRead) return <Callout tone="warning" title={labels.denied} />;
   const current = state?.key === key ? state : null;
+  const candidateNextCursor =
+    current?.status === 'ready' ? (current.page.next_cursor ?? null) : null;
+  const nextCursor =
+    candidateNextCursor && candidateNextCursor !== cursor && !history.includes(candidateNextCursor)
+      ? candidateNextCursor
+      : null;
 
   return (
     <section className="lot-traceability" aria-labelledby="lot-traceability-title">
@@ -141,19 +153,22 @@ export default function LotTraceability({
             type="button"
             disabled={history.length === 0}
             onClick={() => {
-              setCursor(history[history.length - 1] ?? null);
-              setHistory((items) => items.slice(0, -1));
+              setPagination({
+                resource,
+                cursor: history[history.length - 1] ?? null,
+                history: history.slice(0, -1),
+              });
             }}
           >
             {labels.previous}
           </button>
           <button
             type="button"
-            disabled={!current.page.next_cursor}
+            disabled={!nextCursor}
             onClick={() => {
-              if (!current.page.next_cursor) return;
-              setHistory((items) => [...items, cursor]);
-              setCursor(current.page.next_cursor);
+              if (nextCursor) {
+                setPagination({ resource, cursor: nextCursor, history: [...history, cursor] });
+              }
             }}
           >
             {labels.next}
