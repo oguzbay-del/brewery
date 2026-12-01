@@ -42,11 +42,11 @@ struct ScreenDeliveryView: View {
                     .accessibilityIdentifier("\(presentation.accessibilityPrefix).selection")
             }
         }
+    }
 
-        private struct ReloadRequest: Equatable {
-            let access: ScreenDeliveryAccess
-            let count: Int
-        }
+    private struct ReloadRequest: Equatable {
+        let access: ScreenDeliveryAccess
+        let count: Int
     }
 
     @ViewBuilder
