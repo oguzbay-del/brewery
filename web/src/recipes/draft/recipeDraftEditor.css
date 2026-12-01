@@ -1,0 +1,153 @@
+.recipe-draft-editor {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  max-inline-size: var(--content-max);
+  color: var(--label);
+  font-family: var(--font-sys);
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-line);
+}
+
+.recipe-draft-editor *,
+.recipe-draft-editor *::before,
+.recipe-draft-editor *::after {
+  box-sizing: border-box;
+}
+
+.recipe-draft-editor__header h1 {
+  margin: 0;
+  font-size: var(--t-title-1-size);
+  line-height: var(--t-title-1-line);
+  font-weight: var(--t-title-1-weight);
+  overflow-wrap: anywhere;
+}
+
+.recipe-draft-editor__form {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.recipe-draft-editor__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.recipe-draft-editor__field {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.recipe-draft-editor__field--wide {
+  grid-column: 1 / -1;
+}
+
+.recipe-draft-editor__field > span,
+.recipe-draft-editor__fieldset legend {
+  font-size: var(--t-subheadline-size);
+  line-height: var(--t-subheadline-line);
+  font-weight: 600;
+}
+
+.recipe-draft-editor__field input,
+.recipe-draft-editor__field textarea {
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: var(--tap-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--label);
+  font: inherit;
+}
+
+.recipe-draft-editor__field textarea {
+  min-block-size: calc(var(--tap-min) * 2);
+  resize: vertical;
+}
+
+.recipe-draft-editor__field input:focus-visible,
+.recipe-draft-editor__field textarea:focus-visible,
+.recipe-draft-editor__actions button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.recipe-draft-editor__field input[aria-invalid='true'] {
+  border-color: var(--red);
+}
+
+.recipe-draft-editor__field input:disabled,
+.recipe-draft-editor__field textarea:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.recipe-draft-editor__fieldset {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+}
+
+.recipe-draft-editor__fieldset legend {
+  padding-inline: var(--space-2);
+}
+
+.recipe-draft-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.recipe-draft-editor__actions button {
+  min-block-size: var(--tap-min);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--fill2);
+  color: var(--label);
+  font: inherit;
+  cursor: pointer;
+}
+
+.recipe-draft-editor__actions button[type='submit'] {
+  border-color: var(--tint);
+  background: var(--tint);
+  color: var(--tint-ink);
+  font-weight: 600;
+}
+
+.recipe-draft-editor__actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+@container (max-width: 640px) {
+  .recipe-draft-editor__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recipe-draft-editor__field--wide {
+    grid-column: auto;
+  }
+
+  .recipe-draft-editor__actions button {
+    flex: 1 1 100%;
+  }
+}
