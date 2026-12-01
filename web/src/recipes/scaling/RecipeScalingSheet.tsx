@@ -283,10 +283,11 @@ function RecipeScalingSheetForVersion({
                 {source.batch_volume_l} {labels.volumeUnit}
               </output>
             </p>
-            <label>
-              <span>{labels.targetVolume}</span>
-              <span className="recipe-scaling__target">
+            <div className="recipe-scaling__field">
+              <label htmlFor={`${id}-target-volume`}>{labels.targetVolume}</label>
+              <div className="recipe-scaling__target">
                 <input
+                  id={`${id}-target-volume`}
                   type="number"
                   min="0"
                   step="any"
@@ -297,8 +298,8 @@ function RecipeScalingSheetForVersion({
                   onChange={(event) => changeTarget(event.target.value)}
                 />
                 <span>{labels.volumeUnit}</span>
-              </span>
-            </label>
+              </div>
+            </div>
           </div>
           <p id={`${id}-validation`} className="recipe-scaling__validation" aria-live="polite">
             {targetVolume !== '' && !targetIsValid ? labels.invalidTarget : ''}
