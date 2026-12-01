@@ -8,7 +8,7 @@
 
 .app-shell__skip-link {
   position: absolute;
-  z-index: 10;
+  z-index: var(--z-skip-link);
   inset-block-start: var(--space-2);
   inset-inline-start: var(--space-2);
   transform: translateY(-160%);
@@ -88,8 +88,8 @@
 
 .app-shell a:focus-visible,
 .app-shell select:focus-visible {
-  outline: 3px solid var(--blue);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .app-shell__nav-mark {
@@ -125,8 +125,8 @@
 }
 
 .app-shell button:focus-visible {
-  outline: 3px solid var(--blue);
-  outline-offset: 2px;
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .app-shell__brand svg {

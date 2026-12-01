@@ -1,0 +1,168 @@
+.recipe-wizard {
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--space-4);
+  inline-size: min(100%, var(--form-max));
+  min-inline-size: 0;
+  padding: var(--space-4);
+  color: var(--label);
+  container-type: inline-size;
+}
+
+.recipe-wizard h1,
+.recipe-wizard h2,
+.recipe-wizard p {
+  margin: 0;
+}
+
+.recipe-wizard__header,
+.recipe-wizard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.recipe-wizard__header > div {
+  min-inline-size: 0;
+}
+
+.recipe-wizard__header p,
+.recipe-wizard__step > p {
+  color: var(--label2);
+}
+
+.recipe-wizard__form,
+.recipe-wizard__step,
+.recipe-wizard__fields {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.recipe-wizard__progress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipe-wizard__progress li {
+  display: flex;
+  min-block-size: var(--tap-min);
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-pill);
+  color: var(--label2);
+}
+
+.recipe-wizard__progress li[aria-current='step'] {
+  border-color: var(--tint);
+  background: var(--tint-soft);
+  color: var(--label);
+}
+
+.recipe-wizard__progress li > span:first-child {
+  display: grid;
+  inline-size: var(--badge-size);
+  block-size: var(--badge-size);
+  flex: none;
+  place-items: center;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  color: var(--label);
+}
+
+.recipe-wizard__field {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.recipe-wizard__field p {
+  color: var(--label2);
+}
+
+.recipe-wizard input,
+.recipe-wizard select,
+.recipe-wizard button {
+  box-sizing: border-box;
+  min-block-size: var(--control-height);
+  max-inline-size: 100%;
+  font: inherit;
+}
+
+.recipe-wizard input,
+.recipe-wizard select {
+  min-inline-size: 0;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--label);
+}
+
+.recipe-wizard button {
+  padding-inline: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--label);
+  cursor: pointer;
+}
+
+.recipe-wizard button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.recipe-wizard :is(input, select, button):focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.recipe-wizard__primary {
+  border-color: var(--tint) !important;
+  background: var(--tint) !important;
+  color: var(--tint-ink) !important;
+}
+
+.recipe-wizard__error {
+  color: var(--red);
+}
+
+.recipe-wizard__summary {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.recipe-wizard__summary > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-block-end: 1px solid var(--sep);
+}
+
+.recipe-wizard__summary dt {
+  color: var(--label2);
+}
+
+.recipe-wizard__summary dd {
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+@container (min-width: 40rem) {
+  .recipe-wizard__targets {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
