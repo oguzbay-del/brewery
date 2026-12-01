@@ -1,7 +1,12 @@
 .containers {
   display: grid;
   gap: var(--space-4);
+  min-inline-size: 0;
   max-width: 64rem;
+}
+
+.containers > * {
+  min-inline-size: 0;
 }
 
 .containers__row {
@@ -23,7 +28,9 @@
 .containers button,
 .containers select,
 .containers input:not([type='checkbox']) {
+  max-inline-size: 100%;
   min-height: 44px;
+  min-inline-size: 0;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--sep);
   border-radius: var(--radius-sm);
@@ -55,6 +62,7 @@
 }
 
 .containers__scroll {
+  max-inline-size: 100%;
   overflow-x: auto;
 }
 
@@ -94,7 +102,7 @@
 
 .containers__facts {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: max-content minmax(0, 1fr);
   gap: var(--space-2) var(--space-4);
 }
 
@@ -104,6 +112,8 @@
 
 .containers__facts dd {
   margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .containers__form,
