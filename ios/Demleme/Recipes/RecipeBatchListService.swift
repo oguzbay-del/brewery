@@ -1,12 +1,12 @@
 import Foundation
 
-struct RecipeListItem: Decodable, Equatable, Identifiable, Sendable {
+struct RecipeListItem: Equatable, Identifiable, Sendable {
     let id: String
     let name: String
     let isFavorite: Bool
 }
 
-struct BatchListItem: Decodable, Equatable, Identifiable, Sendable {
+struct BatchListItem: Equatable, Identifiable, Sendable {
     let id: String
     let name: String
     let code: String
@@ -14,7 +14,7 @@ struct BatchListItem: Decodable, Equatable, Identifiable, Sendable {
     let stage: String
 }
 
-struct RecipeBatchPage<Item: Decodable & Equatable & Sendable>: Decodable, Equatable, Sendable {
+struct RecipeBatchPage<Item: Equatable & Sendable>: Equatable, Sendable {
     let items: [Item]
     let nextCursor: String?
 }
@@ -40,10 +40,6 @@ protocol RecipeBatchListService: Sendable {
         -> RecipeBatchPage<BatchListItem>
 }
 
-enum RecipeBatchListServiceError: Error {
-    case unreadableResponse
-}
-
 struct LiveRecipeBatchListService: RecipeBatchListService {
     let api: APIClient
 
@@ -57,12 +53,17 @@ struct LiveRecipeBatchListService: RecipeBatchListService {
         query.kind = filters.kind
         query.cursor = cursor
         let requestQuery = query
-        let capture = APIResponseCapture()
-        let output = try await APIClient.capturing(capture) {
-            try await api.client.recipe_list(.init(path: .init(workspace_id: workspaceID), query: requestQuery))
-        }
-        guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        return try decode(capture)
+        let output = try await api.client.recipe_list(
+            .init(path: .init(workspace_id: workspaceID), query: requestQuery)
+        )
+        guard case let .ok(ok) = output else { throw APIError.unexpected(status: 0) }
+        let page = try ok.body.json
+        return RecipeBatchPage(
+            items: page.items.map {
+                RecipeListItem(id: $0.id, name: $0.name, isFavorite: $0.is_favorite)
+            },
+            nextCursor: page.next_cursor
+        )
     }
 
     func batches(workspaceID: String, filters: BatchListFilters, cursor: String?) async throws
@@ -73,18 +74,22 @@ struct LiveRecipeBatchListService: RecipeBatchListService {
         query.recipe_id = filters.recipeID
         query.cursor = cursor
         let requestQuery = query
-        let capture = APIResponseCapture()
-        let output = try await APIClient.capturing(capture) {
-            try await api.client.batch_list(.init(path: .init(workspace_id: workspaceID), query: requestQuery))
-        }
-        guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        return try decode(capture)
-    }
-
-    private func decode<Item>(_ capture: APIResponseCapture) throws -> RecipeBatchPage<Item> {
-        guard let data = capture.data else { throw RecipeBatchListServiceError.unreadableResponse }
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try decoder.decode(RecipeBatchPage<Item>.self, from: data)
+        let output = try await api.client.batch_list(
+            .init(path: .init(workspace_id: workspaceID), query: requestQuery)
+        )
+        guard case let .ok(ok) = output else { throw APIError.unexpected(status: 0) }
+        let page = try ok.body.json
+        return RecipeBatchPage(
+            items: page.items.map {
+                BatchListItem(
+                    id: $0.id,
+                    name: $0.name,
+                    code: $0.code,
+                    recipeId: $0.recipe_id,
+                    stage: $0.stage
+                )
+            },
+            nextCursor: page.next_cursor
+        )
     }
 }

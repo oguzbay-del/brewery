@@ -9,6 +9,7 @@ private actor FakeRecipeBatchListService: RecipeBatchListService {
     var delay: Duration?
     private(set) var workspaces: [String] = []
     private(set) var recipeFilters: [RecipeListFilters] = []
+    private(set) var batchFilters: [BatchListFilters] = []
     private(set) var cursors: [String?] = []
 
     func configure(
@@ -36,6 +37,8 @@ private actor FakeRecipeBatchListService: RecipeBatchListService {
     func batches(workspaceID: String, filters: BatchListFilters, cursor: String?) async throws
         -> RecipeBatchPage<BatchListItem> {
         workspaces.append(workspaceID)
+        batchFilters.append(filters)
+        cursors.append(cursor)
         if fail { throw APIError.unexpected(status: 500) }
         return batchPage
     }
@@ -80,9 +83,13 @@ struct RecipeBatchListTests {
         let batch = BatchListItem(id: "b", name: "Ale", code: "B-1", recipeId: "r", stage: "planned")
         await service.configure(batch: .init(items: [batch], nextCursor: nil))
         request.kind = .batches
+        request.batches.query = "ale"
+        request.batches.stage = "planned"
         await store.load(request)
         #expect(store.rows == [.batch(batch)])
         #expect(store.phase == .ready)
+        #expect(await service.batchFilters == [request.batches])
+        #expect(await service.cursors == [nil, nil, nil])
     }
 
     @Test func pageFailureKeepsRowsAndCanRetry() async {
@@ -127,6 +134,25 @@ struct RecipeBatchListTests {
         #expect(store.phase == .idle)
     }
 
+    @Test func cancelledPaginationKeepsLoadedRows() async {
+        let service = FakeRecipeBatchListService()
+        await service.configure(
+            pages: ["first": .init(items: [recipe], nextCursor: "next")]
+        )
+        let store = RecipeBatchListStore(service: service, workspaceID: "w")
+        let request = RecipeBatchListRequest()
+        await store.load(request)
+        await service.configure(delay: .seconds(10))
+        let task = Task { await store.loadNext(for: request) }
+        await Task.yield()
+        task.cancel()
+        await task.value
+        #expect(store.phase == .ready)
+        #expect(store.rows == [.recipe(recipe)])
+        #expect(!store.loadingMore)
+        #expect(!store.pageFailed)
+    }
+
     @Test func alreadyCancelledLoadDoesNotReplaceCurrentResults() async {
         let service = FakeRecipeBatchListService()
         await service.configure(pages: ["first": .init(items: [recipe], nextCursor: nil)])
@@ -141,5 +167,26 @@ struct RecipeBatchListTests {
         #expect(store.phase == .ready)
         #expect(store.rows == [.recipe(recipe)])
         #expect(await service.workspaces.count == 1)
+    }
+
+    @Test func supersededLoadCannotReplaceNewerResults() async {
+        let service = FakeRecipeBatchListService()
+        await service.configure(delay: .seconds(10))
+        let store = RecipeBatchListStore(service: service, workspaceID: "w")
+        var oldRequest = RecipeBatchListRequest()
+        oldRequest.recipes.query = "old"
+        let oldTask = Task { await store.load(oldRequest) }
+        await Task.yield()
+        await service.configure(
+            pages: ["first": .init(items: [recipe], nextCursor: nil)],
+            delay: nil
+        )
+        var currentRequest = RecipeBatchListRequest()
+        currentRequest.recipes.query = "current"
+        await store.load(currentRequest)
+        oldTask.cancel()
+        await oldTask.value
+        #expect(store.phase == .ready)
+        #expect(store.rows == [.recipe(recipe)])
     }
 }

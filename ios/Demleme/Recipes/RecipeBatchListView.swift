@@ -54,8 +54,20 @@ struct RecipeBatchListView: View {
     var body: some View {
         NavigationSplitView {
             List {
-                Button(UiText.text("nav.recipes")) { request.kind = .recipes }
-                Button(UiText.text("nav.batches")) { request.kind = .batches }
+                Button {
+                    request.kind = .recipes
+                } label: {
+                    Label(UiText.text("nav.recipes"), systemImage: "book")
+                }
+                .accessibilityAddTraits(request.kind == .recipes ? .isSelected : [])
+                .accessibilityIdentifier("recipe_batch_list.recipes")
+                Button {
+                    request.kind = .batches
+                } label: {
+                    Label(UiText.text("nav.batches"), systemImage: "list.bullet")
+                }
+                .accessibilityAddTraits(request.kind == .batches ? .isSelected : [])
+                .accessibilityIdentifier("recipe_batch_list.batches")
             }
             .navigationTitle(title)
         } content: {
@@ -110,19 +122,33 @@ struct RecipeBatchListView: View {
     private var list: some View {
         switch store.phase {
         case .idle, .loading:
-            ProgressView(labels.loading).frame(maxWidth: .infinity, maxHeight: .infinity)
+            ProgressView(labels.loading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityIdentifier("recipe_batch_list.loading")
         case .empty:
             ContentUnavailableView(labels.empty, systemImage: "tray")
+                .accessibilityIdentifier("recipe_batch_list.empty")
         case .failed:
             Callout(
                 tone: .error, title: labels.error,
                 action: CalloutAction(title: labels.retry) { reloadRequest += 1 }
             )
             .padding(DemlemeMetric.space4)
+            .accessibilityIdentifier("recipe_batch_list.error")
         case .ready:
             List {
                 ForEach(store.rows) { row in
-                    Button { onSelect(row) } label: { rowLabel(row) }
+                    Button { onSelect(row) } label: {
+                        HStack(spacing: DemlemeMetric.space2) {
+                            rowLabel(row)
+                            Spacer(minLength: DemlemeMetric.space2)
+                            Image(systemName: "chevron.right")
+                                .foregroundStyle(DemlemeColor.label3)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("recipe_batch_list.row.\(row.id)")
                 }
                 if store.nextCursor != nil {
                     if store.loadingMore {
@@ -146,13 +172,18 @@ struct RecipeBatchListView: View {
         switch row {
         case .recipe(let item):
             Text(item.name)
+                .lineLimit(2)
+                .accessibilityLabel(item.name)
         case .batch(let item):
             VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
                 Text(item.name)
+                    .lineLimit(2)
                 Text("\(item.code) · \(labels.stageNames[item.stage] ?? labels.unknownStage)")
                     .font(.subheadline)
                     .foregroundStyle(DemlemeColor.label2)
+                    .lineLimit(1)
             }
+            .accessibilityElement(children: .combine)
         }
     }
 

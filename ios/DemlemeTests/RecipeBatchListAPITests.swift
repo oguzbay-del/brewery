@@ -42,12 +42,17 @@ struct RecipeBatchListAPITests {
         var filters = RecipeListFilters()
         filters.query = "pale ale"
         filters.favorite = true
+        filters.folderID = "00000000-0000-0000-0000-000000000005"
+        filters.tagID = "00000000-0000-0000-0000-000000000006"
+        filters.kind = "all_grain"
         let recipes = try await service.recipes(workspaceID: workspace, filters: filters, cursor: "next")
         #expect(recipes.items.first?.name == "Ale")
         #expect(recipes.items.first?.isFavorite == true)
         #expect(recipes.nextCursor == "next")
         var batches = BatchListFilters()
+        batches.query = "ale"
         batches.stage = "planned"
+        batches.recipeID = "00000000-0000-0000-0000-000000000001"
         let page = try await service.batches(workspaceID: workspace, filters: batches, cursor: nil)
         #expect(page.items.first?.code == "B-1")
         #expect(page.nextCursor == nil)
@@ -57,9 +62,20 @@ struct RecipeBatchListAPITests {
         #expect(recipeURL.path == "/v1/workspaces/\(workspace)/recipes")
         #expect(recipeURL.queryItems?.contains(URLQueryItem(name: "q", value: "pale ale")) == true)
         #expect(recipeURL.queryItems?.contains(URLQueryItem(name: "favorite", value: "true")) == true)
+        #expect(recipeURL.queryItems?.contains(
+            URLQueryItem(name: "folder_id", value: filters.folderID)
+        ) == true)
+        #expect(recipeURL.queryItems?.contains(
+            URLQueryItem(name: "tag_id", value: filters.tagID)
+        ) == true)
+        #expect(recipeURL.queryItems?.contains(URLQueryItem(name: "kind", value: "all_grain")) == true)
         #expect(recipeURL.queryItems?.contains(URLQueryItem(name: "cursor", value: "next")) == true)
         let batchURL = try #require(URLComponents(string: paths[1]))
         #expect(batchURL.path == "/v1/workspaces/\(workspace)/batches")
+        #expect(batchURL.queryItems?.contains(URLQueryItem(name: "q", value: "ale")) == true)
         #expect(batchURL.queryItems?.contains(URLQueryItem(name: "stage", value: "planned")) == true)
+        #expect(batchURL.queryItems?.contains(
+            URLQueryItem(name: "recipe_id", value: batches.recipeID)
+        ) == true)
     }
 }
