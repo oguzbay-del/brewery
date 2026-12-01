@@ -6,6 +6,7 @@ export interface BatchText {
   error: string;
   empty: string;
   retry: string;
+  loadMore: string;
   search: string;
   stage: string;
   allStages: string;
@@ -30,6 +31,7 @@ const en: BatchText = {
   error: 'Batches could not be loaded.',
   empty: 'No batches.',
   retry: 'Retry',
+  loadMore: 'Load more',
   search: 'Search batches',
   stage: 'Stage',
   allStages: 'All stages',
@@ -54,6 +56,7 @@ const tr: BatchText = {
   error: 'Partiler yuklenemedi.',
   empty: 'Parti yok.',
   retry: 'Tekrar dene',
+  loadMore: 'Daha fazla yükle',
   search: 'Parti ara',
   stage: 'Asama',
   allStages: 'Butun asamalar',
