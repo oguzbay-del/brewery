@@ -361,3 +361,204 @@ impl OidcVerifier {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const NOW: i64 = 1_000;
+
+    fn verifier() -> OidcVerifier {
+        OidcVerifier::new(
+            ProviderSettings {
+                issuers: vec!["https://issuer.example".into()],
+                audiences: vec!["client-id".into()],
+                jwks_url: "https://issuer.example/jwks".into(),
+            },
+            Duration::from_secs(60),
+        )
+    }
+
+    fn valid_claims() -> RawClaims {
+        RawClaims {
+            iss: Some("https://issuer.example".into()),
+            sub: Some("subject".into()),
+            aud: Some(Audience::One("client-id".into())),
+            exp: Some(NOW + 100),
+            iat: Some(NOW),
+            nbf: None,
+            email: None,
+            email_verified: None,
+            nonce: None,
+            name: None,
+        }
+    }
+
+    #[test]
+    fn truthy_accepts_only_true_boolean_or_string() {
+        assert!(!truthy(None));
+        for (value, expected) in [
+            (json!(true), true),
+            (json!(false), false),
+            (json!("true"), true),
+            (json!("false"), false),
+            (json!(1), false),
+            (json!("True"), false),
+            (json!(null), false),
+        ] {
+            assert_eq!(truthy(Some(&value)), expected, "{value}");
+        }
+    }
+
+    #[test]
+    fn decode_json_accepts_base64url_json() {
+        let encoded = URL_SAFE_NO_PAD.encode(br#"{"message":"hello"}"#);
+        assert_eq!(
+            decode_json::<serde_json::Value>(&encoded),
+            Ok(json!({"message": "hello"}))
+        );
+    }
+
+    #[test]
+    fn decode_json_rejects_invalid_base64() {
+        assert_eq!(
+            decode_json::<serde_json::Value>("!"),
+            Err(OidcError::Malformed)
+        );
+    }
+
+    #[test]
+    fn decode_json_rejects_invalid_json() {
+        let encoded = URL_SAFE_NO_PAD.encode(b"not json");
+        assert_eq!(
+            decode_json::<serde_json::Value>(&encoded),
+            Err(OidcError::Malformed)
+        );
+    }
+
+    #[test]
+    fn check_claims_accepts_valid_claims() {
+        let mut claims = valid_claims();
+        claims.aud = Some(Audience::Many(vec!["other".into(), "client-id".into()]));
+        claims.email = Some("person@example.test".into());
+        claims.email_verified = Some(json!("true"));
+        claims.nonce = Some("nonce".into());
+        claims.name = Some("name".into());
+        assert_eq!(
+            verifier().check_claims(claims, NOW),
+            Ok(Claims {
+                sub: "subject".into(),
+                audiences: vec!["other".into(), "client-id".into()],
+                email: Some("person@example.test".into()),
+                email_verified: true,
+                nonce: Some("nonce".into()),
+                name: Some("name".into()),
+            })
+        );
+    }
+
+    #[test]
+    fn check_claims_rejects_wrong_issuer() {
+        let mut claims = valid_claims();
+        claims.iss = Some("https://other.example".into());
+        assert_eq!(
+            verifier().check_claims(claims, NOW),
+            Err(OidcError::BadIssuer)
+        );
+    }
+
+    #[test]
+    fn check_claims_rejects_wrong_audience() {
+        let mut claims = valid_claims();
+        claims.aud = Some(Audience::One("other-client".into()));
+        assert_eq!(
+            verifier().check_claims(claims, NOW),
+            Err(OidcError::BadAudience)
+        );
+    }
+
+    #[test]
+    fn check_claims_rejects_expired_token_at_skew_boundary() {
+        let mut claims = valid_claims();
+        claims.exp = Some(NOW - CLOCK_SKEW_SECS);
+        assert_eq!(
+            verifier().check_claims(claims, NOW),
+            Err(OidcError::Expired)
+        );
+    }
+
+    #[test]
+    fn check_claims_accepts_expiration_inside_skew() {
+        let mut claims = valid_claims();
+        claims.exp = Some(NOW - CLOCK_SKEW_SECS + 1);
+        assert!(verifier().check_claims(claims, NOW).is_ok());
+    }
+
+    #[test]
+    fn check_claims_rejects_future_issued_at() {
+        let mut claims = valid_claims();
+        claims.iat = Some(NOW + CLOCK_SKEW_SECS + 1);
+        assert_eq!(
+            verifier().check_claims(claims, NOW),
+            Err(OidcError::NotYetValid)
+        );
+    }
+
+    #[test]
+    fn check_claims_rejects_future_not_before() {
+        let mut claims = valid_claims();
+        claims.nbf = Some(NOW + CLOCK_SKEW_SECS + 1);
+        assert_eq!(
+            verifier().check_claims(claims, NOW),
+            Err(OidcError::NotYetValid)
+        );
+    }
+
+    #[test]
+    fn check_claims_accepts_future_times_at_skew_boundary() {
+        let mut claims = valid_claims();
+        claims.iat = Some(NOW + CLOCK_SKEW_SECS);
+        claims.nbf = Some(NOW + CLOCK_SKEW_SECS);
+        assert!(verifier().check_claims(claims, NOW).is_ok());
+    }
+
+    #[test]
+    fn check_claims_rejects_missing_subject() {
+        let mut claims = valid_claims();
+        claims.sub = None;
+        assert_eq!(
+            verifier().check_claims(claims, NOW),
+            Err(OidcError::MissingClaim)
+        );
+    }
+
+    #[test]
+    fn check_claims_rejects_empty_or_long_subject() {
+        for subject in [String::new(), "a".repeat(256)] {
+            let mut claims = valid_claims();
+            claims.sub = Some(subject);
+            assert_eq!(
+                verifier().check_claims(claims, NOW),
+                Err(OidcError::MissingClaim)
+            );
+        }
+    }
+
+    #[test]
+    fn check_claims_requires_issuer_audience_expiration_and_issued_at() {
+        for missing in 0..4 {
+            let mut claims = valid_claims();
+            match missing {
+                0 => claims.iss = None,
+                1 => claims.aud = None,
+                2 => claims.exp = None,
+                _ => claims.iat = None,
+            }
+            assert_eq!(
+                verifier().check_claims(claims, NOW),
+                Err(OidcError::MissingClaim)
+            );
+        }
+    }
+}
