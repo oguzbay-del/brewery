@@ -72,19 +72,27 @@ export async function listVersions(
   recipeId: string,
   signal: AbortSignal,
 ): Promise<RecipeVersion[]> {
-  const result = await apiFetch<unknown>(
-    `${base(workspaceId)}/recipes/${encodeURIComponent(recipeId)}/versions`,
-    { signal },
-  );
-  if (
-    !record(result) ||
-    result.next_cursor !== null ||
-    !Array.isArray(result.items) ||
-    !result.items.every(version)
-  ) {
-    throw new Error('Invalid recipe version response');
-  }
-  return result.items;
+  const versions = new Map<string, RecipeVersion>();
+  let cursor: string | null = null;
+  do {
+    const query = new URLSearchParams({ limit: '200' });
+    if (cursor) query.set('cursor', cursor);
+    const result = await apiFetch<unknown>(
+      `${base(workspaceId)}/recipes/${encodeURIComponent(recipeId)}/versions?${query.toString()}`,
+      { signal },
+    );
+    if (
+      !record(result) ||
+      (result.next_cursor !== null && typeof result.next_cursor !== 'string') ||
+      !Array.isArray(result.items) ||
+      !result.items.every(version)
+    ) {
+      throw new Error('Invalid recipe version response');
+    }
+    for (const item of result.items) versions.set(item.id, item);
+    cursor = result.next_cursor;
+  } while (cursor !== null);
+  return [...versions.values()];
 }
 
 export async function compareVersions(
