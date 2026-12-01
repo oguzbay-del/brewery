@@ -97,6 +97,57 @@ describe('BrewDayScreen', () => {
       expect.stringContaining('Step 1'),
       expect.stringContaining('Step 2'),
     ]);
+    expect(screen.getAllByRole('button', { name: labels.finish })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: labels.start })).not.toBeInTheDocument();
+  });
+
+  it('records actions from the first ordered active step only', async () => {
+    const first = makeStep('first', 0, 'pending');
+    const later = makeStep('later', 1, 'pending');
+    vi.mocked(listBrewDaySteps).mockResolvedValue({
+      items: [later, first],
+      next_cursor: null,
+    });
+    vi.mocked(updateBrewDayStep).mockResolvedValue({ ...first, status: 'running', version: 2 });
+
+    renderScreen();
+    const start = await screen.findByRole('button', { name: labels.start });
+    expect(screen.getAllByRole('button', { name: labels.start })).toHaveLength(1);
+
+    fireEvent.click(start);
+
+    await waitFor(() =>
+      expect(updateBrewDayStep).toHaveBeenCalledWith('workspace-id', 'batch-id', first, {
+        status: 'running',
+        input_source: 'manual',
+      }),
+    );
+  });
+
+  it('uses contract-typed callbacks supplied by the host', async () => {
+    const step = makeStep('host-step', 0, 'pending');
+    const listSteps = vi.fn().mockResolvedValue({ items: [step], next_cursor: null });
+    const getPackage = vi.fn().mockRejectedValue(new ApiError(404, null));
+    const updateStep = vi.fn().mockResolvedValue({ ...step, status: 'running', version: 2 });
+
+    render(
+      <BrewDayScreen
+        workspaceId="workspace-id"
+        batchId="batch-id"
+        canRecord
+        inputSource="manual"
+        labels={labels}
+        callbacks={{ listSteps, getPackage, updateStep }}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: labels.start }));
+
+    await waitFor(() => expect(updateStep).toHaveBeenCalledOnce());
+    expect(listSteps).toHaveBeenCalledOnce();
+    expect(getPackage).toHaveBeenCalledOnce();
+    expect(listBrewDaySteps).not.toHaveBeenCalled();
+    expect(getBrewDayPackage).not.toHaveBeenCalled();
+    expect(updateBrewDayStep).not.toHaveBeenCalled();
   });
 
   it('starts and finishes steps with permitted fields and server-generated timestamps', async () => {

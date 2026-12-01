@@ -33,13 +33,20 @@ export interface BrewDayLabels {
   actualEnd: string;
 }
 
-interface Props {
+export interface BrewDayScreenCallbacks {
+  listSteps: typeof listBrewDaySteps;
+  getPackage: typeof getBrewDayPackage;
+  updateStep: typeof updateBrewDayStep;
+}
+
+export interface BrewDayScreenProps {
   workspaceId: string;
   batchId: string;
   canRecord: boolean;
   inputSource: StepInputSource;
   labels: BrewDayLabels;
   locale?: string;
+  callbacks?: BrewDayScreenCallbacks;
 }
 
 type ReadyPage = {
@@ -114,7 +121,11 @@ export function BrewDayScreen({
   inputSource,
   labels,
   locale,
-}: Props) {
+  callbacks,
+}: BrewDayScreenProps) {
+  const listSteps = callbacks?.listSteps ?? listBrewDaySteps;
+  const getPackage = callbacks?.getPackage ?? getBrewDayPackage;
+  const updateStep = callbacks?.updateStep ?? updateBrewDayStep;
   const titleId = useId();
   const activeTitleId = useId();
   const [reload, setReload] = useState(0);
@@ -134,8 +145,8 @@ export function BrewDayScreen({
 
   useEffect(() => {
     const controller = new AbortController();
-    const stepsRequest = listBrewDaySteps(workspaceId, batchId, controller.signal);
-    const packageRequest = getBrewDayPackage(workspaceId, batchId, controller.signal).then(
+    const stepsRequest = listSteps(workspaceId, batchId, controller.signal);
+    const packageRequest = getPackage(workspaceId, batchId, controller.signal).then(
       (data) => ({ data, failed: false }),
       (error: unknown) => ({
         data: null,
@@ -160,11 +171,12 @@ export function BrewDayScreen({
     );
 
     return () => controller.abort();
-  }, [workspaceId, batchId, pageKey]);
+  }, [workspaceId, batchId, pageKey, listSteps, getPackage]);
 
   const currentPage = page.key === pageKey ? page : null;
   const readyPage = currentPage?.kind === 'ready' ? currentPage : null;
   const focusedStep = readyPage ? activeStep(readyPage.steps) : null;
+  const focusedAction = focusedStep ? actionFor(focusedStep) : null;
   const actionDenied = notice?.key === screenKey && notice.kind === 'denied';
   const canWrite = canRecord && !actionDenied;
 
@@ -176,7 +188,7 @@ export function BrewDayScreen({
     setNotice(null);
 
     try {
-      const updated = await updateBrewDayStep(workspaceId, batchId, step, {
+      const updated = await updateStep(workspaceId, batchId, step, {
         status: action === 'start' ? 'running' : 'done',
         input_source: inputSource,
       });
@@ -286,6 +298,19 @@ export function BrewDayScreen({
                       {actualTime(labels.actualStart, focusedStep.actual_start_at, locale)}
                       {actualTime(labels.actualEnd, focusedStep.actual_end_at, locale)}
                     </dl>
+                    {focusedAction && canWrite && (
+                      <button
+                        type="button"
+                        disabled={pendingAction?.key === screenKey}
+                        aria-busy={
+                          pendingAction?.key === screenKey &&
+                          pendingAction.stepId === focusedStep.id
+                        }
+                        onClick={() => void writeStep(focusedStep, focusedAction)}
+                      >
+                        {focusedAction === 'start' ? labels.start : labels.finish}
+                      </button>
+                    )}
                   </>
                 )}
               </section>
@@ -293,7 +318,6 @@ export function BrewDayScreen({
               <section className="brew-day__step-list" aria-label={labels.steps}>
                 <ol>
                   {readyPage.steps.map((step) => {
-                    const action = actionFor(step);
                     return (
                       <li key={step.id} data-status={step.status}>
                         <div className="brew-day__step">
@@ -310,18 +334,6 @@ export function BrewDayScreen({
                             {actualTime(labels.actualStart, step.actual_start_at, locale)}
                             {actualTime(labels.actualEnd, step.actual_end_at, locale)}
                           </dl>
-                          {action && canWrite && (
-                            <button
-                              type="button"
-                              disabled={pendingAction?.key === screenKey}
-                              aria-busy={
-                                pendingAction?.key === screenKey && pendingAction.stepId === step.id
-                              }
-                              onClick={() => void writeStep(step, action)}
-                            >
-                              {action === 'start' ? labels.start : labels.finish}
-                            </button>
-                          )}
                         </div>
                       </li>
                     );
