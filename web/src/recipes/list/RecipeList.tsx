@@ -55,6 +55,15 @@ const kinds: RecipeKind[] = [
   'seltzer',
 ];
 
+function uniqueRecipes(items: Recipe[]): Recipe[] {
+  const ids = new Set<string>();
+  return items.filter((item) => {
+    if (ids.has(item.id)) return false;
+    ids.add(item.id);
+    return true;
+  });
+}
+
 export default function RecipeList(props: RecipeListProps) {
   return <RecipeListForWorkspace key={props.workspaceId} {...props} />;
 }
@@ -71,12 +80,14 @@ function RecipeListForWorkspace({ workspaceId, labels, folders, tags, onSelect }
   const [state, setState] = useState<State | null>(null);
   const controller = useRef<AbortController | null>(null);
   const pageBusy = useRef(false);
+  const seenCursors = useRef(new Set<string>());
   const key = JSON.stringify([workspaceId, q, folder, tag, favorite, kind, sort, retry]);
 
   useEffect(() => {
     const request = new AbortController();
     controller.current = request;
     pageBusy.current = false;
+    seenCursors.current = new Set();
     const query: RecipeQuery = {
       q: q || undefined,
       folder_id: folder || undefined,
@@ -91,7 +102,7 @@ function RecipeListForWorkspace({ workspaceId, labels, folders, tags, onSelect }
           setState({
             key,
             kind: 'ready',
-            items: page.items,
+            items: uniqueRecipes(page.items),
             cursor: page.next_cursor ?? null,
             pageStatus: 'idle',
           });
@@ -135,12 +146,15 @@ function RecipeListForWorkspace({ workspaceId, labels, folders, tags, onSelect }
       (page) => {
         if (!request.signal.aborted) {
           pageBusy.current = false;
+          seenCursors.current.add(cursor);
+          const nextCursor = page.next_cursor ?? null;
+          const safeCursor = nextCursor && !seenCursors.current.has(nextCursor) ? nextCursor : null;
           setState((current) =>
             current?.kind === 'ready' && current.key === key
               ? {
                   ...current,
-                  items: [...current.items, ...page.items],
-                  cursor: page.next_cursor ?? null,
+                  items: uniqueRecipes([...current.items, ...page.items]),
+                  cursor: safeCursor,
                   pageStatus: 'idle',
                 }
               : current,

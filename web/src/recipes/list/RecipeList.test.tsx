@@ -85,6 +85,54 @@ it('shows loading, selects a recipe, and appends cursor pages', async () => {
   expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
 });
 
+it('keeps the first occurrence of recipe IDs across and within pages', async () => {
+  vi.mocked(listRecipes)
+    .mockResolvedValueOnce(page([recipe('1', 'First'), recipe('1', 'Duplicate')], 'next'))
+    .mockResolvedValueOnce(
+      page([recipe('1', 'Changed'), recipe('2', 'Second'), recipe('2', 'Duplicate second')]),
+    );
+  render(<RecipeList {...props} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }));
+  await screen.findByRole('button', { name: 'Second' });
+  expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  expect(screen.getByRole('button', { name: 'First' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Changed' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Duplicate second' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'First' }));
+  expect(props.onSelect).toHaveBeenCalledWith(recipe('1', 'First'));
+});
+
+it('stops pagination when the next cursor does not advance', async () => {
+  vi.mocked(listRecipes)
+    .mockResolvedValueOnce(page([recipe('1', 'First')], 'next'))
+    .mockResolvedValueOnce(page([recipe('2', 'Second')], 'next'));
+  render(<RecipeList {...props} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }));
+  await screen.findByRole('button', { name: 'Second' });
+  expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
+  expect(listRecipes).toHaveBeenCalledTimes(2);
+});
+
+it('stops cursor cycles and resets cursor history when filters change', async () => {
+  vi.mocked(listRecipes)
+    .mockResolvedValueOnce(page([recipe('1', 'First')], 'a'))
+    .mockResolvedValueOnce(page([recipe('2', 'Second')], 'b'))
+    .mockResolvedValueOnce(page([recipe('3', 'Third')], 'a'))
+    .mockResolvedValueOnce(page([recipe('4', 'Filtered')], 'a'))
+    .mockResolvedValueOnce(page([recipe('5', 'More filtered')], 'b'));
+  render(<RecipeList {...props} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'More' }));
+  await screen.findByRole('button', { name: 'Second' });
+  fireEvent.click(screen.getByRole('button', { name: 'More' }));
+  await screen.findByRole('button', { name: 'Third' });
+  expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText('Search'), { target: { value: 'filtered' } });
+  await screen.findByRole('button', { name: 'Filtered' });
+  fireEvent.click(screen.getByRole('button', { name: 'More' }));
+  await screen.findByRole('button', { name: 'More filtered' });
+  expect(screen.getByRole('button', { name: 'More' })).toBeInTheDocument();
+});
+
 it('sends search and each supported filter and resets the cursor', async () => {
   vi.mocked(listRecipes).mockResolvedValue(page([], 'next'));
   render(<RecipeList {...props} />);
