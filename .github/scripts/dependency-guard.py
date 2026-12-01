@@ -10,6 +10,7 @@ Usage: python3 -I .github/scripts/dependency-guard.py check --base-ref main
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tomllib
@@ -120,24 +121,27 @@ class Git:
         return result.stdout if result.returncode == 0 else None
 
 
-def check(repo, base_ref):
+def check(repo, base_ref, head_ref="HEAD", approved_head=None):
     git = Git(repo)
 
     remote_base = f"refs/remotes/origin/{base_ref}"
     git.run("fetch", "--no-tags", "--quiet", "origin",
             f"+refs/heads/{base_ref}:{remote_base}")
 
+    head_sha = git.run("rev-parse", "--verify", f"{head_ref}^{{commit}}").stdout.strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", head_sha):
+        return 1
     try:
-        merge_base = git.run("merge-base", f"origin/{base_ref}", "HEAD").stdout.strip()
+        merge_base = git.run("merge-base", f"origin/{base_ref}", head_sha).stdout.strip()
     except subprocess.CalledProcessError:
         merge_base = ""
     if not merge_base:
         print(f"::error title=Claude review required::No merge base with origin/{base_ref}. Claude review is required.")
         return 1
-    print(f"Base ref: origin/{base_ref}. Merge base: {merge_base}. Head: {git.run('rev-parse', 'HEAD').stdout.strip()}.")
+    print(f"Base ref: origin/{base_ref}. Merge base: {merge_base}. Head: {head_sha}.")
 
     changed = git.run(
-        "diff", "--name-only", "--no-renames", f"{merge_base}...HEAD"
+        "diff", "--name-only", "--no-renames", f"{merge_base}...{head_sha}"
     ).stdout.splitlines()
 
     manifests = sorted(
@@ -148,7 +152,7 @@ def check(repo, base_ref):
     violations = []
 
     for path in manifests:
-        head_source = git.try_show(f"HEAD:{path}")
+        head_source = git.try_show(f"{head_sha}:{path}")
         if head_source is None:
             continue
         base_source = git.try_show(f"{merge_base}:{path}") or ""
@@ -160,6 +164,10 @@ def check(repo, base_ref):
             return 1
         if added:
             violations.append((path, added))
+
+    if violations and approved_head == head_sha:
+        print("New dependencies have an independent exact-head owner review.")
+        return 0
 
     if violations:
         details = "; ".join(f"{path}: {', '.join(names)}" for path, names in violations)
@@ -178,10 +186,12 @@ def main(argv=None):
     parser.add_argument("command", choices=("check",))
     parser.add_argument("--base-ref", default="main")
     parser.add_argument("--repo", default=".")
+    parser.add_argument("--head-sha", default="HEAD")
+    parser.add_argument("--approved-head", default=None, help="Exact head verified by trusted owner-review workflow.")
     args = parser.parse_args(argv)
 
     run_fixtures()
-    return check(args.repo, args.base_ref)
+    return check(args.repo, args.base_ref, args.head_sha, args.approved_head)
 
 
 if __name__ == "__main__":
