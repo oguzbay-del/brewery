@@ -1,0 +1,83 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import BatchDeviations, { type BatchDeviationsLabels } from './BatchDeviations';
+
+const api = vi.hoisted(() => ({ listActualAmounts: vi.fn() }));
+vi.mock('./api', () => api);
+
+const labels: BatchDeviationsLabels = {
+  title: 'Ingredient deviations',
+  loading: 'Loading',
+  empty: 'No deviations',
+  error: 'Load failed',
+  denied: 'Access denied',
+  retry: 'Retry',
+  previous: 'Previous',
+  next: 'Next',
+  ingredient: 'Ingredient',
+  planned: 'Planned',
+  actual: 'Actual',
+  deviation: 'Difference',
+  notes: 'Notes',
+  unknown: 'Unknown',
+  amountUnit: 'kg',
+  percentUnit: '%',
+};
+
+const deviation = {
+  id: 'actual-1',
+  actual_amount_kg: 4.6,
+  planned_amount_kg: 4.5,
+  deviation_kg: 0.1,
+  deviation_pct: 2.2,
+  line_id: 'line-1',
+  line_kind: 'fermentable',
+  line_name: 'Pale malt',
+  notes: 'Recorded',
+  substitute_ingredient_id: null,
+  updated_at: '2026-11-28T09:00:00Z',
+  version: 1,
+};
+
+beforeEach(() => api.listActualAmounts.mockReset());
+afterEach(cleanup);
+
+describe('BatchDeviations', () => {
+  it('shows only server-recorded deviations', async () => {
+    api.listActualAmounts.mockResolvedValue({
+      items: [deviation, { ...deviation, id: 'exact', deviation_kg: null, deviation_pct: null }],
+      next_cursor: null,
+    });
+
+    render(<BatchDeviations workspaceId="workspace" batchId="batch" canRead labels={labels} />);
+
+    expect(await screen.findByText('Pale malt')).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    expect(screen.getByText('0.1 kg / 2.2 %')).toBeInTheDocument();
+  });
+
+  it('does not request data when the host denies read access', () => {
+    render(
+      <BatchDeviations workspaceId="workspace" batchId="batch" canRead={false} labels={labels} />,
+    );
+
+    expect(screen.getByText(labels.denied)).toBeInTheDocument();
+    expect(api.listActualAmounts).not.toHaveBeenCalled();
+  });
+
+  it('retries a failed load with the same batch', async () => {
+    api.listActualAmounts
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce({ items: [], next_cursor: null });
+    render(<BatchDeviations workspaceId="workspace" batchId="batch" canRead labels={labels} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: labels.retry }));
+    expect(await screen.findByText(labels.empty)).toBeInTheDocument();
+    expect(api.listActualAmounts).toHaveBeenLastCalledWith(
+      'workspace',
+      'batch',
+      null,
+      expect.any(AbortSignal),
+    );
+  });
+});
