@@ -28,6 +28,9 @@
   gap: var(--space-4);
   min-inline-size: 0;
 }
+.batches__brew-day .brew-day button {
+  background: var(--tint-fill);
+}
 .batches__brew-day-nav {
   display: flex;
   flex-wrap: wrap;
