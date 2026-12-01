@@ -1,12 +1,13 @@
 .imports {
-  --imports-border: var(--renk-kenar, #d5dbe3);
-  --imports-surface: var(--renk-yuzey, #ffffff);
-  --imports-background: var(--renk-arka, #f6f8fa);
-  --imports-muted: var(--renk-soluk, #61708a);
-  --imports-text: var(--renk-metin, #1f2933);
-  --imports-accent: var(--renk-vurgu, #1f6feb);
-  --imports-danger: var(--renk-tehlike, #b42318);
-  --imports-warning: var(--renk-uyari, #b54708);
+  --imports-border: var(--sep);
+  --imports-surface: var(--card);
+  --imports-background: var(--bg);
+  --imports-muted: var(--label2);
+  --imports-text: var(--label);
+  --imports-accent: var(--blue);
+  --imports-danger: var(--red);
+  --imports-warning: var(--yellow);
+  --imports-neutral-fill: var(--fill2);
 
   display: flex;
   flex-direction: column;
@@ -100,7 +101,7 @@
 
 .imports__button {
   padding: 0.5rem 1rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--imports-background);
   border-radius: 0.5rem;
   background: var(--imports-background);
   color: inherit;
@@ -119,20 +120,20 @@
 }
 
 .imports__button--primary {
-  background: var(--imports-accent);
-  border-color: var(--imports-accent);
-  color: #ffffff;
+  background: var(--tint-fill);
+  border-color: var(--tint-fill);
+  color: var(--tint-ink);
   font-weight: 600;
 }
 
 .imports__button--ghost {
   border-color: var(--imports-border);
-  background: transparent;
+  background: var(--imports-surface);
 }
 
 .imports__button--danger {
   border-color: var(--imports-danger);
-  background: transparent;
+  background: var(--imports-surface);
   color: var(--imports-danger);
 }
 
@@ -162,7 +163,7 @@
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--imports-danger);
   border-radius: 0.5rem;
-  background: rgba(180, 35, 24, 0.06);
+  background: var(--imports-neutral-fill);
 }
 
 .imports__error-message {
@@ -212,12 +213,12 @@
 }
 
 .imports__badge[data-status='applied'] {
-  background: rgba(31, 111, 235, 0.12);
+  background: var(--imports-neutral-fill);
   color: var(--imports-accent);
 }
 
 .imports__badge[data-status='failed'] {
-  background: rgba(180, 35, 24, 0.12);
+  background: var(--imports-neutral-fill);
   color: var(--imports-danger);
 }
 
@@ -262,12 +263,16 @@
 }
 
 .imports__recipe-name {
+  min-width: 0;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .imports__recipe-meta {
+  min-width: 0;
   color: var(--imports-muted);
   font-size: 0.85rem;
+  overflow-wrap: anywhere;
 }
 
 .imports__unmatched-item {
@@ -282,18 +287,22 @@
 }
 
 .imports__unmatched-line {
+  min-width: 0;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .imports__unmatched-reason {
+  min-width: 0;
   color: var(--imports-warning);
+  overflow-wrap: anywhere;
 }
 
 .imports__unmatched-text {
   overflow-x: auto;
   padding: 0.1rem 0.35rem;
   border-radius: 0.25rem;
-  background: rgba(0, 0, 0, 0.06);
+  background: var(--fill);
   color: var(--imports-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.8rem;
