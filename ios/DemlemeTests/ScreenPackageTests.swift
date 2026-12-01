@@ -168,7 +168,9 @@ struct ScreenPackageTests {
         #expect(ScreenPackageLayout.controlHeight() >= 44)
         #expect(ScreenPackageLayout.controlHeight() == Double(DemlemeMetric.tapMin))
     }
+}
 
+extension ScreenPackageTests {
     @MainActor
     @Test func liveStoreLoadsThroughAPIServiceBoundary() async {
         let snapshot = ScreenPackageSnapshot(
