@@ -110,6 +110,10 @@ final class IPadAdaptiveUITests: XCTestCase {
         attachment.name = "adaptive-selection-\(orientation.rawValue)-accessibility-xxxl"
         attachment.lifetime = .keepAlways
         add(attachment)
+        let hierarchy = XCTAttachment(string: app.debugDescription)
+        hierarchy.name = "adaptive-hierarchy-\(orientation.rawValue)-accessibility-xxxl"
+        hierarchy.lifetime = .keepAlways
+        add(hierarchy)
 
         for nextOrientation in [UIDeviceOrientation.landscapeLeft, .portrait, .landscapeRight, .portrait] {
             XCUIDevice.shared.orientation = nextOrientation
