@@ -76,7 +76,7 @@ struct DeliveryFeatureModelTests {
             combineEvents: true,
             quietHours: "23:00–07:00",
             dailySummary: "20:00",
-            shifts: [NotificationShift(id: "night", name: "Night", hours: "22:00–06:00", operator: "A")],
+            shifts: [NotificationShift(id: "night", name: "Night", hours: "22:00–06:00", operatorName: "A")],
             escalations: [NotificationEscalation(id: 1, label: "Urgent", summary: "10 minutes")]
         )
         #expect(!model.showsBusinessControls)

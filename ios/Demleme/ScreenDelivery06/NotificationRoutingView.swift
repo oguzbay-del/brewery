@@ -12,7 +12,7 @@ struct NotificationShift: Identifiable, Sendable, Equatable {
     let id: String
     let name: String
     let hours: String
-    let operator: String
+    let operatorName: String
 }
 
 struct NotificationEscalation: Identifiable, Sendable, Equatable {
@@ -94,7 +94,7 @@ struct NotificationRoutingView: View {
                                     Text(shift.hours)
                                         .foregroundStyle(DemlemeColor.label2)
                                 }
-                                Text(shift.operator)
+                                Text(shift.operatorName)
                                     .font(.caption)
                                     .foregroundStyle(DemlemeColor.label2)
                             }
