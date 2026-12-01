@@ -5,6 +5,7 @@ import '../../styles/global.css';
 
 const query = new URLSearchParams(location.search);
 const locale = query.get('locale') === 'tr' ? 'tr' : 'en';
+document.documentElement.lang = locale;
 document.documentElement.dataset.theme = query.get('theme') ?? 'light';
 
 const labels: RecipeComparisonLabels =
