@@ -1,0 +1,49 @@
+.workspace-search {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  color: var(--label);
+}
+
+.workspace-search__controls,
+.workspace-search__groups {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.workspace-search input,
+.workspace-search select,
+.workspace-search button {
+  min-block-size: var(--tap-min);
+  min-inline-size: 0;
+  max-width: 100%;
+  font: inherit;
+  color: var(--label);
+  background: var(--card);
+  border: 1px solid var(--label2);
+  border-radius: var(--radius-sm);
+}
+
+.workspace-search :is(input, select, button):focus-visible {
+  outline: var(--focus-ring-width) solid var(--tint);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.workspace-search ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workspace-search li button {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-3);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
