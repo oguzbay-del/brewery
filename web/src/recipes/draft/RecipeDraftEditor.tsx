@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
@@ -105,8 +106,7 @@ export interface RecipeDraftEditorLabels {
   calculationFailed: string;
 }
 
-export type RecipeKind =
-  'extract' | 'partial_mash' | 'all_grain' | 'cider' | 'mead' | 'wine' | 'seltzer';
+export type RecipeKind = NonNullable<VersionInput['kind']>;
 
 export interface RecipeKindOption {
   value: RecipeKind;
@@ -248,8 +248,6 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
     props.workspaceId,
     props.mode,
     props.mode === 'edit' ? props.versionId : null,
-    props.moduleAccess,
-    props.permission,
   ]);
   return <RecipeDraftEditorStateful key={key} props={props} />;
 }
@@ -279,8 +277,7 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
         versionFieldKeys.map((key) => [
           key,
           valueFor(
-            initialPayload?.version ??
-              (props.mode === 'edit' ? props.initialDraft : undefined),
+            initialPayload?.version ?? (props.mode === 'edit' ? props.initialDraft : undefined),
             key,
           ),
         ]),
@@ -310,10 +307,11 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
   } | null>(null);
   const [revisionConflict, setRevisionConflict] = useState(false);
   const [pendingRevision, setPendingRevision] = useState<PendingRevision | null>(null);
+  const [receivedEtag, setReceivedEtag] = useState(props.mode === 'edit' ? props.etag : null);
+  const accessKey = JSON.stringify([moduleAccess, permission]);
+  const [receivedAccessKey, setReceivedAccessKey] = useState(accessKey);
   const controllerRef = useRef<AbortController | null>(null);
   const operationContextRef = useRef<string | null>(null);
-  const receivedEtagRef = useRef(props.mode === 'edit' ? props.etag : null);
-  const abortedEtagRef = useRef(props.mode === 'edit' ? props.etag : null);
 
   const contextKey = JSON.stringify([
     workspaceId,
@@ -323,12 +321,7 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
     moduleAccess,
     permission,
   ]);
-  const pending =
-    pendingState?.contextKey === contextKey &&
-    operationContextRef.current === contextKey &&
-    controllerRef.current !== null
-      ? pendingState.operation
-      : null;
+  const pending = pendingState?.contextKey === contextKey ? pendingState.operation : null;
   const serverPermissionDenied =
     deniedAccess?.moduleAccess === moduleAccess && deniedAccess.permission === permission;
   const writable = isWritable(moduleAccess, permission) && !serverPermissionDenied;
@@ -338,6 +331,20 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
     : blockedMessage(moduleAccess, permission, labels);
   const dirty = dirtyFields.size > 0 || Object.keys(dirtySections).length > 0;
   const incomingEtag = props.mode === 'edit' ? props.etag : null;
+  const applyRevision = useCallback((revision: PendingRevision): void => {
+    setCurrentEtag(revision.etag);
+    setSavedDraft(revision.draft);
+    setFieldValues(
+      Object.fromEntries(
+        versionFieldKeys.map((key) => [key, valueFor(revision.draft, key)]),
+      ) as VersionFieldValues,
+    );
+    setDirtyFields(new Set());
+    setDirtySections({});
+    setPendingRevision(null);
+    setRevisionConflict(false);
+    setCalculation(null);
+  }, []);
 
   useLayoutEffect(
     () => () => {
@@ -346,8 +353,15 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
     [],
   );
 
-  if (props.mode === 'edit' && receivedEtagRef.current !== props.etag) {
-    receivedEtagRef.current = props.etag;
+  if (receivedAccessKey !== accessKey) {
+    setReceivedAccessKey(accessKey);
+    setDeniedAccess(null);
+    setPendingState(null);
+  }
+
+  if (props.mode === 'edit' && receivedEtag !== props.etag) {
+    setReceivedEtag(props.etag);
+    setPendingState(null);
     const revision = { etag: props.etag, draft: props.initialDraft };
     if (dirty) {
       setPendingRevision(revision);
@@ -364,8 +378,7 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
   }, [moduleAccess, permission]);
 
   useLayoutEffect(() => {
-    if (incomingEtag === null || abortedEtagRef.current === incomingEtag) return;
-    abortedEtagRef.current = incomingEtag;
+    if (incomingEtag === null) return;
     controllerRef.current?.abort();
     controllerRef.current = null;
     operationContextRef.current = null;
@@ -385,21 +398,6 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
     operationContextRef.current = null;
     setPendingState(null);
     props.onCancel?.();
-  }
-
-  function applyRevision(revision: PendingRevision): void {
-    setCurrentEtag(revision.etag);
-    setSavedDraft(revision.draft);
-    setFieldValues(
-      Object.fromEntries(
-        versionFieldKeys.map((key) => [key, valueFor(revision.draft, key)]),
-      ) as VersionFieldValues,
-    );
-    setDirtyFields(new Set());
-    setDirtySections({});
-    setPendingRevision(null);
-    setRevisionConflict(false);
-    setCalculation(null);
   }
 
   function reconcileRevision(action: 'reapply' | 'discard'): void {
@@ -628,10 +626,10 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
       {feedback &&
         !revisionConflict &&
         !(serverPermissionDenied && feedback.text === labels.permissionDenied) && (
-        <Callout tone={feedback.tone} title={feedback.text}>
-          {null}
-        </Callout>
-      )}
+          <Callout tone={feedback.tone} title={feedback.text}>
+            {null}
+          </Callout>
+        )}
       {revisionConflict && mode === 'edit' && (
         <Callout
           tone="warning"
