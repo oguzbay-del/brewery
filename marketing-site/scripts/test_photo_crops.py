@@ -6,6 +6,7 @@ covered by test_optimize_photos.py; this module only asserts framing rules.
 """
 
 import importlib.util
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -123,6 +124,34 @@ class CuratedCropTests(unittest.TestCase):
 
         self.assertEqual(800, cropped.width)
         self.assertEqual((640,), optimizer.available_widths(cropped, optimizer.CURATED_WIDTHS))
+
+    def test_curated_800_px_crop_writes_only_valid_640_responsive_files(self):
+        image = Image.new("RGB", (800, 1200), "navy")
+        cropped = optimizer.crop_feature(image, "feature-team-notifications")
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output_dir = Path(temporary)
+            written = optimizer.save_responsive(
+                cropped,
+                "feature-team-notifications",
+                optimizer.CURATED_WIDTHS,
+                output_dir,
+                include_jpeg=True,
+            )
+
+            self.assertEqual((640,), written)
+            expected = {
+                "feature-team-notifications-640.avif": "AVIF",
+                "feature-team-notifications-640.webp": "WEBP",
+                "feature-team-notifications-640.jpg": "JPEG",
+            }
+            self.assertEqual(set(expected), {path.name for path in output_dir.iterdir()})
+            for name, image_format in expected.items():
+                with self.subTest(file=name):
+                    with Image.open(output_dir / name) as output:
+                        output.load()
+                        self.assertEqual(image_format, output.format)
+                        self.assertEqual((640, 426), output.size)
 
     def test_curated_delivery_dimensions_stay_three_by_two(self):
         _, top, _, bottom = optimizer.feature_crop_bounds(
