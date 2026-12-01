@@ -47,12 +47,12 @@ describe('paper step API', () => {
     expect(init).toEqual(
       expect.objectContaining({
         method: 'PATCH',
-        headers: expect.objectContaining({
-          'Content-Type': 'application/merge-patch+json',
-          'If-Match': '"4"',
-        }),
       }),
     );
+    const headers = new Headers(init.headers);
+    expect(headers.get('Content-Type')).toBe('application/merge-patch+json');
+    expect(headers.get('If-Match')).toBe('"4"');
+    expect(headers.get('X-Request-ID')).toEqual(expect.any(String));
     expect(JSON.parse(String(init.body))).toEqual({
       status: 'done',
       actual_end_at: '2026-12-01T11:07:00.000Z',

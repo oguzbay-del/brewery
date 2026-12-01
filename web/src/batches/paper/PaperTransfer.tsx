@@ -33,6 +33,7 @@ export interface PaperTransferProps {
   batchId: string;
   canRecord: boolean;
   labels: PaperTransferLabels;
+  locale?: string;
   callbacks?: {
     listSteps: typeof listPaperSteps;
     updateStep: typeof updatePaperStep;
@@ -62,6 +63,16 @@ function parseInput(value: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+function formatPlanned(value: string | null | undefined, locale?: string): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
 function status(value: string, labels: PaperTransferLabels): string {
   const match = STEP_STATUSES.find((candidate) => candidate === value);
   return match ? labels.statuses[match] : labels.unknownStatus;
@@ -72,6 +83,7 @@ export function PaperTransfer({
   batchId,
   canRecord,
   labels,
+  locale,
   callbacks,
 }: PaperTransferProps) {
   const listSteps = callbacks?.listSteps ?? listPaperSteps;
@@ -89,6 +101,9 @@ export function PaperTransfer({
     listSteps(workspaceId, batchId, controller.signal).then(
       (page) => {
         if (controller.signal.aborted) return;
+        setNotice(null);
+        setInvalidStep(null);
+        setPendingStep(null);
         const steps = [...page.items].sort((left, right) => left.position - right.position);
         setState({
           key,
@@ -108,6 +123,9 @@ export function PaperTransfer({
       },
       (error: unknown) => {
         if (controller.signal.aborted) return;
+        setNotice(null);
+        setInvalidStep(null);
+        setPendingStep(null);
         setState({
           key,
           status: error instanceof ApiError && error.status === 403 ? 'denied' : 'error',
@@ -162,7 +180,6 @@ export function PaperTransfer({
         actual_start_at: actualStart,
         actual_end_at: actualEnd,
         status: edit.status,
-        input_source: 'paper',
       });
       setState((valueState) =>
         valueState?.key === key && valueState.status === 'ready'
@@ -188,7 +205,7 @@ export function PaperTransfer({
   }
 
   return (
-    <section className="paper-transfer" aria-labelledby={titleId}>
+    <section className="paper-transfer" aria-labelledby={titleId} data-state={current?.status}>
       <h1 id={titleId}>{labels.title}</h1>
       {!current && <StateView kind="loading" title={labels.loading} />}
       {current?.status === 'error' && (
@@ -221,17 +238,21 @@ export function PaperTransfer({
                   {ready.steps.map((step) => {
                     const edit = ready.edits[step.id]!;
                     const rangeInvalid = invalidStep === step.id;
+                    const errorId = `${titleId}-${step.id}-error`;
                     return (
                       <tr key={step.id}>
                         <th scope="row">
                           {step.position + 1}. {step.name}
                         </th>
-                        <td>{step.planned_start_at ?? step.planned_end_at ?? '—'}</td>
+                        <td>
+                          {formatPlanned(step.planned_start_at ?? step.planned_end_at, locale)}
+                        </td>
                         <td>
                           <input
                             type="datetime-local"
                             aria-label={`${labels.started}: ${step.name}`}
                             aria-invalid={rangeInvalid}
+                            aria-describedby={rangeInvalid ? errorId : undefined}
                             value={edit.actualStart}
                             disabled={!canRecord || pendingStep !== null}
                             onChange={(event) =>
@@ -244,6 +265,7 @@ export function PaperTransfer({
                             type="datetime-local"
                             aria-label={`${labels.ended}: ${step.name}`}
                             aria-invalid={rangeInvalid}
+                            aria-describedby={rangeInvalid ? errorId : undefined}
                             value={edit.actualEnd}
                             disabled={!canRecord || pendingStep !== null}
                             onChange={(event) =>
@@ -277,7 +299,7 @@ export function PaperTransfer({
                             </button>
                           </form>
                           {rangeInvalid && (
-                            <p className="paper-transfer__field-error" role="alert">
+                            <p className="paper-transfer__field-error" id={errorId} role="alert">
                               {labels.invalidRange}
                             </p>
                           )}

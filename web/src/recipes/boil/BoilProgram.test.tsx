@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 import { BoilProgram, type BoilProgramLabels } from './BoilProgram';
@@ -73,6 +73,29 @@ describe('BoilProgram', () => {
     expect(screen.getByText('19 g')).toBeVisible();
     expect(screen.getAllByText('60 min')).toHaveLength(2);
     expect(getVersion).toHaveBeenCalledWith('workspace 1', 'version 1', expect.any(AbortSignal));
+  });
+
+  it('does not display a unit after an unavailable summary value', async () => {
+    const getVersion = vi.fn().mockResolvedValue({
+      ...version,
+      boil_volume_l: null,
+      calc_summary: null,
+    });
+    render(
+      <BoilProgram
+        workspaceId="workspace"
+        versionId="version"
+        labels={labels}
+        callbacks={{ getVersion }}
+      />,
+    );
+
+    expect(await screen.findByRole('rowheader', { name: 'Magnum' })).toBeVisible();
+    const summary = screen.getByText(labels.boilTime).closest('dl');
+    expect(summary).not.toBeNull();
+    expect(within(summary!).getAllByText(labels.noValue)).toHaveLength(2);
+    expect(screen.queryByText(`${labels.noValue} ${labels.volumeUnit}`)).toBeNull();
+    expect(screen.queryByText(`${labels.noValue} ${labels.bitternessUnit}`)).toBeNull();
   });
 
   it('retries a failed request and fails closed after a 403', async () => {

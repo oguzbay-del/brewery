@@ -57,6 +57,16 @@ function formatNumber(value: number | null | undefined, locale?: string): string
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(value);
 }
 
+function formatMeasurement(
+  value: number | null | undefined,
+  unit: string,
+  fallback: string,
+  locale?: string,
+): string {
+  const formatted = formatNumber(value, locale);
+  return formatted ? `${formatted} ${unit}` : fallback;
+}
+
 function amount(hop: HopLine, labels: BoilProgramLabels, locale?: string): string {
   const value = formatNumber(hop.amount_kg * 1000, locale);
   return value ? `${value} ${labels.massUnit}` : labels.noValue;
@@ -153,22 +163,34 @@ export function BoilProgram({
             <div>
               <dt>{labels.boilTime}</dt>
               <dd>
-                {formatNumber(current.data.boil_time_min, locale) ?? labels.noValue}{' '}
-                {labels.minuteUnit}
+                {formatMeasurement(
+                  current.data.boil_time_min,
+                  labels.minuteUnit,
+                  labels.noValue,
+                  locale,
+                )}
               </dd>
             </div>
             <div>
               <dt>{labels.boilVolume}</dt>
               <dd>
-                {formatNumber(current.data.boil_volume_l, locale) ?? labels.noValue}{' '}
-                {labels.volumeUnit}
+                {formatMeasurement(
+                  current.data.boil_volume_l,
+                  labels.volumeUnit,
+                  labels.noValue,
+                  locale,
+                )}
               </dd>
             </div>
             <div>
               <dt>{labels.totalBitterness}</dt>
               <dd>
-                {formatNumber(current.data.calc_summary?.ibu, locale) ?? labels.noValue}{' '}
-                {labels.bitternessUnit}
+                {formatMeasurement(
+                  current.data.calc_summary?.ibu,
+                  labels.bitternessUnit,
+                  labels.noValue,
+                  locale,
+                )}
               </dd>
             </div>
           </dl>

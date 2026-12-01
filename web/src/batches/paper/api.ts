@@ -5,7 +5,7 @@ import { apiErrorFromResponse } from '../../api/errors';
 export type PaperStep = components['schemas']['BatchStep'];
 export type PaperStepPatch = Pick<
   components['schemas']['StepPatch'],
-  'actual_start_at' | 'actual_end_at' | 'status' | 'input_source'
+  'actual_start_at' | 'actual_end_at' | 'status'
 >;
 
 function base(workspaceId: string, batchId: string): string {
@@ -27,16 +27,20 @@ export async function updatePaperStep(
   patch: PaperStepPatch,
 ): Promise<PaperStep> {
   const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+  const headers = new Headers({
+    Accept: 'application/json',
+    'Content-Type': 'application/merge-patch+json',
+    'If-Match': `"${step.version}"`,
+  });
+  const requestId = globalThis.crypto?.randomUUID?.();
+  if (requestId) headers.set('X-Request-ID', requestId);
+
   const response = await fetch(
     `${apiBase}${base(workspaceId, batchId)}/steps/${encodeURIComponent(step.id)}`,
     {
       method: 'PATCH',
       credentials: 'include',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/merge-patch+json',
-        'If-Match': `"${step.version}"`,
-      },
+      headers,
       body: JSON.stringify({ ...patch, input_source: 'paper' }),
     },
   );
