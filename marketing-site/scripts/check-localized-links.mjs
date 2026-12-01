@@ -70,10 +70,6 @@ const USAGE = [
   'Exit code 0: no failure. Exit code 1: broken link. Exit code 2: usage or build error.',
 ].join('\n');
 
-const ANCHOR_PATTERN = /<a\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
-const LINK_PATTERN = /<link\b((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
-const ID_PATTERN = /\sid\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi;
-
 /**
  * Compare two strings without a locale. A Turkish locale must not change the order.
  *
@@ -125,26 +121,6 @@ function parseAttributes(source) {
 }
 
 /**
- * Collect the fragment targets of a document.
- *
- * @param {string} html
- * @returns {Set<string>}
- */
-function collectFragmentIds(html) {
-  const ids = new Set();
-  for (const match of html.matchAll(ID_PATTERN)) {
-    const value = match[1] ?? match[2] ?? match[3] ?? '';
-    if (value !== '') ids.add(decodeEntities(value));
-  }
-  for (const match of html.matchAll(ANCHOR_PATTERN)) {
-    const attributes = parseAttributes(match[1]);
-    const name = attributes.get('name');
-    if (name !== undefined && name !== '') ids.add(name);
-  }
-  return ids;
-}
-
-/**
  * Read one HTML document. Return the fragment targets, the anchors and the alternates.
  *
  * @param {string} html
@@ -152,18 +128,34 @@ function collectFragmentIds(html) {
  */
 export function parseHtmlDocument(html) {
   const source = String(html ?? '');
-  const ids = collectFragmentIds(source);
+  const ids = new Set();
   const anchors = [];
   const alternates = [];
+  const tags = /<!--(?:>|->|[\s\S]*?(?:--!?>|$))|<(\/?)([a-z][a-z0-9:-]*)(?=[\s/>])((?:[^>"']|"[^"]*"|'[^']*')*)>/gi;
+  let match = tags.exec(source);
 
-  for (const match of source.matchAll(ANCHOR_PATTERN)) {
-    anchors.push(parseAttributes(match[1]));
-  }
+  while (match !== null) {
+    if (match[2] !== undefined && match[1] === '') {
+      const name = match[2].toLowerCase();
+      const attributes = parseAttributes(match[3]);
+      const id = attributes.get('id');
+      if (id) ids.add(id);
 
-  for (const match of source.matchAll(LINK_PATTERN)) {
-    const attributes = parseAttributes(match[1]);
-    const rel = (attributes.get('rel') ?? '').toLowerCase();
-    if (rel.split(/\s+/).includes('alternate')) alternates.push(attributes);
+      if (name === 'a') {
+        anchors.push(attributes);
+        const anchorName = attributes.get('name');
+        if (anchorName) ids.add(anchorName);
+      } else if (name === 'link') {
+        const rel = (attributes.get('rel') ?? '').toLowerCase();
+        if (rel.split(/\s+/).includes('alternate')) alternates.push(attributes);
+      } else if (name === 'script' || name === 'style') {
+        const end = new RegExp(`<\\/${name}(?=[\\s/>])[^>]*>`, 'gi');
+        end.lastIndex = tags.lastIndex;
+        const closingTag = end.exec(source);
+        tags.lastIndex = closingTag === null ? source.length : end.lastIndex;
+      }
+    }
+    match = tags.exec(source);
   }
 
   return { ids, anchors, alternates };

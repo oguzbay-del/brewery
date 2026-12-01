@@ -7,6 +7,7 @@ import {
   canonicalPage,
   checkLinks,
   normalizeBasePath,
+  parseHtmlDocument,
   runCheckCli,
 } from './check-localized-links.mjs';
 
@@ -107,6 +108,93 @@ test('accepts valid internal links, fragments and language pairs', (t) => {
   assert.equal(kinds.get('mailto:info@gristora.example'), 'ignored');
   assert.equal(kinds.get('tel:+905551112233'), 'ignored');
   assert.equal(kinds.get('/fonts/app.woff2'), 'resource');
+});
+
+test('ignores comments and raw-text content but keeps real elements', (t) => {
+  const directory = writeSite(t, {
+    'index.html': page(
+      [
+        '<!-- <a href="/missing-comment/">fake</a><i id="comment-id"></i><a name="comment-name"></a>',
+        '<script> --><a href="/site/about/#visible">real</a>',
+        '<ScRiPt data-value=">">const x = "<!-- <a href=\'/missing-script/\'>";',
+        'const y = "<i id=\'script-id\'></i><a name=\'script-name\'></a>";</sCrIpT>',
+        '<style>.x { content: "<a href=\'/missing-style/\'><i id=\'style-id\'></i><a name=\'style-name\'></a>"; }</style>',
+        '<a href="/site/about/#legacy">legacy</a>',
+      ].join('\n'),
+      [
+        '<!-- <link rel="alternate" hreflang="en" href="/missing-comment/" /> -->',
+        '<script>const link = \'<link rel="alternate" hreflang="en" href="/missing-script/">\';</script>',
+        '<link rel="alternate" hreflang="en" href="/site/en/" />',
+      ].join('\n'),
+    ),
+    'about/index.html': page('<h1 id="visible">Visible</h1><a name="legacy"></a>'),
+    'en/index.html': page('', '<link rel="alternate" hreflang="tr" href="/site/" />'),
+  });
+
+  const result = checkLinks({ buildDir: directory, basePath: '/site' });
+  assert.deepEqual(result.failures, []);
+  const document = parseHtmlDocument(readFileSync(path.join(directory, 'index.html'), 'utf8'));
+  assert.deepEqual([...document.ids], []);
+  assert.deepEqual(document.anchors.map((anchor) => anchor.get('href')), [
+    '/site/about/#visible',
+    '/site/about/#legacy',
+  ]);
+  assert.equal(document.alternates.length, 1);
+});
+
+test('does not accept fragment targets in comments or raw-text content', (t) => {
+  const directory = writeSite(t, {
+    'index.html': page(
+      ['comment-id', 'comment-name', 'script-id', 'script-name', 'style-id', 'style-name']
+        .map((id) => `<a href="/about/#${id}">${id}</a>`)
+        .join('\n'),
+    ),
+    'about/index.html': page([
+      '<!-- <i id="comment-id"></i><a name="comment-name"></a> -->',
+      '<script>"<i id=\'script-id\'></i><a name=\'script-name\'></a>"</script>',
+      '<style>/* <i id="style-id"></i><a name="style-name"></a> */</style>',
+    ].join('\n')),
+  });
+
+  const result = checkLinks({ buildDir: directory });
+  assert.deepEqual(result.failures.map((failure) => failure.fragment), [
+    'comment-id', 'comment-name', 'script-id', 'script-name', 'style-id', 'style-name',
+  ]);
+  assert.ok(result.failures.every((failure) => failure.code === 'missing-fragment'));
+  assert.deepEqual(checkLinks({ buildDir: directory }).failures, result.failures);
+  assert.equal(runCheckCli(['--build-dir', directory], { stdout: () => {}, stderr: () => {} }), 1);
+});
+
+test('does not accept a language switch in non-rendered content as reciprocal', (t) => {
+  const directory = writeSite(t, {
+    'index.html': page('', '<link rel="alternate" hreflang="en" href="/en/" />'),
+    'en/index.html': page([
+      '<!-- <a href="/" hreflang="tr">Turkish</a> -->',
+      '<script>"<a href=\'/\' hreflang=\'tr\'>Turkish</a>"</script>',
+      '<style>/* <a href="/" hreflang="tr">Turkish</a> */</style>',
+    ].join('\n')),
+  });
+
+  const result = checkLinks({ buildDir: directory });
+  assert.deepEqual(result.failures.map((failure) => failure.code), ['language-switch-mismatch']);
+  assert.equal(result.failures[0].target, '/en');
+});
+
+test('does not read markup in attributes or unclosed comments and raw-text elements', () => {
+  const document = parseHtmlDocument(
+    '<div title="<!-- <a href=\'/fake\'> <i id=\'fake\'> -->" id="real"></div>' +
+      '<script id="script-element">"<a href=\'/fake-script\'>"',
+  );
+  assert.deepEqual([...document.ids], ['real', 'script-element']);
+  assert.deepEqual(document.anchors, []);
+  assert.deepEqual(parseHtmlDocument('<!-- <a href="/fake"><i id="fake">').anchors, []);
+  assert.deepEqual([...parseHtmlDocument('<!-- <i id="fake">').ids], []);
+  assert.deepEqual(parseHtmlDocument('<style><a href="/fake">').anchors, []);
+  assert.deepEqual(
+    parseHtmlDocument('<script></scripture><a href="/fake"></script><a href="/real"></a>')
+      .anchors.map((anchor) => anchor.get('href')),
+    ['/real'],
+  );
 });
 
 test('reports a missing page target', (t) => {
