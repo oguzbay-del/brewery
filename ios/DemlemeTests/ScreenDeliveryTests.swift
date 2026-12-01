@@ -163,6 +163,7 @@ struct ScreenDeliveryContractTests {
         #expect(ScreenDeliveryLayout.columnCount(for: 992, spacing: spacing) >= 3)
         #expect(ScreenDeliveryLayout.columnCount(for: 1162, spacing: spacing) >= 4)
         #expect(ScreenDeliveryLayout.columnCount(for: 1334, spacing: spacing) >= 4)
+        #expect(ScreenDeliveryLayout.columnCount(for: 390, spacing: spacing) == 1)
         #expect(ScreenDeliveryLayout.columnCount(for: 320, spacing: spacing) == 1)
     }
 

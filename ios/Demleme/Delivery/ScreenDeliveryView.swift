@@ -24,7 +24,10 @@ struct ScreenDeliveryView: View {
             }
         }
         .navigationTitle(labels.title)
-        .task(id: reloadID) { await store.load() }
+        .task(id: ReloadRequest(access: access, count: reloadID)) {
+            guard access == .allowed else { return }
+            await store.load()
+        }
     }
 
     private var delivery: some View {
@@ -38,6 +41,11 @@ struct ScreenDeliveryView: View {
                 ContentUnavailableView(labels.selectItem, systemImage: presentation.systemImage)
                     .accessibilityIdentifier("\(presentation.accessibilityPrefix).selection")
             }
+        }
+
+        private struct ReloadRequest: Equatable {
+            let access: ScreenDeliveryAccess
+            let count: Int
         }
     }
 
