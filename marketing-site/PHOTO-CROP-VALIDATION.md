@@ -55,7 +55,8 @@ inside the frame with visible headroom, while still reaching the carboy body
 (`bottom = 695`, below the body line). `0.36` starts 4 px below the measured cap top and therefore clips it. The table measures cap-top inclusion, not independent visual acceptance.
 
 Delivery geometry is unchanged: `896x597` at 896 px and `round(597 * 640/896) =
-426` px at 640 px, i.e. `640x426`, both exactly 3:2 within rounding, AVIF + WebP + JPEG,
+426` px at 640 px, i.e. `640x426`. These dimensions approximate 3:2 after
+rounding; they are not exactly 3:2. The delivery uses AVIF, WebP and JPEG, with
 no upscale.
 
 ## feature-team-notifications — intentionally unchanged
@@ -93,7 +94,7 @@ PYTHONPATH=/tmp/gristora-pillow python3 scripts/test_optimize_photos.py
 To print the candidate table:
 
 ```bash
-python3 - <<'PY'
+PYTHONPATH=/tmp/gristora-pillow python3 - <<'PY'
 import importlib.util
 spec = importlib.util.spec_from_file_location("op", "scripts/optimize-photos.py")
 op = importlib.util.module_from_spec(spec); spec.loader.exec_module(op)
@@ -111,8 +112,8 @@ binaries from this task.
 
 | Command | Result |
 | --- | --- |
-| `python3 scripts/test_photo_crops.py` | 10 tests, **OK** |
-| `python3 scripts/test_optimize_photos.py` | 11 tests, **OK** |
+| `PYTHONPATH=/tmp/gristora-pillow python3 scripts/test_photo_crops.py` | 10 tests, **OK** |
+| `npm run test:photos` (which runs `test_optimize_photos.py`) | 11 tests, **OK** |
 
 `test_photo_crops.py` covers: airlock inside the frame with ≥20 px headroom, the
 regression value `top = 302` being rejected, carboy body still reached, team crop
@@ -121,26 +122,26 @@ across five source shapes for every curated key, determinism, focus tables
 referencing only curated keys and staying within `0..1`, no upscaling, and the
 curated delivery dimensions.
 
-## Known pre-existing blocker (not changed here)
+## Earlier environment issue and current evidence
 
 `marketing-site/package.json` pins `Pillow==12.3.0` in `optimize:photos`. PR #743
 reported a bootstrap failure in its test environment and used a provisioned
-Pillow 11.3.0 with AVIF support via `PYTHONPATH` for the tests above. Current
-package availability and a fresh full build have not been verified in this
-follow-up.
+Pillow 11.3.0 with AVIF support via `PYTHONPATH` for those earlier tests. The
+current follow-up verified that the pinned Pillow 12.3.0 installation and the
+fresh full build succeed.
 
 The tracked `public/images/photos/manifest.json` on main at
 `74c8c5bc194c34bed939d98e715658758a9d5da7` still records fermentation crop
 `(0, 302, 896, 899)`, whereas the current optimizer calculates
 `(0, 98, 896, 695)`. The team crop is already `(0, 68, 1024, 750)` in both.
-This verifies a discrepancy between the optimizer and the tracked delivery
-manifest, not the live website. A successful fresh build and inspection of
-its actual output are required to establish delivery. Regeneration of tracked
-public images is outside the scope of #498.
+This identifies a discrepancy in the tracked delivery manifest. The temporary
+regenerated manifest described below is separate evidence; the tracked
+manifest and generated images remain unchanged in this pull request.
+Regeneration of tracked public images is outside the scope of #498.
 
 ### Fresh delivery check — Pillow installed, optimizer run, result verified
 
-`npm run test:photos` was run in this follow-up. It installed the pinned
+In the fresh-delivery check, `npm run test:photos` installed the pinned
 `Pillow==12.3.0` into `/tmp/gristora-pillow` with
 `python3 -m pip install --disable-pip-version-check --quiet --target
 /tmp/gristora-pillow 'Pillow==12.3.0'` (no manifest or lockfile change; the
@@ -151,9 +152,9 @@ and regenerated the curated photo set, followed by
 (**11 tests, 0 fail**). `PYTHONPATH=/tmp/gristora-pillow python3
 scripts/test_photo_crops.py` also passed (**10 tests, 0 fail**).
 
-The regenerated `public/images/photos/manifest.json` recorded fermentation
+The temporary regenerated `public/images/photos/manifest.json` recorded fermentation
 crop `[0, 98, 896, 695]`, confirming the optimizer's calculated crop above
-and resolving the discrepancy against the previously tracked
+but not changing the discrepancy in the still-tracked
 `[0, 302, 896, 899]` at `74c8c5bc194c34bed939d98e715658758a9d5da7`. The team
 crop stayed `[0, 68, 1024, 750]`, unchanged.
 
@@ -169,37 +170,36 @@ Direct inspection of the regenerated fermentation files with Pillow
 | `feature-fermentation-monitoring-896.jpg` | 896x597 | JPEG |
 | `feature-fermentation-monitoring-896.webp` | 896x597 | WEBP |
 
-All six are exactly 3:2, match the claimed 896x597 / 640x426 delivery
-dimensions, and cover AVIF + WebP + JPEG at both curated widths with no
-upscale. This confirms the corrected crop's delivery geometry and formats;
-it is not a claim of subjective visual acceptance, since no image was
-inspected visually in this session.
+All six match the 896x597 / 640x426 delivery dimensions and cover AVIF, WebP
+and JPEG at both curated widths with no upscale. Both dimensions approximate
+3:2 after rounding; neither pair is exactly 3:2. This confirms the corrected
+crop's generated geometry and formats. It is not a claim of subjective visual
+acceptance, since no image was inspected visually in this session.
 
 After recording this evidence, the regenerated files and `manifest.json`
 were reverted with `git checkout -- marketing-site/public/images/photos/`
 and not committed, per the restriction on committing generated assets.
 
-`npm run build` (which chains `optimize:photos`, `render:social-card`, then
+In an earlier build attempt before Node dependency restoration, `npm run build`
+(which chains `optimize:photos`, `render:social-card`, then
 `astro build`) failed at `render:social-card` with
 `Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@resvg/resvg-js'`,
-because `marketing-site/node_modules` is not installed in this environment
+because `marketing-site/node_modules` was not installed at that time
 (`ls node_modules` → no such file). `npm run validate:site` and
 `node scripts/audit-photo-delivery.mjs` both require `marketing-site/dist`,
 which only a successful `astro build` produces, so neither could run.
 
-### Node dependency restore attempted — blocked by missing lockfile, not a package
+### Earlier dependency attempt — before the successful restore
 
-`npm ci` was run from `marketing-site/` to restore Node dependencies without
+In an earlier attempt, `npm ci` was run from `marketing-site/` to restore Node dependencies without
 changing any package file. It failed immediately with `npm error code
 EUSAGE`: "The `npm ci` command can only install with an existing
 `package-lock.json` or `npm-shrinkwrap.json` with lockfileVersion >= 1."
 Neither file exists under `marketing-site/` (`ls package-lock.json
 npm-shrinkwrap.json` → no such file; `git log` shows no
 `marketing-site/package-lock.json` has ever been tracked). `npm ci` cannot
-generate one; only `npm install` can, and that would create a new tracked
-package file, which is outside this task's permission to change package
-files. This is a missing-lockfile blocker, not a missing-package condition
-`npm ci` can resolve.
+generate one. The later install used `--no-package-lock` to avoid changing
+package files.
 
 ### Node dependency restore via `npm install --no-package-lock` — succeeded
 
@@ -228,11 +228,10 @@ checks passed."
 checked: 27; pairs with differences: 0. No findings." Grepping the built
 `features/fermentation-monitoring/index.html` confirmed its `srcset`
 references `feature-fermentation-monitoring-640` and `-896` in AVIF, WebP
-and JPEG, i.e. the corrected crop is the one actually wired into the built
-page output, not just the optimizer's standalone output.
+and JPEG. These references identify the output files; they do not prove their
+pixel content.
 
-This establishes the fresh delivery evidence this document previously
-lacked: a full successful build, a passing site-wide structural validation,
+This establishes the fresh delivery evidence: a full successful build, a passing site-wide structural validation,
 and a passing photo-delivery audit with zero findings, all against the
 corrected fermentation crop. It is not a claim of subjective visual
 acceptance; none of these checks inspect pixels visually.
