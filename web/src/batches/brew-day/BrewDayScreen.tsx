@@ -62,9 +62,15 @@ type PageState = { key: string; kind: 'loading' | 'error' } | ReadyPage;
 type StepAction = 'start' | 'finish';
 type ActionNotice = {
   key: string;
-  kind: 'error' | 'stale' | 'denied';
+  kind: 'error' | 'stale';
   action?: StepAction;
   step?: BrewDayStep;
+};
+
+type PendingAction = {
+  generation: number;
+  token: number;
+  stepId: string;
 };
 
 function orderedSteps(steps: BrewDayStep[]): BrewDayStep[] {
@@ -131,17 +137,33 @@ export function BrewDayScreen({
   const [reload, setReload] = useState(0);
   const [page, setPage] = useState<PageState>({ key: '', kind: 'loading' });
   const [notice, setNotice] = useState<ActionNotice | null>(null);
-  const [pendingAction, setPendingAction] = useState<{ key: string; stepId: string } | null>(null);
-  const pendingRef = useRef<{ key: string; token: string } | null>(null);
+  const [pendingAction, setPendingAction] = useState<PendingAction | null>(null);
+  const [deniedBatches, setDeniedBatches] = useState<ReadonlySet<string>>(() => new Set());
+  const pendingRef = useRef<PendingAction | null>(null);
+  const nextActionTokenRef = useRef(0);
+  const screenGenerationRef = useRef(0);
+  const [screenGeneration, setScreenGeneration] = useState(0);
   const pageKey = `${workspaceId}|${batchId}|${reload}`;
   const screenKey = `${workspaceId}|${batchId}`;
   const screenKeyRef = useRef(screenKey);
   const pageKeyRef = useRef(pageKey);
+  const previousCanRecordRef = useRef(canRecord);
 
   useLayoutEffect(() => {
-    screenKeyRef.current = screenKey;
+    if (screenKeyRef.current !== screenKey) {
+      screenKeyRef.current = screenKey;
+      const generation = screenGenerationRef.current + 1;
+      screenGenerationRef.current = generation;
+      setScreenGeneration(generation);
+    }
     pageKeyRef.current = pageKey;
   }, [screenKey, pageKey]);
+
+  useEffect(() => {
+    if (previousCanRecordRef.current === canRecord) return;
+    previousCanRecordRef.current = canRecord;
+    setDeniedBatches(new Set());
+  }, [canRecord]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -177,14 +199,19 @@ export function BrewDayScreen({
   const readyPage = currentPage?.kind === 'ready' ? currentPage : null;
   const focusedStep = readyPage ? activeStep(readyPage.steps) : null;
   const focusedAction = focusedStep ? actionFor(focusedStep) : null;
-  const actionDenied = notice?.key === screenKey && notice.kind === 'denied';
+  const actionDenied = deniedBatches.has(screenKey);
   const canWrite = canRecord && !actionDenied;
 
   const writeStep = async (step: BrewDayStep, action: StepAction): Promise<void> => {
-    if (!canWrite || pendingRef.current?.key === screenKey) return;
-    const token = `${screenKey}|${step.id}|${action}`;
-    pendingRef.current = { key: screenKey, token };
-    setPendingAction({ key: screenKey, stepId: step.id });
+    const generation = screenGenerationRef.current;
+    if (!canWrite || pendingRef.current?.generation === generation) return;
+    const operation: PendingAction = {
+      generation,
+      token: ++nextActionTokenRef.current,
+      stepId: step.id,
+    };
+    pendingRef.current = operation;
+    setPendingAction(operation);
     setNotice(null);
 
     try {
@@ -192,7 +219,7 @@ export function BrewDayScreen({
         status: action === 'start' ? 'running' : 'done',
         input_source: inputSource,
       });
-      if (pageKeyRef.current !== pageKey) return;
+      if (screenGenerationRef.current !== generation || pageKeyRef.current !== pageKey) return;
       setPage((current) =>
         current.key === pageKey && current.kind === 'ready'
           ? {
@@ -204,9 +231,9 @@ export function BrewDayScreen({
           : current,
       );
     } catch (error) {
-      if (pageKeyRef.current !== pageKey) return;
+      if (screenGenerationRef.current !== generation || pageKeyRef.current !== pageKey) return;
       if (error instanceof ApiError && error.status === 403) {
-        setNotice({ key: screenKey, kind: 'denied' });
+        setDeniedBatches((current) => new Set(current).add(screenKey));
       } else if (error instanceof StaleVersionError) {
         setNotice({ key: screenKey, kind: 'stale' });
         setReload((value) => value + 1);
@@ -214,8 +241,10 @@ export function BrewDayScreen({
         setNotice({ key: screenKey, kind: 'error', action, step });
       }
     } finally {
-      if (pendingRef.current?.token === token) pendingRef.current = null;
-      if (screenKeyRef.current === screenKey) setPendingAction(null);
+      if (pendingRef.current === operation) pendingRef.current = null;
+      if (screenGenerationRef.current === generation) {
+        setPendingAction((current) => (current === operation ? null : current));
+      }
     }
   };
 
@@ -243,9 +272,7 @@ export function BrewDayScreen({
 
       {readyPage && (
         <>
-          {notice?.key === screenKey && notice.kind === 'denied' && (
-            <Callout tone="warning" title={labels.readOnly} />
-          )}
+          {actionDenied && <Callout tone="warning" title={labels.readOnly} />}
           {notice?.key === screenKey && notice.kind === 'stale' && (
             <Callout tone="warning" title={labels.staleAction} action={retryButton(retryLoad)} />
           )}
@@ -301,9 +328,9 @@ export function BrewDayScreen({
                     {focusedAction && canWrite && (
                       <button
                         type="button"
-                        disabled={pendingAction?.key === screenKey}
+                        disabled={pendingAction?.generation === screenGeneration}
                         aria-busy={
-                          pendingAction?.key === screenKey &&
+                          pendingAction?.generation === screenGeneration &&
                           pendingAction.stepId === focusedStep.id
                         }
                         onClick={() => void writeStep(focusedStep, focusedAction)}

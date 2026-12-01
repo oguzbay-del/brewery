@@ -48,6 +48,14 @@ function makeStep(id: string, position: number, status: string): BrewDayStep {
   };
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((settle) => {
+    resolve = settle;
+  });
+  return { promise, resolve };
+}
+
 function renderScreen(canRecord = true) {
   return render(
     <BrewDayScreen
@@ -220,6 +228,46 @@ describe('BrewDayScreen', () => {
     expect(screen.queryByRole('button', { name: labels.start })).not.toBeInTheDocument();
   });
 
+  it('keeps API-denied write access blocked across package retries until host access changes', async () => {
+    const pending = makeStep('step-1', 0, 'pending');
+    vi.mocked(listBrewDaySteps).mockResolvedValue({ items: [pending], next_cursor: null });
+    vi.mocked(getBrewDayPackage)
+      .mockRejectedValueOnce(new ApiError(503, null))
+      .mockRejectedValueOnce(new ApiError(403, null));
+    vi.mocked(updateBrewDayStep).mockRejectedValue(new ApiError(403, null));
+
+    const { rerender } = renderScreen();
+    fireEvent.click(await screen.findByRole('button', { name: labels.start }));
+
+    expect(await screen.findByText(labels.readOnly)).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: labels.retry }));
+
+    await waitFor(() => expect(getBrewDayPackage).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(labels.readOnly)).toBeVisible();
+    expect(screen.queryByRole('button', { name: labels.start })).not.toBeInTheDocument();
+
+    rerender(
+      <BrewDayScreen
+        workspaceId="workspace-id"
+        batchId="batch-id"
+        canRecord={false}
+        inputSource="manual"
+        labels={labels}
+      />,
+    );
+    rerender(
+      <BrewDayScreen
+        workspaceId="workspace-id"
+        batchId="batch-id"
+        canRecord
+        inputSource="manual"
+        labels={labels}
+      />,
+    );
+
+    expect(await screen.findByRole('button', { name: labels.start })).toBeVisible();
+  });
+
   it('retries a failed write and recovers after the API succeeds', async () => {
     const pending = makeStep('step-1', 0, 'pending');
     vi.mocked(listBrewDaySteps).mockResolvedValue({ items: [pending], next_cursor: null });
@@ -299,6 +347,93 @@ describe('BrewDayScreen', () => {
 
     expect(screen.queryByText('Previous batch step')).not.toBeInTheDocument();
     expect(screen.getAllByText('Current batch step')).toHaveLength(2);
+  });
+
+  it('isolates pending writes and cleanup across A-to-B-to-A navigation', async () => {
+    const operations: Array<{
+      batchId: string;
+      request: ReturnType<typeof deferred<BrewDayStep>>;
+    }> = [];
+    const listSteps = vi.fn(async (_workspaceId: string, batchId: string) => ({
+      items: [{ ...makeStep(`step-${batchId}`, 0, 'pending'), name: `Step ${batchId}` }],
+      next_cursor: null,
+    }));
+    const getPackage = vi.fn().mockRejectedValue(new ApiError(404, null));
+    const updateStep = vi.fn((_workspaceId: string, batchId: string) => {
+      const request = deferred<BrewDayStep>();
+      operations.push({ batchId, request });
+      return request.promise;
+    });
+    const callbacks = { listSteps, getPackage, updateStep };
+    const { rerender } = render(
+      <BrewDayScreen
+        workspaceId="workspace-id"
+        batchId="batch-a"
+        canRecord
+        inputSource="manual"
+        labels={labels}
+        callbacks={callbacks}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: labels.start }));
+    expect(updateStep).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <BrewDayScreen
+        workspaceId="workspace-id"
+        batchId="batch-b"
+        canRecord
+        inputSource="manual"
+        labels={labels}
+        callbacks={callbacks}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: labels.start }));
+    expect(updateStep).toHaveBeenCalledTimes(2);
+
+    rerender(
+      <BrewDayScreen
+        workspaceId="workspace-id"
+        batchId="batch-a"
+        canRecord
+        inputSource="manual"
+        labels={labels}
+        callbacks={callbacks}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: labels.start }));
+    expect(updateStep).toHaveBeenCalledTimes(3);
+
+    const currentStart = screen.getByRole('button', { name: labels.start });
+    expect(currentStart).toBeDisabled();
+    expect(currentStart).toHaveAttribute('aria-busy', 'true');
+
+    await act(async () => {
+      operations[0]!.request.resolve({
+        ...makeStep('step-batch-a', 0, 'running'),
+        name: 'Stale A response',
+      });
+    });
+
+    expect(screen.getByRole('button', { name: labels.start })).toBeDisabled();
+    expect(screen.queryByText('Stale A response')).not.toBeInTheDocument();
+
+    await act(async () => {
+      operations[2]!.request.resolve({
+        ...makeStep('step-batch-a', 0, 'running'),
+        name: 'Step batch-a',
+      });
+    });
+
+    expect(await screen.findByRole('button', { name: labels.finish })).toBeVisible();
+    await act(async () => {
+      operations[1]!.request.resolve({
+        ...makeStep('step-batch-b', 0, 'running'),
+        name: 'Stale B response',
+      });
+    });
+    expect(screen.queryByText('Stale B response')).not.toBeInTheDocument();
   });
 
   it('keeps the steps usable when no brew-day package exists', async () => {
