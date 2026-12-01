@@ -121,7 +121,9 @@ describe('batch route', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Close' }));
       expect(screen.queryByRole('heading', { name: 'Summary' })).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('link', { name: 'Home' }));
-      await waitFor(() => expect(screen.queryByTestId('batch-list-screen')).not.toBeInTheDocument());
+      await waitFor(() =>
+        expect(screen.queryByTestId('batch-list-screen')).not.toBeInTheDocument(),
+      );
     },
   );
 });
