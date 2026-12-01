@@ -37,6 +37,43 @@ async fn today_lists_only_visible_open_steps_for_the_day(pool: PgPool) {
     assert_eq!(today.body["date"], "2027-01-10");
     assert_eq!(today.body["items"].as_array().unwrap().len(), 6);
     assert_eq!(today.body["items"][0]["batch_id"], json!(batch_id));
+
+    sqlx::query(
+        "UPDATE batch_steps SET status = 'done' \
+         WHERE id = (SELECT id FROM batch_steps WHERE batch_id = $1 ORDER BY position LIMIT 1)",
+    )
+    .bind(Uuid::parse_str(batch_id).unwrap())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let after_done = get(&w, "/production/today?date=2027-01-10").await;
+    assert_eq!(
+        after_done.body["items"].as_array().unwrap().len(),
+        5,
+        "{}",
+        after_done.body
+    );
+    let other_date = get(&w, "/production/today?date=2027-01-11").await;
+    assert_eq!(other_date.body["items"], json!([]));
+    let invalid = get(&w, "/production/today").await;
+    assert_eq!(invalid.status, StatusCode::BAD_REQUEST);
+
+    w.auth.add(w.other, w.ws, &[]);
+    let forbidden = call_as(
+        &w,
+        w.other,
+        "GET",
+        "/production/today?date=2027-01-10",
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(
+        forbidden.status,
+        StatusCode::FORBIDDEN,
+        "{}",
+        forbidden.body
+    );
 }
 
 async fn start_batch(w: &World, version: &str, extra: Value) -> Value {
