@@ -41,8 +41,7 @@ export interface RecipeComparisonProps {
 }
 
 type Load<T> =
-  | { key: string; kind: 'ready'; data: T }
-  | { key: string; kind: 'error'; access: boolean };
+  { key: string; kind: 'ready'; data: T } | { key: string; kind: 'error'; access: boolean };
 
 function accessError(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 401 || error.status === 403);
