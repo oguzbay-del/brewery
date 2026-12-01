@@ -109,9 +109,12 @@ async fn inbox_is_bound_to_the_requested_workspace_member(pool: PgPool) {
     let w = world(&pool).await;
     let other_ws = Uuid::now_v7();
     sqlx::query(
-        "INSERT INTO workspaces (id, name, mode, time_zone) VALUES ($1, 'Other', 'home', 'UTC')",
+        "INSERT INTO workspaces
+             (id, name, mode, region, country, time_zone, support_pseudonym)
+         VALUES ($1, 'Other', 'home', 'us', 'US', 'UTC', $2)",
     )
     .bind(other_ws)
+    .bind(format!("other-{other_ws}"))
     .execute(&pool)
     .await
     .unwrap();
