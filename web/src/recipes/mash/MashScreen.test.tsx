@@ -34,6 +34,8 @@ const labels: MashScreenLabels = {
   steps: 'Steps',
   addStep: 'Add step',
   removeStep: 'Remove step',
+  moveStepUp: 'Move step up',
+  moveStepDown: 'Move step down',
   stepName: 'Step name',
   kind: 'Kind',
   kinds: {
@@ -132,6 +134,44 @@ it('creates a profile from explicit form values without calculating data', async
     }),
   );
   expect(await screen.findByRole('heading', { name: 'Short mash' })).toBeInTheDocument();
+});
+
+it('reorders steps before saving the profile', async () => {
+  vi.mocked(listMashProfiles).mockResolvedValue({ items: [], next_cursor: null });
+  vi.mocked(createMashProfile).mockResolvedValue(profile);
+  render(<MashScreen workspaceId="ws" canWrite labels={labels} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'New profile' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+    target: { value: 'Two-step mash' },
+  });
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Temperature' }), {
+    target: { value: '64' },
+  });
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Duration' }), {
+    target: { value: '30' },
+  });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Step name' }), {
+    target: { value: 'First' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Add step' }));
+  const stepNames = screen.getAllByRole('textbox', { name: 'Step name' });
+  fireEvent.change(stepNames[1]!, { target: { value: 'Second' } });
+  const temperatures = screen.getAllByRole('spinbutton', { name: 'Temperature' });
+  fireEvent.change(temperatures[1]!, { target: { value: '72' } });
+  const durations = screen.getAllByRole('spinbutton', { name: 'Duration' });
+  fireEvent.change(durations[1]!, { target: { value: '15' } });
+  fireEvent.click(screen.getAllByRole('button', { name: 'Move step up' })[1]!);
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(createMashProfile).toHaveBeenCalled());
+  expect(createMashProfile).toHaveBeenCalledWith(
+    'ws',
+    expect.objectContaining({
+      steps: [
+        expect.objectContaining({ name: 'Second', temp_c: 72, time_min: 15 }),
+        expect.objectContaining({ name: 'First', temp_c: 64, time_min: 30 }),
+      ],
+    }),
+  );
 });
 
 it('updates and deletes a selected profile with stale-version fields', async () => {

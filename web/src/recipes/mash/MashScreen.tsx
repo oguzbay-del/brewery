@@ -29,6 +29,8 @@ export interface MashScreenLabels {
   steps: string;
   addStep: string;
   removeStep: string;
+  moveStepUp: string;
+  moveStepDown: string;
   stepName: string;
   kind: string;
   kinds: Record<MashStep['kind'], string>;
@@ -170,6 +172,18 @@ function ProfileEditor({
         position === index ? { ...step, ...patch } : step,
       ),
     }));
+  }
+
+  function moveStep(index: number, offset: -1 | 1) {
+    const target = index + offset;
+    setDraft((current) => {
+      if (target < 0 || target >= current.steps.length) return current;
+      const steps = [...current.steps];
+      const [step] = steps.splice(index, 1);
+      if (!step) return current;
+      steps.splice(target, 0, step);
+      return { ...current, steps };
+    });
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -348,6 +362,16 @@ function ProfileEditor({
                   }
                 >
                   {labels.removeStep}
+                </button>
+                <button type="button" disabled={index === 0} onClick={() => moveStep(index, -1)}>
+                  {labels.moveStepUp}
+                </button>
+                <button
+                  type="button"
+                  disabled={index === draft.steps.length - 1}
+                  onClick={() => moveStep(index, 1)}
+                >
+                  {labels.moveStepDown}
                 </button>
               </fieldset>
             ))}
