@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { resolveLocale } from '../i18n/catalog';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import { BrewDayScreen } from './brew-day/BrewDayScreen';
@@ -20,9 +21,19 @@ export default function BrewDayHost({
 }: BrewDayHostProps) {
   const strings = batchText();
   const moduleAccess = useModuleAccess('core');
+  const hostRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    hostRef.current?.focus();
+  }, [workspaceId, batchId]);
 
   return (
-    <section className="batches__brew-day">
+    <section
+      ref={hostRef}
+      className="batches__brew-day"
+      aria-label={strings.brewDay.title}
+      tabIndex={-1}
+    >
       <div className="batches__brew-day-nav">
         <button type="button" onClick={onBack}>
           {strings.backToSummary}

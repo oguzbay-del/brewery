@@ -47,6 +47,7 @@ describe('BrewDayHost', () => {
     expect(screen.getByTestId('brew-day-screen')).toHaveAttribute('data-can-record', 'true');
     expect(screen.getByTestId('brew-day-screen')).toHaveAttribute('data-input-source', 'manual');
     expect(screen.getByText('Batch: House IPA')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Brew day' })).toHaveFocus();
   });
 
   it.each(['read_only', 'off', 'loading', 'unknown'])(

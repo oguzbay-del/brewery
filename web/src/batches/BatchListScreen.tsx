@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getBatchSummary, listBatches, type Batch, type BatchSummaryData } from './api';
 import BatchSummary from './BatchSummary';
 import BrewDayHost from './BrewDayHost';
@@ -45,6 +45,7 @@ function BatchSummaryRequest({
     { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; summary: BatchSummaryData }
   >({ kind: 'loading' });
   const [reload, setReload] = useState(0);
+  const summaryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,42 +60,50 @@ function BatchSummaryRequest({
     return () => controller.abort();
   }, [workspaceId, batchId, reload]);
 
+  useEffect(() => {
+    summaryRef.current
+      ?.querySelector<HTMLButtonElement>('.batches__summary-header button')
+      ?.focus();
+  }, [workspaceId, batchId, state.kind]);
+
   if (state.kind === 'ready') {
     return (
-      <>
+      <div ref={summaryRef} className="batches__summary-flow">
         <BatchSummary summary={state.summary} strings={strings} onClose={onClose} />
         <button className="batches__open-brew-day" type="button" onClick={onOpenBrewDay}>
           {strings.openBrewDay}
         </button>
-      </>
+      </div>
     );
   }
 
   return (
-    <aside className="batches__summary" aria-label={strings.summary}>
-      <div className="batches__summary-header">
-        <h2>{strings.summary}</h2>
-        <button type="button" onClick={onClose}>
-          {strings.close}
-        </button>
-      </div>
-      {state.kind === 'loading' ? (
-        <p role="status">{strings.loading}</p>
-      ) : (
-        <div role="alert">
-          <p>{strings.error}</p>
-          <button
-            type="button"
-            onClick={() => {
-              setState({ kind: 'loading' });
-              setReload((value) => value + 1);
-            }}
-          >
-            {strings.retry}
+    <div ref={summaryRef} className="batches__summary-flow">
+      <aside className="batches__summary" aria-label={strings.summary}>
+        <div className="batches__summary-header">
+          <h2>{strings.summary}</h2>
+          <button type="button" onClick={onClose}>
+            {strings.close}
           </button>
         </div>
-      )}
-    </aside>
+        {state.kind === 'loading' ? (
+          <p role="status">{strings.loading}</p>
+        ) : (
+          <div role="alert">
+            <p>{strings.error}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setState({ kind: 'loading' });
+                setReload((value) => value + 1);
+              }}
+            >
+              {strings.retry}
+            </button>
+          </div>
+        )}
+      </aside>
+    </div>
   );
 }
 

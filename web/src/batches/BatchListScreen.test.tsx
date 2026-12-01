@@ -181,6 +181,7 @@ describe('BatchListScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: /House IPA/ }));
     expect(await screen.findByText('3 / 7')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByText('Summary')).not.toBeInTheDocument();
   });
@@ -291,6 +292,7 @@ describe('BatchListScreen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to summary' }));
     expect(await screen.findByText('4 / 7')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
     expect(screen.getByText('Pale Ale')).toBeInTheDocument();
     expect(screen.getByText('House IPA')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();

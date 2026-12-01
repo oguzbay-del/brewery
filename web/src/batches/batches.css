@@ -2,6 +2,7 @@
   display: grid;
   gap: 1rem;
   padding: 1rem;
+  min-inline-size: 0;
 }
 .batches__header,
 .batches__summary-header,
@@ -10,18 +11,69 @@
   gap: 0.75rem;
   align-items: center;
 }
+.batches__header,
+.batches__summary-header,
+.batches__list button {
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+.batches__header h1 {
+  flex-basis: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.batches__header input,
+.batches__header select {
+  flex: 1 1 12rem;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
 .batches__list {
   margin: 0;
   padding: 0;
   list-style: none;
 }
+.batches__list li,
+.batches__list button {
+  min-inline-size: 0;
+}
+.batches__list button {
+  inline-size: 100%;
+  justify-content: space-between;
+  text-align: start;
+}
+.batches__list strong {
+  flex-basis: 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.batches__list span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
 .batches__summary {
+  min-inline-size: 0;
+  max-inline-size: 100%;
   max-width: 32rem;
   border: 1px solid currentColor;
   padding: 1rem;
 }
-.batches__open-brew-day {
+.batches__summary-flow {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.batches button,
+.batches__header input,
+.batches__header select,
+.batches__brew-day-nav button {
   min-block-size: var(--tap-min);
+}
+.batches__summary dl,
+.batches__summary dd {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .batches__brew-day {
   display: grid;
@@ -44,4 +96,13 @@
 .batches__brew-day-batch {
   min-inline-size: 0;
   overflow-wrap: anywhere;
+}
+
+@media (min-width: 48rem) {
+  .batches__header h1 {
+    flex-basis: auto;
+  }
+  .batches__list strong {
+    flex-basis: auto;
+  }
 }
