@@ -37,6 +37,14 @@ final class IPadVisualUITests: XCTestCase {
         add(attachment)
     }
 
+    @MainActor
+    private func attachHierarchy(_ name: String, from app: XCUIApplication) {
+        let attachment = XCTAttachment(string: app.debugDescription)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     /// The window must contain every hittable element.
     @MainActor
     private func assertFramesInsideWindow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
@@ -57,6 +65,12 @@ final class IPadVisualUITests: XCTestCase {
         for (name, orientation) in Self.orientations {
             let app = launch(orientation: orientation, gallery: true)
             XCTAssertTrue(app.staticTexts["Buttons"].waitForExistence(timeout: 5))
+            let disabledPrimary = app.buttons["Disabled primary"]
+            let disabledSecondary = app.buttons["Disabled secondary"]
+            XCTAssertTrue(disabledPrimary.exists)
+            XCTAssertFalse(disabledPrimary.isEnabled)
+            XCTAssertTrue(disabledSecondary.exists)
+            XCTAssertFalse(disabledSecondary.isEnabled)
             attach("kit-gallery-\(name)", from: app)
             // Documented exclusion: the gallery has long text on purpose. It wraps and then truncates.
             try app.performAccessibilityAudit(for: .all.subtracting(.textClipped))
@@ -70,14 +84,19 @@ final class IPadVisualUITests: XCTestCase {
             let app = launch(orientation: orientation, gallery: false)
             XCTAssertTrue(app.staticTexts["app.title"].waitForExistence(timeout: 5))
             attach("home-\(name)", from: app)
+            attachHierarchy("home-hierarchy-\(name)", from: app)
             try app.performAccessibilityAudit()
             assertFramesInsideWindow(app)
 
-            let settings = app.tabBars.buttons["Settings"]
-            XCTAssertTrue(settings.waitForExistence(timeout: 5))
+            let settings = settingsNavigationItem(in: app)
+            XCTAssertTrue(settings.waitForExistence(timeout: 5), app.debugDescription)
+            guard settings.exists else { app.terminate(); continue }
+            XCTAssertTrue(settings.isHittable, app.debugDescription)
+            guard settings.isHittable else { app.terminate(); continue }
             settings.tap()
             XCTAssertTrue(app.descendants(matching: .any)["module.row.production"].waitForExistence(timeout: 5))
             attach("settings-\(name)", from: app)
+            attachHierarchy("settings-hierarchy-\(name)", from: app)
             try app.performAccessibilityAudit()
             assertFramesInsideWindow(app)
             app.terminate()

@@ -13,11 +13,14 @@ private struct GristoraButtonBody: View {
         configuration.label
             .font(.body.weight(.semibold))
             .multilineTextAlignment(.center)
-            .foregroundStyle(isEnabled ? ink : DemlemeColor.label3)
+            .foregroundStyle(isEnabled ? ink : DemlemeColor.label2)
             .padding(.horizontal, DemlemeMetric.space4)
             .padding(.vertical, DemlemeMetric.space2)
             .frame(minHeight: minHeight)
-            .background(fill, in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous))
+            .background(
+                isEnabled ? fill : DemlemeColor.fill,
+                in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
+            )
             .opacity(configuration.isPressed ? 0.7 : 1)
             .contentShape(RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous))
     }

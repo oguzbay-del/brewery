@@ -1,5 +1,14 @@
 import XCTest
 
+@MainActor
+func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
+    let sidebarItem = app.cells["gearshape"]
+    if sidebarItem.waitForExistence(timeout: 5), sidebarItem.isHittable {
+        return sidebarItem
+    }
+    return app.tabBars.buttons["Settings"]
+}
+
 /// iPad only. Run on an iPad simulator; the tests skip on an iPhone.
 final class IPadAdaptiveUITests: XCTestCase {
     override func setUpWithError() throws {
@@ -20,20 +29,25 @@ final class IPadAdaptiveUITests: XCTestCase {
         XCUIDevice.shared.orientation = .landscapeLeft
         app.launch()
 
-        let tab = app.tabBars.buttons["Settings"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 5))
+        let tab = settingsNavigationItem(in: app)
+        XCTAssertTrue(tab.waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertTrue(tab.isHittable, app.debugDescription)
         tab.tap()
         let row = app.descendants(matching: .any)["module.row.production"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["module.detail"].waitForExistence(timeout: 5))
+        let detail = app.descendants(matching: .any)["module.detail"]
+        XCTAssertTrue(detail.waitForExistence(timeout: 5))
+        let selectedDetail = detail.label
+        XCTAssertFalse(selectedDetail.isEmpty)
 
         for orientation in [UIDeviceOrientation.portrait, .landscapeRight, .portrait] {
             XCUIDevice.shared.orientation = orientation
             XCTAssertTrue(
-                app.descendants(matching: .any)["module.detail"].waitForExistence(timeout: 5),
+                detail.waitForExistence(timeout: 5),
                 "The selection is lost after rotation to \(orientation.rawValue)"
             )
+            XCTAssertEqual(detail.label, selectedDetail)
             XCTAssertFalse(app.descendants(matching: .any)["module.detail.empty"].exists)
         }
     }
