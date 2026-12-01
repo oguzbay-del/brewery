@@ -1,0 +1,30 @@
+.water-profiles {
+  max-width: 48rem;
+}
+
+.water-profiles__list {
+  display: grid;
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+}
+
+.water-profiles__list li {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+}
+
+.water-profiles__form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.water-profiles__form input,
+.water-profiles__form select,
+.water-profiles__form textarea {
+  width: 100%;
+  max-width: 24rem;
+}

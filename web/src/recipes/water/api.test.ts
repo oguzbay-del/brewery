@@ -1,0 +1,36 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('../../api/client', () => ({ apiFetch: vi.fn() }));
+
+import { apiFetch } from '../../api/client';
+import { createWaterProfile, listWaterProfiles, updateWaterProfile } from './api';
+
+afterEach(() => vi.clearAllMocks());
+
+describe('water profile api', () => {
+  it('lists profiles in the encoded workspace', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ items: [], next_cursor: null });
+    await listWaterProfiles('ws 1');
+    expect(apiFetch).toHaveBeenCalledWith('/v1/workspaces/ws%201/water-profiles', {
+      signal: undefined,
+    });
+  });
+
+  it('creates with an idempotency key', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ id: 'p-1', name: 'Tap', kind: 'source', version: 1 });
+    await createWaterProfile('ws-1', { name: 'Tap', kind: 'source' });
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/v1/workspaces/ws-1/water-profiles',
+      expect.objectContaining({ method: 'POST', idempotencyKey: expect.any(String) }),
+    );
+  });
+
+  it('patches with If-Match', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({ id: 'p-1', name: 'Tap', kind: 'source', version: 2 });
+    await updateWaterProfile('ws-1', 'p 1', { name: 'Lake' }, 1);
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/v1/workspaces/ws-1/water-profiles/p%201',
+      expect.objectContaining({ method: 'PATCH', ifMatch: '"1"', body: { name: 'Lake' } }),
+    );
+  });
+});
