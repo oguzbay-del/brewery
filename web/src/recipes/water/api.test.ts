@@ -31,14 +31,12 @@ describe('water profile api', () => {
   it('patches with If-Match', async () => {
     vi.stubGlobal(
       'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(
-          new Response(JSON.stringify({ id: 'p-1', name: 'Lake', kind: 'source', version: 2 }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          }),
-        ),
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ id: 'p-1', name: 'Lake', kind: 'source', version: 2 }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
     );
     await updateWaterProfile('ws-1', 'p 1', { name: 'Lake' }, 1);
     expect(fetch).toHaveBeenCalledWith(
