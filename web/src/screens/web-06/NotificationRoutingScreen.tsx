@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { getNotificationPreferences, putNotificationPreferences } from './api';
 import type { Preferences, PreferencesBody } from './api';
@@ -21,8 +21,6 @@ export function NotificationRoutingScreen({
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
-  const intent = useRef<{ bodyKey: string; id: string } | null>(null);
-
   useEffect(() => {
     const controller = new AbortController();
     getNotificationPreferences(workspaceId, controller.signal).then(
@@ -37,7 +35,6 @@ export function NotificationRoutingScreen({
   }, [workspaceId, reload]);
 
   const change = <K extends keyof Preferences>(key: K, value: Preferences[K]): void => {
-    intent.current = null;
     setPreferences((current) => (current ? { ...current, [key]: value } : current));
   };
 
@@ -50,18 +47,17 @@ export function NotificationRoutingScreen({
       email_enabled: preferences.email_enabled,
       daily_summary: preferences.daily_summary,
       summary_time: preferences.summary_time,
-      quiet_start: preferences.quiet_start ?? null,
-      quiet_end: preferences.quiet_end ?? null,
+      ...(preferences.quiet_start == null && preferences.quiet_end == null
+        ? { clear_quiet_hours: true }
+        : {
+            quiet_start: preferences.quiet_start ?? null,
+            quiet_end: preferences.quiet_end ?? null,
+          }),
     };
-    const bodyKey = JSON.stringify(body);
-    if (!intent.current || intent.current.bodyKey !== bodyKey) {
-      intent.current = { bodyKey, id: crypto.randomUUID() };
-    }
     setBusy(true);
     setError(null);
     try {
-      setPreferences(await putNotificationPreferences(workspaceId, body, intent.current.id));
-      intent.current = null;
+      setPreferences(await putNotificationPreferences(workspaceId, body));
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 403) setDenied(true);
       setError(

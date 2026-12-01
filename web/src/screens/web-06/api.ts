@@ -11,6 +11,8 @@ export type Preferences = components['schemas']['Preferences'];
 export type PreferencesBody = components['schemas']['PreferencesBody'];
 export type PackageType = components['schemas']['PackageType'];
 export type CreatePackageType = components['schemas']['CreatePackageType'];
+export type EquipmentList = components['schemas']['EquipmentList'];
+export type IngredientPage = components['schemas']['Page_Ingredient'];
 
 type Page<T> = { items: T[]; next_cursor?: string | null };
 
@@ -22,8 +24,10 @@ export function listIngredients(
   workspaceId: string,
   cursor: string | null = null,
   signal?: AbortSignal,
-): Promise<Page<Ingredient>> {
-  const suffix = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+): Promise<IngredientPage> {
+  const params = new URLSearchParams({ source: 'user' });
+  if (cursor) params.set('cursor', cursor);
+  const suffix = `?${params.toString()}`;
   return apiFetch(`${base(workspaceId)}/ingredients${suffix}`, { signal });
 }
 
@@ -41,20 +45,21 @@ export function createIngredient(
 
 export function listEquipment(
   workspaceId: string,
+  cursor: string | null = null,
   signal?: AbortSignal,
-): Promise<{ items: Equipment[] }> {
-  return apiFetch(`${base(workspaceId)}/equipment`, { signal });
+): Promise<EquipmentList> {
+  const suffix = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+  return apiFetch(`${base(workspaceId)}/equipment${suffix}`, { signal });
 }
 
 export function proposeCalibration(
   workspaceId: string,
   equipmentId: string,
   body: CalibrationRequest,
-  idempotencyKey: string,
 ): Promise<CalibrationResponse> {
   return apiFetch(
     `${base(workspaceId)}/equipment/${encodeURIComponent(equipmentId)}/calibration-proposal`,
-    { method: 'POST', body, idempotencyKey },
+    { method: 'POST', body },
   );
 }
 
@@ -89,12 +94,10 @@ export function getNotificationPreferences(
 export function putNotificationPreferences(
   workspaceId: string,
   body: PreferencesBody,
-  idempotencyKey: string,
 ): Promise<Preferences> {
   return apiFetch(`${base(workspaceId)}/me/notification-preferences`, {
     method: 'PUT',
     body,
-    idempotencyKey,
   });
 }
 

@@ -93,9 +93,11 @@ export function CustomIngredientScreen({
       setManufacturer('');
       setOrigin('');
       setNotes('');
-      setState((current) =>
-        current.kind === 'ready' ? { ...current, items: [created, ...current.items] } : current,
-      );
+      setState((current) => {
+        if (current.kind !== 'ready') return current;
+        const unique = new Map([created, ...current.items].map((item) => [item.id, item]));
+        return { ...current, items: [...unique.values()] };
+      });
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 403) setDenied(true);
       setError(

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import {
   listEquipment,
@@ -37,17 +37,18 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
   const [rows, setRows] = useState<Observation[]>([emptyObservation(), emptyObservation()]);
   const [proposal, setProposal] = useState<CalibrationResponse | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [denied, setDenied] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
-  const proposalIntent = useRef<{ bodyKey: string; id: string } | null>(null);
-
   useEffect(() => {
     const controller = new AbortController();
-    listEquipment(workspaceId, controller.signal).then(
+    listEquipment(workspaceId, null, controller.signal).then(
       (result) => {
         if (controller.signal.aborted) return;
         setEquipment(result.items);
+        setCursor(result.next_cursor);
         setSelectedId((value) =>
           result.items.some((item) => item.id === value) ? value : (result.items[0]?.id ?? ''),
         );
@@ -64,6 +65,21 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
     malt_kg: Number(row.malt_kg),
     ...(row.measured_hot ? { measured_hot: true } : {}),
   }));
+
+  const loadMore = async (): Promise<void> => {
+    if (!cursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await listEquipment(workspaceId, cursor);
+      const unique = new Map([...equipment, ...page.items].map((item) => [item.id, item]));
+      setEquipment([...unique.values()]);
+      setCursor(page.next_cursor === cursor ? null : page.next_cursor);
+    } catch {
+      setError(strings.loadError);
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const requestProposal = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
@@ -84,19 +100,10 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
       setError(strings.formError);
       return;
     }
-    const bodyKey = JSON.stringify({ selectedId, observations });
-    if (!proposalIntent.current || proposalIntent.current.bodyKey !== bodyKey) {
-      proposalIntent.current = { bodyKey, id: crypto.randomUUID() };
-    }
     setBusy(true);
     setError(null);
     try {
-      const result = await proposeCalibration(
-        workspaceId,
-        selectedId,
-        { observations },
-        proposalIntent.current.id,
-      );
+      const result = await proposeCalibration(workspaceId, selectedId, { observations });
       setProposal(result);
     } catch (cause) {
       if (cause instanceof ApiError && cause.status === 403) setDenied(true);
@@ -118,8 +125,17 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
       setEquipment((items) => items.map((item) => (item.id === updated.id ? updated : item)));
       setProposal(null);
     } catch (cause) {
-      if (cause instanceof ApiError && cause.status === 403) setDenied(true);
-      setError(strings.loadError);
+      if (cause instanceof ApiError && cause.status === 403) {
+        setDenied(true);
+        setError(strings.denied);
+      } else if (cause instanceof ApiError && cause.status === 412) {
+        setProposal(null);
+        setState('loading');
+        setReload((value) => value + 1);
+        setError(strings.loadError);
+      } else {
+        setError(strings.loadError);
+      }
     } finally {
       setBusy(false);
     }
@@ -147,7 +163,6 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
                 value={selectedId}
                 disabled={busy || denied || !canWrite}
                 onChange={(event) => {
-                  proposalIntent.current = null;
                   setProposal(null);
                   setSelectedId(event.target.value);
                 }}
@@ -173,7 +188,6 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
                     value={row.wort_volume_l}
                     disabled={busy || denied || !canWrite}
                     onChange={(event) => {
-                      proposalIntent.current = null;
                       setRows((items) =>
                         items.map((item, rowIndex) =>
                           rowIndex === index
@@ -193,7 +207,6 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
                     value={row.wort_extract_p}
                     disabled={busy || denied || !canWrite}
                     onChange={(event) => {
-                      proposalIntent.current = null;
                       setRows((items) =>
                         items.map((item, rowIndex) =>
                           rowIndex === index
@@ -213,7 +226,6 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
                     value={row.malt_kg}
                     disabled={busy || denied || !canWrite}
                     onChange={(event) => {
-                      proposalIntent.current = null;
                       setRows((items) =>
                         items.map((item, rowIndex) =>
                           rowIndex === index ? { ...item, malt_kg: event.target.value } : item,
@@ -228,7 +240,6 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
                     checked={row.measured_hot}
                     disabled={busy || denied || !canWrite}
                     onChange={(event) => {
-                      proposalIntent.current = null;
                       setRows((items) =>
                         items.map((item, rowIndex) =>
                           rowIndex === index
@@ -258,6 +269,11 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
                 {strings.propose}
               </button>
             </div>
+            {cursor && (
+              <button type="button" disabled={busy || loadingMore} onClick={() => void loadMore()}>
+                {strings.loadMore}
+              </button>
+            )}
             {error && <FormError>{error}</FormError>}
           </form>
           <section className="web06-panel" aria-labelledby="calibration-result-heading">

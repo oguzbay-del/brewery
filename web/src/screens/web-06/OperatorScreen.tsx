@@ -79,30 +79,32 @@ export function OperatorScreen({ workspaceId, onOpenBatch }: OperatorScreenProps
       </header>
       {state.kind !== 'ready' ? (
         <ApiState kind={state.kind} onRetry={() => setReload((value) => value + 1)} />
-      ) : active.length === 0 ? (
-        <ApiState kind="empty" />
       ) : (
         <>
-          <ul className="web06-grid web06-list">
-            {active.map((batch) => (
-              <li key={batch.id}>
-                <div className="web06-meta">
-                  <span>{stageLabels[batch.stage] ?? batch.stage}</span>
-                  <span>{batch.code}</span>
-                  {batch.planned_date && <span>{batch.planned_date}</span>}
-                </div>
-                <strong>{batch.name}</strong>
-                {typeof batch.target_volume_l === 'number' && (
-                  <span>{batch.target_volume_l.toLocaleString()} L</span>
-                )}
-                {onOpenBatch && (
-                  <button type="button" onClick={() => onOpenBatch(batch.id)}>
-                    {strings.openBatch}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
+          {active.length === 0 ? (
+            <ApiState kind="empty" />
+          ) : (
+            <ul className="web06-grid web06-list">
+              {active.map((batch) => (
+                <li key={batch.id}>
+                  <div className="web06-meta">
+                    <span>{stageLabels[batch.stage] ?? batch.stage}</span>
+                    <span>{batch.code}</span>
+                    {batch.planned_date && <span>{batch.planned_date}</span>}
+                  </div>
+                  <strong>{batch.name}</strong>
+                  {typeof batch.target_volume_l === 'number' && (
+                    <span>{batch.target_volume_l.toLocaleString()} L</span>
+                  )}
+                  {onOpenBatch && (
+                    <button type="button" onClick={() => onOpenBatch(batch.id)}>
+                      {strings.openBatch}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
           {state.cursor && (
             <button type="button" disabled={loadingMore} onClick={() => void loadMore()}>
               {strings.loadMore}

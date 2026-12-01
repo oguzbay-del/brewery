@@ -81,7 +81,10 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
     try {
       const created = await createPackageType(workspaceId, body, intent.current.id);
       intent.current = null;
-      setItems((current) => [...current, created]);
+      setItems((current) => {
+        const unique = new Map([...current, created].map((item) => [item.id, item]));
+        return [...unique.values()];
+      });
       setName('');
       setVolume('');
       setMaterial('');
