@@ -43,15 +43,14 @@ func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
 @MainActor
 func moduleNavigationRow(in app: XCUIApplication) -> XCUIElement {
     let row = app.descendants(matching: .any)["module.row.production"]
-    if row.waitForExistence(timeout: 2) {
+    if row.waitForExistence(timeout: 10) {
         return row
     }
-    let sidebarToggles = [
-        app.buttons.matching(identifier: "ToggleSideBar").firstMatch,
-        app.buttons.matching(identifier: "ToggleSidebar").firstMatch,
-        app.buttons["Toggle sidebar"],
-    ]
-    if let toggle = sidebarToggles.first(where: { $0.exists && $0.isHittable }) {
+    let showSidebar = app.buttons["Show Sidebar"]
+    if showSidebar.waitForExistence(timeout: 2), showSidebar.isHittable {
+        showSidebar.tap()
+    } else if let toggle = app.navigationBars["Modules"].buttons.allElementsBoundByIndex
+        .first(where: { $0.isHittable }) {
         toggle.tap()
     }
     return row

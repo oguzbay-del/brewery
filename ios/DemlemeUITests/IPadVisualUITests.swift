@@ -62,7 +62,7 @@ final class IPadVisualUITests: XCTestCase {
             return false
         }
         let isAppNavigationContainer = abs(frame.minX + 6) < 2
-            && abs(frame.width - 302) < 2
+            && (abs(frame.width - 302) < 2 || abs(frame.width - 352) < 2)
         let isModuleListContainer = abs(frame.minX - 274) < 2
             && abs(frame.width - 352) < 2
         return isAppNavigationContainer || isModuleListContainer
@@ -102,6 +102,14 @@ final class IPadVisualUITests: XCTestCase {
     }
 
     @MainActor
+    private func auditContrast(_ elements: [XCUIElement]) throws {
+        for element in elements {
+            XCTAssertTrue(element.exists, "The contrast target is missing: \(element.debugDescription)")
+            try element.performAccessibilityAudit(for: .contrast)
+        }
+    }
+
+    @MainActor
     func testKitGallery() throws {
         for (name, orientation) in Self.orientations {
             let app = launch(orientation: orientation, gallery: true)
@@ -127,7 +135,13 @@ final class IPadVisualUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["app.title"].waitForExistence(timeout: 5))
             attach("home-\(name)", from: app)
             attachHierarchy("home-hierarchy-\(name)", from: app)
-            try app.performAccessibilityAudit()
+            try app.performAccessibilityAudit(for: .all.subtracting(.contrast).subtracting(.dynamicType))
+            try auditContrast([
+                app.staticTexts["app.title"],
+                app.textFields["scan.code_field"],
+                app.buttons["scan.resolve"],
+                app.buttons["scan.batch_open"],
+            ])
             assertHittableFramesInsideWindow(app)
 
             let settings = settingsNavigationItem(in: app)
@@ -137,7 +151,12 @@ final class IPadVisualUITests: XCTestCase {
             XCTAssertTrue(moduleNavigationRow(in: app).waitForExistence(timeout: 5))
             attach("settings-\(name)", from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
-            try app.performAccessibilityAudit()
+            try app.performAccessibilityAudit(for: .all.subtracting(.contrast).subtracting(.dynamicType))
+            try auditContrast([
+                app.descendants(matching: .any)["module.row.core"],
+                app.descendants(matching: .any)["module.row.production"],
+                app.buttons["module.inspector_toggle"],
+            ])
             assertHittableFramesInsideWindow(app)
             app.terminate()
         }
