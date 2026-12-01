@@ -226,14 +226,16 @@ struct ScreenPackageTests {
             )
         )
 
-        let readOnlyStore = ScreenPackageStore(
+    }
+
+    @MainActor
+    @Test func storeKeepsReadOnlySnapshotVisible() async {
+        let store = ScreenPackageStore(
             key: .e31,
-            service: FixtureScreenPackageService(
-                snapshots: [.e31: .preview]
-            )
+            service: FixtureScreenPackageService(snapshots: [.e31: .preview])
         )
-        await readOnlyStore.load(permission: .readOnly(reason: "Read-only workspace"))
-        #expect(readOnlyStore.phase == .ready(.preview))
+        await store.load(permission: .readOnly(reason: "Read-only workspace"))
+        #expect(store.phase == .ready(.preview))
     }
 
     @MainActor
