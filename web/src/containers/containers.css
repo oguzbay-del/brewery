@@ -92,6 +92,20 @@
   font-size: var(--t-footnote-size);
 }
 
+.containers__badge--filled {
+  background: var(--card);
+  color: var(--blue);
+}
+
+.containers__badge--clean {
+  color: var(--green);
+}
+
+.containers__badge--dirty,
+.containers__badge--maintenance {
+  color: var(--yellow);
+}
+
 .containers__detail,
 .containers__create {
   padding: var(--space-4);
