@@ -1,0 +1,61 @@
+.recipe-list {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  color: var(--label);
+}
+
+.recipe-list h1 {
+  margin: 0;
+}
+
+.recipe-list__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.recipe-list__filters label {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.recipe-list__filters input:not([type='checkbox']),
+.recipe-list__filters select,
+.recipe-list button {
+  min-block-size: var(--tap-min);
+  max-inline-size: 100%;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+}
+
+.recipe-list__filters .recipe-list__favorite {
+  display: flex;
+  align-items: center;
+}
+
+.recipe-list__items {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipe-list__items button {
+  inline-size: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.recipe-list button:focus-visible,
+.recipe-list input:focus-visible,
+.recipe-list select:focus-visible {
+  outline: 2px solid var(--tint);
+  outline-offset: 2px;
+}
