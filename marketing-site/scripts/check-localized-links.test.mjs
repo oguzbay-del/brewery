@@ -195,6 +195,14 @@ test('does not read markup in attributes or unclosed comments and raw-text eleme
       .anchors.map((anchor) => anchor.get('href')),
     ['/real'],
   );
+  assert.deepEqual(
+    parseHtmlDocument(
+      '<script></script data-value="><a href=\'/fake-script\'>"><a href="/real-script"></a>' +
+        '<style></style data-value="><a href=\'/fake-style\'>"><a href="/real-style"></a>',
+    )
+      .anchors.map((anchor) => anchor.get('href')),
+    ['/real-script', '/real-style'],
+  );
 });
 
 test('reports a missing page target', (t) => {

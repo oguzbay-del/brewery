@@ -149,7 +149,10 @@ export function parseHtmlDocument(html) {
         const rel = (attributes.get('rel') ?? '').toLowerCase();
         if (rel.split(/\s+/).includes('alternate')) alternates.push(attributes);
       } else if (name === 'script' || name === 'style') {
-        const end = new RegExp(`<\\/${name}(?=[\\s/>])[^>]*>`, 'gi');
+        const end = new RegExp(
+          `<\\/${name}(?=[\\s/>])(?:[^>"']|"[^"]*"|'[^']*')*>`,
+          'gi',
+        );
         end.lastIndex = tags.lastIndex;
         const closingTag = end.exec(source);
         tags.lastIndex = closingTag === null ? source.length : end.lastIndex;
