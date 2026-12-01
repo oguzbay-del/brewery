@@ -185,7 +185,21 @@ and not committed, per the restriction on committing generated assets.
 because `marketing-site/node_modules` is not installed in this environment
 (`ls node_modules` → no such file). `npm run validate:site` and
 `node scripts/audit-photo-delivery.mjs` both require `marketing-site/dist`,
-which only a successful `astro build` produces, so neither could run. This
-follow-up's permitted install was the pinned Pillow package for the photo
-scripts; a full `npm install` of Node dependencies was not attempted and
-remains a separate, unresolved blocker for the dist-based checks.
+which only a successful `astro build` produces, so neither could run.
+
+### Node dependency restore attempted — blocked by missing lockfile, not a package
+
+`npm ci` was run from `marketing-site/` to restore Node dependencies without
+changing any package file. It failed immediately with `npm error code
+EUSAGE`: "The `npm ci` command can only install with an existing
+`package-lock.json` or `npm-shrinkwrap.json` with lockfileVersion >= 1."
+Neither file exists under `marketing-site/` (`ls package-lock.json
+npm-shrinkwrap.json` → no such file; `git log` shows no
+`marketing-site/package-lock.json` has ever been tracked). `npm ci` cannot
+generate one; only `npm install` can, and that would create a new tracked
+package file, which is outside this task's permission to change package
+files. This is a missing-lockfile blocker, not a missing-package condition
+`npm ci` can resolve, so no Node dependency install was performed, `npm run
+build`, `npm run validate:site`, and the dist-based delivery audit remain
+unrun, and their result is not recorded here. The pinned Pillow install for
+the photo scripts, recorded above, is unaffected.
