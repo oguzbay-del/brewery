@@ -199,7 +199,46 @@ npm-shrinkwrap.json` → no such file; `git log` shows no
 generate one; only `npm install` can, and that would create a new tracked
 package file, which is outside this task's permission to change package
 files. This is a missing-lockfile blocker, not a missing-package condition
-`npm ci` can resolve, so no Node dependency install was performed, `npm run
-build`, `npm run validate:site`, and the dist-based delivery audit remain
-unrun, and their result is not recorded here. The pinned Pillow install for
-the photo scripts, recorded above, is unaffected.
+`npm ci` can resolve.
+
+### Node dependency restore via `npm install --no-package-lock` — succeeded
+
+CI's own `.github/workflows/marketing-site.yml` and
+`marketing-site-pages.yml` both use plain `npm install`, not `npm ci`, so the
+repository's install path does not depend on a lockfile. `npm install
+--no-package-lock` was run from `marketing-site/` (278 packages added, 0
+vulnerabilities). It created `marketing-site/node_modules/` only, which is
+already listed in `.gitignore`; no `package.json`, `package-lock.json`, or
+other package file was created or changed (`git status` showed nothing
+after the install).
+
+With dependencies restored, `npm run build` completed successfully: the
+pinned-Pillow `optimize:photos` step ran, `render:social-card` rendered
+`social-card.png` (1200x630, gitignored), and `astro build` produced 55
+pages under `marketing-site/dist/` (also gitignored) with no errors.
+
+`npm run validate:site` against that fresh `dist/` reported: "Static site
+validation: 5258 checks passed, 0 failures. Routes, sitemap targets,
+GRISTORA brand, social metadata, local links, anchors and legacy-claim
+checks passed."
+
+`node scripts/audit-photo-delivery.mjs --summary-only` against the same
+`dist/` reported: "Photo delivery audit: 55 page(s), 53 photo picture(s),
+24 curated. Findings: 0 error(s), 0 warning(s), 0 info(s). Locale pairs
+checked: 27; pairs with differences: 0. No findings." Grepping the built
+`features/fermentation-monitoring/index.html` confirmed its `srcset`
+references `feature-fermentation-monitoring-640` and `-896` in AVIF, WebP
+and JPEG, i.e. the corrected crop is the one actually wired into the built
+page output, not just the optimizer's standalone output.
+
+This establishes the fresh delivery evidence this document previously
+lacked: a full successful build, a passing site-wide structural validation,
+and a passing photo-delivery audit with zero findings, all against the
+corrected fermentation crop. It is not a claim of subjective visual
+acceptance; none of these checks inspect pixels visually.
+
+After recording these results, the regenerated tracked files
+(`public/images/photos/feature-fermentation-monitoring-*` and
+`manifest.json`) were reverted with `git checkout -- marketing-site/public/
+images/photos/` and not committed. `dist/`, `node_modules/` and
+`social-card.png` are gitignored and were not committed either.
