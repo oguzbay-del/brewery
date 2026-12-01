@@ -22,11 +22,14 @@ export function listFermentationProfiles(
 export function createFermentationProfile(
   workspaceId: string,
   body: FermentationProfileCreate,
+  idempotencyKey: string,
+  signal?: AbortSignal,
 ): Promise<FermentationProfile> {
   return apiFetch(base(workspaceId), {
     method: 'POST',
     body,
-    idempotencyKey: crypto.randomUUID(),
+    idempotencyKey,
+    signal,
   });
 }
 
@@ -35,10 +38,12 @@ export function updateFermentationProfile(
   profileId: string,
   body: FermentationProfilePatch,
   version: number,
+  signal?: AbortSignal,
 ): Promise<FermentationProfile> {
   return apiFetch(`${base(workspaceId)}/${encodeURIComponent(profileId)}`, {
     method: 'PATCH',
     body,
     ifMatch: `"${version}"`,
+    signal,
   });
 }

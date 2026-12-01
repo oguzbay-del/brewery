@@ -6,7 +6,8 @@
 }
 
 .fermentation-profile {
-  max-width: 920px;
+  container-type: inline-size;
+  max-inline-size: var(--content-max, 1200px);
 }
 
 .fermentation-profile > header p,
@@ -41,6 +42,7 @@
   border: 1px solid var(--sep);
   border-radius: var(--radius-2, 8px);
   background: var(--card);
+  min-inline-size: 0;
 }
 
 .fermentation-profile__list > li {
@@ -53,31 +55,40 @@
 }
 
 .fermentation-profile__editor input,
-.fermentation-profile__editor textarea,
-.fermentation-profile__editor button {
+.fermentation-profile__editor textarea {
   font: inherit;
+  min-inline-size: 0;
 }
 
-.fermentation-profile__editor > input,
-.fermentation-profile__editor > textarea,
-.fermentation-profile__fields input {
-  min-height: 40px;
+.fermentation-profile button,
+.fermentation-profile input,
+.fermentation-profile textarea {
+  min-block-size: var(--control-height, 44px);
 }
 
 .fermentation-profile__fields {
-  grid-template-columns: repeat(4, minmax(120px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .fermentation-profile__fields label {
   display: grid;
   gap: var(--space-1, 4px);
+  min-inline-size: 0;
 }
 
 .fermentation-profile__validation {
   color: var(--red);
 }
 
-@media (max-width: 720px) {
+.fermentation-profile__stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+
+@container (max-width: 720px) {
   .fermentation-profile__list > li,
   .fermentation-profile__fields {
     grid-template-columns: minmax(0, 1fr);

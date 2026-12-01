@@ -35,10 +35,14 @@ describe('fermentation profile API', () => {
   it('creates a profile with an idempotency key', async () => {
     stubResponse({ id: 'profile-1' });
     vi.spyOn(crypto, 'randomUUID').mockReturnValue('00000000-0000-4000-8000-000000000001');
-    await createFermentationProfile('ws-1', {
-      name: 'Ale',
-      steps: [{ name: 'Primary', temp_c: 19, duration_min: 1440 }],
-    });
+    await createFermentationProfile(
+      'ws-1',
+      {
+        name: 'Ale',
+        steps: [{ name: 'Primary', temp_c: 19, duration_min: 1440 }],
+      },
+      '00000000-0000-4000-8000-000000000001',
+    );
     expect(fetch).toHaveBeenCalledWith(
       '/v1/workspaces/ws-1/fermentation-profiles',
       expect.objectContaining({

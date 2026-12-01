@@ -5,6 +5,7 @@ export interface FermentationProfileText {
   subtitle: string;
   loading: string;
   error: string;
+  readDenied: string;
   retry: string;
   empty: string;
   create: string;
@@ -25,7 +26,10 @@ export interface FermentationProfileText {
   save: string;
   cancel: string;
   saving: string;
+  retrySave: string;
+  saveError: string;
   stale: string;
+  reloadLatest: string;
   denied: string;
   writeUnavailable: string;
   invalid: string;
@@ -37,6 +41,7 @@ const en: FermentationProfileText = {
   subtitle: 'Edit ordered temperature steps for a fermentation profile.',
   loading: 'Loading fermentation profiles.',
   error: 'Fermentation profiles could not be loaded.',
+  readDenied: 'You do not have permission to view fermentation profiles.',
   retry: 'Retry',
   empty: 'No fermentation profiles.',
   create: 'Create profile',
@@ -57,7 +62,10 @@ const en: FermentationProfileText = {
   save: 'Save profile',
   cancel: 'Cancel',
   saving: 'Saving profile.',
+  retrySave: 'Retry save',
+  saveError: 'The profile could not be saved. Your changes are still here.',
   stale: 'The profile changed elsewhere. Reload it before you save.',
+  reloadLatest: 'Reload latest profile',
   denied: 'You do not have permission to change fermentation profiles.',
   writeUnavailable: 'Profile changes are unavailable in this workspace.',
   invalid: 'Enter a profile name and valid values for every step.',
@@ -66,33 +74,37 @@ const en: FermentationProfileText = {
 
 const tr: FermentationProfileText = {
   title: 'Fermantasyon profilleri',
-  subtitle: 'Bir fermantasyon profili için sirali sicaklik adimlarini duzenleyin.',
-  loading: 'Fermantasyon profilleri yukleniyor.',
-  error: 'Fermantasyon profilleri yuklenemedi.',
+  subtitle: 'Bir fermantasyon profili için sıralı sıcaklık adımlarını düzenleyin.',
+  loading: 'Fermantasyon profilleri yükleniyor.',
+  error: 'Fermantasyon profilleri yüklenemedi.',
+  readDenied: 'Fermantasyon profillerini görüntüleme izniniz yok.',
   retry: 'Tekrar dene',
   empty: 'Fermantasyon profili yok.',
-  create: 'Profil olustur',
-  edit: 'Duzenle',
-  select: 'Sec',
-  selected: 'Secili',
-  profileName: 'Profil adi',
+  create: 'Profil oluştur',
+  edit: 'Düzenle',
+  select: 'Seç',
+  selected: 'Seçili',
+  profileName: 'Profil adı',
   notes: 'Notlar',
-  steps: 'Sicaklik adimlari',
-  stepName: 'Adim adi',
-  temperature: 'Sicaklik (°C)',
-  duration: 'Sure (dakika)',
-  ramp: 'Gecis (dakika)',
-  addStep: 'Adim ekle',
-  removeStep: 'Adimi sil',
-  moveUp: 'Adimi yukari tasi',
-  moveDown: 'Adimi asagi tasi',
+  steps: 'Sıcaklık adımları',
+  stepName: 'Adım adı',
+  temperature: 'Sıcaklık (°C)',
+  duration: 'Süre (dakika)',
+  ramp: 'Geçiş (dakika)',
+  addStep: 'Adım ekle',
+  removeStep: 'Adımı sil',
+  moveUp: 'Adımı yukarı taşı',
+  moveDown: 'Adımı aşağı taşı',
   save: 'Profili kaydet',
-  cancel: 'Iptal',
+  cancel: 'İptal',
   saving: 'Profil kaydediliyor.',
-  stale: 'Profil baska bir yerde degisti. Kaydetmeden once yeniden yukleyin.',
-  denied: 'Fermantasyon profillerini degistirme izniniz yok.',
-  writeUnavailable: 'Bu calisma alaninda profil degisiklikleri kullanilamiyor.',
-  invalid: 'Bir profil adi ve her adim icin gecerli degerler girin.',
+  retrySave: 'Kaydı tekrar dene',
+  saveError: 'Profil kaydedilemedi. Değişiklikleriniz korunuyor.',
+  stale: 'Profil başka bir yerde değişti. Kaydetmeden önce yeniden yükleyin.',
+  reloadLatest: 'Güncel profili yeniden yükle',
+  denied: 'Fermantasyon profillerini değiştirme izniniz yok.',
+  writeUnavailable: 'Bu çalışma alanında profil değişiklikleri kullanılamıyor.',
+  invalid: 'Bir profil adı ve her adım için geçerli değerler girin.',
   saved: 'Profil kaydedildi.',
 };
 
