@@ -35,11 +35,13 @@ struct LiveSupportService: SupportService {
     func createRequest(_ request: NewSupportRequest) async throws -> SupportRequestDetail {
         let workspaceID = try await requireWorkspace()
         let capture = APIResponseCapture()
-        let output = try await APIClient.withHeaders(idempotencyKey: UUID().uuidString.lowercased()) {
+        let idempotencyKey = UUID().uuidString.lowercased()
+        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
             try await APIClient.capturing(capture) {
                 try await api.client.supportrequest_create(
                     .init(
                         path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                         body: .json(
                             .init(
                                 body: request.body,
@@ -62,11 +64,13 @@ struct LiveSupportService: SupportService {
     func addMessage(to requestID: UUID, body: String) async throws -> SupportMessage {
         let workspaceID = try await requireWorkspace()
         let capture = APIResponseCapture()
-        let output = try await APIClient.withHeaders(idempotencyKey: UUID().uuidString.lowercased()) {
+        let idempotencyKey = UUID().uuidString.lowercased()
+        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
             try await APIClient.capturing(capture) {
                 try await api.client.supportmessage_create(
                     .init(
                         path: .init(workspace_id: workspaceID, id: requestID.uuidString),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                         body: .json(.init(body: body))
                     )
                 )

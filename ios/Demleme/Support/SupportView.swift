@@ -315,7 +315,7 @@ private struct NewSupportRequestView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var topic = "recipes"
     @State private var title = ""
-    @State private var body = ""
+    @State private var messageBody = ""
 
     var body: some View {
         NavigationStack {
@@ -330,7 +330,7 @@ private struct NewSupportRequestView: View {
                         .lineLimit(2)
                         .accessibilityLabel(text.titleLabel)
                         .accessibilityIdentifier("support.create.title")
-                    TextEditor(text: $body)
+                    TextEditor(text: $messageBody)
                         .frame(minHeight: 120)
                         .accessibilityLabel(text.messagePlaceholder)
                         .accessibilityIdentifier("support.create.body")
@@ -352,7 +352,7 @@ private struct NewSupportRequestView: View {
                         let draft = NewSupportRequest(
                             topic: topic,
                             title: title,
-                            body: body,
+                            body: messageBody,
                             relatedRecordKind: nil,
                             relatedRecordID: nil
                         )
@@ -366,7 +366,7 @@ private struct NewSupportRequestView: View {
                         draft: NewSupportRequest(
                             topic: topic,
                             title: title,
-                            body: body,
+                            body: messageBody,
                             relatedRecordKind: nil,
                             relatedRecordID: nil
                         )
