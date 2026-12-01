@@ -34,6 +34,16 @@ body {
   background: var(--card);
 }
 
+.kit-gallery-header select,
+.kit-gallery button {
+  min-block-size: var(--control-height);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  font: inherit;
+  color: var(--label);
+  background: var(--card);
+}
+
 .kit-gallery-controls h2 {
   margin: 0;
   font-size: var(--t-headline-size);
