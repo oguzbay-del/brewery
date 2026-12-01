@@ -135,6 +135,29 @@ it('shows an empty version list and retries errors', async () => {
   expect(await screen.findByText('No versions')).toBeInTheDocument();
 });
 
+it('does not show an old result when a previous pair is selected again', async () => {
+  vi.mocked(compareVersions)
+    .mockResolvedValueOnce(comparison)
+    .mockResolvedValueOnce({
+      ...comparison,
+      b: { ...comparison.a },
+      fields: [],
+      lines: {},
+      summary: [],
+    })
+    .mockReturnValueOnce(new Promise(() => {}));
+  render(
+    <RecipeComparison workspaceId="ws" firstRecipeId="r1" secondRecipeId="r1" labels={labels} />,
+  );
+  await selectVersions();
+  await screen.findByText(/batch_volume_l/);
+  fireEvent.change(screen.getByLabelText('Second version'), { target: { value: 'v1' } });
+  await screen.findByText('No differences');
+  fireEvent.change(screen.getByLabelText('Second version'), { target: { value: 'v2' } });
+  expect(screen.queryByText(/batch_volume_l/)).not.toBeInTheDocument();
+  expect(screen.getByText('Loading')).toBeInTheDocument();
+});
+
 it('shows access errors from the comparison request', async () => {
   vi.mocked(compareVersions).mockRejectedValueOnce(new ApiError(403, null));
   render(

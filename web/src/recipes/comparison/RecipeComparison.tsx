@@ -169,22 +169,36 @@ function rowsFor(comparison: Comparison, labels: RecipeComparisonLabels): Row[] 
   return rows;
 }
 
-export default function RecipeComparison({
+export default function RecipeComparison(props: RecipeComparisonProps) {
+  const key = JSON.stringify([props.workspaceId, props.firstRecipeId, props.secondRecipeId]);
+  return <ComparisonForRecipes key={key} {...props} />;
+}
+
+function ComparisonForRecipes({
   workspaceId,
   firstRecipeId,
   secondRecipeId,
   labels,
 }: RecipeComparisonProps) {
   const titleId = useId();
-  const [first, setFirst] = useState({ key: '', id: '' });
-  const [second, setSecond] = useState({ key: '', id: '' });
+  const [first, setFirst] = useState({ key: '', id: '', generation: 0 });
+  const [second, setSecond] = useState({ key: '', id: '', generation: 0 });
   const [retry, setRetry] = useState(0);
   const [state, setState] = useState<Load<Comparison> | null>(null);
   const firstKey = JSON.stringify([workspaceId, firstRecipeId]);
   const secondKey = JSON.stringify([workspaceId, secondRecipeId]);
   const a = first.key === firstKey ? first.id : '';
   const b = second.key === secondKey ? second.id : '';
-  const key = JSON.stringify([workspaceId, firstRecipeId, secondRecipeId, a, b, retry]);
+  const key = JSON.stringify([
+    workspaceId,
+    firstRecipeId,
+    secondRecipeId,
+    a,
+    b,
+    first.generation,
+    second.generation,
+    retry,
+  ]);
 
   useEffect(() => {
     if (!a || !b) return;
@@ -218,7 +232,9 @@ export default function RecipeComparison({
           label={labels.firstVersion}
           labels={labels}
           selected={a}
-          onSelect={(id) => setFirst({ key: firstKey, id })}
+          onSelect={(id) =>
+            setFirst((current) => ({ key: firstKey, id, generation: current.generation + 1 }))
+          }
         />
         <VersionSelect
           workspaceId={workspaceId}
@@ -226,7 +242,9 @@ export default function RecipeComparison({
           label={labels.secondVersion}
           labels={labels}
           selected={b}
-          onSelect={(id) => setSecond({ key: secondKey, id })}
+          onSelect={(id) =>
+            setSecond((current) => ({ key: secondKey, id, generation: current.generation + 1 }))
+          }
         />
       </div>
       {a && b ? (
