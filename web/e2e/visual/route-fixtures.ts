@@ -381,6 +381,9 @@ export async function waitForRouteReady(page: Page, route: ReportRoute): Promise
   await section.locator('.batches__list > li').first().waitFor({ state: 'visible' });
   const heading = (await section.locator('h1').textContent())?.trim() ?? '';
   const hash = await page.evaluate(() => window.location.hash);
+  if (hash !== `#${route.path}`) {
+    throw new Error(`Unexpected route hash: expected #${route.path}, received ${hash}.`);
+  }
   return { heading, hash, sectionVisible: await section.isVisible(), screenKey: 'E11' };
 }
 

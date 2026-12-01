@@ -169,7 +169,10 @@ test.describe('UIQ-10C product screen report', () => {
     });
   }
 
-  test('attaches the explicit E01-E64 applicable-screen coverage index', async ({}, testInfo) => {
+  test('attaches the explicit E01-E64 applicable-screen coverage index', async ({
+    browserName,
+  }, testInfo) => {
+    expect(['chromium', 'webkit']).toContain(browserName);
     expect(SCREEN_COVERAGE).toHaveLength(64);
     expect(new Set(SCREEN_COVERAGE.map((screen) => screen.screenKey)).size).toBe(64);
     expect(SCREEN_COVERAGE.map((screen) => screen.screenKey)).toEqual(
