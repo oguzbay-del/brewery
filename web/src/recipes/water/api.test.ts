@@ -5,7 +5,10 @@ vi.mock('../../api/client', () => ({ apiFetch: vi.fn() }));
 import { apiFetch } from '../../api/client';
 import { createWaterProfile, listWaterProfiles, updateWaterProfile } from './api';
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe('water profile api', () => {
   it('lists profiles in the encoded workspace', async () => {
@@ -26,11 +29,29 @@ describe('water profile api', () => {
   });
 
   it('patches with If-Match', async () => {
-    vi.mocked(apiFetch).mockResolvedValue({ id: 'p-1', name: 'Tap', kind: 'source', version: 2 });
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response(JSON.stringify({ id: 'p-1', name: 'Lake', kind: 'source', version: 2 }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        ),
+    );
     await updateWaterProfile('ws-1', 'p 1', { name: 'Lake' }, 1);
-    expect(apiFetch).toHaveBeenCalledWith(
+    expect(fetch).toHaveBeenCalledWith(
       '/v1/workspaces/ws-1/water-profiles/p%201',
-      expect.objectContaining({ method: 'PATCH', ifMatch: '"1"', body: { name: 'Lake' } }),
+      expect.objectContaining({
+        method: 'PATCH',
+        credentials: 'include',
+        headers: expect.objectContaining({
+          'Content-Type': 'application/merge-patch+json',
+          'If-Match': '"1"',
+        }),
+        body: JSON.stringify({ name: 'Lake' }),
+      }),
     );
   });
 });

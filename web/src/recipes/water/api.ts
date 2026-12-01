@@ -1,5 +1,6 @@
 import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch } from '../../api/client';
+import { apiErrorFromResponse } from '../../api/errors';
 
 export type WaterProfile = components['schemas']['WaterProfile'];
 export type WaterProfileCreate = components['schemas']['WaterProfileCreate'];
@@ -34,9 +35,20 @@ export function updateWaterProfile(
   body: WaterProfilePatch,
   version: number,
 ): Promise<WaterProfile> {
-  return apiFetch(`${base(workspaceId)}/${encodeURIComponent(profileId)}`, {
+  const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
+  const path = `${base(workspaceId)}/${encodeURIComponent(profileId)}`;
+  return fetch(`${baseUrl}${path}`, {
     method: 'PATCH',
-    body,
-    ifMatch: `"${version}"`,
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/merge-patch+json',
+      'If-Match': `"${version}"`,
+      'X-Request-ID': crypto.randomUUID(),
+    },
+    body: JSON.stringify(body),
+  }).then(async (response) => {
+    if (!response.ok) throw await apiErrorFromResponse(response);
+    return (await response.json()) as WaterProfile;
   });
 }
