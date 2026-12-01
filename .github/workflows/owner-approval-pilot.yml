@@ -1,0 +1,85 @@
+name: Owner approval pilot
+
+# This workflow tests an approval notification only. It has no merge authority.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Launch a separate bot run; approval is reserved for that run.
+        required: true
+        type: choice
+        default: launch
+        options:
+          - launch
+          - approval
+
+run-name: Owner approval pilot (${{ inputs.mode }})
+permissions: {}
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Validate pilot identity and mode
+        shell: bash
+        env:
+          PILOT_MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == "oguzbay-del/brewery" ]]
+          [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]
+          [[ "$GITHUB_REF" == "refs/heads/main" ]]
+          [[ "$GITHUB_RUN_ATTEMPT" == "1" ]]
+          case "$PILOT_MODE" in
+            launch)
+              [[ "$GITHUB_ACTOR" == "oguzbay-del" ]]
+              [[ "$GITHUB_TRIGGERING_ACTOR" == "oguzbay-del" ]]
+              ;;
+            approval)
+              # Verify the actual dispatch actor. Do not assume it is a bot.
+              [[ "$GITHUB_ACTOR" == "github-actions[bot]" ]]
+              [[ "$GITHUB_TRIGGERING_ACTOR" == "github-actions[bot]" ]]
+              ;;
+            *)
+              exit 1
+              ;;
+          esac
+          printf 'Pilot mode: %s; actor: %s; trigger: %s\n' \
+            "$PILOT_MODE" "$GITHUB_ACTOR" "$GITHUB_TRIGGERING_ACTOR"
+
+  launch:
+    needs: preflight
+    if: inputs.mode == 'launch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch exactly one approval run on main
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --max-time 30 \
+            --output /dev/null \
+            --request POST \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header "Accept: application/vnd.github+json" \
+            --header "X-GitHub-Api-Version: 2022-11-28" \
+            --data '{"ref":"main","inputs":{"mode":"approval"}}' \
+            https://api.github.com/repos/oguzbay-del/brewery/actions/workflows/owner-approval-pilot.yml/dispatches
+          echo "Approval run requested. Verify the separate run and its actor."
+
+  approval:
+    needs: preflight
+    if: inputs.mode == 'approval'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    environment: gristora-owner-approval
+    steps:
+      - name: Confirm pilot only
+        shell: bash
+        run: echo "Owner approval pilot only. No deployment, merge, or repository write."
