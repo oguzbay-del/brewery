@@ -346,7 +346,9 @@ describe('InventoryReadView', () => {
         expect.any(AbortSignal),
       ),
     );
-    await waitFor(() => expect(within(section).getByRole('button', { name: 'Next' })).toBeDisabled());
+    await waitFor(() =>
+      expect(within(section).getByRole('button', { name: 'Next' })).toBeDisabled(),
+    );
   });
 
   it('discards late results from an old workspace and removes data when access is revoked', async () => {

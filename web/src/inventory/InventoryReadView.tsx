@@ -100,8 +100,7 @@ export interface InventoryReadViewProps {
 }
 
 type LoadState<T> =
-  | { key: string; status: 'ready'; data: T }
-  | { key: string; status: 'error' | 'denied' };
+  { key: string; status: 'ready'; data: T } | { key: string; status: 'error' | 'denied' };
 
 function useRead<T>(key: string, load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<LoadState<T> | null>(null);
@@ -356,7 +355,9 @@ function IngredientDetail({
           <dt>{labels.kind}</dt>
           <dd>{enumLabel(result.data.kind, ingredientKinds, labels.kinds, labels.unknown)}</dd>
           <dt>{labels.source}</dt>
-          <dd>{enumLabel(result.data.source, ingredientSources, labels.sources, labels.unknown)}</dd>
+          <dd>
+            {enumLabel(result.data.source, ingredientSources, labels.sources, labels.unknown)}
+          </dd>
           {result.data.manufacturer && (
             <>
               <dt>{labels.manufacturer}</dt>
