@@ -2,9 +2,9 @@ import XCTest
 
 @MainActor
 func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
-    let identifiedItem = app.descendants(matching: .any)["shell.tab.settings"]
-    if identifiedItem.waitForExistence(timeout: 2) {
-        for item in identifiedItem.allElementsBoundByIndex where item.isHittable {
+    let identifiedItems = app.buttons.matching(identifier: "shell.tab.settings")
+    if identifiedItems.firstMatch.waitForExistence(timeout: 2) {
+        for item in identifiedItems.allElementsBoundByIndex where item.isHittable {
             return item
         }
     }
@@ -14,7 +14,7 @@ func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
             return candidate
         }
     }
-    return identifiedItem.firstMatch
+    return identifiedItems.firstMatch
 }
 
 /// iPad only. Run on an iPad simulator; the tests skip on an iPhone.
