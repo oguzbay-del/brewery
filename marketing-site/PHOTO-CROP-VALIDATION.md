@@ -137,3 +137,29 @@ This verifies a discrepancy between the optimizer and the tracked delivery
 manifest, not the live website. A successful fresh build and inspection of
 its actual output are required to establish delivery. Regeneration of tracked
 public images is outside the scope of #498.
+
+### Fresh delivery check attempted in this follow-up — blocked, not run
+
+`npm run test:photos` and `npm run optimize:photos` both pip-install
+`Pillow==12.3.0` into `/tmp/gristora-pillow` before running the optimizer, and
+no Pillow is provisioned in this task's environment (`python3 -c "import
+PIL"` fails; no AVIF-capable Pillow exists elsewhere on the system). This
+follow-up's task scope forbids installing dependencies, so neither script was
+run and no build output, manifest, or dist was produced here. `npm run
+validate:site` and `node scripts/audit-photo-delivery.mjs` both require
+`marketing-site/dist`, which does not exist without a successful
+`optimize:photos` step, so they also could not run.
+
+What was run instead, successfully, without installing anything: `node
+--test scripts/check-build-payload.test.mjs scripts/check-localized-links.test.mjs`
+(57 tests, 0 fail) and `node --test scripts/audit-photo-delivery.test.mjs`
+(10 tests, 0 fail). These exercise synthetic build payloads, not the real
+photo pipeline, so they do not establish delivery evidence for the two
+corrected crops; they only confirm no regression in the unrelated script
+tests that do not need Pillow.
+
+The manifest discrepancy above therefore remains unresolved: the fresh build
+and delivery check this document still owes has not been performed in this
+session, because the only path to it (installing Pillow) is out of scope.
+A future pass with an environment that already provides Pillow, or an
+explicit approval to install it, is required to close this gap.
