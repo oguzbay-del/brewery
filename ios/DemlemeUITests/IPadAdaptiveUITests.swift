@@ -44,12 +44,15 @@ final class IPadAdaptiveUITests: XCTestCase {
         app.launchArguments += [
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US",
+            "-ApplePersistenceIgnoreState", "YES",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge",
         ]
         app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
-        XCUIDevice.shared.orientation = orientation
         app.launch()
         defer { app.terminate() }
+        XCTAssertTrue(app.staticTexts["app.title"].waitForExistence(timeout: 5), app.debugDescription)
+        XCUIDevice.shared.orientation = orientation
+        XCTAssertTrue(app.staticTexts["app.title"].waitForExistence(timeout: 5), app.debugDescription)
 
         let tab = settingsNavigationItem(in: app)
         XCTAssertTrue(tab.waitForExistence(timeout: 5), app.debugDescription)

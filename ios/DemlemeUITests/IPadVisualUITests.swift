@@ -24,12 +24,13 @@ final class IPadVisualUITests: XCTestCase {
         app.launchArguments += [
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US",
+            "-ApplePersistenceIgnoreState", "YES",
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge",
         ]
         if gallery { app.launchArguments.append("-KitGallery") }
         app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
-        XCUIDevice.shared.orientation = orientation
         app.launch()
+        XCUIDevice.shared.orientation = orientation
         return app
     }
 
@@ -104,6 +105,8 @@ final class IPadVisualUITests: XCTestCase {
         for (name, orientation) in Self.orientations {
             let app = launch(orientation: orientation, gallery: false)
             XCTAssertTrue(app.staticTexts["app.title"].waitForExistence(timeout: 5))
+            let homeScreen = app.descendants(matching: .any)["shell.screen.home"]
+            XCTAssertTrue(homeScreen.waitForExistence(timeout: 5), app.debugDescription)
             attach("home-\(name)", from: app)
             attachHierarchy("home-hierarchy-\(name)", from: app)
             try app.performAccessibilityAudit()
@@ -114,6 +117,8 @@ final class IPadVisualUITests: XCTestCase {
             XCTAssertTrue(settings.isHittable, app.debugDescription)
             settings.tap()
             XCTAssertTrue(app.descendants(matching: .any)["module.row.production"].waitForExistence(timeout: 5))
+            let settingsScreen = app.descendants(matching: .any)["shell.screen.settings"]
+            XCTAssertTrue(settingsScreen.waitForExistence(timeout: 5), app.debugDescription)
             attach("settings-\(name)", from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
             try app.performAccessibilityAudit()
