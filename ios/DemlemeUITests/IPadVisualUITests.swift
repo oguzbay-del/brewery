@@ -45,18 +45,42 @@ final class IPadVisualUITests: XCTestCase {
         add(attachment)
     }
 
-    /// The window must contain every hittable element.
+    /// The window must contain every hittable control. System scroll containers can expose
+    /// accessibility frames larger than the window even when their controls are visible.
     @MainActor
-    private func assertFramesInsideWindow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+    private func assertControlFramesInsideWindow(
+        _ app: XCUIApplication,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
         let window = app.windows.firstMatch.frame
-        for element in app.descendants(matching: .any).allElementsBoundByIndex where element.isHittable {
-            let frame = element.frame
-            XCTAssertTrue(
-                window.insetBy(dx: -1, dy: -1).contains(frame),
-                "\(element.identifier) \(element.label) is outside the window: \(frame)",
-                file: file,
-                line: line
-            )
+        let controlTypes: [XCUIElement.ElementType] = [
+            .button,
+            .cell,
+            .link,
+            .textField,
+            .secureTextField,
+            .searchField,
+            .slider,
+            .toggle,
+            .checkBox,
+            .radioButton,
+            .menuItem,
+            .stepper,
+            .picker,
+            .popUpButton,
+            .segmentedControl,
+        ]
+        for type in controlTypes {
+            for element in app.descendants(matching: type).allElementsBoundByIndex where element.isHittable {
+                let frame = element.frame
+                XCTAssertTrue(
+                    window.insetBy(dx: -1, dy: -1).contains(frame),
+                    "\(type) \(element.identifier) \(element.label) is outside the window: \(frame)",
+                    file: file,
+                    line: line
+                )
+            }
         }
     }
 
@@ -86,19 +110,17 @@ final class IPadVisualUITests: XCTestCase {
             attach("home-\(name)", from: app)
             attachHierarchy("home-hierarchy-\(name)", from: app)
             try app.performAccessibilityAudit()
-            assertFramesInsideWindow(app)
+            assertControlFramesInsideWindow(app)
 
             let settings = settingsNavigationItem(in: app)
             XCTAssertTrue(settings.waitForExistence(timeout: 5), app.debugDescription)
-            guard settings.exists else { app.terminate(); continue }
             XCTAssertTrue(settings.isHittable, app.debugDescription)
-            guard settings.isHittable else { app.terminate(); continue }
             settings.tap()
             XCTAssertTrue(app.descendants(matching: .any)["module.row.production"].waitForExistence(timeout: 5))
             attach("settings-\(name)", from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
             try app.performAccessibilityAudit()
-            assertFramesInsideWindow(app)
+            assertControlFramesInsideWindow(app)
             app.terminate()
         }
     }

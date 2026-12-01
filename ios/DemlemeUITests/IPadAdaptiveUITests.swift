@@ -10,7 +10,11 @@ func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
     if toolbarItem.waitForExistence(timeout: 5), toolbarItem.isHittable {
         return toolbarItem
     }
-    return app.tabBars.buttons["Settings"]
+    let tabBarItem = app.tabBars.buttons["Settings"]
+    if tabBarItem.waitForExistence(timeout: 5), tabBarItem.isHittable {
+        return tabBarItem
+    }
+    return toolbarItem
 }
 
 /// iPad only. Run on an iPad simulator; the tests skip on an iPhone.
