@@ -40,6 +40,23 @@ func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
     return app.buttons.matching(identifier: "shell.tab.settings").firstMatch
 }
 
+@MainActor
+func moduleNavigationRow(in app: XCUIApplication) -> XCUIElement {
+    let row = app.descendants(matching: .any)["module.row.production"]
+    if row.waitForExistence(timeout: 2) {
+        return row
+    }
+    let sidebarToggles = [
+        app.buttons.matching(identifier: "ToggleSideBar").firstMatch,
+        app.buttons.matching(identifier: "ToggleSidebar").firstMatch,
+        app.buttons["Toggle sidebar"],
+    ]
+    if let toggle = sidebarToggles.first(where: { $0.exists && $0.isHittable }) {
+        toggle.tap()
+    }
+    return row
+}
+
 /// iPad only. Run on an iPad simulator; the tests skip on an iPhone.
 final class IPadAdaptiveUITests: XCTestCase {
     override func setUpWithError() throws {
@@ -82,13 +99,17 @@ final class IPadAdaptiveUITests: XCTestCase {
         XCTAssertTrue(tab.waitForExistence(timeout: 5), app.debugDescription)
         XCTAssertTrue(tab.isHittable, app.debugDescription)
         tab.tap()
-        let row = app.descendants(matching: .any)["module.row.production"]
+        let row = moduleNavigationRow(in: app)
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.tap()
         let detail = app.descendants(matching: .any)["module.detail"]
         XCTAssertTrue(detail.waitForExistence(timeout: 5))
         let selectedDetail = detail.label
         XCTAssertFalse(selectedDetail.isEmpty)
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "adaptive-selection-\(orientation.rawValue)-accessibility-xxxl"
+        attachment.lifetime = .keepAlways
+        add(attachment)
 
         for nextOrientation in [UIDeviceOrientation.landscapeLeft, .portrait, .landscapeRight, .portrait] {
             XCUIDevice.shared.orientation = nextOrientation

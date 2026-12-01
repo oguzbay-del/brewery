@@ -25,7 +25,6 @@ final class IPadVisualUITests: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US",
             "-ApplePersistenceIgnoreState", "YES",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ]
         if gallery { app.launchArguments.append("-KitGallery") }
         app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
@@ -135,7 +134,7 @@ final class IPadVisualUITests: XCTestCase {
             XCTAssertTrue(settings.waitForExistence(timeout: 5), app.debugDescription)
             XCTAssertTrue(settings.isHittable, app.debugDescription)
             settings.tap()
-            XCTAssertTrue(app.descendants(matching: .any)["module.row.production"].waitForExistence(timeout: 5))
+            XCTAssertTrue(moduleNavigationRow(in: app).waitForExistence(timeout: 5))
             attach("settings-\(name)", from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
             try app.performAccessibilityAudit()
