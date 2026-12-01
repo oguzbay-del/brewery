@@ -227,7 +227,7 @@ describe('StartBatchForm', () => {
 
   it('ignores a stale version load after the workspace changes', async () => {
     const stale = { id: 'stale', number: 1, status: 'approved' };
-    let resolveStale!: (versions: typeof approved[]) => void;
+    let resolveStale!: (versions: (typeof approved)[]) => void;
     api.listVersions.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
