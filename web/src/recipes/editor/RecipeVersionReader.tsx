@@ -23,6 +23,7 @@ export interface RecipeVersionReaderLabels {
   versionTitle: (number: number) => string;
   statusLabel: (status: string) => string;
   recipeKind: string;
+  recipeKindLabel: (kind: string) => string;
   batchVolume: string;
   boilTime: string;
   efficiency: string;
@@ -42,6 +43,7 @@ export interface RecipeVersionReaderLabels {
   amountKg: string;
   amount: string;
   usage: string;
+  ingredientUsageLabel: (usage: string) => string;
   yieldPercent: string;
   colorSrm: string;
   alphaPercent: string;
@@ -50,6 +52,7 @@ export interface RecipeVersionReaderLabels {
   liquidAmount: string;
   waterAgent: string;
   stage: string;
+  waterStageLabel: (stage: string) => string;
   unnamedIngredient: string;
   noIngredients: string;
   formatNumber: (value: number) => string;
@@ -224,7 +227,10 @@ export function RecipeVersionReader({
       },
     );
 
-    return () => controller.abort();
+    return () => {
+      controllerRef.current?.abort();
+      requestNumber.current += 1;
+    };
   }, [
     beginRequest,
     isCurrentRequest,
@@ -343,7 +349,10 @@ export function RecipeVersionReader({
 
       {version.change_note && <p>{version.change_note}</p>}
       <dl className="recipe-version-reader__details">
-        <DetailRow label={labels.recipeKind} value={version.kind ?? null} />
+        <DetailRow
+          label={labels.recipeKind}
+          value={version.kind ? labels.recipeKindLabel(version.kind) : null}
+        />
         <DetailRow
           label={labels.batchVolume}
           value={version.batch_volume_l == null ? null : format(version.batch_volume_l)}
@@ -399,7 +408,10 @@ export function RecipeVersionReader({
                     <strong>{item.name ?? labels.unnamedIngredient}</strong>
                     <dl>
                       <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
-                      <DetailRow label={labels.usage} value={item.usage} />
+                      <DetailRow
+                        label={labels.usage}
+                        value={item.usage ? labels.ingredientUsageLabel(item.usage) : null}
+                      />
                       <DetailRow
                         label={labels.yieldPercent}
                         value={item.yield_pct == null ? null : format(item.yield_pct)}
@@ -420,7 +432,10 @@ export function RecipeVersionReader({
                     <strong>{item.name ?? labels.unnamedIngredient}</strong>
                     <dl>
                       <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
-                      <DetailRow label={labels.usage} value={item.usage} />
+                      <DetailRow
+                        label={labels.usage}
+                        value={item.usage ? labels.ingredientUsageLabel(item.usage) : null}
+                      />
                       <DetailRow
                         label={labels.alphaPercent}
                         value={item.alpha_pct == null ? null : format(item.alpha_pct)}
@@ -463,7 +478,10 @@ export function RecipeVersionReader({
                         label={item.is_liquid ? labels.liquidAmount : labels.amount}
                         value={format(item.amount)}
                       />
-                      <DetailRow label={labels.usage} value={item.usage} />
+                      <DetailRow
+                        label={labels.usage}
+                        value={item.usage ? labels.ingredientUsageLabel(item.usage) : null}
+                      />
                       <DetailRow
                         label={labels.timeMinutes}
                         value={item.time_min == null ? null : format(item.time_min)}
@@ -481,7 +499,10 @@ export function RecipeVersionReader({
                     <dl>
                       <DetailRow label={labels.waterAgent} value={item.agent} />
                       <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
-                      <DetailRow label={labels.stage} value={item.stage} />
+                      <DetailRow
+                        label={labels.stage}
+                        value={item.stage ? labels.waterStageLabel(item.stage) : null}
+                      />
                     </dl>
                   </li>
                 ))}

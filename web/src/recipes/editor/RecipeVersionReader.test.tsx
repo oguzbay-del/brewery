@@ -26,6 +26,7 @@ const labels: RecipeVersionReaderLabels = {
   versionTitle: (number) => `Version ${number}`,
   statusLabel: (status) => (status === 'approved' ? 'Published' : 'Draft'),
   recipeKind: 'Kind',
+  recipeKindLabel: (kind) => (kind === 'all_grain' ? 'All grain' : `Unknown kind: ${kind}`),
   batchVolume: 'Batch volume (L)',
   boilTime: 'Boil time (min)',
   efficiency: 'Efficiency (%)',
@@ -45,6 +46,8 @@ const labels: RecipeVersionReaderLabels = {
   amountKg: 'Amount (kg)',
   amount: 'Amount',
   usage: 'Usage',
+  ingredientUsageLabel: (usage) =>
+    usage === 'mash' ? 'Mash' : usage === 'boil' ? 'Boil' : `Unknown usage: ${usage}`,
   yieldPercent: 'Yield (%)',
   colorSrm: 'Color (SRM)',
   alphaPercent: 'Alpha (%)',
@@ -53,6 +56,7 @@ const labels: RecipeVersionReaderLabels = {
   liquidAmount: 'Amount (L)',
   waterAgent: 'Agent',
   stage: 'Stage',
+  waterStageLabel: (stage) => (stage === 'mash' ? 'Mash' : `Unknown stage: ${stage}`),
   unnamedIngredient: 'Unnamed ingredient',
   noIngredients: 'No ingredients.',
   formatNumber: (value) => String(value),
@@ -190,6 +194,51 @@ describe('RecipeVersionReader', () => {
     expect(api.getRecipeVersion).toHaveBeenCalledWith('ws-1', 'version-2', expect.any(AbortSignal));
   });
 
+  it('localizes enum values and uses safe fallbacks', async () => {
+    api.getRecipeVersion.mockResolvedValue(
+      version({
+        kind: 'all_grain',
+        fermentables: [
+          {
+            id: 'line-1',
+            ingredient_id: 'ingredient-1',
+            name: 'Pale Ale malt',
+            amount_kg: 4.5,
+            yield_pct: 80,
+            color_srm: 3,
+            usage: 'unknown_usage',
+          },
+        ],
+        miscs: [
+          {
+            id: 'misc-1',
+            ingredient_id: 'misc-ingredient',
+            name: 'Irish moss',
+            amount: 0.01,
+            is_liquid: false,
+            time_min: 15,
+            usage: 'boil',
+          },
+        ],
+        water_additions: [
+          {
+            id: 'water-1',
+            agent: 'gypsum',
+            amount_kg: 0.1,
+            stage: 'unknown_stage',
+          },
+        ],
+      }),
+    );
+
+    render(<RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />);
+
+    expect(await screen.findByText('All grain')).toBeInTheDocument();
+    expect(screen.getByText('Unknown usage: unknown_usage')).toBeInTheDocument();
+    expect(screen.getByText('Boil')).toBeInTheDocument();
+    expect(screen.getByText('Unknown stage: unknown_stage')).toBeInTheDocument();
+  });
+
   it('selects another server version and reports the selection', async () => {
     const onVersionSelect = vi.fn();
     api.getRecipeVersion.mockResolvedValueOnce(version()).mockResolvedValueOnce(
@@ -234,6 +283,24 @@ describe('RecipeVersionReader', () => {
     fireEvent.click(screen.getByRole('button', { name: labels.retry }));
     expect(await screen.findByText(recipe.name)).toBeInTheDocument();
     expect(api.getRecipe).toHaveBeenCalledTimes(2);
+  });
+
+  it('aborts an active version request when it unmounts', async () => {
+    api.getRecipeVersion.mockImplementation(
+      (_workspaceId: string, _versionId: string, signal: AbortSignal) =>
+        new Promise((_resolve, reject) => {
+          signal.addEventListener('abort', () => reject(new DOMException('', 'AbortError')));
+        }),
+    );
+    const view = render(
+      <RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />,
+    );
+
+    await waitFor(() => expect(api.getRecipeVersion).toHaveBeenCalled());
+    const signal = api.getRecipeVersion.mock.calls[0]?.[2] as AbortSignal;
+    view.unmount();
+
+    expect(signal.aborted).toBe(true);
   });
 
   it('does not display a previous workspace response after the workspace changes', async () => {
