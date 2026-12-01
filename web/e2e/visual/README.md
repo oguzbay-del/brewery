@@ -13,3 +13,14 @@ The route-state report captures loading, empty, error, permission, module-off, a
 The screenshot suite captures the Kit gallery and E11/E15 at 1366×1024 and 820×1180 in light and dark themes. The gallery capture uses Turkish. The route capture uses English and both workspace fixtures. The suite does not create or update baselines. Set `UIQ_VISUAL_COMPARE=1` only when the approved baseline files are available. Do not run `--update-snapshots` in a normal report run.
 
 Playwright stores the HTML report in `playwright-report/`. CI installs the browsers. Do not run `playwright install` from a repository script.
+
+After an opt-in Chromium run, package the per-cell JSON and named PNG artifacts with:
+
+```sh
+node e2e/visual/package-artifacts.mjs --browser chromium --webkit-status unavailable
+```
+
+The command reads `test-results/` and writes a self-contained
+`test-results/uiq10c-portable/manifest.json`, plus `reports/` and `screenshots/`.
+It does not create visual baselines. WebKit must be marked `unavailable` unless the
+lockfile browser was actually run; the script never infers a WebKit result.

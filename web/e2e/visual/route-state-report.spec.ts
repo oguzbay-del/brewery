@@ -7,6 +7,7 @@ import {
   REPORT_ROUTES,
   applyPreferences,
   attachJsonReport,
+  attachScreenshotArtifact,
   installFixedClock,
   installRouteMocks,
   navigateToRoute,
@@ -77,9 +78,9 @@ test.describe('UIQ-10C batch screen state report', () => {
           mockState,
         };
         await attachJsonReport(testInfo, `report-E11-${mode}-${scenario}.json`, report);
-        await testInfo.attach(`screen-E11-${mode}-${scenario}.png`, {
-          body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
-          contentType: 'image/png',
+        await attachScreenshotArtifact(page, testInfo, `screen-E11-${mode}-${scenario}.png`, {
+          fullPage: true,
+          animations: 'disabled',
         });
 
         if (scenario === 'list-loading') {
@@ -110,9 +111,9 @@ test.describe('UIQ-10C batch screen state report', () => {
             axe: summarizeAxeResults(summaryAxe),
             mockState,
           });
-          await testInfo.attach(`screen-E15-${mode}-read-only.png`, {
-            body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
-            contentType: 'image/png',
+          await attachScreenshotArtifact(page, testInfo, `screen-E15-${mode}-read-only.png`, {
+            fullPage: true,
+            animations: 'disabled',
           });
         }
         expect(mockState.unmatchedRequests).toEqual([]);
@@ -157,9 +158,9 @@ test.describe('UIQ-10C batch screen state report', () => {
           mockState,
         };
         await attachJsonReport(testInfo, `report-E15-${mode}-${scenario}.json`, report);
-        await testInfo.attach(`screen-E15-${mode}-${scenario}.png`, {
-          body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
-          contentType: 'image/png',
+        await attachScreenshotArtifact(page, testInfo, `screen-E15-${mode}-${scenario}.png`, {
+          fullPage: true,
+          animations: 'disabled',
         });
 
         if (scenario === 'summary-loading') {

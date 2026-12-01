@@ -3,6 +3,7 @@ import {
   REPORT_ROUTES,
   REPORT_MODES,
   applyPreferences,
+  attachScreenshotArtifact,
   installFixedClock,
   installRouteMocks,
   navigateToRoute,
@@ -64,10 +65,7 @@ test.describe('UIQ-10C product screen screenshot report', () => {
             if (COMPARE_BASELINES) {
               await expect(page).toHaveScreenshot(listScreenshot, screenshotOptions);
             } else {
-              await testInfo.attach(listScreenshot, {
-                body: await page.screenshot(screenshotOptions),
-                contentType: 'image/png',
-              });
+              await attachScreenshotArtifact(page, testInfo, listScreenshot, screenshotOptions);
             }
 
             const summary = await openBatchSummary(page, batchName ?? '');
@@ -80,10 +78,7 @@ test.describe('UIQ-10C product screen screenshot report', () => {
             if (COMPARE_BASELINES) {
               await expect(page).toHaveScreenshot(summaryScreenshot, screenshotOptions);
             } else {
-              await testInfo.attach(summaryScreenshot, {
-                body: await page.screenshot(screenshotOptions),
-                contentType: 'image/png',
-              });
+              await attachScreenshotArtifact(page, testInfo, summaryScreenshot, screenshotOptions);
             }
           });
         }

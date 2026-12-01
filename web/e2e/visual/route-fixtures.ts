@@ -643,10 +643,25 @@ export async function attachDefectScreenshot(
   }
 
   const screenshot = await page.screenshot({ fullPage: true });
-  await test.info().attach(`defects-${cell.id}.png`, {
-    body: screenshot,
+  const name = `defects-${cell.id}.png`;
+  const path = test.info().outputPath(name);
+  await writeFile(path, screenshot);
+  await test.info().attach(name, {
+    path,
     contentType: 'image/png',
   });
 
   return true;
+}
+
+export async function attachScreenshotArtifact(
+  page: Page,
+  testInfo: TestInfo,
+  name: string,
+  options: Parameters<Page['screenshot']>[0] = {},
+): Promise<void> {
+  const screenshot = await page.screenshot(options);
+  const path = testInfo.outputPath(name);
+  await writeFile(path, screenshot);
+  await testInfo.attach(name, { path, contentType: 'image/png' });
 }
