@@ -107,3 +107,46 @@ Plan: 5–10 ev biracısı ve 2–3 işletme görüşmesi; beta 20–50 ev birac
 - Ana paket durum özeti istendiğinde bu dosyayı oku; GitHub canlı issue/PR/CI kayıtlarını yeniden sorgula. Tarih, main SHA, ready/in-progress/review/blocked/closed dağılımı, gerçek teslim, blocker, bağımlılık, sonraki adım ve kanıt linklerini güncelle. Yeni görevleri ilgili WP koduna bağla. Ekran kabulü ayrı matriste tutulur. Tekrarlı bulgu veya çoklu PR aynı teslimi birden çok saymaz.
 - Atandı, claim alındı, gerçek commit/PR, bağımsız review, merge ve kabul ayrı aşamalardır. Oran yalnız tanımı ve paydasıyla verilir. Fiili paralellik, model ve test çalışması doğrulanamıyorsa açıkça belirtilir.
 - Bu dizin düzenli raporlama ve sonraki planlama için kalıcı referanstır; canlı görev listesi, otomatik tetikleyici veya yeni proje yetkisi değildir. #344 stop ve mevcut proje kuralları her zaman geçerlidir.
+
+## 5. WP-01–WP-06 sıralı çalışma protokolü (sahip kararı, 2 Aralık 2026)
+
+Copilot ana çalışma oturumu bu bölümü main dalından okur. Yeni ana paketlerin aktivasyon sırası WP-01 → WP-02 → WP-03 → WP-04 → WP-05 → WP-06. Bir ana paketi işlenebilir durumda görev kalmayana kadar önceliklendir; kendi içinde dosya ve bağımlılık açısından bağımsız görevleri paralel alt ajanlara dağıt. Önceden başlatılmış diğer paketlerin geçerli claim'lerini iptal etme, dallarına müdahale etme veya aynı işi yeniden atama.
+
+| Sıra | Paket | İşlerin canlı başlangıç noktası | Hedef paralel kapasite |
+| --- | --- | --- | ---: |
+| 1 | WP-01 Web | #851–#857, bağlı alt issue/PR'lar ve ekran matrisi | 7 |
+| 2 | WP-02 iPad | #858–#864, bağlı alt issue/PR'lar ve ekran matrisi | 7 |
+| 3 | WP-03 iPhone | #865–#869, bağlı alt issue/PR'lar ve planın iPhone kapsamı | 5 |
+| 4 | WP-04 Backend | #885–#894, bağlı alt issue/PR'lar ve API sözleşmeleri | 10 |
+| 5 | WP-05 Fixer/Merge | #849, #850; tüm ilgili aktif PR'lar | 2 |
+| 6 | WP-06 Altyapı/DevOps | Bu dosya §3 WP-06, altyapi/, ürün planı; mevcut ilgili issue/PR'lar | 5 |
+
+1. Her oturumda önce proje talimatları, CHATGPT-SCOPE.md, AGENTS.md, gelistirme/dongu/README.md ve ilgili teknik kuralları oku. #344 stop kontrolü yap. WP indeksindeki numaralar başlangıç noktasıdır; GitHub'da tüm bağlı alt issue, PR, gerçek etiket ve CI kayıtlarını canlı sorgula. Kapalı işleri tekrar açma.
+2. En erken işlenebilir WP'den başla. Kırmızı CI, düzeltme istekleri, yarım ve draft PR'lar, inceleme/izinli merge koordinasyonu, bağımlılık açan işler, hazır geliştirmeler sırasıyla ele alınır. MAI Code 2 politikası ve fiili runtime kapasitesi dahilinde her bağımsız alt ajana bir iş paketi/dal ve çakışmayan dosya kapsamı ver. Bir alt ajan işi bitirince aynı WP'den sıradaki işi alır.
+3. Mevcut PR'ları sonuçlandır; eksik iş gerçekten doğrulanmışsa yalnız gerekli küçük/büyük dosya kapsamlı GitHub issue aç, WP kodu ve ana issue bağlantısını ekle. Tek sahip, tek status ve geçerli claim kuralı korunur. İşler GitHub issue gövdesinden, kapsam dosyalarından ve güncel CI/loglardan okunur; bu indeks canlı görev listesi değildir.
+4. Bir WP'de yapılabilir iş kalmadığında sonraki WP'ye geç. Sadece gerçek harici bağımlılık, C sınıfı inceleme/izin, erişim veya kullanıcı kararı bekleyen iş varsa, engeli ve yeniden başlatma koşulunu kaydet; WP'yi tamamlanmış sayma. Bekleyen bağımlılık açıldığında en erken uygun WP'ye dön. Boş bekleme veya aynı bloke işi tekrar tekrar tetikleme yok.
+5. Bağımlılık istisnası: örneğin Web bir backend API'sine bağlıysa, ilgili WP-04 sahibinden yalnız gerekli bağımlılık işini iste; mevcut çalışan iş veya dalı kopyalama. WP-05 fixer ve merge koordinatörü tüm sıra boyunca ortak hizmet verebilir. WP-04 fixer/entegrasyon koordinatörleri ile görev sahipliği çakışmaz. Bu istisna diğer ana paketlerin toplu erken aktivasyonu değildir.
+6. WP-06 sırası geldiğinde §3'teki beş altyapı alanını mevcut repo, ADR, issue ve PR kanıtlarıyla denetle. Sadece doğrulanan eksikler için mevcut görevi kullan veya bağımsız kapsamlı alt issue aç; önceki görevleri tekrar açma. Beş bağımsız ajan hedefi doğrulanmış runtime kapasitesiyle sınırlıdır. Hazırlık, kod ve test yapılabilir; cloud hesap kurulumu, yeni maliyet, production dağıtımı, sırlar, DNS ve korumalı yol izinleri mevcut yetki kurallarına bağlıdır.
+7. Tüm uygulanabilir işlerin teslimi, gerçek test ve yetkili review/merge kanıtı olmadan WP tamamlandı sayılmaz. Copilot/Codex kendi PR'ını merge etmez; koordinatör yetkili aktöre iletir. Her turda hangi WP, çalışan alt görevler, yeni commit/PR, CI, merge, gerçek engel ve sıradaki iş GitHub'da kaydedilir. Ekran kanıtı matrise işlenir. WP-06 sonunda durumu raporla; WP-07–13 için yeni atama kararı beklenir.
+
+### Güncel canlı görünüm (02.12.2026, Türkiye saati)
+
+Main snapshot: `5815ac44108293618634f7492276877b1d808c79`. 31 ana görev paketi GitHub issue kayıtlarından yeniden sayıldı. Alt issue'lar ve PR'lar bu toplamı artırmaz.
+
+| Paket | Ready | In progress | Review | Blocked | Closed | Toplam |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| WP-01 Web | 0 | 5 | 1 | 1 | 0 | 7 |
+| WP-02 iPad | 0 | 0 | 7 | 0 | 0 | 7 |
+| WP-03 iPhone | 0 | 0 | 5 | 0 | 0 | 5 |
+| WP-04 Backend | 0 | 9 | 0 | 1 | 0 | 10 |
+| WP-05 Koordinasyon | 0 | 1 | 1 | 0 | 0 | 2 |
+| Toplam | 0 | 15 | 14 | 2 | 0 | 31 |
+
+- WP-01: #857 bloke; #853 review; kalan beş paket in-progress. E42/E44/E45/E48 bağımlılık kayıtları #906–#909 bloke; #870, #876, #882, #895, #896, #902, #903 açık teslim PR'ları. Gerçek rota entegrasyonu ve UIQ kabulü ayrı.
+- WP-02: yedi paket review; #877–#879, #881, #883, #884, #897 ilgili açık PR'lar. Review etiketi veya draft PR tam iPad teslimi değildir.
+- WP-03: beş paket review; #871–#875 açık PR'lar. Kapsam ve gerçek cihaz kabulü doğrulanacak.
+- WP-04: #888 ve bağlı #905 DB/migration engeli; diğer dokuz paket in-progress. #898–#901 açık backend PR'ları. E61 #898 dahil olmak üzere güvenlik ve C sınıfı kabul kuralları korunur.
+- WP-05: #849 review, #850 in-progress; #880 açık fixer PR'ı. #849/#850 çalışma sırasında ortak koordinasyon sağlar.
+- WP-06: henüz yeni atama yapılmadı; yukarıdaki sıralı protokol ve §3 kapsamıyla ele alınacak. WP-07–13 öneri olarak kalır.
+
+Bu görünüm ajan sayısını veya fiili paralel çalışmayı doğrulamaz. Ana paketlerin hiçbiri tamamen kapanmış değildir. Canlı GitHub kayıtları bu snapshot'tan üstündür.
