@@ -1,0 +1,151 @@
+.brew-day {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  color: var(--label);
+}
+
+.brew-day__header,
+.brew-day__content,
+.brew-day__step,
+.brew-day__step-copy {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.brew-day__header h1,
+.brew-day__active h2,
+.brew-day__active h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.brew-day__header h1 {
+  font-size: var(--t-title-1-size);
+  line-height: var(--t-title-1-line);
+}
+
+.brew-day__content {
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: var(--space-4);
+}
+
+.brew-day__active,
+.brew-day__step-list {
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.brew-day__active {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.brew-day__active h2 {
+  font-size: var(--t-title-3-size);
+  line-height: var(--t-title-3-line);
+}
+
+.brew-day__active h3 {
+  font-size: var(--t-title-2-size);
+  line-height: var(--t-title-2-line);
+}
+
+.brew-day__step-list ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-inline-start: var(--space-6);
+}
+
+.brew-day__step-list li {
+  min-inline-size: 0;
+  padding-inline-start: var(--space-2);
+}
+
+.brew-day__step {
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--sep);
+}
+
+.brew-day__step-copy {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--space-2);
+}
+
+.brew-day__step-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.brew-day__times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+}
+
+.brew-day__times div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.brew-day__times dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.brew-day__step button,
+.brew-day button {
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--tint);
+  color: var(--tint-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.brew-day button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.brew-day button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.brew-day__readonly,
+.brew-day__package {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--label2);
+}
+
+@container (max-width: 720px) {
+  .brew-day__content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 420px) {
+  .brew-day__step-copy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

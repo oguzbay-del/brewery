@@ -1,0 +1,19 @@
+.start-batch,
+.start-batch form,
+.start-batch fieldset {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.start-batch fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.start-batch input,
+.start-batch select,
+.start-batch button {
+  max-inline-size: 100%;
+}
