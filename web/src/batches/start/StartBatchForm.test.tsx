@@ -124,7 +124,7 @@ describe('StartBatchForm', () => {
     show();
     const submit = await screen.findByRole('button', { name: 'Create' });
     fireEvent.click(submit);
-    expect(await screen.findByRole('status', { name: 'Submitting' })).toBeInTheDocument();
+    expect(await screen.findByRole('status')).toHaveTextContent('Submitting');
     expect(screen.getByRole('combobox', { name: 'Version' })).toBeDisabled();
     expect(screen.getByRole('textbox', { name: 'Name' })).toBeDisabled();
     expect(screen.getByLabelText('Date')).toBeDisabled();
@@ -132,7 +132,7 @@ describe('StartBatchForm', () => {
     expect(submit).toBeDisabled();
 
     await act(async () => resolveBatch(batch));
-    expect(screen.getByRole('status', { name: 'Created' })).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Created');
   });
 
   it('retains the intent on an in-progress conflict', async () => {
