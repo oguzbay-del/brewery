@@ -181,8 +181,8 @@ describe('ConnectedAppsScreen', () => {
 
     const removingButton = await screen.findByRole('button', { name: labels.removing });
     const cancelButton = screen.getByRole('button', { name: labels.cancel });
-    expect(removingButton.disabled).toBe(true);
-    expect(cancelButton.disabled).toBe(true);
+    expect(removingButton.hasAttribute('disabled')).toBe(true);
+    expect(cancelButton.hasAttribute('disabled')).toBe(true);
 
     completeRemoval(jsonResponse({}));
 
