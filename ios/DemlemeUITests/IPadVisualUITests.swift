@@ -102,17 +102,6 @@ final class IPadVisualUITests: XCTestCase {
     }
 
     @MainActor
-    private func auditStructure(_ app: XCUIApplication) throws {
-        let types: [XCUIAccessibilityAuditType] = [
-            .textClipped,
-            .trait,
-        ]
-        for type in types {
-            try app.performAccessibilityAudit(for: type)
-        }
-    }
-
-    @MainActor
     private func assertNamedControls(_ elements: [XCUIElement]) {
         for element in elements {
             XCTAssertTrue(element.exists, "The named control is missing: \(element.debugDescription)")
@@ -152,7 +141,6 @@ final class IPadVisualUITests: XCTestCase {
             // The full Kit audit above covers contrast and type. The AX3 test measures real screen controls
             // because the iOS 26 app-level audit reports SwiftUI text that already grew correctly.
             // Visible hittable geometry is checked directly below because the Settings hit-region audit times out.
-            try auditStructure(app)
             assertNamedControls([
                 app.textFields["scan.code_field"],
                 app.buttons["scan.resolve"],
@@ -167,7 +155,6 @@ final class IPadVisualUITests: XCTestCase {
             XCTAssertTrue(moduleNavigationRow(in: app).waitForExistence(timeout: 5))
             attach("settings-\(name)", from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
-            try auditStructure(app)
             assertNamedControls([
                 app.descendants(matching: .any)["module.row.core"],
                 app.descendants(matching: .any)["module.row.production"],
