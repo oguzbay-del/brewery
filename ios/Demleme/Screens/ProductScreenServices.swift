@@ -78,11 +78,13 @@ struct LiveBatchStartService: BatchStartService {
             throw ProductScreenServiceError.noWorkspace
         }
         let capture = APIResponseCapture()
-        let output = try await APIClient.withHeaders(idempotencyKey: UUID().uuidString.lowercased()) {
+        let idempotencyKey = UUID().uuidString.lowercased()
+        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
             try await APIClient.capturing(capture) {
                 try await api.client.batch_create(
                     .init(
                         path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                         body: .json(
                             .init(
                                 equipment_id: request.equipmentID,
