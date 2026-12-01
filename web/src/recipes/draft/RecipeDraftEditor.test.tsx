@@ -169,6 +169,13 @@ describe('RecipeDraftEditor', () => {
     expect(document.activeElement).toBe(controls[1]);
   });
 
+  it('keeps a clean edit draft editable while save stays disabled', () => {
+    renderEdit();
+
+    expect(screen.getByLabelText(labels.targetOg)).toBeEnabled();
+    expect(screen.getByRole('button', { name: labels.save })).toBeDisabled();
+  });
+
   it('rejects invalid numbers before it updates a draft', () => {
     renderEdit();
     fireEvent.change(screen.getByLabelText(labels.targetOg), {
@@ -179,6 +186,18 @@ describe('RecipeDraftEditor', () => {
 
     expect(screen.getByText(labels.numberInvalid)).toBeInTheDocument();
     expect(api.updateRecipeDraft).not.toHaveBeenCalled();
+  });
+
+  it('does not patch a field that returns to its saved value', () => {
+    renderEdit();
+    const targetOg = screen.getByLabelText(labels.targetOg);
+
+    fireEvent.change(targetOg, { target: { value: '1.055' } });
+    fireEvent.change(targetOg, { target: { value: '1.05' } });
+    submitForm();
+
+    expect(api.updateRecipeDraft).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: labels.save })).toBeDisabled();
   });
 
   it('creates a recipe with metadata and the untouched initial draft fields', async () => {

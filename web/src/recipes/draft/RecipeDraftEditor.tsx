@@ -204,6 +204,15 @@ function errorMessage(error: unknown, labels: RecipeDraftEditorLabels): string {
   return labels.saveFailed;
 }
 
+function parseFieldValue(key: VersionFieldKey, value: string): string | number | null | undefined {
+  if (numberFieldKeys.has(key)) {
+    if (value.trim() === '') return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+  return value.trim() === '' ? null : value;
+}
+
 export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
   const { labels, mode, workspaceId, moduleAccess, permission, renderLineSections } = props;
   const [name, setName] = useState('');
@@ -260,7 +269,17 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
 
   function changeField(key: VersionFieldKey, value: string): void {
     setFieldValues((current) => ({ ...current, [key]: value }));
-    setDirtyFields((current) => new Set(current).add(key));
+    const parsed = parseFieldValue(key, value);
+    const baseline = mode === 'edit' ? savedDraft : props.initialDraft;
+    setDirtyFields((current) => {
+      const next = new Set(current);
+      if (parsed === undefined || parsed !== (baseline?.[key] ?? null)) {
+        next.add(key);
+      } else {
+        next.delete(key);
+      }
+      return next;
+    });
     setNumberError((current) => (current === key ? null : current));
     setFeedback(null);
     setCalculation(null);
@@ -269,21 +288,12 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
   function buildVersionChanges(): VersionInput | null {
     const changes: Partial<Record<VersionFieldKey, string | number | null>> = {};
     for (const key of dirtyFields) {
-      const value = fieldValues[key];
-      if (numberFieldKeys.has(key)) {
-        if (value.trim() === '') {
-          changes[key] = null;
-          continue;
-        }
-        const parsed = Number(value);
-        if (!Number.isFinite(parsed)) {
-          setNumberError(key);
-          return null;
-        }
-        changes[key] = parsed;
-      } else {
-        changes[key] = value.trim() === '' ? null : value;
+      const parsed = parseFieldValue(key, fieldValues[key]);
+      if (parsed === undefined) {
+        setNumberError(key);
+        return null;
       }
+      changes[key] = parsed;
     }
     return { ...changes, ...dirtySections } as VersionInput;
   }
@@ -410,7 +420,8 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
   }
 
   const title = mode === 'create' ? labels.createTitle : labels.editTitle;
-  const saveDisabled = !writable || pending !== null || created || (mode === 'edit' && !dirty);
+  const fieldsDisabled = !writable || pending !== null || created;
+  const saveDisabled = fieldsDisabled || (mode === 'edit' && !dirty);
   const calculateDisabled = mode !== 'edit' || !readAvailable || pending !== null || dirty;
 
   return (
@@ -440,7 +451,7 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
                 name="name"
                 required
                 value={name}
-                disabled={saveDisabled}
+                disabled={fieldsDisabled}
                 onInvalid={(event) => {
                   event.preventDefault();
                   setFeedback({ tone: 'warning', text: labels.nameRequired });
@@ -456,7 +467,7 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
               <textarea
                 name="notes"
                 value={notes}
-                disabled={saveDisabled}
+                disabled={fieldsDisabled}
                 onChange={(event) => setNotes(event.target.value)}
               />
             </label>
@@ -465,7 +476,7 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
               <input
                 name="folder_id"
                 value={folderId}
-                disabled={saveDisabled}
+                disabled={fieldsDisabled}
                 onChange={(event) => setFolderId(event.target.value)}
               />
             </label>
@@ -474,14 +485,14 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
               <input
                 name="tag_ids"
                 value={tagIds}
-                disabled={saveDisabled}
+                disabled={fieldsDisabled}
                 onChange={(event) => setTagIds(event.target.value)}
               />
             </label>
           </div>
         )}
 
-        <fieldset className="recipe-draft-editor__fieldset" disabled={saveDisabled}>
+        <fieldset className="recipe-draft-editor__fieldset" disabled={fieldsDisabled}>
           <legend>{labels.versionHeading}</legend>
           <div className="recipe-draft-editor__fields">
             {versionFieldKeys.map((key) => (
@@ -512,7 +523,7 @@ export function RecipeDraftEditor(props: RecipeDraftEditorProps) {
               setFeedback(null);
               setCalculation(null);
             },
-            saveDisabled,
+            fieldsDisabled,
           )}
         </fieldset>
 
