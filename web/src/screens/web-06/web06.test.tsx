@@ -21,6 +21,7 @@ import { CustomIngredientScreen } from './CustomIngredientScreen';
 import { NotificationRoutingScreen } from './NotificationRoutingScreen';
 import { OperatorScreen } from './OperatorScreen';
 import { PackageTypesScreen } from './PackageTypesScreen';
+import { web06Text } from './text';
 
 beforeEach(() => {
   document.documentElement.lang = 'en';
@@ -45,6 +46,21 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('WEB-06 feature screens', () => {
+  it('reads the complete feature catalog in English and Turkish', () => {
+    document.documentElement.lang = 'en';
+    expect(web06Text()).toMatchObject({
+      customIngredient: 'Add a custom ingredient',
+      notificationRouting: 'Notification routing',
+    });
+    document.documentElement.lang = 'tr';
+    const tr = web06Text();
+    expect(tr).toMatchObject({
+      customIngredient: 'Kendi malzemeni ekle',
+      packageTypes: 'Kaplar',
+    });
+    expect(Object.values(tr)).not.toContainEqual(expect.stringMatching(/^web06\./));
+  });
+
   it('creates a workspace ingredient and reuses the same retry key', async () => {
     api.createIngredient.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce({
       id: 'ingredient-1',
