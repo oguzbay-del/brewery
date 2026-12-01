@@ -183,6 +183,8 @@ describe('WaterProfiles', () => {
         onWorkspaceStale={vi.fn()}
       />,
     );
-    await waitFor(() => expect(screen.queryByRole('button', { name: labels.save })).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: labels.save })).not.toBeInTheDocument(),
+    );
   });
 });

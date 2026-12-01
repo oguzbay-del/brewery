@@ -279,8 +279,7 @@ function WaterProfileForm({
     setBusy(true);
     const optionalNumber = (field: (typeof numericFields)[number]): number | undefined =>
       typeof numbers[field] === 'number' ? numbers[field] : undefined;
-    const hostSourceDocumentId =
-      sourceDocumentId ?? profile?.source_document_id ?? null;
+    const hostSourceDocumentId = sourceDocumentId ?? profile?.source_document_id ?? null;
     let promise: Promise<WaterProfile>;
     if (profile) {
       const body: WaterProfilePatch = {
@@ -325,7 +324,11 @@ function WaterProfileForm({
           body,
         };
       }
-      promise = createWaterProfile(workspaceId, createIntent.current.body, createIntent.current.key);
+      promise = createWaterProfile(
+        workspaceId,
+        createIntent.current.body,
+        createIntent.current.key,
+      );
     }
     promise.then(
       (saved) => {

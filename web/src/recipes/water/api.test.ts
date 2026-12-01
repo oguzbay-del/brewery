@@ -31,10 +31,9 @@ describe('water profile api', () => {
   it('passes a cursor to list requests', async () => {
     vi.mocked(apiFetch).mockResolvedValue({ items: [], next_cursor: null });
     await listWaterProfiles('ws-1', undefined, 'page-2');
-    expect(apiFetch).toHaveBeenCalledWith(
-      '/v1/workspaces/ws-1/water-profiles?cursor=page-2',
-      { signal: undefined },
-    );
+    expect(apiFetch).toHaveBeenCalledWith('/v1/workspaces/ws-1/water-profiles?cursor=page-2', {
+      signal: undefined,
+    });
   });
 
   it('patches with If-Match', async () => {

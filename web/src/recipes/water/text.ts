@@ -42,8 +42,7 @@ export interface WaterProfileText {
 export function waterProfileText(): WaterProfileText {
   const locale = resolveLocale();
   const ui = (key: string): string => translate(`ui.water_profiles.${key}`, locale);
-  const field = (key: string): string =>
-    translate(`fields.water.${key}.label`, locale);
+  const field = (key: string): string => translate(`fields.water.${key}.label`, locale);
   return {
     title: ui('title'),
     source: ui('source'),
