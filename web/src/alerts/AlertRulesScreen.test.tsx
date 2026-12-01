@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const api = vi.hoisted(() => ({
@@ -12,6 +12,7 @@ vi.mock('./api', () => api);
 vi.mock('../i18n/catalog', () => ({ resolveLocale: () => 'en' }));
 
 import AlertRulesScreen from './AlertRulesScreen';
+import type { AlertRule } from './api';
 
 beforeEach(() => {
   api.listAlertRules.mockReset();
@@ -51,12 +52,70 @@ describe('AlertRulesScreen', () => {
     expect(screen.getByText('Enabled')).toBeInTheDocument();
   });
 
-  it('shows error and retries', async () => {
-    api.listAlertRules.mockRejectedValueOnce(new Error('failed')).mockResolvedValueOnce([]);
+  it('ignores a stale response after the workspace changes', async () => {
+    let resolveFirstRequest!: (items: AlertRule[]) => void;
+    const firstRequest = new Promise<AlertRule[]>((resolve) => {
+      resolveFirstRequest = resolve;
+    });
+    const currentRule = {
+      id: 'r-2',
+      name: 'Current workspace rule',
+      condition: {},
+      priority: 1,
+      enabled: true,
+      version: 1,
+    };
+    const staleRule = {
+      id: 'r-1',
+      name: 'Previous workspace rule',
+      condition: {},
+      priority: 1,
+      enabled: true,
+      version: 1,
+    };
+    api.listAlertRules.mockReturnValueOnce(firstRequest).mockResolvedValueOnce([currentRule]);
+    const { rerender } = render(<AlertRulesScreen workspaceId="ws-1" />);
+    const firstSignal = api.listAlertRules.mock.calls[0]?.[1] as AbortSignal | undefined;
+
+    rerender(<AlertRulesScreen workspaceId="ws-2" />);
+    expect(await screen.findByText('Current workspace rule')).toBeInTheDocument();
+    expect(firstSignal?.aborted).toBe(true);
+
+    await act(async () => {
+      resolveFirstRequest([staleRule]);
+    });
+    expect(screen.queryByText('Previous workspace rule')).not.toBeInTheDocument();
+  });
+
+  it('shows an accessible error and recovers after retry', async () => {
+    api.listAlertRules.mockRejectedValueOnce(new Error('failed')).mockResolvedValueOnce([
+      {
+        id: 'r-1',
+        name: 'Recovered rule',
+        condition: {},
+        priority: 1,
+        enabled: true,
+        version: 1,
+      },
+    ]);
     render(<AlertRulesScreen workspaceId="ws-1" />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Alert rules could not be loaded.');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(api.listAlertRules).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText('Recovered rule')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(api.listAlertRules).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the full long rule name available as text', async () => {
+    const longName =
+      'Notify the brewer when fermentation temperature remains above the target range for an extended period';
+    api.listAlertRules.mockResolvedValue([
+      { id: 'r-1', name: longName, condition: {}, priority: 1, enabled: true, version: 1 },
+    ]);
+
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+
+    expect(await screen.findByText(longName)).toBeInTheDocument();
   });
 
   it('creates a rule', async () => {
