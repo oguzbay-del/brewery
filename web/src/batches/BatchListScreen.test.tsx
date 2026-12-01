@@ -80,6 +80,83 @@ describe('BatchListScreen', () => {
     );
   });
 
+  it('loads the next cursor and keeps each batch only once', async () => {
+    const first = { id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'brewing' };
+    const second = { id: 'batch-2', name: 'Pale Ale', code: 'B-0002', stage: 'brewing' };
+    api.listBatches
+      .mockResolvedValueOnce({ items: [first], next_cursor: 'next' })
+      .mockResolvedValueOnce({ items: [first, second], next_cursor: null });
+    render(<BatchListScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+    expect(await screen.findByText('Pale Ale')).toBeInTheDocument();
+    expect(screen.getAllByText('House IPA')).toHaveLength(1);
+    expect(api.listBatches).toHaveBeenLastCalledWith(
+      'ws-1',
+      { stage: undefined, q: undefined, cursor: 'next' },
+      expect.any(AbortSignal),
+    );
+    expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+  });
+
+  it('keeps existing batches when a later page fails and retries the cursor', async () => {
+    api.listBatches
+      .mockResolvedValueOnce({
+        items: [{ id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'brewing' }],
+        next_cursor: 'next',
+      })
+      .mockRejectedValueOnce(new Error('page failed'))
+      .mockResolvedValueOnce({
+        items: [{ id: 'batch-2', name: 'Pale Ale', code: 'B-0002', stage: 'brewing' }],
+        next_cursor: null,
+      });
+    render(<BatchListScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText('House IPA')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Pale Ale')).toBeInTheDocument();
+    expect(api.listBatches).toHaveBeenLastCalledWith(
+      'ws-1',
+      { stage: undefined, q: undefined, cursor: 'next' },
+      expect.any(AbortSignal),
+    );
+  });
+
+  it('resets pagination and ignores an obsolete page after a filter changes', async () => {
+    let resolveOld!: (value: unknown) => void;
+    api.listBatches
+      .mockResolvedValueOnce({
+        items: [{ id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'brewing' }],
+        next_cursor: 'next',
+      })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveOld = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({ items: [], next_cursor: null });
+    render(<BatchListScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+    await waitFor(() => expect(api.listBatches).toHaveBeenCalledTimes(2));
+    const signal = api.listBatches.mock.calls[1]![2] as AbortSignal;
+    fireEvent.change(screen.getByLabelText('Stage'), { target: { value: 'fermenting' } });
+    expect(await screen.findByText('No batches.')).toBeInTheDocument();
+    expect(signal.aborted).toBe(true);
+    await act(async () => {
+      resolveOld({
+        items: [{ id: 'batch-2', name: 'Old page', code: 'B-0002', stage: 'brewing' }],
+        next_cursor: null,
+      });
+    });
+    expect(screen.queryByText('Old page')).not.toBeInTheDocument();
+    expect(api.listBatches).toHaveBeenLastCalledWith(
+      'ws-1',
+      { stage: 'fermenting', q: undefined },
+      expect.any(AbortSignal),
+    );
+  });
+
   it('opens and closes batch summary', async () => {
     api.listBatches.mockResolvedValue({
       items: [{ id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'brewing' }],
