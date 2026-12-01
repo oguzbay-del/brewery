@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { translate } from '../i18n/catalog';
+import type { BatchPage, BatchSummaryData } from './api';
 
 const api = vi.hoisted(() => ({
   listBatches: vi.fn(),
@@ -89,14 +90,27 @@ describe('batch route', () => {
       window.location.hash = '#/';
       stubFetch(Promise.resolve(json({ workspaces: [{ id: workspaceId }] })), true, readOnly);
       api.listBatches.mockResolvedValue({
-        items: [{ id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'brewing' }],
+        items: [
+          {
+            id: 'batch-1',
+            name: 'House IPA',
+            code: 'B-0001',
+            stage: 'brewing',
+            created_at: '2026-12-01T00:00:00Z',
+            updated_at: '2026-12-01T00:00:00Z',
+            recipe_id: 'recipe-1',
+            recipe_version_id: 'recipe-version-1',
+            recipe_version_number: 1,
+            version: 1,
+          },
+        ],
         next_cursor: null,
-      });
+      } satisfies BatchPage);
       api.getBatchSummary.mockResolvedValue({
         plan: { volume_l: 20 },
         actual: { volume_l: 19.5 },
         steps: { done: 3, total: 7, items: [] },
-      });
+      } satisfies BatchSummaryData);
       render(<App />);
       const link = await screen.findByRole('link', {
         name: readOnly ? /Batches.*Read only/ : 'Batches',
