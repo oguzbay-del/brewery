@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 import StartBatchForm, { type StartBatchLabels } from './StartBatchForm';
@@ -52,6 +52,14 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('StartBatchForm', () => {
+  it('gives each form control an accessible name', async () => {
+    show();
+    expect(await screen.findByRole('combobox', { name: 'Version' })).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Date')).toHaveAccessibleName('Date');
+    expect(screen.getByRole('spinbutton', { name: 'Volume' })).toBeInTheDocument();
+  });
+
   it('only offers approved versions and submits the real inputs', async () => {
     const batch = { id: 'batch' };
     api.createBatch.mockResolvedValue(batch);
@@ -103,6 +111,28 @@ describe('StartBatchForm', () => {
     await waitFor(() => expect(api.createBatch).toHaveBeenCalledTimes(2));
     expect(api.createBatch.mock.calls[1]).toEqual(api.createBatch.mock.calls[0]);
     await waitFor(() => expect(onCreated).toHaveBeenCalledTimes(1));
+  });
+
+  it('announces submission and disables controls until the request completes', async () => {
+    const batch = { id: 'batch' };
+    let resolveBatch!: (result: typeof batch) => void;
+    api.createBatch.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveBatch = resolve;
+      }),
+    );
+    show();
+    const submit = await screen.findByRole('button', { name: 'Create' });
+    fireEvent.click(submit);
+    expect(await screen.findByRole('status', { name: 'Submitting' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Version' })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeDisabled();
+    expect(screen.getByLabelText('Date')).toBeDisabled();
+    expect(screen.getByRole('spinbutton', { name: 'Volume' })).toBeDisabled();
+    expect(submit).toBeDisabled();
+
+    await act(async () => resolveBatch(batch));
+    expect(screen.getByRole('status', { name: 'Created' })).toBeInTheDocument();
   });
 
   it('retains the intent on an in-progress conflict', async () => {
@@ -180,10 +210,55 @@ describe('StartBatchForm', () => {
   it('rejects zero volume without a request', async () => {
     show();
     await screen.findByRole('option', { name: 'Version 2' });
-    fireEvent.change(screen.getByLabelText('Volume'), { target: { value: '0' } });
+    const volume = screen.getByLabelText('Volume');
+    fireEvent.change(volume, { target: { value: '0' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create' }));
-    expect(screen.getByText('Invalid volume')).toBeInTheDocument();
+    const volumeError = screen.getByText('Invalid volume');
+    expect(volume).toHaveAttribute('aria-invalid', 'true');
+    expect(volume).toHaveAttribute('aria-describedby', volumeError.id);
+    expect(volumeError.id).toContain('volume-error');
     expect(api.createBatch).not.toHaveBeenCalled();
+
+    fireEvent.change(volume, { target: { value: '20' } });
+    expect(volume).toHaveAttribute('aria-invalid', 'false');
+    expect(volume).not.toHaveAttribute('aria-describedby');
+    expect(screen.queryByText('Invalid volume')).not.toBeInTheDocument();
+  });
+
+  it('ignores a stale version load after the workspace changes', async () => {
+    const stale = { id: 'stale', number: 1, status: 'approved' };
+    let resolveStale!: (versions: typeof approved[]) => void;
+    api.listVersions
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveStale = resolve;
+          }),
+      )
+      .mockResolvedValueOnce([approved]);
+    const view = render(
+      <StartBatchForm
+        workspaceId="workspace-a"
+        recipeId="recipe"
+        canWrite
+        labels={labels}
+        onCreated={onCreated}
+      />,
+    );
+    view.rerender(
+      <StartBatchForm
+        workspaceId="workspace-b"
+        recipeId="recipe"
+        canWrite
+        labels={labels}
+        onCreated={onCreated}
+      />,
+    );
+    expect(await screen.findByRole('option', { name: 'Version 2' })).toBeInTheDocument();
+
+    await act(async () => resolveStale([stale]));
+    expect(screen.queryByRole('option', { name: 'Version 1' })).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Version 2' })).toBeInTheDocument();
   });
 
   it('allows correction after a validation response', async () => {
