@@ -162,6 +162,7 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
   const currentEquipment = options?.equipment.find((item) => item.id === selectedEquipmentId);
   const currentStyleGuide = options?.styleGuides.find((guide) => guide.id === selectedStyleGuideId);
   const currentStyle = currentStyles.find((item) => item.id === selectedStyleId);
+  const errorReference = error ? errorId : undefined;
 
   function validate(): string {
     if (step === 'kind' && !kind) return labels.errors.kindRequired;
@@ -244,7 +245,8 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
           <select
             id={`${titleId}-kind`}
             value={kind}
-            aria-describedby={`${titleId}-kind-description`}
+            aria-describedby={`${titleId}-kind-description${error ? ` ${errorId}` : ''}`}
+            aria-errormessage={errorReference}
             aria-invalid={Boolean(error)}
             onChange={(event) => {
               setKind(event.target.value as RecipeKind | '');
@@ -271,7 +273,8 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
           ) : (
             <select
               id={`${titleId}-equipment`}
-              value={equipmentId}
+              value={selectedEquipmentId}
+              aria-errormessage={errorReference}
               aria-invalid={Boolean(error)}
               onChange={(event) => {
                 setEquipmentId(event.target.value);
@@ -300,7 +303,8 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
             ) : (
               <select
                 id={`${titleId}-style-guide`}
-                value={styleGuideId}
+                value={selectedStyleGuideId}
+                aria-errormessage={errorReference}
                 aria-invalid={Boolean(error)}
                 onChange={(event) => {
                   setStyleGuideId(event.target.value);
@@ -317,7 +321,7 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
               </select>
             )}
           </div>
-          {styleGuideId && (
+          {selectedStyleGuideId && (
             <div className="recipe-wizard__field">
               <label htmlFor={`${titleId}-style`}>{labels.styleLabel}</label>
               {currentStyles.length === 0 ? (
@@ -325,7 +329,8 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
               ) : (
                 <select
                   id={`${titleId}-style`}
-                  value={styleId}
+                  value={selectedStyleId}
+                  aria-errormessage={errorReference}
                   aria-invalid={Boolean(error)}
                   onChange={(event) => {
                     setStyleId(event.target.value);
@@ -359,6 +364,7 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
                 min="0"
                 step="any"
                 value={targets.batchVolume}
+                aria-errormessage={errorReference}
                 aria-invalid={Boolean(error)}
                 onChange={(event) => updateTarget('batchVolume', event.target.value)}
               />
@@ -371,6 +377,7 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
                 min="0"
                 step="any"
                 value={targets.originalGravity}
+                aria-errormessage={errorReference}
                 aria-invalid={Boolean(error)}
                 onChange={(event) => updateTarget('originalGravity', event.target.value)}
               />
@@ -383,6 +390,7 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
                 min="0"
                 step="any"
                 value={targets.bitterness}
+                aria-errormessage={errorReference}
                 aria-invalid={Boolean(error)}
                 onChange={(event) => updateTarget('bitterness', event.target.value)}
               />
@@ -395,6 +403,7 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
                 min="0"
                 step="any"
                 value={targets.color}
+                aria-errormessage={errorReference}
                 aria-invalid={Boolean(error)}
                 onChange={(event) => updateTarget('color', event.target.value)}
               />
@@ -412,6 +421,7 @@ export function RecipeWizard({ workspaceId, labels, onDraft, onCancel }: RecipeW
             id={`${titleId}-name`}
             maxLength={200}
             value={name}
+            aria-errormessage={errorReference}
             aria-invalid={Boolean(error)}
             onChange={(event) => {
               setName(event.target.value);

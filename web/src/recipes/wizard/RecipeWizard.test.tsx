@@ -106,7 +106,12 @@ describe('RecipeWizard', () => {
     const form = await screen.findByRole('form', { name: labels.form });
 
     advanceForm();
-    expect(await screen.findByRole('alert')).toHaveTextContent(labels.errors.kindRequired);
+    const validationAlert = await screen.findByRole('alert');
+    expect(validationAlert).toHaveTextContent(labels.errors.kindRequired);
+    expect(screen.getByRole('combobox', { name: labels.kindLabel })).toHaveAttribute(
+      'aria-errormessage',
+      validationAlert.id,
+    );
 
     fireEvent.change(screen.getByRole('combobox', { name: labels.kindLabel }), {
       target: { value: 'all_grain' },
@@ -213,6 +218,37 @@ describe('RecipeWizard', () => {
     fireEvent.click(screen.getByRole('button', { name: labels.cancel }));
 
     expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  it('hides stale style choices after a workspace change', async () => {
+    const nextOptions: RecipeWizardOptions = {
+      equipment: [{ id: 'equipment-2', name: 'New kettle' } as Equipment],
+      styleGuides: [{ id: 'guide-2', name: 'New guide' } as StyleGuide],
+      styles: [{ id: 'style-2', guide_id: 'guide-2', name: 'New style' } as Style],
+    };
+    vi.mocked(listRecipeWizardOptions)
+      .mockResolvedValueOnce(options)
+      .mockResolvedValueOnce(nextOptions);
+    const props = { labels, onDraft: vi.fn(), onCancel: vi.fn() };
+    const { rerender } = render(<RecipeWizard workspaceId="workspace-1" {...props} />);
+
+    await screen.findByRole('combobox', { name: labels.kindLabel });
+    fireEvent.change(screen.getByRole('combobox', { name: labels.kindLabel }), {
+      target: { value: 'all_grain' },
+    });
+    advanceForm();
+    fireEvent.change(await screen.findByRole('combobox', { name: labels.equipmentLabel }), {
+      target: { value: 'equipment-1' },
+    });
+    advanceForm();
+    fireEvent.change(await screen.findByRole('combobox', { name: labels.styleGuideLabel }), {
+      target: { value: 'guide-1' },
+    });
+
+    rerender(<RecipeWizard workspaceId="workspace-2" {...props} />);
+
+    expect(await screen.findByRole('combobox', { name: labels.styleGuideLabel })).toHaveValue('');
+    expect(screen.queryByRole('combobox', { name: labels.styleLabel })).not.toBeInTheDocument();
   });
 
   it('requires workspace-scoped options to be selected again after a workspace change', async () => {
