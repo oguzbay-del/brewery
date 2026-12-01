@@ -41,7 +41,8 @@ jobs:
           [[ "$BASE_REF" == main && "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
           [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$REVIEW_HEAD" =~ ^[0-9a-f]{40}$ ]]
           # Fetch Git objects only. Never check out, source or execute PR files.
-          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" "refs/pull/$PR_NUMBER/head"
+          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
           [[ "$(git rev-parse HEAD)" == "$BASE_SHA" ]]
           [[ "$(git rev-parse origin/main)" == "$BASE_SHA" ]]
           [[ "$(git rev-parse FETCH_HEAD)" == "$REVIEW_HEAD" ]]
@@ -128,7 +129,8 @@ jobs:
           set -euo pipefail
           [[ "$BASE_REF" == main && "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
           [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$REVIEW_HEAD" =~ ^[0-9a-f]{40}$ ]]
-          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" "refs/pull/$PR_NUMBER/head"
+          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
           [[ "$(git rev-parse HEAD)" == "$BASE_SHA" ]]
           [[ "$(git rev-parse origin/main)" == "$BASE_SHA" ]]
           [[ "$(git rev-parse FETCH_HEAD)" == "$REVIEW_HEAD" ]]
@@ -137,3 +139,4 @@ jobs:
             args+=(--approved-head "$REVIEW_HEAD")
           fi
           python3 -I .github/scripts/dependency-guard.py "${args[@]}"
+          [[ "$(git rev-parse origin/main)" == "$BASE_SHA" ]]
