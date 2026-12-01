@@ -122,7 +122,7 @@ describe('ConnectedAppsScreen', () => {
     expect(await screen.findByRole('cell', { name: clientName })).not.toBeNull();
     expect(screen.getByRole('cell', { name: workspaceName })).not.toBeNull();
 
-    const row = screen.getByRole('row', { name: clientName, exact: false });
+    const row = screen.getByRole('row', { name: new RegExp(clientName) });
     fireEvent.click(within(row).getByRole('button', { name: labels.remove }));
 
     expect(within(row).getByRole('button', { name: labels.confirm })).not.toBeNull();
