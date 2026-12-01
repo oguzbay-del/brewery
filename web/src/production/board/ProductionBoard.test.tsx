@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 import ProductionBoard, { type ProductionBoardLabels } from './ProductionBoard';
 
-const api = vi.hoisted(() => ({ apiFetch: vi.fn() }));
-vi.mock('../../api/client', () => api);
+const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
+vi.mock('../../api/client', () => ({ apiFetch }));
 
 const labels: ProductionBoardLabels = {
   title: 'Board',
@@ -24,12 +24,14 @@ const labels: ProductionBoardLabels = {
   cleaningStatuses: { clean: 'Clean' },
 };
 
-beforeEach(() => api.apiFetch.mockReset());
-afterEach(cleanup);
+beforeEach(() => {
+  apiFetch.mockReset();
+});
+afterEach(() => cleanup());
 
 describe('ProductionBoard', () => {
   it('reads workspace-scoped lists and renders their recorded statuses separately', async () => {
-    api.apiFetch.mockImplementation((path: string) =>
+    apiFetch.mockImplementation((path: string) =>
       Promise.resolve(
         path.endsWith('/vessels')
           ? {
@@ -48,16 +50,16 @@ describe('ProductionBoard', () => {
     expect(screen.getByText('Clean')).toBeInTheDocument();
     expect(screen.getByText('Brewing')).toBeInTheDocument();
     expect(screen.getByText(labels.limitation)).toBeInTheDocument();
-    expect(api.apiFetch).toHaveBeenCalledWith('/v1/workspaces/ws%201/vessels', {
+    expect(apiFetch).toHaveBeenCalledWith('/v1/workspaces/ws%201/vessels', {
       signal: expect.any(AbortSignal),
     });
-    expect(api.apiFetch).toHaveBeenCalledWith('/v1/workspaces/ws%201/batches', {
+    expect(apiFetch).toHaveBeenCalledWith('/v1/workspaces/ws%201/batches', {
       signal: expect.any(AbortSignal),
     });
   });
 
   it('shows empty states and loads another page by keyboard', async () => {
-    api.apiFetch.mockImplementation((path: string) =>
+    apiFetch.mockImplementation((path: string) =>
       Promise.resolve(
         path.includes('/vessels') && !path.includes('?')
           ? { items: [{ id: 'v1', name: 'Tank' }], next_cursor: 'next cursor' }
@@ -71,7 +73,7 @@ describe('ProductionBoard', () => {
     expect(more).toHaveFocus();
     fireEvent.click(more);
     await waitFor(() =>
-      expect(api.apiFetch).toHaveBeenCalledWith('/v1/workspaces/ws/vessels?cursor=next+cursor', {
+      expect(apiFetch).toHaveBeenCalledWith('/v1/workspaces/ws/vessels?cursor=next+cursor', {
         signal: expect.any(AbortSignal),
       }),
     );
@@ -79,7 +81,7 @@ describe('ProductionBoard', () => {
   });
 
   it('shows independent errors and retries', async () => {
-    api.apiFetch.mockImplementation((path: string) =>
+    apiFetch.mockImplementation((path: string) =>
       path.endsWith('/vessels')
         ? Promise.reject(new Error('offline'))
         : Promise.resolve({ items: [], next_cursor: null }),
@@ -87,7 +89,7 @@ describe('ProductionBoard', () => {
     render(<ProductionBoard workspaceId="ws" allowed labels={labels} />);
     expect(await screen.findByText('Could not load')).toBeInTheDocument();
     expect(await screen.findByText('No batches')).toBeInTheDocument();
-    api.apiFetch.mockResolvedValue({ items: [], next_cursor: null });
+    apiFetch.mockResolvedValue({ items: [], next_cursor: null });
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('No vessels')).toBeInTheDocument();
   });
@@ -95,15 +97,15 @@ describe('ProductionBoard', () => {
   it('does not request data without host access and displays server permission errors', async () => {
     const view = render(<ProductionBoard workspaceId="ws" allowed={false} labels={labels} />);
     expect(screen.getByText('Access denied')).toBeInTheDocument();
-    expect(api.apiFetch).not.toHaveBeenCalled();
-    api.apiFetch.mockRejectedValue(new ApiError(403, null));
+    expect(apiFetch).not.toHaveBeenCalled();
+    apiFetch.mockRejectedValue(new ApiError(403, null));
     view.rerender(<ProductionBoard workspaceId="ws" allowed labels={labels} />);
     await waitFor(() => expect(screen.getAllByText('Access denied')).toHaveLength(2));
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
   });
 
   it('clears loaded data if a later page is forbidden', async () => {
-    api.apiFetch.mockImplementation((path: string) => {
+    apiFetch.mockImplementation((path: string) => {
       if (path.includes('?')) return Promise.reject(new ApiError(403, null));
       return Promise.resolve(
         path.endsWith('/vessels')
@@ -119,8 +121,9 @@ describe('ProductionBoard', () => {
 
   it('aborts old requests and never shows results from a previous workspace', async () => {
     const pending: Array<{ resolve: (value: unknown) => void; signal: AbortSignal }> = [];
-    api.apiFetch.mockImplementation((_path: string, options: { signal: AbortSignal }) =>
-      new Promise((resolve) => pending.push({ resolve, signal: options.signal })),
+    apiFetch.mockImplementation(
+      (_path: string, options: { signal: AbortSignal }) =>
+        new Promise((resolve) => pending.push({ resolve, signal: options.signal })),
     );
     const view = render(<ProductionBoard workspaceId="old" allowed labels={labels} />);
     view.rerender(<ProductionBoard workspaceId="new" allowed labels={labels} />);
@@ -136,7 +139,7 @@ describe('ProductionBoard', () => {
   });
 
   it('does not invent labels for unrecognized statuses', async () => {
-    api.apiFetch.mockImplementation((path: string) =>
+    apiFetch.mockImplementation((path: string) =>
       Promise.resolve(
         path.endsWith('/vessels')
           ? { items: [], next_cursor: null }

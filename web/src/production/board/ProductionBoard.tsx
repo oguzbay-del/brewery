@@ -64,11 +64,10 @@ function usePage<T>(workspaceId: string, resource: 'vessels' | 'batches') {
       },
       (error: unknown) => {
         if (!controller.signal.aborted) {
-          const denied = error instanceof ApiError && (error.status === 401 || error.status === 403);
+          const denied =
+            error instanceof ApiError && (error.status === 401 || error.status === 403);
           setState((previous) =>
-            denied
-              ? { items: [], next: null, status: 'denied' }
-              : { ...previous, status: 'error' },
+            denied ? { items: [], next: null, status: 'denied' } : { ...previous, status: 'error' },
           );
         }
       },
@@ -133,7 +132,9 @@ function BoardContent({ workspaceId, labels }: Omit<ProductionBoardProps, 'allow
                     {labels.cleaningStatus}{' '}
                     <StatusBadge
                       tone="neutral"
-                      label={labels.cleaningStatuses[vessel.cleaning_status] ?? labels.unknownStatus}
+                      label={
+                        labels.cleaningStatuses[vessel.cleaning_status] ?? labels.unknownStatus
+                      }
                     />
                   </span>
                 )}
