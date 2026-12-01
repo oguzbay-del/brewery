@@ -12,10 +12,9 @@ it('reads an encoded recipe version with the request signal', async () => {
 
   await getRecipeVersion('ws / 1', 'version/1', signal);
 
-  expect(apiFetch).toHaveBeenCalledWith(
-    '/v1/workspaces/ws%20%2F%201/recipe-versions/version%2F1',
-    { signal },
-  );
+  expect(apiFetch).toHaveBeenCalledWith('/v1/workspaces/ws%20%2F%201/recipe-versions/version%2F1', {
+    signal,
+  });
 });
 
 it('posts only the target volume for a scale preview', async () => {

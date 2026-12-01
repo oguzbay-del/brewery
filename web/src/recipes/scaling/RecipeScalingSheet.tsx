@@ -300,11 +300,7 @@ function RecipeScalingSheetForVersion({
               </span>
             </label>
           </div>
-          <p
-            id={`${id}-validation`}
-            className="recipe-scaling__validation"
-            aria-live="polite"
-          >
+          <p id={`${id}-validation`} className="recipe-scaling__validation" aria-live="polite">
             {targetVolume !== '' && !targetIsValid ? labels.invalidTarget : ''}
           </p>
           <div className="recipe-scaling__actions">
