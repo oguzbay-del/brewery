@@ -122,6 +122,5 @@ struct WaterReportView: View {
         WaterReportView(draft: $draft, canWrite: false, copy: .init()) {}
     }
     .preferredColorScheme(.dark)
-    .environment(\.colorSchemeContrast, .increased)
 }
 #endif
