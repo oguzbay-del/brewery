@@ -63,7 +63,7 @@ export function AlternativeRecipeForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canWrite) return;
+    if (!canWrite || state === 'submitting') return;
 
     const volume = positiveNumber(batchVolume);
     const gravity = targetGravity.trim() === '' ? undefined : positiveNumber(targetGravity);
@@ -78,8 +78,13 @@ export function AlternativeRecipeForm({
       ...(gravity === undefined ? {} : { target_og_sg: gravity }),
     };
     const signature = JSON.stringify([workspaceId, name.trim(), version]);
-    if (intent.current?.signature !== signature) {
-      intent.current = { signature, idempotencyKey: newIdempotencyKey() };
+    try {
+      if (intent.current?.signature !== signature) {
+        intent.current = { signature, idempotencyKey: newIdempotencyKey() };
+      }
+    } catch {
+      setState('error');
+      return;
     }
 
     setState('submitting');

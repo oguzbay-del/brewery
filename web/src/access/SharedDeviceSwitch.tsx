@@ -32,7 +32,11 @@ export interface SharedDeviceSwitchProps {
   onSwitched: (result: SwitchResponse) => void;
 }
 
-type LoadState = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; members: MemberTile[] };
+type LoadState =
+  | { kind: 'loading' }
+  | { kind: 'error' }
+  | { kind: 'denied' }
+  | { kind: 'ready'; members: MemberTile[] };
 
 export function SharedDeviceSwitch(props: SharedDeviceSwitchProps) {
   return (
@@ -51,7 +55,9 @@ function SharedDeviceSwitchSession({
   const [reload, setReload] = useState(0);
   const [memberId, setMemberId] = useState('');
   const [pin, setPin] = useState('');
-  const [submit, setSubmit] = useState<'idle' | 'pending' | 'invalid' | 'locked' | 'error'>('idle');
+  const [submit, setSubmit] = useState<
+    'idle' | 'pending' | 'invalid' | 'locked' | 'denied' | 'error'
+  >('idle');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -59,8 +65,13 @@ function SharedDeviceSwitchSession({
       (members) => {
         if (!controller.signal.aborted) setLoad({ kind: 'ready', members });
       },
-      () => {
-        if (!controller.signal.aborted) setLoad({ kind: 'error' });
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setLoad(
+          error instanceof ApiError && (error.status === 401 || error.status === 403)
+            ? { kind: 'denied' }
+            : { kind: 'error' },
+        );
       },
     );
     return () => controller.abort();
@@ -74,6 +85,7 @@ function SharedDeviceSwitchSession({
 
   async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submit === 'pending') return;
     if (!/^\d{6}$/.test(pin) || !memberId) {
       setSubmit('invalid');
       return;
@@ -86,10 +98,16 @@ function SharedDeviceSwitchSession({
       onSwitched(result);
     } catch (error: unknown) {
       if (error instanceof ApiError && (error.status === 429 || error.code === 'rate_limited')) {
+        setPin('');
         setSubmit('locked');
       } else if (error instanceof ApiError && error.status === 401) {
+        setPin('');
         setSubmit('invalid');
+      } else if (error instanceof ApiError && error.status === 403) {
+        setPin('');
+        setSubmit('denied');
       } else {
+        setPin('');
         setSubmit('error');
       }
     }
@@ -99,6 +117,7 @@ function SharedDeviceSwitchSession({
     <section className="access-screen" aria-labelledby={`${id}-title`}>
       <h1 id={`${id}-title`}>{labels.title}</h1>
       {load.kind === 'loading' && <StateView kind="loading" title={labels.loading} />}
+      {load.kind === 'denied' && <Callout tone="warning" title={labels.denied} />}
       {load.kind === 'error' && (
         <StateView
           kind="error"
@@ -149,6 +168,7 @@ function SharedDeviceSwitchSession({
           />
           {submit === 'invalid' && <Callout tone="error" title={labels.invalidPin} />}
           {submit === 'locked' && <Callout tone="error" title={labels.locked} />}
+          {submit === 'denied' && <Callout tone="warning" title={labels.denied} />}
           {submit === 'error' && <Callout tone="error" title={labels.error} />}
           <button type="submit" disabled={submit === 'pending' || !memberId}>
             {submit === 'pending' ? labels.unlocking : labels.unlock}

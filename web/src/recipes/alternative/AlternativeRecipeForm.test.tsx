@@ -93,4 +93,16 @@ describe('AlternativeRecipeForm', () => {
     fireEvent.click(screen.getByRole('button', { name: labels.create }));
     expect(await screen.findByText(labels.denied)).toBeInTheDocument();
   });
+
+  it('reports secure key generation failure without creating a recipe', () => {
+    newIdempotencyKey.mockImplementationOnce(() => {
+      throw new Error('Secure UUID generation is unavailable');
+    });
+    show();
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: labels.create }));
+
+    expect(screen.getByText(labels.error)).toBeInTheDocument();
+    expect(createRecipe).not.toHaveBeenCalled();
+  });
 });

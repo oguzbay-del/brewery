@@ -120,4 +120,34 @@ describe('InvitationScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: labels.send }));
     expect(await screen.findByText(labels.stepUp)).toBeInTheDocument();
   });
+
+  it('reuses the idempotency key when the same create intent is retried', async () => {
+    createInvitation
+      .mockRejectedValueOnce(new Error('temporary'))
+      .mockResolvedValueOnce({ ...invitation, email_sent: true });
+    show();
+    fireEvent.change(await screen.findByLabelText(labels.email), {
+      target: { value: 'brewer@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: labels.send }));
+    await screen.findByText(labels.error);
+    fireEvent.click(screen.getByRole('button', { name: labels.send }));
+
+    await screen.findByText(labels.sent);
+    expect(createInvitation).toHaveBeenCalledTimes(2);
+    expect(createInvitation.mock.calls[0]?.[2]).toBe(createInvitation.mock.calls[1]?.[2]);
+  });
+
+  it('does not send a second request while create is pending', async () => {
+    createInvitation.mockReturnValue(new Promise(() => {}));
+    show();
+    fireEvent.change(await screen.findByLabelText(labels.email), {
+      target: { value: 'brewer@example.com' },
+    });
+    const send = screen.getByRole('button', { name: labels.send });
+    fireEvent.click(send);
+    fireEvent.click(send);
+
+    expect(createInvitation).toHaveBeenCalledOnce();
+  });
 });

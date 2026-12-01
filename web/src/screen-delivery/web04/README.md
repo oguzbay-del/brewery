@@ -19,9 +19,10 @@ entries, shared Kit parts or a shared shell.
 ## Acceptance evidence
 
 - Typecheck, lint, format, token check and production build passed.
-- Vitest passed: 86 files and 567 tests.
+- Vitest passed: 86 files and 572 tests.
 - Standard Chromium E2E passed: 36 tests.
 - Feature-local UIQ harness passed 36 responsive geometry and axe checks at 9 widths, 4 themes and
-  320/640 CSS px reflow.
+  320/640 CSS px reflow. `e2e/visual/web04-report.spec.ts` runs this matrix against the multi-page
+  WEB-04 build.
 - The Chromium harness produced four EN screenshots at 820 and 1366 px in light and dark themes.
 - TR catalog and real-route evidence remain blocked by the #849 shared-catalog and shell handoff.

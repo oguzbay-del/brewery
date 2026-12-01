@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/errors';
 import { Callout, StateView } from '../kit';
 import {
@@ -6,6 +6,7 @@ import {
   listInvitationScreenData,
   revokeInvitation,
   type Invitation,
+  type NewInvitation,
   type Role,
 } from './invitationsApi';
 import './access.css';
@@ -55,6 +56,11 @@ type LoadState =
   | { kind: 'error' }
   | { kind: 'ready'; roles: Role[]; invitations: Invitation[] };
 
+interface CreateIntent {
+  signature: string;
+  idempotencyKey: string;
+}
+
 function validEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
@@ -75,6 +81,7 @@ function InvitationScreenSession({
   const [email, setEmail] = useState('');
   const [roleId, setRoleId] = useState('');
   const [scopeKey, setScopeKey] = useState('');
+  const createIntent = useRef<CreateIntent | null>(null);
   const [submit, setSubmit] = useState<
     'idle' | 'pending' | 'invalid' | 'denied' | 'step-up' | 'error'
   >('idle');
@@ -108,25 +115,33 @@ function InvitationScreenSession({
 
   async function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!canWrite) return;
+    if (!canWrite || submit === 'pending') return;
     const address = email.trim();
     if (!validEmail(address) || !roleId) {
       setSubmit('invalid');
       return;
     }
     const scope = scopes.find((item) => `${item.kind}:${item.id}` === scopeKey);
+    const body: NewInvitation = {
+      email: address,
+      role_id: roleId,
+      ...(scope ? { scope_kind: scope.kind, scope_id: scope.id } : {}),
+    };
+    const signature = JSON.stringify([workspaceId, body]);
+    try {
+      if (createIntent.current?.signature !== signature) {
+        createIntent.current = { signature, idempotencyKey: crypto.randomUUID() };
+      }
+    } catch {
+      setSubmit('error');
+      return;
+    }
+
     setSubmit('pending');
     setMessage('');
     try {
-      const result = await createInvitation(
-        workspaceId,
-        {
-          email: address,
-          role_id: roleId,
-          ...(scope ? { scope_kind: scope.kind, scope_id: scope.id } : {}),
-        },
-        crypto.randomUUID(),
-      );
+      const result = await createInvitation(workspaceId, body, createIntent.current.idempotencyKey);
+      createIntent.current = null;
       setEmail('');
       setSubmit('idle');
       setMessage(result.email_sent ? labels.sent : labels.sentNoMail);

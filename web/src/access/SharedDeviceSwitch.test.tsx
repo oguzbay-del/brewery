@@ -81,5 +81,25 @@ describe('SharedDeviceSwitch', () => {
     fireEvent.change(screen.getByLabelText(labels.pin), { target: { value: '123456' } });
     fireEvent.click(screen.getByRole('button', { name: labels.unlock }));
     expect(await screen.findByText(labels.locked)).toBeInTheDocument();
+    expect(screen.getByLabelText(labels.pin)).toHaveValue('');
+  });
+
+  it('reports an invalid device key without showing the member form', async () => {
+    listSharedDeviceMembers.mockRejectedValue(new ApiError(401, null));
+    show();
+
+    expect(await screen.findByText(labels.denied)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: labels.unlock })).not.toBeInTheDocument();
+  });
+
+  it('reports a module denial from the switch API', async () => {
+    switchSharedDeviceMember.mockRejectedValue(new ApiError(403, null));
+    show();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Sam Brewer' }));
+    fireEvent.change(screen.getByLabelText(labels.pin), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: labels.unlock }));
+
+    expect(await screen.findByText(labels.denied)).toBeInTheDocument();
+    expect(screen.getByLabelText(labels.pin)).toHaveValue('');
   });
 });
