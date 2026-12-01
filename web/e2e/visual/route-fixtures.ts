@@ -1,6 +1,17 @@
 import { test } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
-import type { Batch, BatchSummaryData } from '../../src/batches/api';
+import type { components } from '../../../sozlesme/istemci/typescript/src/schema';
+
+type Batch = components['schemas']['Batch'];
+type BatchSummaryData = {
+  batch?: { id: string; code: string };
+  plan?: Record<string, unknown>;
+  actual?: Record<string, unknown>;
+  difference?: Record<string, unknown>;
+  ingredients?: unknown[];
+  steps?: { done: number; total: number; items: unknown[] };
+  stage_events?: unknown[];
+};
 
 /** Opt-in environment variable for the route report matrix (UIQ-10C). */
 export const ROUTE_REPORT_ENV = 'UIQ_ROUTE_REPORT';
