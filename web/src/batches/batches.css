@@ -18,7 +18,14 @@
   min-inline-size: 0;
 }
 .batches button {
+  appearance: none;
   min-block-size: var(--tap-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
 }
 .batches__header h1 {
   min-inline-size: 0;
