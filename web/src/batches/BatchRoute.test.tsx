@@ -176,7 +176,9 @@ describe('batch route', () => {
 
   it('starts and finishes a brew-day step from the selected batch and refreshes its summary', async () => {
     window.location.hash = '#/';
-    stubFetch(Promise.resolve(json({ workspaces: [{ id: workspaceId }] })));
+    stubFetch(
+      Promise.resolve(json({ workspaces: [{ id: workspaceId, permissions: ['batch.record'] }] })),
+    );
     api.listBatches.mockResolvedValue({
       items: [
         {
@@ -249,7 +251,11 @@ describe('batch route', () => {
 
   it('does not expose brew-day writes for a read-only workspace module', async () => {
     window.location.hash = '#/';
-    stubFetch(Promise.resolve(json({ workspaces: [{ id: workspaceId }] })), true, true);
+    stubFetch(
+      Promise.resolve(json({ workspaces: [{ id: workspaceId, permissions: ['batch.record'] }] })),
+      true,
+      true,
+    );
     api.listBatches.mockResolvedValue({
       items: [
         {
@@ -300,7 +306,9 @@ describe('batch route', () => {
 
   it('fails closed after the server denies a brew-day write', async () => {
     window.location.hash = '#/';
-    stubFetch(Promise.resolve(json({ workspaces: [{ id: workspaceId }] })));
+    stubFetch(
+      Promise.resolve(json({ workspaces: [{ id: workspaceId, permissions: ['batch.record'] }] })),
+    );
     api.listBatches.mockResolvedValue({
       items: [
         {
@@ -347,5 +355,58 @@ describe('batch route', () => {
     expect(await screen.findByText('Recording is unavailable for this batch.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Start step' })).not.toBeInTheDocument();
     expect(brewDayApi.updateBrewDayStep).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not expose brew-day writes without the batch record permission', async () => {
+    window.location.hash = '#/';
+    stubFetch(
+      Promise.resolve(json({ workspaces: [{ id: workspaceId, permissions: ['recipe.view'] }] })),
+    );
+    api.listBatches.mockResolvedValue({
+      items: [
+        {
+          id: 'batch-1',
+          name: 'House IPA',
+          code: 'B-0001',
+          stage: 'brewing',
+          created_at: '2026-12-01T00:00:00Z',
+          updated_at: '2026-12-01T00:00:00Z',
+          recipe_id: 'recipe-1',
+          recipe_version_id: 'recipe-version-1',
+          recipe_version_number: 1,
+          version: 1,
+        },
+      ],
+      next_cursor: null,
+    } satisfies BatchPage);
+    api.getBatchSummary.mockResolvedValue({
+      steps: { done: 0, total: 1, items: [] },
+    } satisfies BatchSummaryData);
+    brewDayApi.listBrewDaySteps.mockResolvedValue({
+      items: [
+        {
+          id: 'step-1',
+          name: 'Mash',
+          position: 1,
+          status: 'pending',
+          version: 1,
+        },
+      ],
+      next_cursor: null,
+    });
+    brewDayApi.getBrewDayPackage.mockResolvedValue({
+      content_version: 1,
+      created_at: '2026-12-01T00:00:00Z',
+    });
+
+    render(<App />);
+    fireEvent.click(await screen.findByRole('link', { name: 'Batches' }));
+    fireEvent.click(await screen.findByRole('button', { name: /House IPA/ }));
+    await screen.findByText('0 / 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Open brew day' }));
+
+    expect(await screen.findByText('Recording is unavailable for this batch.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Start step' })).not.toBeInTheDocument();
+    expect(brewDayApi.updateBrewDayStep).not.toHaveBeenCalled();
   });
 });

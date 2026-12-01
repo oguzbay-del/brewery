@@ -12,10 +12,20 @@ type State =
 
 export interface BatchListScreenProps {
   workspaceId: string;
+  workspaceCanRecord?: boolean;
 }
 
-export default function BatchListScreen({ workspaceId }: BatchListScreenProps) {
-  return <BatchListForWorkspace key={workspaceId} workspaceId={workspaceId} />;
+export default function BatchListScreen({
+  workspaceId,
+  workspaceCanRecord = false,
+}: BatchListScreenProps) {
+  return (
+    <BatchListForWorkspace
+      key={workspaceId}
+      workspaceId={workspaceId}
+      workspaceCanRecord={workspaceCanRecord}
+    />
+  );
 }
 
 function BatchSummaryRequest({
@@ -88,7 +98,7 @@ function BatchSummaryRequest({
   );
 }
 
-function BatchListForWorkspace({ workspaceId }: BatchListScreenProps) {
+function BatchListForWorkspace({ workspaceId, workspaceCanRecord = false }: BatchListScreenProps) {
   const strings = batchText();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [reload, setReload] = useState(0);
@@ -159,6 +169,7 @@ function BatchListForWorkspace({ workspaceId }: BatchListScreenProps) {
         workspaceId={workspaceId}
         batchId={selected.id}
         batchName={selected.name}
+        workspaceCanRecord={workspaceCanRecord}
         onBack={() => {
           setSelectedView('summary');
         }}

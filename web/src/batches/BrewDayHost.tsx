@@ -7,10 +7,17 @@ interface BrewDayHostProps {
   workspaceId: string;
   batchId: string;
   batchName: string;
+  workspaceCanRecord: boolean;
   onBack: () => void;
 }
 
-export default function BrewDayHost({ workspaceId, batchId, batchName, onBack }: BrewDayHostProps) {
+export default function BrewDayHost({
+  workspaceId,
+  batchId,
+  batchName,
+  workspaceCanRecord,
+  onBack,
+}: BrewDayHostProps) {
   const strings = batchText();
   const moduleAccess = useModuleAccess('core');
 
@@ -27,7 +34,7 @@ export default function BrewDayHost({ workspaceId, batchId, batchName, onBack }:
       <BrewDayScreen
         workspaceId={workspaceId}
         batchId={batchId}
-        canRecord={moduleAccess === 'on'}
+        canRecord={moduleAccess === 'on' && workspaceCanRecord}
         inputSource="manual"
         labels={strings.brewDay}
         locale={resolveLocale()}

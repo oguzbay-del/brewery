@@ -33,7 +33,13 @@ afterEach(() => cleanup());
 describe('BrewDayHost', () => {
   it('passes the selected batch and writable module access to the brew-day screen', () => {
     render(
-      <BrewDayHost workspaceId="ws-1" batchId="batch-1" batchName="House IPA" onBack={vi.fn()} />,
+      <BrewDayHost
+        workspaceId="ws-1"
+        batchId="batch-1"
+        batchName="House IPA"
+        workspaceCanRecord
+        onBack={vi.fn()}
+      />,
     );
 
     expect(screen.getByTestId('brew-day-screen')).toHaveAttribute('data-workspace-id', 'ws-1');
@@ -48,17 +54,43 @@ describe('BrewDayHost', () => {
     (access) => {
       moduleAccess.value = access;
       render(
-        <BrewDayHost workspaceId="ws-1" batchId="batch-1" batchName="House IPA" onBack={vi.fn()} />,
+        <BrewDayHost
+          workspaceId="ws-1"
+          batchId="batch-1"
+          batchName="House IPA"
+          workspaceCanRecord
+          onBack={vi.fn()}
+        />,
       );
 
       expect(screen.getByTestId('brew-day-screen')).toHaveAttribute('data-can-record', 'false');
     },
   );
 
+  it('does not enable recording without the workspace record permission', () => {
+    render(
+      <BrewDayHost
+        workspaceId="ws-1"
+        batchId="batch-1"
+        batchName="House IPA"
+        workspaceCanRecord={false}
+        onBack={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId('brew-day-screen')).toHaveAttribute('data-can-record', 'false');
+  });
+
   it('returns to the selected batch summary', () => {
     const onBack = vi.fn();
     render(
-      <BrewDayHost workspaceId="ws-1" batchId="batch-1" batchName="House IPA" onBack={onBack} />,
+      <BrewDayHost
+        workspaceId="ws-1"
+        batchId="batch-1"
+        batchName="House IPA"
+        workspaceCanRecord
+        onBack={onBack}
+      />,
     );
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to summary' }));
