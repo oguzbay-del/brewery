@@ -6,6 +6,7 @@ import {
   REPORT_MODES,
   REPORT_ROUTES,
   applyPreferences,
+  attachJsonReport,
   installFixedClock,
   installRouteMocks,
   navigateToRoute,
@@ -24,10 +25,15 @@ const SCENARIOS: BatchReportScenario[] = [
   'empty',
   'list-loading',
   'list-error',
+  'list-permission',
   'module-off',
   'read-only',
 ];
-const SUMMARY_SCENARIOS: BatchReportScenario[] = ['summary-loading', 'summary-error'];
+const SUMMARY_SCENARIOS: BatchReportScenario[] = [
+  'summary-loading',
+  'summary-error',
+  'summary-permission',
+];
 
 test.describe('UIQ-10C batch screen state report', () => {
   if (!REPORT_ENABLED) return;
@@ -74,10 +80,7 @@ test.describe('UIQ-10C batch screen state report', () => {
           })),
           mockState,
         };
-        await testInfo.attach(`report-E11-${mode}-${scenario}.json`, {
-          body: JSON.stringify(report, null, 2),
-          contentType: 'application/json',
-        });
+        await attachJsonReport(testInfo, `report-E11-${mode}-${scenario}.json`, report);
         await testInfo.attach(`screen-E11-${mode}-${scenario}.png`, {
           body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
           contentType: 'image/png',
@@ -102,26 +105,19 @@ test.describe('UIQ-10C batch screen state report', () => {
           const summaryAxe = await new AxeBuilder({ page })
             .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
             .analyze();
-          await testInfo.attach(`report-E15-${mode}-read-only.json`, {
-            body: JSON.stringify(
-              {
-                screenKey: 'E15',
-                mode,
-                scenario,
-                viewport: VIEWPORT,
-                geometry: summaryGeometry,
-                axe: summaryAxe.violations.map((violation) => ({
-                  id: violation.id,
-                  impact: violation.impact ?? null,
-                  help: violation.help,
-                  nodeCount: violation.nodes.length,
-                })),
-                mockState,
-              },
-              null,
-              2,
-            ),
-            contentType: 'application/json',
+          await attachJsonReport(testInfo, `report-E15-${mode}-read-only.json`, {
+            screenKey: 'E15',
+            mode,
+            scenario,
+            viewport: VIEWPORT,
+            geometry: summaryGeometry,
+            axe: summaryAxe.violations.map((violation) => ({
+              id: violation.id,
+              impact: violation.impact ?? null,
+              help: violation.help,
+              nodeCount: violation.nodes.length,
+            })),
+            mockState,
           });
           await testInfo.attach(`screen-E15-${mode}-read-only.png`, {
             body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
@@ -174,10 +170,7 @@ test.describe('UIQ-10C batch screen state report', () => {
           })),
           mockState,
         };
-        await testInfo.attach(`report-E15-${mode}-${scenario}.json`, {
-          body: JSON.stringify(report, null, 2),
-          contentType: 'application/json',
-        });
+        await attachJsonReport(testInfo, `report-E15-${mode}-${scenario}.json`, report);
         await testInfo.attach(`screen-E15-${mode}-${scenario}.png`, {
           body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
           contentType: 'image/png',

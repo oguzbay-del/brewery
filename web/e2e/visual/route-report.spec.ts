@@ -6,6 +6,7 @@ import {
   ROUTE_REPORT_ENV,
   applyPreferences,
   attachDefectScreenshot,
+  attachJsonReport,
   buildReportCells,
   installFixedClock,
   installRouteMocks,
@@ -96,7 +97,7 @@ test.describe('UIQ-10C product screen report', () => {
   test.use({ reducedMotion: 'reduce', deviceScaleFactor: 1 });
 
   for (const cell of CELLS) {
-    test(`${cell.id} reports E11 and E15 geometry and axe findings`, async ({ page }) => {
+    test(`${cell.id} reports E11 and E15 geometry and axe findings`, async ({ page }, testInfo) => {
       await installFixedClock(page);
       await applyPreferences(page, cell.theme, cell.locale);
       const mockState = await installRouteMocks(page, { mode: cell.mode });
@@ -143,10 +144,7 @@ test.describe('UIQ-10C product screen report', () => {
         mockState,
       };
 
-      await test.info().attach(`report-${cell.id}.json`, {
-        body: JSON.stringify(report, null, 2),
-        contentType: 'application/json',
-      });
+      await attachJsonReport(testInfo, `report-${cell.id}.json`, report);
       await attachDefectScreenshot(page, { ...cell, id: `${cell.id}__E15` }, summaryCounts);
 
       expect(listReady.sectionVisible).toBe(true);
@@ -192,9 +190,6 @@ test.describe('UIQ-10C product screen report', () => {
       screenCompleteClaim: false,
       screens: SCREEN_COVERAGE,
     };
-    await testInfo.attach('e01-e64-screen-coverage.json', {
-      body: JSON.stringify(report, null, 2),
-      contentType: 'application/json',
-    });
+    await attachJsonReport(testInfo, 'e01-e64-screen-coverage.json', report);
   });
 });

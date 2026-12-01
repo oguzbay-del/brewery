@@ -1,5 +1,6 @@
+import { writeFile } from 'node:fs/promises';
 import { test } from '@playwright/test';
-import type { Page, Route } from '@playwright/test';
+import type { Page, Route, TestInfo } from '@playwright/test';
 import type { components } from '../../../sozlesme/istemci/typescript/src/schema';
 
 type Batch = components['schemas']['Batch'];
@@ -30,8 +31,10 @@ export type BatchReportScenario =
   | 'empty'
   | 'list-loading'
   | 'list-error'
+  | 'list-permission'
   | 'summary-loading'
   | 'summary-error'
+  | 'summary-permission'
   | 'module-off'
   | 'read-only';
 
@@ -194,6 +197,14 @@ export async function applyPreferences(
       } catch {
         // Storage can be blocked. The document attributes remain the fallback.
       }
+      document.addEventListener(
+        'DOMContentLoaded',
+        () => {
+          document.documentElement.dataset.theme = values.theme;
+          document.documentElement.lang = values.locale;
+        },
+        { once: true },
+      );
     },
     { theme, locale },
   );
@@ -258,7 +269,9 @@ export async function installRouteMocks(
       state.batchListRequests += 1;
       if (scenario === 'list-loading') await holdResponse(state);
       state.batchListResponses += 1;
-      if (scenario === 'list-error') {
+      if (scenario === 'list-permission') {
+        await fulfillProblem(route, 403, 'forbidden');
+      } else if (scenario === 'list-error') {
         await fulfillProblem(route, 500, 'internal');
       } else {
         const items = scenario === 'empty' ? [] : fixture.batches;
@@ -276,7 +289,9 @@ export async function installRouteMocks(
       state.summaryRequests += 1;
       if (scenario === 'summary-loading') await holdResponse(state);
       state.summaryResponses += 1;
-      if (scenario === 'summary-error') {
+      if (scenario === 'summary-permission') {
+        await fulfillProblem(route, 403, 'forbidden');
+      } else if (scenario === 'summary-error') {
         await fulfillProblem(route, 500, 'internal');
       } else {
         await route.fulfill({
@@ -421,7 +436,7 @@ export async function waitForBatchListScenario(
 
   if (scenario === 'list-loading') {
     await screen.locator('[role="status"]').waitFor({ state: 'visible' });
-  } else if (scenario === 'list-error') {
+  } else if (scenario === 'list-error' || scenario === 'list-permission') {
     await screen.locator('[role="alert"]').waitFor({ state: 'visible' });
   } else {
     await page.locator('[data-testid="batch-list-screen"][data-state="ready"]').waitFor({
@@ -448,7 +463,7 @@ export async function waitForBatchSummaryScenario(
   const summary = page.locator('aside.batches__summary');
   if (scenario === 'summary-loading') {
     await summary.locator('[role="status"]').waitFor({ state: 'visible' });
-  } else if (scenario === 'summary-error') {
+  } else if (scenario === 'summary-error' || scenario === 'summary-permission') {
     await summary.locator('[role="alert"]').waitFor({ state: 'visible' });
   } else {
     await summary.locator('dl').waitFor({ state: 'visible' });
@@ -465,6 +480,19 @@ export async function readPreferences(
   }));
 
   return { ...applied, themeControl: controls.theme, localeControl: controls.locale };
+}
+
+export async function attachJsonReport(
+  testInfo: TestInfo,
+  name: string,
+  report: unknown,
+): Promise<void> {
+  const reportPath = testInfo.outputPath(name);
+  await writeFile(reportPath, JSON.stringify(report, null, 2));
+  await testInfo.attach(name, {
+    path: reportPath,
+    contentType: 'application/json',
+  });
 }
 
 const BATCH_FIXTURES: Record<

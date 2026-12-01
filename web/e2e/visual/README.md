@@ -8,7 +8,7 @@ The product route report covers E11 (`pane-rl`) and E15 (`pane-bs`) on the route
 
 The route matrix covers seven viewports and both reflow widths, in the four themes and both locales. Geometry and axe run on the list and summary screens in Chromium and Playwright WebKit. Each cell has a JSON report. A screenshot is attached when a geometry or axe finding exists.
 
-The route-state report captures loading, empty, error, module-off, and read-only states for E11. It captures loading, error, and read-only states for E15. The report attaches its E01–E64 coverage index. A missing route is `missing`; a report does not mean that a screen is complete. E37 is not applicable to web because it is an Apple Watch screen.
+The route-state report captures loading, empty, error, permission, module-off, and read-only states for E11. It captures loading, error, permission, and read-only states for E15. The report attaches its E01–E64 coverage index. A missing route is `missing`; a report does not mean that a screen is complete. E37 is not applicable to web because it is an Apple Watch screen.
 
 The screenshot suite captures the Kit gallery and E11/E15 at 1366×1024 and 820×1180 in light and dark themes. The gallery capture uses Turkish. The route capture uses English and both workspace fixtures. The suite does not create or update baselines. Set `UIQ_VISUAL_COMPARE=1` only when the approved baseline files are available. Do not run `--update-snapshots` in a normal report run.
 

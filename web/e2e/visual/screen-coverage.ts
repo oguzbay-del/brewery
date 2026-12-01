@@ -34,7 +34,7 @@ export const SCREEN_COVERAGE: ScreenCoverageEntry[] = [
     applicableModes: ['home', 'business'],
     status: 'reported',
     evidence:
-      'GET /v1/workspaces/{workspace_id}/batches; ready, empty, loading, error, module-off, and read-only states.',
+      'GET /v1/workspaces/{workspace_id}/batches; ready, empty, loading, error, permission, module-off, and read-only states.',
   },
   missing('E12', 'pane-wa', ['home']),
   missing('E13', 'pane-mm', ['home']),
@@ -45,7 +45,7 @@ export const SCREEN_COVERAGE: ScreenCoverageEntry[] = [
     applicableModes: ['home', 'business'],
     status: 'reported',
     evidence:
-      'GET /v1/workspaces/{workspace_id}/batches/{id}/summary; ready, loading, error, and read-only states.',
+      'GET /v1/workspaces/{workspace_id}/batches/{id}/summary; ready, loading, error, permission, and read-only states.',
   },
   missing('E16', 'pane-tools', ['home']),
   missing('E17', 'pane-ing', ['home']),
