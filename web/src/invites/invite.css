@@ -1,0 +1,32 @@
+.invite-screen {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: var(--form-max);
+  min-inline-size: 0;
+}
+
+.invite-screen h1,
+.invite-screen p {
+  margin: 0;
+}
+
+.invite-screen p {
+  color: var(--label2);
+}
+
+.invite-screen > button {
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--blue);
+  color: var(--bg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.invite-screen > button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
