@@ -2,18 +2,19 @@ import XCTest
 
 @MainActor
 func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
-    let candidates = [
-        app.descendants(matching: .any)["shell.tab.settings"],
-        app.cells["Settings"],
-        app.buttons["Settings"],
-        app.tabBars.buttons["Settings"],
-    ]
-    for candidate in candidates {
+    let identifiedItem = app.descendants(matching: .any)["shell.tab.settings"]
+    if identifiedItem.waitForExistence(timeout: 2) {
+        for item in identifiedItem.allElementsBoundByIndex where item.isHittable {
+            return item
+        }
+    }
+    let fallbacks = [app.cells["Settings"], app.buttons["Settings"], app.tabBars.buttons["Settings"]]
+    for candidate in fallbacks {
         if candidate.waitForExistence(timeout: 2), candidate.isHittable {
             return candidate
         }
     }
-    return candidates[0]
+    return identifiedItem.firstMatch
 }
 
 /// iPad only. Run on an iPad simulator; the tests skip on an iPhone.
@@ -45,7 +46,7 @@ final class IPadAdaptiveUITests: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US",
             "-ApplePersistenceIgnoreState", "YES",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ]
         app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
         app.launch()

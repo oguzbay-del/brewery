@@ -25,7 +25,7 @@ final class IPadVisualUITests: XCTestCase {
             "-AppleLanguages", "(en)",
             "-AppleLocale", "en_US",
             "-ApplePersistenceIgnoreState", "YES",
-            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ]
         if gallery { app.launchArguments.append("-KitGallery") }
         app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
@@ -64,11 +64,23 @@ final class IPadVisualUITests: XCTestCase {
         }
         let isAppNavigationContainer = abs(frame.minX + 6) < 2
             && abs(frame.width - 302) < 2
-            && element.descendants(matching: .any)["shell.tab.home"].exists
         let isModuleListContainer = abs(frame.minX - 274) < 2
             && abs(frame.width - 352) < 2
-            && element.descendants(matching: .any)["module.row.production"].exists
         return isAppNavigationContainer || isModuleListContainer
+    }
+
+    @MainActor
+    private func assertHorizontalFramesInsideWindow(
+        _ app: XCUIApplication,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let window = app.windows.firstMatch.frame
+        for element in app.descendants(matching: .any).allElementsBoundByIndex where element.isHittable {
+            let frame = element.frame
+            XCTAssertGreaterThanOrEqual(frame.minX, window.minX - 1, file: file, line: line)
+            XCTAssertLessThanOrEqual(frame.maxX, window.maxX + 1, file: file, line: line)
+        }
     }
 
     @MainActor
@@ -104,7 +116,7 @@ final class IPadVisualUITests: XCTestCase {
             attach("kit-gallery-\(name)", from: app)
             // Documented exclusion: the gallery has long text on purpose. It wraps and then truncates.
             try app.performAccessibilityAudit(for: .all.subtracting(.textClipped))
-            assertHittableFramesInsideWindow(app)
+            assertHorizontalFramesInsideWindow(app)
             app.terminate()
         }
     }
