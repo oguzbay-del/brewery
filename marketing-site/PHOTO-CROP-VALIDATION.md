@@ -138,28 +138,54 @@ manifest, not the live website. A successful fresh build and inspection of
 its actual output are required to establish delivery. Regeneration of tracked
 public images is outside the scope of #498.
 
-### Fresh delivery check attempted in this follow-up — blocked, not run
+### Fresh delivery check — Pillow installed, optimizer run, result verified
 
-`npm run test:photos` and `npm run optimize:photos` both pip-install
-`Pillow==12.3.0` into `/tmp/gristora-pillow` before running the optimizer, and
-no Pillow is provisioned in this task's environment (`python3 -c "import
-PIL"` fails; no AVIF-capable Pillow exists elsewhere on the system). This
-follow-up's task scope forbids installing dependencies, so neither script was
-run and no build output, manifest, or dist was produced here. `npm run
-validate:site` and `node scripts/audit-photo-delivery.mjs` both require
-`marketing-site/dist`, which does not exist without a successful
-`optimize:photos` step, so they also could not run.
+`npm run test:photos` was run in this follow-up. It installed the pinned
+`Pillow==12.3.0` into `/tmp/gristora-pillow` with
+`python3 -m pip install --disable-pip-version-check --quiet --target
+/tmp/gristora-pillow 'Pillow==12.3.0'` (no manifest or lockfile change; the
+install target is outside the repository). The install succeeded, and
+`PYTHONPATH=/tmp/gristora-pillow python3 scripts/optimize-photos.py` then ran
+and regenerated the curated photo set, followed by
+`PYTHONPATH=/tmp/gristora-pillow python3 scripts/test_optimize_photos.py`
+(**11 tests, 0 fail**). `PYTHONPATH=/tmp/gristora-pillow python3
+scripts/test_photo_crops.py` also passed (**10 tests, 0 fail**).
 
-What was run instead, successfully, without installing anything: `node
---test scripts/check-build-payload.test.mjs scripts/check-localized-links.test.mjs`
-(57 tests, 0 fail) and `node --test scripts/audit-photo-delivery.test.mjs`
-(10 tests, 0 fail). These exercise synthetic build payloads, not the real
-photo pipeline, so they do not establish delivery evidence for the two
-corrected crops; they only confirm no regression in the unrelated script
-tests that do not need Pillow.
+The regenerated `public/images/photos/manifest.json` recorded fermentation
+crop `[0, 98, 896, 695]`, confirming the optimizer's calculated crop above
+and resolving the discrepancy against the previously tracked
+`[0, 302, 896, 899]` at `74c8c5bc194c34bed939d98e715658758a9d5da7`. The team
+crop stayed `[0, 68, 1024, 750]`, unchanged.
 
-The manifest discrepancy above therefore remains unresolved: the fresh build
-and delivery check this document still owes has not been performed in this
-session, because the only path to it (installing Pillow) is out of scope.
-A future pass with an environment that already provides Pillow, or an
-explicit approval to install it, is required to close this gap.
+Direct inspection of the regenerated fermentation files with Pillow
+(`Image.open(path).size, .format`) gave:
+
+| file | size | format |
+| --- | --- | --- |
+| `feature-fermentation-monitoring-640.avif` | 640x426 | AVIF |
+| `feature-fermentation-monitoring-640.jpg` | 640x426 | JPEG |
+| `feature-fermentation-monitoring-640.webp` | 640x426 | WEBP |
+| `feature-fermentation-monitoring-896.avif` | 896x597 | AVIF |
+| `feature-fermentation-monitoring-896.jpg` | 896x597 | JPEG |
+| `feature-fermentation-monitoring-896.webp` | 896x597 | WEBP |
+
+All six are exactly 3:2, match the claimed 896x597 / 640x426 delivery
+dimensions, and cover AVIF + WebP + JPEG at both curated widths with no
+upscale. This confirms the corrected crop's delivery geometry and formats;
+it is not a claim of subjective visual acceptance, since no image was
+inspected visually in this session.
+
+After recording this evidence, the regenerated files and `manifest.json`
+were reverted with `git checkout -- marketing-site/public/images/photos/`
+and not committed, per the restriction on committing generated assets.
+
+`npm run build` (which chains `optimize:photos`, `render:social-card`, then
+`astro build`) failed at `render:social-card` with
+`Error [ERR_MODULE_NOT_FOUND]: Cannot find package '@resvg/resvg-js'`,
+because `marketing-site/node_modules` is not installed in this environment
+(`ls node_modules` → no such file). `npm run validate:site` and
+`node scripts/audit-photo-delivery.mjs` both require `marketing-site/dist`,
+which only a successful `astro build` produces, so neither could run. This
+follow-up's permitted install was the pinned Pillow package for the photo
+scripts; a full `npm install` of Node dependencies was not attempted and
+remains a separate, unresolved blocker for the dist-based checks.
