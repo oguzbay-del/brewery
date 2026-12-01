@@ -10,15 +10,15 @@ struct PhoneActionCoordinatorTests {
         var calls = 0
 
         let first = Task {
-            await coordinator.run(id: "same", errorText: { _ in "failed" }) {
+            await coordinator.run(id: "same", errorText: { _ in "failed" }, operation: {
                 calls += 1
                 try? await Task.sleep(for: .milliseconds(100))
-            }
+            })
         }
         await Task.yield()
-        await coordinator.run(id: "same", errorText: { _ in "failed" }) {
+        await coordinator.run(id: "same", errorText: { _ in "failed" }, operation: {
             calls += 1
-        }
+        })
         await first.value
 
         #expect(calls == 1)
@@ -32,15 +32,15 @@ struct PhoneActionCoordinatorTests {
         var secondCalls = 0
 
         let first = Task {
-            await coordinator.run(id: "first", errorText: { _ in "failed" }) {
+            await coordinator.run(id: "first", errorText: { _ in "failed" }, operation: {
                 firstCalls += 1
                 try? await Task.sleep(for: .milliseconds(100))
-            }
+            })
         }
         await Task.yield()
-        await coordinator.run(id: "second", errorText: { _ in "failed" }) {
+        await coordinator.run(id: "second", errorText: { _ in "failed" }, operation: {
             secondCalls += 1
-        }
+        })
         await first.value
 
         #expect(firstCalls == 1)
@@ -51,9 +51,9 @@ struct PhoneActionCoordinatorTests {
     func failureSetsMessage() async {
         let coordinator = PhoneActionCoordinator()
 
-        await coordinator.run(id: "fail", errorText: { _ in "Try again" }) {
+        await coordinator.run(id: "fail", errorText: { _ in "Try again" }, operation: {
             throw TestFailure.failure
-        }
+        })
 
         #expect(coordinator.pendingActionID == nil)
         #expect(coordinator.errorMessage == "Try again")
@@ -62,11 +62,11 @@ struct PhoneActionCoordinatorTests {
     @Test("A new run clears the previous error")
     func newRunClearsError() async {
         let coordinator = PhoneActionCoordinator()
-        await coordinator.run(id: "fail", errorText: { _ in "Try again" }) {
+        await coordinator.run(id: "fail", errorText: { _ in "Try again" }, operation: {
             throw TestFailure.failure
-        }
+        })
 
-        await coordinator.run(id: "success", errorText: { _ in "Unused" }) {}
+        await coordinator.run(id: "success", errorText: { _ in "Unused" }, operation: {})
 
         #expect(coordinator.errorMessage == nil)
         #expect(coordinator.pendingActionID == nil)
