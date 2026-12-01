@@ -87,9 +87,8 @@ describe('SubscriptionDetails', () => {
     };
     const { rerender } = render(<SubscriptionDetails status="loading" {...sharedProps} />);
     const expectRegionBusy = (busy: boolean) => {
-      expect(
-        screen.getByRole('region', { name: labels.title }).getAttribute('aria-busy'),
-      ).toBe(String(busy));
+      const region = screen.getByRole('region', { name: labels.title });
+      expect(region.getAttribute('aria-busy')).toBe(busy ? 'true' : 'false');
     };
 
     expectRegionBusy(true);
