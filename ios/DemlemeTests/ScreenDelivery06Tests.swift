@@ -28,9 +28,9 @@ struct DeliveryFoundationTests {
     }
 
     @Test func catalogTextUsesBothLanguagesWhenAvailable() {
-        let label = DeliveryText(key: "water.calcium_ppm", fallback: "Calcium")
-        #expect(label.localized(.en) == "Calcium")
-        #expect(label.localized(.tr) == "Kalsiyum")
+        let label = DeliveryText(key: "modules.title", fallback: "Modules")
+        #expect(label.localized(.en) == "Modules")
+        #expect(label.localized(.tr) == "Modüller")
     }
 
     @Test func missingCatalogTextReportsItsFallbackWithoutExposingTheKey() {
@@ -91,7 +91,9 @@ struct DeliveryFeatureModelTests {
     }
 
     @Test func iPadOnlyEditorsAreNotMarkedAsIPhoneCommonModels() {
-        let common = DeliveryScreenCatalogue.references.filter(\.hasCommonIPhoneModel).map(\.key)
-        #expect(common == ["E52", "E53", "E54", "E57", "E58", "E59", "E61"])
+        let iPadOnly = DeliveryScreenCatalogue.references
+            .filter { $0.isOwnedByThisPackage && !$0.hasCommonIPhoneModel }
+            .map(\.key)
+        #expect(iPadOnly == ["E55", "E56"])
     }
 }
