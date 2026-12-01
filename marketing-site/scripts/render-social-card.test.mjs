@@ -35,6 +35,7 @@ test("renders a 1200×630 PNG from a valid SVG", (t) => {
 
 for (const [name, svg, error] of [
   ["missing source", undefined, /ENOENT/],
+  ["empty source", "", /1200×630 SVG canvas/],
   ["malformed SVG", '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect></svg>', /Error/],
   ["wrong width", '<svg xmlns="http://www.w3.org/2000/svg" width="1199" height="630"/>', /1200×630 SVG canvas/],
   ["wrong height", '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="631"/>', /1200×630 SVG canvas/],
