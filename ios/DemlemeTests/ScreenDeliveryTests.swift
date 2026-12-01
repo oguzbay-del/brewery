@@ -4,13 +4,13 @@ import Testing
 
 private actor FixtureScreenDeliveryService: ScreenDeliveryService {
     var pages: [String: ScreenDeliveryPage] = [:]
-    var error: (any Error)?
+    var error: APIError?
     var delay: Duration?
     private(set) var cursors: [String?] = []
 
     init(
         pages: [String: ScreenDeliveryPage] = [:],
-        error: (any Error)? = nil,
+        error: APIError? = nil,
         delay: Duration? = nil
     ) {
         self.pages = pages
@@ -18,7 +18,7 @@ private actor FixtureScreenDeliveryService: ScreenDeliveryService {
         self.delay = delay
     }
 
-    func configure(pages: [String: ScreenDeliveryPage]? = nil, error: (any Error)? = nil, delay: Duration? = nil) {
+    func configure(pages: [String: ScreenDeliveryPage]? = nil, error: APIError? = nil, delay: Duration? = nil) {
         if let pages { self.pages = pages }
         self.error = error
         self.delay = delay
