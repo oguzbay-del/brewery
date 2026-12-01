@@ -8,7 +8,8 @@ vi.mock('./api', () => ({
   updateWaterProfile: vi.fn(),
 }));
 
-import { createWaterProfile, listWaterProfiles } from './api';
+import { ApiError, StaleVersionError } from '../../api/errors';
+import { createWaterProfile, listWaterProfiles, updateWaterProfile } from './api';
 import WaterProfiles from './WaterProfiles';
 import { waterProfileText } from './text';
 
@@ -67,6 +68,150 @@ describe('WaterProfiles', () => {
     fireEvent.change(screen.getByLabelText(labels.ph), { target: { value: '7.4' } });
     fireEvent.click(screen.getByRole('button', { name: labels.save }));
     await waitFor(() => expect(createWaterProfile).toHaveBeenCalled());
+  });
+
+  it('edits an existing profile with the current version and host document', async () => {
+    vi.mocked(listWaterProfiles).mockResolvedValue({
+      items: [
+        {
+          id: 'p-1',
+          name: 'Tap',
+          kind: 'source',
+          version: 3,
+          source_document_id: 'source-document',
+          calcium_mg_l: 40,
+          ph: 7.2,
+          created_at: '',
+          updated_at: '',
+        },
+      ],
+      next_cursor: null,
+    });
+    vi.mocked(updateWaterProfile).mockResolvedValue({
+      id: 'p-1',
+      name: 'Filtered tap',
+      kind: 'target',
+      version: 4,
+      created_at: '',
+      updated_at: '',
+    });
+    render(
+      <WaterProfiles
+        workspaceId="ws-1"
+        canWrite
+        sourceDocumentId="host-document"
+        labels={labels}
+        onSelect={vi.fn()}
+        onWorkspaceStale={vi.fn()}
+      />,
+    );
+    await screen.findByText('Tap');
+    fireEvent.click(screen.getByRole('button', { name: labels.edit }));
+    fireEvent.change(screen.getByLabelText(labels.name), { target: { value: 'Filtered tap' } });
+    fireEvent.change(screen.getByLabelText(labels.kind), { target: { value: 'target' } });
+    fireEvent.change(screen.getByLabelText(labels.ph), { target: { value: '7.8' } });
+    fireEvent.click(screen.getByRole('button', { name: labels.save }));
+
+    await waitFor(() =>
+      expect(updateWaterProfile).toHaveBeenCalledWith(
+        'ws-1',
+        'p-1',
+        expect.objectContaining({
+          name: 'Filtered tap',
+          kind: 'target',
+          ph: 7.8,
+          source_document_id: 'host-document',
+        }),
+        3,
+      ),
+    );
+    expect(createWaterProfile).not.toHaveBeenCalled();
+  });
+
+  it('fails closed after an edit is denied', async () => {
+    vi.mocked(listWaterProfiles).mockResolvedValue({
+      items: [
+        {
+          id: 'p-1',
+          name: 'Tap',
+          kind: 'source',
+          version: 3,
+          created_at: '',
+          updated_at: '',
+        },
+      ],
+      next_cursor: null,
+    });
+    vi.mocked(updateWaterProfile).mockRejectedValue(new ApiError(403, null));
+    render(
+      <WaterProfiles
+        workspaceId="ws-1"
+        canWrite
+        labels={labels}
+        onSelect={vi.fn()}
+        onWorkspaceStale={vi.fn()}
+      />,
+    );
+    await screen.findByText('Tap');
+    fireEvent.click(screen.getByRole('button', { name: labels.edit }));
+    fireEvent.change(screen.getByLabelText(labels.name), { target: { value: 'Blocked tap' } });
+    fireEvent.click(screen.getByRole('button', { name: labels.save }));
+
+    expect(await screen.findByText(labels.denied)).toBeInTheDocument();
+    await waitFor(() => expect(updateWaterProfile).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('button', { name: labels.create })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: labels.edit })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: labels.save })).not.toBeInTheDocument();
+  });
+
+  it('closes stale edits and permits another write only after reload', async () => {
+    vi.mocked(listWaterProfiles)
+      .mockResolvedValueOnce({
+        items: [
+          {
+            id: 'p-1',
+            name: 'Tap',
+            kind: 'source',
+            version: 3,
+            created_at: '',
+            updated_at: '',
+          },
+        ],
+        next_cursor: null,
+      })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            id: 'p-1',
+            name: 'Fresh tap',
+            kind: 'source',
+            version: 4,
+            created_at: '',
+            updated_at: '',
+          },
+        ],
+        next_cursor: null,
+      });
+    vi.mocked(updateWaterProfile).mockRejectedValue(new StaleVersionError(412, null));
+    render(
+      <WaterProfiles
+        workspaceId="ws-1"
+        canWrite
+        labels={labels}
+        onSelect={vi.fn()}
+        onWorkspaceStale={vi.fn()}
+      />,
+    );
+    await screen.findByText('Tap');
+    fireEvent.click(screen.getByRole('button', { name: labels.edit }));
+    fireEvent.change(screen.getByLabelText(labels.name), { target: { value: 'Stale tap' } });
+    fireEvent.click(screen.getByRole('button', { name: labels.save }));
+
+    expect(await screen.findByText('Fresh tap')).toBeInTheDocument();
+    await waitFor(() => expect(listWaterProfiles).toHaveBeenCalledTimes(2));
+    expect(updateWaterProfile).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: labels.save })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: labels.edit })).toBeInTheDocument();
   });
 
   it('shows read-only state without edit controls', async () => {

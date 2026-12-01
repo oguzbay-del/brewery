@@ -53,6 +53,8 @@ function WaterProfilesInstance({
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [editing, setEditing] = useState<WaterProfile | 'create' | null>(null);
+  const [writeDenied, setWriteDenied] = useState(false);
+  const previousCanWrite = useRef(canWrite);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -94,6 +96,13 @@ function WaterProfilesInstance({
     setAttempt((value) => value + 1);
   }
 
+  useEffect(() => {
+    if (!previousCanWrite.current && canWrite) {
+      setWriteDenied(false);
+    }
+    previousCanWrite.current = canWrite;
+  }, [canWrite]);
+
   return (
     <section className="water-profiles" aria-labelledby={`${id}-title`}>
       <h1 id={`${id}-title`}>{labels.title}</h1>
@@ -131,6 +140,7 @@ function WaterProfilesInstance({
       {load.kind === 'ready' && (
         <>
           {!canWrite && <Callout tone="warning" title={labels.readOnly} />}
+          {writeDenied && <Callout tone="warning" title={labels.denied} />}
           {editing ? (
             <WaterProfileForm
               workspaceId={workspaceId}
@@ -144,10 +154,14 @@ function WaterProfilesInstance({
               }}
               onCancel={() => setEditing(null)}
               onStale={reload}
+              onDenied={() => {
+                setEditing(null);
+                setWriteDenied(true);
+              }}
             />
           ) : (
             <>
-              {canWrite && (
+              {canWrite && !writeDenied && (
                 <button type="button" onClick={() => setEditing('create')}>
                   {labels.create}
                 </button>
@@ -163,7 +177,7 @@ function WaterProfilesInstance({
                       <button type="button" onClick={() => onSelect(profile)}>
                         {labels.select}
                       </button>
-                      {canWrite && (
+                      {canWrite && !writeDenied && (
                         <button type="button" onClick={() => setEditing(profile)}>
                           {labels.edit}
                         </button>
@@ -200,6 +214,7 @@ function WaterProfileForm({
   onSaved,
   onCancel,
   onStale,
+  onDenied,
 }: {
   workspaceId: string;
   canWrite: boolean;
@@ -209,6 +224,7 @@ function WaterProfileForm({
   onSaved: (profile: WaterProfile) => void;
   onCancel: () => void;
   onStale: () => void;
+  onDenied: () => void;
 }) {
   const id = useId();
   const mounted = useRef(true);
@@ -228,6 +244,8 @@ function WaterProfileForm({
   const [issues, setIssues] = useState<ApiFieldIssue[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [terminalWriteState, setTerminalWriteState] = useState<'denied' | 'stale' | null>(null);
+  const terminalWriteRef = useRef<'denied' | 'stale' | null>(null);
 
   useEffect(() => {
     mounted.current = true;
@@ -242,7 +260,7 @@ function WaterProfileForm({
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (!canWrite || inFlight.current) return;
+    if (!canWrite || inFlight.current || terminalWriteRef.current) return;
     setError('');
     setIssues([]);
     if (!name.trim()) {
@@ -343,10 +361,17 @@ function WaterProfileForm({
         if (!mounted.current || !canWrite) return;
         setBusy(false);
         if (caught instanceof StaleVersionError) {
+          terminalWriteRef.current = 'stale';
+          setTerminalWriteState('stale');
+          setError(labels.staleSave);
           onStale();
         } else if (caught instanceof ApiError) {
-          if (caught.status === 403) setError(labels.denied);
-          else if (caught.status === 409) setError(labels.inProgress);
+          if (caught.status === 403) {
+            terminalWriteRef.current = 'denied';
+            setTerminalWriteState('denied');
+            setError(labels.denied);
+            onDenied();
+          } else if (caught.status === 409) setError(labels.inProgress);
           else if (caught.errors.length) setIssues(caught.errors);
           else if (caught.status === 422) setError(labels.idempotencyConflict);
           else setError(labels.error);
@@ -426,7 +451,7 @@ function WaterProfileForm({
           ))}
         </Callout>
       )}
-      <button type="submit" disabled={busy}>
+      <button type="submit" disabled={busy || terminalWriteState !== null}>
         {busy ? labels.save : labels.save}
       </button>
       <button type="button" onClick={onCancel}>
