@@ -146,7 +146,12 @@ function SearchResults({
                       <li key={item.id}>
                         <button type="button" onClick={() => onSelect(item)}>
                           <span>{item.title}</span>
-                          {item.subtitle && <span>{item.subtitle}</span>}
+                          {item.subtitle && (
+                            <>
+                              {' '}
+                              <span>{item.subtitle}</span>
+                            </>
+                          )}
                         </button>
                       </li>
                     ))}

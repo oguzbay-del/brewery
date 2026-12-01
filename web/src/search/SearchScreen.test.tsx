@@ -40,7 +40,9 @@ function deferred() {
   return { promise, resolve };
 }
 
-beforeEach(() => api.searchWorkspace.mockReset());
+beforeEach(() => {
+  api.searchWorkspace.mockReset();
+});
 afterEach(() => cleanup());
 
 describe('SearchScreen', () => {
