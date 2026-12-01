@@ -6,6 +6,10 @@ func settingsNavigationItem(in app: XCUIApplication) -> XCUIElement {
     if sidebarItem.waitForExistence(timeout: 5), sidebarItem.isHittable {
         return sidebarItem
     }
+    let toolbarItem = app.buttons.matching(identifier: "gearshape").firstMatch
+    if toolbarItem.waitForExistence(timeout: 5), toolbarItem.isHittable {
+        return toolbarItem
+    }
     return app.tabBars.buttons["Settings"]
 }
 
@@ -23,10 +27,20 @@ final class IPadAdaptiveUITests: XCTestCase {
 
     @MainActor
     func testSelectionAndTabSurviveRotation() throws {
+        assertSelectionSurvivesRotation(startingAt: .landscapeLeft)
+    }
+
+    @MainActor
+    func testPortraitSelectionAndTabSurviveRotation() throws {
+        assertSelectionSurvivesRotation(startingAt: .portrait)
+    }
+
+    @MainActor
+    private func assertSelectionSurvivesRotation(startingAt orientation: UIDeviceOrientation) {
         let app = XCUIApplication()
         app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
-        XCUIDevice.shared.orientation = .landscapeLeft
+        XCUIDevice.shared.orientation = orientation
         app.launch()
 
         let tab = settingsNavigationItem(in: app)
@@ -41,11 +55,11 @@ final class IPadAdaptiveUITests: XCTestCase {
         let selectedDetail = detail.label
         XCTAssertFalse(selectedDetail.isEmpty)
 
-        for orientation in [UIDeviceOrientation.portrait, .landscapeRight, .portrait] {
-            XCUIDevice.shared.orientation = orientation
+        for nextOrientation in [UIDeviceOrientation.landscapeLeft, .portrait, .landscapeRight, .portrait] {
+            XCUIDevice.shared.orientation = nextOrientation
             XCTAssertTrue(
                 detail.waitForExistence(timeout: 5),
-                "The selection is lost after rotation to \(orientation.rawValue)"
+                "The selection is lost after rotation to \(nextOrientation.rawValue)"
             )
             XCTAssertEqual(detail.label, selectedDetail)
             XCTAssertFalse(app.descendants(matching: .any)["module.detail.empty"].exists)
