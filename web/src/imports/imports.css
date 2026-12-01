@@ -100,7 +100,7 @@
 
 .imports__button {
   padding: 0.5rem 1rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--imports-background);
   border-radius: 0.5rem;
   background: var(--imports-background);
   color: inherit;
@@ -127,12 +127,12 @@
 
 .imports__button--ghost {
   border-color: var(--imports-border);
-  background: transparent;
+  background: var(--imports-surface);
 }
 
 .imports__button--danger {
   border-color: var(--imports-danger);
-  background: transparent;
+  background: var(--imports-surface);
   color: var(--imports-danger);
 }
 
@@ -162,7 +162,7 @@
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--imports-danger);
   border-radius: 0.5rem;
-  background: color-mix(in srgb, var(--imports-danger) 6%, transparent);
+  background: var(--imports-background);
 }
 
 .imports__error-message {
@@ -212,12 +212,12 @@
 }
 
 .imports__badge[data-status='applied'] {
-  background: color-mix(in srgb, var(--imports-accent) 12%, transparent);
+  background: var(--imports-background);
   color: var(--imports-accent);
 }
 
 .imports__badge[data-status='failed'] {
-  background: color-mix(in srgb, var(--imports-danger) 12%, transparent);
+  background: var(--imports-background);
   color: var(--imports-danger);
 }
 
