@@ -159,7 +159,7 @@ describe('DevicesScreen', () => {
     },
   );
 
-  it('adds a device and exposes its one-time key through accessible dialog controls', async () => {
+  it('shows accessible one-time key controls', async () => {
     api.listDevices.mockResolvedValue({ items: [], next_cursor: null });
     api.createDevice.mockResolvedValue({
       id: 'd-1',
