@@ -376,7 +376,7 @@ mod tests {
                 audiences: vec!["client-id".into()],
                 jwks_url: "https://issuer.example/jwks".into(),
             },
-            Duration::from_secs(60),
+            Duration::from_mins(1),
         )
     }
 
