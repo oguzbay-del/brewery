@@ -70,8 +70,14 @@ private actor ProductScreenTransport: ClientTransport {
 
     private var batchJSON: String {
         """
-        {"id":"0192f1c0-7a3b-7000-8000-00000000000e","code":"B-0002","name":"Pale Ale",\
-        "stage":"planned","target_volume_l":20.0}
+        {"actual_volume_l":null,"code":"B-0002","completed_at":null,\
+        "created_at":"2026-11-20T10:00:00Z","deleted_at":null,"engine_version":"1.0.0",\
+        "equipment_id":null,"id":"0192f1c0-7a3b-7000-8000-00000000000e","name":"Pale Ale",\
+        "notes":null,"planned_date":null,\
+        "recipe_id":"0192f1c0-7a3b-7000-8000-00000000000b",\
+        "recipe_version_id":"0192f1c0-7a3b-7000-8000-00000000000d",\
+        "recipe_version_number":1,"stage":"planned","started_at":null,\
+        "target_volume_l":20.0,"updated_at":"2026-11-20T10:00:00Z","version":1}
         """
     }
 
@@ -137,8 +143,12 @@ struct ProductScreenServiceTests {
         #expect(result.lines.map(\.amount) == [9, 0.06])
         #expect(result.engineSummary?.engineVersion == "1.0.0")
         let records = await transport.records
-        #expect(records.last?.body.contains(#""batch_volume_l":40"#) == true)
-        #expect(records.last?.body.contains(#""calculate":true"#) == true)
+        let body = try #require(records.last?.body.data(using: .utf8))
+        let json = try #require(
+            JSONSerialization.jsonObject(with: body) as? [String: Any]
+        )
+        #expect((json["batch_volume_l"] as? NSNumber)?.doubleValue == 40)
+        #expect(json["calculate"] as? Bool == true)
     }
 
     @Test func scaleDecodesEveryServerLineShape() async throws {
