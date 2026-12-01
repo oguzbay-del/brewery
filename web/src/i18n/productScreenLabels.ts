@@ -1,5 +1,10 @@
+import type { InvitationLabels, SharedDeviceSwitchLabels } from '../access';
 import type { PaperTransferLabels } from '../batches/paper/PaperTransfer';
+import type { LotTraceabilityLabels } from '../production/traceability/LotTraceability';
+import type { BatchDeviationsLabels } from '../quality/deviations/BatchDeviations';
+import type { AlternativeRecipeLabels } from '../recipes/alternative';
 import type { BoilProgramLabels } from '../recipes/boil/BoilProgram';
+import type { HowCalculatedLabels } from '../recipes/explanation/HowCalculated';
 import type { MashScreenLabels } from '../recipes/mash/MashScreen';
 import type { TextKey, TextParams } from './catalog';
 
@@ -105,5 +110,148 @@ export function mashScreenLabels(translate: Translate): MashScreenLabels {
     edit: translate('ui.mash_profiles.edit'),
     cancel: translate('ui.mash_profiles.cancel'),
     readOnly: translate('ui.mash_profiles.read_only'),
+  };
+}
+
+export function batchDeviationsLabels(translate: Translate): BatchDeviationsLabels {
+  return {
+    title: translate('ui.batch_deviations.title'),
+    loading: translate('ui.batch_deviations.loading'),
+    empty: translate('ui.batch_deviations.empty'),
+    error: translate('ui.batch_deviations.error'),
+    denied: translate('ui.batch_deviations.denied'),
+    retry: translate('ui.batch_deviations.retry'),
+    previous: translate('ui.batch_deviations.previous'),
+    next: translate('ui.batch_deviations.next'),
+    ingredient: translate('ui.batch_deviations.ingredient'),
+    planned: translate('ui.batch_deviations.planned'),
+    actual: translate('ui.batch_deviations.actual'),
+    deviation: translate('ui.batch_deviations.deviation'),
+    notes: translate('ui.batch_deviations.notes'),
+    unknown: translate('ui.batch_deviations.unknown'),
+    amountUnit: translate('ui.batch_deviations.amount_unit'),
+    percentUnit: translate('ui.batch_deviations.percent_unit'),
+  };
+}
+
+export function lotTraceabilityLabels(translate: Translate): LotTraceabilityLabels {
+  return {
+    title: translate('ui.lot_traceability.title'),
+    lot: translate('ui.lot_traceability.lot'),
+    loading: translate('ui.lot_traceability.loading'),
+    empty: translate('ui.lot_traceability.empty'),
+    error: translate('ui.lot_traceability.error'),
+    denied: translate('ui.lot_traceability.denied'),
+    retry: translate('ui.lot_traceability.retry'),
+    previous: translate('ui.lot_traceability.previous'),
+    next: translate('ui.lot_traceability.next'),
+    serial: translate('ui.lot_traceability.serial'),
+    packageType: translate('ui.lot_traceability.package_type'),
+    status: translate('ui.lot_traceability.status'),
+    volume: translate('ui.lot_traceability.volume'),
+    filledAt: translate('ui.lot_traceability.filled_at'),
+    note: translate('ui.lot_traceability.note'),
+    unknown: translate('ui.lot_traceability.unknown'),
+    volumeUnit: translate('ui.lot_traceability.volume_unit'),
+  };
+}
+
+export function howCalculatedLabels(translate: Translate): HowCalculatedLabels {
+  return {
+    title: translate('ui.how_calculated.title'),
+    version: (number) => translate('ui.how_calculated.version', { number }),
+    loading: translate('ui.how_calculated.loading'),
+    unavailable: translate('ui.how_calculated.unavailable'),
+    error: translate('ui.how_calculated.error'),
+    denied: translate('ui.how_calculated.denied'),
+    retry: translate('ui.how_calculated.retry'),
+    batchVolume: translate('ui.how_calculated.batch_volume'),
+    boilTime: translate('ui.how_calculated.boil_time'),
+    efficiency: translate('ui.how_calculated.efficiency'),
+    serverResult: translate('ui.how_calculated.server_result'),
+    source: translate('ui.how_calculated.source'),
+    engineVersion: translate('ui.how_calculated.engine_version'),
+    results: {
+      og_sg: translate('ui.how_calculated.result_og'),
+      fg_sg: translate('ui.how_calculated.result_fg'),
+      abv_pct: translate('ui.how_calculated.result_abv'),
+      ibu: translate('ui.how_calculated.result_ibu'),
+      color_srm: translate('ui.how_calculated.result_color'),
+      honey_pct: translate('ui.how_calculated.result_honey'),
+      est_cells_ml: translate('ui.how_calculated.result_cells'),
+    },
+    volumeUnit: translate('ui.how_calculated.volume_unit'),
+    timeUnit: translate('ui.how_calculated.time_unit'),
+    percentUnit: translate('ui.how_calculated.percent_unit'),
+  };
+}
+
+export function alternativeRecipeLabels(translate: Translate): AlternativeRecipeLabels {
+  return {
+    title: translate('ui.alternative_recipe.title'),
+    description: translate('ui.alternative_recipe.description'),
+    name: translate('ui.alternative_recipe.name'),
+    kind: translate('ui.alternative_recipe.kind'),
+    kinds: {
+      mead: translate('ui.alternative_recipe.kind_mead'),
+      cider: translate('ui.alternative_recipe.kind_cider'),
+      seltzer: translate('ui.alternative_recipe.kind_seltzer'),
+    },
+    batchVolume: translate('ui.alternative_recipe.batch_volume'),
+    targetGravity: translate('ui.alternative_recipe.target_gravity'),
+    create: translate('ui.alternative_recipe.create'),
+    creating: translate('ui.alternative_recipe.creating'),
+    invalidForm: translate('ui.alternative_recipe.invalid_form'),
+    denied: translate('ui.alternative_recipe.denied'),
+    readOnly: translate('ui.alternative_recipe.read_only'),
+    error: translate('ui.alternative_recipe.error'),
+    created: translate('ui.alternative_recipe.created'),
+  };
+}
+
+export function sharedDeviceSwitchLabels(translate: Translate): SharedDeviceSwitchLabels {
+  return {
+    title: translate('ui.shared_device.title'),
+    selectMember: translate('ui.shared_device.select_member'),
+    pin: translate('ui.shared_device.pin'),
+    unlock: translate('ui.shared_device.unlock'),
+    unlocking: translate('ui.shared_device.unlocking'),
+    loading: translate('ui.shared_device.loading'),
+    empty: translate('ui.shared_device.empty'),
+    loadError: translate('ui.shared_device.load_error'),
+    retry: translate('ui.shared_device.retry'),
+    invalidPin: translate('ui.shared_device.invalid_pin'),
+    locked: translate('ui.shared_device.locked'),
+    denied: translate('ui.shared_device.denied'),
+    error: translate('ui.shared_device.error'),
+  };
+}
+
+export function invitationLabels(translate: Translate): InvitationLabels {
+  return {
+    title: translate('ui.invitation.title'),
+    email: translate('ui.invitation.email'),
+    role: translate('ui.invitation.role'),
+    scope: translate('ui.invitation.scope'),
+    workspaceScope: translate('ui.invitation.workspace_scope'),
+    send: translate('ui.invitation.send'),
+    sending: translate('ui.invitation.sending'),
+    pendingTitle: translate('ui.invitation.pending_title'),
+    noInvitations: translate('ui.invitation.no_invitations'),
+    invitation: (role, expires) => translate('ui.invitation.invitation', { role, expires }),
+    revoke: translate('ui.invitation.revoke'),
+    revoking: translate('ui.invitation.revoking'),
+    loading: translate('ui.invitation.loading'),
+    emptyRoles: translate('ui.invitation.empty_roles'),
+    loadError: translate('ui.invitation.load_error'),
+    retry: translate('ui.invitation.retry'),
+    invalidEmail: translate('ui.invitation.invalid_email'),
+    denied: translate('ui.invitation.denied'),
+    stepUp: translate('ui.invitation.step_up'),
+    error: translate('ui.invitation.error'),
+    sent: translate('ui.invitation.sent'),
+    sentNoMail: translate('ui.invitation.sent_no_mail'),
+    revoked: translate('ui.invitation.revoked'),
+    readOnly: translate('ui.invitation.read_only'),
   };
 }
