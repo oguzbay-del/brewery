@@ -149,13 +149,14 @@ function rowsFor(comparison: Comparison, labels: RecipeComparisonLabels): Row[] 
             : typeof item.agent === 'string'
               ? item.agent
               : '';
+        const prefix = identity
+          ? `${labels.section(section)} · ${identity}`
+          : labels.section(section);
         for (const [field, value] of Object.entries(item)) {
           if (field === 'id' || field === 'position') continue;
           const text = value == null ? labels.missing : labels.value(section, field, value);
           rows.push({
-            name: [labels.section(section), identity, labels.fieldName(section, field)]
-              .filter(Boolean)
-              .join(' · '),
+            name: `${prefix} · ${labels.fieldName(section, field)}`,
             a: kind === 'removed' ? text : labels.missing,
             b: kind === 'added' ? text : labels.missing,
             change: labels[kind],

@@ -32,6 +32,8 @@ it('validates compare data and the requested version IDs', async () => {
   };
   vi.mocked(apiFetch).mockResolvedValueOnce(response).mockResolvedValueOnce(response);
   await expect(compareVersions('ws', 'a', 'b', signal)).resolves.toEqual(response);
-  expect(apiFetch).toHaveBeenCalledWith('/v1/workspaces/ws/recipe-versions/a/compare/b', { signal });
+  expect(apiFetch).toHaveBeenCalledWith('/v1/workspaces/ws/recipe-versions/a/compare/b', {
+    signal,
+  });
   await expect(compareVersions('ws', 'a', 'other', signal)).rejects.toThrow();
 });
