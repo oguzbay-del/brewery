@@ -1,38 +1,56 @@
 name: protected-path-guard
 
+# Run the policy from the base, not from the proposed change.
+# A review does not change the head. After a formal owner review, rerun the
+# jobs or trigger a label event. Labels do not authorize anything.
 on:
-  pull_request:
+  pull_request_target:
+    branches: [main]
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
 
 permissions:
   contents: read
+  pull-requests: read
+
+concurrency:
+  group: protected-path-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   protected-paths:
     name: Protected path review gate
-    # Runs for every pull request except Claude's own branches.
-    if: ${{ !startsWith(github.head_ref, 'claude/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check out pull request and base history
+      - name: Check out trusted base history
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
 
-      - name: Verify protected-path matcher and inspect changed files
+      - name: Verify protected paths using trusted policy
         shell: bash
         env:
-          BASE_REF: ${{ github.base_ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REVIEW_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          [[ "$BASE_REF" == main && "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$REVIEW_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          # Fetch Git objects only. Never check out, source or execute PR files.
+          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" "refs/pull/$PR_NUMBER/head"
+          [[ "$(git rev-parse HEAD)" == "$BASE_SHA" ]]
+          [[ "$(git rev-parse origin/main)" == "$BASE_SHA" ]]
+          [[ "$(git rev-parse FETCH_HEAD)" == "$REVIEW_HEAD" ]]
 
           matches_protected_path() {
-            local candidate="$1"
-            local pattern
+            local candidate="$1" pattern
             while IFS= read -r pattern || [[ -n "$pattern" ]]; do
               [[ -z "$pattern" || "$pattern" == "#"* ]] && continue
               # shellcheck disable=SC2254
-              # Unquoted pattern expansion is intentional: protected-path entries use globs.
               case "$candidate" in
                 $pattern) return 0 ;;
               esac
@@ -41,20 +59,15 @@ jobs:
           }
 
           expect_match() {
-            if ! matches_protected_path "$1"; then
-              echo "::error::Protected-path fixture failed: expected match for $1"
-              exit 1
-            fi
+            matches_protected_path "$1" || { echo "::error::Protected-path fixture failed"; exit 1; }
           }
-
           expect_no_match() {
             if matches_protected_path "$1"; then
-              echo "::error::Protected-path fixture failed: unexpected match for $1"
+              echo "::error::Protected-path fixture failed"
               exit 1
             fi
           }
 
-          # Fixtures prove both positive and negative matching before the PR diff is checked.
           expect_match "sunucu/crates/db/migrations/0001_init.sql"
           expect_match "sunucu/crates/api/src/auth/step_up.rs"
           expect_match "sunucu/crates/api/src/internal.rs"
@@ -62,53 +75,65 @@ jobs:
           expect_match "sunucu/CLAUDE.md"
           expect_no_match "sunucu/crates/api/src/recipes.rs"
           expect_match ".github/workflows/yetki.yml"
+          expect_match ".github/scripts/owner-review.py"
           expect_match "altyapi/k8s/overlays/yerel/veri.yaml"
           expect_no_match "marketing-site/src/pages/index.astro"
           expect_no_match "belgeler/README.md"
 
-          git fetch --no-tags origin "$BASE_REF"
-          mapfile -t changed_paths < <(git diff --name-only --no-renames "origin/$BASE_REF...HEAD")
-
+          merge_base=$(git merge-base "$BASE_SHA" "$REVIEW_HEAD")
+          changed=$(mktemp)
+          trap 'rm -f "$changed"' EXIT
+          git diff --name-only -z --no-renames "$merge_base" "$REVIEW_HEAD" > "$changed"
           violations=()
-          for path in "${changed_paths[@]}"; do
+          while IFS= read -r -d '' path; do
             if matches_protected_path "$path"; then
               violations+=("$path")
             fi
-          done
-
+          done < "$changed"
           if (( ${#violations[@]} > 0 )); then
-            printf '%s\n' "${violations[@]}"
-            joined="$(printf '%s; ' "${violations[@]}")"
-            echo "::error title=Claude review required::Claude review required. Protected paths changed: $joined"
-            exit 1
+            printf 'Protected path: %q\n' "${violations[@]}"
+            if ! python3 -I .github/scripts/owner-review.py; then
+              echo "::error::Independent owner review of the exact PR head is required."
+              exit 1
+            fi
+          else
+            echo "No protected paths changed."
           fi
-
-          echo "No protected paths changed."
 
   dependency-review:
     name: Dependency review gate
-    if: ${{ !startsWith(github.head_ref, 'claude/') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check out pull request head and base history
+      - name: Check out trusted base history
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
-          # The default checkout ref of a pull_request event is the synthetic merge
-          # commit. That commit holds every change of the base branch, so a base
-          # comparison without a fresh merge base reports main changes as new.
-          ref: refs/pull/${{ github.event.pull_request.number }}/head
 
       - name: Set up pinned Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
 
-      - name: Reject newly added package dependencies
+      - name: Inspect dependencies at exact PR head
         shell: bash
         env:
-          BASE_REF: ${{ github.base_ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          REVIEW_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 -I .github/scripts/dependency-guard.py check --base-ref "$BASE_REF"
+          [[ "$BASE_REF" == main && "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
+          [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ && "$REVIEW_HEAD" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" "refs/pull/$PR_NUMBER/head"
+          [[ "$(git rev-parse HEAD)" == "$BASE_SHA" ]]
+          [[ "$(git rev-parse origin/main)" == "$BASE_SHA" ]]
+          [[ "$(git rev-parse FETCH_HEAD)" == "$REVIEW_HEAD" ]]
+          args=(check --base-ref "$BASE_REF" --head-sha "$REVIEW_HEAD")
+          if python3 -I .github/scripts/owner-review.py; then
+            args+=(--approved-head "$REVIEW_HEAD")
+          fi
+          python3 -I .github/scripts/dependency-guard.py "${args[@]}"
