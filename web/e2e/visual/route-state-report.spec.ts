@@ -90,6 +90,7 @@ test.describe('UIQ-10C batch screen state report', () => {
         }
 
         if (scenario === 'read-only') {
+          expect(await page.locator('.module-banner').isVisible()).toBe(true);
           const batchName = (
             await page.locator('.batches__list strong').first().textContent()
           )?.trim();
@@ -97,6 +98,35 @@ test.describe('UIQ-10C batch screen state report', () => {
           const summary = await openBatchSummary(page, batchName ?? '');
           expect(summary.screenKey).toBe('E15');
           expect(mockState.summaryResponses).toBe(1);
+          const summaryGeometry = await collectGeometryFindings(page);
+          const summaryAxe = await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+            .analyze();
+          await testInfo.attach(`report-E15-${mode}-read-only.json`, {
+            body: JSON.stringify(
+              {
+                screenKey: 'E15',
+                mode,
+                scenario,
+                viewport: VIEWPORT,
+                geometry: summaryGeometry,
+                axe: summaryAxe.violations.map((violation) => ({
+                  id: violation.id,
+                  impact: violation.impact ?? null,
+                  help: violation.help,
+                  nodeCount: violation.nodes.length,
+                })),
+                mockState,
+              },
+              null,
+              2,
+            ),
+            contentType: 'application/json',
+          });
+          await testInfo.attach(`screen-E15-${mode}-read-only.png`, {
+            body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
+            contentType: 'image/png',
+          });
         }
         expect(mockState.unmatchedRequests).toEqual([]);
       });
