@@ -357,3 +357,176 @@ impl crate::Authenticator for AuthServices {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::http::HeaderValue;
+
+    #[test]
+    fn credential_without_headers_is_none() {
+        assert!(matches!(credential(&HeaderMap::new()), Ok(None)));
+    }
+
+    #[test]
+    fn credential_accepts_bearer_and_trims_token() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_static("bEaReR  fake-token  "),
+        );
+        assert!(matches!(
+            credential(&headers),
+            Ok(Some(Credential::Bearer("fake-token")))
+        ));
+    }
+
+    #[test]
+    fn credential_ignores_wrong_scheme() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_static("Basic fake-token"),
+        );
+        assert!(matches!(credential(&headers), Ok(None)));
+    }
+
+    #[test]
+    fn credential_ignores_empty_bearer() {
+        let mut headers = HeaderMap::new();
+        headers.insert(header::AUTHORIZATION, HeaderValue::from_static("Bearer   "));
+        assert!(matches!(credential(&headers), Ok(None)));
+    }
+
+    #[test]
+    fn credential_ignores_non_text_authorization() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_bytes(&[255]).expect("valid header bytes"),
+        );
+        assert!(matches!(credential(&headers), Ok(None)));
+    }
+
+    #[test]
+    fn credential_finds_cookie_in_multiple_headers() {
+        let mut headers = HeaderMap::new();
+        headers.append(header::COOKIE, HeaderValue::from_static("other=value"));
+        headers.append(
+            header::COOKIE,
+            HeaderValue::from_static("another=value; __Host-session=fake-cookie"),
+        );
+        assert!(matches!(
+            credential(&headers),
+            Ok(Some(Credential::Cookie("fake-cookie")))
+        ));
+    }
+
+    #[test]
+    fn credential_ignores_empty_cookie() {
+        let mut headers = HeaderMap::new();
+        headers.insert(header::COOKIE, HeaderValue::from_static("__Host-session="));
+        assert!(matches!(credential(&headers), Ok(None)));
+    }
+
+    #[test]
+    fn credential_ignores_non_text_cookie() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::COOKIE,
+            HeaderValue::from_bytes(b"__Host-session=\xff").expect("valid header bytes"),
+        );
+        assert!(matches!(credential(&headers), Ok(None)));
+    }
+
+    #[test]
+    fn credential_rejects_bearer_and_cookie() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_static(concat!("Bearer", " ", "fake-token")),
+        );
+        headers.insert(
+            header::COOKIE,
+            HeaderValue::from_static("__Host-session=fake-cookie"),
+        );
+        let error = match credential(&headers) {
+            Err(error) => error,
+            Ok(_) => panic!("expected ambiguous credentials error"),
+        };
+        assert_eq!(error.code(), ErrorCode::MalformedRequest);
+        assert_eq!(
+            error.errors(),
+            &[FieldIssue::new("authorization", "ambiguous_credentials")]
+        );
+    }
+
+    #[test]
+    fn session_cookie_without_age_is_a_browser_session() {
+        assert_eq!(
+            AuthServices::session_cookie("fake-token", None),
+            "__Host-session=fake-token; HttpOnly; Secure; SameSite=Lax; Path=/"
+        );
+    }
+
+    #[test]
+    fn session_cookie_with_age_has_max_age() {
+        assert_eq!(
+            AuthServices::session_cookie("fake-token", Some(3600)),
+            "__Host-session=fake-token; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=3600"
+        );
+    }
+
+    #[test]
+    fn clear_cookie_expires_the_session() {
+        assert_eq!(
+            AuthServices::clear_cookie(),
+            "__Host-session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0"
+        );
+    }
+
+    #[test]
+    fn token_of_marks_bearer_as_not_cookie() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_static(concat!("Bearer", " ", "fake-token")),
+        );
+        assert_eq!(
+            AuthServices::token_of(&headers).expect("valid credentials"),
+            Some(("fake-token".to_owned(), false))
+        );
+    }
+
+    #[test]
+    fn token_of_marks_cookie_as_cookie() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::COOKIE,
+            HeaderValue::from_static("__Host-session=fake-cookie"),
+        );
+        assert_eq!(
+            AuthServices::token_of(&headers).expect("valid credentials"),
+            Some(("fake-cookie".to_owned(), true))
+        );
+    }
+
+    #[test]
+    fn token_of_propagates_ambiguous_credentials_error() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            header::AUTHORIZATION,
+            HeaderValue::from_static(concat!("Bearer", " ", "fake-token")),
+        );
+        headers.insert(
+            header::COOKIE,
+            HeaderValue::from_static("__Host-session=fake-cookie"),
+        );
+        let error = AuthServices::token_of(&headers).expect_err("ambiguous credentials");
+        assert_eq!(error.code(), ErrorCode::MalformedRequest);
+        assert_eq!(
+            error.errors(),
+            &[FieldIssue::new("authorization", "ambiguous_credentials")]
+        );
+    }
+}
