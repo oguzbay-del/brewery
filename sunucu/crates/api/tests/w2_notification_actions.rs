@@ -18,7 +18,7 @@ use axum::{
 use domain::{ALL, World, get, post, world};
 use serde_json::{Value, json};
 use sqlx::PgPool;
-use support::{Reply, insert_workspace, req, send};
+use support::{Reply, app_pool, insert_workspace, req, send};
 use uuid::Uuid;
 
 async fn seed_member(pool: &PgPool, ws: Uuid, user: Uuid) -> Uuid {
@@ -360,4 +360,67 @@ async fn one_member_in_two_workspaces_sees_and_acts_only_in_each_workspace(pool:
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     assert_eq!(r.body["status"], "acknowledged");
     assert_eq!(row_snapshot(&pool, in_a).await, before_a);
+}
+
+/// Runs the same member's queries as the request role and workspace context, under RLS.
+/// The superuser seed pool bypasses RLS, so only this check proves the database layer.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn request_role_under_rls_cannot_see_or_change_the_other_workspace(pool: PgPool) {
+    let w = world(&pool).await;
+    let ws_b = Uuid::now_v7();
+    insert_workspace(&pool, ws_b).await;
+    let member_a = seed_member(&pool, w.ws, w.admin).await;
+    let member_b = seed_member(&pool, ws_b, w.admin).await;
+    let in_a = seed_notification(&pool, w.ws, member_a, "open").await;
+    let in_b = seed_notification(&pool, ws_b, member_b, "open").await;
+
+    let app = app_pool(&pool).await;
+    let mut tx = app.begin().await.unwrap();
+    let (role, superuser, bypass): (String, bool, bool) = sqlx::query_as(
+        "SELECT current_user::text, rolsuper, rolbypassrls FROM pg_roles WHERE rolname = current_user",
+    )
+    .fetch_one(&mut *tx)
+    .await
+    .unwrap();
+    assert_eq!(
+        (role.as_str(), superuser, bypass),
+        ("app_api", false, false)
+    );
+
+    for (ws, own, foreign) in [(w.ws, in_a, in_b), (ws_b, in_b, in_a)] {
+        sqlx::query(
+            "SELECT set_config('app.workspace_id', $1, true), set_config('app.user_id', $2, true)",
+        )
+        .bind(ws.to_string())
+        .bind(w.admin.to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+
+        let visible: i64 = sqlx::query_scalar("SELECT count(*) FROM notifications WHERE id = $1")
+            .bind(own)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+        assert_eq!(visible, 1, "own-workspace row must be visible in {ws}");
+
+        let seen: i64 = sqlx::query_scalar("SELECT count(*) FROM notifications WHERE id = $1")
+            .bind(foreign)
+            .fetch_one(&mut *tx)
+            .await
+            .unwrap();
+        assert_eq!(seen, 0, "foreign row must be hidden from {ws}");
+
+        let changed = sqlx::query("UPDATE notifications SET status = 'dismissed' WHERE id = $1")
+            .bind(foreign)
+            .execute(&mut *tx)
+            .await
+            .unwrap()
+            .rows_affected();
+        assert_eq!(changed, 0, "RLS must block the update of a foreign row");
+    }
+    tx.rollback().await.unwrap();
+
+    assert_eq!(row_snapshot(&pool, in_a).await["status"], "open");
+    assert_eq!(row_snapshot(&pool, in_b).await["status"], "open");
 }
