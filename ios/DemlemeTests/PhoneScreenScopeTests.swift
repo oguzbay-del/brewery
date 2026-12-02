@@ -15,6 +15,71 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
     }
 
+    @Test func definitionsMatchTheScreenMatrixAndApiContract() {
+        #expect(PhoneScreenScope.definition(for: .e12).conceptPanel == "pane-wa")
+        #expect(PhoneScreenScope.definition(for: .e13).conceptPanel == "pane-mm")
+        #expect(PhoneScreenScope.definition(for: .e15).conceptPanel == "pane-bs")
+        #expect(PhoneScreenScope.definition(for: .e16).conceptPanel == "pane-tools")
+        #expect(PhoneScreenScope.definition(for: .e17).conceptPanel == "pane-ing")
+        #expect(PhoneScreenScope.definition(for: .e19).conceptPanel == "pane-td")
+        #expect(PhoneScreenScope.definition(for: .e20).conceptPanel == "pane-ap")
+        #expect(PhoneScreenScope.definition(for: .e22).conceptPanel == "pane-cip")
+        #expect(PhoneScreenScope.definition(for: .e24).conceptPanel == "pane-sh")
+        #expect(PhoneScreenScope.definition(for: .e25).conceptPanel == "pane-ym")
+
+        #expect(
+            PhoneScreenScope.definition(for: .e12).apiDependency ==
+                .documented(["water_profiles_list", "water_profiles_get"])
+        )
+        #expect(
+            PhoneScreenScope.definition(for: .e13).apiDependency ==
+                .documented(["mash_profiles_list", "mash_profiles_get"])
+        )
+        #expect(
+            PhoneScreenScope.definition(for: .e15).apiDependency ==
+                .partial(
+                    operations: ["batch_summary"],
+                    missing: ["tasting note write", "calibration acceptance"]
+                )
+        )
+        #expect(
+            PhoneScreenScope.definition(for: .e19).apiDependency ==
+                .partial(
+                    operations: ["batchstep_list", "batchstep_update"],
+                    missing: ["Today aggregate read"]
+                )
+        )
+        #expect(
+            PhoneScreenScope.definition(for: .e20).apiDependency ==
+                .missing("approval queue read")
+        )
+        #expect(
+            PhoneScreenScope.definition(for: .e22).apiDependency ==
+                .missing("CIP step and completion operations")
+        )
+        #expect(
+            PhoneScreenScope.definition(for: .e24).apiDependency ==
+                .existingOwner("#391")
+        )
+        #expect(
+            PhoneScreenScope.definition(for: .e25).apiDependency ==
+                .missing("yeast generation read")
+        )
+    }
+
+    @Test func toolsUseOnlyDocumentedServerOperations() {
+        #expect(
+            PhoneScreenScope.definition(for: .e16).apiDependency ==
+                .documented([
+                    "tool_refractometer_unfermented",
+                    "tool_refractometer_fermenting",
+                    "tool_carbonation",
+                    "tool_dilution",
+                    "tool_gravity_convert"
+                ])
+        )
+    }
+
     @Test func readOnlyScreensOfferNoWriteActions() {
         let action = PhoneCompactAction(
             id: "run",
@@ -87,6 +152,7 @@ struct PhoneScreenScopeTests {
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
             #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+            #expect(PhoneScreenScope.definition(for: screen).screen == screen)
         }
     }
 }
