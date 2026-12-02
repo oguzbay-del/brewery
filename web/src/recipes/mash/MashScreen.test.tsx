@@ -200,9 +200,7 @@ it('keeps the draft and retries a failed create', async () => {
 
 it('allows retry after a failed delete', async () => {
   vi.mocked(listMashProfiles).mockResolvedValue({ items: [profile], next_cursor: null });
-  vi.mocked(deleteMashProfile)
-    .mockRejectedValueOnce(new Error('offline'))
-    .mockResolvedValueOnce();
+  vi.mocked(deleteMashProfile).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce();
   render(<MashScreen workspaceId="ws" canWrite labels={labels} />);
   fireEvent.click(await screen.findByRole('button', { name: 'Single infusion' }));
   fireEvent.click(screen.getByRole('button', { name: 'Edit' }));

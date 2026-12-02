@@ -387,10 +387,7 @@ function ProfileEditor({
 
       {status === 'error' && <p role="alert">{labels.error}</p>}
       <div className="mash-editor__actions">
-        <button
-          type="submit"
-          disabled={!canWrite || status === 'saving' || status === 'deleting'}
-        >
+        <button type="submit" disabled={!canWrite || status === 'saving' || status === 'deleting'}>
           {status === 'saving' ? labels.saving : labels.save}
         </button>
         {profile && (
