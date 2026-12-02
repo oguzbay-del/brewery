@@ -7,44 +7,44 @@ struct PhoneActionCoordinatorTests {
     @Test("A duplicate action does not run")
     func duplicateActionDoesNotRun() async {
         let coordinator = PhoneActionCoordinator()
-        var calls = 0
+        let gate = ActionGate()
 
         let first = Task {
             await coordinator.run(id: "same", errorText: { _ in "failed" }, operation: {
-                calls += 1
-                try? await Task.sleep(for: .milliseconds(100))
+                await gate.wait()
             })
         }
-        await Task.yield()
+        await gate.started()
         await coordinator.run(id: "same", errorText: { _ in "failed" }, operation: {
-            calls += 1
+            gate.calls += 1
         })
+        gate.release()
         await first.value
 
-        #expect(calls == 1)
+        #expect(gate.calls == 1)
         #expect(coordinator.pendingActionID == nil)
     }
 
     @Test("A running action blocks every other action")
     func anotherActionDoesNotRun() async {
         let coordinator = PhoneActionCoordinator()
-        var firstCalls = 0
-        var secondCalls = 0
+        let gate = ActionGate()
+        let second = ActionGate()
 
         let first = Task {
             await coordinator.run(id: "first", errorText: { _ in "failed" }, operation: {
-                firstCalls += 1
-                try? await Task.sleep(for: .milliseconds(100))
+                await gate.wait()
             })
         }
-        await Task.yield()
+        await gate.started()
         await coordinator.run(id: "second", errorText: { _ in "failed" }, operation: {
-            secondCalls += 1
+            second.calls += 1
         })
+        gate.release()
         await first.value
 
-        #expect(firstCalls == 1)
-        #expect(secondCalls == 0)
+        #expect(gate.calls == 1)
+        #expect(second.calls == 0)
     }
 
     @Test("A failed action keeps an explicit message")
@@ -77,6 +77,30 @@ struct PhoneActionCoordinatorTests {
         #expect(!PhoneInputPolicy.hasText(""))
         #expect(!PhoneInputPolicy.hasText(" \n"))
         #expect(PhoneInputPolicy.hasText("value"))
+    }
+}
+
+@MainActor
+private final class ActionGate {
+    var calls = 0
+    private var startContinuation: CheckedContinuation<Void, Never>?
+    private var releaseContinuation: CheckedContinuation<Void, Never>?
+
+    func wait() async {
+        calls += 1
+        startContinuation?.resume()
+        startContinuation = nil
+        await withCheckedContinuation { releaseContinuation = $0 }
+    }
+
+    func started() async {
+        if calls > 0 { return }
+        await withCheckedContinuation { startContinuation = $0 }
+    }
+
+    func release() {
+        releaseContinuation?.resume()
+        releaseContinuation = nil
     }
 }
 
