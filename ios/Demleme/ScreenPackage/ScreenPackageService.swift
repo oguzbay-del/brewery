@@ -434,7 +434,7 @@ extension LiveScreenPackageService {
         let output = try await api.client.calendar_plan(
             .init(
                 path: .init(workspace_id: workspaceID),
-                body: .json(.init(recipe_version_id: recipeVersionID, ready_date: readyDate))
+                body: .json(.init(ready_date: readyDate, recipe_version_id: recipeVersionID))
             )
         )
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
