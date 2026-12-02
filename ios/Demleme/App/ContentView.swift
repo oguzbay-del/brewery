@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct ContentView: View {
     let store: ModulesStore
@@ -31,6 +32,7 @@ struct ContentView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .tint(DemlemeColor.tint)
+        .modifier(PhoneAppearanceModifier())
         .task { await store.load() }
         .onChange(of: visibleTabs) { _, tabs in
             if !tabs.contains(selection.wrappedValue) { selection.wrappedValue = .home }
@@ -73,7 +75,7 @@ struct ContentView: View {
                 case .home:
                     home
                 case .settings:
-                    ModulesSplitView(store: store, selection: $selectedModule)
+                    settings
                 case .containers:
                     ModuleWriteButton(
                         moduleID: "production",
@@ -89,6 +91,16 @@ struct ContentView: View {
         }
         .background(DemlemeColor.bg.ignoresSafeArea())
     }
+
+    @ViewBuilder
+    private var settings: some View {
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            PhoneSettingsView()
+        } else {
+            ModulesSplitView(store: store, selection: $selectedModule)
+        }
+    }
+
 }
 
 #Preview {
