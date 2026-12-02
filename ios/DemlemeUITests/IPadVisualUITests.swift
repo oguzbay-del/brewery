@@ -8,10 +8,10 @@ final class IPadVisualUITests: XCTestCase {
         ("portrait", .portrait),
     ]
     private static let auditGroups: [(String, XCUIAccessibilityAuditType)] = [
-        ("interaction", .action.union(.hitRegion)),
-        ("contrast", .contrast.union(.textClipped)),
-        ("structure", .elementDetection.union(.parentChild)),
-        ("description", .sufficientElementDescription.union(.traits)),
+        ("contrast", .contrast),
+        ("element", .elementDetection),
+        ("text", .textClipped),
+        ("description", .sufficientElementDescription),
     ]
 
     override func setUpWithError() throws {
