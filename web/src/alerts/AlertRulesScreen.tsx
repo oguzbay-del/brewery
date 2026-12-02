@@ -11,7 +11,7 @@ export interface AlertRulesScreenProps {
   workspaceId: string;
 }
 
-export default function AlertRulesScreen({ workspaceId }: AlertRulesScreenProps) {
+function AlertRulesScreenForWorkspace({ workspaceId }: AlertRulesScreenProps) {
   const strings = alertText();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [reload, setReload] = useState(0);
@@ -98,4 +98,8 @@ export default function AlertRulesScreen({ workspaceId }: AlertRulesScreenProps)
         ))}
     </section>
   );
+}
+
+export default function AlertRulesScreen({ workspaceId }: AlertRulesScreenProps) {
+  return <AlertRulesScreenForWorkspace key={workspaceId} workspaceId={workspaceId} />;
 }
