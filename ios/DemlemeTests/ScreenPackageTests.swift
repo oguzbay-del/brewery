@@ -1,4 +1,5 @@
 @testable import Demleme
+import Foundation
 import Testing
 
 struct ScreenPackageTests {
