@@ -111,6 +111,9 @@ pub async fn authenticate(pool: &PgPool, token: &str) -> ApiResult<Identity> {
 /// Checks a request of an OAuth token against its binding. Order of answers: wrong resource
 /// `401`, other workspace `404`, operation or scope not allowed `403`.
 ///
+/// `via_mcp` is set only for a call that the MCP server dispatches in-process (see `crate::mcp`).
+/// Such a call carries the MCP token; no HTTP client can set the flag.
+///
 /// # Errors
 /// See above.
 pub fn check_request(
@@ -119,9 +122,16 @@ pub fn check_request(
     path: &str,
     workspace_in_path: Option<Uuid>,
     binding: &OAuthBinding,
+    via_mcp: bool,
 ) -> ApiResult<&'static str> {
-    // A token of another resource (for example an MCP token on `/v1`) is not valid here.
-    if binding.resource != state.config.oauth.api_resource {
+    // A token of another resource (for example an MCP token on `/v1` from a client) is not
+    // valid here. Only the MCP dispatcher may use an MCP token on the `/v1` handlers.
+    let expected = if via_mcp {
+        &state.config.oauth.mcp_resource
+    } else {
+        &state.config.oauth.api_resource
+    };
+    if binding.resource != *expected {
         return Err(unauthenticated());
     }
     match workspace_in_path {

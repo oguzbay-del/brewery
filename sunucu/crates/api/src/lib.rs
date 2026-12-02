@@ -22,6 +22,7 @@ pub mod idempotency;
 pub mod import_export;
 pub mod internal;
 pub mod library;
+pub mod mcp;
 pub mod modules;
 pub mod notifications;
 pub mod oauth;
@@ -190,6 +191,7 @@ pub fn idempotent(state: &AppState, routes: Router<AppState>) -> Router<AppState
 /// request id and trace, rate limit, minimum app version and the 1 MiB body limit.
 pub fn build(state: AppState, extra: Router<AppState>) -> Router {
     modules::routes(&state)
+        .merge(mcp::routes(&state))
         .merge(extra)
         .fallback(error::not_found)
         .method_not_allowed_fallback(error::not_found)

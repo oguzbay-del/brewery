@@ -195,14 +195,21 @@ async fn resolve(
     path: &str,
     headers: &HeaderMap,
     slot: &Slot,
+    via_mcp: bool,
 ) -> ApiResult<RequestContext> {
     let workspace_id = workspace_in_path(path)?;
     let identity = state.auth.authenticate(headers).await?;
     state.auth.check_csrf(method, headers, &identity).await?;
     let mut identity = identity;
     if let Some(binding) = &mut identity.oauth {
-        let scope =
-            crate::oauth::verify::check_request(state, method, path, workspace_id, binding)?;
+        let scope = crate::oauth::verify::check_request(
+            state,
+            method,
+            path,
+            workspace_id,
+            binding,
+            via_mcp,
+        )?;
         binding.call_scope = Some(scope.to_owned());
     }
     let membership = match workspace_id {
@@ -366,9 +373,19 @@ pub async fn device_module_layer(
 /// Middleware for authenticated routes: stores the [`RequestContext`].
 pub async fn layer(State(state): State<AppState>, mut req: Request, next: Next) -> Response {
     let slot = req.extensions().get::<Slot>().cloned().unwrap_or_default();
+    let via_mcp = req.extensions().get::<crate::mcp::Dispatch>().is_some();
     let path = req.uri().path().to_owned();
     let method = req.method().clone();
-    match resolve(&state, &method, &path, &req.headers().clone(), &slot).await {
+    match resolve(
+        &state,
+        &method,
+        &path,
+        &req.headers().clone(),
+        &slot,
+        via_mcp,
+    )
+    .await
+    {
         Ok(ctx) => {
             if let Some(workspace_id) = ctx.workspace_id
                 && !modules::is_export_path(&path)

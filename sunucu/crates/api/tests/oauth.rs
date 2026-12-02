@@ -1616,3 +1616,181 @@ async fn audit_rows_carry_the_channel_and_the_chain_verifies(pool: PgPool) {
     assert!(report.is_ok(), "{report:?}");
     assert!(report.rows >= 2);
 }
+
+// --- M3: MCP tools (ADR-0015 rules 4, 5.1, 7) ----------------------------------------------
+
+/// One JSON-RPC call to `/mcp`.
+async fn mcp_rpc(w: &World, token: &str, method: &str, params: Value) -> Reply {
+    call(
+        w,
+        "POST",
+        "/mcp",
+        Some(token),
+        Some(json!({"jsonrpc": "2.0", "id": Uuid::new_v4().to_string(), "method": method, "params": params})),
+    )
+    .await
+}
+
+/// Calls one tool; returns `(isError, parsed text of the content)`.
+async fn mcp_tool(w: &World, token: &str, name: &str, arguments: Value) -> (bool, Value) {
+    let r = mcp_rpc(
+        w,
+        token,
+        "tools/call",
+        json!({"name": name, "arguments": arguments}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let result = &r.body["result"];
+    let text = result["content"][0]["text"].as_str().unwrap_or("null");
+    (
+        result["isError"].as_bool().unwrap_or(false),
+        serde_json::from_str(text).unwrap_or(Value::Null),
+    )
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn mcp_endpoint_accepts_only_an_mcp_token(pool: PgPool) {
+    let w = world(&pool).await;
+    let session = sign_in(&w, "mia").await;
+    let ws = new_workspace(&w, &session, "business").await;
+    let api = connect(&w, &session, ws, "recipes:read", API_RESOURCE).await;
+    assert_eq!(
+        mcp_rpc(&w, "gso_at_nope", "ping", json!({})).await.status,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        mcp_rpc(&w, &api.access, "ping", json!({})).await.status,
+        StatusCode::UNAUTHORIZED
+    );
+    assert_eq!(
+        mcp_rpc(&w, &session, "ping", json!({})).await.status,
+        StatusCode::UNAUTHORIZED
+    );
+    let mcp = connect(&w, &session, ws, "recipes:read", MCP_RESOURCE).await;
+    let list = mcp_rpc(&w, &mcp.access, "tools/list", json!({})).await;
+    assert_eq!(list.status, StatusCode::OK, "{:?}", list.body);
+    let names: Vec<&str> = list.body["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names.len(), 16);
+    assert!(
+        !names
+            .iter()
+            .any(|n| n.contains("publish") || n.contains("approve") || n.contains("delete"))
+    );
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn mcp_publish_approve_and_delete_are_refused(pool: PgPool) {
+    let w = world(&pool).await;
+    let session = sign_in(&w, "nora").await;
+    let ws = new_workspace(&w, &session, "business").await;
+    let mcp = connect(&w, &session, ws, "recipes:read recipes:draft", MCP_RESOURCE).await;
+    for name in [
+        "recipe_version_publish",
+        "publish_recipe_version",
+        "approve_recipe",
+        "delete_recipe",
+    ] {
+        let r = mcp_rpc(
+            &w,
+            &mcp.access,
+            "tools/call",
+            json!({"name": name, "arguments": {}}),
+        )
+        .await;
+        assert_eq!(r.body["error"]["code"], -32602, "{name}: {:?}", r.body);
+    }
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn mcp_tool_without_its_scope_is_refused(pool: PgPool) {
+    let w = world(&pool).await;
+    let session = sign_in(&w, "omar").await;
+    let ws = new_workspace(&w, &session, "business").await;
+    let mcp = connect(&w, &session, ws, "recipes:read", MCP_RESOURCE).await;
+    let (is_error, body) = mcp_tool(
+        &w,
+        &mcp.access,
+        "create_draft_recipe",
+        json!({"name": "Pils"}),
+    )
+    .await;
+    assert!(is_error);
+    assert_eq!(body["error"]["code"], "insufficient_scope");
+    let (is_error, _) = mcp_tool(&w, &mcp.access, "list_recipes", json!({})).await;
+    assert!(!is_error);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn mcp_draft_recipe_writes_one_mcp_audit_row(pool: PgPool) {
+    let w = world(&pool).await;
+    let session = sign_in(&w, "pia").await;
+    let ws = new_workspace(&w, &session, "business").await;
+    let mcp = connect(&w, &session, ws, "recipes:read recipes:draft", MCP_RESOURCE).await;
+    let (is_error, body) = mcp_tool(
+        &w,
+        &mcp.access,
+        "create_draft_recipe",
+        json!({"name": "Pils"}),
+    )
+    .await;
+    assert!(!is_error, "{body:?}");
+    let rows: Vec<(String, String, Option<String>)> = sqlx::query_as(
+        "SELECT action, via, oauth_scope FROM audit_log WHERE workspace_id = $1 AND action = 'mcp.write'",
+    )
+    .bind(ws)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0].1, "mcp");
+    assert_eq!(rows[0].2.as_deref(), Some("recipes:draft"));
+    // A read writes no audit row.
+    let _ = mcp_tool(&w, &mcp.access, "list_recipes", json!({})).await;
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM audit_log WHERE workspace_id = $1 AND action = 'mcp.write'",
+    )
+    .bind(ws)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(count, 1);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn mcp_write_tools_fail_closed_without_redis(pool: PgPool) {
+    let with_redis = world(&pool).await;
+    let session = sign_in(&with_redis, "quin").await;
+    let ws = new_workspace(&with_redis, &session, "business").await;
+    let mcp = connect(
+        &with_redis,
+        &session,
+        ws,
+        "recipes:read recipes:draft",
+        MCP_RESOURCE,
+    )
+    .await;
+    let no_redis = world_with(&pool, Redis::disabled(), &[]).await;
+    let (is_error, body) = mcp_tool(
+        &no_redis,
+        &mcp.access,
+        "create_draft_recipe",
+        json!({"name": "Pils"}),
+    )
+    .await;
+    assert!(is_error);
+    assert_eq!(body["error"]["code"], "service_unavailable");
+    let (is_error, _) = mcp_tool(&no_redis, &mcp.access, "list_recipes", json!({})).await;
+    assert!(!is_error);
+    assert!(
+        !audit_actions(&pool, ws)
+            .await
+            .iter()
+            .any(|a| a == "mcp.write")
+    );
+}
