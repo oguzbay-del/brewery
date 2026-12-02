@@ -164,7 +164,7 @@ struct ScreenPackageTests {
         #expect(matrix.count == 48)
         #expect(Set(matrix.map(\.theme)).count == 4)
         #expect(Set(matrix.map(\.locale.rawValue)).count == 2)
-        #expect(matrix.allSatisfy(\.usesAccessibilityText))
+        #expect(matrix.allSatisfy { $0.usesAccessibilityText })
         #expect(matrix.filter { $0.viewport.isPad }.count == 32)
         #expect(matrix.filter { !$0.viewport.isPad }.count == 16)
     }
