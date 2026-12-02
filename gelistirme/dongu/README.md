@@ -4,6 +4,8 @@
 
 All agents read this file at the start of each run. Write changes to this file in ASD-STE100.
 
+**Central project instructions (owner decision, 2026-12-02).** At the start of every GRISTORA ChatGPT or Codex session and task, including a resumed task, read [`belgeler/GRISTORA-PROJE-TALIMATLARI.md`](../../belgeler/GRISTORA-PROJE-TALIMATLARI.md) from the current `main` branch. Apply the model policy in that file, then read the required scope, technical rules and live GitHub task records. Do not use a stale local copy or duplicate the model table in a session prompt. This rule does not change permissions or the stop condition.
+
 ## 1. Prohibitions
 
 - Do not use the computer of the owner, a local Codex CLI, a local Claude Code, a self-hosted runner or a Mac.
