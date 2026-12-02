@@ -48,88 +48,16 @@ struct PhoneScreenDefinition: Sendable, Equatable {
 enum PhoneScreenScope {
     static func definition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
         switch screen {
-        case .e12:
-            PhoneScreenDefinition(
-                screen: screen,
-                conceptPanel: "pane-wa",
-                mode: .readOnly,
-                apiDependency: .documented(["water_profiles_list", "water_profiles_get"])
-            )
-        case .e13:
-            PhoneScreenDefinition(
-                screen: screen,
-                conceptPanel: "pane-mm",
-                mode: .readOnly,
-                apiDependency: .documented(["mash_profiles_list", "mash_profiles_get"])
-            )
-        case .e15:
-            PhoneScreenDefinition(
-                screen: screen,
-                conceptPanel: "pane-bs",
-                mode: .shortActions,
-                apiDependency: .partial(
-                    operations: ["batch_summary"],
-                    missing: ["tasting note write", "calibration acceptance"]
-                )
-            )
-        case .e16:
-            PhoneScreenDefinition(
-                screen: screen,
-                conceptPanel: "pane-tools",
-                mode: .full,
-                apiDependency: .documented([
-                    "tool_refractometer_unfermented",
-                    "tool_refractometer_fermenting",
-                    "tool_carbonation",
-                    "tool_dilution",
-                    "tool_gravity_convert"
-                ])
-            )
-        case .e17:
-            PhoneScreenDefinition(
-                screen: screen,
-                conceptPanel: "pane-ing",
-                mode: .readOnly,
-                apiDependency: .documented(["ingredient_list", "ingredient_get"])
-            )
-        case .e19:
-            PhoneScreenDefinition(
-                screen: screen,
-                conceptPanel: "pane-td",
-                mode: .shortActions,
-                apiDependency: .partial(
-                    operations: ["batchstep_list", "batchstep_update"],
-                    missing: ["Today aggregate read"]
-                )
-            )
-        case .e20:
-            PhoneScreenDefinition(
-                screen: screen,
-                conceptPanel: "pane-ap",
-                mode: .readOnly,
-                apiDependency: .missing("approval queue read")
-            )
-        case .e22:
-            PhoneScreenDefinition(
-                screen: screen,
-                conceptPanel: "pane-cip",
-                mode: .shortActions,
-                apiDependency: .missing("CIP step and completion operations")
-            )
-        case .e24:
-            PhoneScreenDefinition(
-                screen: screen,
-                conceptPanel: "pane-sh",
-                mode: .full,
-                apiDependency: .existingOwner("#391")
-            )
-        case .e25:
-            PhoneScreenDefinition(
-                screen: screen,
-                conceptPanel: "pane-ym",
-                mode: .readOnly,
-                apiDependency: .missing("yeast generation read")
-            )
+        case .e12: PhoneScreenDefinitions.e12
+        case .e13: PhoneScreenDefinitions.e13
+        case .e15: PhoneScreenDefinitions.e15
+        case .e16: PhoneScreenDefinitions.e16
+        case .e17: PhoneScreenDefinitions.e17
+        case .e19: PhoneScreenDefinitions.e19
+        case .e20: PhoneScreenDefinitions.e20
+        case .e22: PhoneScreenDefinitions.e22
+        case .e24: PhoneScreenDefinitions.e24
+        case .e25: PhoneScreenDefinitions.e25
         }
     }
 
@@ -157,6 +85,90 @@ enum PhoneScreenScope {
     static func hasAdapter(for screen: PhoneScreenKey) -> Bool {
         screen != .e24
     }
+}
+
+private enum PhoneScreenDefinitions {
+    static let e12 = PhoneScreenDefinition(
+        screen: .e12,
+        conceptPanel: "pane-wa",
+        mode: .readOnly,
+        apiDependency: .documented(["water_profiles_list", "water_profiles_get"])
+    )
+
+    static let e13 = PhoneScreenDefinition(
+        screen: .e13,
+        conceptPanel: "pane-mm",
+        mode: .readOnly,
+        apiDependency: .documented(["mash_profiles_list", "mash_profiles_get"])
+    )
+
+    static let e15 = PhoneScreenDefinition(
+        screen: .e15,
+        conceptPanel: "pane-bs",
+        mode: .shortActions,
+        apiDependency: .partial(
+            operations: ["batch_summary"],
+            missing: ["tasting note write", "calibration acceptance"]
+        )
+    )
+
+    static let e16 = PhoneScreenDefinition(
+        screen: .e16,
+        conceptPanel: "pane-tools",
+        mode: .full,
+        apiDependency: .documented([
+            "tool_refractometer_unfermented",
+            "tool_refractometer_fermenting",
+            "tool_carbonation",
+            "tool_dilution",
+            "tool_gravity_convert"
+        ])
+    )
+
+    static let e17 = PhoneScreenDefinition(
+        screen: .e17,
+        conceptPanel: "pane-ing",
+        mode: .readOnly,
+        apiDependency: .documented(["ingredient_list", "ingredient_get"])
+    )
+
+    static let e19 = PhoneScreenDefinition(
+        screen: .e19,
+        conceptPanel: "pane-td",
+        mode: .shortActions,
+        apiDependency: .partial(
+            operations: ["batchstep_list", "batchstep_update"],
+            missing: ["Today aggregate read"]
+        )
+    )
+
+    static let e20 = PhoneScreenDefinition(
+        screen: .e20,
+        conceptPanel: "pane-ap",
+        mode: .readOnly,
+        apiDependency: .missing("approval queue read")
+    )
+
+    static let e22 = PhoneScreenDefinition(
+        screen: .e22,
+        conceptPanel: "pane-cip",
+        mode: .shortActions,
+        apiDependency: .missing("CIP step and completion operations")
+    )
+
+    static let e24 = PhoneScreenDefinition(
+        screen: .e24,
+        conceptPanel: "pane-sh",
+        mode: .full,
+        apiDependency: .existingOwner("#391")
+    )
+
+    static let e25 = PhoneScreenDefinition(
+        screen: .e25,
+        conceptPanel: "pane-ym",
+        mode: .readOnly,
+        apiDependency: .missing("yeast generation read")
+    )
 }
 
 struct PhoneCompactField: Identifiable, Sendable, Equatable {
