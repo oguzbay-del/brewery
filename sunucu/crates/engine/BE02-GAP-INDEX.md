@@ -1,6 +1,11 @@
 # BE-02 recipe and calculation gap index
 
-Issue: #886. Base: `origin/main` at `9a416cb6bc4d35e54e1f9ce3bd97547412201b0e`.
+Issue: #886. Base: `origin/main` at `c1b280ae9a89da931c23d871883732e6453d1b92` (merged into this branch).
+
+## Verified evidence (2026-12-02)
+
+- `sozlesme/proto/engine/v1/recipe.proto` defines only `Calculate` for recipes. No proto defines a recipe scaling RPC, so E47 needs a BE-01 contract before the API handler can use engine scaling.
+- `cargo test -p engine -p engine-service -p engine-client` passes on this head (engine 168 unit tests, all suites `ok`, 0 failed).
 
 ## Ownership
 
