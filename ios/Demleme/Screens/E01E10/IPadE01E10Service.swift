@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 
 protocol IPadE01E10Service: Sendable {
@@ -437,7 +438,8 @@ private extension IPadScreenRecord {
     private static func scalar(_ value: Any?) -> String? {
         switch value {
         case let value as String: value
-        case let value as Bool: IPadText.boolean(value)
+        case let value as NSNumber where CFGetTypeID(value) == CFBooleanGetTypeID():
+            IPadText.boolean(value.boolValue)
         case let value as NSNumber:
             NumberFormatter.localizedString(from: value, number: .decimal)
         default: nil
