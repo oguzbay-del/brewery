@@ -77,6 +77,11 @@ type Draft = {
   }>;
 };
 
+type CreateIntent = {
+  payload: MashProfileCreate;
+  idempotencyKey: string;
+};
+
 const emptyStep = (): Draft['steps'][number] => ({
   name: '',
   kind: 'infusion',
@@ -164,6 +169,7 @@ function ProfileEditor({
     profile ? draftFromProfile(profile) : emptyDraft(),
   );
   const [status, setStatus] = useState<'idle' | 'saving' | 'deleting' | 'error'>('idle');
+  const createIntentRef = useRef<CreateIntent | null>(null);
 
   function updateStep(index: number, patch: Partial<Draft['steps'][number]>) {
     setDraft((current) => ({
@@ -191,9 +197,18 @@ function ProfileEditor({
     setStatus('saving');
     try {
       const body = payloadFromDraft(draft);
-      const saved = profile
-        ? await updateMashProfile(workspaceId, profile, body)
-        : await createMashProfile(workspaceId, body);
+      let saved: MashProfile;
+      if (profile) {
+        saved = await updateMashProfile(workspaceId, profile, body);
+      } else {
+        let intent = createIntentRef.current;
+        if (!intent) {
+          intent = { payload: body, idempotencyKey: crypto.randomUUID() };
+          createIntentRef.current = intent;
+        }
+        saved = await createMashProfile(workspaceId, intent.payload, intent.idempotencyKey);
+        createIntentRef.current = null;
+      }
       onSaved(saved);
     } catch {
       setStatus('error');

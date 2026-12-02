@@ -18,13 +18,13 @@ describe('mash profile API', () => {
 
   it('creates a profile idempotently', async () => {
     vi.mocked(apiFetch).mockResolvedValue({});
-    await createMashProfile('ws', { name: 'Mash' });
+    await createMashProfile('ws', { name: 'Mash' }, 'mash-create-1');
     expect(apiFetch).toHaveBeenCalledWith(
       '/v1/workspaces/ws/mash-profiles',
       expect.objectContaining({
         method: 'POST',
         body: { name: 'Mash' },
-        idempotencyKey: expect.any(String),
+        idempotencyKey: 'mash-create-1',
       }),
     );
   });

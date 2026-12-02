@@ -32,11 +32,12 @@ export function listMashProfiles(
 export function createMashProfile(
   workspaceId: string,
   body: MashProfileCreate,
+  idempotencyKey: string,
 ): Promise<MashProfile> {
   return apiFetch(base(workspaceId), {
     method: 'POST',
     body,
-    idempotencyKey: crypto.randomUUID(),
+    idempotencyKey,
   });
 }
 

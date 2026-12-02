@@ -132,6 +132,7 @@ it('creates a profile from explicit form values without calculating data', async
       name: 'Short mash',
       steps: [expect.objectContaining({ temp_c: 68, time_min: 45, ramp_min: 0 })],
     }),
+    expect.any(String),
   );
   expect(await screen.findByRole('heading', { name: 'Short mash' })).toBeInTheDocument();
 });
@@ -171,10 +172,11 @@ it('reorders steps before saving the profile', async () => {
         expect.objectContaining({ name: 'First', temp_c: 64, time_min: 30 }),
       ],
     }),
+    expect.any(String),
   );
 });
 
-it('keeps the draft and retries a failed create', async () => {
+it('keeps the draft and retries a failed create with the same idempotency key', async () => {
   vi.mocked(listMashProfiles).mockResolvedValue({ items: [], next_cursor: null });
   vi.mocked(createMashProfile)
     .mockRejectedValueOnce(new Error('offline'))
@@ -195,6 +197,10 @@ it('keeps the draft and retries a failed create', async () => {
   expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Retry mash');
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(createMashProfile).toHaveBeenCalledTimes(2));
+  const firstKey = vi.mocked(createMashProfile).mock.calls[0]?.[2];
+  const retryKey = vi.mocked(createMashProfile).mock.calls[1]?.[2];
+  expect(firstKey).toEqual(expect.any(String));
+  expect(retryKey).toBe(firstKey);
   expect(await screen.findByRole('heading', { name: 'Single infusion' })).toBeInTheDocument();
 });
 
