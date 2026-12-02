@@ -250,10 +250,6 @@ struct FermentationProfileStep: Identifiable, Sendable, Equatable {
 struct FermentationProfileDraft: Sendable, Equatable {
     private(set) var steps: [FermentationProfileStep]
 
-    init(steps: [FermentationProfileStep]) {
-        self.steps = steps
-    }
-
     mutating func moveStep(from source: IndexSet, to destination: Int) {
         steps.move(fromOffsets: source, toOffset: destination)
     }

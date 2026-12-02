@@ -299,36 +299,7 @@ struct EquipmentWizardIPadScreen: View {
     private func stepContent(_ data: EquipmentWizardScreenData) -> some View {
         switch step {
         case 0:
-            VStack(spacing: DemlemeMetric.space2) {
-                ForEach(data.choices) { choice in
-                    Button {
-                        draft.systemType = choice.id
-                    } label: {
-                        HStack(alignment: .top) {
-                            VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
-                                Text(choice.title).font(.headline)
-                                Text(choice.detail)
-                                    .font(.footnote)
-                                    .foregroundStyle(DemlemeColor.label2)
-                            }
-                            Spacer()
-                            if draft.systemType == choice.id {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(DemlemeColor.tint)
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(DemlemeMetric.space3)
-                    }
-                    .buttonStyle(.plain)
-                    .background(
-                        DemlemeColor.card,
-                        in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd)
-                    )
-                    .accessibilityIdentifier("e29.system.\(choice.id)")
-                }
-            }
+            systemTypeChoices(data)
         case 1:
             Group {
                 LabeledContent(data.volumeLabels[safe: 0] ?? "") {
@@ -363,6 +334,39 @@ struct EquipmentWizardIPadScreen: View {
             }
             .frame(maxWidth: .infinity)
             .padding(DemlemeMetric.space6)
+        }
+    }
+
+    private func systemTypeChoices(_ data: EquipmentWizardScreenData) -> some View {
+        VStack(spacing: DemlemeMetric.space2) {
+            ForEach(data.choices) { choice in
+                Button {
+                    draft.systemType = choice.id
+                } label: {
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
+                            Text(choice.title).font(.headline)
+                            Text(choice.detail)
+                                .font(.footnote)
+                                .foregroundStyle(DemlemeColor.label2)
+                        }
+                        Spacer()
+                        if draft.systemType == choice.id {
+                            Image(systemName: "checkmark.circle.fill")
+                                .foregroundStyle(DemlemeColor.tint)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(DemlemeMetric.space3)
+                }
+                .buttonStyle(.plain)
+                .background(
+                    DemlemeColor.card,
+                    in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd)
+                )
+                .accessibilityIdentifier("e29.system.\(choice.id)")
+            }
         }
     }
 }
