@@ -100,6 +100,7 @@ const deviationLabels: BatchDeviationsLabels = {
   notes: text('Not', 'Notes'),
   unknown: text('Bilinmiyor', 'Unknown'),
   amountUnit: 'kg',
+  unspecifiedAmountUnit: text('birim', 'units'),
   percentUnit: '%',
 };
 

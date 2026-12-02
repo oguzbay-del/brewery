@@ -20,6 +20,7 @@ export interface BatchDeviationsLabels {
   notes: string;
   unknown: string;
   amountUnit: string;
+  unspecifiedAmountUnit: string;
   percentUnit: string;
 }
 
@@ -39,7 +40,17 @@ function value(value: number | null | undefined, unknown: string): string {
 }
 
 function hasDeviation(item: ActualAmount): boolean {
-  return item.deviation_kg !== null || item.deviation_pct !== null;
+  return (
+    item.planned_amount_kg == null ||
+    item.line_id == null ||
+    item.line_kind == null ||
+    item.deviation_kg != null ||
+    item.deviation_pct != null
+  );
+}
+
+function amountUnit(item: ActualAmount, labels: BatchDeviationsLabels): string {
+  return item.line_kind === 'misc' ? labels.unspecifiedAmountUnit : labels.amountUnit;
 }
 
 export default function BatchDeviations({
@@ -138,13 +149,13 @@ export default function BatchDeviations({
                     <tr key={item.id}>
                       <td>{item.line_name ?? labels.unknown}</td>
                       <td>
-                        {value(item.planned_amount_kg, labels.unknown)} {labels.amountUnit}
+                        {value(item.planned_amount_kg, labels.unknown)} {amountUnit(item, labels)}
                       </td>
                       <td>
-                        {value(item.actual_amount_kg, labels.unknown)} {labels.amountUnit}
+                        {value(item.actual_amount_kg, labels.unknown)} {amountUnit(item, labels)}
                       </td>
                       <td>
-                        {value(item.deviation_kg, labels.unknown)} {labels.amountUnit} /{' '}
+                        {value(item.deviation_kg, labels.unknown)} {amountUnit(item, labels)} /{' '}
                         {value(item.deviation_pct, labels.unknown)} {labels.percentUnit}
                       </td>
                       <td>{item.notes ?? ''}</td>

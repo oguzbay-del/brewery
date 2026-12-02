@@ -21,6 +21,7 @@ const labels: BatchDeviationsLabels = {
   notes: 'Notes',
   unknown: 'Unknown',
   amountUnit: 'kg',
+  unspecifiedAmountUnit: 'units',
   percentUnit: '%',
 };
 
@@ -54,6 +55,57 @@ describe('BatchDeviations', () => {
     expect(await screen.findByText('Pale malt')).toBeInTheDocument();
     expect(screen.getAllByRole('row')).toHaveLength(2);
     expect(screen.getByText('0.1 kg / 2.2 %')).toBeInTheDocument();
+  });
+
+  it('shows an unplanned ingredient with null calculated deviations', async () => {
+    api.listActualAmounts.mockResolvedValue({
+      items: [
+        {
+          ...deviation,
+          id: 'unplanned',
+          actual_amount_kg: 0.1,
+          deviation_kg: null,
+          deviation_pct: null,
+          line_id: null,
+          line_kind: null,
+          line_name: null,
+          planned_amount_kg: null,
+          substitute_ingredient_id: 'ingredient-1',
+        },
+      ],
+      next_cursor: null,
+    });
+
+    render(<BatchDeviations workspaceId="workspace" batchId="batch" canRead labels={labels} />);
+
+    expect(await screen.findByText(labels.unknown)).toBeInTheDocument();
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    expect(screen.queryByText(labels.empty)).not.toBeInTheDocument();
+  });
+
+  it('uses a neutral unit label for liquid misc amounts', async () => {
+    api.listActualAmounts.mockResolvedValue({
+      items: [
+        {
+          ...deviation,
+          id: 'liquid-misc',
+          actual_amount_kg: 0.6,
+          deviation_kg: 0.1,
+          line_kind: 'misc',
+          line_name: 'Liquid flavor',
+          planned_amount_kg: 0.5,
+        },
+      ],
+      next_cursor: null,
+    });
+
+    render(<BatchDeviations workspaceId="workspace" batchId="batch" canRead labels={labels} />);
+
+    expect(await screen.findByText('Liquid flavor')).toBeInTheDocument();
+    expect(screen.getByText('0.5 units')).toBeInTheDocument();
+    expect(screen.getByText('0.6 units')).toBeInTheDocument();
+    expect(screen.getByText('0.1 units / 2.2 %')).toBeInTheDocument();
+    expect(screen.queryByText(/kg/)).not.toBeInTheDocument();
   });
 
   it('does not request data when the host denies read access', () => {
