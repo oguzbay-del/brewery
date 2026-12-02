@@ -17,6 +17,7 @@ export interface AlternativeRecipeLabels {
   kind: string;
   kinds: Record<AlternativeKind, string>;
   batchVolume: string;
+  efficiency: string;
   targetGravity: string;
   create: string;
   creating: string;
@@ -56,6 +57,7 @@ export function AlternativeRecipeForm({
   const [name, setName] = useState('');
   const [kind, setKind] = useState<AlternativeKind>('mead');
   const [batchVolume, setBatchVolume] = useState('');
+  const [efficiency, setEfficiency] = useState('');
   const [targetGravity, setTargetGravity] = useState('');
   const [state, setState] = useState<
     'idle' | 'invalid' | 'submitting' | 'error' | 'denied' | 'created'
@@ -66,8 +68,15 @@ export function AlternativeRecipeForm({
     if (!canWrite || state === 'submitting') return;
 
     const volume = positiveNumber(batchVolume);
+    const efficiencyValue = positiveNumber(efficiency);
     const gravity = targetGravity.trim() === '' ? undefined : positiveNumber(targetGravity);
-    if (name.trim() === '' || volume === null || gravity === null) {
+    if (
+      name.trim() === '' ||
+      volume === null ||
+      efficiencyValue === null ||
+      efficiencyValue > 100 ||
+      gravity === null
+    ) {
       setState('invalid');
       return;
     }
@@ -75,6 +84,7 @@ export function AlternativeRecipeForm({
     const version = {
       kind,
       batch_volume_l: volume,
+      efficiency_pct: efficiencyValue,
       ...(gravity === undefined ? {} : { target_og_sg: gravity }),
     };
     const signature = JSON.stringify([workspaceId, name.trim(), version]);
@@ -146,6 +156,17 @@ export function AlternativeRecipeForm({
           value={batchVolume}
           disabled={!canWrite || state === 'submitting'}
           onChange={(event) => setBatchVolume(event.target.value)}
+        />
+        <label htmlFor={`${id}-efficiency`}>{labels.efficiency}</label>
+        <input
+          id={`${id}-efficiency`}
+          type="number"
+          min="0"
+          max="100"
+          step="any"
+          value={efficiency}
+          disabled={!canWrite || state === 'submitting'}
+          onChange={(event) => setEfficiency(event.target.value)}
         />
         <label htmlFor={`${id}-gravity`}>{labels.targetGravity}</label>
         <input

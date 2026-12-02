@@ -70,6 +70,20 @@ function show(canWrite = true) {
 }
 
 describe('InvitationScreen', () => {
+  it('reports step-up on revoke', async () => {
+    revokeInvitation.mockRejectedValue(
+      new ApiError(403, {
+        code: 'step_up_required',
+        status: 403,
+        title: 'Step-up required',
+        type: 'step_up_required',
+        errors: [],
+      }),
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: labels.revoke }));
+    expect(await screen.findByText(labels.stepUp)).toBeInTheDocument();
+  });
   it('sends a role-scoped invitation with an idempotency key', async () => {
     createInvitation.mockResolvedValue({ ...invitation, email_sent: true });
     show();

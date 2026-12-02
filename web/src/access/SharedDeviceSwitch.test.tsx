@@ -48,6 +48,25 @@ function show() {
 }
 
 describe('SharedDeviceSwitch', () => {
+  it.each([
+    ['pin_invalid', labels.invalidPin],
+    ['device_key_invalid', labels.denied],
+  ])('distinguishes %s on switch', async (code, expected) => {
+    switchSharedDeviceMember.mockRejectedValue(
+      new ApiError(401, {
+        code: 'unauthenticated',
+        status: 401,
+        title: 'Unauthenticated',
+        type: 'about:blank',
+        errors: [{ field: '/pin', code }],
+      }),
+    );
+    show();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Sam Brewer' }));
+    fireEvent.change(screen.getByLabelText(labels.pin), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: labels.unlock }));
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+  });
   it('loads members and sends the selected member PIN without rendering it', async () => {
     const result = { member: { member_id: 'member-1', display_name: 'Sam Brewer' } };
     switchSharedDeviceMember.mockResolvedValue(result);

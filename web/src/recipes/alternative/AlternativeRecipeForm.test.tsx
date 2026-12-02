@@ -17,6 +17,7 @@ const labels: AlternativeRecipeLabels = {
   kind: 'Kind',
   kinds: { mead: 'Mead', cider: 'Cider', seltzer: 'Seltzer' },
   batchVolume: 'Batch volume',
+  efficiency: 'Efficiency',
   targetGravity: 'Target gravity',
   create: 'Create draft',
   creating: 'Creating',
@@ -49,6 +50,7 @@ function fill() {
   fireEvent.change(screen.getByLabelText(labels.name), { target: { value: 'Dry cider' } });
   fireEvent.change(screen.getByLabelText(labels.kind), { target: { value: 'cider' } });
   fireEvent.change(screen.getByLabelText(labels.batchVolume), { target: { value: '20' } });
+  fireEvent.change(screen.getByLabelText(labels.efficiency), { target: { value: '75' } });
   fireEvent.change(screen.getByLabelText(labels.targetGravity), { target: { value: '1.055' } });
 }
 
@@ -65,7 +67,7 @@ describe('AlternativeRecipeForm', () => {
       'workspace-1',
       {
         name: 'Dry cider',
-        version: { kind: 'cider', batch_volume_l: 20, target_og_sg: 1.055 },
+        version: { kind: 'cider', batch_volume_l: 20, efficiency_pct: 75, target_og_sg: 1.055 },
       },
       '0192f1c0-7a3b-7000-8000-000000000001',
     );

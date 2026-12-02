@@ -45,6 +45,7 @@ const alternativeLabels = {
   kind: 'Kind',
   kinds: { mead: 'Mead', cider: 'Cider', seltzer: 'Seltzer' },
   batchVolume: 'Batch volume (L)',
+  efficiency: 'Efficiency (%)',
   targetGravity: 'Target gravity (SG)',
   create: 'Create draft',
   creating: 'Creating',

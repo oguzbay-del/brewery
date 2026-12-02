@@ -174,8 +174,17 @@ function InvitationScreenSession({
           : current,
       );
       setMessage(labels.revoked);
-    } catch {
-      setSubmit('error');
+    } catch (error: unknown) {
+      if (error instanceof ApiError && error.status === 403) {
+        setSubmit(
+          error.code === 'step_up_required' ||
+            error.errors.some((issue) => issue.code === 'step_up_required')
+            ? 'step-up'
+            : 'denied',
+        );
+      } else {
+        setSubmit('error');
+      }
     } finally {
       setRevokeId('');
     }

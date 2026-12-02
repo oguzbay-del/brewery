@@ -102,7 +102,9 @@ function SharedDeviceSwitchSession({
         setSubmit('locked');
       } else if (error instanceof ApiError && error.status === 401) {
         setPin('');
-        setSubmit('invalid');
+        setSubmit(
+          error.errors.some((issue) => issue.code === 'pin_invalid') ? 'invalid' : 'denied',
+        );
       } else if (error instanceof ApiError && error.status === 403) {
         setPin('');
         setSubmit('denied');
