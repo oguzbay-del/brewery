@@ -7,15 +7,17 @@ import Testing
 private actor ScreenPackageTransport: ClientTransport {
     private let workspaceID = "0192f1c0-7a3b-7000-8000-00000000000c"
     private(set) var paths: [String] = []
+    private(set) var operations: [String] = []
 
     func send(
         _ request: HTTPRequest,
         body _: HTTPBody?,
         baseURL _: URL,
-        operationID _: String
+        operationID: String
     ) async throws -> (HTTPResponse, HTTPBody?) {
         let path = request.path ?? ""
         paths.append(path)
+        operations.append(operationID)
         if path.contains("/brew-day-package") {
             return response(status: .notFound, body: #"{"code":"not_found","status":404}"#)
         }
@@ -90,6 +92,14 @@ private actor ScreenPackageTransport: ClientTransport {
 
 struct IPadE01E10ServiceTests {
     @Test func everyScreenLoadsItsDeclaredOverviewAPIs() async throws {
+        let expected: [IPadScreenKey: Set<String>] = [
+            .e01: ["equipment_list", "style_guide_list", "style_list"],
+            .e02: ["recipe_list"], .e03: ["recipe_list"],
+            .e04: ["batch_list"], .e05: ["scanned_document_list"], .e06: ["batch_list"],
+            .e07: ["stock_totals", "stock_lot_list", "shopping_list"],
+            .e08: ["settings_get", "meta_modules_get"], .e09: ["vessels_list", "batch_list"],
+            .e10: ["me_session_get", "equipment_list"],
+        ]
         for screen in IPadScreenKey.allCases {
             let transport = ScreenPackageTransport()
             let service = LiveIPadE01E10Service(
@@ -99,8 +109,8 @@ struct IPadE01E10ServiceTests {
                 )
             )
             _ = try await service.overview(screen)
-            let paths = await transport.paths
-            #expect(!paths.isEmpty, "No API call for \(screen.displayKey)")
+            let operations = Set(await transport.operations).subtracting(["me_session_get"])
+            #expect(operations == (expected[screen] ?? []).subtracting(["me_session_get"]))
         }
     }
 
@@ -159,6 +169,11 @@ struct IPadE01E10ServiceTests {
     }
 
     @Test func everyDetailScreenUsesItsDetailAPI() async throws {
+        let expected: [IPadScreenKey: Set<String>] = [
+            .e02: ["recipe_get"], .e03: ["recipe_get"],
+            .e04: ["batchstep_list", "brewdaypackage_latest"],
+            .e05: ["scanned_document_get"], .e06: ["measurement_list"],
+        ]
         for screen in IPadScreenKey.allCases.filter({ $0.hasDetail(for: "record-1") }) {
             let transport = ScreenPackageTransport()
             let service = LiveIPadE01E10Service(
@@ -168,8 +183,11 @@ struct IPadE01E10ServiceTests {
                 )
             )
             _ = try await service.detail(screen, recordID: "record-1")
-            let paths = await transport.paths
-            #expect(paths.count >= 2, "No detail boundary call for \(screen.displayKey)")
+            let operations = Set(await transport.operations).subtracting(["me_session_get"])
+            #expect(operations == expected[screen])
+            let paths = await transport.paths.filter { $0 != "/v1/me/session" }
+            #expect(paths.allSatisfy { $0.contains("/workspaces/0192f1c0-7a3b-7000-8000-00000000000c/") })
+            #expect(paths.allSatisfy { $0.contains("/record-1") })
         }
     }
 }
