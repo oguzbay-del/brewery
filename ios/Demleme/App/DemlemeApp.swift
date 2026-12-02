@@ -18,6 +18,8 @@ struct DemlemeApp: App {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-KitGallery") {
                 KitGallery()
+            } else if ProcessInfo.processInfo.arguments.contains("-PhoneDeliveryPreview") {
+                PhoneDeliveryPreview()
             } else {
                 ContentView(store: store, scanStore: scanStore, batchStore: batchStore)
             }
