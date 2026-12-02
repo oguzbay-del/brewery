@@ -11,10 +11,14 @@
 mod domain;
 mod support;
 
-use axum::http::StatusCode;
-use domain::{get, post, world};
-use serde_json::json;
+use axum::{
+    body::Body,
+    http::{StatusCode, header},
+};
+use domain::{ALL, World, get, post, world};
+use serde_json::{Value, json};
 use sqlx::PgPool;
+use support::{Reply, insert_workspace, req, send};
 use uuid::Uuid;
 
 async fn seed_member(pool: &PgPool, ws: Uuid, user: Uuid) -> Uuid {
@@ -251,4 +255,109 @@ async fn another_members_message_is_not_actionable(pool: PgPool) {
     )
     .await;
     assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+}
+
+/// A request to `ws` as the admin. `world` only sends requests to its own workspace.
+async fn call_in(w: &World, ws: Uuid, method: &str, path: &str, body: Option<Value>) -> Reply {
+    let b = req(method, &format!("/v1/workspaces/{ws}{path}"), Some(w.admin));
+    let request = match body {
+        Some(v) => b
+            .header(header::CONTENT_TYPE, "application/json")
+            .header("idempotency-key", Uuid::now_v7().to_string())
+            .body(Body::from(v.to_string()))
+            .unwrap(),
+        None => b.body(Body::empty()).unwrap(),
+    };
+    send(&w.app, request).await
+}
+
+async fn row_snapshot(pool: &PgPool, id: Uuid) -> Value {
+    sqlx::query_scalar("SELECT to_jsonb(n) FROM notifications n WHERE id = $1")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+async fn event_count(pool: &PgPool, id: Uuid) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM notification_events WHERE notification_id = $1")
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn one_member_in_two_workspaces_sees_and_acts_only_in_each_workspace(pool: PgPool) {
+    let w = world(&pool).await;
+    let ws_b = Uuid::now_v7();
+    insert_workspace(&pool, ws_b).await;
+    w.auth.add(w.admin, ws_b, ALL);
+    let member_a = seed_member(&pool, w.ws, w.admin).await;
+    let member_b = seed_member(&pool, ws_b, w.admin).await;
+    let in_a = seed_notification(&pool, w.ws, member_a, "open").await;
+    let in_b = seed_notification(&pool, ws_b, member_b, "open").await;
+
+    // Each inbox lists only its own workspace's notification.
+    let list_a = call_in(&w, w.ws, "GET", "/notifications", None).await;
+    assert_eq!(list_a.status, StatusCode::OK, "{}", list_a.body);
+    assert_eq!(
+        list_a.body["items"].as_array().unwrap().len(),
+        1,
+        "{}",
+        list_a.body
+    );
+    assert_eq!(
+        list_a.body["items"][0]["id"],
+        json!(in_a),
+        "{}",
+        list_a.body
+    );
+
+    let list_b = call_in(&w, ws_b, "GET", "/notifications", None).await;
+    assert_eq!(list_b.status, StatusCode::OK, "{}", list_b.body);
+    assert_eq!(
+        list_b.body["items"].as_array().unwrap().len(),
+        1,
+        "{}",
+        list_b.body
+    );
+    assert_eq!(
+        list_b.body["items"][0]["id"],
+        json!(in_b),
+        "{}",
+        list_b.body
+    );
+
+    // Acting on the other workspace's notification id is 404 and leaves the row unchanged.
+    let before_a = row_snapshot(&pool, in_a).await;
+    let before_b = row_snapshot(&pool, in_b).await;
+    for (ws, foreign) in [(ws_b, in_a), (w.ws, in_b)] {
+        let r = call_in(
+            &w,
+            ws,
+            "POST",
+            &format!("/notifications/{foreign}/actions"),
+            Some(json!({"action": "ignore"})),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    }
+    assert_eq!(row_snapshot(&pool, in_a).await, before_a);
+    assert_eq!(row_snapshot(&pool, in_b).await, before_b);
+    assert_eq!(event_count(&pool, in_a).await, 0);
+    assert_eq!(event_count(&pool, in_b).await, 0);
+
+    // The own action still works and changes only its own row.
+    let r = call_in(
+        &w,
+        ws_b,
+        "POST",
+        &format!("/notifications/{in_b}/actions"),
+        Some(json!({"action": "approve"})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["status"], "acknowledged");
+    assert_eq!(row_snapshot(&pool, in_a).await, before_a);
 }
