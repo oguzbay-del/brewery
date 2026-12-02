@@ -117,7 +117,7 @@ struct ModulesListView: View {
                     HStack {
                         Text(UiText.moduleName(module.id))
                         Spacer()
-                        Text(Self.stateText(module)).foregroundStyle(DemlemeColor.label2)
+                        Text(Self.stateText(module)).foregroundStyle(DemlemeColor.label)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("module.row.\(module.id)")

@@ -28,12 +28,13 @@ struct StatusBadge: View {
         HStack(spacing: DemlemeMetric.space1) {
             Image(systemName: systemImage)
                 .imageScale(.small)
+                .foregroundStyle(Self.color(for: tone))
                 .accessibilityHidden(true)
             Text(label)
                 .font(.footnote.weight(.semibold))
+                .foregroundStyle(DemlemeColor.label)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundStyle(Self.color(for: tone))
         .padding(.horizontal, DemlemeMetric.space2)
         .padding(.vertical, DemlemeMetric.space1)
         .background(DemlemeColor.fill, in: Capsule())

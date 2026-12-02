@@ -7,6 +7,7 @@ import BatchRoute from '../batches/BatchRoute';
 import { ModuleGate, ModuleNotice } from '../modules/ModuleGate';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import { useWorkspace } from '../workspace/useWorkspace';
+import { matchWp01Route, Wp01RouteContent } from '../screen-delivery/wp01/routes';
 import { ROUTE_MODULES, ROUTES, type AppRoute } from './navigation';
 
 export { ROUTES, type AppRoute };
@@ -30,6 +31,14 @@ export function useHashRoute(): AppRoute {
   return useSyncExternalStore(subscribe, getSnapshot, () => '/');
 }
 
+function getHashSnapshot(): string {
+  return window.location.hash;
+}
+
+export function useHashLocation(): string {
+  return useSyncExternalStore(subscribe, getHashSnapshot, () => '');
+}
+
 function BatchHeading({ title }: { title: string }) {
   const workspace = useWorkspace();
   const access = useModuleAccess(ROUTE_MODULES['/batches']);
@@ -38,7 +47,9 @@ function BatchHeading({ title }: { title: string }) {
 }
 
 export function RouteContent({ labels }: { labels: ShellLabels }) {
-  const route = useHashRoute();
+  const hash = useHashLocation();
+  const wp01Match = matchWp01Route(hash);
+  const route = readHashRoute(hash);
   const title: Record<AppRoute, string> = {
     '/': labels.home,
     '/recipes': labels.recipes,
@@ -49,20 +60,28 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
 
   return (
     <section
-      aria-labelledby={route === '/batches' ? undefined : 'app-route-heading'}
-      aria-label={route === '/batches' ? title[route] : undefined}
+      aria-labelledby={!wp01Match && route !== '/batches' ? 'app-route-heading' : undefined}
+      aria-label={!wp01Match && route === '/batches' ? title[route] : undefined}
     >
-      {route === '/batches' ? (
+      {wp01Match ? null : route === '/batches' ? (
         <BatchHeading title={title[route]} />
       ) : (
         <h1 id="app-route-heading">{title[route]}</h1>
       )}
       <ModuleNotice />
-      <ModuleGate moduleId={ROUTE_MODULES[route]}>
-        {route === '/batches' && <BatchRoute />}
-        {route === '/containers' && <ContainersScreen />}
-        {route === '/settings' && <ModulesList />}
-      </ModuleGate>
+      {wp01Match ? (
+        <ModuleGate moduleId={wp01Match.moduleId}>
+          <Wp01RouteContent match={wp01Match} />
+        </ModuleGate>
+      ) : (
+        <>
+          <ModuleGate moduleId={ROUTE_MODULES[route]}>
+            {route === '/batches' && <BatchRoute />}
+            {route === '/containers' && <ContainersScreen />}
+            {route === '/settings' && <ModulesList />}
+          </ModuleGate>
+        </>
+      )}
     </section>
   );
 }
