@@ -138,9 +138,7 @@ final class IPadVisualUITests: XCTestCase {
             XCTAssertTrue(app.staticTexts["app.title"].waitForExistence(timeout: 5))
             attach("home-\(name)", from: app)
             attachHierarchy("home-hierarchy-\(name)", from: app)
-            // The full Kit audit above covers contrast and type. The AX3 test measures real screen controls
-            // because the iOS 26 app-level audit reports SwiftUI text that already grew correctly.
-            // Visible hittable geometry is checked directly below because the Settings hit-region audit times out.
+            try app.performAccessibilityAudit()
             assertNamedControls([
                 app.textFields["scan.code_field"],
                 app.buttons["scan.resolve"],
@@ -155,6 +153,7 @@ final class IPadVisualUITests: XCTestCase {
             XCTAssertTrue(moduleNavigationRow(in: app).waitForExistence(timeout: 5))
             attach("settings-\(name)", from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
+            try app.performAccessibilityAudit()
             assertNamedControls([
                 app.descendants(matching: .any)["module.row.core"],
                 app.descendants(matching: .any)["module.row.production"],
