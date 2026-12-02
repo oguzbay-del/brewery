@@ -45,11 +45,8 @@ struct PhoneNotificationsView: View {
 
             if let error = coordinator.errorMessage {
                 Section {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(text.errorTitle).font(.headline)
-                        Text(error).font(.callout)
-                    }
-                    .foregroundStyle(DemlemeColor.red)
+                    Callout(tone: .error, title: text.errorTitle, message: error)
+                        .accessibilityIdentifier("phone.notifications.error")
                 }
             }
 
@@ -65,16 +62,16 @@ struct PhoneNotificationsView: View {
         }
         .navigationTitle(text.title)
         .dynamicTypeSize(...DynamicTypeSize.accessibility5)
-        .accessibilityIdentifier("phone.notifications")
+        .accessibilityIdentifier("screen.e61")
     }
 
     private func row(_ item: PhoneNotificationItem) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top, spacing: 12) {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
+            HStack(alignment: .top, spacing: DemlemeMetric.space3) {
                 Image(systemName: item.systemImage)
                     .foregroundStyle(item.isUnread ? DemlemeColor.tint : DemlemeColor.label2)
                     .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
+                VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
                     Text(item.title)
                         .font(item.isUnread ? .headline : .body)
                     Text(item.subtitle)
@@ -84,14 +81,15 @@ struct PhoneNotificationsView: View {
             }
 
             if !item.actions.isEmpty {
-                HStack(spacing: 8) {
+                HStack(spacing: DemlemeMetric.space2) {
                     ForEach(item.actions) { action in
                         actionButton(item: item, action: action)
                     }
                 }
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, DemlemeMetric.space1)
+        .accessibilityIdentifier("phone.notification.\(item.id)")
     }
 
     private func actionButton(
@@ -118,7 +116,8 @@ struct PhoneNotificationsView: View {
                 Text(action.title)
             }
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.gristoraSecondary)
         .disabled(coordinator.pendingActionID != nil)
+        .accessibilityIdentifier("phone.notification.\(item.id).action.\(action.id)")
     }
 }

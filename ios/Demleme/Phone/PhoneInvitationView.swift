@@ -29,7 +29,7 @@ struct PhoneInvitationView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: DemlemeMetric.space5) {
                 Image(systemName: state == .ready ? "person.badge.plus" : "clock.badge.exclamationmark")
                     .font(.system(size: 44))
                     .foregroundStyle(DemlemeColor.tint)
@@ -54,23 +54,22 @@ struct PhoneInvitationView: View {
                 }
 
                 if let error = coordinator.errorMessage {
-                    Text(error)
-                        .foregroundStyle(DemlemeColor.red)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Callout(tone: .error, title: text.acceptTitle, message: error)
+                        .accessibilityIdentifier("phone.invitation.error")
                 }
             }
-            .padding(24)
+            .padding(DemlemeMetric.space6)
             .frame(maxWidth: .infinity)
         }
         .navigationTitle(text.acceptTitle)
         .dynamicTypeSize(...DynamicTypeSize.accessibility5)
-        .accessibilityIdentifier("phone.invitation")
+        .accessibilityIdentifier("screen.e64")
     }
 
     @ViewBuilder
     private var readyContent: some View {
-        VStack(spacing: 12) {
-            VStack(spacing: 6) {
+        VStack(spacing: DemlemeMetric.space3) {
+            VStack(spacing: DemlemeMetric.space1) {
                 Text(text.roleName)
                     .font(.headline)
                 Text(text.validForMessage)
@@ -78,9 +77,9 @@ struct PhoneInvitationView: View {
                     .foregroundStyle(DemlemeColor.label2)
             }
             .frame(maxWidth: .infinity)
-            .padding()
+            .padding(DemlemeMetric.space4)
             .background(DemlemeColor.card)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .clipShape(RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd))
 
             actionButton(
                 id: "email",
@@ -121,7 +120,8 @@ struct PhoneInvitationView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.gristoraPrimary)
         .disabled(coordinator.pendingActionID != nil)
+        .accessibilityIdentifier("phone.invitation.action.\(id)")
     }
 }

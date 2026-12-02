@@ -13,6 +13,7 @@ struct PhoneSupportText: Sendable {
     let requestsTitle: String
     let createTitle: String
     let emptyMessage: String
+    let errorTitle: String
 }
 
 /// Compact E63 adapter. Search and request records come from the shared support
@@ -39,6 +40,7 @@ struct PhoneSupportView: View {
                             try await openArticle(search)
                         }
                     }
+                    .accessibilityIdentifier("phone.support.search")
             }
 
             Section {
@@ -49,7 +51,9 @@ struct PhoneSupportView: View {
                 } label: {
                     Label(text.createTitle, systemImage: "plus.message")
                 }
+                .buttonStyle(.gristoraPrimary)
                 .disabled(coordinator.pendingActionID != nil)
+                .accessibilityIdentifier("phone.support.create")
             }
 
             Section(text.requestsTitle) {
@@ -62,11 +66,11 @@ struct PhoneSupportView: View {
                                 try await openRequest(request.id)
                             }
                         } label: {
-                            HStack(spacing: 12) {
+                            HStack(spacing: DemlemeMetric.space3) {
                                 Image(systemName: request.systemImage)
                                     .foregroundStyle(DemlemeColor.tint)
                                     .accessibilityHidden(true)
-                                VStack(alignment: .leading, spacing: 3) {
+                                VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
                                     Text(request.title)
                                     Text(request.subtitle)
                                         .font(.caption)
@@ -82,6 +86,7 @@ struct PhoneSupportView: View {
                                         .accessibilityHidden(true)
                                 }
                             }
+                            .accessibilityIdentifier("phone.support.request.\(request.id)")
                         }
                     }
                 }
@@ -89,14 +94,14 @@ struct PhoneSupportView: View {
 
             if let error = coordinator.errorMessage {
                 Section {
-                    Text(error)
-                        .foregroundStyle(DemlemeColor.red)
+                    Callout(tone: .error, title: text.errorTitle, message: error)
+                        .accessibilityIdentifier("phone.support.error")
                 }
             }
         }
         .navigationTitle(text.title)
         .dynamicTypeSize(...DynamicTypeSize.accessibility5)
-        .accessibilityIdentifier("phone.support")
+        .accessibilityIdentifier("screen.e63")
     }
 
     private func run(id: String, operation: @escaping () async throws -> Void) {

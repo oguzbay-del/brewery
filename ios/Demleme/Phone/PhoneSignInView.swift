@@ -45,6 +45,7 @@ struct PhoneSignInView: View {
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .accessibilityLabel(text.emailTitle)
+                    .accessibilityIdentifier("phone.sign-in.email")
 
                 Button {
                     run(id: "email-link") {
@@ -60,6 +61,8 @@ struct PhoneSignInView: View {
                     !PhoneInputPolicy.hasText(email) ||
                         coordinator.pendingActionID != nil
                 )
+                .buttonStyle(.gristoraPrimary)
+                .accessibilityIdentifier("phone.sign-in.email.send")
             }
 
             if linkWasSent {
@@ -69,7 +72,9 @@ struct PhoneSignInView: View {
                     Text(text.sentMessage)
                         .foregroundStyle(DemlemeColor.label2)
                     Button(text.openMailTitle, action: openMail)
+                        .buttonStyle(.gristoraSecondary)
                 }
+                .accessibilityIdentifier("phone.sign-in.email.sent")
             }
 
             if !providers.isEmpty {
@@ -87,20 +92,22 @@ struct PhoneSignInView: View {
                             )
                         }
                         .disabled(coordinator.pendingActionID != nil)
+                        .buttonStyle(.gristoraSecondary)
+                        .accessibilityIdentifier("phone.sign-in.provider.\(provider.id)")
                     }
                 }
             }
 
             if let error = coordinator.errorMessage {
                 Section {
-                    Text(error)
-                        .foregroundStyle(DemlemeColor.red)
+                    Callout(tone: .error, title: text.title, message: error)
+                        .accessibilityIdentifier("phone.sign-in.error")
                 }
             }
         }
         .navigationTitle(text.title)
         .dynamicTypeSize(...DynamicTypeSize.accessibility5)
-        .accessibilityIdentifier("phone.sign-in")
+        .accessibilityIdentifier("screen.e62")
     }
 
     private func run(id: String, operation: @escaping () async throws -> Void) {
