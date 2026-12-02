@@ -159,6 +159,7 @@ function ProfileEditor({
   canWrite,
   labels,
   profile,
+  onCreate,
   onSaved,
   onDeleted,
   onCancel,
@@ -167,6 +168,7 @@ function ProfileEditor({
   canWrite: boolean;
   labels: MashScreenLabels;
   profile: MashProfile | null;
+  onCreate: (body: MashProfileCreate) => Promise<MashProfile>;
   onSaved: (profile: MashProfile) => void;
   onDeleted: (id: string) => void;
   onCancel: () => void;
@@ -176,7 +178,6 @@ function ProfileEditor({
     profile ? draftFromProfile(profile) : emptyDraft(),
   );
   const [status, setStatus] = useState<'idle' | 'saving' | 'deleting' | 'error'>('idle');
-  const createIntentRef = useRef<CreateIntent | null>(null);
   const mutatingRef = useRef(false);
 
   function updateStep(index: number, patch: Partial<Draft['steps'][number]>) {
@@ -200,19 +201,6 @@ function ProfileEditor({
     });
   }
 
-  function createIntentFor(body: MashProfileCreate): CreateIntent {
-    const pending = createIntentRef.current;
-    if (!pending) {
-      const fresh = { payload: body, idempotencyKey: crypto.randomUUID() };
-      createIntentRef.current = fresh;
-      return fresh;
-    }
-    if (JSON.stringify(pending.payload) !== JSON.stringify(body)) {
-      throw new Error('Mash create outcome is unconfirmed; restore the sent values to retry');
-    }
-    return pending;
-  }
-
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!canWrite || mutatingRef.current) return;
@@ -220,17 +208,11 @@ function ProfileEditor({
     setStatus('saving');
     try {
       const body = payloadFromDraft(draft);
-      let saved: MashProfile;
-      if (profile) {
-        saved = await updateMashProfile(workspaceId, profile, body);
-      } else {
-        const intent = createIntentFor(body);
-        saved = await createMashProfile(workspaceId, intent.payload, intent.idempotencyKey);
-        createIntentRef.current = null;
-      }
+      const saved = profile
+        ? await updateMashProfile(workspaceId, profile, body)
+        : await onCreate(body);
       onSaved(saved);
-    } catch (error) {
-      if (!profile && isConfirmedRejection(error)) createIntentRef.current = null;
+    } catch {
       setStatus('error');
     } finally {
       mutatingRef.current = false;
@@ -458,6 +440,36 @@ function MashScreenForWorkspace({ workspaceId, canWrite, labels }: MashScreenPro
   const [reload, setReload] = useState(0);
   const [more, setMore] = useState<'idle' | 'loading' | 'error'>('idle');
   const moreController = useRef<AbortController | null>(null);
+  // Held by the host, not the editor, so an unresolved create survives Cancel and reopen.
+  const createIntent = useRef<CreateIntent | null>(null);
+  const createInFlight = useRef(false);
+
+  function createProfile(body: MashProfileCreate): Promise<MashProfile> {
+    const pending = createIntent.current;
+    if (createInFlight.current) {
+      return Promise.reject(new Error('Mash create is already in flight'));
+    }
+    if (pending && JSON.stringify(pending.payload) !== JSON.stringify(body)) {
+      return Promise.reject(
+        new Error('Mash create outcome is unconfirmed; restore the sent values to retry'),
+      );
+    }
+    const intent = pending ?? { payload: body, idempotencyKey: crypto.randomUUID() };
+    createIntent.current = intent;
+    createInFlight.current = true;
+    return createMashProfile(workspaceId, intent.payload, intent.idempotencyKey).then(
+      (saved) => {
+        createIntent.current = null;
+        createInFlight.current = false;
+        return saved;
+      },
+      (error: unknown) => {
+        if (isConfirmedRejection(error)) createIntent.current = null;
+        createInFlight.current = false;
+        throw error;
+      },
+    );
+  }
 
   useEffect(() => {
     moreController.current?.abort();
@@ -584,6 +596,7 @@ function MashScreenForWorkspace({ workspaceId, canWrite, labels }: MashScreenPro
               canWrite={canWrite}
               labels={labels}
               profile={selected}
+              onCreate={createProfile}
               onSaved={(saved) => {
                 setState((current) =>
                   current.kind === 'ready'

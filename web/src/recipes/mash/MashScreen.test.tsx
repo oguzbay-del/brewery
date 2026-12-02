@@ -266,6 +266,38 @@ it('blocks an edited draft while an uncertain create is unconfirmed and retries 
   expect(retryCall?.[2]).toBe(firstCall?.[2]);
 });
 
+it('reuses the same key and payload after cancel and reopen', async () => {
+  vi.mocked(listMashProfiles).mockResolvedValue({ items: [], next_cursor: null });
+  vi.mocked(createMashProfile)
+    .mockRejectedValueOnce(new Error('lost response'))
+    .mockResolvedValueOnce(profile);
+  render(<MashScreen workspaceId="ws" canWrite labels={labels} />);
+  await openNewProfileWithName('Lost mash');
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mash request failed');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await openNewProfileWithName('Lost mash');
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(createMashProfile).toHaveBeenCalledTimes(2));
+  const [firstCall, retryCall] = vi.mocked(createMashProfile).mock.calls;
+  expect(retryCall?.[1]).toEqual(firstCall?.[1]);
+  expect(retryCall?.[2]).toBe(firstCall?.[2]);
+});
+
+it('blocks a different payload after cancel while the create outcome is unconfirmed', async () => {
+  vi.mocked(listMashProfiles).mockResolvedValue({ items: [], next_cursor: null });
+  vi.mocked(createMashProfile).mockRejectedValueOnce(new Error('lost response'));
+  render(<MashScreen workspaceId="ws" canWrite labels={labels} />);
+  await openNewProfileWithName('Lost mash');
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mash request failed');
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  await openNewProfileWithName('Other mash');
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  expect(createMashProfile).toHaveBeenCalledTimes(1);
+});
+
 it('ignores a second submit while a create is in flight', async () => {
   vi.mocked(listMashProfiles).mockResolvedValue({ items: [], next_cursor: null });
   const request = pendingProfile();
