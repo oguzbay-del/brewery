@@ -20,25 +20,28 @@ struct LiveScreenDeliveryService: ScreenDeliveryService {
         case .waterProfiles:
             var query = Operations.water_profiles_list.Input.Query()
             query.cursor = cursor
+            let requestQuery = query
             data = try await capturedBody {
                 try await api.client.water_profiles_list(
-                    .init(path: .init(workspace_id: workspaceID), query: query)
+                    .init(path: .init(workspace_id: workspaceID), query: requestQuery)
                 )
             }
         case .mashProfiles:
             var query = Operations.mash_profiles_list.Input.Query()
             query.cursor = cursor
+            let requestQuery = query
             data = try await capturedBody {
                 try await api.client.mash_profiles_list(
-                    .init(path: .init(workspace_id: workspaceID), query: query)
+                    .init(path: .init(workspace_id: workspaceID), query: requestQuery)
                 )
             }
         case .ingredients:
             var query = Operations.ingredient_list.Input.Query()
             query.cursor = cursor
+            let requestQuery = query
             data = try await capturedBody {
                 try await api.client.ingredient_list(
-                    .init(path: .init(workspace_id: workspaceID), query: query)
+                    .init(path: .init(workspace_id: workspaceID), query: requestQuery)
                 )
             }
         case let .importPreview(id):
