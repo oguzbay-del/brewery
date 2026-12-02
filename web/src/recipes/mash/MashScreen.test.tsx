@@ -174,6 +174,45 @@ it('reorders steps before saving the profile', async () => {
   );
 });
 
+it('keeps the draft and retries a failed create', async () => {
+  vi.mocked(listMashProfiles).mockResolvedValue({ items: [], next_cursor: null });
+  vi.mocked(createMashProfile)
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce(profile);
+  render(<MashScreen workspaceId="ws" canWrite labels={labels} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'New profile' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+    target: { value: 'Retry mash' },
+  });
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Temperature' }), {
+    target: { value: '65' },
+  });
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Duration' }), {
+    target: { value: '50' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mash request failed');
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Retry mash');
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(createMashProfile).toHaveBeenCalledTimes(2));
+  expect(await screen.findByRole('heading', { name: 'Single infusion' })).toBeInTheDocument();
+});
+
+it('allows retry after a failed delete', async () => {
+  vi.mocked(listMashProfiles).mockResolvedValue({ items: [profile], next_cursor: null });
+  vi.mocked(deleteMashProfile)
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce();
+  render(<MashScreen workspaceId="ws" canWrite labels={labels} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Single infusion' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mash request failed');
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(deleteMashProfile).toHaveBeenCalledTimes(2));
+  expect(await screen.findAllByText('No mash profiles')).toHaveLength(2);
+});
+
 it('updates and deletes a selected profile with stale-version fields', async () => {
   const updated = { ...profile, name: 'Updated mash', version: 4 };
   vi.mocked(listMashProfiles).mockResolvedValue({ items: [profile], next_cursor: null });
