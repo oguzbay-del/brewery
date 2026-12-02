@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "screenKeys": [
+    "E11",
+    "E15"
+  ],
+  "conceptPanels": [
+    "pane-rl",
+    "pane-bs"
+  ],
+  "sourceHead": "fa8ba8585c4cc6eb48bb751ff3adc5c56e023d8a",
+  "browser": "chromium",
+  "webkit": {
+    "status": "unavailable",
+    "claim": false
+  },
+  "tests": {
+    "routeReports": 144,
+    "stateReports": 20,
+    "coverageReports": 1,
+    "screenshots": 324
+  },
+  "matrix": {
+    "viewports": [
+      "820x1180",
+      "1180x820",
+      "1024x1366",
+      "1366x1024",
+      "1280x720",
+      "1920x1080",
+      "2560x1440"
+    ],
+    "reflowWidths": [
+      320,
+      640
+    ],
+    "themes": [
+      "light",
+      "dark",
+      "contrast",
+      "contrast-dark"
+    ],
+    "locales": [
+      "tr",
+      "en"
+    ],
+    "modes": [
+      "home",
+      "business"
+    ]
+  },
+  "findings": {
+    "geometry": 480,
+    "geometryByCategory": {
+      "document-horizontal-overflow": 32,
+      "element-out-of-viewport": 448
+    },
+    "axeViolations": 298,
+    "axeNodes": 447,
+    "axeByRule": {
+      "target-size": 447
+    },
+    "unmatchedRequests": 0
+  }
+}
