@@ -6,6 +6,8 @@ Do not restore the agent bridge (Cloudflare Worker `gristora-agent-bridge`), age
 
 **Development loop v2 (owner decision, Oğuz, 2026-11-25).** Claude, ChatGPT and Codex run the task, review and fix loop in the cloud with scheduled tasks, PR events and `@codex` comments. Read `gelistirme/dongu/README.md` at the start of each run and obey it: loop markers on each automatic comment, one action for each head SHA, a maximum of 3 fix rounds, and the `loop:pause` stop. ADR: `adr/0011-bulut-gelistirme-dongusu.md`.
 
+**Central project instructions (owner decision, 2026-12-02).** Before each GRISTORA ChatGPT/Codex session or resumed task, read [`belgeler/GRISTORA-PROJE-TALIMATLARI.md`](../belgeler/GRISTORA-PROJE-TALIMATLARI.md) from current `main` and apply its model policy. Read the loop and scope rules as required; check #344 and live GitHub records. Do not change permissions or use a stale session copy.
+
 ## Task board (GitHub labels)
 
 The board is the set of open issues and pull requests with these labels. A closed issue is done. An issue has one `status:` label only. When you set a new status label, remove the old one.
