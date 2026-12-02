@@ -217,7 +217,6 @@ struct CipIPadScreen: View {
                             .foregroundStyle(DemlemeColor.label2)
                     }
                 }
-                .toggleStyle(.checkbox)
                 .accessibilityIdentifier("e22.step.\(step.id)")
             }
             Button(data.completeTitle) {
@@ -339,6 +338,8 @@ struct KegIPadScreen: View {
         .accessibilityIdentifier(ScreenDeliveryKey.e23.accessibilityIdentifier)
     }
 }
+
+extension ScanCard: Identifiable {}
 
 /// E24 / pane-sh — iPad list and detail only. Scanning, batch scan and permitted actions stay
 /// with the iPhone field-scan implementation owned by #391.
