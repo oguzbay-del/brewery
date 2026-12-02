@@ -146,24 +146,7 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
                 sections: [try decodeSection(data, title: IPadText.state("details"))]
             )
         case .e04:
-            let steps = try await capture {
-                let output = try await api.client.batchstep_list(
-                    .init(path: .init(workspace_id: workspaceID, id: recordID))
-                )
-                guard case .ok = output else { throw APIError.unexpected(status: 0) }
-            }
-            var sections = [try decodeSection(steps, title: IPadText.section(.steps))]
-            if let package = try await optionalCapture({
-                let output = try await api.client.brewdaypackage_latest(
-                    .init(path: .init(workspace_id: workspaceID, id: recordID))
-                )
-                guard case .ok = output else { throw APIError.unexpected(status: 0) }
-            }) {
-                sections.append(
-                    try decodeSection(package, title: IPadText.section(.brewDayPackage))
-                )
-            }
-            return IPadScreenSnapshot(sections: sections)
+            return try await brewDayDetail(workspaceID: workspaceID, recordID: recordID)
         case .e05:
             let data = try await capture {
                 let output = try await api.client.scanned_document_get(
@@ -219,6 +202,30 @@ private extension LiveIPadE01E10Service {
             call: .equipment,
             title: IPadText.section(.equipment)
         )
+    }
+
+    private func brewDayDetail(
+        workspaceID: String,
+        recordID: String
+    ) async throws -> IPadScreenSnapshot {
+        let steps = try await capture {
+            let output = try await api.client.batchstep_list(
+                .init(path: .init(workspace_id: workspaceID, id: recordID))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        }
+        var sections = [try decodeSection(steps, title: IPadText.section(.steps))]
+        if let package = try await optionalCapture({
+            let output = try await api.client.brewdaypackage_latest(
+                .init(path: .init(workspace_id: workspaceID, id: recordID))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        }) {
+            sections.append(
+                try decodeSection(package, title: IPadText.section(.brewDayPackage))
+            )
+        }
+        return IPadScreenSnapshot(sections: sections)
     }
 
     private enum PageCall: Sendable {
@@ -433,7 +440,7 @@ private extension IPadScreenRecord {
     private static func scalar(_ value: Any?) -> String? {
         switch value {
         case let value as String: value
-        case let value as Bool: value ? IPadText.boolean(true) : IPadText.boolean(false)
+        case let value as Bool: IPadText.boolean(value)
         case let value as NSNumber:
             NumberFormatter.localizedString(from: value, number: .decimal)
         default: nil
