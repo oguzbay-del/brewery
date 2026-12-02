@@ -349,6 +349,7 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
   const [page, setPage] = useState<
     { key: string; state: 'ready'; data: ContainerList } | { key: string; state: 'error' } | null
   >(null);
+  const [counts, setCounts] = useState<ContainerList['status_counts'] | null>(null);
   const [more, setMore] = useState<Container[]>([]);
   const [moreCursor, setMoreCursor] = useState<string | null | undefined>(undefined);
   const [reload, setReload] = useState(0);
@@ -369,6 +370,7 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
         if (controller.signal.aborted) return;
         setMore([]);
         setMoreCursor(undefined);
+        setCounts(data.status_counts);
         setPage({ key, state: 'ready', data });
       },
       () => {
@@ -450,7 +452,7 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
     <div className="containers">
       {!current && <p role="status">{loading}</p>}
       {current?.state === 'error' && <p role="alert">{failed}</p>}
-      {page?.state === 'ready' && (
+      {counts && (
         <section aria-labelledby="containers-counts-heading">
           <h2 id="containers-counts-heading" className="containers__visually-hidden">
             {countsTitle}
@@ -466,8 +468,7 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
               </button>
             </li>
             {CONTAINER_STATUSES.map((status) => {
-              const count =
-                page.data.status_counts.find((entry) => entry.status === status)?.count ?? 0;
+              const count = counts.find((entry) => entry.status === status)?.count ?? 0;
               return (
                 <li key={status}>
                   <button

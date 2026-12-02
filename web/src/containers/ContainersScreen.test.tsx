@@ -171,6 +171,75 @@ describe('containers screen', () => {
     },
   );
 
+  it('keeps focus on the filter button after the filtered list loads', async () => {
+    let containerRequests = 0;
+    stubApi({
+      containers: () => {
+        containerRequests += 1;
+        if (containerRequests === 1) return json(list);
+        return json({ ...list, items: [], status_counts: list.status_counts });
+      },
+    });
+    render(<App />);
+    await screen.findByRole('button', { name: 'KEG-0001' });
+
+    const dirty = screen.getByRole('button', { name: /Dirty\s*2/ });
+    dirty.focus();
+    fireEvent.click(dirty);
+
+    await screen.findByText('No kegs yet');
+    expect(dirty).toHaveFocus();
+  });
+
+  it('keeps the filter group usable after a filter request fails', async () => {
+    let containerRequests = 0;
+    stubApi({
+      containers: () => {
+        containerRequests += 1;
+        if (containerRequests === 1) return json(list);
+        if (containerRequests === 2) return json({ code: 'error' }, 500);
+        return json(list);
+      },
+    });
+    render(<App />);
+    await screen.findByRole('button', { name: 'KEG-0001' });
+
+    const dirty = screen.getByRole('button', { name: /Dirty\s*2/ });
+    dirty.focus();
+    fireEvent.click(dirty);
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(dirty).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(await screen.findByRole('button', { name: 'KEG-0001' })).toBeInTheDocument();
+  });
+
+  it('labels each row checkbox with its own keg after a page is appended', async () => {
+    const second = {
+      ...container,
+      id: '44444444-4444-4444-8444-444444444444',
+      serial_number: 'KEG-0002',
+    };
+    let containerRequests = 0;
+    stubApi({
+      containers: () => {
+        containerRequests += 1;
+        if (containerRequests === 1) return json({ ...list, next_cursor: 'cursor' });
+        return json({ items: [second], next_cursor: null, status_counts: list.status_counts });
+      },
+    });
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+
+    expect(
+      await screen.findByRole('checkbox', { name: 'Select for label: KEG-0002' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'Select for label: KEG-0001' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+  });
+
   it('requests the label PDF for the selected kegs', async () => {
     const fetchMock = stubApi();
     vi.stubGlobal(
