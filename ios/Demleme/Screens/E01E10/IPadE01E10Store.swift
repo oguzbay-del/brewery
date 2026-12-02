@@ -47,8 +47,14 @@ final class IPadE01E10Store {
         await load(screen)
     }
 
+    func canOpen(record: IPadScreenRecord) -> Bool {
+        guard case let .ready(snapshot) = phase else { return false }
+        return screen.hasDetail(for: record.id)
+            && snapshot.sections.contains(where: { $0.records.contains(record) })
+    }
+
     func open(record: IPadScreenRecord) async {
-        guard screen.hasDetail(for: record.id) else { return }
+        guard canOpen(record: record) else { return }
         generation += 1
         let current = generation
         phase = .loading

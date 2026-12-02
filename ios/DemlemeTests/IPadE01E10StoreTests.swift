@@ -180,4 +180,23 @@ struct IPadE01E10StoreTests {
         await store.open(record: record)
         #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
     }
+
+    @Test func detailRowsCannotOpenAnotherDetail() async {
+        let detail = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: "Steps",
+                    records: [
+                        IPadScreenRecord(id: "step-1", title: "Mash", summary: nil, fields: [])
+                    ]
+                )
+            ]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(detail: detail))
+        await store.load(.e04)
+        let overviewRecord = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
+        await store.open(record: overviewRecord)
+        await store.open(record: detail.sections[0].records[0])
+        #expect(store.phase == .detail(detail, recordID: overviewRecord.id, title: overviewRecord.title))
+    }
 }

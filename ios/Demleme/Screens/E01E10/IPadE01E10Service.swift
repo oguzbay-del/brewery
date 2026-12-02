@@ -102,11 +102,7 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
                 sections: [loadedTotals, loadedLots, loadedShopping]
             )
         case .e08:
-            async let settings = loadObject(
-                workspaceID: workspaceID,
-                call: .settings,
-                title: IPadText.section(.settings)
-            )
+            async let settings = loadSettings(workspaceID)
             async let modules = loadPage(
                 workspaceID: workspaceID,
                 call: .modules,
@@ -204,6 +200,16 @@ private extension LiveIPadE01E10Service {
         )
     }
 
+    private func loadSettings(_ workspaceID: String) async throws -> IPadScreenSection {
+        let data = try await capturePage(workspaceID: workspaceID, call: .settings)
+        guard let envelope = try decodedObject(data),
+              let settings = envelope["settings"] as? [String: Any]
+        else {
+            throw IPadE01E10ServiceError.unreadableResponse
+        }
+        return try section(title: IPadText.section(.settings), objects: [settings])
+    }
+
     private func brewDayDetail(
         workspaceID: String,
         recordID: String
@@ -244,15 +250,6 @@ private extension LiveIPadE01E10Service {
     }
 
     private func loadPage(
-        workspaceID: String,
-        call: PageCall,
-        title: String
-    ) async throws -> IPadScreenSection {
-        let data = try await capturePage(workspaceID: workspaceID, call: call)
-        return try decodeSection(data, title: title)
-    }
-
-    private func loadObject(
         workspaceID: String,
         call: PageCall,
         title: String

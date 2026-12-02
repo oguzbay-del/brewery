@@ -146,6 +146,10 @@ struct IPadE01E10ServiceTests {
         )
         let snapshot = try await service.overview(.e08)
         #expect(snapshot.sections.count == 2)
+        #expect(snapshot.sections[0].records.first?.fields == [
+            IPadRecordField(label: IPadText.fieldLabel("color_unit"), value: "srm"),
+            IPadRecordField(label: IPadText.fieldLabel("gravity_unit"), value: "sg"),
+        ])
         #expect(snapshot.sections[1].records.first?.title == "core")
         #expect(
             snapshot.sections[1].records.first?.fields.contains {

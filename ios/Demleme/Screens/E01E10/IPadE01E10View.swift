@@ -137,7 +137,7 @@ struct IPadE01E10View: View {
                                 ForEach(section.records) { record in
                                     IPadRecordCard(
                                         record: record,
-                                        canOpen: selectedScreen.hasDetail(for: record.id)
+                                        canOpen: store.canOpen(record: record)
                                     ) {
                                         Task { await store.open(record: record) }
                                     }
