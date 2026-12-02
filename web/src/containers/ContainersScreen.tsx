@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { ApiError } from '../api/errors';
 import { resolveLocale } from '../i18n/catalog';
 import { useText, useTranslate } from '../i18n/useText';
@@ -357,10 +357,12 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
   const [paper, setPaper] = useState<PaperSize>('a4');
   const [printMessage, setPrintMessage] = useState<string | null>(null);
   const [manageDenied, setManageDenied] = useState(false);
+  const generation = useRef(0);
 
   const key = `${workspaceId}|${filter ?? ''}|${reload}`;
 
   useEffect(() => {
+    generation.current += 1;
     const controller = new AbortController();
     listContainers(workspaceId, { status: filter ?? undefined }, controller.signal).then(
       (data) => {
@@ -373,7 +375,10 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
         if (!controller.signal.aborted) setPage({ key, state: 'error' });
       },
     );
-    return () => controller.abort();
+    return () => {
+      generation.current += 1;
+      controller.abort();
+    };
   }, [workspaceId, filter, key]);
 
   const permissions: Permissions = {
@@ -381,7 +386,10 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
     onForbidden: useCallback(() => setManageDenied(true), []),
   };
 
-  const refresh = (): void => setReload((value) => value + 1);
+  const refresh = (): void => {
+    generation.current += 1;
+    setReload((value) => value + 1);
+  };
 
   const current = page?.key === key ? page : null;
   if (!current && !page) return <p role="status">{loading}</p>;
@@ -392,12 +400,16 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
 
   const showMore = (): void => {
     if (!nextCursor) return;
+    const requestGeneration = generation.current;
     listContainers(workspaceId, { status: filter ?? undefined, cursor: nextCursor }).then(
       (next) => {
+        if (requestGeneration !== generation.current) return;
         setMore((existing) => [...existing, ...next.items]);
         setMoreCursor(next.next_cursor ?? null);
       },
-      () => setPage({ key, state: 'error' }),
+      () => {
+        if (requestGeneration === generation.current) setPage({ key, state: 'error' });
+      },
     );
   };
 
@@ -410,6 +422,8 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
     });
 
   const changeFilter = (value: string | null): void => {
+    if (value === filter) return;
+    generation.current += 1;
     setSelected(new Set());
     setFilter(value);
   };
@@ -435,41 +449,42 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
   return (
     <div className="containers">
       {!current && <p role="status">{loading}</p>}
-      {page?.state === 'error' && <p role="alert">{failed}</p>}
+      {current?.state === 'error' && <p role="alert">{failed}</p>}
+      {page?.state === 'ready' && (
+        <section aria-labelledby="containers-counts-heading">
+          <h2 id="containers-counts-heading" className="containers__visually-hidden">
+            {countsTitle}
+          </h2>
+          <ul className="containers__counts">
+            <li>
+              <button
+                type="button"
+                aria-pressed={filter === null}
+                onClick={() => changeFilter(null)}
+              >
+                {allLabel}
+              </button>
+            </li>
+            {CONTAINER_STATUSES.map((status) => {
+              const count =
+                page.data.status_counts.find((entry) => entry.status === status)?.count ?? 0;
+              return (
+                <li key={status}>
+                  <button
+                    type="button"
+                    aria-pressed={filter === status}
+                    onClick={() => changeFilter(status)}
+                  >
+                    {t(`ui.containers.status_${status}`)} <b>{count}</b>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       {data && (
         <>
-          <section aria-labelledby="containers-counts-heading">
-            <h2 id="containers-counts-heading" className="containers__visually-hidden">
-              {countsTitle}
-            </h2>
-            <ul className="containers__counts">
-              <li>
-                <button
-                  type="button"
-                  aria-pressed={filter === null}
-                  onClick={() => changeFilter(null)}
-                >
-                  {allLabel}
-                </button>
-              </li>
-              {CONTAINER_STATUSES.map((status) => {
-                const count =
-                  data.status_counts.find((entry) => entry.status === status)?.count ?? 0;
-                return (
-                  <li key={status}>
-                    <button
-                      type="button"
-                      aria-pressed={filter === status}
-                      onClick={() => changeFilter(status)}
-                    >
-                      {t(`ui.containers.status_${status}`)} <b>{count}</b>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-
           {!manageDenied && (
             <div className="containers__row">
               <label htmlFor={paperId}>{paperLabel}</label>
