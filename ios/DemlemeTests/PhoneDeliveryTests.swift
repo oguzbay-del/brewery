@@ -105,7 +105,7 @@ private actor PhoneDeliveryTransport: ClientTransport {
         if path.hasSuffix("/fermentation-profiles") {
             return (response, HTTPBody(profileJSON))
         }
-        if path.hasSuffix("/search") {
+        if path.contains("/search") {
             return (response, HTTPBody(searchJSON))
         }
         response.status = .notFound
