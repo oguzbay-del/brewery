@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { ApiError } from '../../api/errors';
 import { MashScreen, type MashScreenLabels } from './MashScreen';
 import {
   createMashProfile,
@@ -79,6 +80,12 @@ const profile: MashProfile = {
       infusion_temp_c: 72,
     },
   ],
+};
+
+const pendingProfile = () => {
+  let resolve!: (value: MashProfile) => void;
+  const promise = new Promise<MashProfile>((done) => (resolve = done));
+  return { promise, resolve };
 };
 
 const pending = () => {
@@ -202,6 +209,75 @@ it('keeps the draft and retries a failed create with the same idempotency key', 
   expect(firstKey).toEqual(expect.any(String));
   expect(retryKey).toBe(firstKey);
   expect(await screen.findByRole('heading', { name: 'Single infusion' })).toBeInTheDocument();
+});
+
+async function openNewProfileWithName(name: string) {
+  fireEvent.click(await screen.findByRole('button', { name: 'New profile' }));
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: name } });
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Temperature' }), {
+    target: { value: '65' },
+  });
+  fireEvent.change(screen.getByRole('spinbutton', { name: 'Duration' }), {
+    target: { value: '50' },
+  });
+}
+
+it('uses a new payload and key after a confirmed rejection', async () => {
+  vi.mocked(listMashProfiles).mockResolvedValue({ items: [], next_cursor: null });
+  vi.mocked(createMashProfile)
+    .mockRejectedValueOnce(new ApiError(422, null))
+    .mockResolvedValueOnce(profile);
+  render(<MashScreen workspaceId="ws" canWrite labels={labels} />);
+  await openNewProfileWithName('Bad name');
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mash request failed');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+    target: { value: 'Fixed name' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(createMashProfile).toHaveBeenCalledTimes(2));
+  const [firstCall, retryCall] = vi.mocked(createMashProfile).mock.calls;
+  expect(retryCall?.[1]).toMatchObject({ name: 'Fixed name' });
+  expect(retryCall?.[2]).not.toBe(firstCall?.[2]);
+});
+
+it('blocks an edited draft while an uncertain create is unconfirmed and retries the same values', async () => {
+  vi.mocked(listMashProfiles).mockResolvedValue({ items: [], next_cursor: null });
+  vi.mocked(createMashProfile)
+    .mockRejectedValueOnce(new ApiError(503, null))
+    .mockResolvedValueOnce(profile);
+  render(<MashScreen workspaceId="ws" canWrite labels={labels} />);
+  await openNewProfileWithName('Sent name');
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Mash request failed');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+    target: { value: 'Edited name' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  expect(createMashProfile).toHaveBeenCalledTimes(1);
+  fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), {
+    target: { value: 'Sent name' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(createMashProfile).toHaveBeenCalledTimes(2));
+  const [firstCall, retryCall] = vi.mocked(createMashProfile).mock.calls;
+  expect(retryCall?.[1]).toEqual(firstCall?.[1]);
+  expect(retryCall?.[2]).toBe(firstCall?.[2]);
+});
+
+it('ignores a second submit while a create is in flight', async () => {
+  vi.mocked(listMashProfiles).mockResolvedValue({ items: [], next_cursor: null });
+  const request = pendingProfile();
+  vi.mocked(createMashProfile).mockReturnValueOnce(request.promise);
+  render(<MashScreen workspaceId="ws" canWrite labels={labels} />);
+  await openNewProfileWithName('Once');
+  const form = screen.getByRole('button', { name: 'Save' }).closest('form');
+  if (!form) throw new Error('editor form missing');
+  fireEvent.submit(form);
+  fireEvent.submit(form);
+  expect(createMashProfile).toHaveBeenCalledTimes(1);
+  await act(async () => request.resolve(profile));
 });
 
 it('allows retry after a failed delete', async () => {

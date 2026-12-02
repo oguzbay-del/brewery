@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { ApiError } from '../../api/errors';
 import { StateView } from '../../kit';
 import {
   createMashProfile,
@@ -81,6 +82,12 @@ type CreateIntent = {
   payload: MashProfileCreate;
   idempotencyKey: string;
 };
+
+// Only a 4xx answer proves the server did not store the create; other failures may have stored it.
+function isConfirmedRejection(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false;
+  return error.status >= 400 && error.status < 500 && ![408, 409, 425, 429].includes(error.status);
+}
 
 const emptyStep = (): Draft['steps'][number] => ({
   name: '',
@@ -170,6 +177,7 @@ function ProfileEditor({
   );
   const [status, setStatus] = useState<'idle' | 'saving' | 'deleting' | 'error'>('idle');
   const createIntentRef = useRef<CreateIntent | null>(null);
+  const mutatingRef = useRef(false);
 
   function updateStep(index: number, patch: Partial<Draft['steps'][number]>) {
     setDraft((current) => ({
@@ -192,8 +200,23 @@ function ProfileEditor({
     });
   }
 
+  function createIntentFor(body: MashProfileCreate): CreateIntent {
+    const pending = createIntentRef.current;
+    if (!pending) {
+      const fresh = { payload: body, idempotencyKey: crypto.randomUUID() };
+      createIntentRef.current = fresh;
+      return fresh;
+    }
+    if (JSON.stringify(pending.payload) !== JSON.stringify(body)) {
+      throw new Error('Mash create outcome is unconfirmed; restore the sent values to retry');
+    }
+    return pending;
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!canWrite || mutatingRef.current) return;
+    mutatingRef.current = true;
     setStatus('saving');
     try {
       const body = payloadFromDraft(draft);
@@ -201,28 +224,30 @@ function ProfileEditor({
       if (profile) {
         saved = await updateMashProfile(workspaceId, profile, body);
       } else {
-        let intent = createIntentRef.current;
-        if (!intent) {
-          intent = { payload: body, idempotencyKey: crypto.randomUUID() };
-          createIntentRef.current = intent;
-        }
+        const intent = createIntentFor(body);
         saved = await createMashProfile(workspaceId, intent.payload, intent.idempotencyKey);
         createIntentRef.current = null;
       }
       onSaved(saved);
-    } catch {
+    } catch (error) {
+      if (!profile && isConfirmedRejection(error)) createIntentRef.current = null;
       setStatus('error');
+    } finally {
+      mutatingRef.current = false;
     }
   }
 
   async function remove() {
-    if (!profile) return;
+    if (!profile || !canWrite || mutatingRef.current) return;
+    mutatingRef.current = true;
     setStatus('deleting');
     try {
       await deleteMashProfile(workspaceId, profile);
       onDeleted(profile.id);
     } catch {
       setStatus('error');
+    } finally {
+      mutatingRef.current = false;
     }
   }
 
