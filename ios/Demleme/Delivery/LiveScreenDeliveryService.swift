@@ -144,9 +144,9 @@ enum ScreenDeliveryJSONParser {
 
     private static func displayText(_ value: Any) -> String? {
         switch value {
-        case let value as String: value
+        case let value as String: return value
         case let value as NSNumber:
-            value.stringValue
+            return value.stringValue
         case let value as [Any]:
             if value.isEmpty { return "0" }
             guard JSONSerialization.isValidJSONObject(value),
