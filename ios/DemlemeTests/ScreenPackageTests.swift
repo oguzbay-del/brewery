@@ -84,6 +84,10 @@ struct ScreenPackageTests {
                 ScreenPackageProblem(title: "Access denied", detail: "Forbidden", requestID: nil)
             )
         )
+        expectFailureStates()
+    }
+
+    private func expectFailureStates() {
         #expect(
             ScreenPackageState.failed(
                 APIError.problem(

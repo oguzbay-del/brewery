@@ -81,24 +81,8 @@ extension LiveScreenPackageService {
                 .init(path: .init(workspace_id: workspaceID), query: .init())
             )
         }
-        let lotRows = lots.items.map {
-            ScreenPackageRow(
-                id: $0.id,
-                title: $0.ingredientName,
-                detail: "\($0.lotCode) · \($0.ingredientKind)",
-                value: "\(Self.number($0.quantity)) \($0.unit)",
-                tone: $0.quantity < 0 ? .warning : .neutral
-            )
-        }
-        let movementRows = movements.items.map {
-            ScreenPackageRow(
-                id: $0.id,
-                title: $0.kind,
-                detail: $0.occurredAt,
-                value: Self.number($0.quantity),
-                tone: $0.kind == "receipt" ? .ok : .info
-            )
-        }
+        let lotRows = receivingRows(lots.items)
+        let movementRows = receivingMovementRows(movements.items)
         return ScreenPackageSnapshot(
             metrics: [
                 .init(id: "lots", title: "Lots", value: "\(lots.items.count)", unit: "", footnote: nil),
@@ -135,6 +119,30 @@ extension LiveScreenPackageService {
             ],
             notice: nil
         )
+    }
+
+    private func receivingRows(_ lots: [StockLotDTO]) -> [ScreenPackageRow] {
+        lots.map {
+            ScreenPackageRow(
+                id: $0.id,
+                title: $0.ingredientName,
+                detail: "\($0.lotCode) · \($0.ingredientKind)",
+                value: "\(Self.number($0.quantity)) \($0.unit)",
+                tone: $0.quantity < 0 ? .warning : .neutral
+            )
+        }
+    }
+
+    private func receivingMovementRows(_ movements: [StockMovementDTO]) -> [ScreenPackageRow] {
+        movements.map {
+            ScreenPackageRow(
+                id: $0.id,
+                title: $0.kind,
+                detail: $0.occurredAt,
+                value: Self.number($0.quantity),
+                tone: $0.kind == "receipt" ? .ok : .info
+            )
+        }
     }
 
     private func loadCalendar(_ request: ScreenPackageRequest) async throws -> ScreenPackageSnapshot {

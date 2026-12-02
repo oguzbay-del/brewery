@@ -162,7 +162,9 @@ struct ScreenPackageView: View {
             )
         }
     }
+}
 
+private extension ScreenPackageView {
     private func rowView(_ row: ScreenPackageRow) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: DemlemeMetric.space3) {
             VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
