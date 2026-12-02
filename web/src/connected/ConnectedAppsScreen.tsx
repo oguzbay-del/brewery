@@ -162,19 +162,21 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
 
     focusTargetRef.current = null;
 
-    if (target.type === 'cancel') {
-      cancelButtonRef.current?.focus();
-    } else if (target.type === 'heading') {
-      headingRef.current?.focus();
-    } else if (target.type === 'removed') {
-      const preferredApp = apps.find((app) => getGrantId(app) === target.preferredGrantId);
-      const focusApp = preferredApp ?? apps[0];
-      const focusButton = focusApp ? removeButtonRefs.current.get(getGrantId(focusApp)) : null;
+    queueMicrotask(() => {
+      if (target.type === 'cancel') {
+        cancelButtonRef.current?.focus();
+      } else if (target.type === 'heading') {
+        headingRef.current?.focus();
+      } else if (target.type === 'removed') {
+        const preferredApp = apps.find((app) => getGrantId(app) === target.preferredGrantId);
+        const focusApp = preferredApp ?? apps[0];
+        const focusButton = focusApp ? removeButtonRefs.current.get(getGrantId(focusApp)) : null;
 
-      (focusButton ?? headingRef.current)?.focus();
-    } else {
-      removeButtonRefs.current.get(target.grantId)?.focus();
-    }
+        (focusButton ?? headingRef.current)?.focus();
+      } else {
+        removeButtonRefs.current.get(target.grantId)?.focus();
+      }
+    });
   }, [apps, confirmingId]);
 
   const handleRetry = () => {
