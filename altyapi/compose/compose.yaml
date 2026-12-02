@@ -291,6 +291,28 @@ services:
       test: *healthz-probe
       <<: *http-health
 
+  # Web uygulaması (T3.5): web/dist'i sunar (SPA geri dönüşü, önbellek, güvenlik başlıkları).
+  # Yalnız "web" profilinde; önce `npm --prefix web run build`. Kullanım: docker compose --profile web up.
+  web:
+    profiles: ["web"]
+    restart: unless-stopped
+    build:
+      context: ../../sunucu
+      additional_contexts:
+        webdist: ../../web/dist
+      args:
+        BIN: web-static
+    image: demleme/web-static:dev
+    environment:
+      RUST_LOG: info
+      WEB_ROOT: /srv/web
+      WEB_PORT: "8080"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8083}:8080"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080; printf 'GET /healthz HTTP/1.0\\r\\n\\r\\n' >&3; head -n1 <&3 | grep -q ' 200 '"]
+      <<: *http-health
+
   worker:
     <<: *rust-service
     build:

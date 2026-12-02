@@ -32,6 +32,7 @@ images:
   - { name: demleme/worker, newTag: dev }
   - { name: demleme/ingest, newTag: dev }
   - { name: demleme/migrate, newTag: dev }
+  - { name: demleme/web-static, newTag: dev }
 configMapGenerator:
   - name: demleme-config
     behavior: merge

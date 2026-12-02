@@ -1,0 +1,56 @@
+# Web uygulaması (T3.5): web/dist'i sunan küçük Rust servisi (sunucu/crates/web-static).
+# SPA geri dönüşü, önbellek ve güvenlik başlıkları burada; /v1 ve /internal bu servise gelmez.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-static
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: web-static }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: web-static }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: web-static
+          image: demleme/web-static
+          imagePullPolicy: IfNotPresent
+          env:
+            - { name: WEB_PORT, value: "8080" }
+            - { name: WEB_ROOT, value: /srv/web }
+          ports:
+            - { name: http, containerPort: 8080 }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits: { memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-static
+spec:
+  selector: { app.kubernetes.io/name: web-static }
+  ports:
+    - { name: http, port: 8080, targetPort: http }

@@ -7,16 +7,20 @@ use axum::Router;
 use axum::body::Body;
 use axum::extract::State;
 use axum::http::{HeaderValue, Method, Request, Response, StatusCode, header};
+use axum::routing::get;
 
 const CSP: &str = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
 const HSTS: &str = "max-age=31536000; includeSubDomains";
 const CACHE_INDEX: &str = "no-cache";
 const CACHE_ASSET: &str = "public, max-age=31536000, immutable";
 const CACHE_OTHER: &str = "public, max-age=3600";
+/// First path segments that belong to the API and the support panel. They never fall back to the app.
+const RESERVED_SEGMENTS: [&str; 2] = ["v1", "internal"];
 
 /// Builds the router that serves `root`.
 pub fn router(root: impl Into<PathBuf>) -> Router {
     Router::new()
+        .route("/healthz", get(healthz))
         .fallback(serve)
         .with_state(Arc::new(root.into()))
 }
@@ -105,6 +109,16 @@ fn finish(
     res
 }
 
+/// Liveness and readiness. It does not read the root, so it answers without a built app.
+async fn healthz() -> Response<Body> {
+    finish(
+        StatusCode::OK,
+        Some("no-store"),
+        "text/plain; charset=utf-8",
+        b"ok".to_vec(),
+    )
+}
+
 fn error(status: StatusCode) -> Response<Body> {
     finish(
         status,
@@ -131,6 +145,12 @@ async fn serve(State(root): State<Arc<PathBuf>>, req: Request<Body>) -> Response
     let Some(segs) = safe_segments(req.uri().path()) else {
         return error(StatusCode::BAD_REQUEST);
     };
+    if segs
+        .first()
+        .is_some_and(|s| RESERVED_SEGMENTS.contains(&s.as_str()))
+    {
+        return error(StatusCode::NOT_FOUND);
+    }
     let rel: PathBuf = segs.iter().collect();
     let root2 = Arc::clone(&root);
     let rel2 = rel.clone();
@@ -240,6 +260,28 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn healthz_answers_without_app_files() {
+        let dir = std::env::temp_dir().join(format!("web-static-health-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let r = get_root(&dir, "/healthz").await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_eq!(hdr(&r, "cache-control"), "no-store");
+        assert_eq!(hdr(&r, "content-security-policy"), CSP);
+        let body = http_body_util::BodyExt::collect(r.into_body())
+            .await
+            .unwrap()
+            .to_bytes();
+        assert_eq!(&body[..], b"ok");
+    }
+
+    async fn get_root(root: &Path, uri: &str) -> Response<Body> {
+        router(root)
+            .oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
     async fn missing_asset_is_404() {
         let fx = Fixture::new("miss");
         assert_eq!(
@@ -288,6 +330,16 @@ mod tests {
                 "strict-origin-when-cross-origin",
                 "{uri}"
             );
+        }
+    }
+
+    #[tokio::test]
+    async fn reserved_api_prefixes_are_404_not_app() {
+        let fx = Fixture::new("reserved");
+        for uri in ["/v1/version", "/internal/v1/workspaces", "/v1"] {
+            let r = get(&fx, uri).await;
+            assert_eq!(r.status(), StatusCode::NOT_FOUND, "{uri}");
+            assert_eq!(hdr(&r, "content-security-policy"), CSP, "{uri}");
         }
     }
 

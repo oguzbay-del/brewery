@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 #
 # One Dockerfile for all server binaries: build with
-#   docker build --build-arg BIN=api|engine-service|worker|ingest|migrate|fake-oidc \
+#   docker build --build-arg BIN=api|engine-service|worker|ingest|migrate|fake-oidc|web-static \
 #     --build-context proto=../sozlesme/proto sunucu
 # The build context is sunucu/; the gRPC contract (sozlesme/proto) is passed as
 # the named context "proto" because engine-service/build.rs compiles it.
@@ -82,6 +82,10 @@ FROM runtime-base AS final-ingest
 FROM runtime-base AS final-migrate
 # The migrate image also carries the sample seed (development only; compose profile "seed").
 COPY --from=builder /out/seed-sample /usr/local/bin/seed-sample
+# web-static serves the built web app. The named context "webdist" is web/dist (npm run build).
+FROM runtime-base AS final-web-static
+COPY --from=webdist . /srv/web
+ENV WEB_ROOT=/srv/web
 FROM runtime-base AS final-engine-service
 COPY --from=probe /grpc_health_probe /usr/local/bin/grpc_health_probe
 

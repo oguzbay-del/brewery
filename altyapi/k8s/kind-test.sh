@@ -37,6 +37,7 @@ check_http() { # servis port yerel-port
 check_http api 8080 18080
 check_http worker 8081 18081
 check_http ingest 8082 18082
+check_http web-static 8080 18083
 
 echo "Kenar girişi: /internal herkese açık girişten sunulmaz (Gateway API / Istio, port-forward)"
 # Herkese açık konak adında /internal/... 404 verir. Destek paneli yalnız dahili konak adından,
@@ -67,6 +68,19 @@ code=$(edge_code app.demleme.local /v1/auth/github/start)
 if [ "$code" = 404 ]; then ok "app konağı /v1/auth/{sağlayıcı}/start api'ye ulaşır (bilinmeyen sağlayıcı 404)"; else bad "app konağı /v1/auth/github/start ($code; 404 olmalıydı)"; fi
 code=$(edge_code app.demleme.local /internal/v1/workspaces)
 if [ "$code" = 404 ]; then ok "app konağı /internal/v1/... 404"; else bad "app konağı /internal/v1/... ($code; 404 olmalıydı)"; fi
+# Web uygulaması (T3.5): / ve derin yol (SPA geri dönüşü) index.html döner; güvenlik başlıkları var.
+code=$(edge_code app.demleme.local /)
+if [ "$code" = 200 ]; then ok "app konağı / web uygulamasını sunar (200)"; else bad "app konağı / ($code; 200 olmalıydı)"; fi
+code=$(edge_code app.demleme.local /recipes/1)
+if [ "$code" = 200 ]; then ok "app konağı derin yol SPA'ya döner (200)"; else bad "app konağı /recipes/1 ($code; 200 olmalıydı)"; fi
+hdrs=$(curl -s -D - -o /dev/null -m 5 -H "Host: app.demleme.local" "http://127.0.0.1:18088/" | tr -d '\r')
+if printf '%s\n' "$hdrs" | grep -qi "^content-security-policy:.*frame-ancestors 'none'" \
+  && printf '%s\n' "$hdrs" | grep -qi "^strict-transport-security:" \
+  && printf '%s\n' "$hdrs" | grep -qi "^cache-control: no-cache"; then
+  ok "app konağı CSP (frame-ancestors 'none'), HSTS ve index no-cache başlıkları"
+else
+  bad "app konağı güvenlik veya önbellek başlıkları eksik"
+fi
 kill "$pf" 2>/dev/null; wait "$pf" 2>/dev/null
 
 echo "engine-service (gRPC)"

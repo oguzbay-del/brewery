@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 CLUSTER=demleme
 NS=demleme
-IMAGES=(demleme/api:dev demleme/engine-service:dev demleme/worker:dev demleme/ingest:dev demleme/migrate:dev)
+IMAGES=(demleme/api:dev demleme/engine-service:dev demleme/worker:dev demleme/ingest:dev demleme/migrate:dev demleme/web-static:dev)
 # Küme imaj çekmesin diye bağımlılık imajları da yüklenir.
 DEPS=(nats:2-alpine postgres:17-alpine redis:7-alpine)
 CALICO_VERSION=v3.30.3
@@ -33,8 +33,10 @@ echo "==> Uygulama imajları derleniyor (docker compose build)"
 # zaten varsa uyarıp eldekilerle sürer. SKIP_BUILD=1 derlemeyi tümüyle atlar.
 built=0
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
+  # web-static imajı web/dist'i gömer (T3.5); dist yoksa web derlenir.
+  if [ ! -f web/dist/index.html ]; then (cd web && npm ci && npm run build); fi
   for try in 1 2 3; do
-    if docker compose -f altyapi/compose/compose.yaml build api engine-service worker ingest migrate; then built=1; break; fi
+    if docker compose -f altyapi/compose/compose.yaml build api engine-service worker ingest migrate web; then built=1; break; fi
     echo "derleme başarısız (deneme $try/3)"; sleep 30
   done
 fi
@@ -118,7 +120,7 @@ kubectl apply -k altyapi/k8s/overlays/yerel
 echo "==> Hazır olması bekleniyor"
 for r in statefulset/nats statefulset/postgres statefulset/redis \
          deployment/engine-service deployment/api deployment/worker deployment/ingest \
-         deployment/oauth2-proxy; do
+         deployment/oauth2-proxy deployment/web-static; do
   kubectl -n "$NS" rollout status "$r" --timeout=240s
 done
 # Istio, Gateway için `kenar-istio` Deployment'ını ve Servisini kendisi üretir.
