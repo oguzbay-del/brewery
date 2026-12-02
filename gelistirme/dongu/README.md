@@ -146,7 +146,7 @@ Rules:
 
 ### ChatGPT/Codex model policy (owner decision, 2026-12-02)
 
-For GPT model selection, the owner-approved table in [permanent project instructions](../../belgeler/GRISTORA-PROJE-TALIMATLARI.md) under "ChatGPT/Codex model seçimi" takes precedence over any older task-level GPT model preference. Do not select any Astra model for GRISTORA. Prefer 6.2 Sol for complex code and critical reviews, 6.1 Sol or 6 Sol for standard code, 6.1 Terra for small changes and tests, 6 Luna for routine GitHub/CI coordination, and 5.6 Sol/Terra/Luna for repetitive work. Use medium reasoning and standard speed by default; use higher reasoning with Sol when needed. Choose only models actually supported by the runtime and existing budget; escalate only the task that needs it, never to Astra. Do not claim an unsupported model switch or worker launch. The Haiku/Sonnet/Opus table above remains the Claude policy; Copilot's Haiku-first/MAI-off policy and DeepSeek/Grok rules remain unchanged. No scope, merge, security, concurrency, or budget permission changes.
+For GPT model selection, read the owner-approved model policy in [permanent project instructions](../../belgeler/GRISTORA-PROJE-TALIMATLARI.md), section "ChatGPT/Codex model seçimi". That file is the single source for the GPT model table, reasoning defaults, escalation and exclusions. It takes precedence over older GPT model preferences. Select only supported models within the approved budget. Do not claim a model switch or worker launch that the runtime cannot perform. The Haiku/Sonnet/Opus table above applies to Claude. Copilot, DeepSeek and Grok rules stay the same. No scope, merge, security, concurrency or budget permission changes.
 
 ## 8. Watchdog (hourly)
 
