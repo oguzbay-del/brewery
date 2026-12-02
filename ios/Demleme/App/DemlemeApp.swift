@@ -16,7 +16,9 @@ struct DemlemeApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-KitGallery") {
+            if ProcessInfo.processInfo.arguments.contains("-IPadE01E10") {
+                IPadE01E10View(service: IPadE01E10UITestFixtureService())
+            } else if ProcessInfo.processInfo.arguments.contains("-KitGallery") {
                 KitGallery()
             } else if ProcessInfo.processInfo.arguments.contains("-PhoneDeliveryPreview") {
                 PhoneDeliveryPreview()

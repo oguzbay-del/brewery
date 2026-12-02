@@ -16,8 +16,12 @@ struct LiveConnectedAppsService: ConnectedAppsService {
         guard let data = capture.data else {
             throw ConnectedAppsServiceError.unreadableResponse
         }
-        // The list is read from the raw JSON so the mapping does not depend on the
-        // generated field naming. The OpenAPI uses snake_case keys.
+        return try Self.decodeApps(from: data)
+    }
+
+    /// The list is read from the raw JSON so the mapping does not depend on the
+    /// generated field naming. The OpenAPI uses snake_case keys.
+    private static func decodeApps(from data: Data) throws -> [ConnectedApp] {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         decoder.dateDecodingStrategy = .iso8601
