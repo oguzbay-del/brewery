@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, StaleVersionError } from '../../api/errors';
 import { Callout, StateView } from '../../kit';
 import { listPaperSteps, updatePaperStep, type PaperStep } from './api';
@@ -95,6 +95,11 @@ export function PaperTransfer({
   const [notice, setNotice] = useState<'error' | 'stale' | null>(null);
   const [invalidStep, setInvalidStep] = useState<string | null>(null);
   const key = JSON.stringify([workspaceId, batchId, attempt]);
+  const latestKey = useRef(key);
+
+  useLayoutEffect(() => {
+    latestKey.current = key;
+  }, [key]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -175,6 +180,7 @@ export function PaperTransfer({
     }
     setPendingStep(step.id);
     setNotice(null);
+    const requestKey = key;
     try {
       const updated = await updateStep(workspaceId, batchId, step, {
         actual_start_at: actualStart,
@@ -182,7 +188,7 @@ export function PaperTransfer({
         status: edit.status,
       });
       setState((valueState) =>
-        valueState?.key === key && valueState.status === 'ready'
+        valueState?.key === requestKey && valueState.status === 'ready'
           ? {
               ...valueState,
               steps: valueState.steps.map((item) => (item.id === updated.id ? updated : item)),
@@ -198,9 +204,10 @@ export function PaperTransfer({
           : valueState,
       );
     } catch (error) {
+      if (latestKey.current !== requestKey) return;
       setNotice(error instanceof StaleVersionError ? 'stale' : 'error');
     } finally {
-      setPendingStep(null);
+      if (latestKey.current === requestKey) setPendingStep(null);
     }
   }
 

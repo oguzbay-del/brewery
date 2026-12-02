@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { StaleVersionError } from '../../api/errors';
 import { PaperTransfer, type PaperTransferLabels } from './PaperTransfer';
@@ -168,5 +168,58 @@ describe('PaperTransfer', () => {
 
     await waitFor(() => expect(screen.queryByText(labels.stale)).toBeNull());
     expect(await screen.findByText('—')).toBeVisible();
+  });
+
+  it('ignores a failed save from a different batch', async () => {
+    let rejectFirst!: (error: Error) => void;
+    const firstSave = new Promise<PaperStep>((_resolve, reject) => {
+      rejectFirst = reject;
+    });
+    const secondSave = new Promise<PaperStep>(() => undefined);
+    const listSteps = vi
+      .fn()
+      .mockImplementation((_workspaceId: string, batchId: string) =>
+        Promise.resolve({ items: [{ ...step, batch_id: batchId }], next_cursor: null }),
+      );
+    const updateStep = vi
+      .fn()
+      .mockImplementation((_workspaceId: string, batchId: string) =>
+        batchId === 'batch-a' ? firstSave : secondSave,
+      );
+    const view = render(
+      <PaperTransfer
+        workspaceId="workspace"
+        batchId="batch-a"
+        canRecord
+        labels={labels}
+        callbacks={{ listSteps, updateStep }}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Save: Boil' }));
+    await waitFor(() => expect(updateStep).toHaveBeenCalledTimes(1));
+    view.rerender(
+      <PaperTransfer
+        workspaceId="workspace"
+        batchId="batch-b"
+        canRecord
+        labels={labels}
+        callbacks={{ listSteps, updateStep }}
+      />,
+    );
+
+    const secondButton = await screen.findByRole('button', { name: 'Save: Boil' });
+    fireEvent.click(secondButton);
+    await waitFor(() => expect(updateStep).toHaveBeenCalledTimes(2));
+    expect(secondButton).toHaveAttribute('aria-busy', 'true');
+
+    await act(async () => {
+      rejectFirst(new Error('Batch A failed'));
+      await firstSave.catch(() => undefined);
+    });
+
+    expect(screen.queryByText(labels.actionError)).toBeNull();
+    expect(secondButton).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByLabelText('Started: Boil')).toBeDisabled();
   });
 });
