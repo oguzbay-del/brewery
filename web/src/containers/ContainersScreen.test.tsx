@@ -160,6 +160,24 @@ describe('containers screen', () => {
     });
   });
 
+  it('does not print a selected keg after a filter hides it', async () => {
+    let containerRequests = 0;
+    const fetchMock = stubApi({
+      containers: () => {
+        containerRequests += 1;
+        return json(containerRequests === 1 ? list : { ...list, items: [] });
+      },
+    });
+    render(<App />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: /KEG-0001/ }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Dirty\s*2/ }));
+    await screen.findByRole('button', { name: 'Print labels' });
+    fireEvent.click(screen.getByRole('button', { name: 'Print labels' }));
+
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/labels'))).toBe(false);
+  });
+
   it('hides manage actions after the API answers 403 forbidden', async () => {
     stubApi({
       labels: () =>

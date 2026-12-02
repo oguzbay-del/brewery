@@ -409,13 +409,21 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
       return next;
     });
 
+  const changeFilter = (value: string | null): void => {
+    setSelected(new Set());
+    setFilter(value);
+  };
+
   const print = (): void => {
     setPrintMessage(null);
-    if (selected.size === 0) {
+    const visibleSelectedIds = items
+      .filter((container) => selected.has(container.id))
+      .map((container) => container.id);
+    if (visibleSelectedIds.length === 0) {
       setPrintMessage(printNone);
       return;
     }
-    printLabels(workspaceId, [...selected], paper).then(
+    printLabels(workspaceId, visibleSelectedIds, paper).then(
       (blob) => downloadBlob(blob, 'labels.pdf'),
       (cause: unknown) => {
         if (isForbidden(cause)) permissions.onForbidden();
@@ -439,7 +447,7 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
                 <button
                   type="button"
                   aria-pressed={filter === null}
-                  onClick={() => setFilter(null)}
+                  onClick={() => changeFilter(null)}
                 >
                   {allLabel}
                 </button>
@@ -452,7 +460,7 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
                     <button
                       type="button"
                       aria-pressed={filter === status}
-                      onClick={() => setFilter(status)}
+                      onClick={() => changeFilter(status)}
                     >
                       {t(`ui.containers.status_${status}`)} <b>{count}</b>
                     </button>
