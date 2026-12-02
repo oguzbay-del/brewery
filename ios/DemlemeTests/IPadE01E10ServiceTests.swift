@@ -146,6 +146,31 @@ struct IPadE01E10ServiceTests {
         #expect(paths.contains(where: { $0.contains("/brew-day-package") }))
     }
 
+    @Test func recipeDetailProjectsServerRecord() async throws {
+        let transport = ScreenPackageTransport()
+        let service = LiveIPadE01E10Service(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        let snapshot = try await service.detail(.e02, recordID: "record-1")
+        #expect(snapshot.sections.first?.records.first?.id == "record-1")
+        #expect(snapshot.sections.first?.records.first?.title == "Pale ale")
+        #expect(snapshot.sections.first?.records.first?.fields.contains {
+            $0.label == IPadText.fieldLabel("version") && $0.value == "1"
+        } == true)
+    }
+
+    @Test func measurementDetailRequestsTheConfiguredPageSize() async throws {
+        let transport = ScreenPackageTransport()
+        let service = LiveIPadE01E10Service(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        _ = try await service.detail(.e06, recordID: "record-1")
+        let paths = await transport.paths
+        #expect(paths.contains {
+            $0.contains("/batches/record-1/measurements") && $0.contains("limit=200")
+        })
+    }
+
     @Test func settingsLoadWorkspaceValuesAndModuleState() async throws {
         let transport = ScreenPackageTransport()
         let service = LiveIPadE01E10Service(
