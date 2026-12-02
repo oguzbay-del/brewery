@@ -142,6 +142,10 @@ Rules:
 7. ChatGPT Work (owner decision, 2026-11-25, #344): ChatGPT may use supported parallel workers for independent tasks when this saves time or usage. Apply rules 1 to 4 of this section: use up to 10 child workers per primary and up to 2 third-level workers per child, small checks in the main session, and the lowest model that does the task correctly. Use only the workers that the task needs. ChatGPT selects the model and the reasoning level for each task. It does not ask the owner again. Scope, review, budget and production rules do not change.
 8. Copilot review requests (owner decision, 2026-11-30, #708): target up to 33 independent review requests per dispatch turn. Count these separately from DeepSeek coding tasks. This does not change the ChatGPT package budget or other session budgets.
 
+### ChatGPT/Codex model policy (owner decision, 2026-12-02)
+
+For GPT model selection, the owner-approved table in [permanent project instructions](../../belgeler/GRISTORA-PROJE-TALIMATLARI.md) under "ChatGPT/Codex model seçimi" takes precedence over any older task-level GPT model preference. Do not select any Astra model for GRISTORA. Prefer 6.2 Sol for complex code and critical reviews, 6.1 Sol or 6 Sol for standard code, 6.1 Terra for small changes and tests, 6 Luna for routine GitHub/CI coordination, and 5.6 Sol/Terra/Luna for repetitive work. Use medium reasoning and standard speed by default; use higher reasoning with Sol when needed. Choose only models actually supported by the runtime and existing budget; escalate only the task that needs it, never to Astra. Do not claim an unsupported model switch or worker launch. The Haiku/Sonnet/Opus table above remains the Claude policy; Copilot's Haiku-first/MAI-off policy and DeepSeek/Grok rules remain unchanged. No scope, merge, security, concurrency, or budget permission changes.
+
 ## 8. Watchdog (hourly)
 
 The Claude loop session runs each hour at `:17` (UTC). The ChatGPT scheduled task runs each hour. Each watchdog run:
