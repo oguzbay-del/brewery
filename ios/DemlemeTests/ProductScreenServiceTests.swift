@@ -122,8 +122,15 @@ struct ProductScreenServiceTests {
         let create = try #require(records.last)
         #expect(create.path.hasSuffix("/batches"))
         #expect(create.idempotencyKey != nil)
-        #expect(create.body.contains(#""target_volume_l":20"#))
-        #expect(create.body.contains(#""recipe_version_id":"0192f1c0-7a3b-7000-8000-00000000000d""#))
+        let body = try #require(create.body.data(using: .utf8))
+        let json = try #require(
+            JSONSerialization.jsonObject(with: body) as? [String: Any]
+        )
+        #expect((json["target_volume_l"] as? NSNumber)?.doubleValue == 20)
+        #expect(
+            json["recipe_version_id"] as? String
+                == "0192f1c0-7a3b-7000-8000-00000000000d"
+        )
     }
 
     @Test func scaleDisplaysServerAmountsWithoutClientCalculation() async throws {
