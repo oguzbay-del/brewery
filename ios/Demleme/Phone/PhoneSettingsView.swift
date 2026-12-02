@@ -1,4 +1,16 @@
 import SwiftUI
+import UIKit
+
+struct PhoneAppearanceModifier: ViewModifier {
+    @AppStorage("phone.appearance") private var appearanceValue = PhoneAppearance.system.rawValue
+
+    func body(content: Content) -> some View {
+        content.preferredColorScheme(
+            UIDevice.current.userInterfaceIdiom == .phone
+                ? PhoneAppearance(storedValue: appearanceValue).preferredColorScheme : nil
+        )
+    }
+}
 
 enum PhoneAppearance: String, CaseIterable, Identifiable {
     case system
