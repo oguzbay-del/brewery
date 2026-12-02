@@ -12,6 +12,9 @@ master_authorized_networks = [
   },
 ]
 
+# Zorunlu: uyarı adresi (yer tutucu).
+notification_email = "ops@example.com"
+
 # İsteğe bağlı:
 # sql_iam_service_accounts = ["api@demleme-dev-ornek.iam.gserviceaccount.com"]
 # registry_writer_members  = ["serviceAccount:ci@demleme-dev-ornek.iam.gserviceaccount.com"]
