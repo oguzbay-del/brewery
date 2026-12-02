@@ -4,6 +4,8 @@
 
 All agents read this file at the start of each run. Write changes to this file in ASD-STE100.
 
+**Central project instructions (owner decision, 2026-12-02).** At the start of every GRISTORA ChatGPT or Codex session and task, including a resumed task, read [`belgeler/GRISTORA-PROJE-TALIMATLARI.md`](../../belgeler/GRISTORA-PROJE-TALIMATLARI.md) from the current `main` branch. Apply the model policy in that file, then read the required scope, technical rules and live GitHub task records. Do not use a stale local copy or duplicate the model table in a session prompt. This rule does not change permissions or the stop condition.
+
 ## 1. Prohibitions
 
 - Do not use the computer of the owner, a local Codex CLI, a local Claude Code, a self-hosted runner or a Mac.
@@ -141,6 +143,10 @@ Rules:
 6. If the remaining usage is low, do reviews and merges first. Then stop and write the open items in the run report.
 7. ChatGPT Work (owner decision, 2026-11-25, #344): ChatGPT may use supported parallel workers for independent tasks when this saves time or usage. Apply rules 1 to 4 of this section: use up to 10 child workers per primary and up to 2 third-level workers per child, small checks in the main session, and the lowest model that does the task correctly. Use only the workers that the task needs. ChatGPT selects the model and the reasoning level for each task. It does not ask the owner again. Scope, review, budget and production rules do not change.
 8. Copilot review requests (owner decision, 2026-11-30, #708): target up to 33 independent review requests per dispatch turn. Count these separately from DeepSeek coding tasks. This does not change the ChatGPT package budget or other session budgets.
+
+### ChatGPT/Codex model policy (owner decision, 2026-12-02)
+
+For GPT model selection, read the owner-approved model policy in [permanent project instructions](../../belgeler/GRISTORA-PROJE-TALIMATLARI.md), section "ChatGPT/Codex model seçimi". That file is the single source for the GPT model table, reasoning defaults, escalation and exclusions. It takes precedence over older GPT model preferences. Select only supported models within the approved budget. Do not claim a model switch or worker launch that the runtime cannot perform. The Haiku/Sonnet/Opus table above applies to Claude. Copilot, DeepSeek and Grok rules stay the same. No scope, merge, security, concurrency or budget permission changes.
 
 ## 8. Watchdog (hourly)
 
