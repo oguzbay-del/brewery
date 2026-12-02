@@ -412,7 +412,7 @@ private extension IPadScreenRecord {
         "id", "stage", "status", "kind", "type", "method", "mode", "region", "code",
         "recipe_id", "batch_id", "ingredient_name", "lot_code", "quantity", "unit",
         "measured_at", "value", "source", "version", "content_version", "updated_at",
-        "created_at", "checked", "read_only", "enabled",
+        "created_at", "checked", "read_only", "enabled", "color_unit", "gravity_unit",
     ]
 
     init?(_ object: [String: Any]) {
