@@ -47,13 +47,14 @@ struct ModulesSplitView: View {
         if let module = selectedModule {
             VStack(spacing: DemlemeMetric.space2) {
                 Text(UiText.moduleName(module.id)).font(.title2.bold())
-                Text(ModulesListView.stateText(module)).foregroundStyle(DemlemeColor.label2)
+                Text(ModulesListView.stateText(module)).foregroundStyle(DemlemeColor.label)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("module.detail")
         } else {
             ContentUnavailableView(UiText.text("modules.title"), systemImage: "square.grid.2x2")
+                .foregroundStyle(DemlemeColor.label)
                 .accessibilityIdentifier("module.detail.empty")
         }
     }
@@ -67,6 +68,7 @@ struct ModulesSplitView: View {
             .accessibilityIdentifier("module.inspector")
         } else {
             ContentUnavailableView(UiText.text("modules.title"), systemImage: "square.grid.2x2")
+                .foregroundStyle(DemlemeColor.label)
         }
     }
 }
