@@ -16,31 +16,62 @@ private actor ScreenPackageTransport: ClientTransport {
     ) async throws -> (HTTPResponse, HTTPBody?) {
         let path = request.path ?? ""
         paths.append(path)
-        if path == "/v1/me/session" {
-            return json(
-                """
-                {"session":{"client":"ios","created_at":"2026-11-13T10:00:00Z","csrf_token":"x",\
-                "expires_at":"2026-11-13T22:00:00Z","id":"0192f1c0-7a3b-7000-8000-00000000000b","step_up_at":null},\
-                "user":{"contact_email":"a@example.com","display_name":"A",\
-                "id":"0192f1c0-7a3b-7000-8000-00000000000a"},\
-                "workspaces":[{"id":"\(workspaceID)","mode":"home","name":"Home brewery",\
-                "region":"us","status":"active",\
-                "permissions":["recipe.read","field.view"]}]}
-                """
-            )
-        }
         if path.contains("/brew-day-package") {
             return response(status: .notFound, body: #"{"code":"not_found","status":404}"#)
         }
+        return json(body(for: path))
+    }
+
+    private func body(for path: String) -> String {
+        if path == "/v1/me/session" {
+            return """
+            {"session":{"client":"ios","created_at":"2026-11-13T10:00:00Z","csrf_token":"x",\
+            "expires_at":"2026-11-13T22:00:00Z","id":"0192f1c0-7a3b-7000-8000-00000000000b","step_up_at":null},\
+            "user":{"contact_email":"a@example.com","display_name":"A",\
+            "id":"0192f1c0-7a3b-7000-8000-00000000000a"},\
+            "workspaces":[{"id":"\(workspaceID)","mode":"home","name":"Home brewery",\
+            "region":"us","status":"active",\
+            "permissions":["recipe.read","field.view"]}]}
+            """
+        }
         if path.hasPrefix("/v1/meta") {
-            return json(#"{"modules":[{"enabled":true,"id":"core","read_only":false}]}"#)
+            return #"{"modules":[{"enabled":true,"id":"core","read_only":false}]}"#
         }
         if path.contains("/settings") {
-            return json(
-                #"{"id":"0192f1c0-7a3b-7000-8000-00000000000c","mode":"home","region":"us","language":"en"}"#
-            )
+            return settingsBody
         }
-        return json(#"{"items":[],"next_cursor":null}"#)
+        if path.contains("/stock/totals") {
+            return #"{"items":[],"warnings":[]}"#
+        }
+        if path.hasSuffix("/recipes/record-1") {
+            return recipeBody
+        }
+        if path.hasSuffix("/scanned-documents/record-1") {
+            return scannedDocumentBody
+        }
+        return #"{"items":[],"next_cursor":null}"#
+    }
+
+    private var settingsBody: String {
+        """
+        {"settings":{"color_unit":"srm","gravity_unit":"sg"},"version":1,\
+        "updated_at":"2026-11-13T10:00:00Z"}
+        """
+    }
+
+    private var recipeBody: String {
+        """
+        {"id":"record-1","name":"Pale ale","is_locked":false,"tag_ids":[],"is_favorite":false,\
+        "created_at":"2026-11-13T10:00:00Z","updated_at":"2026-11-13T10:00:00Z","version":1}
+        """
+    }
+
+    private var scannedDocumentBody: String {
+        """
+        {"id":"record-1","form_type":"brew_log","content_type":"application/pdf","size_bytes":1024,\
+        "sha256":"00","legal_hold":false,"created_at":"2026-11-13T10:00:00Z",\
+        "updated_at":"2026-11-13T10:00:00Z","version":1}
+        """
     }
 
     private func json(_ value: String) -> (HTTPResponse, HTTPBody?) {
