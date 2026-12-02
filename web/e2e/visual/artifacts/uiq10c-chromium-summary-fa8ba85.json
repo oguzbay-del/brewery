@@ -1,13 +1,7 @@
 {
   "schemaVersion": 1,
-  "screenKeys": [
-    "E11",
-    "E15"
-  ],
-  "conceptPanels": [
-    "pane-rl",
-    "pane-bs"
-  ],
+  "screenKeys": ["E11", "E15"],
+  "conceptPanels": ["pane-rl", "pane-bs"],
   "sourceHead": "fa8ba8585c4cc6eb48bb751ff3adc5c56e023d8a",
   "browser": "chromium",
   "webkit": {
@@ -30,24 +24,10 @@
       "1920x1080",
       "2560x1440"
     ],
-    "reflowWidths": [
-      320,
-      640
-    ],
-    "themes": [
-      "light",
-      "dark",
-      "contrast",
-      "contrast-dark"
-    ],
-    "locales": [
-      "tr",
-      "en"
-    ],
-    "modes": [
-      "home",
-      "business"
-    ]
+    "reflowWidths": [320, 640],
+    "themes": ["light", "dark", "contrast", "contrast-dark"],
+    "locales": ["tr", "en"],
+    "modes": ["home", "business"]
   },
   "findings": {
     "geometry": 480,
