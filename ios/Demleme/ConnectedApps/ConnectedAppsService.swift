@@ -45,13 +45,8 @@ struct UnavailableConnectedAppsService: ConnectedAppsService {
 /// Fixed data for previews and UI tests. A single `failure`, when set, is thrown from every
 /// call so previews can show the load failure without a real network.
 struct FixtureConnectedAppsService: ConnectedAppsService {
-    var apps: [ConnectedApp]
-    var failure: (any Error)?
-
-    init(apps: [ConnectedApp] = [], failure: (any Error)? = nil) {
-        self.apps = apps
-        self.failure = failure
-    }
+    var apps: [ConnectedApp] = []
+    var failure: (any Error)? = nil
 
     func list() async throws -> [ConnectedApp] {
         if let failure { throw failure }

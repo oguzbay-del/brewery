@@ -24,13 +24,17 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: selection) {
             ForEach(visibleTabs) { tab in
-                Tab(UiText.text(tab.titleKey), systemImage: tab.systemImage, value: tab) {
+                Tab(value: tab) {
                     tabContent(for: tab)
+                } label: {
+                    Label(UiText.text(tab.titleKey), systemImage: tab.systemImage)
+                        .accessibilityIdentifier("shell.tab.\(tab.rawValue)")
                 }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
         .tint(DemlemeColor.tint)
+        .dynamicTypeSize(.xSmall ... .accessibility5)
         .task { await store.load() }
         .onChange(of: visibleTabs) { _, tabs in
             if !tabs.contains(selection.wrappedValue) { selection.wrappedValue = .home }
@@ -74,6 +78,7 @@ struct ContentView: View {
                     home
                 case .settings:
                     ModulesSplitView(store: store, selection: $selectedModule)
+                        .foregroundStyle(DemlemeColor.label)
                 case .containers:
                     ModuleWriteButton(
                         moduleID: "production",

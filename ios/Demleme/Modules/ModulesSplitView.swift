@@ -6,9 +6,10 @@ struct ModulesSplitView: View {
     let store: ModulesStore
     @Binding var selection: String?
     @SceneStorage("modules.inspector") private var showInspector = false
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             ModulesListView(store: store, selection: $selection)
         } detail: {
             detail
