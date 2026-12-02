@@ -46,7 +46,7 @@ struct UnavailableConnectedAppsService: ConnectedAppsService {
 /// call so previews can show the load failure without a real network.
 struct FixtureConnectedAppsService: ConnectedAppsService {
     var apps: [ConnectedApp] = []
-    var failure: (any Error)? = nil
+    var failure: (any Error)?
 
     func list() async throws -> [ConnectedApp] {
         if let failure { throw failure }
