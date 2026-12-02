@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { ShellLabels } from './AppShell';
 import { ModulesList } from '../settings/ModulesList';
+import { ConnectedAppsSettings } from '../connected/ConnectedAppsSettings';
 
 import { ContainersScreen } from '../containers/ContainersScreen';
 import BatchRoute from '../batches/BatchRoute';
@@ -61,7 +62,12 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
       <ModuleGate moduleId={ROUTE_MODULES[route]}>
         {route === '/batches' && <BatchRoute />}
         {route === '/containers' && <ContainersScreen />}
-        {route === '/settings' && <ModulesList />}
+        {route === '/settings' && (
+          <>
+            <ModulesList />
+            <ConnectedAppsSettings />
+          </>
+        )}
       </ModuleGate>
     </section>
   );

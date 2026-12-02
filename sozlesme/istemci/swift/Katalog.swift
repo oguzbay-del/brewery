@@ -620,6 +620,11 @@ public enum Katalog {
         "connected_apps.error_revoke": "Uygulama kaldırılamadı. Yeniden dene.",
         "connected_apps.error_title": "Yüklenemedi",
         "connected_apps.notice_title": "Bilgi",
+        "connected_apps.loading": "Bağlı uygulamalar yükleniyor",
+        "connected_apps.col_app": "Uygulama",
+        "connected_apps.col_workspace": "Çalışma alanı",
+        "connected_apps.col_scopes": "İzinler",
+        "connected_apps.removing": "Kaldırılıyor",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -955,6 +960,11 @@ public enum Katalog {
         "connected_apps.error_revoke": "Could not remove the app. Try again.",
         "connected_apps.error_title": "Could not load",
         "connected_apps.notice_title": "Notice",
+        "connected_apps.loading": "Loading connected apps",
+        "connected_apps.col_app": "App",
+        "connected_apps.col_workspace": "Workspace",
+        "connected_apps.col_scopes": "Scopes",
+        "connected_apps.removing": "Removing",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)
