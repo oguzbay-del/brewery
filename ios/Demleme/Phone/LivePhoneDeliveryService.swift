@@ -225,6 +225,11 @@ extension LivePhoneDeliveryService {
         let batchVolume = try number("batch_volume_l", in: values)
         let kettleVolume = try number("kettle_volume_l", in: values)
         let efficiency = try optionalNumber("efficiency_pct", in: values)
+        guard let method = Components.Schemas.EquipmentWizardRequest.methodPayload(
+            rawValue: try required("method", in: values)
+        ) else {
+            throw PhoneDeliveryServiceError.unsupportedAction
+        }
         let idempotencyKey = UUID().uuidString
         let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
             try await api.client.equipment_wizard(
@@ -236,7 +241,7 @@ extension LivePhoneDeliveryService {
                             batch_volume_l: batchVolume,
                             efficiency_pct: efficiency,
                             kettle_volume_l: kettleVolume,
-                            method: try required("method", in: values),
+                            method: method,
                             name: values["name"]
                         )
                     )

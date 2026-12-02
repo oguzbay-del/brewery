@@ -61,7 +61,7 @@ final class PhoneDeliveryStore {
 
     func errorText(_ error: any Error) -> String {
         if let apiError = APIError.unwrap(error) {
-            return apiError.code
+            return apiError.code ?? "unexpected"
         }
         return String(describing: error)
     }
