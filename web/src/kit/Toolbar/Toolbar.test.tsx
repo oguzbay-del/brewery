@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Toolbar } from './Toolbar';
 
@@ -61,4 +61,67 @@ describe('Toolbar', () => {
     expect(screen.getByRole('button', { name: 'Extra' })).toBeVisible();
     expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
   });
+});
+
+it('moves focus between toolbar buttons with arrow keys', () => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  render(
+    <Toolbar
+      label="Actions"
+      moreLabel="More"
+      primaryActions={[
+        { id: 'one', label: 'One', onAction: vi.fn() },
+        { id: 'two', label: 'Two', onAction: vi.fn() },
+      ]}
+      additionalActions={[]}
+    />,
+  );
+  const first = screen.getByRole('button', { name: 'One' });
+  const second = screen.getByRole('button', { name: 'Two' });
+  first.focus();
+  fireEvent.keyDown(first, { key: 'ArrowRight' });
+  expect(second).toHaveFocus();
+});
+
+it('moves actions into and out of the menu when the container resizes', () => {
+  let resize = () => {};
+  let width = 200;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resize = callback;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    width: 60,
+  } as DOMRect);
+  render(
+    <Toolbar
+      label="Actions"
+      moreLabel="More"
+      primaryActions={[{ id: 'one', label: 'One', onAction: vi.fn() }]}
+      additionalActions={[{ id: 'two', label: 'Two', onAction: vi.fn() }]}
+    />,
+  );
+  expect(screen.getByRole('button', { name: 'Two' })).toBeVisible();
+  width = 100;
+  act(() => resize());
+  expect(screen.getByRole('button', { name: 'More' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'Two' })).not.toBeInTheDocument();
+  width = 200;
+  act(() => resize());
+  expect(screen.getByRole('button', { name: 'Two' })).toBeVisible();
 });
