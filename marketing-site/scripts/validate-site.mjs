@@ -54,14 +54,23 @@ async function exists(file) {
   try { return (await stat(file)).isFile(); } catch { return false; }
 }
 
-const allFiles = await walk(dist);
+let allFiles;
+try {
+  allFiles = await walk(dist);
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+  assert(false, `dist folder is missing: ${dist}`);
+  allFiles = [];
+}
 const htmlFiles = allFiles.filter((file) => file.endsWith(".html"));
 assert(htmlFiles.length >= 20, `Expected at least 20 generated HTML pages; found ${htmlFiles.length}`);
 
 const sitemapPath = path.join(dist, "sitemap.xml");
 const robotsPath = path.join(dist, "robots.txt");
-assert(await exists(sitemapPath), "sitemap.xml exists");
-assert(await exists(robotsPath), "robots.txt exists");
+const sitemapExists = await exists(sitemapPath);
+const robotsExists = await exists(robotsPath);
+assert(sitemapExists, "sitemap.xml exists");
+assert(robotsExists, "robots.txt exists");
 
 const socialCardPath = path.join(dist, "social-card.png");
 const socialCardExists = await exists(socialCardPath);
@@ -78,10 +87,19 @@ if (socialCardExists) {
   assert(png.length <= 512 * 1024, "social card PNG is no larger than 512 KiB");
 }
 
-const sitemap = await readFile(sitemapPath, "utf8");
+const sitemap = sitemapExists ? await readFile(sitemapPath, "utf8") : "";
 const firstLoc = sitemap.match(/<loc>(.*?)<\/loc>/)?.[1];
 assert(Boolean(firstLoc), "sitemap contains canonical URLs");
-const siteOrigin = firstLoc ? new URL(decodeHtml(firstLoc)).origin : "https://example.invalid";
+let siteOrigin = "https://example.invalid";
+if (firstLoc) {
+  try {
+    const origin = new URL(decodeHtml(firstLoc)).origin;
+    if (origin === "null") throw new Error("URL has no origin");
+    siteOrigin = origin;
+  } catch {
+    assert(false, `sitemap first URL is invalid: ${firstLoc}`);
+  }
+}
 
 const requiredRoutes = [
   "/", "/homebrewers/", "/breweries/", "/features/",
@@ -392,7 +410,10 @@ for (const file of htmlFiles) {
 }
 
 
-const notFoundHtml = await readFile(path.join(dist, "404.html"), "utf8");
+const notFoundPath = path.join(dist, "404.html");
+const notFoundExists = await exists(notFoundPath);
+assert(notFoundExists, "404.html exists");
+const notFoundHtml = notFoundExists ? await readFile(notFoundPath, "utf8") : "";
 assert(notFoundHtml.includes("GRISTORA"), "404 page displays GRISTORA brand");
 assert(!/demleme/i.test(notFoundHtml), "404 page contains no legacy Demleme brand");
 const notFoundDesktopNav = notFoundHtml.match(/<nav class=["']desktop-nav["'][^>]*>([\s\S]*?)<\/nav>/)?.[1] || "";
@@ -403,7 +424,7 @@ assert(/<a class=["']header-cta["'][^>]*href=["'][^"']*\/breweries\//.test(notFo
 assert(/<details class=["']mobile-menu["']/.test(notFoundHtml), "404 page provides the responsive mobile navigation");
 assert(/<nav aria-label=["']Mobile navigation["']/.test(notFoundHtml), "404 mobile navigation has an accessible name");
 
-const robots = await readFile(robotsPath, "utf8");
+const robots = robotsExists ? await readFile(robotsPath, "utf8") : "";
 const isCanonicalProduction = siteOrigin === "https://gristora.com";
 assert(/^User-agent:\s*\*/im.test(robots), "robots.txt declares the wildcard user agent");
 if (isCanonicalProduction) {

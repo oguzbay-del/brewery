@@ -1,0 +1,96 @@
+.fermentation-profile,
+.fermentation-profile__editor,
+.fermentation-profile__fields {
+  display: grid;
+  gap: var(--space-3, 12px);
+}
+
+.fermentation-profile {
+  container-type: inline-size;
+  max-inline-size: var(--content-max, 1200px);
+}
+
+.fermentation-profile > header p,
+.fermentation-profile__list p {
+  color: var(--label2);
+}
+
+.fermentation-profile__toolbar,
+.fermentation-profile__row-actions,
+.fermentation-profile__actions,
+.fermentation-profile__step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+
+.fermentation-profile__list,
+.fermentation-profile__steps {
+  display: grid;
+  gap: var(--space-2, 8px);
+  margin: 0;
+  padding: 0;
+  list-style-position: inside;
+}
+
+.fermentation-profile__list > li,
+.fermentation-profile__steps > li {
+  display: grid;
+  gap: var(--space-2, 8px);
+  padding: var(--space-3, 12px);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-2, 8px);
+  background: var(--card);
+  min-inline-size: 0;
+}
+
+.fermentation-profile__list > li {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.fermentation-profile__list [aria-current='true'] {
+  border-color: var(--tint);
+}
+
+.fermentation-profile__editor input,
+.fermentation-profile__editor textarea {
+  font: inherit;
+  min-inline-size: 0;
+}
+
+.fermentation-profile button,
+.fermentation-profile input,
+.fermentation-profile textarea {
+  min-block-size: var(--control-height, 44px);
+}
+
+.fermentation-profile__fields {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.fermentation-profile__fields label {
+  display: grid;
+  gap: var(--space-1, 4px);
+  min-inline-size: 0;
+}
+
+.fermentation-profile__validation {
+  color: var(--red);
+}
+
+.fermentation-profile__stale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+
+@container (max-width: 720px) {
+  .fermentation-profile__list > li,
+  .fermentation-profile__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

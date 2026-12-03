@@ -26,21 +26,26 @@ PACKAGE_SECTIONS = (
     "peerDependencies",
     "optionalDependencies",
 )
+# Read from the merge base, never from the pull request head. A pull request
+# cannot approve its own dependency by editing this file.
+ALLOWLIST = ".github/dependency-allowlist.json"
 
 
-def package_dependencies(source):
+def package_specs(source):
+    """Map each package dependency name to its version spec as written."""
     data = json.loads(source) if source.strip() else {}
-    names = set()
+    specs = {}
     for section in PACKAGE_SECTIONS:
         table = data.get(section, {})
         if isinstance(table, dict):
-            names.update(table)
-    return names
+            specs.update(table)
+    return specs
 
 
-def cargo_dependencies(source):
+def cargo_specs(source):
+    """Map each crate dependency name to its spec as written (string or table)."""
     data = tomllib.loads(source) if source.strip() else {}
-    names = set()
+    specs = {}
 
     def add_sections(table):
         if not isinstance(table, dict):
@@ -48,7 +53,7 @@ def cargo_dependencies(source):
         for section in DEPENDENCY_SECTIONS:
             values = table.get(section, {})
             if isinstance(values, dict):
-                names.update(values)
+                specs.update(values)
 
     add_sections(data)
     add_sections(data.get("workspace", {}))
@@ -56,7 +61,26 @@ def cargo_dependencies(source):
     if isinstance(targets, dict):
         for target in targets.values():
             add_sections(target)
-    return names
+    return specs
+
+
+def package_dependencies(source):
+    return set(package_specs(source))
+
+
+def cargo_dependencies(source):
+    return set(cargo_specs(source))
+
+
+def allowed_by(entries, path, name, spec):
+    """True only for an exact match: same manifest, same name, same spec."""
+    return any(
+        isinstance(entry, dict)
+        and entry.get("manifest") == path
+        and entry.get("name") == name
+        and entry.get("spec") == spec
+        for entry in entries
+    )
 
 
 def assert_added(parser, base, head, expected):
@@ -146,20 +170,39 @@ def check(repo, base_ref):
         if path == "web/package.json" or Path(path).name == "Cargo.toml"
     )
     violations = []
+    allowed = []
+    allow_source = git.try_show(f"{merge_base}:{ALLOWLIST}")
+    if allow_source is not None:
+        try:
+            allowed = json.loads(allow_source).get("allowed")
+        except (json.JSONDecodeError, AttributeError) as error:
+            print(f"::error title=Claude review required::{ALLOWLIST} could not be parsed: {error}")
+            return 1
+        if not isinstance(allowed, list):
+            print(f"::error title=Claude review required::{ALLOWLIST} must hold an 'allowed' list.")
+            return 1
 
     for path in manifests:
         head_source = git.try_show(f"HEAD:{path}")
         if head_source is None:
             continue
         base_source = git.try_show(f"{merge_base}:{path}") or ""
-        parser = package_dependencies if path == "web/package.json" else cargo_dependencies
+        specs = package_specs if path == "web/package.json" else cargo_specs
         try:
-            added = sorted(parser(head_source) - parser(base_source))
+            head_specs = specs(head_source)
+            added = sorted(set(head_specs) - set(specs(base_source)))
         except (json.JSONDecodeError, tomllib.TOMLDecodeError) as error:
             print(f"::error title=Claude review required::{path} could not be parsed: {error}")
             return 1
-        if added:
-            violations.append((path, added))
+        unlisted = [
+            name for name in added
+            if not allowed_by(allowed, path, name, head_specs[name])
+        ]
+        for name in added:
+            if name not in unlisted:
+                print(f"Allowed dependency: {path}: {name} {head_specs[name]!r} (allow-list).")
+        if unlisted:
+            violations.append((path, unlisted))
 
     if violations:
         details = "; ".join(f"{path}: {', '.join(names)}" for path, names in violations)
