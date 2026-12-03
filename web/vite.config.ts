@@ -6,6 +6,19 @@ export default defineConfig(({ mode }) => ({
   server: {
     fs: { allow: ['..'] },
   },
+  ...(mode === 'web04'
+    ? {
+        build: {
+          outDir: 'dist-web04',
+          rolldownOptions: {
+            input: {
+              app: 'index.html',
+              web04: 'src/screen-delivery/web04/visual.html',
+            },
+          },
+        },
+      }
+    : {}),
   ...(mode === 'kit'
     ? {
         build: {

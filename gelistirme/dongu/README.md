@@ -4,6 +4,8 @@
 
 All agents read this file at the start of each run. Write changes to this file in ASD-STE100.
 
+**Central project instructions (owner decision, 2026-12-02).** At the start of every GRISTORA ChatGPT or Codex session and task, including a resumed task, read [`belgeler/GRISTORA-PROJE-TALIMATLARI.md`](../../belgeler/GRISTORA-PROJE-TALIMATLARI.md) from the current `main` branch. Apply the model policy in that file, then read the required scope, technical rules and live GitHub task records. Do not use a stale local copy or duplicate the model table in a session prompt. This rule does not change permissions or the stop condition.
+
 ## 1. Prohibitions
 
 - Do not use the computer of the owner, a local Codex CLI, a local Claude Code, a self-hosted runner or a Mac.
@@ -43,6 +45,20 @@ New labels for the loop:
 
 The pinned issue with the title `LOOP-CONTROL` is the control issue. If it has the label `loop:pause`, every agent stops all loop work. The agent writes only "paused" in its run report.
 
+### Evidence for each state
+
+A status change is valid only when the GitHub record below exists. Labels alone are not proof.
+
+| State | Labels | GitHub proof |
+|---|---|---|
+| Assigned | one `assigned-*` label | Set by the owner or by Claude in a dispatch run. |
+| Started | `status:in-progress` and one `claim` marker comment on the issue | A branch, a commit or a PR exists. No commit, comment or PR for 24 hours: the watchdog sets `status:ready`. |
+| In review | `status:review` and one open non-draft PR with `Closes #N` | The PR head SHA and the CI run on that SHA. |
+| Blocked | `status:blocked` and one comment with the reason and the restart condition | The comment link. Add `loop:needs-owner` only when the owner must decide. |
+| Done | the issue is closed | A merged PR (squash), the merge SHA, CI green on the expected head SHA, and the review marker for that SHA (class C: Claude). |
+
+Use `Refs #N` for a partial delivery. Use `Closes #N` only when the acceptance criteria of the issue are met.
+
 ## 4. Loop markers (identity and duplicate control)
 
 Claude and ChatGPT write to GitHub with the same account (`oguzbay-del`). Thus the GitHub login does not show the actor. Each automatic comment, review and PR body starts with a marker on the first line:
@@ -60,7 +76,7 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 ## 5. Rules against duplicates and endless loops
 
 1. **One owner.** Work only on items with your own `assigned-*` label. To take an issue, set `status:in-progress` and write a `claim` marker. Do not take an issue that has a `claim` marker of another actor that is less than 24 hours old.
-2. **Stale claim.** If an issue has `status:in-progress` and no commit, comment or PR for 24 hours, the Claude watchdog writes one comment and sets `status:ready`. It does not change the owner. Only the owner or Claude in a dispatch run changes `assigned-*`.
+2. **Stale claim.** If an issue has `status:in-progress` and no commit, comment or PR for 24 hours, the Claude watchdog writes one comment and sets `status:ready`. It does not change the owner. Only the owner or Claude in a dispatch run changes `assigned-*`. ChatGPT never changes the owner of an existing issue. ChatGPT may set `assigned-deepseek` only on a new sub-issue that it creates for an independent class A or B task.
 3. **One action for each head SHA.** Before you review or request a fix, read the markers on the PR. If a marker with your actor, the same `kind` and the same `ref` exists, do nothing. An event run and the watchdog can see the same PR; this rule stops the second action.
 4. **Round limit.** A PR gets a maximum of 3 `fix-request` rounds. After round 3, do not request a new fix. Set `loop:needs-owner` and `status:blocked`, write an `escalate` marker with the open points, and stop.
 5. **No reply to a reply.** Do not answer a comment only because it exists. Answer only a comment that asks for a change, has a question, or reports a red CI. Do not write "thanks", "done" or acknowledgment comments.
@@ -100,7 +116,7 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 
 ## 7. Merge, production and security (unchanged)
 
-- Merge permission follows the permission classes A, B and C (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Claude merges product and class C PRs after review when CI is green. ChatGPT merges its own class A PRs when CI is green.
+- Merge permission follows the permission classes A, B and C (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Class A and class B pull requests, from ChatGPT, DeepSeek or Claude: ChatGPT merges them after its own review of the full diff, when the checks, the guard, the conflict check and the stop-label check pass on the current head SHA (owner decision, 29 November 2026). Class C pull requests: only Claude or the owner merges them, after review.
 - Codex does not merge. A Codex PR is the same as a ChatGPT PR for permission.
 - An agent does not merge its own class C PR without a review of the other agent or the owner. A Claude class C PR needs a Codex review with no open P0 or P1 point, or owner approval.
 - Use squash merge. Do not force-push to a branch of another actor. Do not rewrite history on `main`.
@@ -141,6 +157,10 @@ Rules:
 6. If the remaining usage is low, do reviews and merges first. Then stop and write the open items in the run report.
 7. ChatGPT Work (owner decision, 2026-11-25, #344): ChatGPT may use supported parallel workers for independent tasks when this saves time or usage. Apply rules 1 to 4 of this section: use up to 10 child workers per primary and up to 2 third-level workers per child, small checks in the main session, and the lowest model that does the task correctly. Use only the workers that the task needs. ChatGPT selects the model and the reasoning level for each task. It does not ask the owner again. Scope, review, budget and production rules do not change.
 8. Copilot review requests (owner decision, 2026-11-30, #708): target up to 33 independent review requests per dispatch turn. Count these separately from DeepSeek coding tasks. This does not change the ChatGPT package budget or other session budgets.
+
+### ChatGPT/Codex model policy (owner decision, 2026-12-02)
+
+For GPT model selection, read the owner-approved model policy in [permanent project instructions](../../belgeler/GRISTORA-PROJE-TALIMATLARI.md), section "ChatGPT/Codex model seçimi". That file is the single source for the GPT model table, reasoning defaults, escalation and exclusions. It takes precedence over older GPT model preferences. Select only supported models within the approved budget. Do not claim a model switch or worker launch that the runtime cannot perform. The Haiku/Sonnet/Opus table above applies to Claude. Copilot, DeepSeek and Grok rules stay the same. No scope, merge, security, concurrency or budget permission changes.
 
 ## 8. Watchdog (hourly)
 
@@ -285,6 +305,8 @@ Start the agent in one of two ways:
 - One run has a limit of 20 minutes. One concurrent run for each issue.
 - Use only the model `deepseek-flash`. Do not use `deepseek-v4-pro`.
 - The API returns HTTP 429 at the concurrency limit. The step retries one time after 60 seconds.
+
+**Approval rule.** Only Claude or the owner writes `/c-onay`. The workflow checks write permission only, and all agents use one GitHub account, so the workflow does not enforce this rule. Owner decision needed (see the PR that carries this text).
 
 **Gate.** `.github/scripts/deepseek-gate.py` checks the issue text and the working tree before the commit. The workflow runs the gate and the class C list from the default branch, not from the agent branch. The run fails and opens no PR when:
 

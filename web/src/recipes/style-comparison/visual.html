@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>E38 style comparison visual evidence</title>
+    <script>
+      const guides = [
+        {
+          id: 'guide-a',
+          name: 'Guide A',
+          year: 2024,
+          source: 'library',
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+          version: 1,
+        },
+        {
+          id: 'guide-b',
+          name: 'Guide B',
+          year: 2024,
+          source: 'library',
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+          version: 1,
+        },
+      ];
+      const styles = {
+        'guide-a': [
+          {
+            id: 'style-a',
+            guide_id: 'guide-a',
+            name: 'Pale Ale A',
+            code: 'A1',
+            og_min_sg: 1.045,
+            og_max_sg: 1.06,
+            fg_min_sg: 1.01,
+            fg_max_sg: 1.015,
+            ibu_min: 30,
+            ibu_max: 50,
+            srm_min: 5,
+            srm_max: 10,
+            abv_min_pct: 4.5,
+            abv_max_pct: 6.2,
+          },
+        ],
+        'guide-b': [
+          {
+            id: 'style-b',
+            guide_id: 'guide-b',
+            name: 'Pale Ale B',
+            code: 'B1',
+            og_min_sg: 1.044,
+            og_max_sg: 1.05,
+            fg_min_sg: 1.008,
+            fg_max_sg: 1.014,
+            ibu_min: 30,
+            ibu_max: 50,
+            srm_min: 8,
+            srm_max: 12,
+            abv_min_pct: 4.4,
+            abv_max_pct: 5.4,
+          },
+        ],
+      };
+      globalThis.fetch = async (input) => {
+        const url = new URL(String(input), location.href);
+        if (url.pathname.endsWith('/style-guides')) {
+          return new Response(JSON.stringify({ items: guides, next_cursor: null }));
+        }
+        const styleList = Object.entries(styles).find(([id]) =>
+          url.pathname.endsWith(`/style-guides/${id}/styles`),
+        );
+        if (styleList) {
+          return new Response(JSON.stringify({ items: styleList[1], next_cursor: null }));
+        }
+        const style = Object.values(styles)
+          .flat()
+          .find((candidate) => url.pathname.endsWith(`/styles/${candidate.id}`));
+        if (style) return new Response(JSON.stringify(style));
+        return new Response(
+          JSON.stringify({
+            calc_summary: {
+              og_sg: 1.052,
+              fg_sg: 1.012,
+              ibu: 38,
+              color_srm: 7,
+              abv_pct: 5.4,
+            },
+          }),
+        );
+      };
+    </script>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./visual.tsx"></script>
+  </body>
+</html>

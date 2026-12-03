@@ -99,6 +99,11 @@ variable "redis_memory_size_gb" {
   default     = 1
 }
 
+variable "notification_email" {
+  description = "Uyarı e-posta adresi. Yalnız yerel tfvars veya CI değişkeninde verilir; depoda yazılmaz."
+  type        = string
+}
+
 variable "storage_cors_origins" {
   description = "İmzalı bağlantıyla yükleme yapacak web kökenleri."
   type        = list(string)

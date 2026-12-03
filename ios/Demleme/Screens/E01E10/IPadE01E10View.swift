@@ -1,0 +1,249 @@
+import SwiftUI
+
+struct IPadE01E10View: View {
+    @State private var store: IPadE01E10Store
+    @SceneStorage("ipad.e01e10.screen") private var screenRaw = IPadScreenKey.e01.rawValue
+    @SceneStorage("ipad.e01e10.inspector") private var showInspector = false
+
+    init(service: any IPadE01E10Service) {
+        _store = State(initialValue: IPadE01E10Store(service: service))
+    }
+
+    private var selectedScreen: IPadScreenKey {
+        IPadScreenKey(rawValue: screenRaw) ?? .e01
+    }
+
+    private var selectedScreenBinding: Binding<String?> {
+        Binding(
+            get: { screenRaw },
+            set: { screenRaw = $0 ?? IPadScreenKey.e01.rawValue }
+        )
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: selectedScreenBinding) {
+                ForEach(IPadScreenKey.allCases) { screen in
+                    Label(screen.title, systemImage: screen.systemImage)
+                        .tag(screen.rawValue)
+                        .accessibilityIdentifier("ipad.screen.\(screen.rawValue)")
+                }
+            }
+            .navigationTitle(IPadText.state("screen"))
+        } detail: {
+            detail
+                .navigationTitle(selectedScreen.title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            showInspector.toggle()
+                        } label: {
+                            Label(IPadText.state("details"), systemImage: "sidebar.trailing")
+                        }
+                        .accessibilityIdentifier("ipad.package.inspector_toggle")
+                    }
+                }
+                .inspector(isPresented: $showInspector) {
+                    IPadScreenInspector(screen: selectedScreen)
+                        .inspectorColumnWidth(
+                            min: DemlemeMetric.inspectorMin,
+                            ideal: DemlemeMetric.inspectorIdeal,
+                            max: DemlemeMetric.inspectorMax
+                        )
+                }
+                .task(id: selectedScreen) {
+                    await store.load(selectedScreen)
+                }
+        }
+        .tint(DemlemeColor.tint)
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch store.phase {
+        case .idle, .loading:
+            StateView(kind: .loading, title: IPadText.state("loading"))
+        case .empty:
+            StateView(
+                kind: .empty,
+                title: IPadText.state("empty"),
+                message: IPadText.state("empty_message"),
+                actionTitle: IPadText.state("retry")
+            ) {
+                Task { await store.reload() }
+            }
+        case let .ready(snapshot):
+            snapshotView(snapshot)
+        case let .detail(snapshot, _, title):
+            VStack(spacing: 0) {
+                HStack {
+                    Button {
+                        store.closeDetail()
+                    } label: {
+                        Label(
+                            IPadText.screenTitle(selectedScreen),
+                            systemImage: "chevron.backward"
+                        )
+                    }
+                    .buttonStyle(.gristoraSecondary)
+                    Spacer()
+                }
+                .padding(DemlemeMetric.space4)
+                snapshotView(snapshot, detailTitle: title)
+            }
+        case let .permission(failure):
+            StateView(
+                kind: failure == .noWorkspace ? .empty : .permission,
+                title: permissionTitle(failure),
+                message: IPadText.state("permission")
+            )
+        case let .failed(failure):
+            StateView(
+                kind: .error,
+                title: IPadText.state("error"),
+                message: failureMessage(failure),
+                actionTitle: IPadText.state("retry")
+            ) {
+                Task { await store.reload() }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func snapshotView(
+        _ snapshot: IPadScreenSnapshot,
+        detailTitle: String? = nil
+    ) -> some View {
+        ResponsivePage {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space5) {
+                if let detailTitle {
+                    Text(detailTitle)
+                        .font(.largeTitle.bold())
+                        .foregroundStyle(DemlemeColor.label)
+                        .accessibilityIdentifier("ipad.package.detail_title")
+                }
+
+                ForEach(snapshot.sections) { section in
+                    VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
+                        Text(section.title)
+                            .font(.title2.bold())
+                            .foregroundStyle(DemlemeColor.label)
+                        AdaptiveCardGrid {
+                            if section.records.isEmpty {
+                                StateView(kind: .empty, title: IPadText.state("empty"))
+                                    .frame(minHeight: 160)
+                            } else {
+                                ForEach(section.records) { record in
+                                    IPadRecordCard(
+                                        record: record,
+                                        canOpen: store.canOpen(record: record)
+                                    ) {
+                                        Task { await store.open(record: record) }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if let gap = selectedScreen.implementationGap {
+                    Callout(
+                        tone: .info,
+                        title: IPadText.state("gap"),
+                        message: gap
+                    )
+                    .accessibilityIdentifier("ipad.package.gap.\(selectedScreen.rawValue)")
+                }
+            }
+        }
+    }
+
+    private func permissionTitle(_ failure: IPadScreenFailure) -> String {
+        switch failure {
+        case .noWorkspace: IPadText.state("no_workspace")
+        case .signInRequired: IPadText.state("sign_in")
+        case .forbidden, .unavailable, .request: IPadText.state("permission")
+        }
+    }
+
+    private func failureMessage(_ failure: IPadScreenFailure) -> String {
+        if case let .request(requestID) = failure, let requestID {
+            return "\(IPadText.state("error_message")) \(requestID)"
+        }
+        return IPadText.state("error_message")
+    }
+}
+
+private struct IPadRecordCard: View {
+    let record: IPadScreenRecord
+    let canOpen: Bool
+    let open: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
+            HStack(alignment: .firstTextBaseline, spacing: DemlemeMetric.space2) {
+                Text(record.title)
+                    .font(.headline)
+                    .foregroundStyle(DemlemeColor.label)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if canOpen {
+                    Image(systemName: "chevron.forward")
+                        .foregroundStyle(DemlemeColor.label2)
+                        .accessibilityHidden(true)
+                }
+            }
+            if let summary = record.summary {
+                Text(summary)
+                    .font(.subheadline)
+                    .foregroundStyle(DemlemeColor.label2)
+            }
+            ForEach(record.fields) { field in
+                LabeledContent(field.label) {
+                    Text(field.value)
+                        .multilineTextAlignment(.trailing)
+                        .foregroundStyle(DemlemeColor.label)
+                }
+            }
+            if canOpen {
+                Button(IPadText.state("details"), action: open)
+                    .buttonStyle(.gristoraSecondary)
+            }
+        }
+        .padding(DemlemeMetric.space4)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+        .background(
+            DemlemeColor.card,
+            in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("ipad.record.\(record.id)")
+    }
+}
+
+private struct IPadScreenInspector: View {
+    let screen: IPadScreenKey
+
+    var body: some View {
+        List {
+            Section(IPadText.state("screen")) {
+                LabeledContent(IPadText.state("screen"), value: screen.displayKey)
+                LabeledContent("Panel", value: screen.panelID)
+                LabeledContent(IPadText.state("mode"), value: screen.mode.title(locale: .device))
+            }
+            Section(IPadText.state("api")) {
+                ForEach(screen.apiNames, id: \.self) { operation in
+                    Text(operation)
+                        .textSelection(.enabled)
+                }
+            }
+            if let gap = screen.implementationGap {
+                Section(IPadText.state("gap")) {
+                    Text(gap)
+                }
+            }
+        }
+        .accessibilityIdentifier("ipad.package.inspector")
+    }
+}

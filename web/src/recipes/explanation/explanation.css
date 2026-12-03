@@ -1,0 +1,50 @@
+.how-calculated {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.how-calculated h2,
+.how-calculated h3,
+.how-calculated p,
+.how-calculated dl {
+  margin: 0;
+}
+
+.how-calculated__inputs,
+.how-calculated__meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+}
+
+.how-calculated__results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+}
+
+.how-calculated__results > div {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+}
+
+.how-calculated dt {
+  font-weight: 600;
+}
+
+.how-calculated dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.how-calculated__results dd {
+  font-size: var(--t-metric-size);
+}
