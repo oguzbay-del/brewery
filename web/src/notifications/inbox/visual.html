@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>E61 notification inbox visual evidence</title>
+    <script>
+      const now = '2026-12-01T08:00:00.000Z';
+      const notifications = [
+        {
+          id: 'notification-1',
+          batch_id: 'batch-1',
+          batch_step_id: 'step-1',
+          created_at: now,
+          kind: 'reminder',
+          params: { batch_name: 'Güneş IPA', schema_version: 1 },
+          priority: 1,
+          snoozed_until: null,
+          status: 'open',
+          text_key: 'notification.reminder',
+          version: 1,
+        },
+        {
+          id: 'notification-2',
+          batch_id: 'batch-2',
+          batch_step_id: null,
+          created_at: '2026-11-30T16:30:00.000Z',
+          kind: 'approval',
+          params: { batch_name: 'Pilsner 12', schema_version: 1 },
+          priority: 2,
+          snoozed_until: null,
+          status: 'acknowledged',
+          text_key: 'notification.approval',
+          version: 3,
+        },
+      ];
+      globalThis.fetch = async (input) => {
+        const url = new URL(String(input), location.href);
+        if (url.pathname === '/v1/me/session') {
+          return new Response(JSON.stringify({ workspaces: [{ id: 'visual-workspace' }] }));
+        }
+        if (url.pathname === '/v1/meta') {
+          return new Response(
+            JSON.stringify({ modules: [{ id: 'core', enabled: true, read_only: false }] }),
+          );
+        }
+        if (url.pathname.endsWith('/notifications')) {
+          return new Response(JSON.stringify({ items: notifications, next_cursor: null }));
+        }
+        return new Response(JSON.stringify(notifications[0]), { status: 200 });
+      };
+    </script>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./visual.tsx"></script>
+  </body>
+</html>

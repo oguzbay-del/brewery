@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>E18 recipe comparison visual evidence</title>
+    <script>
+      const versions = [
+        { id: 'version-1', number: 1, status: 'approved' },
+        { id: 'version-2', number: 2, status: 'draft' },
+      ];
+      const comparison = {
+        a: { ...versions[0], recipe_id: 'recipe-1' },
+        b: { ...versions[1], recipe_id: 'recipe-1' },
+        fields: [{ field: 'batch_volume_l', a: 20, b: 21 }],
+        lines: {
+          grains: {
+            added: [{ id: 'line-2', name: 'Munich', amount_kg: 0.45 }],
+            removed: [{ id: 'line-3', name: 'Crystal 40', amount_kg: 0.1 }],
+            changed: [{ key: 'base', fields: [{ field: 'amount_kg', a: 4.5, b: 4.2 }] }],
+          },
+          hops: {
+            added: [],
+            removed: [],
+            changed: [{ key: 'Citra', fields: [{ field: 'amount_g', a: 40, b: 50 }] }],
+          },
+        },
+        summary: [
+          { field: 'og', a: 1.054, b: 1.052 },
+          { field: 'ibu', a: 35, b: 38 },
+        ],
+      };
+      globalThis.fetch = async (input) => {
+        const url = new URL(String(input), location.href);
+        if (url.pathname.endsWith('/versions')) {
+          return new Response(JSON.stringify({ items: versions, next_cursor: null }));
+        }
+        return new Response(JSON.stringify(comparison));
+      };
+    </script>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./visual.tsx"></script>
+  </body>
+</html>

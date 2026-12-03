@@ -55,6 +55,7 @@ function json(body: unknown, status = 200) {
 interface ApiOptions {
   production?: { enabled: boolean; read_only: boolean };
   labels?: () => Response;
+  containers?: () => Response | Promise<Response>;
 }
 
 function stubApi(options: ApiOptions = {}) {
@@ -77,7 +78,9 @@ function stubApi(options: ApiOptions = {}) {
       return Promise.resolve(json({ items: [] }));
     }
     if (url.includes(`/containers/${kegId}`)) return Promise.resolve(json(detail));
-    if (url.includes('/containers')) return Promise.resolve(json(list));
+    if (url.includes('/containers')) {
+      return Promise.resolve(options.containers?.() ?? json(list));
+    }
     return Promise.resolve(json({ code: 'not_found', status: 404, title: 'x', type: 'x' }, 404));
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -118,6 +121,125 @@ describe('containers screen', () => {
     expect(within(section).getByText('BBT1')).toBeInTheDocument();
   });
 
+  it('removes the previous filter result while the next filter loads', async () => {
+    let containerRequests = 0;
+    stubApi({
+      containers: () => {
+        containerRequests += 1;
+        if (containerRequests === 1) return json(list);
+        return new Promise<Response>(() => {});
+      },
+    });
+    render(<App />);
+    await screen.findByRole('button', { name: 'KEG-0001' });
+
+    const dirty = screen.getByRole('button', { name: /Dirty\s*2/ });
+    dirty.focus();
+    fireEvent.click(dirty);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading kegs');
+    expect(screen.queryByRole('button', { name: 'KEG-0001' })).not.toBeInTheDocument();
+    expect(dirty).toHaveFocus();
+  });
+
+  it.each(['success', 'failure'])(
+    'ignores stale pagination %s after A to B to A',
+    async (result) => {
+      let calls = 0;
+      let finish!: (response: Response) => void;
+      stubApi({
+        containers: () => {
+          calls += 1;
+          if (calls === 2)
+            return new Promise<Response>((resolve) => {
+              finish = resolve;
+            });
+          return json({ ...list, items: [], next_cursor: calls === 1 ? 'cursor' : null });
+        },
+      });
+      render(<App />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+      fireEvent.click(screen.getByRole('button', { name: /Dirty\s*2/ }));
+      await waitFor(() => expect(calls).toBe(3));
+      fireEvent.click(screen.getByRole('button', { name: 'All' }));
+      await waitFor(() => expect(calls).toBe(4));
+      finish(result === 'success' ? json(list) : json({ code: 'error' }, 500));
+      await waitFor(() =>
+        expect(screen.queryByRole('button', { name: 'KEG-0001' })).not.toBeInTheDocument(),
+      );
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    },
+  );
+
+  it('keeps focus on the filter button after the filtered list loads', async () => {
+    let containerRequests = 0;
+    stubApi({
+      containers: () => {
+        containerRequests += 1;
+        if (containerRequests === 1) return json(list);
+        return json({ ...list, items: [], status_counts: list.status_counts });
+      },
+    });
+    render(<App />);
+    await screen.findByRole('button', { name: 'KEG-0001' });
+
+    const dirty = screen.getByRole('button', { name: /Dirty\s*2/ });
+    dirty.focus();
+    fireEvent.click(dirty);
+
+    await screen.findByText('No kegs yet');
+    expect(dirty).toHaveFocus();
+  });
+
+  it('keeps the filter group usable after a filter request fails', async () => {
+    let containerRequests = 0;
+    stubApi({
+      containers: () => {
+        containerRequests += 1;
+        if (containerRequests === 1) return json(list);
+        if (containerRequests === 2) return json({ code: 'error' }, 500);
+        return json(list);
+      },
+    });
+    render(<App />);
+    await screen.findByRole('button', { name: 'KEG-0001' });
+
+    const dirty = screen.getByRole('button', { name: /Dirty\s*2/ });
+    dirty.focus();
+    fireEvent.click(dirty);
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(dirty).toHaveFocus();
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
+    expect(await screen.findByRole('button', { name: 'KEG-0001' })).toBeInTheDocument();
+  });
+
+  it('labels each row checkbox with its own keg after a page is appended', async () => {
+    const second = {
+      ...container,
+      id: '44444444-4444-4444-8444-444444444444',
+      serial_number: 'KEG-0002',
+    };
+    let containerRequests = 0;
+    stubApi({
+      containers: () => {
+        containerRequests += 1;
+        if (containerRequests === 1) return json({ ...list, next_cursor: 'cursor' });
+        return json({ items: [second], next_cursor: null, status_counts: list.status_counts });
+      },
+    });
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+
+    expect(
+      await screen.findByRole('checkbox', { name: 'Select for label: KEG-0002' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('checkbox', { name: 'Select for label: KEG-0001' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+  });
+
   it('requests the label PDF for the selected kegs', async () => {
     const fetchMock = stubApi();
     vi.stubGlobal(
@@ -137,6 +259,24 @@ describe('containers screen', () => {
         targets: [{ kind: 'container', id: kegId }],
       });
     });
+  });
+
+  it('does not print a selected keg after a filter hides it', async () => {
+    let containerRequests = 0;
+    const fetchMock = stubApi({
+      containers: () => {
+        containerRequests += 1;
+        return json(containerRequests === 1 ? list : { ...list, items: [] });
+      },
+    });
+    render(<App />);
+    fireEvent.click(await screen.findByRole('checkbox', { name: /KEG-0001/ }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Dirty\s*2/ }));
+    await screen.findByRole('button', { name: 'Print labels' });
+    fireEvent.click(screen.getByRole('button', { name: 'Print labels' }));
+
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/labels'))).toBe(false);
   });
 
   it('hides manage actions after the API answers 403 forbidden', async () => {

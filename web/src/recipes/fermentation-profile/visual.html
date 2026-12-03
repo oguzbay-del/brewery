@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>E27 fermentation profile visual evidence</title>
+    <script>
+      const profile = {
+        id: 'profile-1',
+        name: 'Pale ale profile',
+        notes: 'Primary fermentation, warm rest and cold crash.',
+        steps: [
+          { name: 'Primary', temp_c: 19, duration_min: 5760, ramp_min: 0 },
+          { name: 'Diacetyl rest', temp_c: 21, duration_min: 2880, ramp_min: 120 },
+          { name: 'Cold crash', temp_c: 2, duration_min: 2880, ramp_min: 720 },
+        ],
+        version: 3,
+        created_at: '2026-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+      };
+      globalThis.fetch = async (input) => {
+        const url = new URL(String(input), location.href);
+        if (url.pathname === '/v1/me/session') {
+          return new Response(JSON.stringify({ workspaces: [{ id: 'visual-workspace' }] }));
+        }
+        if (url.pathname === '/v1/meta') {
+          return new Response(
+            JSON.stringify({ modules: [{ id: 'core', enabled: true, read_only: false }] }),
+          );
+        }
+        return new Response(JSON.stringify({ items: [profile], next_cursor: null }));
+      };
+    </script>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./visual.tsx"></script>
+  </body>
+</html>

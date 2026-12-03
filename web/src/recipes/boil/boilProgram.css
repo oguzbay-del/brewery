@@ -1,0 +1,56 @@
+.boil-program {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.boil-program > header,
+.boil-program__summary,
+.boil-program__summary > div {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.boil-program__summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.boil-program__summary dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.boil-program__table-region {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.boil-program table {
+  border-collapse: collapse;
+  inline-size: 100%;
+  min-inline-size: 42rem;
+}
+
+.boil-program th,
+.boil-program td {
+  border-block-end: 1px solid var(--border);
+  padding: var(--space-3);
+  text-align: start;
+}
+
+.boil-program thead th {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--card);
+}
+
+.boil-program td {
+  font-variant-numeric: tabular-nums;
+}
+
+@container (width < 640px) {
+  .boil-program__summary {
+    grid-template-columns: 1fr;
+  }
+}

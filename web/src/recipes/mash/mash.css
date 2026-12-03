@@ -1,0 +1,136 @@
+.mash-screen {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  color: var(--label);
+}
+
+.mash-screen__header,
+.mash-editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.mash-screen__header h1,
+.mash-screen h2,
+.mash-screen p {
+  margin: 0;
+}
+
+.mash-screen__layout {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.35fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.mash-profile-list ul,
+.mash-profile-detail ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mash-screen button,
+.mash-editor input,
+.mash-editor select,
+.mash-editor textarea {
+  min-block-size: var(--tap-min);
+  max-inline-size: 100%;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+}
+
+.mash-profile-list button {
+  inline-size: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.mash-profile-list button[aria-pressed='true'] {
+  background: var(--tint-soft);
+}
+
+.mash-editor,
+.mash-editor fieldset {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mash-editor__fields,
+.mash-step {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: var(--space-3);
+}
+
+.mash-editor label {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.mash-editor__biab {
+  align-content: end;
+  grid-template-columns: auto 1fr;
+}
+
+.mash-editor__wide {
+  grid-column: 1 / -1;
+}
+
+.mash-step {
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+}
+
+.mash-step legend {
+  padding-inline: var(--space-1);
+}
+
+.mash-profile-detail,
+.mash-steps {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.mash-profile-detail li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+}
+
+.mash-read-only {
+  color: var(--orange);
+}
+
+.mash-screen button:focus-visible,
+.mash-editor input:focus-visible,
+.mash-editor select:focus-visible,
+.mash-editor textarea:focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (max-width: 740px) {
+  .mash-screen__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
