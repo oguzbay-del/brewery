@@ -117,11 +117,46 @@ it('moves actions into and out of the menu when the container resizes', () => {
     />,
   );
   expect(screen.getByRole('button', { name: 'Two' })).toBeVisible();
+  screen.getByRole('button', { name: 'Two' }).focus();
   width = 100;
   act(() => resize());
-  expect(screen.getByRole('button', { name: 'More' })).toBeVisible();
+  expect(screen.getByRole('button', { name: 'More' })).toHaveFocus();
   expect(screen.queryByRole('button', { name: 'Two' })).not.toBeInTheDocument();
   width = 200;
   act(() => resize());
   expect(screen.getByRole('button', { name: 'Two' })).toBeVisible();
+});
+
+it('keeps an open overflow menu mounted during expansion', async () => {
+  let resize: (() => void) | undefined;
+  let width = 100;
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resize ??= callback;
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    width: 60,
+  } as DOMRect);
+  render(
+    <Toolbar
+      label="Actions"
+      moreLabel="More"
+      primaryActions={[{ id: 'one', label: 'One', onAction: vi.fn() }]}
+      additionalActions={[{ id: 'two', label: 'Two', onAction: vi.fn() }]}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'More' }));
+  const menu = await screen.findByRole('menu', { name: 'More' });
+  width = 200;
+  act(() => resize?.());
+  expect(menu).toBeVisible();
+  expect(menu.contains(document.activeElement)).toBe(true);
 });

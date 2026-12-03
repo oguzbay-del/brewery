@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
   Menu,
   MenuItem,
@@ -34,6 +34,30 @@ export function Toolbar({
   const container = useRef<HTMLDivElement>(null);
   const measure = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(0);
+  const visibleRef = useRef(0);
+  const pendingFocus = useRef(false);
+  const moreRef = useRef<HTMLButtonElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [frozenItems, setFrozenItems] = useState<ToolbarAction[]>([]);
+  const updateVisible = useCallback((next: number) => {
+    if (next === visibleRef.current) return;
+    const active = document.activeElement;
+    const focusedIndex = Number((active as HTMLElement | null)?.dataset.toolbarExtraIndex);
+    if (
+      active instanceof HTMLElement &&
+      active.dataset.toolbarExtraIndex !== undefined &&
+      focusedIndex >= next
+    ) {
+      pendingFocus.current = true;
+    }
+    visibleRef.current = next;
+    setVisible(next);
+  }, []);
+  useLayoutEffect(() => {
+    if (pendingFocus.current) moreRef.current?.focus();
+    pendingFocus.current = false;
+  }, [visible]);
   useLayoutEffect(() => {
     const root = container.current;
     const ruler = measure.current;
@@ -50,7 +74,7 @@ export function Toolbar({
         extras.reduce((sum, width) => sum + width, 0) +
         gap * Math.max(0, primaryActions.length + extras.length - 1);
       if (orientation === 'vertical' || total <= available) {
-        setVisible(extras.length);
+        updateVisible(extras.length);
         return;
       }
       let used = primary + more + gap * primaryActions.length;
@@ -60,7 +84,7 @@ export function Toolbar({
         used += gap + width;
         count += 1;
       }
-      setVisible(count);
+      updateVisible(count);
     };
     update();
     const observer = new ResizeObserver(update);
@@ -68,11 +92,13 @@ export function Toolbar({
     observer.observe(ruler);
     Array.from(ruler.children).forEach((child) => observer.observe(child));
     return () => observer.disconnect();
-  }, [primaryActions, additionalActions, moreLabel, orientation]);
+  }, [primaryActions, additionalActions, moreLabel, orientation, updateVisible]);
   const hidden = additionalActions.slice(visible);
-  const renderButton = (action: ToolbarAction) => (
+  const menuItems = menuOpen ? frozenItems : hidden;
+  const renderButton = (action: ToolbarAction, extraIndex?: number) => (
     <Button
       key={action.id}
+      data-toolbar-extra-index={extraIndex}
       variant="secondary"
       isDisabled={action.isDisabled}
       onPress={action.onAction}
@@ -82,14 +108,34 @@ export function Toolbar({
   );
   return (
     <div className="kit-toolbar-container" ref={container}>
-      <AriaToolbar aria-label={label} orientation={orientation} className="kit-toolbar">
-        {primaryActions.map(renderButton)}
-        {additionalActions.slice(0, visible).map(renderButton)}
-        {hidden.length > 0 && (
-          <MenuTrigger>
-            <Button variant="secondary">{moreLabel}</Button>
+      <AriaToolbar
+        ref={toolbarRef}
+        aria-label={label}
+        orientation={orientation}
+        className="kit-toolbar"
+      >
+        {primaryActions.map((action) => renderButton(action))}
+        {additionalActions.slice(0, visible).map((action, index) => renderButton(action, index))}
+        {(hidden.length > 0 || menuOpen) && (
+          <MenuTrigger
+            isOpen={menuOpen}
+            onOpenChange={(open) => {
+              if (open) setFrozenItems(hidden);
+              setMenuOpen(open);
+              if (!open && hidden.length === 0) {
+                requestAnimationFrame(() =>
+                  toolbarRef.current
+                    ?.querySelector<HTMLButtonElement>('button:not(:disabled)')
+                    ?.focus(),
+                );
+              }
+            }}
+          >
+            <Button ref={moreRef} variant="secondary">
+              {moreLabel}
+            </Button>
             <Popover className="kit-toolbar-popover">
-              <Menu aria-label={moreLabel} className="kit-toolbar-menu" items={hidden}>
+              <Menu aria-label={moreLabel} className="kit-toolbar-menu" items={menuItems}>
                 {(action) => (
                   <MenuItem
                     id={action.id}
@@ -107,7 +153,7 @@ export function Toolbar({
         )}
       </AriaToolbar>
       <div className="kit-toolbar-measure" ref={measure} aria-hidden="true" inert>
-        {[...primaryActions, ...additionalActions].map(renderButton)}
+        {[...primaryActions, ...additionalActions].map((action) => renderButton(action))}
         <Button variant="secondary">{moreLabel}</Button>
       </div>
     </div>
