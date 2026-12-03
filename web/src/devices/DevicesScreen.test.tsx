@@ -170,6 +170,50 @@ describe('DevicesScreen', () => {
     },
   );
 
+  it('removes previous workspace devices and key state while the next workspace loads', async () => {
+    const previousDevice = {
+      id: 'd-1',
+      name: 'Previous workspace device',
+      kind: 'ispindel',
+      version: 1,
+    } as const;
+    api.listDevices
+      .mockResolvedValueOnce({
+        items: [previousDevice],
+        next_cursor: null,
+      })
+      .mockResolvedValueOnce({
+        items: [previousDevice],
+        next_cursor: null,
+      })
+      .mockReturnValueOnce(new Promise(() => {}));
+    api.rotateDeviceKey.mockResolvedValue({
+      id: 'd-1',
+      name: 'Previous workspace device',
+      kind: 'ispindel',
+      ingest_key: 'synthetic-old-key',
+      ingest_path: '/ingest',
+      ingest_url: null,
+      ingest_key_rotated_at: '2026-11-30',
+      created_at: '2026-11-30',
+      updated_at: '2026-11-30',
+      version: 2,
+    });
+    const { rerender } = render(<DevicesScreen workspaceId="ws-old" />);
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Rotate key',
+      }),
+    );
+    expect(await screen.findByText('synthetic-old-key')).toBeInTheDocument();
+
+    rerender(<DevicesScreen workspaceId="ws-current" />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading devices.');
+    expect(screen.queryByText('Previous workspace device')).not.toBeInTheDocument();
+    expect(screen.queryByText('synthetic-old-key')).not.toBeInTheDocument();
+  });
+
   it('shows accessible one-time key controls', async () => {
     api.listDevices.mockResolvedValue({ items: [], next_cursor: null });
     api.createDevice.mockResolvedValue({

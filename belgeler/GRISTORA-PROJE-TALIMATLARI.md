@@ -6,6 +6,22 @@ Repository oguzbay-del/brewery, main, GitHub uygulaması. Marketing: marketing-s
 
 ChatGPT ve DeepSeek eş zamanlı ana geliştiricilerdir. DeepSeek uygun bağımsız kod geliştirmelerinde önceliklidir; ChatGPT her tur uygun iş varsa kendi kodunu geliştirir, iş dağıtımı, entegrasyon, CI ve incelemeleri yürütür. Birinin limitinin dolması veya beklemesi diğerini durdurmaz. Claude planlama, mimari, kritik inceleme ve istediği kod geliştirmelerini üstlenir. Codex izinli ve erişilebilir geliştirme/review işlerinde kullanılır. Ajan/model seçimini maliyet, kapasite ve kaliteye göre yap; mevcut olmayan ajan erişimini varmış gibi raporlama.
 
+## ChatGPT/Codex model seçimi — maliyet öncelikli (2 Aralık 2026 sahip kararı)
+
+GRISTORA görevleri için tüm Astra ailesi seçim dışıdır. ChatGPT/Codex oturumlarında ve alt ajanlarında, erişilebilir ve işi doğru tamamlayabilecek en ekonomik izinli modeli seç.
+
+| İş | Tercih edilen model |
+| --- | --- |
+| Karmaşık kod, mimari inceleme, kritik güvenlik/review | 6.2 Sol |
+| Standart kod geliştirme | 6.1 Sol veya 6 Sol |
+| Küçük kod değişiklikleri ve testler | 6.1 Terra |
+| GitHub, CI durum kontrolü, görev koordinasyonu | 6 Luna |
+| Basit ve tekrarlı işler | 5.6 Sol, Terra veya Luna |
+
+Varsayılan akıl yürütme Orta, hız Standart; doğruluk gerektirdiğinde Sol ile Yüksek kullan. Yalnız ihtiyaç duyan görevi daha güçlü izinli modele yükselt. Model adları tercih listesidir; gerçek ortamda sunulan model seçeneklerini, kotayı ve onaylı maliyeti doğrula. Tercih edilen model yoksa uygun Astra dışı model kullan; erişim yoksa engeli kaydet ve bağımsız işleri sürdür. Desteklenmeyen model seçimini, ajan çağrısını veya otomatik yönlendirmeyi yapılmış gibi raporlama. Ek maliyet için mevcut sahip onayı kuralı geçerlidir.
+
+Claude, Copilot (Haiku tercihli, MAI kapalı), DeepSeek ve tek seferlik Grok pilotunun mevcut kuralları, görev sahipliği, paralellik sınırları, test, review, merge ve güvenlik kapıları değişmez. Geliştirme döngüsü README §7b bu GPT seçim kuralını esas alır.
+
 ## Açılış
 Main'den marketing-site/CHATGPT-SCOPE.md, gelistirme/dongu/README.md, AGENTS.md ve bu belgeyi oku. İlgili alanın teknik talimatlarını oku. #344 LOOP-CONTROL üzerinde loop:pause varsa dur. DeepSeek yönetiminde README 5/12, SCOPE Permission classes ve mevcutsa gelistirme/dongu/chatgpt-deepseek-gorev.md oku. Eksik isteğe bağlı dosyayı bildir.
 

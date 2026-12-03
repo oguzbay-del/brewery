@@ -1,0 +1,16 @@
+{
+  "allowed": [
+    {
+      "manifest": "web/package.json",
+      "name": "react-aria-components",
+      "spec": "1.22.1",
+      "decision": "adr/0016-arayuz-kalite-programi.md lines 17 and 28-33 (UIQ-08, PR #728)"
+    },
+    {
+      "manifest": "sunucu/crates/e2e/Cargo.toml",
+      "name": "sqlx",
+      "spec": {"workspace": true},
+      "decision": "issue #403 design comment: workspace sqlx for the e2e crate (PR #477)"
+    }
+  ]
+}
