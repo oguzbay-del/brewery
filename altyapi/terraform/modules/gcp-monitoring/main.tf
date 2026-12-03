@@ -74,7 +74,7 @@ resource "google_monitoring_alert_policy" "redis_memory" {
     display_name = "Bellek kullanım oranı 0,8 üstü, 10 dakika"
 
     condition_threshold {
-      filter          = "metric.type=\"redis.googleapis.com/stats/memory/usage_ratio\" AND resource.type=\"redis_instance\" AND resource.labels.instance_id=\"${var.redis_instance_name}\""
+      filter          = "metric.type=\"redis.googleapis.com/stats/memory/usage_ratio\" AND resource.type=\"redis_instance\" AND resource.labels.instance_id = monitoring.regex.full_match(\".*/instances/${var.redis_instance_name}\")"
       comparison      = "COMPARISON_GT"
       threshold_value = 0.8
       duration        = "600s"
@@ -100,7 +100,7 @@ resource "google_monitoring_alert_policy" "gke_restarts" {
     display_name = "10 dakikada yeniden başlatma sayısı 3 üstü"
 
     condition_threshold {
-      filter          = "metric.type=\"kubernetes.io/container/restart_count\" AND resource.type=\"k8s_container\" AND resource.labels.cluster_name=\"${var.gke_cluster_name}\""
+      filter          = "metric.type=\"kubernetes.io/container/restart_count\" AND resource.type=\"k8s_container\" AND resource.labels.cluster_name=\"${var.gke_cluster_name}\" AND resource.labels.namespace_name != \"kube-system\""
       comparison      = "COMPARISON_GT"
       threshold_value = 3
       duration        = "0s"
@@ -109,6 +109,7 @@ resource "google_monitoring_alert_policy" "gke_restarts" {
         alignment_period     = "600s"
         per_series_aligner   = "ALIGN_DELTA"
         cross_series_reducer = "REDUCE_SUM"
+        group_by_fields      = ["resource.label.namespace_name", "resource.label.container_name"]
       }
     }
   }
