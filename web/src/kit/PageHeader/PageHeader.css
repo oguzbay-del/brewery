@@ -16,8 +16,8 @@
 .kit-page-header-title {
   margin: 0;
   color: var(--label);
-  font-size: var(--t-title2-size);
-  line-height: var(--t-title2-line);
+  font-size: var(--t-title-2-size);
+  line-height: var(--t-title-2-line);
   overflow-wrap: anywhere;
 }
 
