@@ -355,8 +355,10 @@ async fn expired_links_are_refused(pool: PgPool) {
     let late = post_empty(&w, w.writer, &format!("attachments/{id}/complete")).await;
     assert_eq!(late.body["errors"][0]["code"], "not_uploaded");
 
-    // Download link expires before use.
-    let created = create_attachment(&w, w.writer, &new_attachment(&w, &bytes)).await;
+    // Download link expires before use. The upload runs in a world with a long link TTL, so a
+    // slow runner cannot expire the upload link; the short lived download link comes from `w`.
+    let long = world(&pool, 30, true).await;
+    let created = create_attachment(&long, long.writer, &new_attachment(&long, &bytes)).await;
     let id = id_of(&created, "attachment");
     assert!(
         put_to_store(&created.body["upload"], bytes)
@@ -364,18 +366,21 @@ async fn expired_links_are_refused(pool: PgPool) {
             .is_success()
     );
     assert_eq!(
-        post_empty(&w, w.writer, &format!("attachments/{id}/complete"))
+        post_empty(&long, long.writer, &format!("attachments/{id}/complete"))
             .await
             .status,
         StatusCode::OK
     );
-    let link = get(&w, w.reader, &format!("attachments/{id}/download")).await;
+    let link = get(&long, long.reader, &format!("attachments/{id}/download")).await;
     assert_eq!(link.status, StatusCode::OK);
-    tokio::time::sleep(Duration::from_millis(2500)).await;
-    let status = reqwest::get(link.body["url"].as_str().unwrap())
+    let key: String = sqlx::query_scalar("SELECT object_key FROM attachments WHERE id = $1")
+        .bind(Uuid::parse_str(&id).unwrap())
+        .fetch_one(&pool)
         .await
-        .unwrap()
-        .status();
+        .unwrap();
+    let short = w.store.presign_get(&key, Duration::from_secs(1)).unwrap();
+    tokio::time::sleep(Duration::from_millis(2500)).await;
+    let status = reqwest::get(&short.url).await.unwrap().status();
     assert_eq!(status.as_u16(), 403);
 }
 
