@@ -1,0 +1,47 @@
+.kit-toolbar-container {
+  container-type: inline-size;
+  min-inline-size: 0;
+}
+
+.kit-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.kit-toolbar[data-orientation='vertical'] {
+  flex-direction: column;
+  align-items: start;
+}
+
+.kit-toolbar-popover {
+  z-index: var(--z-popover);
+  background: var(--card);
+  color: var(--label);
+  border-radius: var(--radius-md);
+}
+
+.kit-toolbar-menu {
+  padding: var(--space-2);
+  outline: none;
+}
+
+.kit-toolbar-menu-item {
+  padding: var(--space-2);
+  min-block-size: var(--control-height);
+  cursor: pointer;
+}
+
+.kit-toolbar-menu-item[data-focused] {
+  background: var(--tint-soft);
+}
+
+.kit-toolbar-measure {
+  position: absolute;
+  display: flex;
+  gap: var(--space-2);
+  inline-size: max-content;
+  visibility: hidden;
+  pointer-events: none;
+}
