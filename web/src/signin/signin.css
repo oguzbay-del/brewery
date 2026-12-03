@@ -1,0 +1,53 @@
+.signin-screen {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  max-inline-size: var(--form-max);
+  min-inline-size: 0;
+}
+
+.signin-screen h1,
+.signin-screen__intro {
+  margin: 0;
+}
+
+.signin-screen__intro {
+  color: var(--label2);
+}
+
+.signin-screen__form {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.signin-screen__form input,
+.signin-screen__form button {
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+}
+
+.signin-screen__form button {
+  background: var(--blue);
+  color: var(--bg);
+  cursor: pointer;
+}
+
+.signin-screen__form button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@container (min-width: 480px) {
+  .signin-screen__form {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .signin-screen__form label {
+    grid-column: 1 / -1;
+  }
+}
