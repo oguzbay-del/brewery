@@ -32,6 +32,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 import subprocess
 import sys
 
@@ -75,6 +76,10 @@ DEPENDENCY_FILES = {
 
 # Files that Aider writes in the working directory. They are not part of the change.
 IGNORED = re.compile(r"^\.aider[^/]*$")
+# Aider creates each named target file before the model answers. If the model
+# gives no valid edit for a file, the file stays at 0 bytes (#735). Only these
+# placeholder names can be empty.
+EMPTY_ALLOWED = {".gitkeep"}
 SAFE_PATH = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.@+/-]*$")
 APPROVAL = re.compile(r"^/c-onay[ \t]+([0-9a-f]{12})(?:[ \t]+(bagimlilik))?[ \t]*$")
 
@@ -183,6 +188,16 @@ def changed_files():
     return result
 
 
+def is_empty_file(path):
+    """Return True for a regular file of 0 bytes. A deleted path is not empty."""
+    full = os.path.join(REPO_ROOT, path)
+    try:
+        info = os.lstat(full)
+    except FileNotFoundError:
+        return False
+    return stat.S_ISREG(info.st_mode) and info.st_size == 0
+
+
 def check(targets, protected, class_c, deps):
     target_set = set(targets)
     target_dirs = {os.path.dirname(t) for t in targets}
@@ -194,6 +209,8 @@ def check(targets, protected, class_c, deps):
         reason = refusal(path, classify(path, protected), class_c, deps)
         if reason:
             reasons.append(reason)
+        elif is_empty_file(path) and os.path.basename(path) not in EMPTY_ALLOWED:
+            reasons.append(f"File is empty (0 bytes): {path}. Aider wrote no content.")
         elif path in target_set or (is_new and os.path.dirname(path) in target_dirs):
             allowed.append(path)
         else:

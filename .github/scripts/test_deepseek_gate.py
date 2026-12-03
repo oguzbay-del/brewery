@@ -160,6 +160,24 @@ class Check(unittest.TestCase):
         allowed, reasons = self.run_check(lambda r: self.write(r, ".aider.chat.history.md"), ["web/src/a.ts"])
         self.assertEqual((allowed, reasons), ([], []))
 
+    def test_empty_target_file_is_refused(self):
+        allowed, reasons = self.run_check(lambda r: self.write(r, "web/src/a.test.ts", ""), ["web/src/a.test.ts"])
+        self.assertEqual(allowed, [])
+        self.assertEqual(len(reasons), 1)
+        self.assertIn("0 bytes", reasons[0])
+
+    def test_empty_gitkeep_is_allowed(self):
+        allowed, reasons = self.run_check(lambda r: self.write(r, "web/src/.gitkeep", ""), ["web/src/.gitkeep"])
+        self.assertEqual((allowed, reasons), (["web/src/.gitkeep"], []))
+
+    def test_deleted_file_is_not_empty(self):
+        def setup(repo):
+            self.write(repo, "web/src/a.ts")
+            subprocess.run(["git", "-C", repo, "add", "web/src/a.ts"], check=True)
+            os.remove(os.path.join(repo, "web/src/a.ts"))
+        allowed, reasons = self.run_check(setup, ["web/src/a.ts"])
+        self.assertEqual((allowed, reasons), (["web/src/a.ts"], []))
+
 
 if __name__ == "__main__":
     unittest.main()
