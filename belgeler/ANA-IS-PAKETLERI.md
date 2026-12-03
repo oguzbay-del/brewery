@@ -172,3 +172,37 @@ CI sayısı yalnız sorgulanan güncel PR head'lerinde dönen workflow sonuçlar
 - Copilot önceliği: #849/#880 gerçek route/host entegrasyonu, #898/#899 review düzeltmeleri ve #885 sözleşme eşleştirmesi; #890/#892 yalnız doğrulanmış gerekli C yetkisiyle uygulama. ChatGPT #921 re-review ve blocker çözümü, #918/#901 zorunlu C incelemesi, #917 Claude kararı. #461/#744 ayrı bloke kayıtları korunur.
 
 Bu görünüm fiili çalışan ajan sayısını, bütçeyi, ekran D kabulünü veya gerçek cihaz kanıtını doğrulamaz. GitHub canlı kayıtları her zaman üstündür.
+
+## 3 Aralık 2026 hedefli operasyon kanıtı
+
+Main kontrolü: `3029f00`. Bu bölüm önceki tarihli sayımları yeniden saymaz. Canlı issue/PR kayıtları esas alınır.
+
+- WP-01/05: #921 bağımsız inceleme kuyruğudur. #927, #880 yerine önerilen entegrasyon dalıdır; tek yazarlı koordinasyon ve güncel review/CI gerekir. #880 ve #927 birlikte teslim sayılmaz.
+- WP-04: #900 gap indeksi `c87a106`, #901 engine gap indeksi `3029f00` ile merge edilmiştir. İndeksler eksik API uygulaması değildir. #899 açık; onaylı tarih semantiği, workspace izolasyonu ve atomik OpenAPI/client teslimi gerekir. #906/#907/#908 API engelleri sürer; spekülatif migration başlatılmaz.
+- WP-06: #918 monitoring kodu `7377a7d` ile merge edilmiştir. Bu kayıt canlı altyapı kurulumu veya alarm tatbikatı kanıtı değildir.
+- WP-08: #783 merge ve #805 ancestry doğrulandı. #805 `fc75a55` draft; standart yeşil CI gerçek ekran görsel kabulü değildir. WebKit ve güncel rapor/görsel kanıtları eksiktir. #804 report-mode, baseline, iki stabil hafta ve sahip aktivasyonu koşullarını korur.
+- Ortak Kit: #728 `45ff085` ile merge edildi; React Aria 1.22.1 için Claude mimari onayı #445 yorumunda vardır. Eski bağımlılık engeli bu pilotun merge durumunu artık açıklamaz. #447 için gerçek kalan AppShell işi, ortak entegrasyon sahipliğiyle çakışma kontrolünden sonra yürütülür.
+
+Kaynaklar: [inceleme kuyruğu #921](https://github.com/oguzbay-del/brewery/issues/921), [pilot #728](https://github.com/oguzbay-del/brewery/pull/728), [görsel kapsam #805](https://github.com/oguzbay-del/brewery/pull/805), [üretim API #899](https://github.com/oguzbay-del/brewery/pull/899). Ekran kabulü [matris](URUN-EKRAN-MATRISI.md) ile ayrı izlenir. Codex merge veya C onayı vermez.
+
+### Hedeflenen 13 ChatGPT işi
+
+Canlı etiket kontrolünde tümünün sahibi `assigned-chatgpt`; bu kayıt fiili çalışan ajan iddiası değildir. 3 Aralık kontrolü sonrası tek durum aşağıdadır.
+
+| Issue | Durum | Doğrulanan teslim / kalan kabul |
+| --- | --- | --- |
+| #921 | in-progress | Bağımsız review ve koordinasyon; #927/#880 alternatiflerinin seçimi, #899 sözleşme düzeltmesi açık. |
+| #735 | in-progress | #933 salt okunur audit aracı; CI guard ve tam tarihsel denetim tamamlanmadı. |
+| #744 | blocked | loop:needs-owner; #807 kapalı/merge edilmemiş. Pilot merge, genel kapı tasarımını çözmez. |
+| #804 | blocked | Zorunlu VQ aktivasyonu ve kabul koşulları açık. |
+| #802 | blocked | #805 fc75a55 draft; #783 bağımlılığı merge, güncel WebKit/görsel kabul eksik. |
+| #445 | done | #728 merge 45ff085; e3397e6 üzerinde 5/5 galeri testi, dört temada sıfır axe ihlali ve klavye kabulü; aynı Node 22 ile gzip 84,55 → 103,09 kB (+18,54 kB, 60 kB altında). |
+| #447 | in-progress | #462/#728 merge; bağımsız PageHeader geliştirmesi #935 ile başladı. AppShell/grid/sheet/Toolbar ve görsel kabul henüz tamamlanmadı; route entegrasyon yazarı korunur. |
+| #906 | blocked | E42 audit sözleşmesi yok; mevcut şema API kabulü değildir. |
+| #907 | blocked | E44 scan/PDF alt kapsamı var, metadata/preview sözleşmesi eksik. |
+| #908 | blocked | E45 tank turu sözleşmesi eksik; production/today eşdeğer değil. |
+| #461 | blocked | #492 08bf55c, #493 f4a44d1, #506 738e329 ve #748 f0c7750 merge. Çocukları bekleme gerekçesi eskidi; main'de SDK bağımlılığı/başlatma ve source-map entegrasyonu halen eksik. |
+| #391 | blocked | #440 d95715a, #443 0e55b2c, #476 05c3993 merge. #476 ilk permission dilimi; rol tabları/App Intents ve cihaz kabulü teslimi sayılmaz. |
+| #498 | blocked | #749 merge; orijinal görsel odak, tracked manifest ve gerçek görsel kabul eksik. |
+
+Özet: #445 pilot kabulü tamamlandı; kalan 12 açık iş için 3 in-progress, 0 ready, 9 blocked. Tam ekran veya ana iş paketi kabulü yapılmadı. Sentry ve iPhone PR aramaları kapalı/merge edilmiş alt işleri kapsar; alt PR merge'ü parent kabulünü otomatik sağlamaz. #933/#934 kısmi PR'lardır ve yalnız Refs bağlantısı taşır.
