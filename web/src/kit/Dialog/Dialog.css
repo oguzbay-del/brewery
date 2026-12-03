@@ -1,0 +1,44 @@
+.kit-dialog-overlay {
+  position: fixed;
+  z-index: var(--z-dialog);
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--label) 40%, transparent);
+}
+
+.kit-dialog-modal {
+  inline-size: min(100%, 32rem);
+  max-block-size: min(100%, 48rem);
+  overflow: auto;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  color: var(--label);
+}
+
+.kit-dialog {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  padding: var(--space-5);
+  outline: none;
+}
+
+.kit-dialog-title {
+  margin: 0;
+  font-size: var(--t-headline-size);
+  line-height: var(--t-headline-line);
+}
+
+.kit-dialog-content {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.kit-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--space-2);
+}
