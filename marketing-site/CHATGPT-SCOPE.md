@@ -19,6 +19,8 @@ The board is the set of open issues and pull requests with these labels. A close
 | `status:in-progress` | Work started; a branch exists |
 | `status:review` | A pull request is open |
 | `status:blocked` | The task cannot continue; the issue gives the reason |
+
+The GitHub proof for each state is in `gelistirme/dongu/README.md` › 3 (Evidence for each state).
 | `area:product` · `area:marketing` | The work stream |
 
 Before you start a task:
@@ -39,7 +41,7 @@ Before you start a task:
 
 - Work only on issues with `assigned-chatgpt` and `area:product`. Do not take other product tasks.
 - Change only the files that the issue names.
-- Open a pull request to `main` from your branch. Do not merge a product pull request. Claude reviews it, runs the local tests and merges it.
+- Open a pull request to `main` from your branch. Merge rule: a class A or class B product pull request you may merge yourself when the checks, the guard, the conflict check and the stop-label check pass on the current head SHA (Permission classes below). A class C pull request waits for the Claude review and is merged by Claude or the owner.
 - Do not change these files: `gelistirme/ISLER.md`, `gelistirme/DURUM.md`, the root `CLAUDE.md`, `sunucu/CLAUDE.md`, `web/CLAUDE.md`, `ios/CLAUDE.md`, ADRs in `adr/`. Claude keeps the product queue. If you think that a task or a rule must change, write a comment on the issue.
 - Do not add a database migration while an open issue of Claude adds one. Two new migrations at the same time cause a number conflict.
 - Read the `CLAUDE.md` file of the area that you change (`sunucu/`, `web/`, `ios/`). Write `TODO` notes, issue text and handoff notes in ASD-STE100 (root `CLAUDE.md` › Yazım standardı).
