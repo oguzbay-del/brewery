@@ -307,7 +307,7 @@ Rules:
 | G5 | Web app brand: the logo in the app header (from `gristora-symbol.svg` and the wordmark), favicon, page title, web manifest; use the tokens of the app design system, not the styles of the marketing site | Playwright and accessibility checks pass; screenshots at 1280 px and 400 px | G3, G4 | 3 | ChatGPT | – | done (2026-11-27, #352, PR #429) |
 | G6 | iOS brand: display name GRISTORA, AppIcon (light, dark, tinted; from the logo symbol, Apple icon rules), launch screen, accent color in the asset catalog | macOS CI is green; device check (Oğuz) | G3, O3 | 4 | Claude | Sonnet | done (2026-11-27, PR #431) |
 | G7 | Domains and configuration: DNS for gristora.com in Terraform (Cloud DNS); ingress hosts; redirect URIs for Apple and Google sign-in; cookie domain and CORS; SPF, DKIM, DMARC for email; the universal link file (`apple-app-site-association`) | `terraform validate` is clean; `make kind-test` passes with the new hosts | G1, O4, O7 | 5 | Claude | Sonnet | todo |
-| G8 | Brand consistency check: the app (web and iOS screenshots) and the marketing site use the same name, logo and icon; the site does not claim a feature that the app does not have | Report `gelistirme/raporlar/G8-marka-tutarliligi.md` | G5, G6 | 5 | Claude | Sonnet | todo |
+| G8 | Brand consistency check: the app (web and iOS screenshots) and the marketing site use the same name, logo and icon; the site does not claim a feature that the app does not have | Report `gelistirme/raporlar/G8-marka-tutarliligi.md` | G5, G6 | 5 | ChatGPT | – | done (2026-12-01, #439) |
 
 ## Subscription and payment (stages 3–4)
 
