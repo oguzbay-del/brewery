@@ -10,10 +10,10 @@ terraform {
 
   # Durum kovası henüz yok (ürün sahibi hesabı kurunca açılır). Kova açılınca yorumu kaldır;
   # bölge başına ayrı önek kullan (ör. canli/us-east4, canli/europe-west2).
-  # backend "gcs" {
-  #   bucket = "<DURUM_KOVASI_ADI>"
-  #   prefix = "terraform/canli/<BOLGE>"
-  # }
+  backend "gcs" {
+    bucket = "gristora-tfstate"
+    prefix = "terraform/canli/us-east4"
+  }
 }
 
 provider "google" {
