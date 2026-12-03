@@ -172,3 +172,15 @@ CI sayısı yalnız sorgulanan güncel PR head'lerinde dönen workflow sonuçlar
 - Copilot önceliği: #849/#880 gerçek route/host entegrasyonu, #898/#899 review düzeltmeleri ve #885 sözleşme eşleştirmesi; #890/#892 yalnız doğrulanmış gerekli C yetkisiyle uygulama. ChatGPT #921 re-review ve blocker çözümü, #918/#901 zorunlu C incelemesi, #917 Claude kararı. #461/#744 ayrı bloke kayıtları korunur.
 
 Bu görünüm fiili çalışan ajan sayısını, bütçeyi, ekran D kabulünü veya gerçek cihaz kanıtını doğrulamaz. GitHub canlı kayıtları her zaman üstündür.
+
+## 3 Aralık 2026 hedefli operasyon kanıtı
+
+Main kontrolü: `3029f00`. Bu bölüm önceki tarihli sayımları yeniden saymaz. Canlı issue/PR kayıtları esas alınır.
+
+- WP-01/05: #921 bağımsız inceleme kuyruğudur. #927, #880 yerine önerilen entegrasyon dalıdır; tek yazarlı koordinasyon ve güncel review/CI gerekir. #880 ve #927 birlikte teslim sayılmaz.
+- WP-04: #900 gap indeksi `c87a106`, #901 engine gap indeksi `3029f00` ile merge edilmiştir. İndeksler eksik API uygulaması değildir. #899 açık; onaylı tarih semantiği, workspace izolasyonu ve atomik OpenAPI/client teslimi gerekir. #906/#907/#908 API engelleri sürer; spekülatif migration başlatılmaz.
+- WP-06: #918 monitoring kodu `7377a7d` ile merge edilmiştir. Bu kayıt canlı altyapı kurulumu veya alarm tatbikatı kanıtı değildir.
+- WP-08: #783 merge ve #805 ancestry doğrulandı. #805 `fc75a55` draft; standart yeşil CI gerçek ekran görsel kabulü değildir. WebKit ve güncel rapor/görsel kanıtları eksiktir. #804 report-mode, baseline, iki stabil hafta ve sahip aktivasyonu koşullarını korur.
+- Ortak Kit: #728 `45ff085` ile merge edildi; React Aria 1.22.1 için Claude mimari onayı #445 yorumunda vardır. Eski bağımlılık engeli bu pilotun merge durumunu artık açıklamaz. #447 için gerçek kalan AppShell işi, ortak entegrasyon sahipliğiyle çakışma kontrolünden sonra yürütülür.
+
+Kaynaklar: [inceleme kuyruğu #921](https://github.com/oguzbay-del/brewery/issues/921), [pilot #728](https://github.com/oguzbay-del/brewery/pull/728), [görsel kapsam #805](https://github.com/oguzbay-del/brewery/pull/805), [üretim API #899](https://github.com/oguzbay-del/brewery/pull/899). Ekran kabulü [matris](URUN-EKRAN-MATRISI.md) ile ayrı izlenir. Codex merge veya C onayı vermez.

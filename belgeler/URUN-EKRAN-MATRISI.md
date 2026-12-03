@@ -102,10 +102,10 @@ UIQ: #805'te E11/E15 için 219 Chromium report-mode test, 480 geometri + 298 axe
 | E39 | Tank hareketi: transfer, bölme, birleştirme | `pane-mv` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
 | E40 | Ortak cihazda kullanıcı değiştirme | `pane-us` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
 | E41 | Kullanıcı davet akışı | `pane-us` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
-| E42 | Denetim kaydı | `pane-au` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E42 | Denetim kaydı | `pane-au` | İşletme çekirdek | ? | ? | ? | — | ? | #906 açık/bloke: #885 onaylı audit read/filter/export sözleşmesi gerekir. Mevcut audit şeması API teslimi değildir. |
 | E43 | Sapma kaydı (kalite) | `pane-dvx` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
-| E44 | Etiket bilgisi | `pane-lb` | İşletme 2. sürüm | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
-| E45 | Günlük tank turu çıktısı | `pane-tt` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E44 | Etiket bilgisi | `pane-lb` | İşletme 2. sürüm | ? | ? | ? | — | ? | #907 açık/bloke: scan/resolve ve labels PDF alt kapsamı vardır; metadata/preview sözleşmesi yok. PDF çağrısı yeni kod üretir; salt okunur önizleme değildir. |
+| E45 | Günlük tank turu çıktısı | `pane-tt` | İşletme çekirdek | ? | ? | ? | — | ? | #908 açık/bloke: #887/#885 onaylı tank turu sözleşmesi gerekir. Açık #899 production/today tank turu teslimi değildir. |
 | E46 | Parti başlatma (tariften partiye) | `pane-pb` | Ev MVP | K | K | ? | ? | ? | StartBatchForm main #769; #838 test; route yok. |
 | E47 | Tarif ölçekleme | `pane-sc` | Ev MVP | ? | PR | ? | — | ? | Açık #787; bağımsız ölçekleme önizlemesi. |
 | E48 | Hesap (hesap silme dahil) | `pane-ac` | Ev MVP | ? | K | ? | ? | ? | SecurityScreen kaynak var; hesap silme ve route doğrulanmadı. |
@@ -138,3 +138,7 @@ UIQ: #805'te E11/E15 için 219 Chromium report-mode test, 480 geometri + 298 axe
 ## Raporlama
 
 Her platform için ayrı teslim sayısı, açık PR, kısmi ve bloke iş sayısı çıkar. Birden çok PR aynı E anahtarına bağlıysa ekranı bir kez say. Test veya doküman PR'ını ürün ekranı teslimi sayma. Genel 64 ekranın bitiş sayısı yalnız tüm gerekli platform ve kanıtları tamamlanan E anahtarlarının sayısıdır. GitHub canlı kayıtları esas alınır.
+
+### 3 Aralık 2026 hedefli kanıt düzeltmesi
+
+Main `3029f00` üzerinde E42/E44/E45 kayıtları [#906](https://github.com/oguzbay-del/brewery/issues/906), [#907](https://github.com/oguzbay-del/brewery/issues/907), [#908](https://github.com/oguzbay-del/brewery/issues/908) ile eşlendi. Platform sayımları önceki tam taramaya aittir; bu hedefli kontrol yeni D kabulü veya tam platform taraması değildir. #783 merge edilmiştir ve #805 dalında bulunur; eski entegrasyon bekleme gerekçesi kalkmıştır. #805 `fc75a55` için güncel WebKit, geometri, axe ve gerçek görsel kabul kanıtı halen gerekir. UIQ-08 pilotu #728, `45ff085` ile merge edilmiştir; bu dört Kit wrapper'ının teslimidir, ekran geçişi veya UIQ-12 aktivasyonu değildir.
