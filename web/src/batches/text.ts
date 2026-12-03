@@ -1,4 +1,5 @@
 import { resolveLocale } from '../i18n/catalog';
+import type { BrewDayLabels } from './brew-day/BrewDayScreen';
 
 export interface BatchText {
   title: string;
@@ -6,6 +7,7 @@ export interface BatchText {
   error: string;
   empty: string;
   retry: string;
+  loadMore: string;
   search: string;
   stage: string;
   allStages: string;
@@ -22,6 +24,10 @@ export interface BatchText {
   plannedVolume: string;
   actualVolume: string;
   stepsDone: string;
+  openBrewDay: string;
+  backToSummary: string;
+  batchName: string;
+  brewDay: BrewDayLabels;
 }
 
 const en: BatchText = {
@@ -30,6 +36,7 @@ const en: BatchText = {
   error: 'Batches could not be loaded.',
   empty: 'No batches.',
   retry: 'Retry',
+  loadMore: 'Load more',
   search: 'Search batches',
   stage: 'Stage',
   allStages: 'All stages',
@@ -46,6 +53,34 @@ const en: BatchText = {
   plannedVolume: 'Planned volume',
   actualVolume: 'Actual volume',
   stepsDone: 'Steps done',
+  openBrewDay: 'Open brew day',
+  backToSummary: 'Back to summary',
+  batchName: 'Batch',
+  brewDay: {
+    title: 'Brew day',
+    activeStep: 'Active step',
+    steps: 'Brew day steps',
+    loading: 'Loading brew day.',
+    loadError: 'Brew day could not be loaded.',
+    retry: 'Retry',
+    empty: 'No brew day steps are available.',
+    statuses: {
+      pending: 'Pending',
+      running: 'In progress',
+      done: 'Done',
+      skipped: 'Skipped',
+    },
+    unknownStatus: 'Unknown status',
+    start: 'Start step',
+    finish: 'Finish step',
+    readOnly: 'Recording is unavailable for this batch.',
+    actionError: 'The step could not be updated.',
+    staleAction: 'This step changed. Reload the brew day before you try again.',
+    packageCreated: (version) => `Brew day package ${version}`,
+    packageError: 'The brew day package could not be loaded.',
+    actualStart: 'Actual start',
+    actualEnd: 'Actual finish',
+  },
 };
 
 const tr: BatchText = {
@@ -54,6 +89,7 @@ const tr: BatchText = {
   error: 'Partiler yuklenemedi.',
   empty: 'Parti yok.',
   retry: 'Tekrar dene',
+  loadMore: 'Daha fazla yükle',
   search: 'Parti ara',
   stage: 'Asama',
   allStages: 'Butun asamalar',
@@ -70,6 +106,34 @@ const tr: BatchText = {
   plannedVolume: 'Planlanan hacim',
   actualVolume: 'Gercek hacim',
   stepsDone: 'Tamamlanan adim',
+  openBrewDay: 'Demleme gününü aç',
+  backToSummary: 'Parti özetine dön',
+  batchName: 'Parti',
+  brewDay: {
+    title: 'Demleme günü',
+    activeStep: 'Etkin adım',
+    steps: 'Demleme günü adımları',
+    loading: 'Demleme günü yükleniyor.',
+    loadError: 'Demleme günü yüklenemedi.',
+    retry: 'Tekrar dene',
+    empty: 'Demleme günü adımı yok.',
+    statuses: {
+      pending: 'Bekliyor',
+      running: 'Sürüyor',
+      done: 'Tamamlandı',
+      skipped: 'Atlandı',
+    },
+    unknownStatus: 'Bilinmeyen durum',
+    start: 'Adımı başlat',
+    finish: 'Adımı bitir',
+    readOnly: 'Bu parti için kayıt yapılamaz.',
+    actionError: 'Adım güncellenemedi.',
+    staleAction: 'Bu adım değişti. Yeniden denemeden önce demleme gününü yenileyin.',
+    packageCreated: (version) => `Demleme paketi ${version}`,
+    packageError: 'Demleme paketi yüklenemedi.',
+    actualStart: 'Gerçek başlangıç',
+    actualEnd: 'Gerçek bitiş',
+  },
 };
 
 export function batchText(): BatchText {

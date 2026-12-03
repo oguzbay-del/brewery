@@ -10,6 +10,11 @@ enum AppTab: String, CaseIterable, Identifiable, Sendable {
 
     var id: String { rawValue }
 
+    /// A tab remains visible while module state is unavailable. The server still enforces access.
+    func isVisible(for access: ModuleAccess) -> Bool {
+        access != .off
+    }
+
     /// Module the screen needs. `nil` means no module (Home, and Settings where modules are shown).
     var moduleID: String? {
         switch self {

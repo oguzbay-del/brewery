@@ -82,4 +82,13 @@ struct AppTabTests {
     func systemImageIsNotEmpty(tab: AppTab) {
         #expect(!tab.systemImage.isEmpty)
     }
+
+    @Test("Only an off module hides its tab", arguments: AppTab.allCases)
+    func tabVisibilityMatchesModuleAccess(tab: AppTab) {
+        #expect(tab.isVisible(for: .on))
+        #expect(tab.isVisible(for: .readOnly))
+        #expect(tab.isVisible(for: .loading))
+        #expect(tab.isVisible(for: .unknown))
+        #expect(!tab.isVisible(for: .off))
+    }
 }

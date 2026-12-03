@@ -1,0 +1,95 @@
+.notification-inbox,
+.notification-inbox__header {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.notification-inbox__header p,
+.notification-inbox__list span,
+.notification-inbox__list time,
+.notification-inbox__detail dt {
+  color: var(--label2);
+}
+
+.notification-inbox__layout {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  min-height: 360px;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--card);
+}
+
+.notification-inbox__list-panel {
+  border-right: 1px solid var(--sep);
+}
+
+.notification-inbox__tabs,
+.notification-inbox__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.notification-inbox__tabs {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--sep);
+}
+
+.notification-inbox__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notification-inbox__list button {
+  display: grid;
+  width: 100%;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 0;
+  border-bottom: 1px solid var(--sep);
+  background: transparent;
+  color: var(--label);
+  text-align: left;
+}
+
+.notification-inbox__list button[aria-current='true'] {
+  background: var(--tint-soft);
+}
+
+.notification-inbox__detail {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.notification-inbox__detail dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.notification-inbox__detail dl > div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.notification-inbox__actions label {
+  display: grid;
+  gap: var(--space-1);
+}
+
+@media (max-width: 720px) {
+  .notification-inbox__layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notification-inbox__list-panel {
+    border-right: 0;
+    border-bottom: 1px solid var(--sep);
+  }
+}

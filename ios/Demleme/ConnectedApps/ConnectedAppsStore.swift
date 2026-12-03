@@ -30,7 +30,11 @@ final class ConnectedAppsStore {
         phase = .loading
         do {
             let apps = try await service.list()
-            phase = apps.isEmpty ? .empty : .ready(apps)
+            if apps.isEmpty {
+                phase = .empty
+            } else {
+                phase = .ready(apps)
+            }
         } catch {
             phase = .failed(requestID: Self.requestID(from: error))
         }
@@ -47,7 +51,11 @@ final class ConnectedAppsStore {
         do {
             try await service.revoke(grantID: grantID)
             let remaining = snapshot.filter { $0.id != grantID }
-            phase = remaining.isEmpty ? .empty : .ready(remaining)
+            if remaining.isEmpty {
+                phase = .empty
+            } else {
+                phase = .ready(remaining)
+            }
         } catch {
             notice = UiText.text(
                 "connected_apps.error_revoke",

@@ -1,0 +1,325 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { ApiError, StaleVersionError } from '../../api/errors';
+import { Callout, StateView } from '../../kit';
+import { listPaperSteps, updatePaperStep, type PaperStep } from './api';
+import './paperTransfer.css';
+
+const STEP_STATUSES = ['pending', 'running', 'done', 'skipped'] as const;
+type StepStatus = (typeof STEP_STATUSES)[number];
+
+export interface PaperTransferLabels {
+  title: string;
+  loading: string;
+  error: string;
+  denied: string;
+  empty: string;
+  retry: string;
+  step: string;
+  planned: string;
+  started: string;
+  ended: string;
+  status: string;
+  save: string;
+  readOnly: string;
+  actionError: string;
+  stale: string;
+  invalidRange: string;
+  unknownStatus: string;
+  statuses: Record<StepStatus, string>;
+}
+
+export interface PaperTransferProps {
+  workspaceId: string;
+  batchId: string;
+  canRecord: boolean;
+  labels: PaperTransferLabels;
+  locale?: string;
+  callbacks?: {
+    listSteps: typeof listPaperSteps;
+    updateStep: typeof updatePaperStep;
+  };
+}
+
+type Edit = {
+  actualStart: string;
+  actualEnd: string;
+  status: string;
+};
+type LoadState =
+  | { key: string; status: 'loading' | 'error' | 'denied' }
+  | { key: string; status: 'ready'; steps: PaperStep[]; edits: Record<string, Edit> };
+
+function dateInput(value: string | null | undefined): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const offset = date.getTimezoneOffset() * 60_000;
+  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
+}
+
+function parseInput(value: string): string | null {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+function formatPlanned(value: string | null | undefined, locale?: string): string {
+  if (!value) return '—';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+function status(value: string, labels: PaperTransferLabels): string {
+  const match = STEP_STATUSES.find((candidate) => candidate === value);
+  return match ? labels.statuses[match] : labels.unknownStatus;
+}
+
+export function PaperTransfer({
+  workspaceId,
+  batchId,
+  canRecord,
+  labels,
+  locale,
+  callbacks,
+}: PaperTransferProps) {
+  const listSteps = callbacks?.listSteps ?? listPaperSteps;
+  const updateStep = callbacks?.updateStep ?? updatePaperStep;
+  const titleId = useId();
+  const [attempt, setAttempt] = useState(0);
+  const [state, setState] = useState<LoadState | null>(null);
+  const [pendingStep, setPendingStep] = useState<string | null>(null);
+  const [notice, setNotice] = useState<'error' | 'stale' | null>(null);
+  const [invalidStep, setInvalidStep] = useState<string | null>(null);
+  const key = JSON.stringify([workspaceId, batchId, attempt]);
+  const latestKey = useRef(key);
+
+  useLayoutEffect(() => {
+    latestKey.current = key;
+  }, [key]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listSteps(workspaceId, batchId, controller.signal).then(
+      (page) => {
+        if (controller.signal.aborted) return;
+        setNotice(null);
+        setInvalidStep(null);
+        setPendingStep(null);
+        const steps = [...page.items].sort((left, right) => left.position - right.position);
+        setState({
+          key,
+          status: 'ready',
+          steps,
+          edits: Object.fromEntries(
+            steps.map((step) => [
+              step.id,
+              {
+                actualStart: dateInput(step.actual_start_at),
+                actualEnd: dateInput(step.actual_end_at),
+                status: step.status,
+              },
+            ]),
+          ),
+        });
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setNotice(null);
+        setInvalidStep(null);
+        setPendingStep(null);
+        setState({
+          key,
+          status: error instanceof ApiError && error.status === 403 ? 'denied' : 'error',
+        });
+      },
+    );
+    return () => controller.abort();
+  }, [batchId, key, listSteps, workspaceId]);
+
+  const current = state?.key === key ? state : null;
+  const ready = current?.status === 'ready' ? current : null;
+  const retry = (
+    <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+      {labels.retry}
+    </button>
+  );
+
+  function updateEdit(stepId: string, field: keyof Edit, value: string): void {
+    setInvalidStep(null);
+    setState((valueState) =>
+      valueState?.key === key && valueState.status === 'ready'
+        ? {
+            ...valueState,
+            edits: {
+              ...valueState.edits,
+              [stepId]: { ...valueState.edits[stepId]!, [field]: value },
+            },
+          }
+        : valueState,
+    );
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>, step: PaperStep): Promise<void> {
+    event.preventDefault();
+    if (!canRecord || !ready || pendingStep) return;
+    const edit = ready.edits[step.id];
+    if (!edit) return;
+    const actualStart = parseInput(edit.actualStart);
+    const actualEnd = parseInput(edit.actualEnd);
+    if (
+      (edit.actualStart && !actualStart) ||
+      (edit.actualEnd && !actualEnd) ||
+      (actualStart && actualEnd && Date.parse(actualEnd) < Date.parse(actualStart))
+    ) {
+      setInvalidStep(step.id);
+      return;
+    }
+    setPendingStep(step.id);
+    setNotice(null);
+    const requestKey = key;
+    try {
+      const updated = await updateStep(workspaceId, batchId, step, {
+        actual_start_at: actualStart,
+        actual_end_at: actualEnd,
+        status: edit.status,
+      });
+      setState((valueState) =>
+        valueState?.key === requestKey && valueState.status === 'ready'
+          ? {
+              ...valueState,
+              steps: valueState.steps.map((item) => (item.id === updated.id ? updated : item)),
+              edits: {
+                ...valueState.edits,
+                [updated.id]: {
+                  actualStart: dateInput(updated.actual_start_at),
+                  actualEnd: dateInput(updated.actual_end_at),
+                  status: updated.status,
+                },
+              },
+            }
+          : valueState,
+      );
+    } catch (error) {
+      if (latestKey.current !== requestKey) return;
+      setNotice(error instanceof StaleVersionError ? 'stale' : 'error');
+    } finally {
+      if (latestKey.current === requestKey) setPendingStep(null);
+    }
+  }
+
+  return (
+    <section className="paper-transfer" aria-labelledby={titleId} data-state={current?.status}>
+      <h1 id={titleId}>{labels.title}</h1>
+      {!current && <StateView kind="loading" title={labels.loading} />}
+      {current?.status === 'error' && (
+        <StateView kind="error" title={labels.error} action={retry} />
+      )}
+      {current?.status === 'denied' && <StateView kind="error" title={labels.denied} />}
+      {ready && (
+        <>
+          {!canRecord && <Callout tone="warning" title={labels.readOnly} />}
+          {notice === 'error' && <Callout tone="error" title={labels.actionError} />}
+          {notice === 'stale' && <Callout tone="warning" title={labels.stale} action={retry} />}
+          {ready.steps.length === 0 ? (
+            <StateView kind="empty" title={labels.empty} />
+          ) : (
+            <div className="paper-transfer__table-region" data-scroll-region>
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">{labels.step}</th>
+                    <th scope="col">{labels.planned}</th>
+                    <th scope="col">{labels.started}</th>
+                    <th scope="col">{labels.ended}</th>
+                    <th scope="col">{labels.status}</th>
+                    <th scope="col">
+                      <span className="paper-transfer__visually-hidden">{labels.save}</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ready.steps.map((step) => {
+                    const edit = ready.edits[step.id]!;
+                    const rangeInvalid = invalidStep === step.id;
+                    const errorId = `${titleId}-${step.id}-error`;
+                    return (
+                      <tr key={step.id}>
+                        <th scope="row">
+                          {step.position + 1}. {step.name}
+                        </th>
+                        <td>
+                          {formatPlanned(step.planned_start_at ?? step.planned_end_at, locale)}
+                        </td>
+                        <td>
+                          <input
+                            type="datetime-local"
+                            aria-label={`${labels.started}: ${step.name}`}
+                            aria-invalid={rangeInvalid}
+                            aria-describedby={rangeInvalid ? errorId : undefined}
+                            value={edit.actualStart}
+                            disabled={!canRecord || pendingStep !== null}
+                            onChange={(event) =>
+                              updateEdit(step.id, 'actualStart', event.target.value)
+                            }
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="datetime-local"
+                            aria-label={`${labels.ended}: ${step.name}`}
+                            aria-invalid={rangeInvalid}
+                            aria-describedby={rangeInvalid ? errorId : undefined}
+                            value={edit.actualEnd}
+                            disabled={!canRecord || pendingStep !== null}
+                            onChange={(event) =>
+                              updateEdit(step.id, 'actualEnd', event.target.value)
+                            }
+                          />
+                        </td>
+                        <td>
+                          <select
+                            aria-label={`${labels.status}: ${step.name}`}
+                            value={edit.status}
+                            disabled={!canRecord || pendingStep !== null}
+                            onChange={(event) => updateEdit(step.id, 'status', event.target.value)}
+                          >
+                            {STEP_STATUSES.map((candidate) => (
+                              <option key={candidate} value={candidate}>
+                                {status(candidate, labels)}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          <form onSubmit={(event) => void save(event, step)}>
+                            <button
+                              type="submit"
+                              aria-label={`${labels.save}: ${step.name}`}
+                              disabled={!canRecord || pendingStep !== null}
+                              aria-busy={pendingStep === step.id}
+                            >
+                              {labels.save}
+                            </button>
+                          </form>
+                          {rangeInvalid && (
+                            <p className="paper-transfer__field-error" id={errorId} role="alert">
+                              {labels.invalidRange}
+                            </p>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>E29 equipment visual evidence</title>
+    <script>
+      globalThis.fetch = async (input) => {
+        const url = new URL(String(input), location.href);
+        if (url.pathname === '/v1/me/session') {
+          return new Response(JSON.stringify({ workspaces: [{ id: 'visual-workspace' }] }));
+        }
+        if (url.pathname === '/v1/meta') {
+          return new Response(
+            JSON.stringify({ modules: [{ id: 'core', enabled: true, read_only: false }] }),
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            items: [
+              {
+                id: 'equipment-1',
+                name: '20 L all grain',
+                method: 'all_grain',
+                batch_volume_l: 20,
+                kettle_volume_l: 30,
+                efficiency_pct: 72,
+                is_default: true,
+                version: 1,
+              },
+              {
+                id: 'equipment-2',
+                name: 'BIAB kettle',
+                method: 'biab',
+                batch_volume_l: 18,
+                kettle_volume_l: 27,
+                efficiency_pct: 70,
+                is_default: false,
+                version: 1,
+              },
+            ],
+            next_cursor: null,
+          }),
+        );
+      };
+    </script>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./visual.tsx"></script>
+  </body>
+</html>

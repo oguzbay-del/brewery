@@ -1,0 +1,89 @@
+.stock-receiving {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: min(100%, var(--form-max));
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+
+.stock-receiving h1,
+.stock-receiving h2,
+.stock-receiving p {
+  margin: 0;
+}
+
+.stock-receiving-card {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--label);
+}
+
+.stock-receiving-card form,
+.stock-receiving-card fieldset {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.stock-receiving-card fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.stock-receiving-card input,
+.stock-receiving-card select,
+.stock-receiving-card button {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--control-height);
+  max-inline-size: 100%;
+  font: inherit;
+}
+
+.stock-receiving-card input,
+.stock-receiving-card select {
+  min-inline-size: 0;
+  padding-inline: var(--space-2);
+  border: 1px solid var(--label2);
+  border-radius: var(--radius-xs);
+  background: var(--card);
+  color: var(--label);
+}
+
+.stock-receiving-card button {
+  min-block-size: var(--tap-min);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--tint);
+  border-radius: var(--radius-xs);
+  background: var(--tint);
+  color: var(--tint-ink);
+  cursor: pointer;
+}
+
+.stock-receiving-card button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.stock-receiving-card :focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.stock-receiving-current {
+  color: var(--label2);
+}
+
+.stock-receiving-error {
+  color: var(--red);
+}
+
+.stock-receiving [aria-invalid='true'] {
+  border-color: var(--red);
+}

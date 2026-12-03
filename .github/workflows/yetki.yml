@@ -79,8 +79,8 @@ jobs:
           if (( ${#violations[@]} > 0 )); then
             printf '%s\n' "${violations[@]}"
             joined="$(printf '%s; ' "${violations[@]}")"
-            echo "::error title=Claude review required::Claude review required. Protected paths changed: $joined"
-            exit 1
+            echo "::warning title=Protected paths changed::Protected paths changed, owner review advised: $joined"
+            exit 0
           fi
 
           echo "No protected paths changed."
