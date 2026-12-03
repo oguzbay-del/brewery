@@ -184,3 +184,25 @@ Main kontrolü: `3029f00`. Bu bölüm önceki tarihli sayımları yeniden saymaz
 - Ortak Kit: #728 `45ff085` ile merge edildi; React Aria 1.22.1 için Claude mimari onayı #445 yorumunda vardır. Eski bağımlılık engeli bu pilotun merge durumunu artık açıklamaz. #447 için gerçek kalan AppShell işi, ortak entegrasyon sahipliğiyle çakışma kontrolünden sonra yürütülür.
 
 Kaynaklar: [inceleme kuyruğu #921](https://github.com/oguzbay-del/brewery/issues/921), [pilot #728](https://github.com/oguzbay-del/brewery/pull/728), [görsel kapsam #805](https://github.com/oguzbay-del/brewery/pull/805), [üretim API #899](https://github.com/oguzbay-del/brewery/pull/899). Ekran kabulü [matris](URUN-EKRAN-MATRISI.md) ile ayrı izlenir. Codex merge veya C onayı vermez.
+
+### Hedeflenen 13 ChatGPT işi
+
+Canlı etiket kontrolünde tümünün sahibi `assigned-chatgpt`; bu kayıt fiili çalışan ajan iddiası değildir. 3 Aralık kontrolü sonrası tek durum aşağıdadır.
+
+| Issue | Durum | Doğrulanan teslim / kalan kabul |
+| --- | --- | --- |
+| #921 | in-progress | Bağımsız review ve koordinasyon; #927/#880 alternatiflerinin seçimi, #899 sözleşme düzeltmesi açık. |
+| #735 | in-progress | #933 salt okunur audit aracı; CI guard ve tam tarihsel denetim tamamlanmadı. |
+| #744 | blocked | loop:needs-owner; #807 kapalı/merge edilmemiş. Pilot merge, genel kapı tasarımını çözmez. |
+| #804 | blocked | Zorunlu VQ aktivasyonu ve kabul koşulları açık. |
+| #802 | blocked | #805 fc75a55 draft; #783 bağımlılığı merge, güncel WebKit/görsel kabul eksik. |
+| #445 | blocked | #728 merge 45ff085; eski PR gövdesindeki before/after gzip delta kabul kanıtı tamamlanmalı. Yeni bağımlılık engeli değil. |
+| #447 | ready | #462/#728 merge; eski bloke etiketi kaldırıldı. Shell yazarıyla çakışma kontrolü gerekir. |
+| #906 | blocked | E42 audit sözleşmesi yok; mevcut şema API kabulü değildir. |
+| #907 | blocked | E44 scan/PDF alt kapsamı var, metadata/preview sözleşmesi eksik. |
+| #908 | blocked | E45 tank turu sözleşmesi eksik; production/today eşdeğer değil. |
+| #461 | blocked | #492 08bf55c, #493 f4a44d1, #506 738e329 ve #748 f0c7750 merge. Çocukları bekleme gerekçesi eskidi; main'de SDK bağımlılığı/başlatma ve source-map entegrasyonu halen eksik. |
+| #391 | blocked | #440 d95715a, #443 0e55b2c, #476 05c3993 merge. #476 ilk permission dilimi; rol tabları/App Intents ve cihaz kabulü teslimi sayılmaz. |
+| #498 | blocked | #749 merge; orijinal görsel odak, tracked manifest ve gerçek görsel kabul eksik. |
+
+Özet: 2 in-progress, 1 ready, 10 blocked; hiçbir üst iş bu hedefli turda tamamlandı sayılmadı. Sentry ve iPhone PR aramaları kapalı/merge edilmiş alt işleri kapsar; alt PR merge'ü parent kabulünü otomatik sağlamaz. #933/#934 kısmi PR'lardır ve yalnız Refs bağlantısı taşır.
