@@ -156,7 +156,7 @@ pub struct TodayQuery {
 }
 
 /// One open production step for the selected day.
-#[derive(Debug, Serialize, FromRow)]
+#[derive(Debug, Serialize, FromRow, ToSchema)]
 pub struct TodayItem {
     /// Step identifier.
     pub id: Uuid,
@@ -183,7 +183,7 @@ pub struct TodayItem {
 }
 
 /// Open production steps for a selected day.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct Today {
     /// Selected production date.
     pub date: NaiveDate,
@@ -1712,6 +1712,18 @@ pub async fn calendar_plan(
 // --- routes -------------------------------------------------------------------------------
 
 /// Lists open steps for batches planned on the selected production date.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/production/today",
+    tag = "batches",
+    operation_id = "production_today",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("date" = NaiveDate, Query, description = "Production date (YYYY-MM-DD)")
+    ),
+    responses((status = 200, description = "Open steps of batches planned on the date", body = Today,
+        example = json!({"date": "2027-01-10", "items": []})))
+)]
 pub async fn production_today(
     State(state): State<AppState>,
     ctx: RequestContext,
@@ -1924,6 +1936,7 @@ mod spec {
         ),
         file_op("measurement_list", Some("recipe.view"), None, LIST),
         file_op("batch_summary", Some("recipe.view"), None, READ),
+        file_op("production_today", Some("recipe.view"), None, READ),
         file_op("calendar_list", Some("recipe.view"), None, LIST),
         file_op("calendar_plan", Some("recipe.view"), None, WRITE),
     ];
@@ -1947,10 +1960,13 @@ mod spec {
         measurement_create,
         measurement_list,
         batch_summary,
+        production_today,
         calendar_list,
         calendar_plan
     ),
     components(schemas(
+        Today,
+        TodayItem,
         Batch,
         BatchStep,
         Actual,
