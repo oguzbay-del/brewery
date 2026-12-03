@@ -1,0 +1,12 @@
+{
+  "revision": "3029f00bdde0e3b632fb42780785540ffb6e03c5",
+  "scope": "main commits with subject starting DS-; added/modified files; not all DeepSeek history or test-execution proof",
+  "commits": 92,
+  "file_records": 163,
+  "empty_blobs": [
+    {
+      "commit": "32efb3b71c37f68684b23d7bc3de99b39e3d8cb6",
+      "path": "marketing-site/scripts/check-build-payload.test.mjs"
+    }
+  ]
+}
