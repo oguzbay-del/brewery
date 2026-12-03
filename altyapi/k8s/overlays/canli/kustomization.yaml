@@ -21,7 +21,7 @@ configMapGenerator:
   - name: demleme-config
     behavior: merge
     literals:
-      - APPLE_BUNDLE_ID=BUNDLE-KIMLIGI
+      - APPLE_BUNDLE_ID=App.gristora
       - APPLE_ENVIRONMENT=Production
 patches:
   - path: kopyalar.yaml
