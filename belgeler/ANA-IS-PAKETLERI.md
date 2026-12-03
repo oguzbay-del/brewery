@@ -197,7 +197,7 @@ Canlı etiket kontrolünde tümünün sahibi `assigned-chatgpt`; bu kayıt fiili
 | #804 | blocked | Zorunlu VQ aktivasyonu ve kabul koşulları açık. |
 | #802 | blocked | #805 fc75a55 draft; #783 bağımlılığı merge, güncel WebKit/görsel kabul eksik. |
 | #445 | done | #728 merge 45ff085; e3397e6 üzerinde 5/5 galeri testi, dört temada sıfır axe ihlali ve klavye kabulü; aynı Node 22 ile gzip 84,55 → 103,09 kB (+18,54 kB, 60 kB altında). |
-| #447 | ready | #462/#728 merge; eski bloke etiketi kaldırıldı. Shell yazarıyla çakışma kontrolü gerekir. |
+| #447 | in-progress | #462/#728 merge; bağımsız PageHeader geliştirmesi #935 ile başladı. AppShell/grid/sheet/Toolbar ve görsel kabul henüz tamamlanmadı; route entegrasyon yazarı korunur. |
 | #906 | blocked | E42 audit sözleşmesi yok; mevcut şema API kabulü değildir. |
 | #907 | blocked | E44 scan/PDF alt kapsamı var, metadata/preview sözleşmesi eksik. |
 | #908 | blocked | E45 tank turu sözleşmesi eksik; production/today eşdeğer değil. |
@@ -205,4 +205,4 @@ Canlı etiket kontrolünde tümünün sahibi `assigned-chatgpt`; bu kayıt fiili
 | #391 | blocked | #440 d95715a, #443 0e55b2c, #476 05c3993 merge. #476 ilk permission dilimi; rol tabları/App Intents ve cihaz kabulü teslimi sayılmaz. |
 | #498 | blocked | #749 merge; orijinal görsel odak, tracked manifest ve gerçek görsel kabul eksik. |
 
-Özet: #445 pilot kabulü tamamlandı; kalan 12 açık iş için 2 in-progress, 1 ready, 9 blocked. Tam ekran veya ana iş paketi kabulü yapılmadı. Sentry ve iPhone PR aramaları kapalı/merge edilmiş alt işleri kapsar; alt PR merge'ü parent kabulünü otomatik sağlamaz. #933/#934 kısmi PR'lardır ve yalnız Refs bağlantısı taşır.
+Özet: #445 pilot kabulü tamamlandı; kalan 12 açık iş için 3 in-progress, 0 ready, 9 blocked. Tam ekran veya ana iş paketi kabulü yapılmadı. Sentry ve iPhone PR aramaları kapalı/merge edilmiş alt işleri kapsar; alt PR merge'ü parent kabulünü otomatik sağlamaz. #933/#934 kısmi PR'lardır ve yalnız Refs bağlantısı taşır.
