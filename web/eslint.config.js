@@ -3,6 +3,48 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const serverPatterns = [
+  {
+    group: ['sunucu', 'sunucu/**', '**/sunucu', '**/sunucu/**'],
+    message: 'The web client must not import server modules.',
+  },
+  {
+    group: [
+      'engine',
+      'engine/**',
+      '**/engine',
+      '**/engine/**',
+      'engine-*',
+      'engine-*/**',
+      '**/engine-*',
+      '**/engine-*/**',
+    ],
+    message: 'The web client must not import calculation engine modules.',
+  },
+];
+
+const reactAriaPaths = [
+  {
+    name: 'react-aria-components',
+    message: 'Import React Aria Components only from web/src/kit/.',
+  },
+  {
+    name: 'react-aria',
+    message: 'Import React Aria only from web/src/kit/.',
+  },
+  {
+    name: 'react-stately',
+    message: 'Import React Stately only from web/src/kit/.',
+  },
+];
+
+const reactAriaPatterns = [
+  {
+    group: ['react-aria-components/*', 'react-aria/*', 'react-stately/*'],
+    message: 'Import React Aria packages only from web/src/kit/.',
+  },
+];
+
 export default tseslint.config(
   { ignores: ['dist', 'dist-kit', 'playwright-report', 'test-results', 'node_modules'] },
   js.configs.recommended,
@@ -24,27 +66,16 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         {
-          patterns: [
-            {
-              group: ['sunucu', 'sunucu/**', '**/sunucu', '**/sunucu/**'],
-              message: 'The web client must not import server modules.',
-            },
-            {
-              group: [
-                'engine',
-                'engine/**',
-                '**/engine',
-                '**/engine/**',
-                'engine-*',
-                'engine-*/**',
-                '**/engine-*',
-                '**/engine-*/**',
-              ],
-              message: 'The web client must not import calculation engine modules.',
-            },
-          ],
+          paths: reactAriaPaths,
+          patterns: [...serverPatterns, ...reactAriaPatterns],
         },
       ],
+    },
+  },
+  {
+    files: ['src/kit/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: serverPatterns }],
     },
   },
 );
