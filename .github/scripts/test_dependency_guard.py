@@ -144,5 +144,56 @@ class DependencyGuard(unittest.TestCase):
         self.assertEqual(code, 0, output)
 
 
+class AllowList(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.repo = Fixture(self.temp.name)
+
+    def start_branch(self, relative, text):
+        git(self.repo.work, "checkout", "--quiet", "-b", "pr")
+        self.repo.write(relative, text)
+        self.repo.commit("pull request change")
+        self.repo.push("pr")
+
+    ALLOW = (
+        '{"allowed":[{"manifest":"web/package.json","name":"new-ui-lib",'
+        '"spec":"1.0.0"}]}\n'
+    )
+    PACKAGE_WITH_LIB = (
+        '{"dependencies":{"react":"^19","new-ui-lib":"%s"},'
+        '"devDependencies":{"vitest":"^5"}}\n'
+    )
+
+    def test_allowlisted_dependency_with_exact_spec_passes(self):
+        self.repo.advance_main(".github/dependency-allowlist.json", self.ALLOW)
+        self.start_branch("web/package.json", self.PACKAGE_WITH_LIB % "1.0.0")
+
+        code, output = self.repo.guard()
+
+        self.assertEqual(code, 0, output)
+        self.assertIn("allow-list", output)
+
+    def test_allowlisted_name_with_other_spec_fails(self):
+        self.repo.advance_main(".github/dependency-allowlist.json", self.ALLOW)
+        self.start_branch("web/package.json", self.PACKAGE_WITH_LIB % "^1")
+
+        code, output = self.repo.guard()
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("new-ui-lib", output)
+
+    def test_allowlist_edited_in_pull_request_is_ignored(self):
+        self.start_branch("web/package.json", self.PACKAGE_WITH_LIB % "1.0.0")
+        self.repo.write(".github/dependency-allowlist.json", self.ALLOW)
+        self.repo.commit("self-approve")
+        self.repo.push("pr")
+
+        code, output = self.repo.guard()
+
+        self.assertEqual(code, 1, output)
+        self.assertIn("new-ui-lib", output)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

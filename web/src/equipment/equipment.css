@@ -30,7 +30,7 @@
 }
 .equipment__field-error {
   margin: 0;
-  color: #c40013;
+  color: var(--red);
   font-size: 0.875rem;
 }
 .equipment__created {

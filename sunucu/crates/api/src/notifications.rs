@@ -184,11 +184,13 @@ pub struct AlertRulePatch {
 }
 
 async fn member_id(tx: &mut PgConnection, ctx: &RequestContext) -> ApiResult<Uuid> {
+    let workspace_id = ctx.workspace_id.ok_or_else(not_found)?;
     sqlx::query_scalar(
         "SELECT id FROM workspace_members WHERE user_id = $1 AND status = 'active'
-           AND deleted_at IS NULL",
+           AND workspace_id = $2 AND deleted_at IS NULL",
     )
     .bind(ctx.identity.user_id)
+    .bind(workspace_id)
     .fetch_optional(tx)
     .await?
     .ok_or_else(not_found)

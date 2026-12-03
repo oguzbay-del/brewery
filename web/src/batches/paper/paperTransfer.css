@@ -1,0 +1,48 @@
+.paper-transfer {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.paper-transfer__table-region {
+  max-inline-size: 100%;
+  overflow-x: auto;
+}
+
+.paper-transfer table {
+  border-collapse: collapse;
+  inline-size: 100%;
+  min-inline-size: 52rem;
+}
+
+.paper-transfer th,
+.paper-transfer td {
+  border-block-end: 1px solid var(--border);
+  padding: var(--space-3);
+  text-align: start;
+}
+
+.paper-transfer thead th {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--card);
+}
+
+.paper-transfer input,
+.paper-transfer select {
+  min-block-size: var(--control-height);
+}
+
+.paper-transfer__field-error {
+  color: var(--red);
+  margin-block: var(--space-1) 0;
+}
+
+.paper-transfer__visually-hidden {
+  block-size: 1px;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  position: absolute;
+  white-space: nowrap;
+}

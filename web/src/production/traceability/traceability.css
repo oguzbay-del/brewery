@@ -1,0 +1,53 @@
+.lot-traceability {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.lot-traceability header,
+.lot-traceability h2,
+.lot-traceability header p {
+  margin: 0;
+}
+
+.lot-traceability__scroll {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+}
+
+.lot-traceability table {
+  border-collapse: collapse;
+  inline-size: 100%;
+  min-inline-size: 44rem;
+}
+
+.lot-traceability th,
+.lot-traceability td {
+  padding: var(--space-3);
+  border-block-end: 1px solid var(--sep);
+  text-align: start;
+  vertical-align: top;
+}
+
+.lot-traceability th {
+  background: var(--fill2);
+}
+
+.lot-traceability__pagination {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+@container (max-width: 40rem) {
+  .lot-traceability__pagination {
+    justify-content: stretch;
+  }
+
+  .lot-traceability__pagination button {
+    flex: 1;
+  }
+}
