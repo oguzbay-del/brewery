@@ -1,45 +1,165 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { getBatchSummary, listBatches, type Batch, type BatchSummaryData } from './api';
 import BatchSummary from './BatchSummary';
+import BrewDayHost from './BrewDayHost';
 import { batchText } from './text';
 import './batches.css';
 
-type State = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: Batch[] };
+type State =
+  | { kind: 'loading' }
+  | { kind: 'error' }
+  | { kind: 'ready'; items: Batch[]; nextCursor: string | null };
 
 export interface BatchListScreenProps {
   workspaceId: string;
+  workspaceCanRecord?: boolean;
 }
 
-export default function BatchListScreen({ workspaceId }: BatchListScreenProps) {
-  const strings = batchText();
-  const [state, setState] = useState<State>({ kind: 'loading' });
-  const [reload, setReload] = useState(0);
-  const [stage, setStage] = useState('');
-  const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<{ batch: Batch; summary: BatchSummaryData } | null>(
-    null,
+export default function BatchListScreen({
+  workspaceId,
+  workspaceCanRecord = false,
+}: BatchListScreenProps) {
+  return (
+    <BatchListForWorkspace
+      key={workspaceId}
+      workspaceId={workspaceId}
+      workspaceCanRecord={workspaceCanRecord}
+    />
   );
+}
+
+function BatchSummaryRequest({
+  workspaceId,
+  batchId,
+  strings,
+  onClose,
+  onOpenBrewDay,
+}: {
+  workspaceId: string;
+  batchId: string;
+  strings: ReturnType<typeof batchText>;
+  onClose: () => void;
+  onOpenBrewDay: () => void;
+}) {
+  const [state, setState] = useState<
+    { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; summary: BatchSummaryData }
+  >({ kind: 'loading' });
+  const [reload, setReload] = useState(0);
+  const summaryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
-    listBatches(
-      workspaceId,
-      { stage: stage || undefined, q: query || undefined },
-      controller.signal,
-    ).then(
-      (result) => {
-        if (!controller.signal.aborted) setState({ kind: 'ready', items: result.items });
+    getBatchSummary(workspaceId, batchId, controller.signal).then(
+      (summary) => {
+        if (!controller.signal.aborted) setState({ kind: 'ready', summary });
       },
       () => {
         if (!controller.signal.aborted) setState({ kind: 'error' });
       },
     );
     return () => controller.abort();
-  }, [workspaceId, reload, stage, query]);
+  }, [workspaceId, batchId, reload]);
 
-  async function openSummary(batch: Batch) {
-    const summary = await getBatchSummary(workspaceId, batch.id);
-    setSelected({ batch, summary });
+  useEffect(() => {
+    summaryRef.current
+      ?.querySelector<HTMLButtonElement>('.batches__summary-header button')
+      ?.focus();
+  }, [workspaceId, batchId, state.kind]);
+
+  if (state.kind === 'ready') {
+    return (
+      <div ref={summaryRef} className="batches__summary-flow">
+        <BatchSummary summary={state.summary} strings={strings} onClose={onClose} />
+        <button className="batches__open-brew-day" type="button" onClick={onOpenBrewDay}>
+          {strings.openBrewDay}
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={summaryRef} className="batches__summary-flow">
+      <aside className="batches__summary" aria-label={strings.summary}>
+        <div className="batches__summary-header">
+          <h2>{strings.summary}</h2>
+          <button type="button" onClick={onClose}>
+            {strings.close}
+          </button>
+        </div>
+        {state.kind === 'loading' ? (
+          <p role="status">{strings.loading}</p>
+        ) : (
+          <div role="alert">
+            <p>{strings.error}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setState({ kind: 'loading' });
+                setReload((value) => value + 1);
+              }}
+            >
+              {strings.retry}
+            </button>
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+function BatchListForWorkspace({ workspaceId, workspaceCanRecord = false }: BatchListScreenProps) {
+  const strings = batchText();
+  const [state, setState] = useState<State>({ kind: 'loading' });
+  const [reload, setReload] = useState(0);
+  const [stage, setStage] = useState('');
+  const [query, setQuery] = useState('');
+  const [selected, setSelected] = useState<Batch | null>(null);
+  const [selectedView, setSelectedView] = useState<'summary' | 'brew-day'>('summary');
+  const [cursor, setCursor] = useState<string | null>(null);
+  const [more, setMore] = useState<'idle' | 'loading' | 'error'>('idle');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listBatches(
+      workspaceId,
+      { stage: stage || undefined, q: query || undefined, ...(cursor ? { cursor } : {}) },
+      controller.signal,
+    ).then(
+      (result) => {
+        if (controller.signal.aborted) return;
+        setState((previous) => {
+          const items = cursor && previous.kind === 'ready' ? previous.items : [];
+          const unique = new Map(items.map((item) => [item.id, item]));
+          for (const item of result.items) unique.set(item.id, item);
+          return {
+            kind: 'ready',
+            items: [...unique.values()],
+            nextCursor: result.next_cursor === cursor ? null : result.next_cursor,
+          };
+        });
+        setMore('idle');
+      },
+      () => {
+        if (controller.signal.aborted) return;
+        if (cursor) setMore('error');
+        else setState({ kind: 'error' });
+      },
+    );
+    return () => controller.abort();
+  }, [workspaceId, reload, stage, query, cursor]);
+
+  function resetPages() {
+    setCursor(null);
+    setMore('idle');
+    setState({ kind: 'loading' });
+    setSelected(null);
+    setSelectedView('summary');
+  }
+
+  function loadMore(nextCursor: string) {
+    setMore('loading');
+    setCursor(nextCursor);
+    setReload((value) => value + 1);
   }
 
   const stageLabel: Record<string, string> = {
@@ -52,27 +172,65 @@ export default function BatchListScreen({ workspaceId }: BatchListScreenProps) {
     cancelled: strings.cancelled,
   };
 
+  if (selected && selectedView === 'brew-day') {
+    return (
+      <BrewDayHost
+        workspaceId={workspaceId}
+        batchId={selected.id}
+        batchName={selected.name}
+        workspaceCanRecord={workspaceCanRecord}
+        onBack={() => {
+          setSelectedView('summary');
+        }}
+      />
+    );
+  }
+
   return (
     <section className="batches" data-testid="batch-list-screen" data-state={state.kind}>
       <header className="batches__header">
         <h1>{strings.title}</h1>
-        <label htmlFor="batch-search">{strings.search}</label>
-        <input id="batch-search" value={query} onChange={(event) => setQuery(event.target.value)} />
-        <label htmlFor="batch-stage">{strings.stage}</label>
-        <select id="batch-stage" value={stage} onChange={(event) => setStage(event.target.value)}>
-          <option value="">{strings.allStages}</option>
-          {Object.keys(stageLabel).map((value) => (
-            <option key={value} value={value}>
-              {stageLabel[value]}
-            </option>
-          ))}
-        </select>
+        <div className="batches__filter">
+          <label htmlFor="batch-search">{strings.search}</label>
+          <input
+            id="batch-search"
+            value={query}
+            onChange={(event) => {
+              resetPages();
+              setQuery(event.target.value);
+            }}
+          />
+        </div>
+        <div className="batches__filter">
+          <label htmlFor="batch-stage">{strings.stage}</label>
+          <select
+            id="batch-stage"
+            value={stage}
+            onChange={(event) => {
+              resetPages();
+              setStage(event.target.value);
+            }}
+          >
+            <option value="">{strings.allStages}</option>
+            {Object.keys(stageLabel).map((value) => (
+              <option key={value} value={value}>
+                {stageLabel[value]}
+              </option>
+            ))}
+          </select>
+        </div>
       </header>
       {state.kind === 'loading' && <p role="status">{strings.loading}</p>}
       {state.kind === 'error' && (
         <div role="alert">
           <p>{strings.error}</p>
-          <button type="button" onClick={() => setReload((value) => value + 1)}>
+          <button
+            type="button"
+            onClick={() => {
+              setState({ kind: 'loading' });
+              setReload((value) => value + 1);
+            }}
+          >
             {strings.retry}
           </button>
         </div>
@@ -84,7 +242,13 @@ export default function BatchListScreen({ workspaceId }: BatchListScreenProps) {
           <ul className="batches__list">
             {state.items.map((batch) => (
               <li key={batch.id}>
-                <button type="button" onClick={() => void openSummary(batch)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelected(batch);
+                    setSelectedView('summary');
+                  }}
+                >
                   <strong>{batch.name}</strong>
                   <span>{batch.code}</span>
                   <span>{stageLabel[batch.stage] ?? batch.stage}</span>
@@ -93,11 +257,29 @@ export default function BatchListScreen({ workspaceId }: BatchListScreenProps) {
             ))}
           </ul>
         ))}
+      {state.kind === 'ready' && state.nextCursor && (
+        <div>
+          {more === 'loading' && <p role="status">{strings.loading}</p>}
+          {more === 'error' && <p role="alert">{strings.error}</p>}
+          <button
+            type="button"
+            disabled={more === 'loading'}
+            onClick={() => {
+              if (state.nextCursor) loadMore(state.nextCursor);
+            }}
+          >
+            {more === 'error' ? strings.retry : strings.loadMore}
+          </button>
+        </div>
+      )}
       {selected && (
-        <BatchSummary
-          summary={selected.summary}
+        <BatchSummaryRequest
+          key={selected.id}
+          workspaceId={workspaceId}
+          batchId={selected.id}
           strings={strings}
           onClose={() => setSelected(null)}
+          onOpenBrewDay={() => setSelectedView('brew-day')}
         />
       )}
     </section>

@@ -1,0 +1,103 @@
+.access-screen {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: min(100%, var(--form-max));
+  min-inline-size: 0;
+  container-type: inline-size;
+  color: var(--label);
+}
+
+.access-screen h1,
+.access-screen h2,
+.access-screen p {
+  margin: 0;
+}
+
+.access-screen form,
+.access-screen fieldset,
+.access-screen section {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.access-screen fieldset {
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.access-screen__members {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(10rem, 100%), 1fr));
+  gap: var(--space-2);
+}
+
+.access-screen__members label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--tap-min);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  background: var(--card);
+}
+
+.access-screen input:not([type='radio']),
+.access-screen select,
+.access-screen button {
+  box-sizing: border-box;
+  min-block-size: var(--control-height);
+  max-inline-size: 100%;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+}
+
+.access-screen button {
+  min-block-size: var(--tap-min);
+}
+
+.access-screen form > button {
+  background: var(--tint-fill);
+  color: var(--tint-ink);
+}
+
+.access-screen__invitations {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.access-screen__invitations li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-block-end: 1px solid var(--sep);
+  padding-block: var(--space-2);
+}
+
+.access-screen :focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.access-screen button:disabled,
+.access-screen input:disabled,
+.access-screen select:disabled {
+  opacity: 0.6;
+}
+
+@container (max-width: 32rem) {
+  .access-screen__invitations li {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

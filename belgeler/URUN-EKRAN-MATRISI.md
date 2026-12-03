@@ -47,74 +47,84 @@ Kaynak: [UIQ programı](../gelistirme/uiq/README.md), ADR-0016. Ürün planı ne
 - `D`: ekranın gerekli tüm kabul kriterleri ve platformları kanıtlandı; kanıt linkleri olmadan kullanma.
 - `—`: kapsam dışı platform; `?` yerine yalnız plan açıkça kapsam dışı diyorsa kullan.
 
-İlk kanıt görünümü: 29 Kasım 2026, önceki canlı incelemenin sınırlı sonuçları. API, ekran testi ve merge kanıtları eksikse `?` bırakılmıştır. Bu ilk görünümden tamamlanma yüzdesi çıkarılmaz. PR/issue referansları güncel durum garantisi değildir.
+Güncel kanıt görünümü: **1 Aralık 2026**, main `5c35e21e4c00a35147a71e7ddc03521719c9795c`. Kaynak: [web ön denetimi](UIQ-14A-WEB-KIT-ON-DENETIM.md), [iPad ön denetimi](UIQ-14B-IPAD-KIT-ON-DENETIM.md), güncel main dosya ağacı ve `web/src/shell/routes.tsx`, GitHub açık/merge edilmiş PR kayıtları. Önceki raporlardaki snapshot sonrasında merge edilen ekran paketleri dahil edildi. `K` bağımsız bileşen veya alt akış da olabilir; rota veya tüm kabul şartları anlamına gelmez. `K/PR` main'de kısmi kaynak ve açık PR; `B/PR` açık ama bloke. API sütunundaki K kısmi sözleşme/uygulama kanıtıdır; ? sunucuda API yok demek değildir. Test/görsel ? tam ekran kabul kanıtının doğrulanmadığını belirtir; mevcut birim testlerini yok saymaz. PR referansları bu snapshot'a aittir.
+
+| Platform | Main'de kısmi kaynak (K/K-PR/M) | Yalnız açık PR (PR/B-PR) | Kanıt yok (?) | Kapsam dışı (—) | Tam kabul (D) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Web | 28 | 9 | 26 | 1 | 0 |
+| iPad | 6 | 1 | 56 | 1 | 0 |
+| iPhone | 5 | 0 | 39 | 20 | 0 |
+
+Web'de doğrulanmış gerçek feature rotaları yalnız `/batches` (E11/E15), `/containers` (E23/E59) ve `/settings` (E08 modül listesi); E34/E58/E60 ortak kabuk/durum katmanlarıdır. `/recipes` ve `/` için tam feature entegrasyonu doğrulanmadı. Diğer main bileşenler standalone. iPad E11 #777 açık, ana gezinmeye bağlı değil; iPad E23 tarama kartı, E59 yalnız yer tutucu olduğundan E59 ? bırakıldı. iPhone kapsam dışı işaretleri plan › iPhone kapsamı ve ortak cihaz iPad kararı ile sınırlıdır; karışık/alt akışlı satırlarda ? veya K korunur. E58 K ortak mod görünürlüğüdür, iPhone çalışma alanı yönetimi değildir. E24 web uygulanabilirliği belirsiz; ? bırakıldı. iPhone için ayrı güncel cihaz ekran kabulü doğrulanmadı; sayımlar tüm 64 satırın kanıt dağılımıdır, kesin platform hedef kapsamı değildir.
+
+UIQ: #805'te E11/E15 için 219 Chromium report-mode test, 480 geometri + 298 axe target-size bulgusu raporlandı; WebKit yok. #806 iPad kalite PR'ı açık; #804 zorunlu VQ Gate bloke. Report mode veya yeşil standart CI, ekran kabulü değildir. **D=0**; 63 Watch dışı plan satırının hiçbiri bütün platform/kanıt koşullarıyla tam kabul edilmiş olarak doğrulanmadı. Bu, işlev geliştirmelerinin sıfır olduğu anlamına gelmez.
 
 | Ekran | Plan kapsamı | Konsept paneli | Aşama | API | Web | iPad | iPhone | Test / görsel | Merge / issue kanıtı |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| E01 | Tarif sihirbazı | `pane-wiz` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E02 | Tarif editörü | `pane-ed` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E03 | Kaynatma programı | `pane-tl` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E04 | Demleme günü, Live Activity | `pane-bd` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E05 | Kağıt, aktarma ve düzeltme | `pane-pp` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E06 | Fermantasyon | `pane-fe` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E07 | Stok ve alışveriş listesi | `pane-inv` | Ev MVP (lotlar işletmede) | ? | ? | ? | ? | ? | ? |
-| E08 | Ayarlar | `pane-st` | Ev MVP | ? | K | K | K | ? | #326 / #405; modül listesi. Tam Ayarlar kapsamı değil. Bağlı uygulamalar bu ekranın alt akışıdır (#643 / #646). |
-| E09 | Üretim panosu | `pane-pr` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E10 | İlk açılış: mod, bölge, ekipman sihirbazı, giriş | `pane-ob` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E11 | Tarif ve parti listesi: arama, filtre, klasör, etiket | `pane-rl` | Ev MVP | ? | PR | ? | ? | ? | #694 / #700; yalnız parti listesi. Tarif listesi ve tüm filtreler doğrulanmadı. |
-| E12 | Su ve mash pH: profil, tuzlar, asit, eşleştirme | `pane-wa` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E13 | Mash adımları ve maya starter | `pane-mm` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E14 | İçe aktarma eşleştirme | `pane-im` | Ev MVP | ? | PR | ? | ? | ? | #698 / #702 |
-| E15 | Parti özeti: plan–gerçekleşen raporu, tadım notu | `pane-bs` | Ev MVP | ? | PR | ? | ? | ? | #694 / #700 |
-| E16 | Araçlar: refraktometre, karbonasyon, seyreltme, birim çevirici | `pane-tools` | Ev MVP | ? | PR | ? | ? | ? | #647 / #661 |
-| E17 | Malzeme kütüphanesi detayı | `pane-ing` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E18 | Tarif ve sürüm karşılaştırma | `pane-cmp` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E19 | Bugün (operatör açılış ekranı) | `pane-td` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E20 | Onay kutusu (tarif onayı, serbest bırakma) | `pane-ap` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E21 | Kalite: spesifikasyon, laboratuvar, serbest bırakma | `pane-qa` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E22 | CIP kaydı ve ambalaj kaydı | `pane-cip` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E23 | Fıçılar (liste, fıçı detayı, QR tarama, etiket yazdırma) | `pane-kg` | İşletme 2. sürüm | K | M | ? | ? | ? | #365 / #425; web fıçı listesi, detay, etiket; QR ve tüm platform kapsamı ayrı. |
-| E24 | Saha (iPhone): tank, lot ve fıçı tarama; seri tarama | `pane-sh` | İşletme 2. sürüm | K | ? | K | K | ? | #391 / #440, #476; tarama adımı main'de, saha akışı tamamlanmadı. |
-| E25 | Maya yönetimi (hasat, jenerasyon) | `pane-ym` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E26 | Raporlar, panolar, mevzuat raporu | `pane-rp` | İşletme 2. sürüm | ? | ? | ? | ? | ? | ? |
-| E27 | Fermantasyon profili editörü | `pane-fp` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E28 | Otomatik uyarı kuralları | `pane-ru` | Ev MVP | ? | B | ? | ? | ? | #699 |
-| E29 | Ekipman sihirbazı (4 soru) | `pane-eqw` | Ev MVP | ? | PR | ? | ? | ? | #693 / #701 |
-| E30 | Cihaz eşleştirme | `pane-dv` | Ev MVP | ? | B | ? | ? | ? | #696 |
-| E31 | Mal kabul ve stok sayımı | `pane-rcv` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E32 | Takvim ve geriye planlama | `pane-cal` | Ev MVP | ? | B | ? | ? | ? | #695 |
-| E33 | Mead, cider, seltzer tarifi | `pane-mead` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E34 | Boş, bağlantı yok ve hata durumları | `pane-es` | Ev MVP | ? | K | K | K | ? | #392 / #418; modül durumları; tüm hata ve çevrimdışı durumları değil. |
-| E35 | Abonelik ve ödeme | `pane-sub` | Ev MVP | ? | K/PR | ? | ? | ? | #427 / #430; kısmi abonelik PR'ı, tamamlanmadı. |
-| E36 | Global arama | `pane-se` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E37 | Apple Watch: sayaç listesi, adım onayı (opsiyonel) | `pane-wt` | İleride, opsiyonel | ? | — | — | — | ? | watchOS opsiyonel; 64 plan satırına dahil. |
-| E38 | Stil kılavuzu karşılaştırması (BJCP ve BA) | `pane-sg` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E39 | Tank hareketi: transfer, bölme, birleştirme | `pane-mv` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E40 | Ortak cihazda kullanıcı değiştirme | `pane-us` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E41 | Kullanıcı davet akışı | `pane-us` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E42 | Denetim kaydı | `pane-au` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E43 | Sapma kaydı (kalite) | `pane-dvx` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E44 | Etiket bilgisi | `pane-lb` | İşletme 2. sürüm | ? | ? | ? | ? | ? | ? |
-| E45 | Günlük tank turu çıktısı | `pane-tt` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E46 | Parti başlatma (tariften partiye) | `pane-pb` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E47 | Tarif ölçekleme | `pane-sc` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E48 | Hesap (hesap silme dahil) | `pane-ac` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E49 | Tank detayı | `pane-tk` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E50 | Lot izlenebilirlik raporu | `pane-lt` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E51 | "Nasıl hesaplandı" sayfası | `pane-hw` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E52 | Kendi malzemesini ekle | `pane-ci` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E53 | Su analiz raporu girişi | `pane-wr` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E54 | Kalibrasyon (ekipman profili önerileri, "bu partiden öğrenilen") | `pane-cl` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E55 | Operatör görünümü (ISA-101 tarzı: Üretim panosu, Bugün, Tank detayı, Demleme günü) | `pane-op` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E56 | Pano ve Bugün düzenleme (kart ekle, sırala, kayıtlı görünüm) | `pane-dz` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
-| E57 | Bildirim yönlendirme (öncelik, sessiz saat, vardiya, yükseltme) | `pane-nt` | Ev MVP (vardiya ve yükseltme İşletme çekirdek) | ? | ? | ? | ? | ? | ? |
-| E58 | Mod ayrımı (Ayarlar › Çalışma alanı › Mod; Ev'de açılabilen özellikler, ekran haritası) | `pane-md` | Ev MVP | ? | K | K | K | ? | #326 / #405; #392 / #418; modül görünürlüğü, tam mod ayarı değil. |
-| E59 | Kaplar (Ayarlar › Ekipman ve tanklar › Kaplar; şişe, kutu, keg, cask) | `pane-kp` | Ev MVP (kutu ve cask İşletme çekirdek) | K | K | ? | ? | ? | #365 / #425; fıçı/kap API ve web akışı, tüm kap türleri ayarları değil. |
-| E60 | Gezinme kalıpları (geri düğmesi, sheet ve silme onayı, "Demlemeye dön" şeridi, derin bağlantı, "Devam et", web iz yolu) | `pane-gz` | Ev MVP | ? | K | K | K | ? | main web/src/shell/routes.tsx ve ios/Demleme/App/ContentView.swift; tüm gezinme kalıpları değil. |
-| E61 | Bildirim kutusu (çan): liste, eylemler, geçmiş | `pane-bk` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E62 | Giriş ve hesap bağlama (e-posta bağlantısı, giriş yöntemleri, passkey, aynı e-posta başka hesapta) | `pane-gi` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E63 | Yardım ve destek (yardım arama, talep açma, süreli erişim izni, talep yanıtı) | `pane-yd` | Ev MVP | ? | ? | ? | ? | ? | ? |
-| E64 | Davet kabulü (davet edilen taraf, ortak cihaz PIN'i, süresi dolmuş davet) | `pane-dk` | İşletme çekirdek | ? | ? | ? | ? | ? | ? |
+| E01 | Tarif sihirbazı | `pane-wiz` | Ev MVP | K | K | ? | ? | ? | Sihirbazın ilk dilimi main #768; RecipeWizard bağımsız. |
+| E02 | Tarif editörü | `pane-ed` | Ev MVP | K | K/PR | ? | — | ? | Taslak editörü main #765; sürüm okuyucu açık #761; route yok. |
+| E03 | Kaynatma programı | `pane-tl` | Ev MVP | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E04 | Demleme günü, Live Activity | `pane-bd` | Ev MVP | K | K/PR | ? | ? | ? | Adım kaydı main #771; batch entegrasyonu açık #783; Live Activity yok. |
+| E05 | Kağıt, aktarma ve düzeltme | `pane-pp` | Ev MVP | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E06 | Fermantasyon | `pane-fe` | Ev MVP | K | K | ? | ? | ? | Ölçüm/izleme bileşeni main #773; route yok. |
+| E07 | Stok ve alışveriş listesi | `pane-inv` | Ev MVP (lotlar işletmede) | K | K | ? | ? | ? | Stok okuma main #775; alışveriş ve route eksik. |
+| E08 | Ayarlar | `pane-st` | Ev MVP | K | K | K | K | K: iPad #806 açık; rapor modu kabul değil | Modül ayarları bağlı; ConnectedApps bileşeni ayrı (#659, #844); iOS #658; tam ayarlar değil. iPad #806 açık, mevcut kısmi kaynak. |
+| E09 | Üretim panosu | `pane-pr` | İşletme çekirdek | ? | PR | ? | ? | ? | Açık #776, bağımsız read-only üretim panosu; ISA-101/tank eşlemesi eksik. |
+| E10 | İlk açılış: mod, bölge, ekipman sihirbazı, giriş | `pane-ob` | Ev MVP | ? | K | ? | ? | ? | EquipmentWizard kaynak var; birleşik onboarding/giriş yok. |
+| E11 | Tarif ve parti listesi: arama, filtre, klasör, etiket | `pane-rl` | Ev MVP | K | K | PR | ? | K: #805 Chromium report, 778 toplam bulgu; WebKit eksik | Batch route #759, tarif listesi #760, pagination #781; tarif route yok; iPad #777 açık. #805 görsel test PR'ı; tam kabul yok. |
+| E12 | Su ve mash pH: profil, tuzlar, asit, eşleştirme | `pane-wa` | Ev MVP | ? | PR | ? | ? | ? | Açık #791; su profili; mash/tuz hesap sözleşmesi ve route eksik. |
+| E13 | Mash adımları ve maya starter | `pane-mm` | Ev MVP | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E14 | İçe aktarma eşleştirme | `pane-im` | Ev MVP | K | K | ? | — | ? | ImportScreen main #702; route yok; #820 CSS. |
+| E15 | Parti özeti: plan–gerçekleşen raporu, tadım notu | `pane-bs` | Ev MVP | K | K/PR | ? | ? | K: #805 Chromium report, 778 toplam bulgu; WebKit eksik | Batch summary main #759/#779; #783 açık; tadım ve plan-gerçekleşen kapsamı eksik. |
+| E16 | Araçlar: refraktometre, karbonasyon, seyreltme, birim çevirici | `pane-tools` | Ev MVP | K | K | ? | ? | ? | ToolsScreen main #661; #822 CSS; route yok. |
+| E17 | Malzeme kütüphanesi detayı | `pane-ing` | Ev MVP | K | K | ? | ? | ? | Malzeme okuma #775; bağımsız InventoryReadView. |
+| E18 | Tarif ve sürüm karşılaştırma | `pane-cmp` | Ev MVP | ? | PR | ? | — | ? | Açık #789; bağımsız karşılaştırma. |
+| E19 | Bugün (operatör açılış ekranı) | `pane-td` | İşletme çekirdek | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E20 | Onay kutusu (tarif onayı, serbest bırakma) | `pane-ap` | İşletme çekirdek | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E21 | Kalite: spesifikasyon, laboratuvar, serbest bırakma | `pane-qa` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E22 | CIP kaydı ve ambalaj kaydı | `pane-cip` | İşletme çekirdek | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E23 | Fıçılar (liste, fıçı detayı, QR tarama, etiket yazdırma) | `pane-kg` | İşletme 2. sürüm | K | M | K | — | ? | Web fıçı liste/detay/etiket #425 bağlı; iOS tarama kartı kısmi. |
+| E24 | Saha (iPhone): tank, lot ve fıçı tarama; seri tarama | `pane-sh` | İşletme 2. sürüm | K | ? | K | K | K: tarama testleri; #391 bloke | iOS ScanView/BatchScanView ve #440/#476; tam saha akışı değil; web kapsamı belirsiz. #391 bloke. |
+| E25 | Maya yönetimi (hasat, jenerasyon) | `pane-ym` | İşletme çekirdek | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E26 | Raporlar, panolar, mevzuat raporu | `pane-rp` | İşletme 2. sürüm | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E27 | Fermantasyon profili editörü | `pane-fp` | Ev MVP | ? | PR | ? | ? | ? | Açık #793; bağımsız fermantasyon profili. |
+| E28 | Otomatik uyarı kuralları | `pane-ru` | Ev MVP | K | K | ? | — | ? | AlertRulesScreen main; #833 regresyon testi; route yok. |
+| E29 | Ekipman sihirbazı (4 soru) | `pane-eqw` | Ev MVP | K | K | ? | ? | ? | EquipmentScreen/Wizard main; #818 CSS; route yok. |
+| E30 | Cihaz eşleştirme | `pane-dv` | Ev MVP | K | K | ? | ? | ? | DevicesScreen main; #834 regresyon testi; route yok. |
+| E31 | Mal kabul ve stok sayımı | `pane-rcv` | Ev MVP | K | K | ? | ? | ? | StockReceiving main #797; bağımsız, route yok. |
+| E32 | Takvim ve geriye planlama | `pane-cal` | Ev MVP | K | K | ? | ? | ? | CalendarScreen/BackwardPlanForm main; #836 regresyon; route yok. |
+| E33 | Mead, cider, seltzer tarifi | `pane-mead` | Ev MVP | ? | K | ? | ? | ? | RecipeList tarif türü filtresi; ayrı tarif oluşturma kapsamı doğrulanmadı. |
+| E34 | Boş, bağlantı yok ve hata durumları | `pane-es` | Ev MVP | ? | K | K | K | K: iPad #806 açık; rapor modu kabul değil | ModuleGate ve RootErrorBoundary #748; tüm offline/izin durumları değil. iPad #806 açık, mevcut kısmi kaynak. |
+| E35 | Abonelik ve ödeme | `pane-sub` | Ev MVP | K | K | ? | ? | ? | SubscriptionDetails main #430/#502; #840 test; route yok. |
+| E36 | Global arama | `pane-se` | Ev MVP | K | K | ? | ? | ? | SearchScreen main #795; bağımsız, route yok. |
+| E37 | Apple Watch: sayaç listesi, adım onayı (opsiyonel) | `pane-wt` | İleride, opsiyonel | ? | — | — | — | — | Opsiyonel watchOS; web/iPad/iPhone kapsam dışı. |
+| E38 | Stil kılavuzu karşılaştırması (BJCP ve BA) | `pane-sg` | Ev MVP | ? | PR | ? | ? | ? | Açık #798; sunucu stil aralıkları, fit API yok. |
+| E39 | Tank hareketi: transfer, bölme, birleştirme | `pane-mv` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E40 | Ortak cihazda kullanıcı değiştirme | `pane-us` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E41 | Kullanıcı davet akışı | `pane-us` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E42 | Denetim kaydı | `pane-au` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E43 | Sapma kaydı (kalite) | `pane-dvx` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E44 | Etiket bilgisi | `pane-lb` | İşletme 2. sürüm | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E45 | Günlük tank turu çıktısı | `pane-tt` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E46 | Parti başlatma (tariften partiye) | `pane-pb` | Ev MVP | K | K | ? | ? | ? | StartBatchForm main #769; #838 test; route yok. |
+| E47 | Tarif ölçekleme | `pane-sc` | Ev MVP | ? | PR | ? | — | ? | Açık #787; bağımsız ölçekleme önizlemesi. |
+| E48 | Hesap (hesap silme dahil) | `pane-ac` | Ev MVP | ? | K | ? | ? | ? | SecurityScreen kaynak var; hesap silme ve route doğrulanmadı. |
+| E49 | Tank detayı | `pane-tk` | İşletme çekirdek | ? | PR | ? | ? | ? | Açık #776; bağımsız vessel/batch listesi, tank detay tamamlanmadı. |
+| E50 | Lot izlenebilirlik raporu | `pane-lt` | İşletme çekirdek | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E51 | "Nasıl hesaplandı" sayfası | `pane-hw` | Ev MVP | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E52 | Kendi malzemesini ekle | `pane-ci` | Ev MVP | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E53 | Su analiz raporu girişi | `pane-wr` | Ev MVP | ? | PR | ? | — | ? | Açık #791; su profil bileşeni, rapor tam değil. |
+| E54 | Kalibrasyon (ekipman profili önerileri, "bu partiden öğrenilen") | `pane-cl` | Ev MVP | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E55 | Operatör görünümü (ISA-101 tarzı: Üretim panosu, Bugün, Tank detayı, Demleme günü) | `pane-op` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E56 | Pano ve Bugün düzenleme (kart ekle, sırala, kayıtlı görünüm) | `pane-dz` | İşletme çekirdek | ? | ? | ? | — | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E57 | Bildirim yönlendirme (öncelik, sessiz saat, vardiya, yükseltme) | `pane-nt` | Ev MVP (vardiya ve yükseltme İşletme çekirdek) | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E58 | Mod ayrımı (Ayarlar › Çalışma alanı › Mod; Ev'de açılabilen özellikler, ekran haritası) | `pane-md` | Ev MVP | ? | K | K | K | ? | ModuleGate ve ROUTE_MODULES, tam mod yönetimi değil. |
+| E59 | Kaplar (Ayarlar › Ekipman ve tanklar › Kaplar; şişe, kutu, keg, cask) | `pane-kp` | Ev MVP (kutu ve cask İşletme çekirdek) | K | K | ? | — | ? | ContainersScreen main #425/#816; iPad Kaplar sekmesi yalnız yer tutucu. |
+| E60 | Gezinme kalıpları (geri düğmesi, sheet ve silme onayı, "Demlemeye dön" şeridi, derin bağlantı, "Devam et", web iz yolu) | `pane-gz` | Ev MVP | ? | K | K | K | K: iPad #806 açık; rapor modu kabul değil | Web shell/routes, #826; SwiftUI ContentView; tam gezinme kalıpları değil. iPad #806 açık, mevcut kısmi kaynak. |
+| E61 | Bildirim kutusu (çan): liste, eylemler, geçmiş | `pane-bk` | Ev MVP | ? | B/PR | ? | ? | ? | Açık #799; issue #796 bloke; route/görsel ve API kabulü eksik. |
+| E62 | Giriş ve hesap bağlama (e-posta bağlantısı, giriş yöntemleri, passkey, aynı e-posta başka hesapta) | `pane-gi` | Ev MVP | ? | K | ? | ? | ? | SecurityScreen kimlik/passkey alt akışı; tam giriş/hesap bağlama yok. |
+| E63 | Yardım ve destek (yardım arama, talep açma, süreli erişim izni, talep yanıtı) | `pane-yd` | Ev MVP | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
+| E64 | Davet kabulü (davet edilen taraf, ortak cihaz PIN'i, süresi dolmuş davet) | `pane-dk` | İşletme çekirdek | ? | ? | ? | ? | ? | Ekran bazlı üretim kaynağı veya açık ekran PR kanıtı bu taramada doğrulanmadı. |
 
 ## Kapsam farkları / yeni ekranlar
 
