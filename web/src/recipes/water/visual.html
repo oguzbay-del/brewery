@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>E12 water profile visual evidence</title>
+    <script>
+      const profiles = [
+        {
+          id: 'water-source',
+          name: 'Municipal water',
+          kind: 'source',
+          calcium_mg_l: 38,
+          magnesium_mg_l: 8,
+          sodium_mg_l: 18,
+          chloride_mg_l: 40,
+          sulfate_mg_l: 32,
+          bicarbonate_mg_l: 110,
+          alkalinity_mg_l: 90,
+          ph: 7.6,
+          notes: 'Document-backed source water values.',
+          source_document_id: 'document-1',
+          version: 4,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        },
+        {
+          id: 'water-target',
+          name: 'Pale ale target',
+          kind: 'target',
+          calcium_mg_l: 120,
+          magnesium_mg_l: 10,
+          sodium_mg_l: 15,
+          chloride_mg_l: 110,
+          sulfate_mg_l: 220,
+          bicarbonate_mg_l: 40,
+          alkalinity_mg_l: 34,
+          ph: 7,
+          notes: 'Server-supported target values.',
+          version: 2,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        },
+      ];
+      globalThis.fetch = async (input) => {
+        const url = new URL(String(input), location.href);
+        if (url.pathname.endsWith('/water-profiles')) {
+          return new Response(JSON.stringify({ items: profiles, next_cursor: null }));
+        }
+        return new Response(JSON.stringify(profiles[0]));
+      };
+    </script>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./visual.tsx"></script>
+  </body>
+</html>

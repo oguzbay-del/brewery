@@ -52,13 +52,48 @@ final class DemlemeUITests: XCTestCase {
     }
 
     @MainActor
-    func testSettingsListsModules() throws {
+    func testSettingsUsesDeviceScope() throws {
         let app = launch(modules: "core:on,production:off")
         let tab = app.tabBars.buttons["Settings"]
         XCTAssertTrue(tab.waitForExistence(timeout: 5))
         tab.tap()
         let row = app.descendants(matching: .any)["module.row.production"]
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        let darkMode = app.switches["phone.settings.dark_mode"]
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertTrue(darkMode.waitForExistence(timeout: 5))
+            XCTAssertFalse(row.exists)
+        } else {
+            XCTAssertTrue(row.waitForExistence(timeout: 5))
+            XCTAssertFalse(darkMode.exists)
+        }
+    }
+
+    @MainActor
+    func testPhoneSettingsSupportsLargeTextAndPersonalActions() throws {
+        guard UIDevice.current.userInterfaceIdiom == .phone else {
+            throw XCTSkip("Phone evidence only")
+        }
+        let app = XCUIApplication()
+        app.launchArguments += [
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL",
+        ]
+        app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:off"
+        app.launch()
+        app.tabBars.buttons["Settings"].tap()
+
+        let screen = app.descendants(matching: .any)["phone.settings"]
+        XCTAssertTrue(screen.waitForExistence(timeout: 5))
+        let darkMode = app.switches["phone.settings.dark_mode"]
+        XCTAssertTrue(darkMode.exists)
+        XCTAssertTrue(darkMode.isHittable)
+        XCTAssertFalse(darkMode.label.isEmpty)
+        XCTAssertFalse(app.descendants(matching: .any)["module.row.production"].exists)
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "iphone-settings-accessibility-xl-en"
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     @MainActor

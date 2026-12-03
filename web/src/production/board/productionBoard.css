@@ -1,0 +1,37 @@
+.production-board {
+  color: var(--label);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.production-board__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--space-4);
+}
+
+.production-board__columns > section {
+  min-width: 0;
+}
+
+.production-board__list {
+  display: grid;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.production-board__list li {
+  background: var(--card);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  display: grid;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+  padding: var(--space-4);
+}
+
+.production-board button {
+  min-height: var(--tap-min);
+}
