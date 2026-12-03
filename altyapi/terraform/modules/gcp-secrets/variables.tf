@@ -31,6 +31,12 @@ variable "key_users" {
   default     = {}
 }
 
+variable "secret_id_prefix" {
+  description = "Sır kimliklerinin önüne eklenen ön ek (aynı projede birden çok ortam için)."
+  type        = string
+  default     = ""
+}
+
 variable "secret_ids" {
   description = "Boş kap olarak açılacak sırlar (değerler Terraform dışında, Secret Manager'a girilir)."
   type        = list(string)

@@ -158,7 +158,9 @@ module "secrets" {
   name       = local.name
   location   = var.region
   secret_ids = var.secret_ids
-  labels     = local.labels
+  # Aynı GCP projesinde dev ile çakışmayı önler.
+  secret_id_prefix = "canli-"
+  labels           = local.labels
 
   depends_on = [google_project_service.apis]
 }
