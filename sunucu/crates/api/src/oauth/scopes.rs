@@ -152,6 +152,7 @@ pub const OPERATION_SCOPES: &[(&str, &str)] = &[
     ("batch_get", "batches:read"),
     ("batchstep_list", "batches:read"),
     ("batch_summary", "batches:read"),
+    ("production_today", "batches:read"),
     ("measurement_list", "batches:read"),
     ("stock_lot_list", "stock:read"),
     ("stock_totals", "stock:read"),

@@ -149,6 +149,48 @@ pub struct BatchStep {
 const STEP_COLUMNS: &str = "id, batch_id, position, kind, name, planned_start_at, planned_end_at, \
     actual_start_at, actual_end_at, status, input_source, version";
 
+#[derive(Debug, Deserialize)]
+pub struct TodayQuery {
+    /// Production date in the workspace calendar.
+    pub date: NaiveDate,
+}
+
+/// One open production step for the selected day.
+#[derive(Debug, Serialize, FromRow, ToSchema)]
+pub struct TodayItem {
+    /// Step identifier.
+    pub id: Uuid,
+    /// Batch identifier.
+    pub batch_id: Uuid,
+    /// Human-readable batch code.
+    pub batch_code: String,
+    /// Batch name.
+    pub batch_name: String,
+    /// Batch stage.
+    pub batch_stage: String,
+    /// Position in the batch.
+    pub position: i32,
+    /// Step kind.
+    pub kind: String,
+    /// Step name.
+    pub name: String,
+    /// Planned start.
+    pub planned_start_at: Option<DateTime<Utc>>,
+    /// Planned end.
+    pub planned_end_at: Option<DateTime<Utc>>,
+    /// `pending` or `running`.
+    pub status: String,
+}
+
+/// Open production steps for a selected day.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct Today {
+    /// Selected production date.
+    pub date: NaiveDate,
+    /// Open production steps.
+    pub items: Vec<TodayItem>,
+}
+
 /// An actual amount of an ingredient line, with the plan and the deviation.
 #[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
 pub struct Actual {
@@ -1669,6 +1711,49 @@ pub async fn calendar_plan(
 
 // --- routes -------------------------------------------------------------------------------
 
+/// Lists open steps for batches planned on the selected production date.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/production/today",
+    tag = "batches",
+    operation_id = "production_today",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("date" = NaiveDate, Query, description = "Production date (YYYY-MM-DD)")
+    ),
+    responses((status = 200, description = "Open steps of batches planned on the date", body = Today,
+        example = json!({"date": "2027-01-10", "items": []})))
+)]
+pub async fn production_today(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    ApiQuery(query): ApiQuery<TodayQuery>,
+) -> ApiResult<Json<Today>> {
+    ctx.require(READ_PERMISSION)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let items: Vec<TodayItem> = sqlx::query_as(
+        "SELECT s.id, s.batch_id, b.code AS batch_code, b.name AS batch_name,
+                b.stage AS batch_stage, s.position, s.kind, s.name,
+                s.planned_start_at, s.planned_end_at, s.status
+         FROM batch_steps s
+         JOIN batches b
+           ON b.workspace_id = s.workspace_id AND b.id = s.batch_id
+         WHERE b.planned_date = $1
+           AND b.deleted_at IS NULL
+           AND b.stage NOT IN ('completed', 'cancelled')
+           AND s.deleted_at IS NULL
+           AND s.status IN ('pending', 'running')
+         ORDER BY s.planned_start_at NULLS LAST, b.code, s.position",
+    )
+    .bind(query.date)
+    .fetch_all(&mut *tx)
+    .await?;
+    Ok(Json(Today {
+        date: query.date,
+        items,
+    }))
+}
+
 /// The batch routes, wrapped with the sign-in and idempotency layers.
 pub fn routes(state: &AppState) -> Router<AppState> {
     const WS: &str = "/v1/workspaces/{ws}";
@@ -1709,6 +1794,7 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             get(measurement_list).post(measurement_create),
         )
         .route(&format!("{WS}/batches/{{id}}/summary"), get(batch_summary))
+        .route(&format!("{WS}/production/today"), get(production_today))
         .route(&format!("{WS}/calendar"), get(calendar_list))
         .route(&format!("{WS}/calendar/backward-plan"), post(calendar_plan));
     crate::authenticated(state, creates.merge(others))
@@ -1850,6 +1936,7 @@ mod spec {
         ),
         file_op("measurement_list", Some("recipe.view"), None, LIST),
         file_op("batch_summary", Some("recipe.view"), None, READ),
+        file_op("production_today", Some("recipe.view"), None, READ),
         file_op("calendar_list", Some("recipe.view"), None, LIST),
         file_op("calendar_plan", Some("recipe.view"), None, WRITE),
     ];
@@ -1873,10 +1960,13 @@ mod spec {
         measurement_create,
         measurement_list,
         batch_summary,
+        production_today,
         calendar_list,
         calendar_plan
     ),
     components(schemas(
+        Today,
+        TodayItem,
         Batch,
         BatchStep,
         Actual,

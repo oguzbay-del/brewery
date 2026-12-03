@@ -41,6 +41,8 @@ E2E_BASE_URL ?= http://127.0.0.1:$(E2E_KEYED_API_PORT)
 E2E_NO_KEY_BASE_URL ?= http://127.0.0.1:8080
 E2E_FAKE_OIDC_URL ?= http://127.0.0.1:9000
 E2E_MAILPIT_URL ?= http://127.0.0.1:8025
+# The trial-expiry test uses the local Compose database, not a production service.
+E2E_DATABASE_URL ?= postgres://$(or $(POSTGRES_USER),demleme):$(or $(POSTGRES_PASSWORD),demleme-yerel)@127.0.0.1:$(or $(POSTGRES_PORT),5432)/$(or $(POSTGRES_DB),demleme)
 
 e2e: ## Compose uçtan uca testleri (önce make up)
 	@set -eu; \
@@ -61,7 +63,7 @@ e2e: ## Compose uçtan uca testleri (önce make up)
 		docker logs "$$api_id" >&2 || true; \
 		exit 1; \
 	fi; \
-	cd sunucu && E2E_BASE_URL="$(E2E_BASE_URL)" E2E_NO_KEY_BASE_URL="$(E2E_NO_KEY_BASE_URL)" E2E_FAKE_OIDC_URL="$(E2E_FAKE_OIDC_URL)" E2E_MAILPIT_URL="$(E2E_MAILPIT_URL)" cargo test -p e2e -- --test-threads=1
+	cd sunucu && E2E_BASE_URL="$(E2E_BASE_URL)" E2E_NO_KEY_BASE_URL="$(E2E_NO_KEY_BASE_URL)" E2E_FAKE_OIDC_URL="$(E2E_FAKE_OIDC_URL)" E2E_MAILPIT_URL="$(E2E_MAILPIT_URL)" E2E_DATABASE_URL="$(E2E_DATABASE_URL)" cargo test -p e2e -- --test-threads=1
 
 vektor: ## Parite vektörlerini Python referansından üretir (ADR-0003)
 	python3 -I formuller/testler/parite/uret.py

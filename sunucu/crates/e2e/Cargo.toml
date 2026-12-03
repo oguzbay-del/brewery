@@ -13,5 +13,8 @@ tokio.workspace = true
 uuid.workspace = true
 webauthn-authenticator-rs = { version = "=0.6.2", default-features = false, features = ["softpasskey"] }
 
+[dev-dependencies]
+sqlx.workspace = true
+
 [lints]
 workspace = true
