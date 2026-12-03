@@ -142,3 +142,5 @@ Her platform için ayrı teslim sayısı, açık PR, kısmi ve bloke iş sayıs�
 ### 3 Aralık 2026 hedefli kanıt düzeltmesi
 
 Main `3029f00` üzerinde E42/E44/E45 kayıtları [#906](https://github.com/oguzbay-del/brewery/issues/906), [#907](https://github.com/oguzbay-del/brewery/issues/907), [#908](https://github.com/oguzbay-del/brewery/issues/908) ile eşlendi. Platform sayımları önceki tam taramaya aittir; bu hedefli kontrol yeni D kabulü veya tam platform taraması değildir. #783 merge edilmiştir ve #805 dalında bulunur; eski entegrasyon bekleme gerekçesi kalkmıştır. #805 `fc75a55` için güncel WebKit, geometri, axe ve gerçek görsel kabul kanıtı halen gerekir. UIQ-08 pilotu #728, `45ff085` ile merge edilmiştir; bu dört Kit wrapper'ının teslimidir, ekran geçişi veya UIQ-12 aktivasyonu değildir.
+
+UIQ-08 ek kabul kanıtı: merge head `e3397e6` üzerinde 5/5 galeri Playwright testi; dört temada sıfır axe ihlali ve klavye testi başarılı. Node 22 temiz build karşılaştırması: `2febd467` 84,55 kB gzip → `e3397e6` 103,09 kB; artış 18,54 kB (<60 kB). Bu kanıt Kit pilotuna aittir; D sayısını artırmaz.
