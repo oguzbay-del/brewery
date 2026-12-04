@@ -12,6 +12,7 @@ resources:
 # Kayıt defteri adresi doğrulanacak (ilk bulut: Google Cloud, Artifact Registry).
 images:
   - { name: demleme/api, newName: KAYIT-DEFTERI/demleme/api, newTag: SURUM }
+  - { name: demleme/web, newName: KAYIT-DEFTERI/demleme/web, newTag: SURUM }
   - { name: demleme/engine-service, newName: KAYIT-DEFTERI/demleme/engine-service, newTag: SURUM }
   - { name: demleme/worker, newName: KAYIT-DEFTERI/demleme/worker, newTag: SURUM }
   - { name: demleme/ingest, newName: KAYIT-DEFTERI/demleme/ingest, newTag: SURUM }

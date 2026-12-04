@@ -269,6 +269,23 @@ services:
       test: &healthz-probe ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/$${PORT}; printf 'GET /healthz HTTP/1.0\\r\\n\\r\\n' >&3; head -n1 <&3 | grep -q ' 200 '"]
       <<: *http-health
 
+  # Static web host (T3.5): serves the built web app with SPA fallback. No host port: the
+  # browser reaches it through the gateway (kind); api keeps 8080.
+  web:
+    restart: unless-stopped
+    build:
+      context: ../../sunucu
+      dockerfile: Dockerfile.web
+      additional_contexts:
+        web: ../../web
+      secrets: [build_ca]
+    image: demleme/web:dev
+    environment:
+      WEB_PORT: "8080"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/$${WEB_PORT}; printf 'GET / HTTP/1.0\\r\\n\\r\\n' >&3; head -n1 <&3 | grep -q ' 200 '"]
+      <<: *http-health
+
   # Sahte Apple ve Google OIDC sağlayıcısı (JWKS ve belirteç üretimi); yalnız yerel ve testler için.
   # Belirteç üretmek: POST http://127.0.0.1:9000/{apple|google}/mint (sunucu/crates/fake-oidc).
   fake-oidc:

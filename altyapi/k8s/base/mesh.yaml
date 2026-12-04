@@ -11,6 +11,10 @@ metadata: { name: api }
 ---
 apiVersion: v1
 kind: ServiceAccount
+metadata: { name: web }
+---
+apiVersion: v1
+kind: ServiceAccount
 metadata: { name: engine-service }
 ---
 apiVersion: v1

@@ -28,6 +28,7 @@ patches:
       - { op: replace, path: /spec/hostnames/0, value: app.demleme.local }
 images:
   - { name: demleme/api, newTag: dev }
+  - { name: demleme/web, newTag: dev }
   - { name: demleme/engine-service, newTag: dev }
   - { name: demleme/worker, newTag: dev }
   - { name: demleme/ingest, newTag: dev }
