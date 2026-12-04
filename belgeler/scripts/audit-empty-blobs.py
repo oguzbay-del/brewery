@@ -15,6 +15,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision", help="Git revision to audit")
     parser.add_argument("--base", help="Report only blobs added or modified since this revision")
+    parser.add_argument("--fail-on-empty", action="store_true",
+                        help="Exit 1 when the selected blobs include an empty file")
     args = parser.parse_args()
     try:
         revision = git("rev-parse", "--verify", "--end-of-options", f"{args.revision}^{{commit}}").decode().strip()
@@ -42,7 +44,7 @@ def main() -> int:
     except subprocess.CalledProcessError as error:
         print(f"Git failed with exit code {error.returncode}.", file=sys.stderr)
         return error.returncode
-    return 0
+    return 1 if args.fail_on_empty and paths else 0
 
 
 if __name__ == "__main__":
