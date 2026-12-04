@@ -1,0 +1,127 @@
+import type { ReactNode } from 'react';
+import {
+  Button,
+  DataTable,
+  NumberField,
+  SegmentedControl,
+  StateView,
+  SummaryCard,
+  type DataTableColumn,
+} from '../../kit';
+import './E47Screen.css';
+
+export interface E47ScreenState {
+  kind: 'loading' | 'empty' | 'error' | 'forbidden';
+  title: string;
+  description?: string;
+  action?: ReactNode;
+}
+
+export type E47Mode = 'factor' | 'volume';
+
+/** Scaled values come from the server. The client does not compute or round them. */
+export interface E47Line {
+  id: string;
+  name: string;
+  original: string;
+  scaled: string;
+}
+
+export interface E47ScreenProps {
+  title: string;
+  description?: string;
+  /** When set, replaces the content with a loading, empty, error or permission state. */
+  state?: E47ScreenState;
+  modeLabel: string;
+  factorModeLabel: string;
+  volumeModeLabel: string;
+  mode: E47Mode;
+  onModeChange: (mode: E47Mode) => void;
+  factorLabel: string;
+  volumeLabel: string;
+  volumeUnit: string;
+  value: number | null;
+  onValueChange: (value: number | null) => void;
+  valueError?: string;
+  previewLabel: string;
+  onPreview: () => void;
+  isPreviewing?: boolean;
+  tableLabel: string;
+  nameHeader: string;
+  originalHeader: string;
+  scaledHeader: string;
+  lines: E47Line[];
+  summary?: { label: string; value: string; unit?: string };
+  emptyTitle: string;
+}
+
+export function E47Screen(props: E47ScreenProps) {
+  const { state, mode } = props;
+  const columns: DataTableColumn<E47Line>[] = [
+    { id: 'name', header: props.nameHeader, isRowHeader: true, render: (line) => line.name },
+    {
+      id: 'original',
+      header: props.originalHeader,
+      numeric: true,
+      render: (line) => line.original,
+    },
+    { id: 'scaled', header: props.scaledHeader, numeric: true, render: (line) => line.scaled },
+  ];
+
+  return (
+    <div className="screen-e47">
+      <header className="screen-e47__header">
+        <h1>{props.title}</h1>
+        {props.description && <p>{props.description}</p>}
+      </header>
+      {state ? (
+        <StateView
+          kind={state.kind === 'forbidden' ? 'error' : state.kind}
+          title={state.title}
+          description={state.description}
+          action={state.action}
+        />
+      ) : (
+        <>
+          <form
+            className="screen-e47__form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              props.onPreview();
+            }}
+          >
+            <SegmentedControl
+              label={props.modeLabel}
+              options={[
+                { value: 'factor', label: props.factorModeLabel },
+                { value: 'volume', label: props.volumeModeLabel },
+              ]}
+              value={mode}
+              onChange={(next) => props.onModeChange(next as E47Mode)}
+            />
+            <NumberField
+              label={mode === 'factor' ? props.factorLabel : props.volumeLabel}
+              unit={mode === 'volume' ? props.volumeUnit : undefined}
+              value={props.value ?? Number.NaN}
+              onChange={(value) => props.onValueChange(Number.isNaN(value) ? null : value)}
+              errorMessage={props.valueError}
+              isInvalid={Boolean(props.valueError)}
+            />
+            <div>
+              <Button type="submit" isDisabled={props.isPreviewing}>
+                {props.previewLabel}
+              </Button>
+            </div>
+          </form>
+          {props.summary && <SummaryCard {...props.summary} />}
+          <DataTable
+            aria-label={props.tableLabel}
+            columns={columns}
+            rows={props.lines}
+            emptyState={<StateView kind="empty" title={props.emptyTitle} />}
+          />
+        </>
+      )}
+    </div>
+  );
+}
