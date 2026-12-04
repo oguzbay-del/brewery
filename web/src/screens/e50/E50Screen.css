@@ -1,0 +1,18 @@
+.screen-e50 {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-5);
+  margin-inline: auto;
+  max-inline-size: var(--content-max);
+  padding: clamp(var(--space-3), 3vw, var(--space-7));
+}
+
+.screen-e50 h1,
+.screen-e50 p {
+  margin: 0;
+}
+
+.screen-e50__header {
+  display: grid;
+  gap: var(--space-2);
+}
