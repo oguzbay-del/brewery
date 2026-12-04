@@ -25,8 +25,11 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: selection) {
             ForEach(visibleTabs) { tab in
-                Tab(UiText.text(tab.titleKey), systemImage: tab.systemImage, value: tab) {
+                Tab(value: tab) {
                     tabContent(for: tab)
+                } label: {
+                    Label(UiText.text(tab.titleKey), systemImage: tab.systemImage)
+                        .accessibilityIdentifier("shell.tab.\(tab.rawValue)")
                 }
             }
         }
