@@ -77,9 +77,11 @@ export interface GeometryReport {
  * - The layout viewport is documentElement.clientWidth/clientHeight.
  * - Only horizontal document overflow is reported; ordinary vertical scrolling
  *   is expected.
+ * - Elements inside a [data-scroll-region] may extend beyond the viewport; the
+ *   scroll region itself must remain in the viewport.
  * - Overlay exclusions apply to overlap checks only: role="dialog",
  *   role="menu", role="listbox", [data-overlay], and sticky [data-sticky].
- * - Clipping exceptions apply only to clipping checks: [data-scroll-region],
+ * - Clipping exceptions apply only to clipping checks: [data-scroll-region]
  *   and ellipsis elements with an accessible full name.
  */
 export async function collectGeometryFindings(
@@ -423,6 +425,11 @@ export async function collectGeometryFindings(
     }
 
     for (const element of visibleElements) {
+      const scrollRegion = element.closest('[data-scroll-region]');
+      if (scrollRegion && scrollRegion !== element) {
+        continue;
+      }
+
       const rect = element.getBoundingClientRect();
       const leftOverflow = Math.max(0, -rect.left);
       const rightOverflow = Math.max(0, rect.right - viewport.width);
