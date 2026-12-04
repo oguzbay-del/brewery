@@ -2,10 +2,10 @@ import { useSyncExternalStore } from 'react';
 
 export type ShellLayout = 'compact' | 'medium' | 'wide';
 
-// The sidebar follows the design token. UIQ-06 sets the inspector to 1024px for web.
+// Both values repeat tokens.json (bp-sidebar, bp-inspector); a unit test compares them with shell.css too. The inspector follows bp-inspector.
 export const SHELL_MEDIA = {
   sidebar: '(min-width: 740px)',
-  inspector: '(min-width: 1024px)',
+  inspector: '(min-width: 1060px)',
 } as const;
 
 function getLayout(): ShellLayout {
