@@ -1,0 +1,71 @@
+.kit-number-field {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  color: var(--label);
+}
+
+.kit-number-field-label {
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+}
+
+.kit-number-field-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+
+.kit-number-field-group[data-focus-within] {
+  border-color: var(--blue);
+}
+
+.kit-number-field-group[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.kit-number-field[data-invalid] .kit-number-field-group {
+  border-color: var(--red);
+}
+
+.kit-number-field[data-disabled] {
+  opacity: 0.55;
+}
+
+.kit-number-field-input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  color: var(--label);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.kit-number-field-unit {
+  flex: none;
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+}
+
+.kit-number-field-description {
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
+
+.kit-number-field-error {
+  color: var(--red);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
