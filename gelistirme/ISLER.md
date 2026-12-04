@@ -232,7 +232,7 @@ Rules:
 | UIQ-05 SwiftUI Kit skeleton | Claude | Sonnet | – | done (2026-11-27) |
 | UIQ-06 web adaptive AppShell, `check-css.mjs` | ChatGPT | – | #447 | blocked (UIQ-04, UIQ-08) |
 | UIQ-07 iPad adaptive root | Claude | Sonnet | PR #463 | done (2026-11-28) |
-| UIQ-08 React Aria pilot | ChatGPT | – | #445 | blocked (UIQ-04) |
+| UIQ-08 React Aria pilot | ChatGPT | – | #445 | done (2026-12-03; PR #728 merged at 45ff085, four Kit wrappers; 5/5 gallery tests and zero axe findings on e3397e6) |
 | UIQ-09 React Aria rollout | ChatGPT | – | – | todo |
 | UIQ-10 web geometry and screenshot tests | ChatGPT | – | #446 | done (2026-11-30) |
 | UIQ-11 iPad screenshot and audit tests | Claude | Sonnet | PR #463 | done (2026-11-28) |
