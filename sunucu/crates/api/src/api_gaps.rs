@@ -107,7 +107,7 @@ pub struct VesselTransfer {
                 "batch_ids": ["0192f1c07a3b7000800000000000000c"]}}))
     )
 )]
-pub async fn vessels_transfer(
+pub fn vessels_transfer(
     ApiJson(_body): ApiJson<NewVesselTransfer>,
 ) -> ApiResult<Json<VesselTransfer>> {
     not_served()
@@ -162,7 +162,7 @@ pub struct OnboardingDone {
             "workspace_id": "0192f1c07a3b7000800000000000000a", "equipment_id": null}))
     )
 )]
-pub async fn onboarding_get() -> ApiResult<Json<Onboarding>> {
+pub fn onboarding_get() -> ApiResult<Json<Onboarding>> {
     not_served()
 }
 
@@ -178,9 +178,7 @@ pub async fn onboarding_get() -> ApiResult<Json<Onboarding>> {
             "workspace_id": "0192f1c07a3b7000800000000000000a", "equipment_id": null}))
     )
 )]
-pub async fn onboarding_update(
-    ApiJson(_body): ApiJson<OnboardingUpdate>,
-) -> ApiResult<Json<Onboarding>> {
+pub fn onboarding_update(ApiJson(_body): ApiJson<OnboardingUpdate>) -> ApiResult<Json<Onboarding>> {
     not_served()
 }
 
@@ -194,7 +192,7 @@ pub async fn onboarding_update(
         example = json!({"workspace_id": "0192f1c07a3b7000800000000000000a"}))
     )
 )]
-pub async fn onboarding_complete() -> ApiResult<Json<OnboardingDone>> {
+pub fn onboarding_complete() -> ApiResult<Json<OnboardingDone>> {
     not_served()
 }
 
@@ -253,7 +251,7 @@ pub struct StyleFit {
             "overall_within_count": 1}))
     )
 )]
-pub async fn style_fit_get(ApiQuery(_query): ApiQuery<StyleFitQuery>) -> ApiResult<Json<StyleFit>> {
+pub fn style_fit_get(ApiQuery(_query): ApiQuery<StyleFitQuery>) -> ApiResult<Json<StyleFit>> {
     not_served()
 }
 
@@ -345,9 +343,7 @@ pub struct AuditEntryList {
             "request_id": "0192f1c07a3b7000800000000000000c"}], "next_cursor": null}))
     )
 )]
-pub async fn audit_list(
-    ApiQuery(_query): ApiQuery<AuditListQuery>,
-) -> ApiResult<Json<AuditEntryList>> {
+pub fn audit_list(ApiQuery(_query): ApiQuery<AuditListQuery>) -> ApiResult<Json<AuditEntryList>> {
     not_served()
 }
 
