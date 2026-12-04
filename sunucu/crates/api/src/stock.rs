@@ -1527,6 +1527,57 @@ pub fn routes(state: &AppState) -> Router<AppState> {
     crate::authenticated(state, creates.merge(others))
 }
 
+// --- contract: stock correction (API-GAP E05, #996) ---------------------------------------
+// Contract only. The handler comes with the server work of the issue.
+
+/// The movement of a stock correction.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct CorrectionMovement {
+    /// `adjust` or `count`.
+    pub kind: String,
+    pub quantity: f64,
+    pub unit: String,
+}
+
+/// Body of `stock_correction_create`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct CorrectionBody {
+    pub lot_id: Uuid,
+    pub scanned_document_id: Option<Uuid>,
+    pub movement: CorrectionMovement,
+    pub reason: String,
+}
+
+/// Result of a stock correction.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct CorrectionResult {
+    pub movement: StockMovement,
+    pub negative_stock: Option<StockWarning>,
+    pub scanned_document_id: Option<Uuid>,
+}
+
+/// Corrects stock in one transaction: writes the movement and stores the link to a scanned
+/// document. Repeating the same key returns the first result.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/stock/corrections",
+    tag = "stock",
+    operation_id = "stock_correction_create",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("Idempotency-Key" = String, Header, description = "Client generated key (ADR-0008 rule 6)")
+    ),
+    request_body = CorrectionBody,
+    responses((status = 201, description = "The movement and the document link", body = CorrectionResult,
+        example = json!({"movement": {"id": "0192f1c07a3b7000800000000000000b",
+            "lot_id": "0192f1c07a3b7000800000000000000c", "kind": "adjust", "quantity": -0.5,
+            "counted_quantity": null, "batch_id": null, "reason": "Paper record 14",
+            "occurred_at": "2026-12-03T09:00:00Z", "created_by": "0192f1c07a3b7000800000000000000e"},
+            "negative_stock": null,
+            "scanned_document_id": "0192f1c07a3b7000800000000000000f"})))
+)]
+pub fn stock_correction_create() {}
+
 // --- registry entry ----------------------------------------------------------------------
 
 mod spec {
@@ -1642,6 +1693,12 @@ mod spec {
             Some(Concurrency::Optimistic),
             UPDATE,
         ),
+        file_op(
+            "stock_correction_create",
+            Some("stock.move"),
+            Some(Concurrency::Append),
+            CREATE,
+        ),
     ];
 }
 
@@ -1660,7 +1717,8 @@ mod spec {
         shopping_list,
         shopping_from_recipe,
         shopping_update,
-        shopping_delete
+        shopping_delete,
+        stock_correction_create
     ),
     components(schemas(
         StockLot,
@@ -1677,7 +1735,10 @@ mod spec {
         Receipt,
         MoveBody,
         LotPatch,
-        FromRecipe
+        FromRecipe,
+        CorrectionMovement,
+        CorrectionBody,
+        CorrectionResult
     )),
     tags((name = "stock", description = "Stock lots, the movement ledger, goods receipt, count, deduction for a batch and the shopping list"))
 )]

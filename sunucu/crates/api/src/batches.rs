@@ -1800,6 +1800,198 @@ pub fn routes(state: &AppState) -> Router<AppState> {
     crate::authenticated(state, creates.merge(others))
 }
 
+// --- contract: quality and release (API-GAP E21, #995) -------------------------------------
+// Contract only. The handlers come with the server work of the issue.
+
+/// A spec limit of one quality parameter.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct QualityLimit {
+    /// `og`, `fg`, `abv`, `ibu`, `color`, `ph`.
+    pub parameter: String,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    pub unit: String,
+}
+
+/// A laboratory result of a batch.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct QualityResult {
+    pub parameter: String,
+    pub value: f64,
+    pub unit: String,
+    pub method: Option<String>,
+    pub measured_at: DateTime<Utc>,
+    pub note: Option<String>,
+    /// Whether the value is inside the spec limit.
+    pub pass: bool,
+    /// Deviation record opened by an out-of-spec value.
+    pub deviation_id: Option<Uuid>,
+}
+
+/// The release record of a batch.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct QualityRelease {
+    /// `released`, `held`, `rejected`.
+    pub decision: String,
+    pub reason: Option<String>,
+    pub decided_by: Uuid,
+    pub decided_at: DateTime<Utc>,
+}
+
+/// Quality of a batch: spec limits, laboratory results and release state.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct BatchQuality {
+    pub batch_id: Uuid,
+    pub limits: Vec<QualityLimit>,
+    pub results: Vec<QualityResult>,
+    /// `pending`, `released`, `held`, `rejected`.
+    pub release_state: String,
+    pub release: Option<QualityRelease>,
+}
+
+/// Body of `batchquality_result_put`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct QualityResultBody {
+    pub value: f64,
+    pub unit: String,
+    pub method: Option<String>,
+    pub measured_at: DateTime<Utc>,
+    pub note: Option<String>,
+}
+
+/// Body of `batchquality_release`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct QualityReleaseBody {
+    /// `released`, `held`, `rejected`.
+    pub decision: String,
+    pub reason: Option<String>,
+}
+
+/// Reads the quality specification, laboratory results and release state of a batch.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/batches/{id}/quality",
+    tag = "batches",
+    operation_id = "batchquality_get",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Batch")
+    ),
+    responses((status = 200, description = "The quality of the batch", body = BatchQuality,
+        example = json!({"batch_id": "0192f1c07a3b7000800000000000000a",
+            "limits": [{"parameter": "og", "min": 1.048, "max": 1.054, "unit": "sg"}],
+            "results": [{"parameter": "og", "value": 1.056, "unit": "sg", "method": "hydrometer",
+                "measured_at": "2026-12-01T09:00:00Z", "note": null, "pass": false,
+                "deviation_id": "0192f1c07a3b7000800000000000000d"}],
+            "release_state": "pending", "release": null})))
+)]
+pub fn batchquality_get() {}
+
+/// Records a laboratory result (create or replace). A value outside the spec opens a deviation
+/// record (`ingredient_amount`).
+#[utoipa::path(
+    put,
+    path = "/v1/workspaces/{workspace_id}/batches/{id}/quality/results/{parameter}",
+    tag = "batches",
+    operation_id = "batchquality_result_put",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Batch"),
+        ("parameter" = String, Path, description = "`og`, `fg`, `abv`, `ibu`, `color`, `ph`")
+    ),
+    request_body = QualityResultBody,
+    responses((status = 200, description = "The laboratory result", body = QualityResult,
+        example = json!({"parameter": "og", "value": 1.056, "unit": "sg", "method": "hydrometer",
+            "measured_at": "2026-12-01T09:00:00Z", "note": null, "pass": false,
+            "deviation_id": "0192f1c07a3b7000800000000000000d"})))
+)]
+pub fn batchquality_result_put() {}
+
+/// Records the release decision of a batch.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/batches/{id}/quality/release",
+    tag = "batches",
+    operation_id = "batchquality_release",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Batch"),
+        ("Idempotency-Key" = String, Header, description = "Client generated key (ADR-0008 rule 6)")
+    ),
+    request_body = QualityReleaseBody,
+    responses((status = 201, description = "The release record", body = QualityRelease,
+        example = json!({"decision": "released", "reason": null,
+            "decided_by": "0192f1c07a3b7000800000000000000e",
+            "decided_at": "2026-12-02T10:00:00Z"})))
+)]
+pub fn batchquality_release() {}
+
+// --- contract: operator Today (API-GAP E19, #997) -----------------------------------------
+// Contract only. The handler comes with the server work of the issue.
+
+/// A brew day of the Today view.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OperatorBrewDay {
+    pub batch_id: Uuid,
+    pub recipe_name: String,
+    pub planned_at: DateTime<Utc>,
+    pub next_step: Option<String>,
+}
+
+/// An active batch of the Today view.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OperatorActiveBatch {
+    pub batch_id: Uuid,
+    pub stage: String,
+    pub next_step_due_at: Option<DateTime<Utc>>,
+}
+
+/// A due task of the Today view.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OperatorDueTask {
+    pub batch_id: Uuid,
+    pub step_id: Uuid,
+    pub due_at: DateTime<Utc>,
+    pub kind: String,
+}
+
+/// An unread notification of the Today view.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OperatorNotification {
+    pub id: Uuid,
+    pub kind: String,
+    pub title: String,
+    pub created_at: DateTime<Utc>,
+}
+
+/// The operator Today view. All lists are capped; there is no pagination in v1.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OperatorToday {
+    pub date: NaiveDate,
+    pub brew_days: Vec<OperatorBrewDay>,
+    pub active_batches: Vec<OperatorActiveBatch>,
+    pub due_tasks: Vec<OperatorDueTask>,
+    pub unread_notification_count: i64,
+    /// The first unread notifications of the caller.
+    pub notifications: Vec<OperatorNotification>,
+}
+
+/// Reads the operator Today view: brew days, active batches, due tasks and unread notifications.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/today",
+    tag = "batches",
+    operation_id = "today_get",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("date" = Option<NaiveDate>, Query, description = "Date (YYYY-MM-DD); default is today in the workspace time zone")
+    ),
+    responses((status = 200, description = "The Today view", body = OperatorToday,
+        example = json!({"date": "2026-12-04", "brew_days": [], "active_batches": [],
+            "due_tasks": [], "unread_notification_count": 0, "notifications": []})))
+)]
+pub fn today_get() {}
+
 // --- registry entry ----------------------------------------------------------------------
 
 mod spec {
@@ -1939,6 +2131,20 @@ mod spec {
         file_op("production_today", Some("recipe.view"), None, READ),
         file_op("calendar_list", Some("recipe.view"), None, LIST),
         file_op("calendar_plan", Some("recipe.view"), None, WRITE),
+        file_op("batchquality_get", Some("recipe.view"), None, READ),
+        file_op(
+            "batchquality_result_put",
+            Some("batch.record"),
+            Some(Concurrency::FieldLww),
+            WRITE,
+        ),
+        file_op(
+            "batchquality_release",
+            Some("batch.record"),
+            Some(Concurrency::Append),
+            CREATE,
+        ),
+        file_op("today_get", Some("recipe.view"), None, READ),
     ];
 }
 
@@ -1962,7 +2168,11 @@ mod spec {
         batch_summary,
         production_today,
         calendar_list,
-        calendar_plan
+        calendar_plan,
+        batchquality_get,
+        batchquality_result_put,
+        batchquality_release,
+        today_get
     ),
     components(schemas(
         Today,
@@ -1979,7 +2189,18 @@ mod spec {
         StepPatch,
         ActualBody,
         UnplannedActual,
-        BackwardPlan
+        BackwardPlan,
+        QualityLimit,
+        QualityResult,
+        QualityRelease,
+        BatchQuality,
+        QualityResultBody,
+        QualityReleaseBody,
+        OperatorBrewDay,
+        OperatorActiveBatch,
+        OperatorDueTask,
+        OperatorNotification,
+        OperatorToday
     )),
     tags((name = "batches", description = "Batches, steps, actual amounts, measurements, the brew day package and the calendar"))
 )]
