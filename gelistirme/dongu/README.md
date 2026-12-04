@@ -84,6 +84,9 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 7. **Quiet time.** If the other actor wrote a marker on the item in the last 15 minutes, skip the item in this run. The other actor is probably still working.
 8. **Hourly budget.** One Claude run does a maximum of 33 reviews and 1 own task (owner decision, 2026-11-30). Write the rest in the run report; the next run takes them.
 9. **No self-trigger.** Do not react to an event that your own run caused (your marker, your push, your label change).
+10. **Shared contract files: one merge at a time (owner decision, 2026-12-04).** Do not merge two open PRs in parallel when both change a shared contract file. The shared contract files are `sozlesme/openapi/openapi.json`, the generated copies (`ios/Demleme/API/openapi.json`, `sozlesme/istemci/typescript/src/schema.d.ts`), the `OPERATIONS` rows of the API modules and `sozlesme/proto/**`. Merge the oldest ready PR first. Then the author of the next PR rebases or merges `main`, runs `sozlesme/scripts/gen.sh`, pushes, and waits for green CI on the new head SHA. Two parallel merges of these files cause conflicts and a stale generated contract.
+11. **Owner decisions go to a rule file (owner decision, 2026-12-04).** An owner decision in an issue or PR comment is not a permanent record. In the same run, copy the decision with its date into the related rule file (this file, `marketing-site/CHATGPT-SCOPE.md`, `AGENTS.md`, `CLAUDE.md`) or into an ADR. Put the link of the source comment next to it. Only Claude edits ADRs and `CLAUDE.md`. Another agent writes a comment that asks Claude to record the decision.
+12. **Owner decision label.** Use only `loop:needs-owner` when the owner must decide. Do not make labels with the same meaning (for example `status:needs-human-decision`).
 
 ## 6. Flows
 
