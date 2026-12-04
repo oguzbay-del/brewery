@@ -1,0 +1,228 @@
+import { useId } from 'react';
+import {
+  StateView,
+  type StateViewProps,
+  Button,
+  Callout,
+  FieldGroup,
+  SearchField,
+  SelectField,
+  StatusBadge,
+  TextField,
+  Toggle,
+  type SearchFieldProps,
+  type SelectFieldProps,
+  type StatusBadgeProps,
+  type ToggleProps,
+} from '../../kit';
+import './E63Screen.css';
+
+interface Action {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+}
+
+interface DraftMessage {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  submit: Action;
+}
+
+export type E63ScreenProps = {
+  title: string;
+  description?: string;
+} & (
+  | {
+      kind: 'ready';
+      help: {
+        title: string;
+        search: SearchFieldProps;
+        articles: Array<Action & { id: string }>;
+        searchStatus?: StateViewProps;
+        serviceStatus?: StatusBadgeProps;
+      };
+      requests: {
+        title: string;
+        items: Array<Action & { id: string; status: StatusBadgeProps; reference: string }>;
+        open?: Action;
+      };
+      draft?: {
+        title: string;
+        topic: SelectFieldProps;
+        relatedRecord?: SelectFieldProps;
+        message: DraftMessage;
+        attachments?: Action;
+        diagnostics?: ToggleProps;
+        access?: ToggleProps;
+        notice?: { title: string; detail: string };
+        cancel: Action;
+      };
+      thread?: {
+        title: string;
+        status: StatusBadgeProps;
+        events: Array<{ id: string; author: string; time: string; text: string }>;
+        reply?: DraftMessage;
+        resolve?: Action;
+        revokeAccess?: Action;
+      };
+    }
+  | { kind: 'loading' | 'empty' | 'error' | 'permission'; status: Omit<StateViewProps, 'kind'> }
+);
+
+export function E63Screen(props: E63ScreenProps) {
+  const titleId = useId();
+  const { title, description } = props;
+
+  return (
+    <section className="e63-screen" aria-labelledby={titleId}>
+      <header>
+        <h1 id={titleId}>{title}</h1>
+        {description && <p>{description}</p>}
+      </header>
+      {props.kind === 'ready' ? (
+        <>
+          <section className="e63-panel">
+            <h2>{props.help.title}</h2>
+            <SearchField {...props.help.search} />
+            {props.help.searchStatus && <StateView {...props.help.searchStatus} />}
+            {props.help.articles.length > 0 && (
+              <ul className="e63-list">
+                {props.help.articles.map((article) => (
+                  <li key={article.id}>
+                    <Button variant="plain" onPress={article.onPress} isDisabled={article.disabled}>
+                      {article.label}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {props.help.serviceStatus && <StatusBadge {...props.help.serviceStatus} />}
+          </section>
+          <section className="e63-panel">
+            <h2>{props.requests.title}</h2>
+            {props.requests.open && (
+              <Button
+                onPress={props.requests.open.onPress}
+                isDisabled={props.requests.open.disabled}
+              >
+                {props.requests.open.label}
+              </Button>
+            )}
+            {props.requests.items.length > 0 && (
+              <ul className="e63-list">
+                {props.requests.items.map((request) => (
+                  <li key={request.id}>
+                    <Button variant="plain" onPress={request.onPress} isDisabled={request.disabled}>
+                      {request.label}
+                    </Button>
+                    <p>{request.reference}</p>
+                    <StatusBadge {...request.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+          {props.draft && (
+            <section className="e63-panel">
+              <h2>{props.draft.title}</h2>
+              <FieldGroup legend={props.draft.title}>
+                <SelectField {...props.draft.topic} />
+                {props.draft.relatedRecord && <SelectField {...props.draft.relatedRecord} />}
+                <TextField
+                  label={props.draft.message.label}
+                  value={props.draft.message.value}
+                  onChange={props.draft.message.onChange}
+                />
+                {props.draft.attachments && (
+                  <Button
+                    variant="secondary"
+                    onPress={props.draft.attachments.onPress}
+                    isDisabled={props.draft.attachments.disabled}
+                  >
+                    {props.draft.attachments.label}
+                  </Button>
+                )}
+                {props.draft.diagnostics && <Toggle {...props.draft.diagnostics} />}
+                {props.draft.access && <Toggle {...props.draft.access} />}
+              </FieldGroup>
+              {props.draft.notice && (
+                <Callout tone="info" title={props.draft.notice.title}>
+                  {props.draft.notice.detail}
+                </Callout>
+              )}
+              <div className="e63-actions">
+                <Button
+                  variant="secondary"
+                  onPress={props.draft.cancel.onPress}
+                  isDisabled={props.draft.cancel.disabled}
+                >
+                  {props.draft.cancel.label}
+                </Button>
+                <Button
+                  onPress={props.draft.message.submit.onPress}
+                  isDisabled={props.draft.message.submit.disabled}
+                >
+                  {props.draft.message.submit.label}
+                </Button>
+              </div>
+            </section>
+          )}
+          {props.thread && (
+            <section className="e63-panel">
+              <h2>{props.thread.title}</h2>
+              <StatusBadge {...props.thread.status} />
+              <ol className="e63-list">
+                {props.thread.events.map((event) => (
+                  <li key={event.id}>
+                    <strong>{event.author}</strong>
+                    <p>{event.time}</p>
+                    <p>{event.text}</p>
+                  </li>
+                ))}
+              </ol>
+              {props.thread.reply && (
+                <TextField
+                  label={props.thread.reply.label}
+                  value={props.thread.reply.value}
+                  onChange={props.thread.reply.onChange}
+                />
+              )}
+              <div className="e63-actions">
+                {props.thread.reply && (
+                  <Button
+                    onPress={props.thread.reply.submit.onPress}
+                    isDisabled={props.thread.reply.submit.disabled}
+                  >
+                    {props.thread.reply.submit.label}
+                  </Button>
+                )}
+                {props.thread.resolve && (
+                  <Button
+                    variant="secondary"
+                    onPress={props.thread.resolve.onPress}
+                    isDisabled={props.thread.resolve.disabled}
+                  >
+                    {props.thread.resolve.label}
+                  </Button>
+                )}
+                {props.thread.revokeAccess && (
+                  <Button
+                    variant="secondary"
+                    onPress={props.thread.revokeAccess.onPress}
+                    isDisabled={props.thread.revokeAccess.disabled}
+                  >
+                    {props.thread.revokeAccess.label}
+                  </Button>
+                )}
+              </div>
+            </section>
+          )}
+        </>
+      ) : (
+        <StateView {...props.status} kind={props.kind === 'permission' ? 'error' : props.kind} />
+      )}
+    </section>
+  );
+}
