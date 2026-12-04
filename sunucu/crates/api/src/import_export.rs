@@ -974,6 +974,157 @@ pub async fn export_get(
 
 // --- routes -------------------------------------------------------------------------------
 
+// --- contract-only operations (API-GAP batch C) -------------------------------------------
+// The operations below are in the contract only. They have no route and no database access
+// yet. Each handler checks the permission and answers `503` until the server task binds it.
+
+/// A parameter of a report definition.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct ReportParameter {
+    /// Parameter name.
+    pub name: String,
+    /// Value type, for example `string`, `date`, `uuid` or `number`.
+    #[serde(rename = "type")]
+    pub param_type: String,
+    /// The run needs this parameter.
+    pub required: bool,
+}
+
+/// A report or dashboard definition.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct ReportDefinition {
+    /// Identifier.
+    pub id: String,
+    /// `dashboard`, `regulatory` or `export`.
+    pub kind: String,
+    /// Title.
+    pub title: String,
+    /// Parameters of a run.
+    pub parameters: Vec<ReportParameter>,
+    /// Output formats.
+    pub formats: Vec<String>,
+}
+
+/// The report definitions of a workspace.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct ReportDefinitionList {
+    /// The definitions.
+    pub items: Vec<ReportDefinition>,
+}
+
+/// Body that starts a report run.
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NewReportRun {
+    /// The report definition.
+    pub definition_id: String,
+    /// Parameter values by name.
+    pub parameters: Value,
+    /// Output format.
+    pub format: String,
+}
+
+/// A report run. The job and download link have the shape of an export job.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ReportRun {
+    /// Identifier.
+    pub id: Uuid,
+    /// The report definition.
+    pub definition_id: String,
+    /// Output format.
+    pub format: String,
+    /// `queued`, `running`, `done`, `failed` or `expired`.
+    pub status: String,
+    /// Error text of a failed run.
+    pub error: Option<String>,
+    /// Size of the finished file, bytes.
+    pub size_bytes: Option<i64>,
+    /// When the finished file is removed.
+    pub expires_at: Option<DateTime<Utc>>,
+    /// Created at.
+    pub created_at: DateTime<Utc>,
+    /// The download link, when the file is ready.
+    pub download: Option<DownloadLink>,
+    /// Dashboard widgets of a finished `dashboard` run.
+    pub widgets: Option<Vec<Value>>,
+}
+
+fn contract_only() -> ApiError {
+    ApiError::unavailable(60)
+}
+
+/// Lists the report and dashboard definitions.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/report-definitions",
+    tag = "import-export",
+    operation_id = "report_definition_list",
+    params(("workspace_id" = Uuid, Path, description = "Workspace")),
+    responses((status = 200, description = "The report definitions", body = ReportDefinitionList,
+        example = json!({"items": [{"id": "batch-summary", "kind": "dashboard",
+            "title": "Batch summary", "parameters": [{"name": "from", "type": "date", "required": true}],
+            "formats": ["json", "csv"]}]})))
+)]
+pub async fn report_definition_list(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path(_ws): Path<Uuid>,
+) -> ApiResult<Json<ReportDefinitionList>> {
+    ctx.require(EXPORT_PERMISSION)?;
+    Err(contract_only())
+}
+
+/// Starts a report run.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/report-runs",
+    tag = "import-export",
+    operation_id = "report_run_create",
+    params(("workspace_id" = Uuid, Path, description = "Workspace")),
+    request_body = NewReportRun,
+    responses((status = 202, description = "The queued run", body = ReportRun,
+        example = json!({"id": "0192f1c0-7a3b-7000-8000-000000000005",
+            "definition_id": "batch-summary", "format": "csv", "status": "queued",
+            "error": null, "size_bytes": null, "expires_at": null,
+            "created_at": "2026-11-21T10:00:00Z", "download": null, "widgets": null})))
+)]
+pub async fn report_run_create(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path(_ws): Path<Uuid>,
+    ApiJson(_body): ApiJson<NewReportRun>,
+) -> ApiResult<Response> {
+    ctx.require(EXPORT_PERMISSION)?;
+    Err(contract_only())
+}
+
+/// Returns a report run, with the download link or the dashboard widgets when it is done.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/report-runs/{id}",
+    tag = "import-export",
+    operation_id = "report_run_get",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Report run")
+    ),
+    responses((status = 200, description = "The run", body = ReportRun,
+        example = json!({"id": "0192f1c0-7a3b-7000-8000-000000000005",
+            "definition_id": "batch-summary", "format": "csv", "status": "done",
+            "error": null, "size_bytes": 2048, "expires_at": "2026-11-28T10:00:00Z",
+            "created_at": "2026-11-21T10:00:00Z",
+            "download": {"url": "https://files.example.test/x?sig=abc", "expires_at": "2026-11-21T10:30:00Z"},
+            "widgets": null})))
+)]
+pub async fn report_run_get(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, _id)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<ReportRun>> {
+    ctx.require(EXPORT_PERMISSION)?;
+    Err(contract_only())
+}
+
 /// The routes, wrapped with the sign-in layer. The import upload has its own body limit.
 pub fn routes(state: &AppState) -> Router<AppState> {
     const WS: &str = "/v1/workspaces/{ws}";
@@ -1061,13 +1212,30 @@ mod spec {
             EXPORT,
         ),
         file_op("export_get", Some("reports.export"), None, READ),
+        file_op("report_definition_list", Some("reports.export"), None, READ),
+        file_op(
+            "report_run_create",
+            Some("reports.export"),
+            Some(Concurrency::Append),
+            WRITE,
+        ),
+        file_op("report_run_get", Some("reports.export"), None, READ),
     ];
 }
 
 /// `OpenAPI` fragment of this module.
 #[derive(Debug, utoipa::OpenApi)]
 #[openapi(
-    paths(import_create, import_get, import_apply, export_create, export_get),
+    paths(
+        import_create,
+        import_get,
+        import_apply,
+        export_create,
+        export_get,
+        report_definition_list,
+        report_run_create,
+        report_run_get
+    ),
     components(schemas(
         SourceFigures,
         ImportItem,
@@ -1079,7 +1247,12 @@ mod spec {
         ApplyResult,
         NewExport,
         DownloadLink,
-        ExportJob
+        ExportJob,
+        ReportParameter,
+        ReportDefinition,
+        ReportDefinitionList,
+        NewReportRun,
+        ReportRun
     )),
     tags((name = "import-export", description = "Recipe import (BeerXML, BeerJSON, Brewfather) and data export jobs"))
 )]
