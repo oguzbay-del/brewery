@@ -1,0 +1,52 @@
+.kit-menu-popover {
+  z-index: var(--z-popover);
+  min-inline-size: 12rem;
+  max-inline-size: min(100vw - var(--space-4) * 2, 24rem);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--label);
+}
+
+.kit-menu {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  outline: none;
+}
+
+.kit-menu-item {
+  display: flex;
+  align-items: center;
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-line);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  outline: none;
+}
+
+.kit-menu-item[data-hovered],
+.kit-menu-item[data-focused] {
+  background: var(--tint-soft);
+}
+
+.kit-menu-item[data-pressed] {
+  background: var(--fill);
+}
+
+.kit-menu-item[data-destructive] {
+  color: var(--red);
+}
+
+.kit-menu-item[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: calc(var(--focus-ring-offset) * -1);
+}
+
+.kit-menu-item[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
