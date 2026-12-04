@@ -1873,6 +1873,151 @@ pub async fn recipe_version_calculate(
     Ok(Json(summary))
 }
 
+// --- calculation explanation (API-GAP E51) ----------------------------------------------------
+
+/// Metric selector of `recipe_version_calculation_explain`.
+#[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, ToSchema, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ExplainMetric {
+    /// Bitterness.
+    Ibu,
+    /// Original gravity.
+    Og,
+    /// Final gravity.
+    Fg,
+    /// Alcohol by volume.
+    Abv,
+    /// Colour.
+    Color,
+    /// Every metric (default).
+    #[default]
+    All,
+}
+
+/// Query of `recipe_version_calculation_explain`.
+#[derive(Debug, Deserialize)]
+pub struct ExplainQuery {
+    /// The metric to explain (default `all`).
+    pub metric: Option<ExplainMetric>,
+}
+
+/// The formula that produced a metric.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct FormulaRef {
+    /// Formula identifier.
+    pub id: String,
+    /// Formula version.
+    pub version: String,
+    /// Reference of the formula document.
+    pub doc_ref: Option<String>,
+}
+
+/// One input of a metric.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ExplanationInput {
+    /// Input name.
+    pub name: String,
+    /// Value in SI units.
+    pub value: f64,
+    /// Unit of the value.
+    pub unit: String,
+    /// Where the value came from (for example `recipe`, `equipment`, `default`).
+    pub origin: String,
+}
+
+/// One part of a step value, such as the IBU of one hop addition.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct StepContribution {
+    /// The line that contributed (an ingredient line identifier).
+    #[serde(rename = "ref")]
+    pub reference: String,
+    /// The contributed value.
+    pub value: f64,
+}
+
+/// One intermediate value of a metric.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ExplanationStep {
+    /// Step label.
+    pub label: String,
+    /// Step value.
+    pub value: f64,
+    /// Unit of the value.
+    pub unit: String,
+    /// The parts that make the value.
+    pub contributions: Vec<StepContribution>,
+}
+
+/// The derivation of one metric.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct MetricExplanation {
+    /// The metric: `ibu`, `og`, `fg`, `abv` or `color`.
+    pub metric: String,
+    /// Final value.
+    pub value: f64,
+    /// Unit of the value.
+    pub unit: String,
+    /// The formula that produced the value.
+    pub formula: FormulaRef,
+    /// The inputs that the formula used.
+    pub inputs: Vec<ExplanationInput>,
+    /// The intermediate values.
+    pub steps: Vec<ExplanationStep>,
+    /// Engine warnings about this metric.
+    pub warnings: Vec<String>,
+}
+
+/// How a calculated value was derived. The Rust engine makes it on the server; no formula code
+/// goes to the client.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CalculationExplanation {
+    /// Engine version.
+    pub engine_version: String,
+    /// Version of the calculation schema.
+    pub schema_version: i32,
+    /// `stored` for a published version, `engine` for a draft.
+    pub source: String,
+    /// One entry per explained metric.
+    pub metrics: Vec<MetricExplanation>,
+}
+
+/// Explains how the calculated values of a recipe version were derived. A published version
+/// returns the stored explanation; a draft is recalculated, as in `recipe_version_calculate`.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation",
+    tag = "recipes",
+    operation_id = "recipe_version_calculation_explain",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Recipe version"),
+        ("metric" = Option<ExplainMetric>, Query,
+            description = "`ibu`, `og`, `fg`, `abv`, `color` or `all` (default)")
+    ),
+    responses((status = 200, description = "The calculation explanation",
+        body = CalculationExplanation,
+        example = json!({"engine_version": "0.1.0", "schema_version": 1, "source": "engine",
+            "metrics": [{"metric": "ibu", "value": 40.0, "unit": "IBU",
+                "formula": {"id": "ibu.tinseth", "version": "1", "doc_ref": "formuller/03"},
+                "inputs": [{"name": "boil_gravity_sg", "value": 1.05, "unit": "SG",
+                    "origin": "equipment"}],
+                "steps": [{"label": "Hop addition 1", "value": 40.0, "unit": "IBU",
+                    "contributions": [{"ref": "0192f1c07a3b70008000000000000011",
+                        "value": 40.0}]}],
+                "warnings": []}]})))
+)]
+pub async fn recipe_version_calculation_explain(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, _id)): Path<(Uuid, Uuid)>,
+    ApiQuery(_query): ApiQuery<ExplainQuery>,
+) -> ApiResult<Json<CalculationExplanation>> {
+    ctx.require(READ_PERMISSION)?;
+    // TODO(API-GAP E51): contract only. The engine explanation and its test vectors come in a
+    // later step.
+    Err(ApiError::unavailable(60))
+}
+
 /// Publishes a draft: refreshes the equipment snapshot, calculates, stores the summary and makes
 /// the version immutable. Home mode needs `recipe.edit`; Business mode needs `recipe.approve`.
 /// TODO: the review steps of Business mode (submit, review, reject) come in stage 6.
@@ -2409,6 +2554,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             axum::routing::post(recipe_version_release),
         )
         .route(
+            &format!("{WS}/recipe-versions/{{id}}/calculation-explanation"),
+            get(recipe_version_calculation_explain),
+        )
+        .route(
             &format!("{WS}/recipe-versions/{{id}}/scale"),
             axum::routing::post(recipe_version_scale),
         )
@@ -2557,6 +2706,12 @@ mod spec {
         ),
         file_op("recipe_version_calculate", Some("recipe.view"), None, CALC),
         file_op(
+            "recipe_version_calculation_explain",
+            Some("recipe.view"),
+            None,
+            CALC,
+        ),
+        file_op(
             "recipe_version_publish",
             Some("recipe.edit"),
             Some(Concurrency::Optimistic),
@@ -2605,6 +2760,7 @@ mod spec {
         recipe_version_get,
         recipe_version_update,
         recipe_version_calculate,
+        recipe_version_calculation_explain,
         recipe_version_publish,
         recipe_version_submit_review,
         recipe_version_approve,
@@ -2632,7 +2788,14 @@ mod spec {
         WaterAdditionLine,
         NewDraft,
         PublishBody,
-        ScaleBody
+        ScaleBody,
+        ExplainMetric,
+        FormulaRef,
+        ExplanationInput,
+        StepContribution,
+        ExplanationStep,
+        MetricExplanation,
+        CalculationExplanation
     ))
 )]
 struct ModuleDoc;
