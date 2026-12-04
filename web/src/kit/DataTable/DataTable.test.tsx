@@ -104,6 +104,7 @@ describe('DataTable', () => {
         rows={rows}
         selectionMode="multiple"
         selectedKeys={new Set(['a'])}
+        selectAllLabel="Select all tanks"
         selectRowLabel={(r) => `Select ${r.name}`}
       />,
     );
