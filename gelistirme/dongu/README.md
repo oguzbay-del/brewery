@@ -118,7 +118,7 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 
 - Merge permission follows the permission classes A, B and C (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Class A and class B pull requests, from ChatGPT, DeepSeek or Claude: ChatGPT merges them after its own review of the full diff, when the checks, the guard, the conflict check and the stop-label check pass on the current head SHA (owner decision, 29 November 2026). Class C pull requests: only Claude or the owner merges them, after review.
 - Codex does not merge. A Codex PR is the same as a ChatGPT PR for permission.
-- An agent does not merge its own class C PR without a review of the other agent or the owner. A Claude class C PR needs a Codex review with no open P0 or P1 point, or owner approval.
+- An agent does not merge its own class C PR without a review of the other agent or the owner. A Claude class C PR needs a Codex review with no open P0 or P1 point, or a review by a Claude model at Sonnet or higher (owner decision, 2026-12-04), or owner approval.
 - Use squash merge. Do not force-push to a branch of another actor. Do not rewrite history on `main`.
 - Do not deploy to production, change production configuration or publish a release without owner approval.
 - Do not put secrets in issues, comments, branches or prompts.
@@ -229,7 +229,7 @@ Rules:
 1. Your PRs with `loop:fix-requested`, a Claude `fix-request` or `ci-fix` marker for the current head SHA, or a red check.
 2. Your draft PRs and `status:in-progress` issues (finish before you start new work).
 3. Your class A and class B PRs that are ready, with green checks: merge them now (11.4).
-4. `status:ready` issues: class C security first, then other product, then marketing; lowest number first. Start at most 3 issues. Take only issues that change different files and have no common migration number.
+4. `status:ready` issues: class C security first, then other product, then marketing; lowest number first. Start at most 33 issues. Take only issues that change different files and have no common migration number.
 5. A `status:in-progress` issue with no open PR and no branch update for more than 2 hours (for example #326 and #370 on 2026-11-26): open a draft PR from its branch this run, or write a checkpoint with the reason. These issues block #392, #365 and #391, so they come before new work.
 6. Migration order: a task that adds a migration takes the lowest free number after it reads the open PRs. Do the migration tasks one after the other (for example #396 before #390 step B2). Do not run them in parallel.
 7. **Waiting for Claude (owner instruction, 2026-11-27).** When an item waits for an answer, a review or a dependency change from Claude, set `status:blocked` on its issue and write the question once. Then take the next ready item in the same run. Do not check a blocked item again in later runs. Claude sets `status:ready` or `status:in-progress` again when the answer is on GitHub. Steps 1 and 2 do not apply to a blocked item.
@@ -331,7 +331,7 @@ On failure the workflow writes one comment with the reason and sets `status:bloc
 
 **Queue order.** For a small web, test or document task, give the first queue slot to `assigned-deepseek` before `assigned-chatgpt`. A larger task goes to the agent that has capacity (section 7b); one agent that reaches a limit does not stop the other. ChatGPT independently reviews eligible class A and B PRs and merges them when required checks and guards pass. Claude or the owner reviews and merges class C PRs. DeepSeek does not approve or merge its own PRs. How to write a task for the agent: `gelistirme/dongu/chatgpt-deepseek-gorev.md`.
 
-**Dispatch target (owner decision, 2026-11-30, #708).** Start up to 33 new independent DeepSeek tasks per dispatch turn. This is a task count, not a target for simultaneous runs. Dispatch only ready tasks with valid scope and required approval. Keep the 70/30 backlog-first priority in the canonical project instructions. Provider capacity, authorized cost, dependency and file ownership, the 20-minute run limit, session and checkpoint budgets, CI, security and review gates remain in force. The separate Copilot review-request target is in section 7b. This count does not change the two-fix-round limit.
+**Dispatch target (owner decision, 2026-11-30, #708).** Start up to 33 new independent DeepSeek tasks per dispatch turn. This is a task count, not a target for simultaneous runs. Dispatch only ready tasks with valid scope and required approval. Keep the 70/30 backlog-first priority in the canonical project instructions. Provider capacity, authorized cost, dependency and file ownership, the 20-minute run limit, session and checkpoint budgets, CI, security and review gates remain in force. The separate Copilot review-request target is in section 7b. This count does not change the three-fix-round limit.
 
 **Known limit.** A PR that the workflow token pushes does not start CI by itself. Close and reopen the PR, or push a commit from another account, to start CI.
 

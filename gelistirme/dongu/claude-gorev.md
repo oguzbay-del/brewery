@@ -16,7 +16,7 @@ Do one loop pass now.
 
 1. **Pause check.** Read the issue `LOOP-CONTROL`. If it has `loop:pause`, write "paused" and stop.
 2. **Read the board.** List open issues and PRs with minimal fields. List `coord/*` branches with a new message `to: claude`.
-3. **PR reviews (max 3 for each run).** For each open PR on a `chatgpt/` or `codex/` branch, oldest first:
+3. **PR reviews (max 33 for each run).** For each open PR on a `chatgpt/` or `codex/` branch, oldest first:
    - Skip it if it has `loop:pause`, `loop:needs-owner`, or a Claude `review` marker for the current head SHA (README › 5.3).
    - Skip it if it is a draft (README › 11.4). If a draft has green checks for more than one hour, write one comment "mark ready" and set the issue to `status:in-progress`.
    - Skip class A and B PRs. ChatGPT reviews and merges eligible class A and B PRs. Review class C PRs under README › 7 and 12.
