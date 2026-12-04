@@ -40,6 +40,14 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(result["blob_count"], 4)
             self.assertEqual(result["empty_blob_count"], 3)
             self.assertEqual(output, subprocess.check_output(command, cwd=root))
+            flagged = subprocess.run(command + ["--fail-on-empty"], cwd=root, capture_output=True)
+            self.assertEqual(flagged.returncode, 1)
+            self.assertEqual(json.loads(flagged.stdout)["paths"], result["paths"])
+            # A clean comparison must succeed despite unchanged empty placeholders.
+            clean = subprocess.run([sys.executable, str(SCRIPT), "HEAD", "--base", "HEAD",
+                                    "--fail-on-empty"], cwd=root, capture_output=True)
+            self.assertEqual(clean.returncode, 0)
+            self.assertEqual(json.loads(clean.stdout)["empty_blob_count"], 0)
             failed = subprocess.run([sys.executable, str(SCRIPT), "HEAD", "--base", "missing"],
                                     cwd=root, capture_output=True)
             self.assertNotEqual(failed.returncode, 0)
