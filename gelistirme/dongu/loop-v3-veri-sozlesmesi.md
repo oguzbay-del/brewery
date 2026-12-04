@@ -27,7 +27,7 @@ Karar: [`adr/0018-loop-v3.md`](../../adr/0018-loop-v3.md). Kullanan: P0-3 görev
 | `approval` | object \| null | issue yorumları + `deepseek-gate.py approval` | Yalnız `class = "C"` için. Alanlar aşağıda. |
 | `path_set` | string[] | `path_source`'a göre | Depo köküne göre yol, sıralı, tekrarsız. Boş küme: `blocked`. |
 | `path_source` | `"issue_targets"` \| `"pr_diff"` | — | PR varsa `pr_diff` (`base_sha...head_sha`), yoksa issue'daki "Hedef Dosyalar". |
-| `fix_round` | int (0–2) | PR üzerindeki `ci-fix` işaretçileri | 2'den sonra otomatik düzeltme yok; bir kez escalate. |
+| `fix_round` | int (0–3) | PR üzerindeki `ci-fix` işaretçileri | 3 tur bittikten sonra otomatik düzeltme yok (`MAX_ROUNDS = 3`); bir kez escalate. |
 | `dispatch_state` | enum, aşağıda | yönlendirici | Kaydın tek durum alanı. |
 | `dispatch_reason` | string | yönlendirici | Gerekçe kodu, aşağıda. Her durumda zorunlu. |
 | `run_id` | int \| null | GitHub Actions | Yalnız gerçek, doğrulanmış koşu kimliği. Yorum yazmak koşu sayılmaz. |
@@ -50,7 +50,9 @@ Karar: [`adr/0018-loop-v3.md`](../../adr/0018-loop-v3.md). Kullanan: P0-3 görev
 
 ### `dispatch_reason` kodları
 
-`ready`, `ci_fix`, `review_ready`, `merge_ready`, `paused`, `needs_owner`, `no_owner`, `multiple_owners`, `owner_mismatch`, `approval_missing`, `approval_stale`, `hard_path`, `dependency_unapproved`, `path_conflict`, `migration_conflict`, `dependency_open`, `claim_active`, `quiet_time`, `fix_round_cap`, `stale_head`, `duplicate`, `capacity`, `read_error`, `empty_path_set`. Yeni kod bu listeye eklenir; serbest metin kullanılmaz.
+`ready`, `ci_fix`, `review_ready`, `merge_ready`, `paused`, `needs_owner`, `no_owner`, `multiple_owners`, `owner_mismatch`, `approval_missing`, `approval_stale`, `hard_path`, `dependency_unapproved`, `path_conflict`, `migration_conflict`, `dependency_open`, `claim_active`, `quiet_time`, `fix_round_cap`, `stale_head`, `duplicate`, `capacity`, `read_error`, `empty_path_set`, `ci_green`, `ci_pending`, `self_event`. Yeni kod bu listeye eklenir; serbest metin kullanılmaz.
+
+CI düzeltme yönlendiricisinin (`.github/scripts/ci_fix_dispatcher.py`, `classify`) üç kodu: `ci_green` (kırmızı kontrol yok; karar `none`), `ci_pending` (bekleyen veya iptal edilmiş kontrol var; karar `none`), `self_event` (olayı döngünün kendi işaretçisi, push'u veya etiket değişikliği doğurdu; karar `none`).
 
 ## `context_packet` (bağlam motoru çıktısı)
 
