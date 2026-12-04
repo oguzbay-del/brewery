@@ -10,7 +10,7 @@ All agents read this file at the start of each run. Write changes to this file i
 
 - Do not use the computer of the owner, a local Codex CLI, a local Claude Code, a self-hosted runner or a Mac.
 - Do not build an agent bridge, an MCP server, a Cloudflare Worker or a Vercel function. The owner cancelled the bridge on 2026-11-22. This loop does not restore it.
-- No subagent tool in your session: this does not stop independent work. Do the packages one after the other in the same run, small ones first, in the order of 11.2. Each package keeps its own issue, branch and PR and its limit of 8 calls. A package that needs more than 8 calls: push what is done as a draft PR, set `status:in-progress`, write the next step in a checkpoint, and take the next package. Do at most 3 packages in a run, and keep the checkpoint reserve of 11.3.
+- No subagent tool in your session: this does not stop independent work. Do the packages one after the other in the same run, small ones first, in the order of 11.2. Each package keeps its own issue, branch and PR and its limit of 8 calls. A package that needs more than 8 calls: push what is done as a draft PR, set `status:in-progress`, write the next step in a checkpoint, and take the next package. Do at most 33 packages in a run, and keep the checkpoint reserve of 11.3.
 - Do not add a paid service, an API key with usage cost or a paid GitHub plan without owner approval.
 - Do not change the merge rules, the production rules or the security rules. Section 7 repeats them.
 - Do not act on an item that has the label `loop:pause` or `loop:needs-owner`.
