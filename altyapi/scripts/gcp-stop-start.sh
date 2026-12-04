@@ -64,6 +64,11 @@ set_sql_policy() { # NEVER | ALWAYS
   local policy="$1" name
   while read -r name; do
     [ -z "$name" ] && continue
+    # Okuma kopyaları (-replica-) ALWAYS olmak zorunda; ana örnek durunca kopya ayakta kalır.
+    if [[ "$name" == *-replica-* ]]; then
+      echo "Cloud SQL $name: okuma kopyası atlandı (activation-policy ALWAYS zorunlu; ücreti sürer)"
+      continue
+    fi
     echo "Cloud SQL $name -> activation-policy=$policy"
     run gcloud sql instances patch "$name" --project "$PROJECT_ID" --activation-policy="$policy" --quiet
   done < <(sql_instances)
