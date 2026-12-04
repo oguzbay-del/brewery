@@ -67,7 +67,7 @@ test.describe('UIQ-10 Kit gallery geometry and axe report', () => {
 
         process.stdout.write(
           `[UIQ-10] gallery ${viewport.label} theme=${theme} locale=tr ` +
-            `geometry=${geometry.findings.length} axe=${axeResults.violations.length}\n`,
+            `geometry=${geometry.findings.length} excepted=${geometry.exceptions.reduce((sum, entry) => sum + entry.count, 0)} axe=${axeResults.violations.length}\n`,
         );
 
         if (geometry.findings.length > 0 || axeResults.violations.length > 0) {
