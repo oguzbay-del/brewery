@@ -2104,7 +2104,7 @@ pub struct PackagingRunBody {
             "started_at": "2026-12-03T08:00:00Z", "ended_at": "2026-12-03T08:30:00Z",
             "result": "pass", "note": null, "created_by": "0192f1c07a3b7000800000000000000e"})))
 )]
-pub async fn cip_log_create() {}
+pub fn cip_log_create() {}
 
 /// Lists CIP runs of a target in a time range.
 #[utoipa::path(
@@ -2121,7 +2121,7 @@ pub async fn cip_log_create() {}
     responses((status = 200, description = "The CIP runs", body = CipRunList,
         example = json!({"items": [], "next_cursor": null})))
 )]
-pub async fn cip_log_list() {}
+pub fn cip_log_list() {}
 
 /// Reads a packaging run with its totals.
 #[utoipa::path(
@@ -2142,7 +2142,7 @@ pub async fn cip_log_list() {}
             "container_ids": [], "operator_id": "0192f1c07a3b7000800000000000000e",
             "created_at": "2026-12-03T09:00:00Z"})))
 )]
-pub async fn packagingrun_get() {}
+pub fn packagingrun_get() {}
 
 /// Opens a packaging run for a batch. `container_fill` then attaches to a run line.
 #[utoipa::path(
@@ -2163,7 +2163,7 @@ pub async fn packagingrun_get() {}
             "container_ids": [], "operator_id": "0192f1c07a3b7000800000000000000e",
             "created_at": "2026-12-03T09:00:00Z"})))
 )]
-pub async fn packagingrun_create() {}
+pub fn packagingrun_create() {}
 
 // --- registry entry ----------------------------------------------------------------------
 

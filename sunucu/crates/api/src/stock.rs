@@ -1576,7 +1576,7 @@ pub struct CorrectionResult {
             "negative_stock": null,
             "scanned_document_id": "0192f1c07a3b7000800000000000000f"})))
 )]
-pub async fn stock_correction_create() {}
+pub fn stock_correction_create() {}
 
 // --- registry entry ----------------------------------------------------------------------
 

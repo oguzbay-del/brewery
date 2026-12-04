@@ -1885,7 +1885,7 @@ pub struct QualityReleaseBody {
                 "deviation_id": "0192f1c07a3b7000800000000000000d"}],
             "release_state": "pending", "release": null})))
 )]
-pub async fn batchquality_get() {}
+pub fn batchquality_get() {}
 
 /// Records a laboratory result (create or replace). A value outside the spec opens a deviation
 /// record (`ingredient_amount`).
@@ -1905,7 +1905,7 @@ pub async fn batchquality_get() {}
             "measured_at": "2026-12-01T09:00:00Z", "note": null, "pass": false,
             "deviation_id": "0192f1c07a3b7000800000000000000d"})))
 )]
-pub async fn batchquality_result_put() {}
+pub fn batchquality_result_put() {}
 
 /// Records the release decision of a batch.
 #[utoipa::path(
@@ -1924,7 +1924,7 @@ pub async fn batchquality_result_put() {}
             "decided_by": "0192f1c07a3b7000800000000000000e",
             "decided_at": "2026-12-02T10:00:00Z"})))
 )]
-pub async fn batchquality_release() {}
+pub fn batchquality_release() {}
 
 // --- contract: operator Today (API-GAP E19, #997) -----------------------------------------
 // Contract only. The handler comes with the server work of the issue.
@@ -1990,7 +1990,7 @@ pub struct OperatorToday {
         example = json!({"date": "2026-12-04", "brew_days": [], "active_batches": [],
             "due_tasks": [], "unread_notification_count": 0, "notifications": []})))
 )]
-pub async fn today_get() {}
+pub fn today_get() {}
 
 // --- registry entry ----------------------------------------------------------------------
 
