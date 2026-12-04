@@ -4,14 +4,25 @@ import {
   AlarmMark,
   Button,
   Callout,
+  Checkbox,
+  DataTable,
   Dialog,
+  FieldGroup,
+  Menu,
+  NumberField,
+  Popover,
+  RadioGroup,
+  SegmentedControl,
   SelectField,
   StateView,
   StatusBadge,
   SummaryCard,
+  Tabs,
+  TextField,
   Toggle,
+  Tooltip,
 } from '../index';
-import type { CalloutTone, StateViewProps, StatusTone } from '../index';
+import type { CalloutTone, Selection, StateViewProps, StatusTone } from '../index';
 import { galleryText as text } from './catalog';
 import '../../styles/tokens.css';
 import './gallery.css';
@@ -22,6 +33,9 @@ function Gallery() {
   const [theme, setTheme] = useState<Theme>('light');
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [actionStatus, setActionStatus] = useState('');
+  const [view, setView] = useState<string>(text.segments[0].value);
+  const [yeast, setYeast] = useState<string>(text.radioOptions[0].value);
+  const [selectedRows, setSelectedRows] = useState<Selection>(new Set());
 
   return (
     <main className="kit-gallery">
@@ -83,6 +97,81 @@ function Gallery() {
         <output className="kit-gallery-action-status" aria-live="polite">
           {actionStatus}
         </output>
+      </section>
+      <section className="kit-gallery-controls" aria-labelledby="kit-gallery-forms-title">
+        <h2 id="kit-gallery-forms-title">{text.formsTitle}</h2>
+        <div className="kit-gallery-control-row">
+          <Menu
+            label={text.menuLabel}
+            items={[...text.menuItems]}
+            onAction={(id) => {
+              const item = text.menuItems.find((entry) => entry.id === id);
+              setActionStatus(`${text.menuActionPrefix}${item?.label ?? id}`);
+            }}
+          />
+          <Popover trigger={text.popoverTrigger} label={text.popoverLabel}>
+            {text.popoverBody}
+          </Popover>
+          <Tooltip content={text.tooltipContent}>
+            <Button variant="plain">{text.tooltipTrigger}</Button>
+          </Tooltip>
+          <SegmentedControl
+            label={text.segmentedLabel}
+            options={[...text.segments]}
+            value={view}
+            onChange={setView}
+          />
+        </div>
+        <Tabs label={text.tabsLabel} tabs={[...text.tabs]} defaultSelectedKey="overview" />
+        <FieldGroup legend={text.groupLegend} description={text.groupDescription}>
+          <TextField
+            label={text.textFieldLabel}
+            description={text.textFieldDescription}
+            defaultValue={text.textFieldValue}
+          />
+          <NumberField
+            label={text.numberFieldLabel}
+            description={text.numberFieldDescription}
+            unit={text.unit}
+            defaultValue={19}
+          />
+          <Checkbox
+            label={text.checkboxLabel}
+            description={text.checkboxDescription}
+            defaultSelected
+          />
+          <RadioGroup
+            label={text.radioLabel}
+            options={[...text.radioOptions]}
+            value={yeast}
+            onChange={setYeast}
+          />
+        </FieldGroup>
+        <DataTable
+          aria-label={text.tableLabel}
+          columns={[
+            {
+              id: 'name',
+              header: text.tableColumns.name,
+              isRowHeader: true,
+              sortable: true,
+              render: (row) => row.name,
+            },
+            { id: 'style', header: text.tableColumns.style, render: (row) => row.style },
+            {
+              id: 'temperature',
+              header: text.tableColumns.temperature,
+              numeric: true,
+              render: (row) => `${row.temperature} ${text.unit}`,
+            },
+          ]}
+          rows={[...text.tableRows]}
+          selectionMode="multiple"
+          selectedKeys={selectedRows}
+          onSelectionChange={setSelectedRows}
+          selectAllLabel={text.tableSelectAll}
+          selectRowLabel={(row) => `${text.tableSelectRow}${row.name}`}
+        />
       </section>
       <div className="kit-gallery-grid">
         {text.cases.map((item) => {
