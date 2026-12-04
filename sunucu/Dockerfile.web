@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1.7
 #
 # Image for the static web host (crate web-static) with the built web app at /srv/web. Build:
-#   docker build -f sunucu/Dockerfile.web --build-context web=web sunucu
-# The build context is sunucu/; the web app (web/) is passed as the named context "web".
+#   docker build -f sunucu/Dockerfile.web --build-context web=web --build-context sozlesme=sozlesme sunucu
+# The build context is sunucu/; the web app (web/) is the named context "web" and the shared
+# contract sources (sozlesme/) are the named context "sozlesme". web/src imports them as ../../../sozlesme.
 #
 # Optional build secret "build_ca": a PEM CA bundle for networks behind a
 # TLS-intercepting proxy (cargo and npm trust it). Empty/absent means the default trust store.
@@ -20,6 +21,8 @@ RUN --mount=type=cache,target=/root/.npm,sharing=locked \
     ca=/run/secrets/build_ca; if [ -s "$ca" ]; then export NODE_EXTRA_CA_CERTS="$ca"; fi; \
     npm ci --no-audit --no-fund
 COPY --from=web . .
+# web/src imports the shared contract as ../../../sozlesme, so it sits beside /build/web.
+COPY --from=sozlesme . /build/sozlesme
 RUN npm run build
 
 # ---- server binary ----------------------------------------------------------

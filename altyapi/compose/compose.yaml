@@ -278,6 +278,7 @@ services:
       dockerfile: Dockerfile.web
       additional_contexts:
         web: ../../web
+        sozlesme: ../../sozlesme
       secrets: [build_ca]
     image: demleme/web:dev
     environment:
