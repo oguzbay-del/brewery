@@ -1,0 +1,25 @@
+.kit-form-field {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  color: var(--label);
+}
+
+.kit-form-field-label {
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+}
+
+.kit-form-field-description {
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
+
+.kit-form-field-error {
+  color: var(--red);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
