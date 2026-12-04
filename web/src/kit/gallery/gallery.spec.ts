@@ -66,3 +66,38 @@ test('Kit controls support keyboard navigation and activation', async ({ page })
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(dialogTrigger).toBeFocused();
 });
+
+test('Kit form and navigation components pass axe, including open overlays', async ({ page }) => {
+  await page.goto('/kit.html');
+  await expect(
+    page.getByRole('heading', {
+      level: 2,
+      name: 'Form ve gezinme bileşenleri / Form and navigation components',
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('tablist', { name: 'Parti bölümleri / Batch sections' }),
+  ).toBeVisible();
+  await expect(page.getByRole('grid', { name: 'Fermentörler / Fermenters' })).toBeVisible();
+  const tags = ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'];
+
+  let result = await new AxeBuilder({ page }).withTags(tags).analyze();
+  expect(result.violations).toEqual([]);
+
+  await page.getByRole('button', { name: 'Parti işlemleri / Batch actions' }).click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  result = await new AxeBuilder({ page }).withTags(tags).analyze();
+  expect(result.violations).toEqual([]);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Parti ayrıntısı / Batch details' }).click();
+  await expect(page.getByRole('dialog', { name: 'Parti ayrıntısı / Batch details' })).toBeVisible();
+  result = await new AxeBuilder({ page }).withTags(tags).analyze();
+  expect(result.violations).toEqual([]);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Hedef sıcaklık / Target temperature' }).focus();
+  await expect(page.getByRole('tooltip')).toBeVisible();
+  result = await new AxeBuilder({ page }).withTags(tags).analyze();
+  expect(result.violations).toEqual([]);
+});
