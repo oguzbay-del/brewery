@@ -2217,6 +2217,145 @@ pub async fn recipe_version_compare(
     })))
 }
 
+/// Review state of a recipe version in Business mode.
+#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ReviewState {
+    /// Being edited.
+    Draft,
+    /// Waiting for a decision.
+    InReview,
+    /// Approved, not released.
+    Approved,
+    /// Sent back to the author.
+    Rejected,
+    /// Released for production.
+    Released,
+}
+
+/// Body of `recipe_version_submit_review`.
+#[derive(Debug, Default, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SubmitReviewBody {
+    /// Members asked to review.
+    pub reviewer_ids: Option<Vec<Uuid>>,
+    /// Note to the reviewers.
+    pub note: Option<String>,
+}
+
+/// Body of `recipe_version_approve`.
+#[derive(Debug, Default, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ApproveBody {
+    /// Note on the decision.
+    pub note: Option<String>,
+}
+
+/// Body of `recipe_version_reject`.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RejectBody {
+    /// Reason, required.
+    pub reason: String,
+}
+
+/// Body of `recipe_version_release`.
+#[derive(Debug, Default, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReleaseBody {
+    /// Date from which the version is in use.
+    pub effective_from: Option<chrono::NaiveDate>,
+}
+
+/// One entry of the review history.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ReviewEvent {
+    /// State after the event.
+    pub state: ReviewState,
+    /// Member who acted.
+    pub actor_id: Uuid,
+    /// Note or reason.
+    pub note: Option<String>,
+    /// Time of the event.
+    pub at: chrono::DateTime<chrono::Utc>,
+}
+
+/// Recipe version with its review state.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ReviewedVersion {
+    /// The recipe version, as `recipe_version_get` returns it.
+    #[schema(value_type = Object)]
+    pub version: Value,
+    /// Review state.
+    pub review_state: ReviewState,
+    /// Review history, oldest first.
+    pub review_history: Vec<ReviewEvent>,
+}
+
+macro_rules! review_op {
+    ($name:ident, $path:literal, $body:ty, $summary:literal) => {
+        #[doc = $summary]
+        /// TODO: state machine and storage (contract only). An invalid transition gives 409.
+        #[utoipa::path(
+            post,
+            path = concat!("/v1/workspaces/{workspace_id}/recipe-versions/{id}/", $path),
+            tag = "recipes",
+            operation_id = stringify!($name),
+            params(
+                ("workspace_id" = Uuid, Path, description = "Workspace"),
+                ("id" = Uuid, Path, description = "Recipe version"),
+                ("If-Match" = String, Header, description = "Version `ETag` of the version")
+            ),
+            request_body = $body,
+            responses((status = 200, description = "The version with review state and history",
+                body = ReviewedVersion,
+                example = json!({"version": {"id": "0192f1c07a3b7000800000000000000e", "version": 3},
+                    "review_state": "in_review",
+                    "review_history": [{"state": "in_review",
+                        "actor_id": "0192f1c07a3b7000800000000000000d", "note": "Please check hops",
+                        "at": "2026-12-01T09:00:00Z"}]})))
+        )]
+        pub async fn $name(
+            State(_state): State<AppState>,
+            ctx: RequestContext,
+            Path((_ws, _id)): Path<(Uuid, Uuid)>,
+            ApiJson(_body): ApiJson<$body>,
+        ) -> ApiResult<Json<ReviewedVersion>> {
+            ctx.require(if stringify!($name) == "recipe_version_submit_review" {
+                WRITE_PERMISSION
+            } else {
+                APPROVE_PERMISSION
+            })?;
+            Err(ApiError::unavailable(60))
+        }
+    };
+}
+
+review_op!(
+    recipe_version_submit_review,
+    "submit-review",
+    SubmitReviewBody,
+    "Submits a draft for review (Business mode)."
+);
+review_op!(
+    recipe_version_approve,
+    "approve",
+    ApproveBody,
+    "Approves a version in review (Business mode)."
+);
+review_op!(
+    recipe_version_reject,
+    "reject",
+    RejectBody,
+    "Rejects a version in review with a reason (Business mode)."
+);
+review_op!(
+    recipe_version_release,
+    "release",
+    ReleaseBody,
+    "Releases an approved version (Business mode)."
+);
+
 // --- routes -------------------------------------------------------------------------------
 
 /// The recipe routes, wrapped with the sign-in and idempotency layers.
@@ -2252,6 +2391,22 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         .route(
             &format!("{WS}/recipe-versions/{{id}}/calculate"),
             axum::routing::post(recipe_version_calculate),
+        )
+        .route(
+            &format!("{WS}/recipe-versions/{{id}}/submit-review"),
+            axum::routing::post(recipe_version_submit_review),
+        )
+        .route(
+            &format!("{WS}/recipe-versions/{{id}}/approve"),
+            axum::routing::post(recipe_version_approve),
+        )
+        .route(
+            &format!("{WS}/recipe-versions/{{id}}/reject"),
+            axum::routing::post(recipe_version_reject),
+        )
+        .route(
+            &format!("{WS}/recipe-versions/{{id}}/release"),
+            axum::routing::post(recipe_version_release),
         )
         .route(
             &format!("{WS}/recipe-versions/{{id}}/scale"),
@@ -2407,6 +2562,30 @@ mod spec {
             Some(Concurrency::Optimistic),
             PUBLISH,
         ),
+        file_op(
+            "recipe_version_submit_review",
+            Some("recipe.edit"),
+            Some(Concurrency::Optimistic),
+            UPDATE,
+        ),
+        file_op(
+            "recipe_version_approve",
+            Some("recipe.approve"),
+            Some(Concurrency::Optimistic),
+            UPDATE,
+        ),
+        file_op(
+            "recipe_version_reject",
+            Some("recipe.approve"),
+            Some(Concurrency::Optimistic),
+            UPDATE,
+        ),
+        file_op(
+            "recipe_version_release",
+            Some("recipe.approve"),
+            Some(Concurrency::Optimistic),
+            UPDATE,
+        ),
         file_op("recipe_version_scale", Some("recipe.view"), None, CALC),
         file_op("recipe_version_compare", Some("recipe.view"), None, READ),
     ];
@@ -2427,10 +2606,21 @@ mod spec {
         recipe_version_update,
         recipe_version_calculate,
         recipe_version_publish,
+        recipe_version_submit_review,
+        recipe_version_approve,
+        recipe_version_reject,
+        recipe_version_release,
         recipe_version_scale,
         recipe_version_compare
     ),
     components(schemas(
+        ReviewState,
+        SubmitReviewBody,
+        ApproveBody,
+        RejectBody,
+        ReleaseBody,
+        ReviewEvent,
+        ReviewedVersion,
         Recipe,
         NewRecipe,
         RecipePatch,
