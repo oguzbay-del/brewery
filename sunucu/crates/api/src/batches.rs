@@ -2041,7 +2041,7 @@ fn contract_only() -> ApiError {
             "parent_harvest_id": null, "strain_id": null, "amount_ml": 250.0,
             "viability_pct": 92.0, "harvested_at": "2026-11-28T12:00:00Z", "notes": null})))
 )]
-pub async fn yeast_harvest_create(
+pub fn yeast_harvest_create(
     State(_state): State<AppState>,
     ctx: RequestContext,
     Path((_ws, _batch)): Path<(Uuid, Uuid)>,
@@ -2070,7 +2070,7 @@ pub async fn yeast_harvest_create(
             "amount_ml": 250.0, "viability_pct": 92.0,
             "harvested_at": "2026-11-28T12:00:00Z", "notes": null}], "next_cursor": null})))
 )]
-pub async fn yeast_harvest_list(
+pub fn yeast_harvest_list(
     State(_state): State<AppState>,
     ctx: RequestContext,
     Path(_ws): Path<Uuid>,
@@ -2100,7 +2100,7 @@ pub async fn yeast_harvest_list(
             "next_step": "Dry hop", "due_at": "2026-11-30T09:00:00Z"}]}],
             "unassigned_vessels": []})))
 )]
-pub async fn production_board_get(
+pub fn production_board_get(
     State(_state): State<AppState>,
     ctx: RequestContext,
     Path(_ws): Path<Uuid>,
@@ -2127,7 +2127,7 @@ pub async fn production_board_get(
             "planned": 5.0, "actual": 5.4, "percent": 8.0, "status": "open", "note": null,
             "opened_at": "2026-11-28T12:00:00Z", "resolved_at": null, "resolved_by": null}]})))
 )]
-pub async fn batchdeviation_list(
+pub fn batchdeviation_list(
     State(_state): State<AppState>,
     ctx: RequestContext,
     Path((_ws, _id)): Path<(Uuid, Uuid)>,
@@ -2154,7 +2154,7 @@ pub async fn batchdeviation_list(
             "status": "open", "note": "Mash too short", "opened_at": "2026-11-28T12:00:00Z",
             "resolved_at": null, "resolved_by": null})))
 )]
-pub async fn batchdeviation_create(
+pub fn batchdeviation_create(
     State(_state): State<AppState>,
     ctx: RequestContext,
     Path((_ws, _id)): Path<(Uuid, Uuid)>,
@@ -2183,7 +2183,7 @@ pub async fn batchdeviation_create(
             "opened_at": "2026-11-28T12:00:00Z", "resolved_at": "2026-11-29T09:00:00Z",
             "resolved_by": "0192f1c07a3b70008000000000000010"})))
 )]
-pub async fn batchdeviation_update(
+pub fn batchdeviation_update(
     State(_state): State<AppState>,
     ctx: RequestContext,
     Path((_ws, _id, _deviation)): Path<(Uuid, Uuid, Uuid)>,

@@ -1065,7 +1065,7 @@ fn contract_only() -> ApiError {
             "title": "Batch summary", "parameters": [{"name": "from", "type": "date", "required": true}],
             "formats": ["json", "csv"]}]})))
 )]
-pub async fn report_definition_list(
+pub fn report_definition_list(
     State(_state): State<AppState>,
     ctx: RequestContext,
     Path(_ws): Path<Uuid>,
@@ -1088,7 +1088,7 @@ pub async fn report_definition_list(
             "error": null, "size_bytes": null, "expires_at": null,
             "created_at": "2026-11-21T10:00:00Z", "download": null, "widgets": null})))
 )]
-pub async fn report_run_create(
+pub fn report_run_create(
     State(_state): State<AppState>,
     ctx: RequestContext,
     Path(_ws): Path<Uuid>,
@@ -1116,7 +1116,7 @@ pub async fn report_run_create(
             "download": {"url": "https://files.example.test/x?sig=abc", "expires_at": "2026-11-21T10:30:00Z"},
             "widgets": null})))
 )]
-pub async fn report_run_get(
+pub fn report_run_get(
     State(_state): State<AppState>,
     ctx: RequestContext,
     Path((_ws, _id)): Path<(Uuid, Uuid)>,
