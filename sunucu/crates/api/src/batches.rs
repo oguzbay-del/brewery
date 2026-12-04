@@ -50,6 +50,8 @@ pub const PLAN_PERMISSION: &str = "batch.plan";
 pub const RECORD_PERMISSION: &str = "batch.record";
 /// Permission that reads batches.
 pub const READ_PERMISSION: &str = "recipe.view";
+/// Write permission of yeast harvests (`batch.edit` is not in the permission set).
+const YEAST_HARVEST_WRITE_PERMISSION: &str = "recipe.edit";
 
 const STAGES: &[&str] = &[
     "planned",
@@ -1850,6 +1852,359 @@ pub async fn tank_tour_get(
     Err(ApiError::unavailable(60))
 }
 
+// --- contract-only operations (API-GAP batch C) -------------------------------------------
+// The operations below are in the contract only. They have no route and no database access
+// yet. Each handler checks the permission and answers `503` until the server task binds it.
+
+/// A yeast harvest from a batch.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct YeastHarvest {
+    /// Identifier.
+    pub id: Uuid,
+    /// The batch that the yeast came from.
+    pub batch_id: Uuid,
+    /// Generation of this harvest: the source generation plus one.
+    pub generation: i32,
+    /// The harvest that the pitched yeast came from (lineage); empty for a first generation.
+    pub parent_harvest_id: Option<Uuid>,
+    /// Yeast strain.
+    pub strain_id: Option<Uuid>,
+    /// Harvested amount, ml.
+    pub amount_ml: f64,
+    /// Viability, percent.
+    pub viability_pct: Option<f64>,
+    /// Harvested at.
+    pub harvested_at: DateTime<Utc>,
+    /// Notes.
+    pub notes: Option<String>,
+}
+
+/// Body that records a yeast harvest.
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NewYeastHarvest {
+    /// Harvested at.
+    pub harvested_at: DateTime<Utc>,
+    /// Harvested amount, ml.
+    pub amount_ml: f64,
+    /// Generation of the yeast that was pitched into the batch.
+    pub source_generation: i32,
+    /// Viability, percent.
+    pub viability_pct: Option<f64>,
+    /// Notes.
+    pub notes: Option<String>,
+}
+
+/// Filter of the yeast harvest list.
+#[derive(Debug, Deserialize)]
+pub struct YeastHarvestFilter {
+    /// Only this strain.
+    pub strain_id: Option<Uuid>,
+}
+
+/// A vessel on the production board.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct BoardVessel {
+    /// Identifier.
+    pub id: Uuid,
+    /// Name.
+    pub name: String,
+}
+
+/// One batch on the production board.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct BoardBatch {
+    /// The batch.
+    pub batch_id: Uuid,
+    /// Name of the recipe.
+    pub recipe_name: String,
+    /// The vessel that holds the batch.
+    pub vessel: Option<BoardVessel>,
+    /// Day count of the batch in its stage.
+    pub day: i32,
+    /// Name of the next step.
+    pub next_step: Option<String>,
+    /// When the next step is due.
+    pub due_at: Option<DateTime<Utc>>,
+}
+
+/// A stage column of the production board.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct BoardColumn {
+    /// Stage name.
+    pub stage: String,
+    /// The batches in this stage.
+    pub batches: Vec<BoardBatch>,
+}
+
+/// All active batches grouped by stage.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct ProductionBoard {
+    /// One column for each stage.
+    pub columns: Vec<BoardColumn>,
+    /// Vessels that hold no batch.
+    pub unassigned_vessels: Vec<BoardVessel>,
+}
+
+/// Filter of the production board.
+#[derive(Debug, Deserialize)]
+pub struct BoardQuery {
+    /// Batch status filter (default `active`).
+    pub status: Option<String>,
+    /// Only this vessel.
+    pub vessel_id: Option<Uuid>,
+    /// Largest number of batches.
+    pub limit: Option<u32>,
+}
+
+/// A deviation record of a batch.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct BatchDeviation {
+    /// Identifier.
+    pub id: Uuid,
+    /// Kind, for example `ingredient_amount` or a manual quality kind.
+    pub kind: String,
+    /// The plan line that the record refers to.
+    pub line_ref: Option<String>,
+    /// Planned value.
+    pub planned: Option<f64>,
+    /// Actual value.
+    pub actual: Option<f64>,
+    /// Deviation, percent.
+    pub percent: Option<f64>,
+    /// `open`, `acknowledged` or `resolved`.
+    pub status: String,
+    /// Note.
+    pub note: Option<String>,
+    /// Opened at.
+    pub opened_at: DateTime<Utc>,
+    /// Resolved at.
+    pub resolved_at: Option<DateTime<Utc>>,
+    /// The member who resolved the record.
+    pub resolved_by: Option<Uuid>,
+}
+
+/// The deviation records of a batch.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct BatchDeviationList {
+    /// The records.
+    pub items: Vec<BatchDeviation>,
+}
+
+/// Filter of the deviation list.
+#[derive(Debug, Deserialize)]
+pub struct DeviationFilter {
+    /// `open`, `acknowledged` or `resolved`.
+    pub status: Option<String>,
+}
+
+/// Body that logs a manual deviation.
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NewBatchDeviation {
+    /// Kind of the deviation.
+    pub kind: String,
+    /// Note.
+    pub note: String,
+    /// Measured value.
+    pub measured_value: Option<f64>,
+}
+
+/// Patch of a deviation record.
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct BatchDeviationPatch {
+    /// `open`, `acknowledged` or `resolved`. Reopen is allowed.
+    pub status: Option<String>,
+    /// Note.
+    pub note: Option<String>,
+}
+
+fn contract_only() -> ApiError {
+    ApiError::unavailable(60)
+}
+
+/// Records a yeast harvest of a batch. The generation is the source generation plus one.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/batches/{batch_id}/yeast-harvests",
+    tag = "batches",
+    operation_id = "yeast_harvest_create",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("batch_id" = Uuid, Path, description = "Batch")
+    ),
+    request_body = NewYeastHarvest,
+    responses((status = 201, description = "The recorded harvest", body = YeastHarvest,
+        example = json!({"id": "0192f1c07a3b7000800000000000000b",
+            "batch_id": "0192f1c07a3b7000800000000000000c", "generation": 2,
+            "parent_harvest_id": null, "strain_id": null, "amount_ml": 250.0,
+            "viability_pct": 92.0, "harvested_at": "2026-11-28T12:00:00Z", "notes": null})))
+)]
+// contract only, see #995-#998
+#[allow(clippy::needless_pass_by_value)]
+pub fn yeast_harvest_create(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, _batch)): Path<(Uuid, Uuid)>,
+    ApiJson(_body): ApiJson<NewYeastHarvest>,
+) -> ApiResult<Response> {
+    ctx.require(YEAST_HARVEST_WRITE_PERMISSION)?;
+    Err(contract_only())
+}
+
+/// Lists yeast harvests with their lineage.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/yeast-harvests",
+    tag = "batches",
+    operation_id = "yeast_harvest_list",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("strain_id" = Option<Uuid>, Query, description = "Only this yeast strain"),
+        ("limit" = Option<u32>, Query, description = "Page size, 1..=200 (default 50)"),
+        ("cursor" = Option<String>, Query, description = "`next_cursor` of the previous page")
+    ),
+    responses((status = 200, description = "A page of yeast harvests", body = Page<YeastHarvest>,
+        example = json!({"items": [{"id": "0192f1c07a3b7000800000000000000b",
+            "batch_id": "0192f1c07a3b7000800000000000000c", "generation": 2,
+            "parent_harvest_id": "0192f1c07a3b7000800000000000000d", "strain_id": null,
+            "amount_ml": 250.0, "viability_pct": 92.0,
+            "harvested_at": "2026-11-28T12:00:00Z", "notes": null}], "next_cursor": null})))
+)]
+// contract only, see #995-#998
+#[allow(clippy::needless_pass_by_value)]
+pub fn yeast_harvest_list(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path(_ws): Path<Uuid>,
+    ApiQuery(_params): ApiQuery<ListParams>,
+    ApiQuery(_filter): ApiQuery<YeastHarvestFilter>,
+) -> ApiResult<Json<Page<YeastHarvest>>> {
+    ctx.require(READ_PERMISSION)?;
+    Err(contract_only())
+}
+
+/// Returns all active batches grouped by stage, with vessel, day count and next step.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/production/board",
+    tag = "batches",
+    operation_id = "production_board_get",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("status" = Option<String>, Query, description = "Batch status filter (default `active`)"),
+        ("vessel_id" = Option<Uuid>, Query, description = "Only this vessel"),
+        ("limit" = Option<u32>, Query, description = "Largest number of batches")
+    ),
+    responses((status = 200, description = "The production board", body = ProductionBoard,
+        example = json!({"columns": [{"stage": "fermenting", "batches": [{
+            "batch_id": "0192f1c07a3b7000800000000000000c", "recipe_name": "Pale Ale",
+            "vessel": {"id": "0192f1c07a3b7000800000000000000e", "name": "FV-1"}, "day": 3,
+            "next_step": "Dry hop", "due_at": "2026-11-30T09:00:00Z"}]}],
+            "unassigned_vessels": []})))
+)]
+// contract only, see #995-#998
+#[allow(clippy::needless_pass_by_value)]
+pub fn production_board_get(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path(_ws): Path<Uuid>,
+    ApiQuery(_query): ApiQuery<BoardQuery>,
+) -> ApiResult<Json<ProductionBoard>> {
+    ctx.require(READ_PERMISSION)?;
+    Err(contract_only())
+}
+
+/// Lists the deviation records of a batch.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/batches/{id}/deviations",
+    tag = "batches",
+    operation_id = "batchdeviation_list",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Batch"),
+        ("status" = Option<String>, Query, description = "`open`, `acknowledged` or `resolved`")
+    ),
+    responses((status = 200, description = "The deviation records", body = BatchDeviationList,
+        example = json!({"items": [{"id": "0192f1c07a3b7000800000000000000b",
+            "kind": "ingredient_amount", "line_ref": "fermentable:0192f1c07a3b7000800000000000000f",
+            "planned": 5.0, "actual": 5.4, "percent": 8.0, "status": "open", "note": null,
+            "opened_at": "2026-11-28T12:00:00Z", "resolved_at": null, "resolved_by": null}]})))
+)]
+// contract only, see #995-#998
+#[allow(clippy::needless_pass_by_value)]
+pub fn batchdeviation_list(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, _id)): Path<(Uuid, Uuid)>,
+    ApiQuery(_filter): ApiQuery<DeviationFilter>,
+) -> ApiResult<Json<BatchDeviationList>> {
+    ctx.require(READ_PERMISSION)?;
+    Err(contract_only())
+}
+
+/// Logs a manual deviation record, for example off-flavor or a gravity miss.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/batches/{id}/deviations",
+    tag = "batches",
+    operation_id = "batchdeviation_create",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Batch")
+    ),
+    request_body = NewBatchDeviation,
+    responses((status = 201, description = "The created record", body = BatchDeviation,
+        example = json!({"id": "0192f1c07a3b7000800000000000000b", "kind": "gravity_miss",
+            "line_ref": null, "planned": 1.052, "actual": 1.046, "percent": null,
+            "status": "open", "note": "Mash too short", "opened_at": "2026-11-28T12:00:00Z",
+            "resolved_at": null, "resolved_by": null})))
+)]
+// contract only, see #995-#998
+#[allow(clippy::needless_pass_by_value)]
+pub fn batchdeviation_create(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, _id)): Path<(Uuid, Uuid)>,
+    ApiJson(_body): ApiJson<NewBatchDeviation>,
+) -> ApiResult<Response> {
+    ctx.require(RECORD_PERMISSION)?;
+    Err(contract_only())
+}
+
+/// Changes the status or the note of a deviation record. Open to acknowledged to resolved; reopen is allowed.
+#[utoipa::path(
+    patch,
+    path = "/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}",
+    tag = "batches",
+    operation_id = "batchdeviation_update",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Batch"),
+        ("deviation_id" = Uuid, Path, description = "Deviation record")
+    ),
+    request_body(content = BatchDeviationPatch, content_type = "application/merge-patch+json"),
+    responses((status = 200, description = "The updated record", body = BatchDeviation,
+        example = json!({"id": "0192f1c07a3b7000800000000000000b", "kind": "gravity_miss",
+            "line_ref": null, "planned": 1.052, "actual": 1.046, "percent": null,
+            "status": "resolved", "note": "Mash time corrected",
+            "opened_at": "2026-11-28T12:00:00Z", "resolved_at": "2026-11-29T09:00:00Z",
+            "resolved_by": "0192f1c07a3b70008000000000000010"})))
+)]
+// contract only, see #995-#998
+#[allow(clippy::needless_pass_by_value)]
+pub fn batchdeviation_update(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, _id, _deviation)): Path<(Uuid, Uuid, Uuid)>,
+    MergePatch(_patch): MergePatch<BatchDeviationPatch>,
+) -> ApiResult<Response> {
+    ctx.require(RECORD_PERMISSION)?;
+    Err(contract_only())
+}
+
 /// The batch routes, wrapped with the sign-in and idempotency layers.
 pub fn routes(state: &AppState) -> Router<AppState> {
     const WS: &str = "/v1/workspaces/{ws}";
@@ -2226,6 +2581,27 @@ mod spec {
         file_op("batch_summary", Some("recipe.view"), None, READ),
         file_op("production_today", Some("recipe.view"), None, READ),
         file_op("tank_tour_get", Some("recipe.view"), None, READ),
+        file_op("production_board_get", Some("recipe.view"), None, READ),
+        file_op(
+            "yeast_harvest_create",
+            Some("recipe.edit"),
+            Some(Concurrency::Append),
+            CREATE,
+        ),
+        file_op("yeast_harvest_list", Some("recipe.view"), None, LIST),
+        file_op("batchdeviation_list", Some("recipe.view"), None, READ),
+        file_op(
+            "batchdeviation_create",
+            Some("batch.record"),
+            Some(Concurrency::Append),
+            CREATE,
+        ),
+        file_op(
+            "batchdeviation_update",
+            Some("batch.record"),
+            Some(Concurrency::FieldLww),
+            UPDATE,
+        ),
         file_op("calendar_list", Some("recipe.view"), None, LIST),
         file_op("calendar_plan", Some("recipe.view"), None, WRITE),
         file_op("batchquality_get", Some("recipe.view"), None, READ),
@@ -2265,6 +2641,12 @@ mod spec {
         batch_summary,
         production_today,
         tank_tour_get,
+        production_board_get,
+        yeast_harvest_create,
+        yeast_harvest_list,
+        batchdeviation_list,
+        batchdeviation_create,
+        batchdeviation_update,
         calendar_list,
         calendar_plan,
         batchquality_get,
@@ -2279,6 +2661,16 @@ mod spec {
         TankTourItem,
         TankTourMeasurement,
         TankTourAlert,
+        YeastHarvest,
+        NewYeastHarvest,
+        ProductionBoard,
+        BoardColumn,
+        BoardBatch,
+        BoardVessel,
+        BatchDeviation,
+        BatchDeviationList,
+        NewBatchDeviation,
+        BatchDeviationPatch,
         Batch,
         BatchStep,
         Actual,
