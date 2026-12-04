@@ -3,6 +3,7 @@
 //! endpoints come in later jobs and use these building blocks.
 
 pub mod account_deletion;
+pub mod api_gaps;
 pub mod app_version;
 pub mod auth;
 pub mod authz;
