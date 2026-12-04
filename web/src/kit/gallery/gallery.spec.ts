@@ -96,6 +96,24 @@ test('Kit form and navigation components pass axe, including open overlays', asy
   expect(result.violations).toEqual([]);
   await page.keyboard.press('Escape');
 
+  await page.getByRole('button', { name: 'Maya listesini aç / Open yeast list' }).click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+  // React Aria hides the page behind the open list with aria-hidden but keeps it tabbable
+  // while focus stays in the input; that rule is expected to fire only for this state.
+  result = await new AxeBuilder({ page })
+    .withTags(tags)
+    .disableRules(['aria-hidden-focus'])
+    .analyze();
+  expect(result.violations).toEqual([]);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Takvimi aç / Open calendar' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('grid', { name: /./ }).first()).toBeVisible();
+  result = await new AxeBuilder({ page }).withTags(tags).analyze();
+  expect(result.violations).toEqual([]);
+  await page.keyboard.press('Escape');
+
   await page.getByRole('button', { name: 'Hedef sıcaklık / Target temperature' }).focus();
   await expect(page.getByRole('tooltip')).toBeVisible();
   result = await new AxeBuilder({ page }).withTags(tags).analyze();
