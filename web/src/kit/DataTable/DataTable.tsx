@@ -1,0 +1,148 @@
+import type { ReactNode } from 'react';
+import {
+  Cell,
+  Checkbox,
+  Column,
+  Row,
+  Table,
+  TableBody,
+  TableHeader,
+  type Selection,
+  type SortDescriptor,
+} from 'react-aria-components';
+import './DataTable.css';
+
+export type { Selection, SortDescriptor };
+
+export interface DataTableColumn<T> {
+  id: string;
+  header: string;
+  render: (row: T) => ReactNode;
+  /** Row header cell: names the row for assistive technology. One column should set it. */
+  isRowHeader?: boolean;
+  sortable?: boolean;
+  /** Numeric columns are end-aligned and use tabular figures. */
+  numeric?: boolean;
+}
+
+export interface DataTableProps<T extends { id: string | number }> {
+  'aria-label': string;
+  columns: DataTableColumn<T>[];
+  rows: T[];
+  sortDescriptor?: SortDescriptor;
+  onSortChange?: (descriptor: SortDescriptor) => void;
+  /** Adds a leading checkbox column. */
+  selectionMode?: 'none' | 'multiple';
+  selectedKeys?: Selection;
+  onSelectionChange?: (keys: Selection) => void;
+  /** Accessible names for the selection checkboxes (from the text catalog). */
+  selectAllLabel?: string;
+  selectRowLabel?: (row: T) => string;
+  /** Rendered when `rows` is empty, for example a `StateView` with `kind="empty"`. */
+  emptyState?: ReactNode;
+}
+
+export function DataTable<T extends { id: string | number }>({
+  columns,
+  rows,
+  selectionMode = 'none',
+  selectAllLabel,
+  selectRowLabel,
+  emptyState,
+  ...props
+}: DataTableProps<T>) {
+  const selectable = selectionMode === 'multiple';
+  const rowHeaderId =
+    columns.find((column) => column.isRowHeader)?.id ?? (selectable ? undefined : columns[0]?.id);
+
+  return (
+    <div className="kit-data-table-wrap">
+      <Table
+        aria-label={props['aria-label']}
+        className="kit-data-table"
+        selectionMode={selectionMode}
+        selectedKeys={props.selectedKeys}
+        onSelectionChange={props.onSelectionChange}
+        sortDescriptor={props.sortDescriptor}
+        onSortChange={props.onSortChange}
+      >
+        <TableHeader className="kit-data-table-head">
+          {selectable && (
+            <Column className="kit-data-table-select" width={44}>
+              <Checkbox
+                slot="selection"
+                aria-label={selectAllLabel}
+                className="kit-data-table-check"
+              >
+                <span className="kit-data-table-box" aria-hidden="true" />
+              </Checkbox>
+            </Column>
+          )}
+          {columns.map((column) => (
+            <Column
+              key={column.id}
+              id={column.id}
+              isRowHeader={column.id === rowHeaderId}
+              allowsSorting={column.sortable}
+              className="kit-data-table-column"
+              data-numeric={column.numeric || undefined}
+            >
+              {({ allowsSorting, sortDirection }) => (
+                <span className="kit-data-table-column-content">
+                  <span className="kit-data-table-column-label">{column.header}</span>
+                  {allowsSorting && (
+                    <svg
+                      className="kit-data-table-sort"
+                      data-direction={sortDirection ?? 'none'}
+                      aria-hidden="true"
+                      focusable="false"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M12 5v14M6 13l6 6 6-6" />
+                    </svg>
+                  )}
+                </span>
+              )}
+            </Column>
+          ))}
+        </TableHeader>
+        <TableBody
+          items={rows}
+          renderEmptyState={
+            emptyState ? () => <div className="kit-data-table-empty">{emptyState}</div> : undefined
+          }
+        >
+          {(row) => (
+            <Row id={row.id} className="kit-data-table-row">
+              {selectable && (
+                <Cell className="kit-data-table-select">
+                  <Checkbox
+                    slot="selection"
+                    aria-label={selectRowLabel?.(row)}
+                    className="kit-data-table-check"
+                  >
+                    <span className="kit-data-table-box" aria-hidden="true" />
+                  </Checkbox>
+                </Cell>
+              )}
+              {columns.map((column) => (
+                <Cell
+                  key={column.id}
+                  className="kit-data-table-cell"
+                  data-numeric={column.numeric || undefined}
+                >
+                  {column.render(row)}
+                </Cell>
+              ))}
+            </Row>
+          )}
+        </TableBody>
+      </Table>
+    </div>
+  );
+}
