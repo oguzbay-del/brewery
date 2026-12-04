@@ -1926,6 +1926,72 @@ pub async fn batchquality_result_put() {}
 )]
 pub async fn batchquality_release() {}
 
+// --- contract: operator Today (API-GAP E19, #997) -----------------------------------------
+// Contract only. The handler comes with the server work of the issue.
+
+/// A brew day of the Today view.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OperatorBrewDay {
+    pub batch_id: Uuid,
+    pub recipe_name: String,
+    pub planned_at: DateTime<Utc>,
+    pub next_step: Option<String>,
+}
+
+/// An active batch of the Today view.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OperatorActiveBatch {
+    pub batch_id: Uuid,
+    pub stage: String,
+    pub next_step_due_at: Option<DateTime<Utc>>,
+}
+
+/// A due task of the Today view.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OperatorDueTask {
+    pub batch_id: Uuid,
+    pub step_id: Uuid,
+    pub due_at: DateTime<Utc>,
+    pub kind: String,
+}
+
+/// An unread notification of the Today view.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OperatorNotification {
+    pub id: Uuid,
+    pub kind: String,
+    pub title: String,
+    pub created_at: DateTime<Utc>,
+}
+
+/// The operator Today view. All lists are capped; there is no pagination in v1.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct OperatorToday {
+    pub date: NaiveDate,
+    pub brew_days: Vec<OperatorBrewDay>,
+    pub active_batches: Vec<OperatorActiveBatch>,
+    pub due_tasks: Vec<OperatorDueTask>,
+    pub unread_notification_count: i64,
+    /// The first unread notifications of the caller.
+    pub notifications: Vec<OperatorNotification>,
+}
+
+/// Reads the operator Today view: brew days, active batches, due tasks and unread notifications.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/today",
+    tag = "batches",
+    operation_id = "today_get",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("date" = Option<NaiveDate>, Query, description = "Date (YYYY-MM-DD); default is today in the workspace time zone")
+    ),
+    responses((status = 200, description = "The Today view", body = OperatorToday,
+        example = json!({"date": "2026-12-04", "brew_days": [], "active_batches": [],
+            "due_tasks": [], "unread_notification_count": 0, "notifications": []})))
+)]
+pub async fn today_get() {}
+
 // --- registry entry ----------------------------------------------------------------------
 
 mod spec {
@@ -2078,6 +2144,7 @@ mod spec {
             Some(Concurrency::Append),
             CREATE,
         ),
+        file_op("today_get", Some("recipe.view"), None, READ),
     ];
 }
 
@@ -2104,7 +2171,8 @@ mod spec {
         calendar_plan,
         batchquality_get,
         batchquality_result_put,
-        batchquality_release
+        batchquality_release,
+        today_get
     ),
     components(schemas(
         Today,
@@ -2127,7 +2195,12 @@ mod spec {
         QualityRelease,
         BatchQuality,
         QualityResultBody,
-        QualityReleaseBody
+        QualityReleaseBody,
+        OperatorBrewDay,
+        OperatorActiveBatch,
+        OperatorDueTask,
+        OperatorNotification,
+        OperatorToday
     )),
     tags((name = "batches", description = "Batches, steps, actual amounts, measurements, the brew day package and the calendar"))
 )]

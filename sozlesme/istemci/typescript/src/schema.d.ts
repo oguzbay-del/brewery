@@ -3262,6 +3262,23 @@ export interface paths {
         patch: operations["tag_update"];
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads the operator Today view: brew days, active batches, due tasks and unread notifications. */
+        get: operations["today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/tools/acid-adjust": {
         parameters: {
             query?: never;
@@ -6761,6 +6778,54 @@ export interface components {
         NotificationShiftsBody: {
             /** @description The shifts. An element without `id` is new. */
             shifts: components["schemas"]["NotificationShift"][];
+        };
+        /** @description An active batch of the Today view. */
+        OperatorActiveBatch: {
+            /** Format: uuid */
+            batch_id: string;
+            /** Format: date-time */
+            next_step_due_at?: string | null;
+            stage: string;
+        };
+        /** @description A brew day of the Today view. */
+        OperatorBrewDay: {
+            /** Format: uuid */
+            batch_id: string;
+            next_step?: string | null;
+            /** Format: date-time */
+            planned_at: string;
+            recipe_name: string;
+        };
+        /** @description A due task of the Today view. */
+        OperatorDueTask: {
+            /** Format: uuid */
+            batch_id: string;
+            /** Format: date-time */
+            due_at: string;
+            kind: string;
+            /** Format: uuid */
+            step_id: string;
+        };
+        /** @description An unread notification of the Today view. */
+        OperatorNotification: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            title: string;
+        };
+        /** @description The operator Today view. All lists are capped; there is no pagination in v1. */
+        OperatorToday: {
+            active_batches: components["schemas"]["OperatorActiveBatch"][];
+            brew_days: components["schemas"]["OperatorBrewDay"][];
+            /** Format: date */
+            date: string;
+            due_tasks: components["schemas"]["OperatorDueTask"][];
+            /** @description The first unread notifications of the caller. */
+            notifications: components["schemas"]["OperatorNotification"][];
+            /** Format: int64 */
+            unread_notification_count: number;
         };
         /** @description A package type (bottle, can, keg or cask size). */
         PackageType: {
@@ -42950,6 +43015,118 @@ export interface operations {
             };
             /** @description Validation failed */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    today_get: {
+        parameters: {
+            query?: {
+                /** @description Date (YYYY-MM-DD); default is today in the workspace time zone */
+                date?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Today view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active_batches": [],
+                     *       "brew_days": [],
+                     *       "date": "2026-12-04",
+                     *       "due_tasks": [],
+                     *       "notifications": [],
+                     *       "unread_notification_count": 0
+                     *     }
+                     */
+                    "application/json": components["schemas"]["OperatorToday"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
