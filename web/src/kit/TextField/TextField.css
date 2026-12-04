@@ -1,0 +1,54 @@
+.kit-text-field {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  color: var(--label);
+}
+
+.kit-text-field-label {
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+}
+
+.kit-text-field-input {
+  min-inline-size: 0;
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+}
+
+.kit-text-field-input::placeholder {
+  color: var(--label2);
+}
+
+.kit-text-field-input[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.kit-text-field-input[data-invalid] {
+  border-color: var(--red);
+}
+
+.kit-text-field-input[data-disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kit-text-field-description {
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
+
+.kit-text-field-error {
+  color: var(--red);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}

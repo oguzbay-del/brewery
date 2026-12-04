@@ -1,0 +1,81 @@
+.kit-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  min-block-size: var(--control-height);
+  color: var(--label);
+  cursor: pointer;
+}
+
+.kit-checkbox-box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 22px;
+  block-size: 22px;
+  border: 1.5px solid var(--sep);
+  border-radius: var(--radius-xs);
+  background: var(--card);
+  color: var(--tint-ink);
+}
+
+.kit-checkbox-box svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+.kit-checkbox-check,
+.kit-checkbox-dash {
+  display: none;
+}
+
+.kit-checkbox[data-selected] .kit-checkbox-box,
+.kit-checkbox[data-indeterminate] .kit-checkbox-box {
+  border-color: var(--tint-fill);
+  background: var(--tint-fill);
+}
+
+.kit-checkbox[data-selected] .kit-checkbox-check {
+  display: inline;
+}
+
+.kit-checkbox[data-indeterminate] .kit-checkbox-dash {
+  display: inline;
+}
+
+.kit-checkbox[data-indeterminate] .kit-checkbox-check {
+  display: none;
+}
+
+.kit-checkbox[data-focus-visible] .kit-checkbox-box {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.kit-checkbox[data-invalid] .kit-checkbox-box {
+  border-color: var(--red);
+}
+
+.kit-checkbox[data-disabled] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.kit-checkbox-copy {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.kit-checkbox-label,
+.kit-checkbox-description {
+  overflow-wrap: anywhere;
+}
+
+.kit-checkbox-description {
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+}
