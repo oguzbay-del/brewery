@@ -1,0 +1,40 @@
+.e26-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-4);
+  color: var(--label);
+}
+
+.e26-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.e26-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.e26-section-title {
+  margin: 0;
+}
+
+.e26-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+
+.e26-regulatory {
+  align-items: flex-start;
+}
+
+.e26-regulatory-text {
+  margin: 0;
+  color: var(--label2);
+}
