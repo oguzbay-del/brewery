@@ -1,0 +1,16 @@
+{
+  "en": {
+    "shell.actions": "Shell controls",
+    "shell.more": "More",
+    "shell.open_navigation": "Open navigation",
+    "shell.inspector": "Inspector",
+    "shell.close": "Close"
+  },
+  "tr": {
+    "shell.actions": "Uygulama kontrolleri",
+    "shell.more": "Diğer",
+    "shell.open_navigation": "Gezinmeyi aç",
+    "shell.inspector": "İnceleyici",
+    "shell.close": "Kapat"
+  }
+}

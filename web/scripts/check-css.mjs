@@ -1,5 +1,5 @@
 // Usage: node scripts/check-css.mjs
-// An exception applies to one declaration: put /* allowed: reason */ immediately
+// A z-index or overflow exception applies to one declaration: put /* allowed: reason */ immediately
 // before it, inside it, or after its semicolon on the same line.
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
@@ -78,13 +78,16 @@ function hasRawColor(value, property) {
     return true;
   for (const match of value.matchAll(/(?:^|[^\w-])([a-z][\w-]*)(\s*\()?/gi)) {
     const name = match[1].toLowerCase();
-    if (match[2] && colorFunctions.test(name)) return true;
+    if (match[2] && colorFunctions.test(name)) {
+      const source = value.slice(match.index + match[0].length);
+      if (!/^\s*from\s+var\(\s*--/i.test(source)) return true;
+    }
     if (!match[2] && colorProperty.test(property) && colorNames.has(name)) return true;
   }
   return false;
 }
 
-export function scanCss(css) {
+export function scanCss(css, { colorOnly = false } = {}) {
   const { text, comments } = maskCss(css);
   const findings = [];
   let start = 0;
@@ -119,9 +122,9 @@ export function scanCss(css) {
           !text.slice(end + 1, c.start).trim() &&
           allowed.test(c.text),
       );
-    if (before || inside || after) return;
     const line = css.slice(0, propertyOffset).split(/\r\n|\r|\n/).length;
     if (hasRawColor(value, property)) findings.push({ line, rule: 'raw color' });
+    if (colorOnly || before || inside || after) return;
     if (property === 'z-index') {
       const match = /^var\(\s*(--z-[\w-]+)\s*\)\s*(?:!important\s*)?$/i.exec(value);
       if (!match || !zTokens.has(match[1])) findings.push({ line, rule: 'raw z-index' });
@@ -153,19 +156,19 @@ export function scanCss(css) {
 export function scanTree(root = webRoot) {
   const src = resolve(root, 'src');
   const findings = [];
-  function walk(dir) {
+  function walk(dir, colorOnly = false) {
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
       a.name.localeCompare(b.name),
     )) {
       const path = resolve(dir, entry.name);
       if (entry.isDirectory()) {
-        if (path !== resolve(src, 'kit')) walk(path);
+        walk(path, colorOnly || path === resolve(src, 'kit'));
       } else if (
         entry.isFile() &&
         entry.name.endsWith('.css') &&
         path !== resolve(src, 'styles/tokens.css')
       ) {
-        for (const finding of scanCss(readFileSync(path, 'utf8'))) {
+        for (const finding of scanCss(readFileSync(path, 'utf8'), { colorOnly })) {
           findings.push({ path: relative(root, path).split(sep).join('/'), ...finding });
         }
       }

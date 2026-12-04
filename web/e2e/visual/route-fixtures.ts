@@ -280,6 +280,14 @@ export async function nextFrame(page: Page): Promise<void> {
 }
 
 export async function waitForRouteReady(page: Page, route: ReportRoute): Promise<RouteReady> {
+  // The batches route names its section with aria-label and does not expose the shared heading id.
+  if (route.name === 'batches') {
+    const batchSection = page.locator('section[aria-label]').first();
+    await batchSection.waitFor({ state: 'visible' });
+    const heading = ((await batchSection.getAttribute('aria-label')) ?? '').trim();
+    const hash = await page.evaluate(() => window.location.hash);
+    return { heading, hash, sectionVisible: await batchSection.isVisible() };
+  }
   const section = page.locator(`section[aria-labelledby="${route.headingId}"]`);
   await section.waitFor({ state: 'visible' });
   await page.waitForFunction(
