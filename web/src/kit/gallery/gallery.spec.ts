@@ -17,6 +17,12 @@ for (const theme of themes) {
     await page.getByRole('option', { name: themeLabels[theme] }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
     await expect(page.locator('[data-case]')).toHaveCount(5);
+    const note = page.getByRole('textbox', { name: 'Partiye not / Batch note' });
+    await expect(note).toHaveAttribute('aria-invalid', 'true');
+    await expect(note).toHaveAccessibleDescription(
+      'Ekipçe görülür. / Visible to the team. Not boş olamaz. / The note cannot be empty.',
+    );
+    await expect(page.getByRole('group', { name: 'Partiye not / Batch note' })).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath(`kit-${theme}.png`),
       animations: 'disabled',
@@ -27,6 +33,20 @@ for (const theme of themes) {
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(result.violations).toEqual([]);
+    const toolbar = page.getByRole('toolbar', { name: 'Araç çubuğu / Toolbar' });
+    const save = toolbar.getByRole('button', { name: 'Kaydet / Save' });
+    await save.focus();
+    await page.keyboard.press('ArrowRight');
+    const more = toolbar.getByRole('button', { name: 'Diğer / More' });
+    await expect(more).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('menuitem', { name: 'Dışa aktar / Export' })).toBeVisible();
+    const openMenu = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+      .analyze();
+    expect(openMenu.violations).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
   });
 }
 
@@ -95,6 +115,7 @@ test('Kit form and navigation components pass axe, including open overlays', asy
   result = await new AxeBuilder({ page }).withTags(tags).analyze();
   expect(result.violations).toEqual([]);
   await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Parti ayrıntısı / Batch details' })).toBeFocused();
 
   await page.getByRole('button', { name: 'Maya listesini aç / Open yeast list' }).click();
   await expect(page.getByRole('listbox')).toBeVisible();

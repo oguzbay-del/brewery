@@ -18,7 +18,11 @@ describe('FormField', () => {
     render(
       <FormField label="Mash temperature" description="In degrees." errorMessage="Too high.">
         {({ labelId, descriptionId, errorId }) => (
-          <input aria-labelledby={labelId} aria-describedby={`${descriptionId} ${errorId}`} />
+          <input
+            aria-labelledby={labelId}
+            aria-describedby={`${descriptionId} ${errorId}`}
+            aria-invalid="true"
+          />
         )}
       </FormField>,
     );
@@ -26,6 +30,11 @@ describe('FormField', () => {
     expect(screen.getByRole('textbox', { name: 'Mash temperature' })).toHaveAccessibleDescription(
       'In degrees. Too high.',
     );
+    expect(screen.getByRole('textbox', { name: 'Mash temperature' })).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(screen.getByRole('group', { name: 'Mash temperature' })).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent('Too high.');
   });
 

@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { Label, Text } from 'react-aria-components';
 import './FormField.css';
 
 export interface FormFieldProps {
@@ -18,14 +19,14 @@ export function FormField({ label, description, errorMessage, children }: FormFi
 
   return (
     <div className="kit-form-field" role="group" aria-labelledby={labelId}>
-      <span id={labelId} className="kit-form-field-label">
+      <Label elementType="span" id={labelId} className="kit-form-field-label">
         {label}
-      </span>
+      </Label>
       {children({ labelId, descriptionId, errorId })}
       {description && (
-        <span id={descriptionId} className="kit-form-field-description">
+        <Text elementType="span" id={descriptionId} className="kit-form-field-description">
           {description}
-        </span>
+        </Text>
       )}
       {errorMessage && (
         <span id={errorId} role="alert" className="kit-form-field-error">

@@ -97,3 +97,7 @@ body {
   padding: var(--space-3);
   border-radius: var(--radius-md);
 }
+
+.kit-gallery-toolbar-example {
+  inline-size: min(100%, 12rem);
+}
