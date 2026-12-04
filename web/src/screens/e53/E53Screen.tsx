@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, FieldGroup, NumberField, StateView, TextField } from '../../kit';
+import { Button, Callout, FieldGroup, NumberField, StateView, TextField } from '../../kit';
 import './E53Screen.css';
 
 export interface E53ScreenState {
@@ -32,6 +32,8 @@ export interface E53ScreenProps {
   submitLabel: string;
   onSubmit: () => void;
   isSubmitting?: boolean;
+  formError?: string;
+  notice?: string;
   /** Set when the user has no permission to save. */
   isReadOnly?: boolean;
 }
@@ -85,6 +87,8 @@ export function E53Screen(props: E53ScreenProps) {
               ))}
             </div>
           </FieldGroup>
+          {props.formError && <Callout tone="error" title={props.formError} />}
+          {props.notice && <Callout tone="success" title={props.notice} />}
           <div>
             <Button type="submit" isDisabled={isReadOnly || props.isSubmitting}>
               {props.submitLabel}
