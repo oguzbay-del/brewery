@@ -1,0 +1,26 @@
+.e45-screen {
+  display: grid;
+  gap: var(--space-5);
+  margin-inline: auto;
+  max-inline-size: var(--content-max);
+  padding: clamp(var(--space-3), 3vw, var(--space-7));
+}
+
+.e45-summaries {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+@media print {
+  .e45-screen {
+    max-inline-size: none;
+    padding: 0;
+    color: var(--label);
+    background: var(--card);
+  }
+
+  .e45-no-print {
+    display: none;
+  }
+}
