@@ -1,0 +1,187 @@
+//! Contract-only API operations that close screen gaps (`SCREEN_ENDPOINT_GAPS.md`).
+//!
+//! Each operation here is an owner-approved proposal. The handlers are stubs and no route is
+//! served yet: the module registers the `OpenAPI` fragment and the `OPERATIONS` rows so that
+//! the contract and the TypeScript types exist before the server logic. A later task adds the
+//! routes and moves each handler to its resource module.
+
+use axum::{Json, Router};
+use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+use uuid::Uuid;
+
+use crate::{
+    AppState,
+    error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, ProblemDetails},
+};
+
+/// The stub answer until the server logic exists.
+fn not_served<T>() -> ApiResult<Json<T>> {
+    Err(ApiError::new(ErrorCode::Unavailable))
+}
+
+/// No route is served yet.
+pub fn routes(_state: &AppState) -> Router<AppState> {
+    Router::new()
+}
+
+// --- E39: vessel transfer, split and merge -------------------------------------------------
+
+/// What a vessel transfer does.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum VesselTransferKind {
+    /// Moves liquid from the source vessel to the target vessel.
+    Transfer,
+    /// Splits the batch of the source vessel across the source and the target vessel.
+    Split,
+    /// Merges the liquid of the source vessel into the target vessel.
+    Merge,
+}
+
+/// Request to move liquid between two vessels.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct NewVesselTransfer {
+    /// Vessel that receives the liquid.
+    pub target_vessel_id: Uuid,
+    /// Volume that moves, in litres.
+    pub volume_l: f64,
+    /// Kind of the transfer.
+    pub kind: VesselTransferKind,
+    /// Batch that the volume belongs to.
+    pub batch_id: Option<Uuid>,
+    /// When the transfer happened.
+    pub occurred_at: DateTime<Utc>,
+    /// Free-text note.
+    pub note: Option<String>,
+}
+
+/// Source vessel after a transfer.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct VesselTransferSource {
+    /// Source vessel.
+    pub vessel_id: Uuid,
+    /// Volume left in the source vessel, in litres.
+    pub remaining_volume_l: f64,
+}
+
+/// Target vessel after a transfer.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct VesselTransferTarget {
+    /// Target vessel.
+    pub vessel_id: Uuid,
+    /// Volume in the target vessel, in litres.
+    pub volume_l: f64,
+    /// Batches that the target vessel holds.
+    pub batch_ids: Vec<Uuid>,
+}
+
+/// Result of a vessel transfer.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct VesselTransfer {
+    /// Transfer record.
+    pub transfer_id: Uuid,
+    /// Source vessel after the transfer.
+    pub source: VesselTransferSource,
+    /// Target vessel after the transfer.
+    pub target: VesselTransferTarget,
+}
+
+/// Records a transfer, split or merge of liquid between two vessels.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/vessels/{id}/transfers",
+    tag = "settings",
+    operation_id = "vessels_transfer",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Source vessel"),
+        ("Idempotency-Key" = String, Header, description = "Client generated key (ADR-0008 rule 6)")
+    ),
+    request_body = NewVesselTransfer,
+    responses((status = 201, description = "The transfer and both vessels after it", body = VesselTransfer,
+        example = json!({"transfer_id": "0192f1c07a3b7000800000000000000e",
+            "source": {"vessel_id": "0192f1c07a3b7000800000000000000a", "remaining_volume_l": 5.0},
+            "target": {"vessel_id": "0192f1c07a3b7000800000000000000b", "volume_l": 20.0,
+                "batch_ids": ["0192f1c07a3b7000800000000000000c"]}}))
+    )
+)]
+pub async fn vessels_transfer(
+    ApiJson(_body): ApiJson<NewVesselTransfer>,
+) -> ApiResult<Json<VesselTransfer>> {
+    not_served()
+}
+
+mod spec {
+    use crate::concurrency::Concurrency;
+    use crate::error::ErrorCode;
+    use crate::error::ErrorCode::{
+        Conflict, Forbidden, Internal, MalformedRequest, NotFound, PayloadTooLarge, RateLimited,
+        Unauthenticated, Unavailable, UnsupportedMediaType, UpgradeRequired, ValidationFailed,
+    };
+    use crate::openapi::{OperationSpec, file_op};
+
+    const READ: &[ErrorCode] = &[
+        MalformedRequest,
+        Unauthenticated,
+        Forbidden,
+        NotFound,
+        RateLimited,
+        UpgradeRequired,
+        Internal,
+        Unavailable,
+    ];
+    #[allow(dead_code)]
+    const WRITE: &[ErrorCode] = &[
+        MalformedRequest,
+        Unauthenticated,
+        Forbidden,
+        NotFound,
+        Conflict,
+        PayloadTooLarge,
+        UnsupportedMediaType,
+        ValidationFailed,
+        RateLimited,
+        UpgradeRequired,
+        Internal,
+        Unavailable,
+    ];
+    #[allow(dead_code)]
+    const CREATE: &[ErrorCode] = &[
+        MalformedRequest,
+        Unauthenticated,
+        Forbidden,
+        NotFound,
+        Conflict,
+        ErrorCode::IdempotencyInProgress,
+        PayloadTooLarge,
+        UnsupportedMediaType,
+        ValidationFailed,
+        ErrorCode::IdempotencyMismatch,
+        RateLimited,
+        UpgradeRequired,
+        Internal,
+        Unavailable,
+    ];
+
+    pub(super) const OPERATIONS: &[OperationSpec] = &[
+        file_op("vessels_transfer", Some("batch.record"), Some(Concurrency::Append), CREATE),
+    ];
+}
+
+#[derive(Debug, utoipa::OpenApi)]
+#[openapi(
+    paths(vessels_transfer),
+    components(schemas(NewVesselTransfer, VesselTransfer, VesselTransferSource, VesselTransferTarget, VesselTransferKind, ProblemDetails)),
+    tags((name = "api gaps", description = "Contract-only operations for screen gaps"))
+)]
+struct ModuleDoc;
+
+/// Registry entry.
+pub const MODULE: crate::modules::Module = crate::modules::Module {
+    name: "api_gaps",
+    routes,
+    operations: spec::OPERATIONS,
+    openapi: <ModuleDoc as utoipa::OpenApi>::openapi,
+};

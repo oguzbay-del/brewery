@@ -3645,6 +3645,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/vessels/{id}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Records a transfer, split or merge of liquid between two vessels. */
+        post: operations["vessels_transfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/water-profiles": {
         parameters: {
             query?: never;
@@ -6742,6 +6759,33 @@ export interface components {
             /** @description Name, 1 to 100 characters. */
             name: string;
         };
+        /** @description Request to move liquid between two vessels. */
+        NewVesselTransfer: {
+            /**
+             * Format: uuid
+             * @description Batch that the volume belongs to.
+             */
+            batch_id?: string | null;
+            /** @description Kind of the transfer. */
+            kind: components["schemas"]["VesselTransferKind"];
+            /** @description Free-text note. */
+            note?: string | null;
+            /**
+             * Format: date-time
+             * @description When the transfer happened.
+             */
+            occurred_at: string;
+            /**
+             * Format: uuid
+             * @description Vessel that receives the liquid.
+             */
+            target_vessel_id: string;
+            /**
+             * Format: double
+             * @description Volume that moves, in litres.
+             */
+            volume_l: number;
+        };
         /** @description Response of `POST /v1/auth/nonce`. */
         NonceResponse: {
             /**
@@ -9801,6 +9845,51 @@ export interface components {
             kind: string;
             /** @description Name. */
             name: string;
+        };
+        /** @description Result of a vessel transfer. */
+        VesselTransfer: {
+            /** @description Source vessel after the transfer. */
+            source: components["schemas"]["VesselTransferSource"];
+            /** @description Target vessel after the transfer. */
+            target: components["schemas"]["VesselTransferTarget"];
+            /**
+             * Format: uuid
+             * @description Transfer record.
+             */
+            transfer_id: string;
+        };
+        /**
+         * @description What a vessel transfer does.
+         * @enum {string}
+         */
+        VesselTransferKind: "transfer" | "split" | "merge";
+        /** @description Source vessel after a transfer. */
+        VesselTransferSource: {
+            /**
+             * Format: double
+             * @description Volume left in the source vessel, in litres.
+             */
+            remaining_volume_l: number;
+            /**
+             * Format: uuid
+             * @description Source vessel.
+             */
+            vessel_id: string;
+        };
+        /** @description Target vessel after a transfer. */
+        VesselTransferTarget: {
+            /** @description Batches that the target vessel holds. */
+            batch_ids: string[];
+            /**
+             * Format: uuid
+             * @description Target vessel.
+             */
+            vessel_id: string;
+            /**
+             * Format: double
+             * @description Volume in the target vessel, in litres.
+             */
+            volume_l: number;
         };
         /** @description A water addition line. */
         WaterAdditionLine: {
@@ -46742,6 +46831,168 @@ export interface operations {
             /** @description Internal error */
             500: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    vessels_transfer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Source vessel */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVesselTransfer"];
+            };
+        };
+        responses: {
+            /** @description The transfer and both vessels after it */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "source": {
+                     *         "remaining_volume_l": 5,
+                     *         "vessel_id": "0192f1c07a3b7000800000000000000a"
+                     *       },
+                     *       "target": {
+                     *         "batch_ids": [
+                     *           "0192f1c07a3b7000800000000000000c"
+                     *         ],
+                     *         "vessel_id": "0192f1c07a3b7000800000000000000b",
+                     *         "volume_l": 20
+                     *       },
+                     *       "transfer_id": "0192f1c07a3b7000800000000000000e"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["VesselTransfer"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {

@@ -55,6 +55,7 @@ pub const MODULES: &[Module] = &[
     crate::import_export::MODULE,
     crate::account_deletion::MODULE,
     crate::oauth::MODULE,
+    crate::api_gaps::MODULE,
 ];
 
 /// The routes of all modules, with the auth services as a request extension.
@@ -182,6 +183,7 @@ pub const MODULE_KEY_MAP: &[(&str, &str)] = &[
     ("import-export", "core"),
     ("account_deletion", "core"),
     ("oauth", "core"),
+    ("api_gaps", "core"),
 ];
 
 /// Returns the product module for an API module name.
