@@ -2871,6 +2871,26 @@ export interface paths {
         patch: operations["shopping_update"];
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/stock/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Corrects stock in one transaction: writes the movement and stores the link to a scanned
+         *     document. Repeating the same key returns the first result.
+         */
+        post: operations["stock_correction_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/stock/lots": {
         parameters: {
             query?: never;
@@ -4941,6 +4961,30 @@ export interface components {
         CopyRole: {
             /** @description Name of the copy. */
             name: string;
+        };
+        /** @description Body of `stock_correction_create`. */
+        CorrectionBody: {
+            /** Format: uuid */
+            lot_id: string;
+            movement: components["schemas"]["CorrectionMovement"];
+            reason: string;
+            /** Format: uuid */
+            scanned_document_id?: string | null;
+        };
+        /** @description The movement of a stock correction. */
+        CorrectionMovement: {
+            /** @description `adjust` or `count`. */
+            kind: string;
+            /** Format: double */
+            quantity: number;
+            unit: string;
+        };
+        /** @description Result of a stock correction. */
+        CorrectionResult: {
+            movement: components["schemas"]["StockMovement"];
+            negative_stock?: components["schemas"]["StockWarning"] | null;
+            /** Format: uuid */
+            scanned_document_id?: string | null;
         };
         /** @description An ingredient that stock already covers. */
         CoveredLine: {
@@ -39076,6 +39120,167 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    stock_correction_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionBody"];
+            };
+        };
+        responses: {
+            /** @description The movement and the document link */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "movement": {
+                     *         "batch_id": null,
+                     *         "counted_quantity": null,
+                     *         "created_by": "0192f1c07a3b7000800000000000000e",
+                     *         "id": "0192f1c07a3b7000800000000000000b",
+                     *         "kind": "adjust",
+                     *         "lot_id": "0192f1c07a3b7000800000000000000c",
+                     *         "occurred_at": "2026-12-03T09:00:00Z",
+                     *         "quantity": -0.5,
+                     *         "reason": "Paper record 14"
+                     *       },
+                     *       "negative_stock": null,
+                     *       "scanned_document_id": "0192f1c07a3b7000800000000000000f"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CorrectionResult"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
                 headers: {
                     [name: string]: unknown;
                 };
