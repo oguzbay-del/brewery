@@ -10171,6 +10171,15 @@
         },
         "type": "object"
       },
+      "StarterMethod": {
+        "description": "Growth method of a starter.",
+        "enum": [
+          "stir_plate",
+          "shaken",
+          "still"
+        ],
+        "type": "string"
+      },
       "StatusCount": {
         "description": "The number of containers in one status.",
         "properties": {
@@ -12623,6 +12632,142 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "YeastStarterPlan": {
+        "description": "Result of `yeast_starter_calculate`.",
+        "properties": {
+          "required_cells_billion": {
+            "description": "Cells needed, billions.",
+            "format": "double",
+            "type": "number"
+          },
+          "steps": {
+            "description": "Steps in order.",
+            "items": {
+              "$ref": "#/components/schemas/YeastStarterStep"
+            },
+            "type": "array"
+          },
+          "total_dme_g": {
+            "description": "DME of all steps, grams.",
+            "format": "double",
+            "type": "number"
+          },
+          "viability_pct": {
+            "description": "Viability of the pack on the day, percent.",
+            "format": "double",
+            "type": "number"
+          },
+          "warnings": {
+            "description": "Warnings.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "viability_pct",
+          "required_cells_billion",
+          "steps",
+          "total_dme_g",
+          "warnings"
+        ],
+        "type": "object"
+      },
+      "YeastStarterRequest": {
+        "additionalProperties": false,
+        "description": "Request of `yeast_starter_calculate`. Give `yeast_id` or `yeast_line_id`, and\n`target_cells_billion` or `recipe_version_id`.",
+        "properties": {
+          "max_steps": {
+            "description": "Most steps in the plan.",
+            "format": "int32",
+            "minimum": 0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "method": {
+            "$ref": "#/components/schemas/StarterMethod",
+            "description": "Growth method."
+          },
+          "packaged_on": {
+            "description": "Date the pack was made.",
+            "format": "date",
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Number of packs.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "recipe_version_id": {
+            "description": "Recipe version that gives the target pitch rate.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_cells_billion": {
+            "description": "Target cell count, billions.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "yeast_id": {
+            "description": "Yeast ingredient.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "yeast_line_id": {
+            "description": "Yeast line of a recipe version.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "packaged_on",
+          "quantity",
+          "method"
+        ],
+        "type": "object"
+      },
+      "YeastStarterStep": {
+        "description": "One step of a starter plan.",
+        "properties": {
+          "dme_g": {
+            "description": "DME mass, grams.",
+            "format": "double",
+            "type": "number"
+          },
+          "expected_cells_billion": {
+            "description": "Cells after the step, billions.",
+            "format": "double",
+            "type": "number"
+          },
+          "volume_l": {
+            "description": "Starter volume, litres.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "volume_l",
+          "dme_g",
+          "expected_cells_billion"
+        ],
         "type": "object"
       }
     },
@@ -96441,6 +96586,353 @@
         "x-concurrency": "field_lww",
         "x-module": "core",
         "x-permission": "settings.equipment"
+      }
+    },
+    "/v1/workspaces/{workspace_id}/yeast-starters/calculate": {
+      "post": {
+        "operationId": "yeast_starter_calculate",
+        "parameters": [
+          {
+            "description": "Workspace",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YeastStarterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "required_cells_billion": 200.0,
+                  "steps": [
+                    {
+                      "dme_g": 150.0,
+                      "expected_cells_billion": 210.0,
+                      "volume_l": 1.5
+                    }
+                  ],
+                  "total_dme_g": 150.0,
+                  "viability_pct": 78.0,
+                  "warnings": []
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/YeastStarterPlan"
+                }
+              }
+            },
+            "description": "The starter plan"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "malformed_request": {
+                    "summary": "Malformed request",
+                    "value": {
+                      "code": "malformed_request",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 400,
+                      "title": "Malformed request",
+                      "type": "/errors/malformed_request"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Malformed request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unauthenticated": {
+                    "summary": "Unauthenticated",
+                    "value": {
+                      "code": "unauthenticated",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 401,
+                      "title": "Unauthenticated",
+                      "type": "/errors/unauthenticated"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "forbidden": {
+                    "summary": "Forbidden",
+                    "value": {
+                      "code": "forbidden",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Forbidden",
+                      "type": "/errors/forbidden"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "payload_too_large": {
+                    "summary": "Payload too large",
+                    "value": {
+                      "code": "payload_too_large",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 413,
+                      "title": "Payload too large",
+                      "type": "/errors/payload_too_large"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Payload too large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "summary": "Unsupported media type",
+                    "value": {
+                      "code": "unsupported_media_type",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 415,
+                      "title": "Unsupported media type",
+                      "type": "/errors/unsupported_media_type"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unsupported media type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "calculation_failed": {
+                    "summary": "Calculation failed",
+                    "value": {
+                      "code": "calculation_failed",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Calculation failed",
+                      "type": "/errors/calculation_failed"
+                    }
+                  },
+                  "validation_failed": {
+                    "summary": "Validation failed",
+                    "value": {
+                      "code": "validation_failed",
+                      "errors": [
+                        {
+                          "code": "out_of_range",
+                          "field": "/fermentables/0/amount_kg",
+                          "params": {
+                            "max": 1000,
+                            "min": 0
+                          }
+                        }
+                      ],
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Validation failed",
+                      "type": "/errors/validation_failed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Validation failed; Calculation failed"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "code": "unavailable",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 503,
+                      "title": "Service unavailable",
+                      "type": "/errors/unavailable"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Yeast starter plan: viability, cells needed and the step plan with DME mass.\nTODO: engine formula and test vectors in `formuller/` (contract only).",
+        "tags": [
+          "tools"
+        ],
+        "x-concurrency": "none",
+        "x-module": "core",
+        "x-permission": "recipe.view"
       }
     },
     "/v1/workspaces/{ws}/events": {

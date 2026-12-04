@@ -3493,6 +3493,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/yeast-starters/calculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Yeast starter plan: viability, cells needed and the step plan with DME mass.
+         *     TODO: engine formula and test vectors in `formuller/` (contract only).
+         */
+        post: operations["yeast_starter_calculate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{ws}/events": {
         parameters: {
             query?: never;
@@ -8376,6 +8396,11 @@ export interface components {
             /** @description Take the lock from another user (default false). */
             take_over?: boolean;
         };
+        /**
+         * @description Growth method of a starter.
+         * @enum {string}
+         */
+        StarterMethod: "stir_plate" | "shaken" | "still";
         /** @description The number of containers in one status. */
         StatusCount: {
             /**
@@ -9588,6 +9613,89 @@ export interface components {
              * @description Viable cells in one pack, billion.
              */
             viable_cells_billion?: number | null;
+        };
+        /** @description Result of `yeast_starter_calculate`. */
+        YeastStarterPlan: {
+            /**
+             * Format: double
+             * @description Cells needed, billions.
+             */
+            required_cells_billion: number;
+            /** @description Steps in order. */
+            steps: components["schemas"]["YeastStarterStep"][];
+            /**
+             * Format: double
+             * @description DME of all steps, grams.
+             */
+            total_dme_g: number;
+            /**
+             * Format: double
+             * @description Viability of the pack on the day, percent.
+             */
+            viability_pct: number;
+            /** @description Warnings. */
+            warnings: string[];
+        };
+        /**
+         * @description Request of `yeast_starter_calculate`. Give `yeast_id` or `yeast_line_id`, and
+         *     `target_cells_billion` or `recipe_version_id`.
+         */
+        YeastStarterRequest: {
+            /**
+             * Format: int32
+             * @description Most steps in the plan.
+             */
+            max_steps?: number | null;
+            /** @description Growth method. */
+            method: components["schemas"]["StarterMethod"];
+            /**
+             * Format: date
+             * @description Date the pack was made.
+             */
+            packaged_on: string;
+            /**
+             * Format: int32
+             * @description Number of packs.
+             */
+            quantity: number;
+            /**
+             * Format: uuid
+             * @description Recipe version that gives the target pitch rate.
+             */
+            recipe_version_id?: string | null;
+            /**
+             * Format: double
+             * @description Target cell count, billions.
+             */
+            target_cells_billion?: number | null;
+            /**
+             * Format: uuid
+             * @description Yeast ingredient.
+             */
+            yeast_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Yeast line of a recipe version.
+             */
+            yeast_line_id?: string | null;
+        };
+        /** @description One step of a starter plan. */
+        YeastStarterStep: {
+            /**
+             * Format: double
+             * @description DME mass, grams.
+             */
+            dme_g: number;
+            /**
+             * Format: double
+             * @description Cells after the step, billions.
+             */
+            expected_cells_billion: number;
+            /**
+             * Format: double
+             * @description Starter volume, litres.
+             */
+            volume_l: number;
         };
     };
     responses: never;
@@ -45143,6 +45251,151 @@ export interface operations {
             /** @description Internal error */
             500: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    yeast_starter_calculate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YeastStarterRequest"];
+            };
+        };
+        responses: {
+            /** @description The starter plan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "required_cells_billion": 200,
+                     *       "steps": [
+                     *         {
+                     *           "dme_g": 150,
+                     *           "expected_cells_billion": 210,
+                     *           "volume_l": 1.5
+                     *         }
+                     *       ],
+                     *       "total_dme_g": 150,
+                     *       "viability_pct": 78,
+                     *       "warnings": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["YeastStarterPlan"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
