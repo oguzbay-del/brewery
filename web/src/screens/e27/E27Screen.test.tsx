@@ -14,9 +14,9 @@ function props(overrides: Partial<E27ScreenProps> = {}): E27ScreenProps {
     stepNameLabel: 'Step',
     temperatureLabel: 'Temp',
     temperatureUnit: 'C',
-    daysLabel: 'Days',
-    daysUnit: 'd',
-    steps: [{ id: 's1', name: 'Primary', temperature: 18, days: 7 }],
+    durationLabel: 'Duration',
+    durationUnit: 'min',
+    steps: [{ id: 's1', name: 'Primary', temperature: 18, durationMin: 10080 }],
     onStepChange: vi.fn(),
     addStepLabel: 'Add step',
     onAddStep: vi.fn(),
@@ -52,6 +52,12 @@ describe('E27Screen', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Add step' })).toBeDisabled();
     expect(screen.getByText('Required')).toBeInTheDocument();
+  });
+
+  it('shows a form error and a notice', () => {
+    render(<E27Screen {...props({ formError: 'Failed', notice: 'Saved' })} />);
+    expect(screen.getByText('Failed')).toBeInTheDocument();
+    expect(screen.getByText('Saved')).toBeInTheDocument();
   });
 
   it.each(['loading', 'empty', 'error', 'forbidden'] as const)('renders %s state only', (kind) => {

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, FieldGroup, NumberField, StateView, TextField } from '../../kit';
+import { Button, Callout, FieldGroup, NumberField, StateView, TextField } from '../../kit';
 import './E27Screen.css';
 
 export interface E27ScreenState {
@@ -13,7 +13,7 @@ export interface E27Step {
   id: string;
   name: string;
   temperature: number | null;
-  days: number | null;
+  durationMin: number | null;
 }
 
 export interface E27ScreenProps {
@@ -29,8 +29,8 @@ export interface E27ScreenProps {
   stepNameLabel: string;
   temperatureLabel: string;
   temperatureUnit: string;
-  daysLabel: string;
-  daysUnit: string;
+  durationLabel: string;
+  durationUnit: string;
   steps: E27Step[];
   onStepChange: (id: string, patch: Partial<Omit<E27Step, 'id'>>) => void;
   addStepLabel: string;
@@ -40,6 +40,8 @@ export interface E27ScreenProps {
   saveLabel: string;
   onSave: () => void;
   isSaving?: boolean;
+  formError?: string;
+  notice?: string;
   /** Set when the user has no permission to edit. Fields and actions are disabled. */
   isReadOnly?: boolean;
 }
@@ -96,10 +98,12 @@ export function E27Screen(props: E27ScreenProps) {
                     }
                   />
                   <NumberField
-                    label={props.daysLabel}
-                    unit={props.daysUnit}
-                    value={step.days ?? Number.NaN}
-                    onChange={(value) => props.onStepChange(step.id, { days: orNull(value) })}
+                    label={props.durationLabel}
+                    unit={props.durationUnit}
+                    value={step.durationMin ?? Number.NaN}
+                    onChange={(value) =>
+                      props.onStepChange(step.id, { durationMin: orNull(value) })
+                    }
                   />
                   <Button
                     variant="plain"
@@ -117,6 +121,8 @@ export function E27Screen(props: E27ScreenProps) {
               </Button>
             </div>
           </FieldGroup>
+          {props.formError && <Callout tone="error" title={props.formError} />}
+          {props.notice && <Callout tone="success" title={props.notice} />}
           <div>
             <Button type="submit" isDisabled={isReadOnly || props.isSaving}>
               {props.saveLabel}
