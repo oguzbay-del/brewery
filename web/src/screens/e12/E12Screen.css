@@ -1,0 +1,25 @@
+.screen-e12 {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-5);
+  margin-inline: auto;
+  max-inline-size: var(--content-max);
+  padding: clamp(var(--space-3), 3vw, var(--space-7));
+}
+
+.screen-e12 h1,
+.screen-e12 p {
+  margin: 0;
+}
+
+.screen-e12__header {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.screen-e12__grid,
+.screen-e12__results {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+}
