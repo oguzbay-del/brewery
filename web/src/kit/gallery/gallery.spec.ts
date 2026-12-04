@@ -80,6 +80,41 @@ test('Kit controls support keyboard navigation and activation', async ({ page })
   await expect(dialogTrigger).toBeFocused();
 });
 
+test('Kit gallery navigation and form controls update their accessible state', async ({ page }) => {
+  await page.goto('/kit.html');
+
+  const tabs = page.getByRole('tablist', { name: 'Parti bölümleri / Batch sections' });
+  const overview = tabs.getByRole('tab', { name: 'Özet / Overview' });
+  const readings = tabs.getByRole('tab', { name: 'Ölçümler / Readings' });
+  await expect(overview).toHaveAttribute('aria-selected', 'true');
+  await expect(tabs.getByRole('tab', { name: 'Notlar / Notes' })).toBeDisabled();
+  await overview.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(readings).toBeFocused();
+  await expect(readings).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tabpanel')).toHaveText('Ölçüm listesi / Reading list');
+
+  const reminder = page.getByRole('checkbox', { name: 'Ölçüm hatırlatıcısı / Reading reminder' });
+  await expect(reminder).toBeChecked();
+  await reminder.focus();
+  await page.keyboard.press('Space');
+  await expect(reminder).not.toBeChecked();
+
+  const selectRow = page.getByRole('checkbox', { name: /Satırı seç \/ Select row: FV1/ });
+  await selectRow.focus();
+  await page.keyboard.press('Space');
+  await expect(selectRow).toBeChecked();
+  await page.keyboard.press('Space');
+  await expect(selectRow).not.toBeChecked();
+
+  await page.getByRole('button', { name: 'Parti işlemleri / Batch actions' }).click();
+  await expect(
+    page.getByRole('menuitem', { name: 'Kilitli işlem / Locked action' }),
+  ).toBeDisabled();
+  await page.getByRole('menuitem', { name: 'Dışa aktar / Export' }).click();
+  await expect(page.getByText('Menü eylemi / Menu action: Dışa aktar / Export')).toBeVisible();
+});
+
 test('Kit form and navigation components pass axe, including open overlays', async ({ page }) => {
   await page.goto('/kit.html');
   await expect(
