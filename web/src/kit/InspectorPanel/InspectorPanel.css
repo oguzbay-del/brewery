@@ -22,7 +22,7 @@
   inset: 0;
   display: flex;
   justify-content: end;
-  background: color-mix(in srgb, var(--label) 40%, transparent);
+  background: color-mix(in srgb, var(--label) 40%, var(--label) 0%);
 }
 
 .kit-inspector-sheet {

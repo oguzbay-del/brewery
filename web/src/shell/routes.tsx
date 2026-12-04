@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { PageHeader } from '../kit/PageHeader/PageHeader';
 import type { ShellLabels } from './AppShell';
 import { ModulesList } from '../settings/ModulesList';
 
@@ -55,7 +56,7 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
       {route === '/batches' ? (
         <BatchHeading title={title[route]} />
       ) : (
-        <h1 id="app-route-heading">{title[route]}</h1>
+        <PageHeader title={title[route]} headingId="app-route-heading" />
       )}
       <ModuleNotice />
       <ModuleGate moduleId={ROUTE_MODULES[route]}>

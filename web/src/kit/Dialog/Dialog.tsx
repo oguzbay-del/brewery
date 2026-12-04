@@ -14,7 +14,8 @@ interface DialogBaseProps {
   isOpen?: boolean;
   onOpenChange?: (isOpen: boolean) => void;
   title: string;
-  trigger: ReactNode;
+  trigger?: ReactNode;
+  placement?: 'center' | 'inline-start';
 }
 
 export type DialogProps = DialogBaseProps &
@@ -32,37 +33,46 @@ export type DialogProps = DialogBaseProps &
   );
 
 export function Dialog(props: DialogProps) {
-  const { children, isOpen, onOpenChange, title, trigger } = props;
+  const { children, isOpen, onOpenChange, title, trigger, placement = 'center' } = props;
+  const overlay = (
+    <ModalOverlay
+      className="kit-dialog-overlay"
+      data-placement={placement}
+      isDismissable
+      {...(trigger === undefined ? { isOpen, onOpenChange } : {})}
+    >
+      <Modal className="kit-dialog-modal" data-placement={placement}>
+        <AriaDialog className="kit-dialog">
+          <Heading slot="title" className="kit-dialog-title">
+            {title}
+          </Heading>
+          <div className="kit-dialog-content">{children}</div>
+          <div className="kit-dialog-actions">
+            {props.variant === 'confirmation' ? (
+              <>
+                <Button slot="close" variant="secondary">
+                  {props.cancelLabel}
+                </Button>
+                <Button slot="close" variant="destructive" onPress={props.onConfirm}>
+                  {props.confirmLabel}
+                </Button>
+              </>
+            ) : (
+              <Button slot="close" variant="secondary">
+                {props.closeLabel}
+              </Button>
+            )}
+          </div>
+        </AriaDialog>
+      </Modal>
+    </ModalOverlay>
+  );
 
+  if (trigger === undefined) return overlay;
   return (
     <DialogTrigger isOpen={isOpen} onOpenChange={onOpenChange}>
       <Button variant="secondary">{trigger}</Button>
-      <ModalOverlay className="kit-dialog-overlay" isDismissable>
-        <Modal className="kit-dialog-modal">
-          <AriaDialog className="kit-dialog">
-            <Heading slot="title" className="kit-dialog-title">
-              {title}
-            </Heading>
-            <div className="kit-dialog-content">{children}</div>
-            <div className="kit-dialog-actions">
-              {props.variant === 'confirmation' ? (
-                <>
-                  <Button slot="close" variant="secondary">
-                    {props.cancelLabel}
-                  </Button>
-                  <Button slot="close" variant="destructive" onPress={props.onConfirm}>
-                    {props.confirmLabel}
-                  </Button>
-                </>
-              ) : (
-                <Button slot="close" variant="secondary">
-                  {props.closeLabel}
-                </Button>
-              )}
-            </div>
-          </AriaDialog>
-        </Modal>
-      </ModalOverlay>
+      {overlay}
     </DialogTrigger>
   );
 }

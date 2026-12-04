@@ -14,6 +14,7 @@ export interface ToolbarAction {
   label: string;
   onAction: () => void;
   isDisabled?: boolean;
+  opensDialog?: boolean;
 }
 
 export interface ToolbarProps {
@@ -87,11 +88,19 @@ export function Toolbar({
       updateVisible(count);
     };
     update();
-    const observer = new ResizeObserver(update);
+    if (additionalActions.length === 0) return;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    });
     observer.observe(root);
     observer.observe(ruler);
     Array.from(ruler.children).forEach((child) => observer.observe(child));
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [primaryActions, additionalActions, moreLabel, orientation, updateVisible]);
   const hidden = additionalActions.slice(visible);
   const menuItems = menuOpen ? frozenItems : hidden;
@@ -101,6 +110,7 @@ export function Toolbar({
       data-toolbar-extra-index={extraIndex}
       variant="secondary"
       isDisabled={action.isDisabled}
+      aria-haspopup={action.opensDialog ? 'dialog' : undefined}
       onPress={action.onAction}
     >
       {action.label}
@@ -152,10 +162,12 @@ export function Toolbar({
           </MenuTrigger>
         )}
       </AriaToolbar>
-      <div className="kit-toolbar-measure" ref={measure} aria-hidden="true" inert>
-        {[...primaryActions, ...additionalActions].map((action) => renderButton(action))}
-        <Button variant="secondary">{moreLabel}</Button>
-      </div>
+      {additionalActions.length > 0 && (
+        <div className="kit-toolbar-measure" ref={measure} aria-hidden="true" inert>
+          {[...primaryActions, ...additionalActions].map((action) => renderButton(action))}
+          <Button variant="secondary">{moreLabel}</Button>
+        </div>
+      )}
     </div>
   );
 }
