@@ -228,7 +228,7 @@ Rules:
 | UIQ-02 Apple patterns | Claude | Opus | – | done (2026-11-27) |
 | UIQ-03a structural tokens | Claude | Sonnet | – | done (2026-11-27) |
 | UIQ-03b chart palette, design system README and Artifact | Claude | Opus | – | done (2026-11-28) |
-| UIQ-04 React Kit skeleton and gallery | ChatGPT | – | #444 | active (branch `chatgpt/uiq-04-kit`) |
+| UIQ-04 React Kit skeleton and gallery | ChatGPT | – | #444 | done (2026-12-04; 17 kit tests and kit gallery build verified on main) |
 | UIQ-05 SwiftUI Kit skeleton | Claude | Sonnet | – | done (2026-11-27) |
 | UIQ-06 web adaptive AppShell, `check-css.mjs` | ChatGPT | – | #447 | blocked (UIQ-04, UIQ-08) |
 | UIQ-07 iPad adaptive root | Claude | Sonnet | PR #463 | done (2026-11-28) |
