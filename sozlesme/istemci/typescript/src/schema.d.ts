@@ -2038,6 +2038,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/notification-shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Routes of this module.
+         *     The on-call shift windows of the workspace.
+         */
+        get: operations["notificationshift_list"];
+        /** Replaces the full list of on-call shift windows. */
+        put: operations["notificationshift_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/notifications": {
         parameters: {
             query?: never;
@@ -3731,6 +3752,8 @@ export interface components {
             condition: Record<string, never>;
             /** @description On. */
             enabled: boolean;
+            /** @description Escalation chain, at most 3 steps (contract only; not stored yet). */
+            escalation?: components["schemas"]["EscalationStep"][] | null;
             /**
              * Format: uuid
              * @description Identifier.
@@ -3767,6 +3790,8 @@ export interface components {
             condition?: Record<string, never> | null;
             /** @description On or off. */
             enabled?: boolean | null;
+            /** @description Escalation chain, at most 3 steps. Replaces the stored chain. */
+            escalation?: components["schemas"]["EscalationStep"][] | null;
             /**
              * Format: date-time
              * @description Mute until; the time must be in the future.
@@ -5083,6 +5108,30 @@ export interface components {
          * @enum {string}
          */
         ErrorCode: "malformed_request" | "unauthenticated" | "forbidden" | "step_up_required" | "entitlement_required" | "module_disabled" | "not_found" | "conflict" | "idempotency_in_progress" | "version_mismatch" | "payload_too_large" | "unsupported_media_type" | "validation_failed" | "idempotency_mismatch" | "calculation_failed" | "upgrade_required" | "precondition_required" | "rate_limited" | "internal" | "unavailable" | "billing_unavailable";
+        /**
+         * @description Channel of an escalation step.
+         * @enum {string}
+         */
+        EscalationChannel: "push" | "email";
+        /** @description One step of the escalation chain of an alert rule. */
+        EscalationStep: {
+            /**
+             * Format: int32
+             * @description Minutes after the alert starts, when the step runs.
+             */
+            after_minutes: number;
+            /** @description Channel. */
+            channel: components["schemas"]["EscalationChannel"];
+            /** @description Kind of the target. */
+            notify: components["schemas"]["EscalationTarget"];
+            /** @description User id (UUID) or role code, as `notify` says. */
+            target_id: string;
+        };
+        /**
+         * @description Who an escalation step notifies.
+         * @enum {string}
+         */
+        EscalationTarget: "user" | "role";
         /** @description An export job. */
         ExportJob: {
             /**
@@ -6035,6 +6084,8 @@ export interface components {
         NewAlertRule: {
             /** @description Condition. */
             condition: Record<string, never>;
+            /** @description Escalation chain, at most 3 steps. */
+            escalation?: components["schemas"]["EscalationStep"][] | null;
             /** @description Name, 1..=200 characters. */
             name: string;
             /**
@@ -6417,6 +6468,31 @@ export interface components {
              * @description Record version.
              */
             version: number;
+        };
+        /** @description A shift window of the on-call schedule. */
+        NotificationShift: {
+            /** @description Days of the week, 0 (Sunday) to 6 (Saturday). */
+            days: number[];
+            /** @description End, `HH:MM`. */
+            end: string;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description Members on call. */
+            member_ids: string[];
+            /** @description Name. */
+            name: string;
+            /** @description Start, `HH:MM`. */
+            start: string;
+            /** @description IANA time zone. */
+            timezone: string;
+        };
+        /** @description Body of `notificationshift_put`: the full list replaces the stored one. */
+        NotificationShiftsBody: {
+            /** @description The shifts. An element without `id` is new. */
+            shifts: components["schemas"]["NotificationShift"][];
         };
         /** @description A package type (bottle, can, keg or cask size). */
         PackageType: {
@@ -14551,6 +14627,7 @@ export interface operations {
                      *           "value": 22
                      *         },
                      *         "enabled": true,
+                     *         "escalation": null,
                      *         "id": "0192f1c07a3b7000800000000000000b",
                      *         "muted_until": null,
                      *         "name": "Too warm",
@@ -14686,6 +14763,7 @@ export interface operations {
                      *         "value": 22
                      *       },
                      *       "enabled": true,
+                     *       "escalation": null,
                      *       "id": "0192f1c07a3b7000800000000000000b",
                      *       "muted_until": null,
                      *       "name": "Too warm",
@@ -14983,6 +15061,7 @@ export interface operations {
                      *         "value": 22
                      *       },
                      *       "enabled": true,
+                     *       "escalation": null,
                      *       "id": "0192f1c07a3b7000800000000000000b",
                      *       "muted_until": null,
                      *       "name": "Too warm",
@@ -29184,6 +29263,300 @@ export interface operations {
             /** @description Internal error */
             500: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    notificationshift_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shifts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example [
+                     *       {
+                     *         "days": [
+                     *           1,
+                     *           2,
+                     *           3,
+                     *           4,
+                     *           5
+                     *         ],
+                     *         "end": "14:00",
+                     *         "id": "0192f1c07a3b7000800000000000000c",
+                     *         "member_ids": [
+                     *           "0192f1c07a3b7000800000000000000d"
+                     *         ],
+                     *         "name": "Weekday morning",
+                     *         "start": "06:00",
+                     *         "timezone": "America/New_York"
+                     *       }
+                     *     ]
+                     */
+                    "application/json": components["schemas"]["NotificationShift"][];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    notificationshift_put: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationShiftsBody"];
+            };
+        };
+        responses: {
+            /** @description The shifts after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example [
+                     *       {
+                     *         "days": [
+                     *           1,
+                     *           2,
+                     *           3,
+                     *           4,
+                     *           5
+                     *         ],
+                     *         "end": "14:00",
+                     *         "id": "0192f1c07a3b7000800000000000000c",
+                     *         "member_ids": [
+                     *           "0192f1c07a3b7000800000000000000d"
+                     *         ],
+                     *         "name": "Weekday morning",
+                     *         "start": "06:00",
+                     *         "timezone": "America/New_York"
+                     *       }
+                     *     ]
+                     */
+                    "application/json": components["schemas"]["NotificationShift"][];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
