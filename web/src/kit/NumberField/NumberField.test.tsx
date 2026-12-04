@@ -35,4 +35,19 @@ describe('NumberField', () => {
       'Post-boil volume.',
     );
   });
+
+  it('links both the description and error to an invalid input', () => {
+    render(
+      <NumberField
+        label="Batch volume"
+        description="Post-boil volume."
+        isInvalid
+        errorMessage="Enter a volume."
+      />,
+    );
+
+    expect(screen.getByRole('textbox', { name: 'Batch volume' })).toHaveAccessibleDescription(
+      'Post-boil volume. Enter a volume.',
+    );
+  });
 });

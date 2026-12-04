@@ -30,6 +30,21 @@ describe('TextField', () => {
     expect(screen.getByText('Enter a name.')).toBeVisible();
   });
 
+  it('links both the description and error to an invalid input', () => {
+    render(
+      <TextField
+        label="Batch name"
+        description="Shown on the label."
+        isInvalid
+        errorMessage="Enter a name."
+      />,
+    );
+
+    expect(screen.getByRole('textbox', { name: 'Batch name' })).toHaveAccessibleDescription(
+      'Shown on the label. Enter a name.',
+    );
+  });
+
   it('disables the input', () => {
     render(<TextField label="Batch name" isDisabled />);
 
