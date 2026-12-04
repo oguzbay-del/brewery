@@ -22,7 +22,7 @@ All agents read this file at the start of each run. Write changes to this file i
 | Claude loop session | Claude Code on the web (subscription) | Hourly scheduled task (`:17`), PR activity events | Watchdog, review, merge, dispatch, fix of Claude PRs |
 | Claude event task (optional) | Claude scheduled task with GitHub trigger | `pull_request`, `issues.labeled` | Same prompt as the loop session, one item |
 | ChatGPT scheduled task | ChatGPT (subscription) | Hourly schedule, GitHub PR activity | ChatGPT work loop (`marketing-site/CHATGPT-SCOPE.md` › Work loop) |
-| Codex cloud | ChatGPT subscription, Codex GitHub integration | `@codex` comment on a PR or an issue, automatic review | Code review of Claude PRs, fixes on ChatGPT PRs |
+| Codex cloud (same contributor as ChatGPT, owner decision 2026-12-04) | ChatGPT subscription, Codex GitHub integration | `@codex` comment on a PR or an issue, automatic review | Code review of Claude PRs, fixes on ChatGPT PRs; same permission classes and round limits as ChatGPT |
 | GitHub | Issues, labels, PRs, Actions (public repository, no cost) | Always | Shared queue, state, CI, record |
 
 Prompts: `gelistirme/dongu/claude-gorev.md` (Claude) and `gelistirme/dongu/chatgpt-gorev.md` (ChatGPT and Codex). Owner setup: section 9.
