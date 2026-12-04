@@ -1481,6 +1481,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/dashboard-views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the saved views of the caller and the views shared with the workspace. */
+        get: operations["dashboardview_list"];
+        put?: never;
+        /** Creates a saved view. A `workspace` view needs `workspace.manage`. */
+        post: operations["dashboardview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/dashboard-views/{view_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deletes a saved view. A `workspace` view needs `workspace.manage`. */
+        delete: operations["dashboardview_delete"];
+        options?: never;
+        head?: never;
+        /** Changes a saved view (merge patch). A `workspace` view needs `workspace.manage`. */
+        patch: operations["dashboardview_update"];
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/devices": {
         parameters: {
             query?: never;
@@ -2365,6 +2401,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explains how the calculated values of a recipe version were derived. A published version
+         *     returns the stored explanation; a draft is recalculated, as in `recipe_version_calculate`.
+         */
+        get: operations["recipe_version_calculation_explain"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/recipe-versions/{id}/compare/{other_id}": {
         parameters: {
             query?: never;
@@ -3018,6 +3074,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/stock/lots/{lot_id}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Traces a stock lot: the ledger rows, the batches that consumed it and the containers that it
+         *     reached. Needs `recipe.view` and `field.view`.
+         */
+        get: operations["lot_trace_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/stock/movements": {
         parameters: {
             query?: never;
@@ -3349,6 +3425,26 @@ export interface paths {
         head?: never;
         /** Renames a tag or changes its color. */
         patch: operations["tag_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/tank-tour": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reads the daily tank tour: for each vessel, the batch in it, its latest measurement, days in
+         *     vessel and alerts.
+         */
+        get: operations["tank_tour_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/workspaces/{workspace_id}/today": {
@@ -4654,6 +4750,23 @@ export interface components {
              */
             og_sg?: number | null;
         };
+        /**
+         * @description How a calculated value was derived. The Rust engine makes it on the server; no formula code
+         *     goes to the client.
+         */
+        CalculationExplanation: {
+            /** @description Engine version. */
+            engine_version: string;
+            /** @description One entry per explained metric. */
+            metrics: components["schemas"]["MetricExplanation"][];
+            /**
+             * Format: int32
+             * @description Version of the calculation schema.
+             */
+            schema_version: number;
+            /** @description `stored` for a published version, `engine` for a draft. */
+            source: string;
+        };
         CalibrationObservation: {
             /** Format: double */
             malt_kg: number;
@@ -4755,6 +4868,11 @@ export interface components {
             /** Format: double */
             temp_c?: number | null;
         };
+        /**
+         * @description The cards that a client may place. A closed list: the client cannot invent a card.
+         * @enum {string}
+         */
+        CardType: "today_steps" | "active_batches" | "stock_alerts" | "vessels" | "calendar";
         /** @description A `WebAuthn` ceremony to run on the client. */
         CeremonyStart: {
             /**
@@ -5199,6 +5317,55 @@ export interface components {
             /** @description The new containers in the order of the request. */
             items: components["schemas"]["CreatedContainer"][];
         };
+        /** @description One card of a view. */
+        DashboardCard: {
+            /** @description The card. */
+            card_type: components["schemas"]["CardType"];
+            /** @description Options of the card. The shape depends on `card_type`. */
+            config: unknown;
+            /**
+             * Format: int32
+             * @description Place of the card, from 0.
+             */
+            position: number;
+        };
+        /** @description A saved view. */
+        DashboardView: {
+            /** @description The cards in order. */
+            cards: components["schemas"]["DashboardCard"][];
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description Whether the page opens with this view. */
+            is_default: boolean;
+            /** @description Name of the view. */
+            name: string;
+            /** @description The page that the view lays out. */
+            page: components["schemas"]["ViewPage"];
+            /** @description Who sees the view. */
+            scope: components["schemas"]["ViewScope"];
+            /**
+             * Format: int32
+             * @description Version, also sent as `ETag`.
+             */
+            version: number;
+        };
+        /** @description The saved views that the caller can see. */
+        DashboardViewList: {
+            /** @description The views. */
+            views: components["schemas"]["DashboardView"][];
+        };
+        /** @description Merge patch of `dashboardview_update`. */
+        DashboardViewPatch: {
+            /** @description New cards. Replaces the whole list. */
+            cards?: components["schemas"]["DashboardCard"][] | null;
+            /** @description Whether the page opens with this view. */
+            is_default?: boolean | null;
+            /** @description New name. */
+            name?: string | null;
+        };
         /** @description Body of the decision. */
         Decision: {
             /** @description `approve` or `deny`. */
@@ -5592,6 +5759,39 @@ export interface components {
          * @enum {string}
          */
         EscalationTarget: "user" | "role";
+        /**
+         * @description Metric selector of `recipe_version_calculation_explain`.
+         * @enum {string}
+         */
+        ExplainMetric: "ibu" | "og" | "fg" | "abv" | "color" | "all";
+        /** @description One input of a metric. */
+        ExplanationInput: {
+            /** @description Input name. */
+            name: string;
+            /** @description Where the value came from (for example `recipe`, `equipment`, `default`). */
+            origin: string;
+            /** @description Unit of the value. */
+            unit: string;
+            /**
+             * Format: double
+             * @description Value in SI units.
+             */
+            value: number;
+        };
+        /** @description One intermediate value of a metric. */
+        ExplanationStep: {
+            /** @description The parts that make the value. */
+            contributions: components["schemas"]["StepContribution"][];
+            /** @description Step label. */
+            label: string;
+            /** @description Unit of the value. */
+            unit: string;
+            /**
+             * Format: double
+             * @description Step value.
+             */
+            value: number;
+        };
         /** @description An export job. */
         ExportJob: {
             /**
@@ -5841,6 +6041,15 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description The formula that produced a metric. */
+        FormulaRef: {
+            /** @description Reference of the formula document. */
+            doc_ref?: string | null;
+            /** @description Formula identifier. */
+            id: string;
+            /** @description Formula version. */
+            version: string;
         };
         /** @description Body of a shopping list build from a recipe. */
         FromRecipe: {
@@ -6249,6 +6458,43 @@ export interface components {
             /** @description `kg`, `l`, `count`. */
             unit: string;
         };
+        /** @description The trace of one stock lot: ledger rows, consuming batches and reached containers. */
+        LotTrace: {
+            /** @description Batches that consumed the lot. Empty when `direction` is `backward`. */
+            batches: components["schemas"]["LotTraceBatch"][];
+            /**
+             * @description Containers filled from the lot, as in `recall_containers`. Empty when `direction` is
+             *     `backward`.
+             */
+            containers: components["schemas"]["Page_RecallContainer"];
+            /**
+             * Format: date-time
+             * @description When the report was made.
+             */
+            generated_at: string;
+            /** @description The lot. */
+            lot: components["schemas"]["StockLot"];
+            /** @description Ledger rows of the lot (`receive`, `consume`, `adjust`, `count`). */
+            movements: components["schemas"]["StockMovement"][];
+        };
+        /** @description A batch that consumed a lot. */
+        LotTraceBatch: {
+            /**
+             * Format: uuid
+             * @description The batch.
+             */
+            batch_id: string;
+            /**
+             * Format: date-time
+             * @description When the batch consumed the lot (the latest `consume` row).
+             */
+            consumed_at: string;
+            /**
+             * Format: double
+             * @description Quantity of the lot that the batch consumed, in the unit of the lot.
+             */
+            quantity: number;
+        };
         /**
          * @description Mash profile with its steps
          * @example {
@@ -6454,6 +6700,26 @@ export interface components {
             /** @description All product modules and their current state. */
             modules: components["schemas"]["ModuleState"][];
         };
+        /** @description The derivation of one metric. */
+        MetricExplanation: {
+            /** @description The formula that produced the value. */
+            formula: components["schemas"]["FormulaRef"];
+            /** @description The inputs that the formula used. */
+            inputs: components["schemas"]["ExplanationInput"][];
+            /** @description The metric: `ibu`, `og`, `fg`, `abv` or `color`. */
+            metric: string;
+            /** @description The intermediate values. */
+            steps: components["schemas"]["ExplanationStep"][];
+            /** @description Unit of the value. */
+            unit: string;
+            /**
+             * Format: double
+             * @description Final value.
+             */
+            value: number;
+            /** @description Engine warnings about this metric. */
+            warnings: string[];
+        };
         /** @description Detail of a misc ingredient. */
         MiscDetail: {
             /** @description `boil`, `mash`, `primary`, `secondary`, `bottling`, `sparge`, `whirlpool`. */
@@ -6630,6 +6896,17 @@ export interface components {
              * @description Target volume, L (default: the batch volume of the recipe).
              */
             target_volume_l?: number | null;
+        };
+        /** @description Body of `dashboardview_create`. */
+        NewDashboardView: {
+            /** @description The cards in order. */
+            cards: components["schemas"]["DashboardCard"][];
+            /** @description Name of the view. */
+            name: string;
+            /** @description The page that the view lays out. */
+            page: components["schemas"]["ViewPage"];
+            /** @description Who sees the view. */
+            scope: components["schemas"]["ViewScope"];
         };
         /** @description Body of `POST /v1/workspaces/{ws}/devices`. */
         NewDevice: {
@@ -9095,6 +9372,16 @@ export interface components {
             /** @description `clean`, `filled`, `out`, `dirty`, `maintenance`, `retired`. */
             status: string;
         };
+        /** @description One part of a step value, such as the IBU of one hop addition. */
+        StepContribution: {
+            /** @description The line that contributed (an ingredient line identifier). */
+            ref: string;
+            /**
+             * Format: double
+             * @description The contributed value.
+             */
+            value: number;
+        };
         /** @description Merge patch of a step. */
         StepPatch: {
             /**
@@ -9729,6 +10016,67 @@ export interface components {
              */
             version: number;
         };
+        /** @description The daily tank tour: one row per vessel. */
+        TankTour: {
+            /**
+             * Format: date
+             * @description The tour date.
+             */
+            date: string;
+            /** @description One row per vessel. */
+            items: components["schemas"]["TankTourItem"][];
+        };
+        /** @description An alert of a vessel in the tour. */
+        TankTourAlert: {
+            /** @description Alert code. */
+            code: string;
+            /** @description Severity: `info`, `warning` or `critical`. */
+            severity: string;
+        };
+        /** @description One vessel in the tour. */
+        TankTourItem: {
+            /** @description Alerts of the vessel. The server decides them; the client does no calculation. */
+            alerts: components["schemas"]["TankTourAlert"][];
+            /**
+             * Format: uuid
+             * @description The batch in the vessel; none when the vessel is empty.
+             */
+            batch_id?: string | null;
+            /** @description Name of the batch. */
+            batch_name?: string | null;
+            /**
+             * Format: int32
+             * @description Days since the batch entered the vessel; none when the vessel is empty.
+             */
+            days_in_vessel?: number | null;
+            last_measurement?: components["schemas"]["TankTourMeasurement"] | null;
+            /** @description Status of the vessel or of its batch stage. */
+            status: string;
+            /**
+             * Format: uuid
+             * @description The vessel.
+             */
+            vessel_id: string;
+            /** @description Vessel name. */
+            vessel_name: string;
+        };
+        /** @description The latest measurement of the batch in a vessel. */
+        TankTourMeasurement: {
+            /**
+             * Format: date-time
+             * @description When it was measured.
+             */
+            at: string;
+            /** @description Measurement kind (for example `gravity`, `temperature`, `ph`). */
+            kind: string;
+            /** @description Unit of the value. */
+            unit: string;
+            /**
+             * Format: double
+             * @description Value in SI units.
+             */
+            value: number;
+        };
         /** @description Open production steps for a selected day. */
         Today: {
             /**
@@ -9786,6 +10134,11 @@ export interface components {
             /** @description `negative_stock` for each ingredient below zero. */
             warnings: components["schemas"]["StockWarning"][];
         };
+        /**
+         * @description Direction of a lot trace.
+         * @enum {string}
+         */
+        TraceDirection: "forward" | "backward" | "both";
         /** @description Body of a stage transition. */
         Transition: {
             /** @description The next stage, or `cancelled`. */
@@ -10085,6 +10438,16 @@ export interface components {
              */
             volume_l: number;
         };
+        /**
+         * @description The page that a view lays out.
+         * @enum {string}
+         */
+        ViewPage: "dashboard" | "today";
+        /**
+         * @description Who sees a view.
+         * @enum {string}
+         */
+        ViewScope: "user" | "workspace";
         /** @description A water addition line. */
         WaterAdditionLine: {
             /** @description Salt or acid (`gypsum`, `calcium_chloride`, `epsom_salt`, `baking_soda`, `chalk`, ...). */
@@ -22962,6 +23325,622 @@ export interface operations {
             };
         };
     };
+    dashboardview_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved views */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "views": [
+                     *         {
+                     *           "cards": [
+                     *             {
+                     *               "card_type": "today_steps",
+                     *               "config": {},
+                     *               "position": 0
+                     *             }
+                     *           ],
+                     *           "id": "0192f1c07a3b70008000000000000020",
+                     *           "is_default": true,
+                     *           "name": "Brew day",
+                     *           "page": "today",
+                     *           "scope": "user",
+                     *           "version": 1
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DashboardViewList"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    dashboardview_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDashboardView"];
+            };
+        };
+        responses: {
+            /** @description The new view */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cards": [
+                     *         {
+                     *           "card_type": "today_steps",
+                     *           "config": {},
+                     *           "position": 0
+                     *         }
+                     *       ],
+                     *       "id": "0192f1c07a3b70008000000000000020",
+                     *       "is_default": true,
+                     *       "name": "Brew day",
+                     *       "page": "today",
+                     *       "scope": "user",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DashboardView"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    dashboardview_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the view */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Saved view */
+                view_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    dashboardview_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the view */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Saved view */
+                view_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": components["schemas"]["DashboardViewPatch"];
+            };
+        };
+        responses: {
+            /** @description The updated view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cards": [
+                     *         {
+                     *           "card_type": "today_steps",
+                     *           "config": {},
+                     *           "position": 0
+                     *         }
+                     *       ],
+                     *       "id": "0192f1c07a3b70008000000000000020",
+                     *       "is_default": true,
+                     *       "name": "Brew day",
+                     *       "page": "today",
+                     *       "scope": "user",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DashboardView"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     device_list: {
         parameters: {
             query?: {
@@ -33436,6 +34415,178 @@ export interface operations {
             };
         };
     };
+    recipe_version_calculation_explain: {
+        parameters: {
+            query?: {
+                /** @description `ibu`, `og`, `fg`, `abv`, `color` or `all` (default) */
+                metric?: components["schemas"]["ExplainMetric"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Recipe version */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The calculation explanation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "engine_version": "0.1.0",
+                     *       "metrics": [
+                     *         {
+                     *           "formula": {
+                     *             "doc_ref": "formuller/03",
+                     *             "id": "ibu.tinseth",
+                     *             "version": "1"
+                     *           },
+                     *           "inputs": [
+                     *             {
+                     *               "name": "boil_gravity_sg",
+                     *               "origin": "equipment",
+                     *               "unit": "SG",
+                     *               "value": 1.05
+                     *             }
+                     *           ],
+                     *           "metric": "ibu",
+                     *           "steps": [
+                     *             {
+                     *               "contributions": [
+                     *                 {
+                     *                   "ref": "0192f1c07a3b70008000000000000011",
+                     *                   "value": 40
+                     *                 }
+                     *               ],
+                     *               "label": "Hop addition 1",
+                     *               "unit": "IBU",
+                     *               "value": 40
+                     *             }
+                     *           ],
+                     *           "unit": "IBU",
+                     *           "value": 40,
+                     *           "warnings": []
+                     *         }
+                     *       ],
+                     *       "schema_version": 1,
+                     *       "source": "engine"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CalculationExplanation"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     recipe_version_compare: {
         parameters: {
             query?: never;
@@ -40889,6 +42040,172 @@ export interface operations {
             };
         };
     };
+    lot_trace_get: {
+        parameters: {
+            query?: {
+                /** @description `forward`, `backward` or `both` (default) */
+                direction?: components["schemas"]["TraceDirection"];
+                /** @description Page size of the container page, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous container page */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Stock lot */
+                lot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The trace of the lot */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batches": [
+                     *         {
+                     *           "batch_id": "0192f1c07a3b70008000000000000010",
+                     *           "consumed_at": "2026-11-22T09:00:00Z",
+                     *           "quantity": 4.5
+                     *         }
+                     *       ],
+                     *       "containers": {
+                     *         "items": [
+                     *           {
+                     *             "filled_at": "2026-11-26T11:00:00Z",
+                     *             "id": "0192f1c07a3b7000800000000000001a",
+                     *             "last_fill_line_id": "0192f1c07a3b7000800000000000001d",
+                     *             "out_note": null,
+                     *             "package_type_name": "Keg 30 L",
+                     *             "serial_number": "KEG-0001",
+                     *             "status": "filled",
+                     *             "volume_l": 30
+                     *           }
+                     *         ],
+                     *         "next_cursor": null
+                     *       },
+                     *       "generated_at": "2026-11-27T08:00:00Z",
+                     *       "lot": {
+                     *         "cost_currency": "USD",
+                     *         "created_at": "2026-11-20T10:00:00Z",
+                     *         "expires_on": null,
+                     *         "id": "0192f1c07a3b7000800000000000000b",
+                     *         "ingredient_id": "0192f1c07a3b7000800000000000000c",
+                     *         "ingredient_kind": "fermentable",
+                     *         "ingredient_name": "Pale malt",
+                     *         "lot_code": "default",
+                     *         "notes": null,
+                     *         "quantity": 25,
+                     *         "received_on": "2026-11-20",
+                     *         "supplier": null,
+                     *         "unit": "kg",
+                     *         "unit_cost": 2.4,
+                     *         "updated_at": "2026-11-20T10:00:00Z",
+                     *         "version": 1
+                     *       },
+                     *       "movements": [
+                     *         {
+                     *           "batch_id": null,
+                     *           "counted_quantity": null,
+                     *           "created_at": "2026-11-20T10:00:00Z",
+                     *           "id": "0192f1c07a3b7000800000000000000d",
+                     *           "kind": "receive",
+                     *           "lot_id": "0192f1c07a3b7000800000000000000b",
+                     *           "occurred_at": "2026-11-20T10:00:00Z",
+                     *           "quantity": 25,
+                     *           "reason": null
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["LotTrace"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     stock_movement_list: {
         parameters: {
             query?: {
@@ -44152,6 +45469,137 @@ export interface operations {
             };
             /** @description Validation failed */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    tank_tour_get: {
+        parameters: {
+            query: {
+                /** @description Tour date (YYYY-MM-DD) */
+                date: string;
+                /** @description Only the vessels of this site */
+                site_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tank tour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "date": "2027-01-10",
+                     *       "items": [
+                     *         {
+                     *           "alerts": [
+                     *             {
+                     *               "code": "stale_measurement",
+                     *               "severity": "warning"
+                     *             }
+                     *           ],
+                     *           "batch_id": "0192f1c07a3b70008000000000000010",
+                     *           "batch_name": "Pale ale",
+                     *           "days_in_vessel": 4,
+                     *           "last_measurement": {
+                     *             "at": "2027-01-10T07:30:00Z",
+                     *             "kind": "gravity",
+                     *             "unit": "SG",
+                     *             "value": 1.02
+                     *           },
+                     *           "status": "fermenting",
+                     *           "vessel_id": "0192f1c07a3b7000800000000000000e",
+                     *           "vessel_name": "FV-1"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["TankTour"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
