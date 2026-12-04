@@ -18,7 +18,7 @@ export interface DevicesScreenProps {
   workspaceId: string;
 }
 
-export default function DevicesScreen({ workspaceId }: DevicesScreenProps) {
+function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
   const strings = deviceText();
   const [state, setState] = useState<State>({ kind: 'loading' });
   const [reload, setReload] = useState(0);
@@ -142,4 +142,8 @@ export default function DevicesScreen({ workspaceId }: DevicesScreenProps) {
       )}
     </section>
   );
+}
+
+export default function DevicesScreen({ workspaceId }: DevicesScreenProps) {
+  return <DevicesScreenForWorkspace key={workspaceId} workspaceId={workspaceId} />;
 }

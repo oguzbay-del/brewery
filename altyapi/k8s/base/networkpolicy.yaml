@@ -109,3 +109,20 @@ spec:
   ingress:
     - ports:
         - { protocol: TCP, port: 80 }
+---
+# web accepts traffic only from the Gateway pods (the app host routes every non-/v1 path to it).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web-giris
+spec:
+  podSelector:
+    matchLabels: { app.kubernetes.io/name: web }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { gateway.networking.k8s.io/gateway-name: kenar }
+      ports:
+        - { protocol: TCP, port: 8080 }
+        - { protocol: TCP, port: 15008 }

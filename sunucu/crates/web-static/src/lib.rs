@@ -13,6 +13,9 @@ const HSTS: &str = "max-age=31536000; includeSubDomains";
 const CACHE_INDEX: &str = "no-cache";
 const CACHE_ASSET: &str = "public, max-age=31536000, immutable";
 const CACHE_OTHER: &str = "public, max-age=3600";
+/// Path prefixes that never fall back to `index.html`. Requests for them get 404,
+/// so API and internal paths are never answered with the SPA page.
+const NO_FALLBACK_PREFIXES: [&str; 2] = ["/internal", "/v1"];
 
 /// Builds the router that serves `root`.
 pub fn router(root: impl Into<PathBuf>) -> Router {
@@ -123,6 +126,14 @@ fn read_file(root: &Path, rel: &Path) -> Option<Vec<u8>> {
     std::fs::read(full).ok()
 }
 
+/// True when `path` equals a prefix or lies below it (`/` boundary).
+fn is_no_fallback(path: &str) -> bool {
+    NO_FALLBACK_PREFIXES.iter().any(|p| {
+        path.strip_prefix(p)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    })
+}
+
 async fn serve(State(root): State<Arc<PathBuf>>, req: Request<Body>) -> Response<Body> {
     let head = req.method() == Method::HEAD;
     if req.method() != Method::GET && !head {
@@ -131,6 +142,9 @@ async fn serve(State(root): State<Arc<PathBuf>>, req: Request<Body>) -> Response
     let Some(segs) = safe_segments(req.uri().path()) else {
         return error(StatusCode::BAD_REQUEST);
     };
+    if is_no_fallback(req.uri().path()) {
+        return error(StatusCode::NOT_FOUND);
+    }
     let rel: PathBuf = segs.iter().collect();
     let root2 = Arc::clone(&root);
     let rel2 = rel.clone();
@@ -236,6 +250,30 @@ mod tests {
                 .unwrap()
                 .to_bytes();
             assert_eq!(&body[..], b"<html>app</html>");
+        }
+    }
+
+    #[tokio::test]
+    async fn api_prefixes_are_404_without_fallback() {
+        let fx = Fixture::new("prefix");
+        for uri in [
+            "/internal/v1/workspaces/x/summary",
+            "/v1/version",
+            "/internal",
+        ] {
+            let r = get(&fx, uri).await;
+            assert_eq!(r.status(), StatusCode::NOT_FOUND, "{uri}");
+            assert_eq!(hdr(&r, "x-content-type-options"), "nosniff", "{uri}");
+        }
+    }
+
+    #[tokio::test]
+    async fn prefix_match_respects_slash_boundary() {
+        let fx = Fixture::new("boundary");
+        for uri in ["/internalx", "/v1x", "/recipes/42"] {
+            let r = get(&fx, uri).await;
+            assert_eq!(r.status(), StatusCode::OK, "{uri}");
+            assert_eq!(hdr(&r, "content-type"), "text/html; charset=utf-8", "{uri}");
         }
     }
 

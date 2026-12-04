@@ -1,0 +1,50 @@
+# syntax=docker/dockerfile:1.7
+#
+# Image for the static web host (crate web-static) with the built web app at /srv/web. Build:
+#   docker build -f sunucu/Dockerfile.web --build-context web=web --build-context sozlesme=sozlesme sunucu
+# The build context is sunucu/; the web app (web/) is the named context "web" and the shared
+# contract sources (sozlesme/) are the named context "sozlesme". web/src imports them as ../../../sozlesme.
+#
+# Optional build secret "build_ca": a PEM CA bundle for networks behind a
+# TLS-intercepting proxy (cargo and npm trust it). Empty/absent means the default trust store.
+
+ARG RUST_IMAGE=rust:1.97.0-slim-trixie
+ARG NODE_IMAGE=node:22-slim
+ARG RUNTIME_IMAGE=debian:trixie-slim
+
+# ---- web app build ----------------------------------------------------------
+FROM ${NODE_IMAGE} AS web-build
+WORKDIR /build/web
+COPY --from=web package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    --mount=type=secret,id=build_ca \
+    ca=/run/secrets/build_ca; if [ -s "$ca" ]; then export NODE_EXTRA_CA_CERTS="$ca"; fi; \
+    npm ci --no-audit --no-fund
+COPY --from=web . .
+# web/src imports the shared contract as ../../../sozlesme, so it sits beside /build/web.
+COPY --from=sozlesme . /build/sozlesme
+RUN npm run build
+
+# ---- server binary ----------------------------------------------------------
+FROM ${RUST_IMAGE} AS builder
+ENV RUSTUP_TOOLCHAIN=1.97.0
+ENV SQLX_OFFLINE=true
+WORKDIR /build/sunucu
+COPY . .
+RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
+    --mount=type=cache,target=/usr/local/cargo/git,sharing=locked \
+    --mount=type=secret,id=build_ca \
+    ca=/run/secrets/build_ca; if [ -s "$ca" ]; then export CARGO_HTTP_CAINFO="$ca"; fi; \
+    cargo build --release --locked -p web-static --bin web-static \
+    && install -D target/release/web-static /out/web-static
+
+# ---- runtime ----------------------------------------------------------------
+FROM ${RUNTIME_IMAGE} AS runtime
+# debian-slim (not distroless) on purpose: bash gives a dependency-free container health check.
+RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin app
+COPY --from=builder /out/web-static /usr/local/bin/web-static
+COPY --from=web-build /build/web/dist /srv/web
+ENV WEB_ROOT=/srv/web WEB_PORT=8080
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["/usr/local/bin/web-static"]

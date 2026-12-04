@@ -15,5 +15,8 @@ const renderer = new Resvg(svg, {
 });
 const png = renderer.render().asPng();
 if (png.length === 0) throw new Error("Social card renderer returned an empty PNG");
+if (png.length < 24 || png.readUInt32BE(16) !== 1200 || png.readUInt32BE(20) !== 630) {
+  throw new Error("Social card renderer must produce a 1200×630 PNG");
+}
 await writeFile(destination, png);
 process.stdout.write(`Rendered ${destination} (${png.length} bytes, 1200×630)\n`);

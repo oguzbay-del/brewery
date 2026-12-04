@@ -6,6 +6,7 @@ labels:
 resources:
   - namespace.yaml
   - api.yaml
+  - web.yaml
   - engine-service.yaml
   - worker.yaml
   - ingest.yaml

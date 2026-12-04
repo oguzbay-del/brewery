@@ -2090,6 +2090,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/production/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists open steps for batches planned on the selected production date. */
+        get: operations["production_today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/recall/lots/{lot_id}/containers": {
         parameters: {
             query?: never;
@@ -8877,6 +8894,56 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description Open production steps for a selected day. */
+        Today: {
+            /**
+             * Format: date
+             * @description Selected production date.
+             */
+            date: string;
+            /** @description Open production steps. */
+            items: components["schemas"]["TodayItem"][];
+        };
+        /** @description One open production step for the selected day. */
+        TodayItem: {
+            /** @description Human-readable batch code. */
+            batch_code: string;
+            /**
+             * Format: uuid
+             * @description Batch identifier.
+             */
+            batch_id: string;
+            /** @description Batch name. */
+            batch_name: string;
+            /** @description Batch stage. */
+            batch_stage: string;
+            /**
+             * Format: uuid
+             * @description Step identifier.
+             */
+            id: string;
+            /** @description Step kind. */
+            kind: string;
+            /** @description Step name. */
+            name: string;
+            /**
+             * Format: date-time
+             * @description Planned end.
+             */
+            planned_end_at?: string | null;
+            /**
+             * Format: date-time
+             * @description Planned start.
+             */
+            planned_start_at?: string | null;
+            /**
+             * Format: int32
+             * @description Position in the batch.
+             */
+            position: number;
+            /** @description `pending` or `running`. */
+            status: string;
         };
         /** @description The totals answer. */
         Totals: {
@@ -29655,6 +29722,114 @@ export interface operations {
             };
             /** @description Validation failed; Idempotency key reused with a different request */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    production_today: {
+        parameters: {
+            query: {
+                /** @description Production date (YYYY-MM-DD) */
+                date: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Open steps of batches planned on the date */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "date": "2027-01-10",
+                     *       "items": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Today"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

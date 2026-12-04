@@ -1,0 +1,107 @@
+.kit-select {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  color: var(--label);
+}
+
+.kit-select-label {
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+}
+
+.kit-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.kit-select-trigger svg {
+  flex: none;
+  inline-size: var(--icon-sm);
+  block-size: var(--icon-sm);
+}
+
+.kit-select-value {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.kit-select-value[data-placeholder] {
+  color: var(--label2);
+}
+
+.kit-select[data-focus-visible] .kit-select-trigger {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.kit-select[data-open] .kit-select-trigger {
+  border-color: var(--blue);
+}
+
+.kit-select[data-invalid] .kit-select-trigger {
+  border-color: var(--red);
+}
+
+.kit-select[data-disabled] {
+  opacity: 0.55;
+}
+
+.kit-select-error {
+  color: var(--red);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+}
+
+.kit-select-popover {
+  z-index: var(--z-popover);
+  min-inline-size: var(--trigger-width);
+  max-block-size: min(20rem, var(--available-height));
+  overflow: auto;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--label);
+}
+
+.kit-select-list {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: var(--space-1);
+  outline: none;
+}
+
+.kit-select-option {
+  min-block-size: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xs);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.kit-select-option[data-selected] {
+  background: var(--tint-soft);
+}
+
+.kit-select-option[data-focused] {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.kit-select-option[data-disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

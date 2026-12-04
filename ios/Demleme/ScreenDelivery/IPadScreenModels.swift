@@ -327,8 +327,7 @@ struct EquipmentWizardDraft: Sendable, Equatable {
         switch step {
         case 0: systemType.map(Self.supportedSystemTypes.contains) == true
         case 1: !kettleVolume.isEmpty && !targetVolume.isEmpty
-        case 2: !efficiency.isEmpty
-        case 3: true
+        case 2, 3: true
         default: false
         }
     }

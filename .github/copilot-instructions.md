@@ -15,11 +15,11 @@
 - Do not run package installs unless the task requires a manifest change.
 
 ## Model preference
-- Use `mai-code-2` for every agent and subagent that starts new work in this repository.
-- Use only a lower-tier model from the MAI Code 2 model family when `mai-code-2` is not available.
-- Do not use a model from another model family for new agents or subagents.
-- Do not override this rule with a task-specific model assignment.
-- If no allowed model is available, stop the task and state the limitation.
+- Owner decision (2026-12-02): prefer Claude Haiku for new Copilot agents and subagents, including WP development, fixer and merge coordination.
+- Do not select MAI Code 2 or its model family for new work until the owner re-enables it.
+- If Haiku is unavailable or insufficient for a task, use another available, authorized model suited to the task within the existing cost and review rules. Do not stop independent work because one model is unavailable.
+- Keep existing active workers and claims. Do not start duplicate tasks.
+- For WP execution, start at most three new independent workers per batch, check disk space, reduce concurrency when needed, and clean only inactive, safely delivered task artifacts. Preserve required tests and all security, scope, review and merge gates.
 
 ## Reading context
 - Read only the files directly relevant to the task.

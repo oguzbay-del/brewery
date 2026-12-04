@@ -1,0 +1,170 @@
+import Foundation
+
+/// Uses only account and authentication operations from the generated OpenAPI client.
+/// Session persistence remains with the app integration owner.
+struct LiveAccountAccessService: AccountAccessService {
+    let api: APIClient
+
+    func startEmailLink(email: String) async throws -> EmailLinkResult {
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.auth_email_start(
+                .init(body: .json(.init(client: .ios, email: email)))
+            )
+        }
+        guard case .accepted = output else { throw APIError.unexpected(status: 0) }
+        return try decode(EmailStartDTO.self, from: capture).value
+    }
+
+    func verifyEmailLink(token: String, deviceName: String?) async throws -> EmailSignInResult {
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.auth_email_verify(
+                .init(body: .json(.init(
+                    client: .ios,
+                    device_name: deviceName,
+                    remember: false,
+                    token: token
+                )))
+            )
+        }
+        guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        return try decode(LoginResponseDTO.self, from: capture).value
+    }
+
+    func listIdentities() async throws -> [AccountIdentity] {
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.me_identities_list(.init())
+        }
+        guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        return try decode(IdentityPageDTO.self, from: capture).items.map(\.value)
+    }
+
+    func linkIdentity(
+        provider: String,
+        idToken: String?,
+        nonce: String?,
+        emailToken: String?
+    ) async throws -> AccountIdentity {
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.me_identities_link(
+                .init(body: .json(.init(
+                    id_token: idToken,
+                    nonce: nonce,
+                    provider: provider,
+                    token: emailToken
+                )))
+            )
+        }
+        guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        return try decode(IdentityLinkDTO.self, from: capture).identity.value
+    }
+
+    func unlinkIdentity(id: UUID) async throws {
+        let output = try await api.client.me_identities_unlink(
+            .init(path: .init(id: id.uuidString))
+        )
+        guard case .noContent = output else { throw APIError.unexpected(status: 0) }
+    }
+
+    func listPasskeys() async throws -> [AccountPasskey] {
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.me_passkeys_list(.init())
+        }
+        guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        return try decode([PasskeyDTO].self, from: capture).map(\.value)
+    }
+
+    func deletePasskey(id: UUID) async throws {
+        let output = try await api.client.me_passkeys_delete(
+            .init(path: .init(id: id.uuidString))
+        )
+        guard case .noContent = output else { throw APIError.unexpected(status: 0) }
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, from capture: APIResponseCapture) throws -> T {
+        guard let data = capture.data else { throw AccountAccessServiceError.unreadableResponse }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        do {
+            return try decoder.decode(type, from: data)
+        } catch {
+            throw AccountAccessServiceError.unreadableResponse
+        }
+    }
+}
+
+private struct EmailStartDTO: Decodable {
+    let expiresIn: Int
+
+    var value: EmailLinkResult { .init(expiresIn: expiresIn) }
+}
+
+private struct LoginResponseDTO: Decodable {
+    struct AccountHint: Decodable {
+        let providers: [String]
+    }
+
+    struct Session: Decodable {
+        let id: UUID
+        let token: String?
+        let expiresAt: Date
+    }
+
+    struct User: Decodable {
+        let id: UUID
+    }
+
+    let accountHint: AccountHint?
+    let isNewUser: Bool
+    let session: Session
+    let user: User
+
+    var value: EmailSignInResult {
+        get throws {
+            guard let token = session.token, !token.isEmpty else {
+                throw AccountAccessServiceError.noIOSSessionToken
+            }
+            return .init(
+                session: .init(id: session.id, token: token, expiresAt: session.expiresAt),
+                userID: user.id,
+                isNewUser: isNewUser,
+                conflictingProviders: accountHint?.providers ?? []
+            )
+        }
+    }
+}
+
+private struct IdentityPageDTO: Decodable {
+    let items: [IdentityDTO]
+}
+
+private struct IdentityLinkDTO: Decodable {
+    let identity: IdentityDTO
+}
+
+private struct IdentityDTO: Decodable {
+    let id: UUID
+    let provider: String
+    let label: String?
+    let linkedAt: Date
+
+    var value: AccountIdentity {
+        .init(id: id, provider: provider, label: label, linkedAt: linkedAt)
+    }
+}
+
+private struct PasskeyDTO: Decodable {
+    let id: UUID
+    let name: String
+    let createdAt: Date
+    let lastUsedAt: Date?
+
+    var value: AccountPasskey {
+        .init(id: id, name: name, createdAt: createdAt, lastUsedAt: lastUsedAt)
+    }
+}

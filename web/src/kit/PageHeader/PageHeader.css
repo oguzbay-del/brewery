@@ -1,0 +1,35 @@
+.kit-page-header {
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.kit-page-header-copy {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.kit-page-header-title {
+  margin: 0;
+  color: var(--label);
+  font-size: var(--t-title-2-size);
+  line-height: var(--t-title-2-line);
+  overflow-wrap: anywhere;
+}
+
+.kit-page-header-description {
+  margin-block-start: var(--space-2);
+  color: var(--label2);
+  overflow-wrap: anywhere;
+}
+
+.kit-page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}

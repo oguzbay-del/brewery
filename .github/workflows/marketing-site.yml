@@ -30,6 +30,8 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
+      - name: Script unit tests (every scripts/*.test.mjs)
+        run: npm run test:scripts
       - name: Astro and TypeScript checks
         run: npm run check
       - name: Build static site

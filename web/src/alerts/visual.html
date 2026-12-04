@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>E28 alert rules visual evidence</title>
+    <script>
+      globalThis.fetch = async () =>
+        new Response(
+          JSON.stringify([
+            {
+              id: 'alert-1',
+              name: 'Fermentation temperature',
+              condition: {
+                schema_version: 1,
+                measurement: 'temp_c',
+                op: 'gt',
+                value: 22,
+                cooldown_min: 60,
+              },
+              priority: 1,
+              enabled: true,
+              version: 2,
+            },
+            {
+              id: 'alert-2',
+              name: 'Gravity has not changed',
+              condition: {
+                schema_version: 1,
+                measurement: 'gravity',
+                op: 'lte',
+                value: 0.001,
+                cooldown_min: 240,
+              },
+              priority: 2,
+              enabled: false,
+              version: 1,
+            },
+          ]),
+        );
+    </script>
+  </head>
+  <body>
+    <main id="root"></main>
+    <script type="module" src="./visual.tsx"></script>
+  </body>
+</html>

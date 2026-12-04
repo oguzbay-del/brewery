@@ -120,6 +120,20 @@ module "redis" {
   depends_on = [module.network, google_project_service.apis]
 }
 
+module "monitoring" {
+  source = "../../modules/gcp-monitoring"
+
+  project_id          = var.project_id
+  name                = local.name
+  notification_email  = var.notification_email
+  sql_instance_name   = module.sql.instance_name
+  redis_instance_name = "${local.name}-redis"
+  gke_cluster_name    = module.gke.cluster_name
+  labels              = local.labels
+
+  depends_on = [google_project_service.apis]
+}
+
 module "storage" {
   source = "../../modules/gcp-storage"
 

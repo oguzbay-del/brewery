@@ -67,6 +67,14 @@ code=$(edge_code app.demleme.local /v1/auth/github/start)
 if [ "$code" = 404 ]; then ok "app konağı /v1/auth/{sağlayıcı}/start api'ye ulaşır (bilinmeyen sağlayıcı 404)"; else bad "app konağı /v1/auth/github/start ($code; 404 olmalıydı)"; fi
 code=$(edge_code app.demleme.local /internal/v1/workspaces)
 if [ "$code" = 404 ]; then ok "app konağı /internal/v1/... 404"; else bad "app konağı /internal/v1/... ($code; 404 olmalıydı)"; fi
+# Web app page (T3.5): the app host serves the SPA through the gateway with security headers.
+code=$(edge_code app.demleme.local /)
+if [ "$code" = 200 ]; then ok "app konağı / web uygulamasını sunar (200)"; else bad "app konağı / ($code; 200 olmalıydı)"; fi
+if curl -s -D - -o /dev/null -m 5 -H "Host: app.demleme.local" "http://127.0.0.1:18088/" | grep -qi '^content-security-policy:'; then
+  ok "app konağı / content-security-policy başlığını verir"
+else
+  bad "app konağı / content-security-policy başlığı yok"
+fi
 kill "$pf" 2>/dev/null; wait "$pf" 2>/dev/null
 
 echo "engine-service (gRPC)"

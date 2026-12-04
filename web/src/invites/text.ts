@@ -1,0 +1,71 @@
+import { resolveLocale } from '../i18n/catalog';
+
+export interface InviteText {
+  title: string;
+  intro: string;
+  accept: string;
+  accepting: string;
+  missingTitle: string;
+  missing: string;
+  accepted: string;
+  signIn: string;
+  expired: string;
+  error: string;
+  detailsBlocked: string;
+  pinAfterAccept: string;
+  pinIntro: string;
+  pinLabel: string;
+  pinInvalid: string;
+  pinSave: string;
+  pinSaving: string;
+  pinSaved: string;
+  pinError: string;
+}
+
+const en: InviteText = {
+  title: 'Accept invitation',
+  intro: 'Accept this invitation for the signed-in account.',
+  accept: 'Accept invitation',
+  accepting: 'Accepting invitation…',
+  missingTitle: 'Invitation unavailable',
+  missing: 'Open a complete invitation link.',
+  accepted: 'Invitation accepted.',
+  signIn: 'Sign in, then open the invitation link again.',
+  expired: 'This invitation is expired or already used. Request a new invitation.',
+  error: 'The invitation could not be accepted.',
+  detailsBlocked: 'Invitation details and role are not available before acceptance in this API.',
+  pinAfterAccept: 'Shared-device PIN setup is available after the invitation is accepted.',
+  pinIntro: 'Set a six-digit PIN for switching to this account on a shared device.',
+  pinLabel: 'Shared-device PIN',
+  pinInvalid: 'Enter exactly six digits.',
+  pinSave: 'Save PIN',
+  pinSaving: 'Saving PIN…',
+  pinSaved: 'Shared-device PIN saved.',
+  pinError: 'The PIN could not be saved.',
+};
+
+const tr: InviteText = {
+  title: 'Daveti kabul et',
+  intro: 'Bu daveti, giriş yapılan hesap için kabul et.',
+  accept: 'Daveti kabul et',
+  accepting: 'Davet kabul ediliyor…',
+  missingTitle: 'Davet kullanılamıyor',
+  missing: 'Eksiksiz bir davet bağlantısı aç.',
+  accepted: 'Davet kabul edildi.',
+  signIn: 'Giriş yap, sonra davet bağlantısını yeniden aç.',
+  expired: 'Bu davetin süresi dolmuş veya daha önce kullanılmış. Yeni davet iste.',
+  error: 'Davet kabul edilemedi.',
+  detailsBlocked: 'Bu API, kabulden önce davet ayrıntılarını ve rolü sunmaz.',
+  pinAfterAccept: 'Davet kabul edildikten sonra ortak cihaz PIN kurulumu yapılabilir.',
+  pinIntro: 'Ortak cihazda bu hesaba geçmek için altı haneli bir PIN belirle.',
+  pinLabel: 'Ortak cihaz PIN kodu',
+  pinInvalid: 'Tam altı rakam gir.',
+  pinSave: 'PIN kodunu kaydet',
+  pinSaving: 'PIN kaydediliyor…',
+  pinSaved: 'Ortak cihaz PIN kodu kaydedildi.',
+  pinError: 'PIN kaydedilemedi.',
+};
+
+export function inviteText(): InviteText {
+  return resolveLocale() === 'tr' ? tr : en;
+}

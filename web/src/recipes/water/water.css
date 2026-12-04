@@ -1,0 +1,42 @@
+.water-profiles {
+  container-type: inline-size;
+  max-inline-size: var(--form-max);
+  min-inline-size: 0;
+}
+
+.water-profiles__list {
+  display: grid;
+  gap: var(--space-3);
+  list-style: none;
+  padding: 0;
+}
+
+.water-profiles__list li {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  min-inline-size: 0;
+}
+
+.water-profiles__form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.water-profiles__form input,
+.water-profiles__form select,
+.water-profiles__form textarea {
+  inline-size: 100%;
+  max-inline-size: var(--form-max);
+  min-inline-size: 0;
+}
+
+@container (max-width: 740px) {
+  .water-profiles__form input,
+  .water-profiles__form select,
+  .water-profiles__form textarea {
+    max-inline-size: 100%;
+  }
+}
