@@ -1,0 +1,15 @@
+.kit-popover {
+  z-index: var(--z-popover);
+  max-inline-size: min(100vw - var(--space-4) * 2, 24rem);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--label);
+}
+
+.kit-popover-dialog {
+  min-inline-size: 0;
+  padding: var(--space-4);
+  overflow-wrap: anywhere;
+  outline: none;
+}
