@@ -46,3 +46,7 @@ export type {
   Selection,
   SortDescriptor,
 } from './DataTable/DataTable';
+export { ComboBox, type ComboBoxOption, type ComboBoxProps } from './ComboBox/ComboBox';
+export { DatePicker, type DatePickerProps } from './DatePicker/DatePicker';
+export { SearchField, type SearchFieldProps } from './SearchField/SearchField';
+export { FormField, type FormFieldProps } from './FormField/FormField';

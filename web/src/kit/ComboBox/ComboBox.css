@@ -1,0 +1,128 @@
+.kit-combo-box {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  color: var(--label);
+}
+
+.kit-combo-box-label {
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+}
+
+.kit-combo-box-control {
+  display: flex;
+  align-items: stretch;
+  min-inline-size: 0;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+
+.kit-combo-box-input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  border: 0;
+  background: transparent;
+  color: var(--label);
+  font: inherit;
+}
+
+.kit-combo-box-input::placeholder {
+  color: var(--label2);
+}
+
+.kit-combo-box-input:focus {
+  outline: none;
+}
+
+.kit-combo-box-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-inline-size: var(--control-height);
+  border: 0;
+  background: transparent;
+  color: var(--label2);
+  cursor: pointer;
+}
+
+.kit-combo-box-button svg {
+  inline-size: var(--icon-sm);
+  block-size: var(--icon-sm);
+}
+
+.kit-combo-box-button[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.kit-combo-box:focus-within .kit-combo-box-control {
+  border-color: var(--blue);
+}
+
+.kit-combo-box[data-invalid] .kit-combo-box-control {
+  border-color: var(--red);
+}
+
+.kit-combo-box[data-disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kit-combo-box-description {
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
+
+.kit-combo-box-error {
+  color: var(--red);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
+
+.kit-combo-box-popover {
+  z-index: var(--z-popover);
+  min-inline-size: var(--trigger-width);
+  max-block-size: min(20rem, var(--available-height));
+  overflow: auto;
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--label);
+}
+
+.kit-combo-box-list {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: var(--space-1);
+  outline: none;
+}
+
+.kit-combo-box-option {
+  min-block-size: var(--control-height);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-xs);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.kit-combo-box-option[data-selected] {
+  background: var(--tint-soft);
+}
+
+.kit-combo-box-option[data-focused] {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.kit-combo-box-empty {
+  padding: var(--space-2) var(--space-3);
+  color: var(--label2);
+}

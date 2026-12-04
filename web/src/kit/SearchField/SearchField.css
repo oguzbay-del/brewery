@@ -1,0 +1,105 @@
+.kit-search-field {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  color: var(--label);
+}
+
+.kit-search-field-label {
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+}
+
+.kit-search-field-control {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  padding-inline: var(--space-3);
+  gap: var(--space-2);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+
+.kit-search-field-icon {
+  flex: none;
+  inline-size: var(--icon-sm);
+  block-size: var(--icon-sm);
+  color: var(--label2);
+}
+
+.kit-search-field-input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: var(--control-height);
+  border: 0;
+  background: transparent;
+  color: var(--label);
+  font: inherit;
+}
+
+.kit-search-field-input::placeholder {
+  color: var(--label2);
+}
+
+.kit-search-field-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.kit-search-field-input:focus {
+  outline: none;
+}
+
+.kit-search-field-clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: var(--icon-sm);
+  block-size: var(--icon-sm);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--label2);
+  cursor: pointer;
+}
+
+.kit-search-field-clear svg {
+  inline-size: 100%;
+  block-size: 100%;
+}
+
+.kit-search-field-clear[data-focus-visible] {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.kit-search-field[data-empty] .kit-search-field-clear {
+  display: none;
+}
+
+.kit-search-field:focus-within .kit-search-field-control {
+  border-color: var(--blue);
+}
+
+.kit-search-field[data-invalid] .kit-search-field-control {
+  border-color: var(--red);
+}
+
+.kit-search-field[data-disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kit-search-field-description {
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
+
+.kit-search-field-error {
+  color: var(--red);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
