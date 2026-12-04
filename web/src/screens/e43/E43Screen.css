@@ -1,0 +1,16 @@
+.e43-screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.e43-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.e43-form > :first-child {
+  flex: 1 1 16rem;
+}
