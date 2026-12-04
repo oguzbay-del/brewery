@@ -171,6 +171,15 @@ test.describe('UIQ-10C product screen report', () => {
         (screen) => screen.screenKey,
       ),
     ).toEqual(['E11', 'E15']);
+    expect(SCREEN_COVERAGE.some((screen) => (screen.status as string) === 'missing')).toBe(false);
+    expect(
+      SCREEN_COVERAGE.every(
+        (screen) =>
+          screen.platform === 'web' &&
+          typeof screen.apiStatus === 'string' &&
+          screen.evidenceLink !== undefined,
+      ),
+    ).toBe(true);
     expect(SCREEN_COVERAGE.find((screen) => screen.screenKey === 'E37')?.status).toBe(
       'not-applicable',
     );

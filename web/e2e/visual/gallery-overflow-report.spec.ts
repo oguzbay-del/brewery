@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { selectGalleryTheme } from './gallery-theme';
 import { collectGeometryFindings } from './geometry';
 
 const REPORT_ENABLED = process.env['UIQ_ROUTE_REPORT'] === '1';
@@ -8,6 +9,9 @@ const THEMES = ['light', 'dark', 'contrast', 'contrast-dark'] as const;
 const VIEWPORTS = [
   { label: 'reflow-320x800', width: 320, height: 800 },
   { label: 'reflow-640x800', width: 640, height: 800 },
+  // Phone overflow-only checks. These cells never capture screenshots.
+  { label: 'phone-390x844', width: 390, height: 844 },
+  { label: 'phone-320x568', width: 320, height: 568 },
 ] as const;
 
 test.describe('UIQ-10 Kit gallery horizontal overflow regression', () => {
@@ -27,7 +31,7 @@ test.describe('UIQ-10 Kit gallery horizontal overflow regression', () => {
         await page.goto(GALLERY_URL);
 
         await expect(page).toHaveTitle('GRISTORA UI Kit');
-        await page.getByRole('combobox', { name: 'Tema / Theme' }).selectOption(theme);
+        await selectGalleryTheme(page, theme);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
         const geometry = await collectGeometryFindings(page, { tolerancePx: 0 });
@@ -44,7 +48,7 @@ test.describe('UIQ-10 Kit gallery horizontal overflow regression', () => {
         ).toEqual([]);
 
         const themeSelector = await page
-          .getByRole('combobox', { name: 'Tema / Theme' })
+          .getByRole('button', { name: /Tema \/ Theme/ })
           .evaluate((element) => {
             const bounds = element.getBoundingClientRect();
 
