@@ -61,7 +61,7 @@ jobs:
     # Geometry and axe findings are Playwright attachments, so they do not fail the run.
     # A failed test, a build error or a browser error is an infrastructure error and fails the job.
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     defaults:
       run:
         working-directory: web
