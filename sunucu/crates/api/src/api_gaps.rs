@@ -113,6 +113,91 @@ pub async fn vessels_transfer(
     not_served()
 }
 
+// --- E10: onboarding -----------------------------------------------------------------------
+
+/// Progress of the signed-in user through onboarding.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct Onboarding {
+    /// Chosen mode, `home` or `business`.
+    pub mode: Option<String>,
+    /// Current step.
+    pub step: String,
+    /// Steps that are done.
+    pub completed_steps: Vec<String>,
+    /// Workspace that onboarding created.
+    pub workspace_id: Option<Uuid>,
+    /// Equipment profile that onboarding created.
+    pub equipment_id: Option<Uuid>,
+}
+
+/// Request to record one onboarding step. A retry of the same step is idempotent.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct OnboardingUpdate {
+    /// Mode, `home` or `business`.
+    pub mode: Option<String>,
+    /// Step that this call completes.
+    pub step: String,
+    /// Name of the workspace to create.
+    pub workspace_name: Option<String>,
+    /// Answers of the equipment wizard.
+    #[schema(value_type = Option<Object>)]
+    pub equipment_answers: Option<serde_json::Value>,
+}
+
+/// Result of the end of onboarding.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct OnboardingDone {
+    /// Workspace of the user.
+    pub workspace_id: Uuid,
+}
+
+/// Returns the onboarding progress of the signed-in user.
+#[utoipa::path(
+    get,
+    path = "/v1/me/onboarding",
+    tag = "api gaps",
+    operation_id = "onboarding_get",
+    responses((status = 200, description = "Onboarding progress", body = Onboarding,
+        example = json!({"mode": "home", "step": "equipment", "completed_steps": ["mode", "workspace"],
+            "workspace_id": "0192f1c07a3b7000800000000000000a", "equipment_id": null}))
+    )
+)]
+pub async fn onboarding_get() -> ApiResult<Json<Onboarding>> {
+    not_served()
+}
+
+/// Records one onboarding step and runs the workspace and equipment logic for it.
+#[utoipa::path(
+    put,
+    path = "/v1/me/onboarding",
+    tag = "api gaps",
+    operation_id = "onboarding_update",
+    request_body = OnboardingUpdate,
+    responses((status = 200, description = "Onboarding progress after the step", body = Onboarding,
+        example = json!({"mode": "home", "step": "equipment", "completed_steps": ["mode", "workspace"],
+            "workspace_id": "0192f1c07a3b7000800000000000000a", "equipment_id": null}))
+    )
+)]
+pub async fn onboarding_update(
+    ApiJson(_body): ApiJson<OnboardingUpdate>,
+) -> ApiResult<Json<Onboarding>> {
+    not_served()
+}
+
+/// Ends onboarding and returns the workspace.
+#[utoipa::path(
+    post,
+    path = "/v1/me/onboarding/complete",
+    tag = "api gaps",
+    operation_id = "onboarding_complete",
+    responses((status = 200, description = "The workspace of the user", body = OnboardingDone,
+        example = json!({"workspace_id": "0192f1c07a3b7000800000000000000a"}))
+    )
+)]
+pub async fn onboarding_complete() -> ApiResult<Json<OnboardingDone>> {
+    not_served()
+}
+
 mod spec {
     use crate::concurrency::Concurrency;
     use crate::error::ErrorCode;
@@ -167,13 +252,16 @@ mod spec {
 
     pub(super) const OPERATIONS: &[OperationSpec] = &[
         file_op("vessels_transfer", Some("batch.record"), Some(Concurrency::Append), CREATE),
+        file_op("onboarding_get", None, None, READ),
+        file_op("onboarding_update", None, None, WRITE),
+        file_op("onboarding_complete", None, None, WRITE),
     ];
 }
 
 #[derive(Debug, utoipa::OpenApi)]
 #[openapi(
-    paths(vessels_transfer),
-    components(schemas(NewVesselTransfer, VesselTransfer, VesselTransferSource, VesselTransferTarget, VesselTransferKind, ProblemDetails)),
+    paths(vessels_transfer, onboarding_get, onboarding_update, onboarding_complete),
+    components(schemas(NewVesselTransfer, VesselTransfer, VesselTransferSource, VesselTransferTarget, VesselTransferKind, Onboarding, OnboardingUpdate, OnboardingDone, ProblemDetails)),
     tags((name = "api gaps", description = "Contract-only operations for screen gaps"))
 )]
 struct ModuleDoc;
