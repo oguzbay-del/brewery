@@ -2,14 +2,12 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { listShoppingItems } from './shoppingListApi';
 afterEach(() => vi.unstubAllGlobals());
 it('requests the workspace shopping list with an encoded cursor and abort signal', async () => {
-  const fetchMock = vi
-    .fn()
-    .mockResolvedValue(
-      new Response(JSON.stringify({ items: [], next_cursor: null }), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    );
+  const fetchMock = vi.fn().mockResolvedValue(
+    new Response(JSON.stringify({ items: [], next_cursor: null }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  );
   vi.stubGlobal('fetch', fetchMock);
   const controller = new AbortController();
   await listShoppingItems('workspace/one', 'cursor/a', controller.signal);
