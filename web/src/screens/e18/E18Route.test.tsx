@@ -1,0 +1,90 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../api/errors';
+
+const api = vi.hoisted(() => ({ compareRecipeVersions: vi.fn() }));
+vi.mock('./api', () => api);
+
+import { E18Route } from './E18Route';
+import { e18Text } from './text';
+
+const text = e18Text('en');
+const brief = (number: number) => ({ id: `v${number}`, recipe_id: 'r', number });
+const ui = <E18Route workspaceId="w" versionId="v1" otherVersionId="v2" />;
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+describe('E18Route', () => {
+  it('maps header, summary and line diffs to rows', async () => {
+    api.compareRecipeVersions.mockResolvedValue({
+      a: brief(1),
+      b: brief(2),
+      fields: [{ field: 'name', a: 'Old', b: 'New' }],
+      summary: [{ field: 'og_sg', a: 1.05, b: 1.055 }],
+      lines: {
+        fermentables: {
+          added: [{ name: 'Munich' }],
+          removed: [],
+          changed: [{ key: 'Pale#1', fields: [{ field: 'amount', a: 4, b: 5 }] }],
+        },
+      },
+    });
+    render(ui);
+    expect(await screen.findByText('New')).toBeInTheDocument();
+    expect(screen.getByText('Original gravity')).toBeInTheDocument();
+    expect(screen.getByText('fermentables/Munich')).toBeInTheDocument();
+    expect(screen.getByText('Pale#1/amount')).toBeInTheDocument();
+    expect(
+      screen.getByRole('columnheader', { name: `${text.versionPrefix} 2` }),
+    ).toBeInTheDocument();
+    expect(api.compareRecipeVersions).toHaveBeenCalledWith('w', 'v1', 'v2', expect.anything());
+  });
+
+  it('shows the empty table state when there are no differences', async () => {
+    api.compareRecipeVersions.mockResolvedValue({
+      a: brief(1),
+      b: brief(2),
+      fields: [],
+      summary: [],
+      lines: { fermentables: { added: [], removed: [], changed: [] } },
+    });
+    render(ui);
+    expect(await screen.findByText(text.empty)).toBeInTheDocument();
+  });
+
+  it('shows loading first', () => {
+    api.compareRecipeVersions.mockReturnValue(new Promise(() => undefined));
+    render(ui);
+    expect(screen.getByText(text.loading)).toBeInTheDocument();
+  });
+
+  it('shows a server error and retries', async () => {
+    api.compareRecipeVersions.mockRejectedValueOnce(new ApiError(500, null));
+    api.compareRecipeVersions.mockResolvedValue({
+      a: brief(1),
+      b: brief(2),
+      fields: [],
+      summary: [],
+      lines: {},
+    });
+    render(ui);
+    fireEvent.click(await screen.findByRole('button', { name: text.retry }));
+    await waitFor(() => expect(api.compareRecipeVersions).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(text.empty)).toBeInTheDocument();
+  });
+
+  it('shows forbidden for 403', async () => {
+    api.compareRecipeVersions.mockRejectedValue(new ApiError(403, null));
+    render(ui);
+    expect(await screen.findByText(text.forbiddenTitle)).toBeInTheDocument();
+  });
+
+  it('shows not found for 404', async () => {
+    api.compareRecipeVersions.mockRejectedValue(new ApiError(404, null));
+    render(ui);
+    expect(await screen.findByText(text.notFoundTitle)).toBeInTheDocument();
+  });
+});
