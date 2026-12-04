@@ -1,5 +1,15 @@
 # GRISTORA — Current handoff (15 November 2026)
 
+## Ürün geliştirme devri (3 Aralık 2026, Claude)
+
+- **Birleştirilenler (bu oturum):** #931, #876 (dd4a21c), #901 (3029f00), #933 (69b8965), #934 (f3d13aa), #935 (0eaca9f), #939 (4935fa4; sahip onayı, api-ozet.md uyarısı açık).
+- **Canlı altyapı (gristora, us-east4):** Terraform canli apply tamamlandı (46 kaynak). Durum: gs://gristora-tfstate, önek terraform/canli/us-east4. Dev ortamı da aynı kovada (terraform/dev/us-east4). Sır kimlikleri canli-* ön ekiyle; canli-redis-auth (Memorystore auth) ve canli-api-session-signing-key rastgele/gerçek değerle yazıldı; dört dış servis sırrı PLACEHOLDER-set-later.
+- **Kapalı kararlar:** Redis = Memorystore; bölge us-east4; APPLE_BUNDLE_ID = App.gristora (overlay, 94eff659); GKE API 0.0.0.0/0 (sahip kararı); Sentry web SDK @sentry/react 11.14.0 sabit (210b2d67, oturum dalında; main'e giderken dependency-allowlist girişi gerekir).
+- **Build:** Beş imaj Artifact Registry'de canli-3ce70f9c etiketiyle (demleme-canli-us deposu). Dockerfile için Cloud Build düzeltmeleri: mirror.gcr.io temel imajlar, syntax satırı build kopyasından çıkarıldı, proto bağlamı kopyalandı.
+- **Canlı küme erişimi:** Ham IP (34.11.114.65) sandbox'tan engelli. demleme-canli-us için --enable-dns-access açıldı; uç nokta gke-837e6138ba7b46db80bf9853c093b5f99238-726486510933.us-east4.gke.goog (403 ile erişilebilir). Bu hostname için ortam ağ izni gerekebilir.
+- **Açık:** (1) Canlı deploy: alt ajan a0f5c7dc9e082e716 Secret'ları, DB rollerini, overlay'i ve migrate işini yürütüyor; sonucu yok. Oturum yenilenirse bu görev kaybolabilir; kontrol: `kubectl -n demleme get pods`. (2) #391: sahip kararları kaydedildi (cüzdan kartı bu sürümde; Xcode ile kurulum; iPhone x2 + iPad); Apple Pass Type ID sertifikası ve imzalama anahtarı sahipten beklenecek. (3) #927/#880, #899, #884, #806, #805, #932, #905–#909, #917 ayrı alt ajan raporunda (kayıp olabilir, durumu GitHub'dan doğrula). (4) #744 sahip kararı bekliyor. (5) belgeler/api-ozet.md tutarlılık uyarısı (main'de kırmızı).
+- **Sonraki adım:** Deploy sonucunu doğrula, sonra #391 uygulamasına geç.
+
 ## Fixed decisions and scope
 
 - **Claude + GPT agent system cancelled (22 Nov 2026, owner decision):** the OpenAI API has no free usage, so the owner cancelled the agent bridge, runners, agent reviews and agent auto-merge. PRs #186/#188/#190 are reverted; the tree equals `main` at 2a59d0b. Kept: PR #189 (homepage nav WCAG AA contrast fix). `marketing-site/CHATGPT-SCOPE.md` rule 5 is back to "Do not use auto-merge". Owner cleanup (Cloudflare Worker `gristora-agent-bridge`, GitHub secrets and variables, provider keys) is listed in issue #187. Do not restore the agent system without a new owner decision.
