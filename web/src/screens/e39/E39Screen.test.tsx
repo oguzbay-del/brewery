@@ -1,0 +1,87 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { E39Screen, type E39ScreenProps, type E39Text } from './E39Screen';
+
+const text: E39Text = {
+  title: 'T-title',
+  description: 'T-desc',
+  modeLabel: 'T-mode',
+  modeOptions: { transfer: 'T-transfer', split: 'T-split', merge: 'T-merge' },
+  sourceLabel: 'T-source',
+  secondSourceLabel: 'T-source2',
+  destinationLabel: 'T-dest',
+  secondDestinationLabel: 'T-dest2',
+  volumeLabel: 'T-volume',
+  volumeError: 'T-volume-error',
+  noteLabel: 'T-note',
+  placeholder: 'T-pick',
+  submit: 'T-submit',
+  submitting: 'T-submitting',
+  sameVesselError: 'T-same',
+  loadingTitle: 'T-loading',
+  emptyTitle: 'T-empty',
+  emptyDescription: 'T-empty-desc',
+  errorTitle: 'T-error',
+  errorDescription: 'T-error-desc',
+  retry: 'T-retry',
+  forbiddenTitle: 'T-forbidden',
+  forbiddenDescription: 'T-forbidden-desc',
+  blockedTitle: 'T-blocked',
+  blockedDescription: 'T-blocked-desc',
+  successTitle: 'T-success',
+};
+
+const vessels = [
+  { id: 'a', label: 'V-a' },
+  { id: 'b', label: 'V-b' },
+];
+
+function setup(props: Partial<E39ScreenProps> = {}) {
+  return render(<E39Screen text={text} status="ready" vessels={vessels} apiAvailable {...props} />);
+}
+
+afterEach(cleanup);
+
+describe('E39Screen', () => {
+  it('renders the form from props', () => {
+    setup();
+    expect(screen.getByRole('heading', { name: 'T-title' })).toBeTruthy();
+    expect(screen.getAllByText('T-source').length).toBeGreaterThan(0);
+    expect(screen.queryByText('T-source2')).toBeNull();
+  });
+
+  it('renders loading, empty, error and forbidden states', () => {
+    const onRetry = vi.fn();
+    const { rerender } = setup({ status: 'loading' });
+    expect(screen.getByText('T-loading')).toBeTruthy();
+    rerender(<E39Screen text={text} status="empty" vessels={[]} apiAvailable />);
+    expect(screen.getByText('T-empty')).toBeTruthy();
+    rerender(
+      <E39Screen text={text} status="error" vessels={vessels} apiAvailable onRetry={onRetry} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'T-retry' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    rerender(<E39Screen text={text} status="forbidden" vessels={vessels} apiAvailable />);
+    expect(screen.getByText('T-forbidden')).toBeTruthy();
+  });
+
+  it('shows the blocked notice and disables submit when API is unavailable', () => {
+    setup({ apiAvailable: false });
+    expect(screen.getByText('T-blocked')).toBeTruthy();
+    const button = screen.getByRole('button', { name: 'T-submit' }) as HTMLButtonElement;
+    expect(button.disabled).toBe(true);
+  });
+
+  it('does not submit an incomplete form', () => {
+    const onSubmit = vi.fn();
+    setup({ onSubmit });
+    fireEvent.click(screen.getByRole('button', { name: 'T-submit' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('shows success and submitting labels', () => {
+    setup({ succeeded: true, submitting: true });
+    expect(screen.getByText('T-success')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'T-submitting' })).toBeTruthy();
+  });
+});
