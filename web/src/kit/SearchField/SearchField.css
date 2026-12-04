@@ -33,7 +33,7 @@
   min-inline-size: 0;
   min-block-size: var(--control-height);
   border: 0;
-  background: transparent;
+  background: none;
   color: var(--label);
   font: inherit;
 }
@@ -58,7 +58,7 @@
   block-size: var(--icon-sm);
   padding: 0;
   border: 0;
-  background: transparent;
+  background: none;
   color: var(--label2);
   cursor: pointer;
 }

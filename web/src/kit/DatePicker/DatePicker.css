@@ -49,7 +49,7 @@
   flex: none;
   min-inline-size: var(--control-height);
   border: 0;
-  background: transparent;
+  background: none;
   color: var(--label2);
   cursor: pointer;
 }
@@ -126,7 +126,7 @@
   block-size: var(--control-height);
   border: 0;
   border-radius: var(--radius-xs);
-  background: transparent;
+  background: none;
   color: var(--label);
   cursor: pointer;
 }
