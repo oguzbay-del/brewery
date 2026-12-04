@@ -21,7 +21,7 @@ async fn main() -> common::Result<()> {
     let db = db::connect_lazy(&config.database_url, db::DEFAULT_MAX_CONNECTIONS)
         .map_err(|e| common::Error::Telemetry(format!("database setup failed: {e}")))?;
     let redis = if let Some(url) = &config.redis_url {
-        Redis::connect_lazy(url)
+        Redis::connect_lazy_with_ca(url, config.redis_ca_pem_file.as_deref())
             .map_err(|e| common::Error::Telemetry(format!("invalid REDIS_URL: {e}")))?
     } else {
         tracing::warn!("REDIS_URL not set; rate limit and caches are off");

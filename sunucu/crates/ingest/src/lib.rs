@@ -149,7 +149,7 @@ pub fn state_from_env() -> Result<Option<IngestState>, String> {
 }
 
 /// Builds the rate limiter of the device endpoint from the environment: `REDIS_URL` (or
-/// `REDIS_URL_FILE`), `INGEST_DEVICE_RATE_PER_MINUTE`, `INGEST_INVALID_KEY_RATE_PER_MINUTE` and
+/// `REDIS_URL_FILE`), `REDIS_CA_PEM_FILE` (optional CA for `rediss://`), `INGEST_DEVICE_RATE_PER_MINUTE`, `INGEST_INVALID_KEY_RATE_PER_MINUTE` and
 /// `TRUST_FORWARDED_FOR`. Without Redis the limit is off (fail open).
 pub fn limiter_from_env() -> Result<ratelimit::DeviceLimiter, String> {
     let lookup = |n: &str| std::env::var(n).ok();
@@ -160,8 +160,10 @@ pub fn limiter_from_env() -> Result<ratelimit::DeviceLimiter, String> {
         tracing::warn!("REDIS_URL not set; the device rate limit is off");
         return Ok(ratelimit::DeviceLimiter::disabled());
     };
-    let redis = common::redis_client::Redis::connect_lazy(&url)
-        .map_err(|e| format!("invalid REDIS_URL: {e}"))?;
+    let ca_file = lookup(common::redis_client::CA_FILE_ENV).filter(|v| !v.trim().is_empty());
+    let redis =
+        common::redis_client::Redis::connect_lazy_with_ca(&url, ca_file.as_deref().map(str::trim))
+            .map_err(|e| format!("invalid REDIS_URL: {e}"))?;
     Ok(ratelimit::DeviceLimiter::redis(redis, config))
 }
 

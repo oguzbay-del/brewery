@@ -17,6 +17,41 @@ use redis::aio::{ConnectionManager, ConnectionManagerConfig};
 /// Longest wait for one Redis command or connection attempt.
 pub const OP_TIMEOUT: Duration = Duration::from_millis(250);
 
+/// Environment variable with the path of a PEM file of CA certificates for `rediss://`
+/// (for example the server CA of Google Memorystore). Optional.
+pub const CA_FILE_ENV: &str = "REDIS_CA_PEM_FILE";
+
+/// Builds the Redis client for `url` without connecting.
+///
+/// - `redis://`: plain TCP; `ca_pem` must be `None`.
+/// - `rediss://`: TLS with rustls (ring). Certificate verification is always on. Without
+///   `ca_pem` the system roots are trusted; with `ca_pem` only the CA certificates in it are
+///   trusted (redis 1.8 replaces the root store, it does not extend it).
+pub fn client(url: &str, ca_pem: Option<&[u8]>) -> redis::RedisResult<redis::Client> {
+    if url.trim_start().starts_with("rediss:") {
+        install_crypto_provider();
+    }
+    match ca_pem {
+        None => redis::Client::open(url),
+        Some(pem) => redis::Client::build_with_tls(
+            url,
+            redis::TlsCertificates {
+                client_tls: None,
+                root_cert: Some(pem.to_vec()),
+            },
+        ),
+    }
+}
+
+/// Installs the `ring` crypto provider for rustls once per process. Another provider that is
+/// already installed is kept; either works.
+fn install_crypto_provider() {
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+    });
+}
+
 /// Handle to Redis; cloneable. Without a URL every call reports "unavailable".
 #[derive(Clone)]
 pub struct Redis {
@@ -45,7 +80,24 @@ impl Redis {
     /// Prepares a lazily connecting handle. Fails only on an unparsable URL, never because the
     /// server is down. Must be called inside the Tokio runtime.
     pub fn connect_lazy(url: &str) -> redis::RedisResult<Self> {
-        let client = redis::Client::open(url)?;
+        Self::connect_lazy_with_ca(url, None)
+    }
+
+    /// Like [`Self::connect_lazy`]; with `ca_pem_file` (the value of [`CA_FILE_ENV`]) the
+    /// client trusts the CA certificates in that PEM file. See [`client`].
+    pub fn connect_lazy_with_ca(url: &str, ca_pem_file: Option<&str>) -> redis::RedisResult<Self> {
+        let ca_pem = ca_pem_file
+            .map(|path| {
+                std::fs::read(path).map_err(|e| {
+                    redis::RedisError::from((
+                        redis::ErrorKind::InvalidClientConfig,
+                        "cannot read the Redis CA file",
+                        format!("{CA_FILE_ENV}={path}: {e}"),
+                    ))
+                })
+            })
+            .transpose()?;
+        let client = client(url, ca_pem.as_deref())?;
         let config = ConnectionManagerConfig::new()
             .set_connection_timeout(Some(OP_TIMEOUT))
             .set_response_timeout(Some(OP_TIMEOUT))
@@ -128,5 +180,61 @@ impl Redis {
         self.run(|mut c| async move { redis::cmd("PING").query_async::<String>(&mut c).await })
             .await
             .is_some()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use redis::ConnectionAddr;
+
+    use super::client;
+
+    /// Self-signed test CA; its private key was not kept.
+    const TEST_CA: &[u8] = include_bytes!("../tests/fixtures/redis-test-ca.pem");
+
+    #[test]
+    fn rediss_with_ca_file_builds_a_verifying_tls_client() {
+        let c = client("rediss://10.0.0.3:6378", Some(TEST_CA)).expect("a TLS client");
+        match c.get_connection_info().addr() {
+            ConnectionAddr::TcpTls {
+                host,
+                port,
+                insecure,
+                tls_params,
+            } => {
+                assert_eq!((host.as_str(), *port), ("10.0.0.3", 6378));
+                assert!(!insecure, "certificate verification must stay on");
+                assert!(tls_params.is_some(), "the CA must reach the client");
+            }
+            other => panic!("expected TcpTls, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn rediss_without_ca_uses_tls_with_system_roots() {
+        let c = client("rediss://redis.example:6378", None).expect("a TLS client");
+        assert!(matches!(
+            c.get_connection_info().addr(),
+            ConnectionAddr::TcpTls {
+                insecure: false,
+                tls_params: None,
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn plain_url_is_unchanged() {
+        let c = client("redis://127.0.0.1:6379", None).expect("a plain client");
+        assert!(matches!(
+            c.get_connection_info().addr(),
+            ConnectionAddr::Tcp(..)
+        ));
+    }
+
+    #[test]
+    fn ca_with_plain_url_or_bad_pem_is_refused() {
+        assert!(client("redis://127.0.0.1:6379", Some(TEST_CA)).is_err());
+        assert!(client("rediss://10.0.0.3:6378", Some(b"not a pem")).is_err());
     }
 }

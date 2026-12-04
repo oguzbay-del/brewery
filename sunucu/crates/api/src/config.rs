@@ -43,6 +43,8 @@ pub struct ApiConfig {
     pub database_url: String,
     /// Redis URL; `None` runs without Redis (rate limit and caches off).
     pub redis_url: Option<String>,
+    /// Path of a PEM file with the CA for `rediss://` (`REDIS_CA_PEM_FILE`); optional.
+    pub redis_ca_pem_file: Option<String>,
     /// Lowest supported app versions.
     pub min_versions: MinVersions,
     /// Rate limits.
@@ -106,6 +108,9 @@ impl ApiConfig {
                 reason: e.to_string(),
             })?;
         let redis_url = secret_from_lookup(&lookup, "REDIS_URL", "REDIS_URL_FILE")?;
+        let redis_ca_pem_file = lookup(common::redis_client::CA_FILE_ENV)
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty());
         let defaults = RateLimitConfig::default();
         let rate = RateLimitConfig {
             ip_per_minute: parse_u32(&lookup, "RATE_LIMIT_IP_PER_MINUTE", defaults.ip_per_minute)?,
@@ -136,6 +141,7 @@ impl ApiConfig {
             service,
             database_url,
             redis_url,
+            redis_ca_pem_file,
             min_versions,
             rate,
             storage,
@@ -160,6 +166,7 @@ mod tests {
         let cfg = ApiConfig::from_lookup(lookup).unwrap();
         assert_eq!(cfg.service.port, 8080);
         assert_eq!(cfg.redis_url, None);
+        assert_eq!(cfg.redis_ca_pem_file, None);
         assert_eq!(cfg.rate.ip_per_minute, 7);
         assert_eq!(cfg.rate.user_per_minute, 600);
         assert!(cfg.min_versions.ios.is_some() && cfg.min_versions.web.is_none());
