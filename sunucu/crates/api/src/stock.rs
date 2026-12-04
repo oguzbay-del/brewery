@@ -1489,6 +1489,105 @@ pub async fn shopping_delete(
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
+// --- lot traceability (API-GAP E50) ---------------------------------------------------------
+
+/// Direction of a lot trace.
+#[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, ToSchema, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TraceDirection {
+    /// Where the lot went: batches that consumed it and containers filled from it.
+    Forward,
+    /// Where the lot came from: the ledger rows that built it.
+    Backward,
+    /// Both directions (default).
+    #[default]
+    Both,
+}
+
+/// Query of `lot_trace_get`.
+#[derive(Debug, Deserialize)]
+pub struct LotTraceQuery {
+    /// Direction of the trace.
+    pub direction: Option<TraceDirection>,
+    /// Page size of the container page, 1..=200 (default 50).
+    pub limit: Option<u32>,
+    /// `next_cursor` of the previous container page.
+    pub cursor: Option<String>,
+}
+
+/// A batch that consumed a lot.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct LotTraceBatch {
+    /// The batch.
+    pub batch_id: Uuid,
+    /// Quantity of the lot that the batch consumed, in the unit of the lot.
+    pub quantity: f64,
+    /// When the batch consumed the lot (the latest `consume` row).
+    pub consumed_at: DateTime<Utc>,
+}
+
+/// The trace of one stock lot: ledger rows, consuming batches and reached containers.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LotTrace {
+    /// The lot.
+    pub lot: StockLot,
+    /// Ledger rows of the lot (`receive`, `consume`, `adjust`, `count`).
+    pub movements: Vec<StockMovement>,
+    /// Batches that consumed the lot. Empty when `direction` is `backward`.
+    pub batches: Vec<LotTraceBatch>,
+    /// Containers filled from the lot, as in `recall_containers`. Empty when `direction` is
+    /// `backward`.
+    pub containers: Page<crate::containers::RecallContainer>,
+    /// When the report was made.
+    pub generated_at: DateTime<Utc>,
+}
+
+/// Traces a stock lot: the ledger rows, the batches that consumed it and the containers that it
+/// reached. Needs `recipe.view` and `field.view`.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/stock/lots/{lot_id}/trace",
+    tag = "stock",
+    operation_id = "lot_trace_get",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("lot_id" = Uuid, Path, description = "Stock lot"),
+        ("direction" = Option<TraceDirection>, Query,
+            description = "`forward`, `backward` or `both` (default)"),
+        ("limit" = Option<u32>, Query,
+            description = "Page size of the container page, 1..=200 (default 50)"),
+        ("cursor" = Option<String>, Query,
+            description = "`next_cursor` of the previous container page")
+    ),
+    responses((status = 200, description = "The trace of the lot", body = LotTrace,
+        example = json!({
+            "lot": lot_example(),
+            "movements": [movement_example()],
+            "batches": [{"batch_id": "0192f1c07a3b70008000000000000010", "quantity": 4.5,
+                "consumed_at": "2026-11-22T09:00:00Z"}],
+            "containers": {"items": [{
+                "id": "0192f1c07a3b7000800000000000001a", "serial_number": "KEG-0001",
+                "package_type_name": "Keg 30 L", "volume_l": 30.0, "status": "filled",
+                "last_fill_line_id": "0192f1c07a3b7000800000000000001d",
+                "filled_at": "2026-11-26T11:00:00Z", "out_note": null}],
+                "next_cursor": null},
+            "generated_at": "2026-11-27T08:00:00Z"
+        })))
+)]
+// contract only, see #991-#994
+#[allow(clippy::unused_async)]
+pub async fn lot_trace_get(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, _lot_id)): Path<(Uuid, Uuid)>,
+    ApiQuery(_query): ApiQuery<LotTraceQuery>,
+) -> ApiResult<Json<LotTrace>> {
+    ctx.require(READ_PERMISSION)?;
+    ctx.require("field.view")?;
+    // TODO(API-GAP E50): contract only. The handler and its tests come in a later step.
+    Err(ApiError::unavailable(60))
+}
+
 // --- routes -------------------------------------------------------------------------------
 
 /// The stock routes, wrapped with the sign-in and idempotency layers.
@@ -1526,6 +1625,57 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         );
     crate::authenticated(state, creates.merge(others))
 }
+
+// --- contract: stock correction (API-GAP E05, #996) ---------------------------------------
+// Contract only. The handler comes with the server work of the issue.
+
+/// The movement of a stock correction.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct CorrectionMovement {
+    /// `adjust` or `count`.
+    pub kind: String,
+    pub quantity: f64,
+    pub unit: String,
+}
+
+/// Body of `stock_correction_create`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct CorrectionBody {
+    pub lot_id: Uuid,
+    pub scanned_document_id: Option<Uuid>,
+    pub movement: CorrectionMovement,
+    pub reason: String,
+}
+
+/// Result of a stock correction.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct CorrectionResult {
+    pub movement: StockMovement,
+    pub negative_stock: Option<StockWarning>,
+    pub scanned_document_id: Option<Uuid>,
+}
+
+/// Corrects stock in one transaction: writes the movement and stores the link to a scanned
+/// document. Repeating the same key returns the first result.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/stock/corrections",
+    tag = "stock",
+    operation_id = "stock_correction_create",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("Idempotency-Key" = String, Header, description = "Client generated key (ADR-0008 rule 6)")
+    ),
+    request_body = CorrectionBody,
+    responses((status = 201, description = "The movement and the document link", body = CorrectionResult,
+        example = json!({"movement": {"id": "0192f1c07a3b7000800000000000000b",
+            "lot_id": "0192f1c07a3b7000800000000000000c", "kind": "adjust", "quantity": -0.5,
+            "counted_quantity": null, "batch_id": null, "reason": "Paper record 14",
+            "occurred_at": "2026-12-03T09:00:00Z", "created_by": "0192f1c07a3b7000800000000000000e"},
+            "negative_stock": null,
+            "scanned_document_id": "0192f1c07a3b7000800000000000000f"})))
+)]
+pub fn stock_correction_create() {}
 
 // --- registry entry ----------------------------------------------------------------------
 
@@ -1597,6 +1747,7 @@ mod spec {
     pub(super) const OPERATIONS: &[OperationSpec] = &[
         file_op("stock_lot_list", Some("recipe.view"), None, LIST),
         file_op("stock_lot_get", Some("recipe.view"), None, READ),
+        file_op("lot_trace_get", Some("recipe.view"), None, READ),
         file_op(
             "stock_lot_update",
             Some("stock.move"),
@@ -1642,6 +1793,12 @@ mod spec {
             Some(Concurrency::Optimistic),
             UPDATE,
         ),
+        file_op(
+            "stock_correction_create",
+            Some("stock.move"),
+            Some(Concurrency::Append),
+            CREATE,
+        ),
     ];
 }
 
@@ -1655,16 +1812,21 @@ mod spec {
         stock_receive,
         stock_move,
         stock_movement_list,
+        lot_trace_get,
         stock_totals,
         stock_deduct,
         shopping_list,
         shopping_from_recipe,
         shopping_update,
-        shopping_delete
+        shopping_delete,
+        stock_correction_create
     ),
     components(schemas(
         StockLot,
         StockMovement,
+        LotTrace,
+        LotTraceBatch,
+        TraceDirection,
         StockWarning,
         MovementResult,
         StockTotal,
@@ -1677,7 +1839,10 @@ mod spec {
         Receipt,
         MoveBody,
         LotPatch,
-        FromRecipe
+        FromRecipe,
+        CorrectionMovement,
+        CorrectionBody,
+        CorrectionResult
     )),
     tags((name = "stock", description = "Stock lots, the movement ledger, goods receipt, count, deduction for a batch and the shopping list"))
 )]

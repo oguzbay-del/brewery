@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **271** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **300** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -35,6 +35,18 @@ Account deletion and restore during the grace period
 | DELETE | `/v1/me/deletion` | Cancels a pending request while its grace period remains open. |  |  |  |
 | GET | `/v1/me/deletion` | Current deletion request. A null result means there is no request. |  |  |  |
 | POST | `/v1/me/deletion` | Requests permanent account deletion after the configured grace period. |  |  |  |
+
+## api gaps
+
+Contract-only operations for screen gaps
+
+| Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
+|---|---|---|---|---|---|
+| GET | `/v1/me/onboarding` | Returns the onboarding progress of the signed-in user. |  |  |  |
+| PUT | `/v1/me/onboarding` | Records one onboarding step and runs the workspace and equipment logic for it. |  |  |  |
+| POST | `/v1/me/onboarding/complete` | Ends onboarding and returns the workspace. |  |  |  |
+| GET | `/v1/workspaces/{workspace_id}/audit-entries` | Lists the audit entries of the workspace. The list is read-only. | workspace.manage |  |  |
+| GET | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit` | Compares the stored results of a recipe with the ranges of a style. | recipe.view |  |  |
 
 ## auth
 
@@ -69,6 +81,9 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Creates a signed brew day package for a batch. | batch.plan | required |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Lists the measurements of a batch in time order. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Sends measurements. An item with a known `id` is not stored again, so the client can repeat the request after a lost answer. An item that names a package is checked against the package. | batch.record |  |  |
+| GET | `/v1/workspaces/{workspace_id}/batches/{id}/quality` | Reads the quality specification, laboratory results and release state of a batch. | recipe.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/batches/{id}/quality/release` | Records the release decision of a batch. | batch.record | required |  |
+| PUT | `/v1/workspaces/{workspace_id}/batches/{id}/quality/results/{parameter}` | Records a laboratory result (create or replace). A value outside the spec opens a deviation record (`ingredient_amount`). | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/steps` | Lists the steps of a batch in order. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/steps/{step_id}` | Records a step: start, end, status and input source. The newest write wins for each field. | batch.record |  | optional |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/summary` | Plan against actual for a batch: gravities, volume, alcohol, ingredient deviations, step times and the stage history. | recipe.view |  |  |
@@ -78,6 +93,8 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | GET | `/v1/workspaces/{workspace_id}/calendar` | The calendar: batches with a planned brew day in a date range, and their steps. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/calendar/backward-plan` | Plans backward from the day the beer is ready: brew day, end of the fermentation and of the conditioning. The durations come from the fermentation profile of the recipe version. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/production/today` | Lists open steps for batches planned on the selected production date. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/tank-tour` | Reads the daily tank tour: for each vessel, the batch in it, its latest measurement, days in vessel and alerts. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/today` | Reads the operator Today view: brew days, active batches, due tasks and unread notifications. | recipe.view |  |  |
 
 ## billing
 
@@ -96,6 +113,8 @@ Containers, scan codes, status changes, fills, recall and labels
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/cip-runs` | Lists CIP runs of a target in a time range. | field.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/cip-runs` | Records a CIP run. A pass sets the status of each target container to clean. | container.status | required |  |
 | GET | `/v1/workspaces/{workspace_id}/containers` | Lists containers with the count of each status. | field.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/containers` | Creates many containers with serial numbers. Each container gets a scan code. The tokens are in the answer only. | container.manage | required |  |
 | POST | `/v1/workspaces/{workspace_id}/containers/fill` | Fills containers from a packaging run line. The whole request fails with `409` when one container is dirty, in maintenance, retired, already filled or of another package type. | container.status | required |  |
@@ -104,10 +123,23 @@ Containers, scan codes, status changes, fills, recall and labels
 | POST | `/v1/workspaces/{workspace_id}/labels` | Prints labels. Each target gets a new scan code whose token is in the QR code. The answer is one PDF with 24 labels on a page (A4 or US Letter by `paper`). Every call issues new codes. A reprint does not revoke earlier codes: retire a container to revoke its codes. | container.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/package-types` | Lists the system package types and the package types of the workspace. | field.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/package-types` | Creates a package type in the workspace. | container.manage | required |  |
+| POST | `/v1/workspaces/{workspace_id}/packaging-runs` | Opens a packaging run for a batch. `container_fill` then attaches to a run line. | container.status | required |  |
+| GET | `/v1/workspaces/{workspace_id}/packaging-runs/{id}` | Reads a packaging run with its totals. | field.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recall/lots/{lot_id}/containers` | Recall query: the containers filled from a stock lot. A container matches when its last fill names the lot, or when its last fill line belongs to a batch that consumed the lot. Each container is listed once. | field.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/scan/resolve` | Resolves a scanned code to its target and the actions the caller may do. | field.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/scan/status` | Changes the status of the container that a scanned code points to. | container.status |  |  |
 | POST | `/v1/workspaces/{workspace_id}/scan/status-batch` | Changes the status of many containers from many scans. Each code has its own result. A bad code does not stop the others. | container.status |  |  |
+
+## dashboard-views
+
+Saved dashboard and Today layouts, personal or shared with the workspace
+
+| Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
+|---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/dashboard-views` | Lists the saved views of the caller and the views shared with the workspace. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/dashboard-views` | Creates a saved view. A `workspace` view needs `workspace.manage`. |  | required |  |
+| DELETE | `/v1/workspaces/{workspace_id}/dashboard-views/{view_id}` | Deletes a saved view. A `workspace` view needs `workspace.manage`. |  |  | required |
+| PATCH | `/v1/workspaces/{workspace_id}/dashboard-views/{view_id}` | Changes a saved view (merge patch). A `workspace` view needs `workspace.manage`. |  |  | required |
 
 ## devices
 
@@ -222,6 +254,8 @@ Notification inbox, preferences and alert rules
 | PATCH | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Changes an alert rule. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/me/notification-preferences` | The notification preferences of the caller. Defaults when nothing is saved. |  |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/me/notification-preferences` | Changes the notification preferences of the caller. |  |  |  |
+| GET | `/v1/workspaces/{workspace_id}/notification-shifts` | Routes of this module. The on-call shift windows of the workspace. |  |  |  |
+| PUT | `/v1/workspaces/{workspace_id}/notification-shifts` | Replaces the full list of on-call shift windows. | workspace.manage | required |  |
 | GET | `/v1/workspaces/{workspace_id}/notifications` | The inbox of the caller, newest first. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/notifications/{id}/actions` | Approves, postpones or ignores a notification. |  |  |  |
 
@@ -258,10 +292,15 @@ Recipes, versions, folders, tags, favorites and the edit session
 | PATCH | `/v1/workspaces/{workspace_id}/folders/{id}` | Renames or moves a folder. | recipe.edit |  | optional |
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}` | Reads a version with its lines, snapshots and (when published) the calculation summary. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/recipe-versions/{id}` | Changes a draft. Arrays replace the lines of their section. A stale `If-Match` answers `412` with the current version and `conflicting_fields` (the fields of the patch that differ). | recipe.edit |  | required |
+| POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/approve` | Approves a version in review (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculate` | Calculates a version with the engine. A published version returns its stored summary. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation` | Explains how the calculated values of a recipe version were derived. A published version returns the stored explanation; a draft is recalculated, as in `recipe_version_calculate`. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/compare/{other_id}` | Compares two versions (of the same recipe or of two recipes): header fields, lines by name, and the calculation summaries. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/publish` | Publishes a draft: refreshes the equipment snapshot, calculates, stores the summary and makes the version immutable. Home mode needs `recipe.edit`; Business mode needs `recipe.approve`. TODO: the review steps of Business mode (submit, review, reject) come in stage 6. | recipe.edit | required | required |
+| POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/reject` | Rejects a version in review with a reason (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |
+| POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/release` | Releases an approved version (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/scale` | Previews a recipe scaled by a factor or to a new batch volume. Nothing is saved: send the lines in a patch to a draft to keep them. TODO: rounding of small amounts comes with the scaling screen (stage 3). | recipe.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/submit-review` | Submits a draft for review (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.edit |  | required |
 | GET | `/v1/workspaces/{workspace_id}/recipes` | Lists the recipes of the workspace. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/recipes` | Creates a recipe with its first draft. | recipe.edit | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/recipes/{id}` | Deletes a recipe (soft delete). Batches that use its versions keep their data. | recipe.edit |  | required |
@@ -341,6 +380,7 @@ Equipment, profiles, vessels, workspace and user settings (last writer wins for 
 | PATCH | `/v1/workspaces/{workspace_id}/vessels/{id}` | Changes fields of a record (merge patch). Last writer wins for each field; `If-Match` is optional | settings.equipment |  | optional |
 | GET | `/v1/workspaces/{workspace_id}/vessels/{id}/history` | Change history of a record, newest first. `previous_value` holds the replaced values of the changed fields | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/vessels/{id}/history/{history_id}/restore` | Writes the values of a history row back (a new change with its own history row) | settings.equipment |  |  |
+| POST | `/v1/workspaces/{workspace_id}/vessels/{id}/transfers` | Records a transfer, split or merge of liquid between two vessels. | batch.record | required |  |
 | GET | `/v1/workspaces/{workspace_id}/water-profiles` | Lists records: Source or target water profile; `source_document_id` links the lab water analysis report (a scanned document) | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/water-profiles` | Creates a record: Source or target water profile; `source_document_id` links the lab water analysis report (a scanned document) | settings.equipment | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/water-profiles/{id}` | Deletes a record (soft delete; the history can restore it) | settings.equipment |  | optional |
@@ -376,10 +416,12 @@ Stock lots, the movement ledger, goods receipt, count, deduction for a batch and
 | POST | `/v1/workspaces/{workspace_id}/shopping-list/from-recipe` | Builds shopping list items from a recipe version: the amounts of the recipe (scaled to the batch volume) minus the stock on hand. An item for the same ingredient, unit and recipe version that is still open gets a new amount, so the call is safe to repeat. | stock.move | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/shopping-list/{id}` | Removes an item from the list (soft delete). | stock.move |  | required |
 | PATCH | `/v1/workspaces/{workspace_id}/shopping-list/{id}` | Ticks off an item or changes its amount. | stock.move |  | required |
+| POST | `/v1/workspaces/{workspace_id}/stock/corrections` | Corrects stock in one transaction: writes the movement and stores the link to a scanned document. Repeating the same key returns the first result. | stock.move | required |  |
 | GET | `/v1/workspaces/{workspace_id}/stock/lots` | Lists the stock lots of the workspace. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/stock/lots/{id}` | Reads one lot. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/stock/lots/{id}` | Changes the supplier, best-before day, cost or notes of a lot. The amount changes only with a movement. | stock.move |  | required |
 | POST | `/v1/workspaces/{workspace_id}/stock/lots/{id}/movements` | Writes a movement on a lot: `receive`, `consume`, `adjust` or `count`. The answer carries a `negative_stock` warning when the lot is below zero afterwards. | stock.move | required |  |
+| GET | `/v1/workspaces/{workspace_id}/stock/lots/{lot_id}/trace` | Traces a stock lot: the ledger rows, the batches that consumed it and the containers that it reached. Needs `recipe.view` and `field.view`. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/stock/movements` | Lists the ledger rows. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/stock/receipts` | Receives goods: finds or creates the lot (ingredient and lot code) and writes a `receive` row. | stock.move | required |  |
 | GET | `/v1/workspaces/{workspace_id}/stock/totals` | Totals for each ingredient and unit, calculated from the ledger rows. An ingredient below zero gets a `negative_stock` warning. | recipe.view |  |  |
@@ -439,6 +481,7 @@ Calculators and water tools on the engine (no recipe needed)
 | POST | `/v1/workspaces/{workspace_id}/tools/refractometer-unfermented` | Refractometer reading of unfermented wort to original gravity. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/strike-temp` | Strike water temperature for a mash step. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/water-calculate` | Water screen: ion profiles, mash figures and the mash pH, for one set of source waters and salts. It needs no recipe. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/yeast-starters/calculate` | Yeast starter plan: viability, cells needed and the step plan with DME mass. TODO: engine formula and test vectors in `formuller/` (contract only). | recipe.view |  |  |
 
 ## trash
 
