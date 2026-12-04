@@ -1,0 +1,25 @@
+.screen-e64 {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-5);
+  margin-inline: auto;
+  max-inline-size: var(--content-max);
+  padding: clamp(var(--space-3), 3vw, var(--space-7));
+}
+
+.screen-e64 h1,
+.screen-e64 p {
+  margin: 0;
+}
+
+.screen-e64__header,
+.screen-e64__form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.screen-e64__summary {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
+}
