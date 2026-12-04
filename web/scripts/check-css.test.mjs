@@ -196,3 +196,15 @@ test('CLI reports paths and exits nonzero only when there are findings', (t) => 
   assert.equal(success.status, 0);
   assert.match(success.stdout, /0 CSS policy finding\(s\)/);
 });
+
+test('shell.css media widths equal the bp-sidebar and bp-inspector tokens', () => {
+  const tokens = JSON.parse(readFileSync(canonicalTokensPath, 'utf8'));
+  const value = (name) => tokens.layout.tokens.find((token) => token.name === name)?.value;
+  const css = readFileSync(new URL('../src/shell/shell.css', import.meta.url), 'utf8').replace(
+    /\/\*[\s\S]*?\*\//g,
+    '',
+  );
+  const widths = [...css.matchAll(/@media\s*\(min-width:\s*([\d.]+px)\)/g)].map((m) => m[1]);
+  assert.deepEqual(widths, [value('bp-sidebar'), value('bp-inspector')]);
+  assert.match(css, /minmax\(var\(--content-min\), 1fr\)/);
+});
