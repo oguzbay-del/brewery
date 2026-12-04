@@ -2006,6 +2006,8 @@ pub struct CalculationExplanation {
                         "value": 40.0}]}],
                 "warnings": []}]})))
 )]
+// contract only, see #991-#994
+#[allow(clippy::unused_async)]
 pub async fn recipe_version_calculation_explain(
     State(_state): State<AppState>,
     ctx: RequestContext,
@@ -2552,10 +2554,6 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         .route(
             &format!("{WS}/recipe-versions/{{id}}/release"),
             axum::routing::post(recipe_version_release),
-        )
-        .route(
-            &format!("{WS}/recipe-versions/{{id}}/calculation-explanation"),
-            get(recipe_version_calculation_explain),
         )
         .route(
             &format!("{WS}/recipe-versions/{{id}}/scale"),

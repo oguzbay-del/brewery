@@ -1,7 +1,7 @@
 //! Dashboard layouts and saved views (API-GAP E56): the card layout of the Dashboard and Today
 //! pages, personal or shared with the workspace.
 //!
-//! Contract only. The handlers check the permission and answer `503`; storage, ETag handling and
+//! Contract only. The handlers check the permission and answer `503`; storage, `ETag` handling and
 //! tests come in a later step.
 
 use axum::{
@@ -9,7 +9,6 @@ use axum::{
     extract::{Path, State},
     http::HeaderMap,
     response::Response,
-    routing::get,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -138,6 +137,8 @@ fn view_example() -> Value {
     responses((status = 200, description = "The saved views", body = DashboardViewList,
         example = json!({"views": [view_example()]})))
 )]
+// contract only, see #991-#994
+#[allow(clippy::unused_async)]
 pub async fn dashboardview_list(
     State(_state): State<AppState>,
     _ctx: RequestContext,
@@ -160,6 +161,8 @@ pub async fn dashboardview_list(
     responses((status = 201, description = "The new view", body = DashboardView,
         example = json!(view_example())))
 )]
+// contract only, see #991-#994
+#[allow(clippy::unused_async)]
 pub async fn dashboardview_create(
     State(_state): State<AppState>,
     ctx: RequestContext,
@@ -187,6 +190,8 @@ pub async fn dashboardview_create(
     responses((status = 200, description = "The updated view", body = DashboardView,
         example = json!(view_example())))
 )]
+// contract only, see #991-#994
+#[allow(clippy::unused_async)]
 pub async fn dashboardview_update(
     State(_state): State<AppState>,
     _ctx: RequestContext,
@@ -211,6 +216,8 @@ pub async fn dashboardview_update(
     ),
     responses((status = 204, description = "Deleted"))
 )]
+// contract only, see #991-#994
+#[allow(clippy::unused_async)]
 pub async fn dashboardview_delete(
     State(_state): State<AppState>,
     _ctx: RequestContext,
@@ -221,23 +228,9 @@ pub async fn dashboardview_delete(
     Err(ApiError::unavailable(60))
 }
 
-/// The routes, wrapped with the sign-in and idempotency layers.
-pub fn routes(state: &AppState) -> Router<AppState> {
-    const WS: &str = "/v1/workspaces/{ws}";
-    let creates = crate::idempotent(
-        state,
-        Router::new().route(
-            &format!("{WS}/dashboard-views"),
-            axum::routing::post(dashboardview_create),
-        ),
-    );
-    let others = Router::new()
-        .route(&format!("{WS}/dashboard-views"), get(dashboardview_list))
-        .route(
-            &format!("{WS}/dashboard-views/{{view_id}}"),
-            axum::routing::patch(dashboardview_update).delete(dashboardview_delete),
-        );
-    crate::authenticated(state, creates.merge(others))
+/// No routes: contract only, see #991-#994 (owner decision 2026-12-04).
+pub fn routes(_state: &AppState) -> Router<AppState> {
+    Router::new()
 }
 
 mod spec {

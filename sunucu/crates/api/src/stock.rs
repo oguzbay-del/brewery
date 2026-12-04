@@ -1574,6 +1574,8 @@ pub struct LotTrace {
             "generated_at": "2026-11-27T08:00:00Z"
         })))
 )]
+// contract only, see #991-#994
+#[allow(clippy::unused_async)]
 pub async fn lot_trace_get(
     State(_state): State<AppState>,
     ctx: RequestContext,
@@ -1615,7 +1617,6 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             get(stock_lot_get).patch(stock_lot_update),
         )
         .route(&format!("{WS}/stock/movements"), get(stock_movement_list))
-        .route(&format!("{WS}/stock/lots/{{id}}/trace"), get(lot_trace_get))
         .route(&format!("{WS}/stock/totals"), get(stock_totals))
         .route(&format!("{WS}/shopping-list"), get(shopping_list))
         .route(

@@ -1838,6 +1838,8 @@ pub struct TankTour {
                 "at": "2027-01-10T07:30:00Z"},
             "alerts": [{"code": "stale_measurement", "severity": "warning"}]}]})))
 )]
+// contract only, see #991-#994
+#[allow(clippy::unused_async)]
 pub async fn tank_tour_get(
     State(_state): State<AppState>,
     ctx: RequestContext,
@@ -1889,7 +1891,6 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         )
         .route(&format!("{WS}/batches/{{id}}/summary"), get(batch_summary))
         .route(&format!("{WS}/production/today"), get(production_today))
-        .route(&format!("{WS}/tank-tour"), get(tank_tour_get))
         .route(&format!("{WS}/calendar"), get(calendar_list))
         .route(&format!("{WS}/calendar/backward-plan"), post(calendar_plan));
     crate::authenticated(state, creates.merge(others))
