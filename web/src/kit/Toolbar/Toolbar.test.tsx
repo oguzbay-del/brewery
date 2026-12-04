@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Toolbar } from './Toolbar';
 
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 describe('Toolbar', () => {
   it('moves extra actions to a named menu when space is limited', async () => {
@@ -90,7 +93,7 @@ it('moves focus between toolbar buttons with arrow keys', () => {
   expect(second).toHaveFocus();
 });
 
-it('moves actions into and out of the menu when the container resizes', () => {
+it('moves actions into and out of the menu when the container resizes', async () => {
   let resize = () => {};
   let width = 200;
   vi.stubGlobal(
@@ -119,11 +122,17 @@ it('moves actions into and out of the menu when the container resizes', () => {
   expect(screen.getByRole('button', { name: 'Two' })).toBeVisible();
   screen.getByRole('button', { name: 'Two' }).focus();
   width = 100;
-  act(() => resize());
+  await act(async () => {
+    resize();
+    await new Promise(requestAnimationFrame);
+  });
   expect(screen.getByRole('button', { name: 'More' })).toHaveFocus();
   expect(screen.queryByRole('button', { name: 'Two' })).not.toBeInTheDocument();
   width = 200;
-  act(() => resize());
+  await act(async () => {
+    resize();
+    await new Promise(requestAnimationFrame);
+  });
   expect(screen.getByRole('button', { name: 'Two' })).toBeVisible();
 });
 
@@ -156,7 +165,10 @@ it('keeps an open overflow menu mounted during expansion', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
   const menu = await screen.findByRole('menu', { name: 'More' });
   width = 200;
-  act(() => resize?.());
+  await act(async () => {
+    resize?.();
+    await new Promise(requestAnimationFrame);
+  });
   expect(menu).toBeVisible();
   expect(menu.contains(document.activeElement)).toBe(true);
 });

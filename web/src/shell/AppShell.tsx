@@ -1,10 +1,14 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useText } from '../i18n/useText';
+import { Dialog } from '../kit/Dialog/Dialog';
+import { InspectorPanel } from '../kit/InspectorPanel/InspectorPanel';
+import { Toolbar, type ToolbarAction } from '../kit/Toolbar/Toolbar';
+import { useModuleAccess, type ModuleAccess } from '../modules/ModulesProvider';
 import { BrandSymbol } from './BrandSymbol';
-import { useModuleAccess } from '../modules/ModulesProvider';
-import { ROUTE_MODULES, type AppRoute } from './navigation';
+import { ROUTES, ROUTE_MODULES, type AppRoute } from './navigation';
 import { useHashRoute } from './routes';
-import { useTheme } from './ThemeProvider';
-import type { ThemeChoice } from './ThemeProvider';
+import { useTheme, type ThemeChoice } from './ThemeProvider';
+import { useShellLayout } from './useShellLayout';
 
 export interface ShellLabels {
   appName: string;
@@ -30,18 +34,24 @@ interface AppShellProps {
 function NavLink({
   route,
   label,
+  currentRoute,
   readOnlyLabel,
+  onNavigate,
 }: {
   route: AppRoute;
   label: string;
+  currentRoute: AppRoute;
   readOnlyLabel: string;
+  onNavigate?: () => void;
 }) {
   const access = useModuleAccess(ROUTE_MODULES[route]);
-  const currentRoute = useHashRoute();
-  // Hide the entry of a module that is off; keep a read-only entry with text.
   if (access === 'off') return null;
   return (
-    <a href={`#${route}`} aria-current={currentRoute === route ? 'page' : undefined}>
+    <a
+      href={`#${route}`}
+      aria-current={currentRoute === route ? 'page' : undefined}
+      onClick={onNavigate}
+    >
       {label}
       {access === 'read_only' && <span className="app-shell__nav-mark"> ({readOnlyLabel})</span>}
     </a>
@@ -50,10 +60,82 @@ function NavLink({
 
 export function AppShell({ labels, children }: AppShellProps) {
   const { theme, setTheme } = useTheme();
+  const layout = useShellLayout();
+  const currentRoute = useHashRoute();
+  const moduleId = ROUTE_MODULES[currentRoute];
+  const moduleAccess = useModuleAccess(moduleId);
+  const openNavigation = useText('ui.shell.open_navigation');
+  const inspector = useText('ui.shell.inspector');
+  const close = useText('ui.shell.close');
+  const toolbarLabel = useText('ui.shell.actions');
+  const more = useText('ui.shell.more');
+  const moduleStatus: Record<ModuleAccess, string> = {
+    on: useText('ui.modules.on'),
+    off: useText('ui.modules.off'),
+    read_only: labels.readOnly,
+    loading: useText('ui.modules.loading'),
+    unknown: useText('ui.modules.error'),
+  };
+  const [previousLayout, setPreviousLayout] = useState(layout);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(false);
+  if (previousLayout !== layout) {
+    setPreviousLayout(layout);
+    setSidebarOpen(false);
+    setInspectorOpen(false);
+  }
+  const compact = layout === 'compact';
+  const wide = layout === 'wide';
+  const routeLabels: Record<AppRoute, string> = {
+    '/': labels.home,
+    '/recipes': labels.recipes,
+    '/batches': labels.batches,
+    '/containers': labels.containers,
+    '/settings': labels.settings,
+  };
+  const actions: ToolbarAction[] = [];
+  if (compact) {
+    actions.push({
+      id: 'navigation',
+      label: openNavigation,
+      onAction: () => setSidebarOpen(true),
+      opensDialog: true,
+    });
+  }
+  if (!wide) {
+    actions.push({
+      id: 'inspector',
+      label: inspector,
+      onAction: () => setInspectorOpen(true),
+      opensDialog: true,
+    });
+  }
+  const navigation = (
+    <nav className="app-shell__navigation" aria-label={labels.navigation}>
+      {ROUTES.map((route) => (
+        <NavLink
+          key={route}
+          route={route}
+          label={routeLabels[route]}
+          currentRoute={currentRoute}
+          readOnlyLabel={labels.readOnly}
+          onNavigate={compact ? () => setSidebarOpen(false) : undefined}
+        />
+      ))}
+    </nav>
+  );
 
   return (
-    <div className="app-shell">
-      <a className="app-shell__skip-link" href="#main-content">
+    <div className="app-shell" data-layout={layout}>
+      <a
+        className="app-shell__skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          const content = document.getElementById('main-content');
+          content?.focus();
+        }}
+      >
         {labels.skipToContent}
       </a>
       <header className="app-shell__header">
@@ -61,13 +143,6 @@ export function AppShell({ labels, children }: AppShellProps) {
           <BrandSymbol />
           <span className="app-shell__wordmark">{labels.appName}</span>
         </a>
-        <nav className="app-shell__navigation" aria-label={labels.navigation}>
-          <NavLink route="/" label={labels.home} readOnlyLabel={labels.readOnly} />
-          <NavLink route="/recipes" label={labels.recipes} readOnlyLabel={labels.readOnly} />
-          <NavLink route="/batches" label={labels.batches} readOnlyLabel={labels.readOnly} />
-          <NavLink route="/containers" label={labels.containers} readOnlyLabel={labels.readOnly} />
-          <NavLink route="/settings" label={labels.settings} readOnlyLabel={labels.readOnly} />
-        </nav>
         <label className="app-shell__theme-control">
           <span>{labels.theme}</span>
           <select
@@ -80,10 +155,44 @@ export function AppShell({ labels, children }: AppShellProps) {
             <option value="high-contrast">{labels.highContrast}</option>
           </select>
         </label>
+        {actions.length > 0 && (
+          <div className="app-shell__actions">
+            <Toolbar
+              label={toolbarLabel}
+              moreLabel={more}
+              primaryActions={actions}
+              additionalActions={[]}
+            />
+          </div>
+        )}
       </header>
+      {compact ? (
+        <Dialog
+          title={labels.navigation}
+          placement="inline-start"
+          closeLabel={close}
+          isOpen={sidebarOpen}
+          onOpenChange={setSidebarOpen}
+        >
+          {navigation}
+        </Dialog>
+      ) : (
+        <div className="app-shell__sidebar">{navigation}</div>
+      )}
       <main className="app-shell__main" id="main-content" tabIndex={-1}>
         {children}
       </main>
+      <InspectorPanel
+        title={inspector}
+        mode={wide ? 'persistent' : 'sheet'}
+        closeLabel={close}
+        sheet={{ isOpen: inspectorOpen, onOpenChange: setInspectorOpen }}
+      >
+        <p className="app-shell__inspector-context">
+          {routeLabels[currentRoute]}
+          {moduleId && <span>{moduleStatus[moduleAccess]}</span>}
+        </p>
+      </InspectorPanel>
     </div>
   );
 }

@@ -3,13 +3,21 @@ import { Dialog, DialogTrigger, Heading, Modal, ModalOverlay } from 'react-aria-
 import { Button } from '../Button/Button';
 import './InspectorPanel.css';
 
-interface InspectorPanelProps {
+interface InspectorPanelContent {
   title: string;
   children: ReactNode;
   mode: 'persistent' | 'sheet';
-  triggerLabel: string;
   closeLabel: string;
 }
+
+type InspectorPanelProps = InspectorPanelContent &
+  (
+    | { triggerLabel: string; sheet?: never }
+    | {
+        triggerLabel?: never;
+        sheet: { isOpen: boolean; onOpenChange: (open: boolean) => void };
+      }
+  );
 
 export function InspectorPanel({
   title,
@@ -17,6 +25,7 @@ export function InspectorPanel({
   mode,
   triggerLabel,
   closeLabel,
+  sheet,
 }: InspectorPanelProps) {
   if (mode === 'persistent') {
     return (
@@ -27,22 +36,27 @@ export function InspectorPanel({
     );
   }
 
+  const overlay = (
+    <ModalOverlay className="kit-inspector-overlay" isDismissable {...sheet}>
+      <Modal className="kit-inspector-sheet">
+        <Dialog className="kit-inspector-dialog">
+          <Heading slot="title" className="kit-inspector-title">
+            {title}
+          </Heading>
+          <div className="kit-inspector-content">{children}</div>
+          <Button slot="close" variant="secondary">
+            {closeLabel}
+          </Button>
+        </Dialog>
+      </Modal>
+    </ModalOverlay>
+  );
+
+  if (sheet) return overlay;
   return (
     <DialogTrigger>
       <Button variant="secondary">{triggerLabel}</Button>
-      <ModalOverlay className="kit-inspector-overlay" isDismissable>
-        <Modal className="kit-inspector-sheet">
-          <Dialog className="kit-inspector-dialog">
-            <Heading slot="title" className="kit-inspector-title">
-              {title}
-            </Heading>
-            <div className="kit-inspector-content">{children}</div>
-            <Button slot="close" variant="secondary">
-              {closeLabel}
-            </Button>
-          </Dialog>
-        </Modal>
-      </ModalOverlay>
+      {overlay}
     </DialogTrigger>
   );
 }

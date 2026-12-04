@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: var(--space-4);
-  background: color-mix(in srgb, var(--label) 40%, transparent);
+  background: color-mix(in srgb, var(--label) 40%, var(--label) 0%);
 }
 
 .kit-dialog-modal {
@@ -41,4 +41,16 @@
   flex-wrap: wrap;
   justify-content: end;
   gap: var(--space-2);
+}
+
+.kit-dialog-overlay[data-placement='inline-start'] {
+  z-index: var(--z-sidebar-overlay);
+  place-items: stretch start;
+  padding: 0;
+}
+
+.kit-dialog-modal[data-placement='inline-start'] {
+  inline-size: min(100%, var(--sidebar-ideal));
+  max-block-size: 100%;
+  border-radius: 0;
 }

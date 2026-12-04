@@ -70,13 +70,27 @@ test('checks fallbacks and token-derived values without treating a variable as a
   );
 });
 
+test('allows relative colors derived from a token and rejects raw sources and fallbacks', () => {
+  assert.deepEqual(
+    scanCss(`.a {
+    border-color: rgb(from var(--label) r g b / 0);
+    border-color: rgb(from red r g b / 0);
+    border-color: rgb(from var(--label, #fff) r g b / 0);
+  }`),
+    [
+      { line: 3, rule: 'raw color' },
+      { line: 4, rule: 'raw color' },
+    ],
+  );
+});
+
 test('allows only a reasoned comment attached to one declaration', () => {
   const css = `.a {
   /* allowed: icon needs clipping */
   overflow: hidden;
-  color: red; /* allowed: legacy contrast */
+  overflow: hidden; /* allowed: legacy clipping */
   background: blue;
-  border: /* allowed: legacy border */ 1px solid #fff;
+  z-index: /* allowed: legacy layer */ 1;
   /* allowed: */
   z-index: 2;
   /* allowed:   */
@@ -93,10 +107,13 @@ test('allows only a reasoned comment attached to one declaration', () => {
 });
 
 test('does not allow a trailing exception to suppress the next declaration', () => {
-  assert.deepEqual(scanCss('.a { color: red; /* allowed: first */ background: blue; }'), [
+  assert.deepEqual(scanCss('.a { overflow: hidden; /* allowed: first */ z-index: 3; }'), [
+    { line: 1, rule: 'raw z-index' },
+  ]);
+  assert.deepEqual(scanCss('.a { /* allowed: reason */ overflow: hidden; }'), []);
+  assert.deepEqual(scanCss('.a { /* allowed: reason */ color: red; }'), [
     { line: 1, rule: 'raw color' },
   ]);
-  assert.deepEqual(scanCss('.a { /* allowed: reason */ color: red; }'), []);
 });
 
 test('counts CR and CRLF lines and associates exceptions across line endings', () => {
@@ -142,7 +159,7 @@ test('limits a z-index exception to one declaration', () => {
   );
 });
 
-test('finds CSS only under src and excludes the kit and generated token file', (t) => {
+test('checks kit colors and excludes generated tokens and CSS outside src', (t) => {
   const root = makeFixture(t, '.css-policy-');
   for (const dir of ['src/kit/nested', 'src/styles', 'src/feature', 'other']) {
     mkdirSync(join(root, dir), { recursive: true });
@@ -152,7 +169,11 @@ test('finds CSS only under src and excludes the kit and generated token file', (
   }
   writeFileSync(join(root, 'src/feature/a.css'), '.a {\n z-index: 3;\n}');
   writeFileSync(join(root, 'src/feature/a.txt'), '.a { color: red; }');
-  assert.deepEqual(scanTree(root), [{ path: 'src/feature/a.css', line: 2, rule: 'raw z-index' }]);
+  writeFileSync(join(root, 'src/kit/nested/b.css'), '.a { z-index: 3; overflow: hidden; }');
+  assert.deepEqual(scanTree(root), [
+    { path: 'src/feature/a.css', line: 2, rule: 'raw z-index' },
+    { path: 'src/kit/nested/a.css', line: 1, rule: 'raw color' },
+  ]);
 });
 
 test('CLI reports paths and exits nonzero only when there are findings', (t) => {

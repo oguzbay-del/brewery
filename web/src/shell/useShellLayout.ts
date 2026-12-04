@@ -2,10 +2,10 @@ import { useSyncExternalStore } from 'react';
 
 export type ShellLayout = 'compact' | 'medium' | 'wide';
 
-// Keep these values aligned with layout tokens; the regression test checks them.
+// The sidebar follows the design token. UIQ-06 sets the inspector to 1024px for web.
 export const SHELL_MEDIA = {
   sidebar: '(min-width: 740px)',
-  inspector: '(min-width: 1060px)',
+  inspector: '(min-width: 1024px)',
 } as const;
 
 function getLayout(): ShellLayout {

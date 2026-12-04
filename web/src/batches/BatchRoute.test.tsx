@@ -5,6 +5,8 @@ import { ApiError } from '../api/errors';
 import { translate } from '../i18n/catalog';
 import type { BatchPage, BatchSummaryData } from './api';
 
+vi.mock('../shell/useShellLayout', () => ({ useShellLayout: () => 'medium' }));
+
 const api = vi.hoisted(() => ({
   listBatches: vi.fn(),
   getBatchSummary: vi.fn(),

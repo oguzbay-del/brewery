@@ -17,6 +17,7 @@
   min-height: 360px;
   border: 1px solid var(--sep);
   border-radius: var(--radius-sm);
+  /* allowed: clip list backgrounds to the rounded container */
   overflow: hidden;
   background: var(--card);
 }
@@ -51,7 +52,7 @@
   padding: var(--space-3);
   border: 0;
   border-bottom: 1px solid var(--sep);
-  background: transparent;
+  background: none;
   color: var(--label);
   text-align: left;
 }

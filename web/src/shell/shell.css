@@ -1,9 +1,38 @@
 .app-shell {
   min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-areas: 'header' 'content';
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   background: var(--bg);
   color: var(--label);
+}
+
+.app-shell[data-layout='medium'] {
+  grid-template-areas: 'header header' 'sidebar content';
+  grid-template-columns:
+    clamp(var(--sidebar-min), calc(100% - var(--content-min)), var(--sidebar-ideal))
+    minmax(var(--content-min), 1fr);
+}
+
+.app-shell[data-layout='wide'] {
+  grid-template-areas: 'header header header' 'sidebar content inspector';
+  grid-template-columns:
+    clamp(
+      var(--sidebar-min),
+      calc(100% - var(--content-min) - var(--inspector-min)),
+      var(--sidebar-ideal)
+    )
+    minmax(var(--content-min), 1fr)
+    clamp(
+      var(--inspector-min),
+      calc(100% - var(--sidebar-ideal) - var(--content-min)),
+      var(--inspector-ideal)
+    );
+}
+
+.app-shell > * {
+  min-inline-size: 0;
 }
 
 .app-shell__skip-link {
@@ -23,6 +52,7 @@
 }
 
 .app-shell__header {
+  grid-area: header;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -44,19 +74,51 @@
   text-decoration: none;
 }
 
+.app-shell__actions {
+  flex: 1 1 15rem;
+}
+
+.app-shell__sidebar {
+  grid-area: sidebar;
+  padding: var(--space-4);
+  border-inline-end: 1px solid var(--sep);
+  background: var(--card);
+}
+
 .app-shell__navigation {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-4);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.app-shell > .kit-inspector-panel {
+  grid-area: inspector;
+  border-inline-start: 1px solid var(--sep);
+}
+
+.app-shell__inspector-context {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.app-shell__inspector-context > span {
+  color: var(--label2);
 }
 
 .app-shell__navigation a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--control-height);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-sm);
   color: var(--label2);
   text-decoration: none;
 }
 
 .app-shell__navigation a[aria-current='page'] {
+  background: var(--tint-soft);
   color: var(--tint);
 }
 
@@ -78,7 +140,7 @@
 }
 
 .app-shell__main {
-  flex: 1;
+  grid-area: content;
   padding: var(--space-4);
 }
 
@@ -86,6 +148,7 @@
   outline: none;
 }
 
+.app-shell__navigation a:focus-visible,
 .app-shell a:focus-visible,
 .app-shell select:focus-visible {
   outline: var(--focus-ring-width) solid var(--blue);
