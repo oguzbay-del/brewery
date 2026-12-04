@@ -101,7 +101,9 @@ test('Kit gallery navigation and form controls update their accessible state', a
   await expect(reminder).not.toBeChecked();
 
   const selectRow = page.getByRole('checkbox', { name: /Satırı seç \/ Select row: FV1/ });
-  await selectRow.focus();
+  const row = page.getByRole('row', { name: 'FV1' });
+  await row.focus();
+  await expect(row).toBeFocused();
   await page.keyboard.press('Space');
   await expect(selectRow).toBeChecked();
   await page.keyboard.press('Space');
