@@ -1754,6 +1754,100 @@ pub async fn production_today(
     }))
 }
 
+// --- daily tank tour (API-GAP E45) -------------------------------------------------------------
+
+/// Query of `tank_tour_get`.
+#[derive(Debug, Deserialize)]
+pub struct TankTourQuery {
+    /// The tour date.
+    pub date: NaiveDate,
+    /// Only the vessels of this site.
+    pub site_id: Option<Uuid>,
+}
+
+/// The latest measurement of the batch in a vessel.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TankTourMeasurement {
+    /// Measurement kind (for example `gravity`, `temperature`, `ph`).
+    pub kind: String,
+    /// Value in SI units.
+    pub value: f64,
+    /// Unit of the value.
+    pub unit: String,
+    /// When it was measured.
+    pub at: DateTime<Utc>,
+}
+
+/// An alert of a vessel in the tour.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TankTourAlert {
+    /// Alert code.
+    pub code: String,
+    /// Severity: `info`, `warning` or `critical`.
+    pub severity: String,
+}
+
+/// One vessel in the tour.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TankTourItem {
+    /// The vessel.
+    pub vessel_id: Uuid,
+    /// Vessel name.
+    pub vessel_name: String,
+    /// The batch in the vessel; none when the vessel is empty.
+    pub batch_id: Option<Uuid>,
+    /// Name of the batch.
+    pub batch_name: Option<String>,
+    /// Status of the vessel or of its batch stage.
+    pub status: String,
+    /// Days since the batch entered the vessel; none when the vessel is empty.
+    pub days_in_vessel: Option<i32>,
+    /// The latest measurement of the batch; none when it has none.
+    pub last_measurement: Option<TankTourMeasurement>,
+    /// Alerts of the vessel. The server decides them; the client does no calculation.
+    pub alerts: Vec<TankTourAlert>,
+}
+
+/// The daily tank tour: one row per vessel.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TankTour {
+    /// The tour date.
+    pub date: NaiveDate,
+    /// One row per vessel.
+    pub items: Vec<TankTourItem>,
+}
+
+/// Reads the daily tank tour: for each vessel, the batch in it, its latest measurement, days in
+/// vessel and alerts.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/tank-tour",
+    tag = "batches",
+    operation_id = "tank_tour_get",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("date" = NaiveDate, Query, description = "Tour date (YYYY-MM-DD)"),
+        ("site_id" = Option<Uuid>, Query, description = "Only the vessels of this site")
+    ),
+    responses((status = 200, description = "The tank tour", body = TankTour,
+        example = json!({"date": "2027-01-10", "items": [{
+            "vessel_id": "0192f1c07a3b7000800000000000000e", "vessel_name": "FV-1",
+            "batch_id": "0192f1c07a3b70008000000000000010", "batch_name": "Pale ale",
+            "status": "fermenting", "days_in_vessel": 4,
+            "last_measurement": {"kind": "gravity", "value": 1.02, "unit": "SG",
+                "at": "2027-01-10T07:30:00Z"},
+            "alerts": [{"code": "stale_measurement", "severity": "warning"}]}]})))
+)]
+pub async fn tank_tour_get(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    ApiQuery(_query): ApiQuery<TankTourQuery>,
+) -> ApiResult<Json<TankTour>> {
+    ctx.require(READ_PERMISSION)?;
+    // TODO(API-GAP E45): contract only. The read model and its tests come in a later step.
+    Err(ApiError::unavailable(60))
+}
+
 /// The batch routes, wrapped with the sign-in and idempotency layers.
 pub fn routes(state: &AppState) -> Router<AppState> {
     const WS: &str = "/v1/workspaces/{ws}";
@@ -1795,6 +1889,7 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         )
         .route(&format!("{WS}/batches/{{id}}/summary"), get(batch_summary))
         .route(&format!("{WS}/production/today"), get(production_today))
+        .route(&format!("{WS}/tank-tour"), get(tank_tour_get))
         .route(&format!("{WS}/calendar"), get(calendar_list))
         .route(&format!("{WS}/calendar/backward-plan"), post(calendar_plan));
     crate::authenticated(state, creates.merge(others))
@@ -2129,6 +2224,7 @@ mod spec {
         file_op("measurement_list", Some("recipe.view"), None, LIST),
         file_op("batch_summary", Some("recipe.view"), None, READ),
         file_op("production_today", Some("recipe.view"), None, READ),
+        file_op("tank_tour_get", Some("recipe.view"), None, READ),
         file_op("calendar_list", Some("recipe.view"), None, LIST),
         file_op("calendar_plan", Some("recipe.view"), None, WRITE),
         file_op("batchquality_get", Some("recipe.view"), None, READ),
@@ -2167,6 +2263,7 @@ mod spec {
         measurement_list,
         batch_summary,
         production_today,
+        tank_tour_get,
         calendar_list,
         calendar_plan,
         batchquality_get,
@@ -2177,6 +2274,10 @@ mod spec {
     components(schemas(
         Today,
         TodayItem,
+        TankTour,
+        TankTourItem,
+        TankTourMeasurement,
+        TankTourAlert,
         Batch,
         BatchStep,
         Actual,
