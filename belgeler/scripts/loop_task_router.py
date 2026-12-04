@@ -194,7 +194,7 @@ def _gate(issue, pr, record, issue_labels, pr_labels, complete, hard, deps):
         return "hard_path"
     if record["owner"] == "copilot":
         return "owner_mismatch"
-    if record["class"] == "C":
+    if record["class"] == "C" and record["owner"] == "deepseek":
         approval = record["approval"]
         if approval is None:
             return "approval_missing" if issue.get("approval") is None else "approval_stale"

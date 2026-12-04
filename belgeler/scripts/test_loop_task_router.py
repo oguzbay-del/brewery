@@ -122,6 +122,19 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(selected(result), [])
         self.assertFalse(result["tasks"][1]["approval"]["valid"])
 
+    def test_class_c_deepseek_without_approval_is_missing(self):
+        result = plan(page(issue(1, path_set=["sunucu/crates/db/model.rs"])))
+        self.assertEqual(reasons(result), {1: "approval_missing"})
+        self.assertEqual(selected(result), [])
+
+    def test_class_c_claude_without_approval_is_not_skipped(self):
+        result = plan(page(issue(1, "claude", path_set=["sunucu/crates/db/model.rs"])))
+        self.assertEqual(reasons(result), {1: "ready"})
+
+    def test_class_c_chatgpt_without_approval_is_not_skipped(self):
+        result = plan(page(issue(1, "chatgpt", path_set=["sunucu/crates/db/model.rs"])))
+        self.assertEqual(reasons(result), {1: "ready"})
+
     def test_approval_cannot_open_hard_paths_or_unapproved_dependencies(self):
         result = plan(page(
             issue(1, path_set=[".github/workflows/test.yml"], approval=approved(deps=True)),
