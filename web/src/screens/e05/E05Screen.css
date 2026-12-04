@@ -1,0 +1,83 @@
+.e05-screen {
+  display: grid;
+  gap: var(--space-6);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  color: var(--label);
+  font-family: var(--font-sys);
+  overflow-wrap: anywhere;
+}
+
+.e05-screen h1 {
+  font-size: var(--t-title-1-size);
+  line-height: var(--t-title-1-line);
+  font-weight: var(--t-title-1-weight);
+  margin-block: 0 var(--space-2);
+}
+
+.e05-screen h2 {
+  font-size: var(--t-title-3-size);
+  line-height: var(--t-title-3-line);
+  font-weight: var(--t-title-3-weight);
+  margin-block: 0 var(--space-3);
+}
+
+.e05-screen p {
+  margin-block: 0 var(--space-2);
+}
+
+.e05-panel {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  background: var(--card);
+  border-radius: var(--radius-lg);
+}
+
+.e05-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: start;
+}
+
+.e05-sheet {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding-inline-start: var(--space-6);
+}
+
+.e05-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.e05-print-values {
+  display: none;
+}
+
+@media print {
+  .e05-print-values {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .e05-print-values dd {
+    margin: 0;
+    min-block-size: var(--row-regular);
+    background: var(--fill2);
+  }
+
+  .e05-actions,
+  .e05-fields,
+  .e05-skip {
+    display: none;
+  }
+
+  .e05-sheet li {
+    break-inside: avoid;
+  }
+}
