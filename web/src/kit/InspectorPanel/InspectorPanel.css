@@ -1,0 +1,39 @@
+.kit-inspector-panel,
+.kit-inspector-dialog {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  padding: var(--space-4);
+  background: var(--card);
+  color: var(--label);
+}
+
+.kit-inspector-title {
+  margin: 0;
+  font-size: var(--t-headline-size);
+  line-height: var(--t-headline-line);
+  overflow-wrap: anywhere;
+}
+
+.kit-inspector-overlay {
+  position: fixed;
+  z-index: var(--z-sheet);
+  inset: 0;
+  display: flex;
+  justify-content: end;
+  background: color-mix(in srgb, var(--label) 40%, transparent);
+}
+
+.kit-inspector-sheet {
+  inline-size: min(100%, var(--inspector-ideal));
+  max-inline-size: var(--inspector-max);
+  block-size: 100%;
+  overflow: auto;
+  background: var(--card);
+}
+
+.kit-inspector-content {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
