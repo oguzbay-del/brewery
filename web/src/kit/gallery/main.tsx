@@ -5,13 +5,17 @@ import {
   Button,
   Callout,
   Checkbox,
+  ComboBox,
   DataTable,
+  DatePicker,
   Dialog,
   FieldGroup,
+  FormField,
   Menu,
   NumberField,
   Popover,
   RadioGroup,
+  SearchField,
   SegmentedControl,
   SelectField,
   StateView,
@@ -147,6 +151,40 @@ function Gallery() {
             onChange={setYeast}
           />
         </FieldGroup>
+        <div className="kit-gallery-control-row">
+          <ComboBox
+            label={text.comboBoxLabel}
+            description={text.comboBoxDescription}
+            toggleLabel={text.comboBoxToggle}
+            emptyLabel={text.comboBoxEmpty}
+            options={[...text.comboBoxOptions]}
+          />
+          <DatePicker
+            label={text.datePickerLabel}
+            description={text.datePickerDescription}
+            openLabel={text.datePickerOpen}
+            previousLabel={text.datePickerPrevious}
+            nextLabel={text.datePickerNext}
+          />
+          <SearchField
+            label={text.searchFieldLabel}
+            clearLabel={text.searchFieldClear}
+            defaultValue={text.searchFieldValue}
+          />
+          <FormField
+            label={text.formFieldLabel}
+            description={text.formFieldDescription}
+            errorMessage={text.formFieldError}
+          >
+            {({ labelId, descriptionId, errorId }) => (
+              <input
+                aria-labelledby={labelId}
+                aria-describedby={[descriptionId, errorId].filter(Boolean).join(' ')}
+                aria-invalid="true"
+              />
+            )}
+          </FormField>
+        </div>
         <DataTable
           aria-label={text.tableLabel}
           columns={[
