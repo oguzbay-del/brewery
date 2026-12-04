@@ -25,32 +25,46 @@ export interface DataTableColumn<T> {
   numeric?: boolean;
 }
 
-export interface DataTableProps<T extends { id: string | number }> {
+interface DataTableBaseProps<T extends { id: string | number }> {
   'aria-label': string;
   columns: DataTableColumn<T>[];
   rows: T[];
   sortDescriptor?: SortDescriptor;
   onSortChange?: (descriptor: SortDescriptor) => void;
-  /** Adds a leading checkbox column. */
-  selectionMode?: 'none' | 'multiple';
   selectedKeys?: Selection;
   onSelectionChange?: (keys: Selection) => void;
-  /** Accessible names for the selection checkboxes (from the text catalog). */
-  selectAllLabel?: string;
-  selectRowLabel?: (row: T) => string;
   /** Rendered when `rows` is empty, for example a `StateView` with `kind="empty"`. */
   emptyState?: ReactNode;
 }
 
+/** Without selection, the selection labels are not used. */
+interface DataTableNoSelectionProps {
+  selectionMode?: 'none';
+  selectAllLabel?: string;
+}
+
+/** With selection, every checkbox needs an accessible name from the text catalog. */
+interface DataTableMultiSelectionProps<T extends { id: string | number }> {
+  /** Adds a leading checkbox column. */
+  selectionMode: 'multiple';
+  /** Accessible name for the select-all checkbox (from the text catalog). */
+  selectAllLabel: string;
+  /** Accessible name for each row checkbox (from the text catalog). */
+  selectRowLabel: (row: T) => string;
+}
+
+export type DataTableProps<T extends { id: string | number }> = DataTableBaseProps<T> &
+  (DataTableNoSelectionProps | DataTableMultiSelectionProps<T>);
+
 export function DataTable<T extends { id: string | number }>({
   columns,
   rows,
-  selectionMode = 'none',
-  selectAllLabel,
-  selectRowLabel,
   emptyState,
   ...props
 }: DataTableProps<T>) {
+  const selectionMode = props.selectionMode ?? 'none';
+  const selectAllLabel = props.selectionMode === 'multiple' ? props.selectAllLabel : undefined;
+  const selectRowLabel = props.selectionMode === 'multiple' ? props.selectRowLabel : undefined;
   const selectable = selectionMode === 'multiple';
   const rowHeaderId =
     columns.find((column) => column.isRowHeader)?.id ?? (selectable ? undefined : columns[0]?.id);
