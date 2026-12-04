@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 struct ContentView: View {
     let store: ModulesStore
@@ -19,20 +18,23 @@ struct ContentView: View {
     /// Tabs whose module is off are not shown. While the state loads or when it cannot be
     /// loaded, nothing is hidden: the server still enforces the module state.
     private var visibleTabs: [AppTab] {
-        AppTab.allCases.filter { $0.isVisible(for: store.access(for: $0.moduleID)) }
+        AppTab.allCases.filter { store.access(for: $0.moduleID) != .off }
     }
 
     var body: some View {
         TabView(selection: selection) {
             ForEach(visibleTabs) { tab in
-                Tab(UiText.text(tab.titleKey), systemImage: tab.systemImage, value: tab) {
+                Tab(value: tab) {
                     tabContent(for: tab)
+                } label: {
+                    Label(UiText.text(tab.titleKey), systemImage: tab.systemImage)
+                        .accessibilityIdentifier("shell.tab.\(tab.rawValue)")
                 }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
         .tint(DemlemeColor.tint)
-        .modifier(PhoneAppearanceModifier())
+        .dynamicTypeSize(.xSmall ... .accessibility5)
         .task { await store.load() }
         .onChange(of: visibleTabs) { _, tabs in
             if !tabs.contains(selection.wrappedValue) { selection.wrappedValue = .home }
@@ -75,7 +77,8 @@ struct ContentView: View {
                 case .home:
                     home
                 case .settings:
-                    settings
+                    ModulesSplitView(store: store, selection: $selectedModule)
+                        .foregroundStyle(DemlemeColor.label)
                 case .containers:
                     ModuleWriteButton(
                         moduleID: "production",
@@ -91,16 +94,6 @@ struct ContentView: View {
         }
         .background(DemlemeColor.bg.ignoresSafeArea())
     }
-
-    @ViewBuilder
-    private var settings: some View {
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            PhoneSettingsView()
-        } else {
-            ModulesSplitView(store: store, selection: $selectedModule)
-        }
-    }
-
 }
 
 #Preview {
