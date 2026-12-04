@@ -1873,6 +1873,153 @@ pub async fn recipe_version_calculate(
     Ok(Json(summary))
 }
 
+// --- calculation explanation (API-GAP E51) ----------------------------------------------------
+
+/// Metric selector of `recipe_version_calculation_explain`.
+#[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, ToSchema, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ExplainMetric {
+    /// Bitterness.
+    Ibu,
+    /// Original gravity.
+    Og,
+    /// Final gravity.
+    Fg,
+    /// Alcohol by volume.
+    Abv,
+    /// Colour.
+    Color,
+    /// Every metric (default).
+    #[default]
+    All,
+}
+
+/// Query of `recipe_version_calculation_explain`.
+#[derive(Debug, Deserialize)]
+pub struct ExplainQuery {
+    /// The metric to explain (default `all`).
+    pub metric: Option<ExplainMetric>,
+}
+
+/// The formula that produced a metric.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct FormulaRef {
+    /// Formula identifier.
+    pub id: String,
+    /// Formula version.
+    pub version: String,
+    /// Reference of the formula document.
+    pub doc_ref: Option<String>,
+}
+
+/// One input of a metric.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ExplanationInput {
+    /// Input name.
+    pub name: String,
+    /// Value in SI units.
+    pub value: f64,
+    /// Unit of the value.
+    pub unit: String,
+    /// Where the value came from (for example `recipe`, `equipment`, `default`).
+    pub origin: String,
+}
+
+/// One part of a step value, such as the IBU of one hop addition.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct StepContribution {
+    /// The line that contributed (an ingredient line identifier).
+    #[serde(rename = "ref")]
+    pub reference: String,
+    /// The contributed value.
+    pub value: f64,
+}
+
+/// One intermediate value of a metric.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ExplanationStep {
+    /// Step label.
+    pub label: String,
+    /// Step value.
+    pub value: f64,
+    /// Unit of the value.
+    pub unit: String,
+    /// The parts that make the value.
+    pub contributions: Vec<StepContribution>,
+}
+
+/// The derivation of one metric.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct MetricExplanation {
+    /// The metric: `ibu`, `og`, `fg`, `abv` or `color`.
+    pub metric: String,
+    /// Final value.
+    pub value: f64,
+    /// Unit of the value.
+    pub unit: String,
+    /// The formula that produced the value.
+    pub formula: FormulaRef,
+    /// The inputs that the formula used.
+    pub inputs: Vec<ExplanationInput>,
+    /// The intermediate values.
+    pub steps: Vec<ExplanationStep>,
+    /// Engine warnings about this metric.
+    pub warnings: Vec<String>,
+}
+
+/// How a calculated value was derived. The Rust engine makes it on the server; no formula code
+/// goes to the client.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct CalculationExplanation {
+    /// Engine version.
+    pub engine_version: String,
+    /// Version of the calculation schema.
+    pub schema_version: i32,
+    /// `stored` for a published version, `engine` for a draft.
+    pub source: String,
+    /// One entry per explained metric.
+    pub metrics: Vec<MetricExplanation>,
+}
+
+/// Explains how the calculated values of a recipe version were derived. A published version
+/// returns the stored explanation; a draft is recalculated, as in `recipe_version_calculate`.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation",
+    tag = "recipes",
+    operation_id = "recipe_version_calculation_explain",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Recipe version"),
+        ("metric" = Option<ExplainMetric>, Query,
+            description = "`ibu`, `og`, `fg`, `abv`, `color` or `all` (default)")
+    ),
+    responses((status = 200, description = "The calculation explanation",
+        body = CalculationExplanation,
+        example = json!({"engine_version": "0.1.0", "schema_version": 1, "source": "engine",
+            "metrics": [{"metric": "ibu", "value": 40.0, "unit": "IBU",
+                "formula": {"id": "ibu.tinseth", "version": "1", "doc_ref": "formuller/03"},
+                "inputs": [{"name": "boil_gravity_sg", "value": 1.05, "unit": "SG",
+                    "origin": "equipment"}],
+                "steps": [{"label": "Hop addition 1", "value": 40.0, "unit": "IBU",
+                    "contributions": [{"ref": "0192f1c07a3b70008000000000000011",
+                        "value": 40.0}]}],
+                "warnings": []}]})))
+)]
+// contract only, see #991-#994
+#[allow(clippy::unused_async)]
+pub async fn recipe_version_calculation_explain(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, _id)): Path<(Uuid, Uuid)>,
+    ApiQuery(_query): ApiQuery<ExplainQuery>,
+) -> ApiResult<Json<CalculationExplanation>> {
+    ctx.require(READ_PERMISSION)?;
+    // TODO(API-GAP E51): contract only. The engine explanation and its test vectors come in a
+    // later step.
+    Err(ApiError::unavailable(60))
+}
+
 /// Publishes a draft: refreshes the equipment snapshot, calculates, stores the summary and makes
 /// the version immutable. Home mode needs `recipe.edit`; Business mode needs `recipe.approve`.
 /// TODO: the review steps of Business mode (submit, review, reject) come in stage 6.
@@ -2217,6 +2364,145 @@ pub async fn recipe_version_compare(
     })))
 }
 
+/// Review state of a recipe version in Business mode.
+#[derive(Debug, Clone, Copy, Serialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ReviewState {
+    /// Being edited.
+    Draft,
+    /// Waiting for a decision.
+    InReview,
+    /// Approved, not released.
+    Approved,
+    /// Sent back to the author.
+    Rejected,
+    /// Released for production.
+    Released,
+}
+
+/// Body of `recipe_version_submit_review`.
+#[derive(Debug, Default, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SubmitReviewBody {
+    /// Members asked to review.
+    pub reviewer_ids: Option<Vec<Uuid>>,
+    /// Note to the reviewers.
+    pub note: Option<String>,
+}
+
+/// Body of `recipe_version_approve`.
+#[derive(Debug, Default, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ApproveBody {
+    /// Note on the decision.
+    pub note: Option<String>,
+}
+
+/// Body of `recipe_version_reject`.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RejectBody {
+    /// Reason, required.
+    pub reason: String,
+}
+
+/// Body of `recipe_version_release`.
+#[derive(Debug, Default, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ReleaseBody {
+    /// Date from which the version is in use.
+    pub effective_from: Option<chrono::NaiveDate>,
+}
+
+/// One entry of the review history.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ReviewEvent {
+    /// State after the event.
+    pub state: ReviewState,
+    /// Member who acted.
+    pub actor_id: Uuid,
+    /// Note or reason.
+    pub note: Option<String>,
+    /// Time of the event.
+    pub at: chrono::DateTime<chrono::Utc>,
+}
+
+/// Recipe version with its review state.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ReviewedVersion {
+    /// The recipe version, as `recipe_version_get` returns it.
+    #[schema(value_type = Object)]
+    pub version: Value,
+    /// Review state.
+    pub review_state: ReviewState,
+    /// Review history, oldest first.
+    pub review_history: Vec<ReviewEvent>,
+}
+
+macro_rules! review_op {
+    ($name:ident, $path:literal, $body:ty, $summary:literal) => {
+        #[doc = $summary]
+        /// TODO: state machine and storage (contract only). An invalid transition gives 409.
+        #[utoipa::path(
+            post,
+            path = concat!("/v1/workspaces/{workspace_id}/recipe-versions/{id}/", $path),
+            tag = "recipes",
+            operation_id = stringify!($name),
+            params(
+                ("workspace_id" = Uuid, Path, description = "Workspace"),
+                ("id" = Uuid, Path, description = "Recipe version"),
+                ("If-Match" = String, Header, description = "Version `ETag` of the version")
+            ),
+            request_body = $body,
+            responses((status = 200, description = "The version with review state and history",
+                body = ReviewedVersion,
+                example = json!({"version": {"id": "0192f1c07a3b7000800000000000000e", "version": 3},
+                    "review_state": "in_review",
+                    "review_history": [{"state": "in_review",
+                        "actor_id": "0192f1c07a3b7000800000000000000d", "note": "Please check hops",
+                        "at": "2026-12-01T09:00:00Z"}]})))
+        )]
+        pub async fn $name(
+            State(_state): State<AppState>,
+            ctx: RequestContext,
+            Path((_ws, _id)): Path<(Uuid, Uuid)>,
+            ApiJson(_body): ApiJson<$body>,
+        ) -> ApiResult<Json<ReviewedVersion>> {
+            ctx.require(if stringify!($name) == "recipe_version_submit_review" {
+                WRITE_PERMISSION
+            } else {
+                APPROVE_PERMISSION
+            })?;
+            Err(ApiError::unavailable(60))
+        }
+    };
+}
+
+review_op!(
+    recipe_version_submit_review,
+    "submit-review",
+    SubmitReviewBody,
+    "Submits a draft for review (Business mode)."
+);
+review_op!(
+    recipe_version_approve,
+    "approve",
+    ApproveBody,
+    "Approves a version in review (Business mode)."
+);
+review_op!(
+    recipe_version_reject,
+    "reject",
+    RejectBody,
+    "Rejects a version in review with a reason (Business mode)."
+);
+review_op!(
+    recipe_version_release,
+    "release",
+    ReleaseBody,
+    "Releases an approved version (Business mode)."
+);
+
 // --- routes -------------------------------------------------------------------------------
 
 /// The recipe routes, wrapped with the sign-in and idempotency layers.
@@ -2252,6 +2538,22 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         .route(
             &format!("{WS}/recipe-versions/{{id}}/calculate"),
             axum::routing::post(recipe_version_calculate),
+        )
+        .route(
+            &format!("{WS}/recipe-versions/{{id}}/submit-review"),
+            axum::routing::post(recipe_version_submit_review),
+        )
+        .route(
+            &format!("{WS}/recipe-versions/{{id}}/approve"),
+            axum::routing::post(recipe_version_approve),
+        )
+        .route(
+            &format!("{WS}/recipe-versions/{{id}}/reject"),
+            axum::routing::post(recipe_version_reject),
+        )
+        .route(
+            &format!("{WS}/recipe-versions/{{id}}/release"),
+            axum::routing::post(recipe_version_release),
         )
         .route(
             &format!("{WS}/recipe-versions/{{id}}/scale"),
@@ -2402,10 +2704,40 @@ mod spec {
         ),
         file_op("recipe_version_calculate", Some("recipe.view"), None, CALC),
         file_op(
+            "recipe_version_calculation_explain",
+            Some("recipe.view"),
+            None,
+            CALC,
+        ),
+        file_op(
             "recipe_version_publish",
             Some("recipe.edit"),
             Some(Concurrency::Optimistic),
             PUBLISH,
+        ),
+        file_op(
+            "recipe_version_submit_review",
+            Some("recipe.edit"),
+            Some(Concurrency::Optimistic),
+            UPDATE,
+        ),
+        file_op(
+            "recipe_version_approve",
+            Some("recipe.approve"),
+            Some(Concurrency::Optimistic),
+            UPDATE,
+        ),
+        file_op(
+            "recipe_version_reject",
+            Some("recipe.approve"),
+            Some(Concurrency::Optimistic),
+            UPDATE,
+        ),
+        file_op(
+            "recipe_version_release",
+            Some("recipe.approve"),
+            Some(Concurrency::Optimistic),
+            UPDATE,
         ),
         file_op("recipe_version_scale", Some("recipe.view"), None, CALC),
         file_op("recipe_version_compare", Some("recipe.view"), None, READ),
@@ -2426,11 +2758,23 @@ mod spec {
         recipe_version_get,
         recipe_version_update,
         recipe_version_calculate,
+        recipe_version_calculation_explain,
         recipe_version_publish,
+        recipe_version_submit_review,
+        recipe_version_approve,
+        recipe_version_reject,
+        recipe_version_release,
         recipe_version_scale,
         recipe_version_compare
     ),
     components(schemas(
+        ReviewState,
+        SubmitReviewBody,
+        ApproveBody,
+        RejectBody,
+        ReleaseBody,
+        ReviewEvent,
+        ReviewedVersion,
         Recipe,
         NewRecipe,
         RecipePatch,
@@ -2442,7 +2786,14 @@ mod spec {
         WaterAdditionLine,
         NewDraft,
         PublishBody,
-        ScaleBody
+        ScaleBody,
+        ExplainMetric,
+        FormulaRef,
+        ExplanationInput,
+        StepContribution,
+        ExplanationStep,
+        MetricExplanation,
+        CalculationExplanation
     ))
 )]
 struct ModuleDoc;

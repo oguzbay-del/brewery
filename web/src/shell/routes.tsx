@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { PageHeader } from '../kit/PageHeader/PageHeader';
 import type { ShellLabels } from './AppShell';
 import { ModulesList } from '../settings/ModulesList';
+import SignInScreen from '../signin/SignInScreen';
 
 import { ContainersScreen } from '../containers/ContainersScreen';
 import BatchRoute from '../batches/BatchRoute';
@@ -47,8 +48,13 @@ function BatchHeading({ title }: { title: string }) {
   return <h1>{title}</h1>;
 }
 
+export const SIGNIN_HASH = '#/signin';
+
 export function RouteContent({ labels }: { labels: ShellLabels }) {
   const hash = useHashLocation();
+  // Sign-in needs no workspace and no module, so it renders outside ModuleGate.
+  // It is not in ROUTES because it is not a navigation entry.
+  if (hash === SIGNIN_HASH) return <SignInScreen />;
   const wp01Match = matchWp01Route(hash);
   const route = readHashRoute(hash);
   const title: Record<AppRoute, string> = {

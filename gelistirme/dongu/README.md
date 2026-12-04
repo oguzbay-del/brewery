@@ -84,6 +84,9 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 7. **Quiet time.** If the other actor wrote a marker on the item in the last 15 minutes, skip the item in this run. The other actor is probably still working.
 8. **Hourly budget.** One Claude run does a maximum of 33 reviews and 1 own task (owner decision, 2026-11-30). Write the rest in the run report; the next run takes them.
 9. **No self-trigger.** Do not react to an event that your own run caused (your marker, your push, your label change).
+10. **Shared contract files: one merge at a time (owner decision, 2026-12-04).** Do not merge two open PRs in parallel when both change a shared contract file. The shared contract files are `sozlesme/openapi/openapi.json`, the generated copies (`ios/Demleme/API/openapi.json`, `sozlesme/istemci/typescript/src/schema.d.ts`), the `OPERATIONS` rows of the API modules and `sozlesme/proto/**`. Merge the oldest ready PR first. Then the author of the next PR rebases or merges `main`, runs `sozlesme/scripts/gen.sh`, pushes, and waits for green CI on the new head SHA. Two parallel merges of these files cause conflicts and a stale generated contract.
+11. **Owner decisions go to a rule file (owner decision, 2026-12-04).** An owner decision in an issue or PR comment is not a permanent record. In the same run, copy the decision with its date into the related rule file (this file, `marketing-site/CHATGPT-SCOPE.md`, `AGENTS.md`, `CLAUDE.md`) or into an ADR. Put the link of the source comment next to it. Only Claude edits ADRs and `CLAUDE.md`. Another agent writes a comment that asks Claude to record the decision.
+12. **Owner decision label.** Use only `loop:needs-owner` when the owner must decide. Do not make labels with the same meaning (for example `status:needs-human-decision`).
 
 ## 6. Flows
 
@@ -118,6 +121,8 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 
 - Merge permission follows the permission classes A, B and C (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Class A and class B pull requests, from ChatGPT, DeepSeek or Claude: ChatGPT merges them after its own review of the full diff, when the checks, the guard, the conflict check and the stop-label check pass on the current head SHA (owner decision, 29 November 2026). Class C pull requests: only Claude or the owner merges them, after review.
 - Codex does not merge. A Codex PR is the same as a ChatGPT PR for permission.
+- The class A and class B merge rule stays the same (owner decision, 2026-12-04). A second review by another actor is not necessary before the merge. All actors use one GitHub account, so a second review adds time and no real control.
+- Copilot is a contributor (owner decision, 2026-12-04). It works only on issues with `assigned-copilot`, on `copilot/*` branches, with `actor=copilot` in the loop marker. The same permission classes, round limit and merge rules apply. Copilot does not merge its own PR. Its rules: `.github/copilot-instructions.md` and `belgeler/ANA-IS-PAKETLERI.md`.
 - An agent does not merge its own class C PR without a review of the other agent or the owner. A Claude class C PR needs a Codex review with no open P0 or P1 point, or a review by a Claude model at Sonnet or higher (owner decision, 2026-12-04), or owner approval.
 - Use squash merge. Do not force-push to a branch of another actor. Do not rewrite history on `main`.
 - Do not deploy to production, change production configuration or publish a release without owner approval.

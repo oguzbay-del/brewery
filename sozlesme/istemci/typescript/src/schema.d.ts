@@ -530,6 +530,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Returns the onboarding progress of the signed-in user. */
+        get: operations["onboarding_get"];
+        /** Records one onboarding step and runs the workspace and equipment logic for it. */
+        put: operations["onboarding_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/onboarding/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ends onboarding and returns the workspace. */
+        post: operations["onboarding_complete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/passkeys": {
         parameters: {
             query?: never;
@@ -933,6 +968,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/audit-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the audit entries of the workspace. The list is read-only. */
+        get: operations["audit_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/batches": {
         parameters: {
             query?: never;
@@ -1041,6 +1093,60 @@ export interface paths {
          *     request after a lost answer. An item that names a package is checked against the package.
          */
         post: operations["measurement_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/batches/{id}/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads the quality specification, laboratory results and release state of a batch. */
+        get: operations["batchquality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/batches/{id}/quality/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Records the release decision of a batch. */
+        post: operations["batchquality_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/batches/{id}/quality/results/{parameter}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Records a laboratory result (create or replace). A value outside the spec opens a deviation
+         *     record (`ingredient_amount`).
+         */
+        put: operations["batchquality_result_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1282,6 +1388,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/cip-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists CIP runs of a target in a time range. */
+        get: operations["cip_log_list"];
+        put?: never;
+        /** Records a CIP run. A pass sets the status of each target container to clean. */
+        post: operations["cip_log_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/containers": {
         parameters: {
             query?: never;
@@ -1355,6 +1479,42 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/dashboard-views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the saved views of the caller and the views shared with the workspace. */
+        get: operations["dashboardview_list"];
+        put?: never;
+        /** Creates a saved view. A `workspace` view needs `workspace.manage`. */
+        post: operations["dashboardview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/dashboard-views/{view_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deletes a saved view. A `workspace` view needs `workspace.manage`. */
+        delete: operations["dashboardview_delete"];
+        options?: never;
+        head?: never;
+        /** Changes a saved view (merge patch). A `workspace` view needs `workspace.manage`. */
+        patch: operations["dashboardview_update"];
         trace?: never;
     };
     "/v1/workspaces/{workspace_id}/devices": {
@@ -2038,6 +2198,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/notification-shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Routes of this module.
+         *     The on-call shift windows of the workspace.
+         */
+        get: operations["notificationshift_list"];
+        /** Replaces the full list of on-call shift windows. */
+        put: operations["notificationshift_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/notifications": {
         parameters: {
             query?: never;
@@ -2084,6 +2265,40 @@ export interface paths {
         put?: never;
         /** Creates a package type in the workspace. */
         post: operations["package_type_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/packaging-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Opens a packaging run for a batch. `container_fill` then attaches to a run line. */
+        post: operations["packagingrun_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/packaging-runs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads a packaging run with its totals. */
+        get: operations["packagingrun_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2149,6 +2364,26 @@ export interface paths {
         patch: operations["recipe_version_update"];
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/recipe-versions/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approves a version in review (Business mode).
+         *      TODO: state machine and storage (contract only). An invalid transition gives 409.
+         */
+        post: operations["recipe_version_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculate": {
         parameters: {
             query?: never;
@@ -2160,6 +2395,26 @@ export interface paths {
         put?: never;
         /** Calculates a version with the engine. A published version returns its stored summary. */
         post: operations["recipe_version_calculate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Explains how the calculated values of a recipe version were derived. A published version
+         *     returns the stored explanation; a draft is recalculated, as in `recipe_version_calculate`.
+         */
+        get: operations["recipe_version_calculation_explain"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2207,6 +2462,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/recipe-versions/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rejects a version in review with a reason (Business mode).
+         *      TODO: state machine and storage (contract only). An invalid transition gives 409.
+         */
+        post: operations["recipe_version_reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/recipe-versions/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Releases an approved version (Business mode).
+         *      TODO: state machine and storage (contract only). An invalid transition gives 409.
+         */
+        post: operations["recipe_version_release"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/recipe-versions/{id}/scale": {
         parameters: {
             query?: never;
@@ -2222,6 +2517,26 @@ export interface paths {
          *     TODO: rounding of small amounts comes with the scaling screen (stage 3).
          */
         post: operations["recipe_version_scale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/recipe-versions/{id}/submit-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submits a draft for review (Business mode).
+         *      TODO: state machine and storage (contract only). An invalid transition gives 409.
+         */
+        post: operations["recipe_version_submit_review"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2336,6 +2651,23 @@ export interface paths {
         put?: never;
         /** Starts a new draft that copies a published version. */
         post: operations["recipe_version_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compares the stored results of a recipe with the ranges of a style. */
+        get: operations["style_fit_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2664,6 +2996,26 @@ export interface paths {
         patch: operations["shopping_update"];
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/stock/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Corrects stock in one transaction: writes the movement and stores the link to a scanned
+         *     document. Repeating the same key returns the first result.
+         */
+        post: operations["stock_correction_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/stock/lots": {
         parameters: {
             query?: never;
@@ -2716,6 +3068,26 @@ export interface paths {
          *     `negative_stock` warning when the lot is below zero afterwards.
          */
         post: operations["stock_move"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/stock/lots/{lot_id}/trace": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Traces a stock lot: the ledger rows, the batches that consumed it and the containers that it
+         *     reached. Needs `recipe.view` and `field.view`.
+         */
+        get: operations["lot_trace_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3053,6 +3425,43 @@ export interface paths {
         head?: never;
         /** Renames a tag or changes its color. */
         patch: operations["tag_update"];
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/tank-tour": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reads the daily tank tour: for each vessel, the batch in it, its latest measurement, days in
+         *     vessel and alerts.
+         */
+        get: operations["tank_tour_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads the operator Today view: brew days, active batches, due tasks and unread notifications. */
+        get: operations["today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/workspaces/{workspace_id}/tools/acid-adjust": {
@@ -3401,6 +3810,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/vessels/{id}/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Records a transfer, split or merge of liquid between two vessels. */
+        post: operations["vessels_transfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/water-profiles": {
         parameters: {
             query?: never;
@@ -3466,6 +3892,26 @@ export interface paths {
         put?: never;
         /** Writes the values of a history row back (a new change with its own history row) */
         post: operations["water_profiles_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/yeast-starters/calculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Yeast starter plan: viability, cells needed and the step plan with DME mass.
+         *     TODO: engine formula and test vectors in `formuller/` (contract only).
+         */
+        post: operations["yeast_starter_calculate"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3731,6 +4177,8 @@ export interface components {
             condition: Record<string, never>;
             /** @description On. */
             enabled: boolean;
+            /** @description Escalation chain, at most 3 steps (contract only; not stored yet). */
+            escalation?: components["schemas"]["EscalationStep"][] | null;
             /**
              * Format: uuid
              * @description Identifier.
@@ -3767,6 +4215,8 @@ export interface components {
             condition?: Record<string, never> | null;
             /** @description On or off. */
             enabled?: boolean | null;
+            /** @description Escalation chain, at most 3 steps. Replaces the stored chain. */
+            escalation?: components["schemas"]["EscalationStep"][] | null;
             /**
              * Format: date-time
              * @description Mute until; the time must be in the future.
@@ -3867,6 +4317,11 @@ export interface components {
             /** @description The created recipes. */
             recipes: components["schemas"]["AppliedRecipe"][];
         };
+        /** @description Body of `recipe_version_approve`. */
+        ApproveBody: {
+            /** @description Note on the decision. */
+            note?: string | null;
+        };
         /** @description One role assignment. */
         AssignmentResponse: {
             /**
@@ -3956,6 +4411,51 @@ export interface components {
             attachment: components["schemas"]["Attachment"];
             /** @description How to upload the bytes. */
             upload: components["schemas"]["UploadInstructions"];
+        };
+        /** @description Person who did an audited action. */
+        AuditActor: {
+            /** @description Name to show. */
+            display_name: string;
+            /**
+             * Format: uuid
+             * @description Actor.
+             */
+            id: string;
+        };
+        /** @description One audit entry. It never holds secrets, tokens or step-up data. */
+        AuditEntry: {
+            /** @description What was done. */
+            action: string;
+            /** @description Who did it. */
+            actor: components["schemas"]["AuditActor"];
+            /**
+             * Format: uuid
+             * @description Entry.
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When the action happened.
+             */
+            occurred_at: string;
+            /** @description Request that caused the action. */
+            request_id: string;
+            /**
+             * Format: uuid
+             * @description Resource.
+             */
+            resource_id: string;
+            /** @description Type of the resource. */
+            resource_type: string;
+            /** @description Short text for the screen. */
+            summary: string;
+        };
+        /** @description A page of audit entries. */
+        AuditEntryList: {
+            /** @description Entries, newest first. */
+            items: components["schemas"]["AuditEntry"][];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
         };
         /** @description Body of a backward plan. */
         BackwardPlan: {
@@ -4091,6 +4591,16 @@ export interface components {
              * @description Target volume, L.
              */
             target_volume_l?: number | null;
+        };
+        /** @description Quality of a batch: spec limits, laboratory results and release state. */
+        BatchQuality: {
+            /** Format: uuid */
+            batch_id: string;
+            limits: components["schemas"]["QualityLimit"][];
+            release?: components["schemas"]["QualityRelease"] | null;
+            /** @description `pending`, `released`, `held`, `rejected`. */
+            release_state: string;
+            results: components["schemas"]["QualityResult"][];
         };
         /** @description A status change from many scans. */
         BatchStatusBody: {
@@ -4240,6 +4750,23 @@ export interface components {
              */
             og_sg?: number | null;
         };
+        /**
+         * @description How a calculated value was derived. The Rust engine makes it on the server; no formula code
+         *     goes to the client.
+         */
+        CalculationExplanation: {
+            /** @description Engine version. */
+            engine_version: string;
+            /** @description One entry per explained metric. */
+            metrics: components["schemas"]["MetricExplanation"][];
+            /**
+             * Format: int32
+             * @description Version of the calculation schema.
+             */
+            schema_version: number;
+            /** @description `stored` for a published version, `engine` for a draft. */
+            source: string;
+        };
         CalibrationObservation: {
             /** Format: double */
             malt_kg: number;
@@ -4341,6 +4868,11 @@ export interface components {
             /** Format: double */
             temp_c?: number | null;
         };
+        /**
+         * @description The cards that a client may place. A closed list: the client cannot invent a card.
+         * @enum {string}
+         */
+        CardType: "today_steps" | "active_batches" | "stock_alerts" | "vessels" | "calendar";
         /** @description A `WebAuthn` ceremony to run on the client. */
         CeremonyStart: {
             /**
@@ -4397,6 +4929,53 @@ export interface components {
         CheckoutView: {
             /** @description Open this address in the browser. */
             checkout_url: string;
+        };
+        /** @description A CIP (clean-in-place) run. */
+        CipRun: {
+            chemical?: string | null;
+            /** Format: double */
+            concentration?: number | null;
+            /** Format: uuid */
+            created_by: string;
+            /** Format: date-time */
+            ended_at: string;
+            /** Format: uuid */
+            id: string;
+            note?: string | null;
+            program: string;
+            /** @description `pass` or `fail`. */
+            result: string;
+            /** Format: date-time */
+            started_at: string;
+            target_ids: string[];
+            /** @description `vessel` or `container`. */
+            target_kind: string;
+            /** Format: double */
+            temperature?: number | null;
+        };
+        /** @description Body of `cip_log_create`. */
+        CipRunBody: {
+            chemical?: string | null;
+            /** Format: double */
+            concentration?: number | null;
+            /** Format: date-time */
+            ended_at: string;
+            note?: string | null;
+            program: string;
+            /** @description `pass` or `fail`. A pass sets the status of a container to clean. */
+            result: string;
+            /** Format: date-time */
+            started_at: string;
+            target_ids: string[];
+            /** @description `vessel` or `container`. */
+            target_kind: string;
+            /** Format: double */
+            temperature?: number | null;
+        };
+        /** @description List of CIP runs. */
+        CipRunList: {
+            items: components["schemas"]["CipRun"][];
+            next_cursor?: string | null;
         };
         /**
          * @description The kind of client signing in; decides how the session travels.
@@ -4632,6 +5211,30 @@ export interface components {
             /** @description Name of the copy. */
             name: string;
         };
+        /** @description Body of `stock_correction_create`. */
+        CorrectionBody: {
+            /** Format: uuid */
+            lot_id: string;
+            movement: components["schemas"]["CorrectionMovement"];
+            reason: string;
+            /** Format: uuid */
+            scanned_document_id?: string | null;
+        };
+        /** @description The movement of a stock correction. */
+        CorrectionMovement: {
+            /** @description `adjust` or `count`. */
+            kind: string;
+            /** Format: double */
+            quantity: number;
+            unit: string;
+        };
+        /** @description Result of a stock correction. */
+        CorrectionResult: {
+            movement: components["schemas"]["StockMovement"];
+            negative_stock?: components["schemas"]["StockWarning"] | null;
+            /** Format: uuid */
+            scanned_document_id?: string | null;
+        };
         /** @description An ingredient that stock already covers. */
         CoveredLine: {
             /**
@@ -4713,6 +5316,55 @@ export interface components {
         CreatedContainers: {
             /** @description The new containers in the order of the request. */
             items: components["schemas"]["CreatedContainer"][];
+        };
+        /** @description One card of a view. */
+        DashboardCard: {
+            /** @description The card. */
+            card_type: components["schemas"]["CardType"];
+            /** @description Options of the card. The shape depends on `card_type`. */
+            config: unknown;
+            /**
+             * Format: int32
+             * @description Place of the card, from 0.
+             */
+            position: number;
+        };
+        /** @description A saved view. */
+        DashboardView: {
+            /** @description The cards in order. */
+            cards: components["schemas"]["DashboardCard"][];
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description Whether the page opens with this view. */
+            is_default: boolean;
+            /** @description Name of the view. */
+            name: string;
+            /** @description The page that the view lays out. */
+            page: components["schemas"]["ViewPage"];
+            /** @description Who sees the view. */
+            scope: components["schemas"]["ViewScope"];
+            /**
+             * Format: int32
+             * @description Version, also sent as `ETag`.
+             */
+            version: number;
+        };
+        /** @description The saved views that the caller can see. */
+        DashboardViewList: {
+            /** @description The views. */
+            views: components["schemas"]["DashboardView"][];
+        };
+        /** @description Merge patch of `dashboardview_update`. */
+        DashboardViewPatch: {
+            /** @description New cards. Replaces the whole list. */
+            cards?: components["schemas"]["DashboardCard"][] | null;
+            /** @description Whether the page opens with this view. */
+            is_default?: boolean | null;
+            /** @description New name. */
+            name?: string | null;
         };
         /** @description Body of the decision. */
         Decision: {
@@ -5083,6 +5735,63 @@ export interface components {
          * @enum {string}
          */
         ErrorCode: "malformed_request" | "unauthenticated" | "forbidden" | "step_up_required" | "entitlement_required" | "module_disabled" | "not_found" | "conflict" | "idempotency_in_progress" | "version_mismatch" | "payload_too_large" | "unsupported_media_type" | "validation_failed" | "idempotency_mismatch" | "calculation_failed" | "upgrade_required" | "precondition_required" | "rate_limited" | "internal" | "unavailable" | "billing_unavailable";
+        /**
+         * @description Channel of an escalation step.
+         * @enum {string}
+         */
+        EscalationChannel: "push" | "email";
+        /** @description One step of the escalation chain of an alert rule. */
+        EscalationStep: {
+            /**
+             * Format: int32
+             * @description Minutes after the alert starts, when the step runs.
+             */
+            after_minutes: number;
+            /** @description Channel. */
+            channel: components["schemas"]["EscalationChannel"];
+            /** @description Kind of the target. */
+            notify: components["schemas"]["EscalationTarget"];
+            /** @description User id (UUID) or role code, as `notify` says. */
+            target_id: string;
+        };
+        /**
+         * @description Who an escalation step notifies.
+         * @enum {string}
+         */
+        EscalationTarget: "user" | "role";
+        /**
+         * @description Metric selector of `recipe_version_calculation_explain`.
+         * @enum {string}
+         */
+        ExplainMetric: "ibu" | "og" | "fg" | "abv" | "color" | "all";
+        /** @description One input of a metric. */
+        ExplanationInput: {
+            /** @description Input name. */
+            name: string;
+            /** @description Where the value came from (for example `recipe`, `equipment`, `default`). */
+            origin: string;
+            /** @description Unit of the value. */
+            unit: string;
+            /**
+             * Format: double
+             * @description Value in SI units.
+             */
+            value: number;
+        };
+        /** @description One intermediate value of a metric. */
+        ExplanationStep: {
+            /** @description The parts that make the value. */
+            contributions: components["schemas"]["StepContribution"][];
+            /** @description Step label. */
+            label: string;
+            /** @description Unit of the value. */
+            unit: string;
+            /**
+             * Format: double
+             * @description Step value.
+             */
+            value: number;
+        };
         /** @description An export job. */
         ExportJob: {
             /**
@@ -5332,6 +6041,15 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description The formula that produced a metric. */
+        FormulaRef: {
+            /** @description Reference of the formula document. */
+            doc_ref?: string | null;
+            /** @description Formula identifier. */
+            id: string;
+            /** @description Formula version. */
+            version: string;
         };
         /** @description Body of a shopping list build from a recipe. */
         FromRecipe: {
@@ -5740,6 +6458,43 @@ export interface components {
             /** @description `kg`, `l`, `count`. */
             unit: string;
         };
+        /** @description The trace of one stock lot: ledger rows, consuming batches and reached containers. */
+        LotTrace: {
+            /** @description Batches that consumed the lot. Empty when `direction` is `backward`. */
+            batches: components["schemas"]["LotTraceBatch"][];
+            /**
+             * @description Containers filled from the lot, as in `recall_containers`. Empty when `direction` is
+             *     `backward`.
+             */
+            containers: components["schemas"]["Page_RecallContainer"];
+            /**
+             * Format: date-time
+             * @description When the report was made.
+             */
+            generated_at: string;
+            /** @description The lot. */
+            lot: components["schemas"]["StockLot"];
+            /** @description Ledger rows of the lot (`receive`, `consume`, `adjust`, `count`). */
+            movements: components["schemas"]["StockMovement"][];
+        };
+        /** @description A batch that consumed a lot. */
+        LotTraceBatch: {
+            /**
+             * Format: uuid
+             * @description The batch.
+             */
+            batch_id: string;
+            /**
+             * Format: date-time
+             * @description When the batch consumed the lot (the latest `consume` row).
+             */
+            consumed_at: string;
+            /**
+             * Format: double
+             * @description Quantity of the lot that the batch consumed, in the unit of the lot.
+             */
+            quantity: number;
+        };
         /**
          * @description Mash profile with its steps
          * @example {
@@ -5945,6 +6700,26 @@ export interface components {
             /** @description All product modules and their current state. */
             modules: components["schemas"]["ModuleState"][];
         };
+        /** @description The derivation of one metric. */
+        MetricExplanation: {
+            /** @description The formula that produced the value. */
+            formula: components["schemas"]["FormulaRef"];
+            /** @description The inputs that the formula used. */
+            inputs: components["schemas"]["ExplanationInput"][];
+            /** @description The metric: `ibu`, `og`, `fg`, `abv` or `color`. */
+            metric: string;
+            /** @description The intermediate values. */
+            steps: components["schemas"]["ExplanationStep"][];
+            /** @description Unit of the value. */
+            unit: string;
+            /**
+             * Format: double
+             * @description Final value.
+             */
+            value: number;
+            /** @description Engine warnings about this metric. */
+            warnings: string[];
+        };
         /** @description Detail of a misc ingredient. */
         MiscDetail: {
             /** @description `boil`, `mash`, `primary`, `secondary`, `bottling`, `sparge`, `whirlpool`. */
@@ -6035,6 +6810,8 @@ export interface components {
         NewAlertRule: {
             /** @description Condition. */
             condition: Record<string, never>;
+            /** @description Escalation chain, at most 3 steps. */
+            escalation?: components["schemas"]["EscalationStep"][] | null;
             /** @description Name, 1..=200 characters. */
             name: string;
             /**
@@ -6119,6 +6896,17 @@ export interface components {
              * @description Target volume, L (default: the batch volume of the recipe).
              */
             target_volume_l?: number | null;
+        };
+        /** @description Body of `dashboardview_create`. */
+        NewDashboardView: {
+            /** @description The cards in order. */
+            cards: components["schemas"]["DashboardCard"][];
+            /** @description Name of the view. */
+            name: string;
+            /** @description The page that the view lays out. */
+            page: components["schemas"]["ViewPage"];
+            /** @description Who sees the view. */
+            scope: components["schemas"]["ViewScope"];
         };
         /** @description Body of `POST /v1/workspaces/{ws}/devices`. */
         NewDevice: {
@@ -6362,6 +7150,33 @@ export interface components {
             /** @description Name, 1 to 100 characters. */
             name: string;
         };
+        /** @description Request to move liquid between two vessels. */
+        NewVesselTransfer: {
+            /**
+             * Format: uuid
+             * @description Batch that the volume belongs to.
+             */
+            batch_id?: string | null;
+            /** @description Kind of the transfer. */
+            kind: components["schemas"]["VesselTransferKind"];
+            /** @description Free-text note. */
+            note?: string | null;
+            /**
+             * Format: date-time
+             * @description When the transfer happened.
+             */
+            occurred_at: string;
+            /**
+             * Format: uuid
+             * @description Vessel that receives the liquid.
+             */
+            target_vessel_id: string;
+            /**
+             * Format: double
+             * @description Volume that moves, in litres.
+             */
+            volume_l: number;
+        };
         /** @description Response of `POST /v1/auth/nonce`. */
         NonceResponse: {
             /**
@@ -6418,6 +7233,117 @@ export interface components {
              */
             version: number;
         };
+        /** @description A shift window of the on-call schedule. */
+        NotificationShift: {
+            /** @description Days of the week, 0 (Sunday) to 6 (Saturday). */
+            days: number[];
+            /** @description End, `HH:MM`. */
+            end: string;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description Members on call. */
+            member_ids: string[];
+            /** @description Name. */
+            name: string;
+            /** @description Start, `HH:MM`. */
+            start: string;
+            /** @description IANA time zone. */
+            timezone: string;
+        };
+        /** @description Body of `notificationshift_put`: the full list replaces the stored one. */
+        NotificationShiftsBody: {
+            /** @description The shifts. An element without `id` is new. */
+            shifts: components["schemas"]["NotificationShift"][];
+        };
+        /** @description Progress of the signed-in user through onboarding. */
+        Onboarding: {
+            /** @description Steps that are done. */
+            completed_steps: string[];
+            /**
+             * Format: uuid
+             * @description Equipment profile that onboarding created.
+             */
+            equipment_id?: string | null;
+            /** @description Chosen mode, `home` or `business`. */
+            mode?: string | null;
+            /** @description Current step. */
+            step: string;
+            /**
+             * Format: uuid
+             * @description Workspace that onboarding created.
+             */
+            workspace_id?: string | null;
+        };
+        /** @description Result of the end of onboarding. */
+        OnboardingDone: {
+            /**
+             * Format: uuid
+             * @description Workspace of the user.
+             */
+            workspace_id: string;
+        };
+        /** @description Request to record one onboarding step. A retry of the same step is idempotent. */
+        OnboardingUpdate: {
+            /** @description Answers of the equipment wizard. */
+            equipment_answers?: Record<string, never> | null;
+            /** @description Mode, `home` or `business`. */
+            mode?: string | null;
+            /** @description Step that this call completes. */
+            step: string;
+            /** @description Name of the workspace to create. */
+            workspace_name?: string | null;
+        };
+        /** @description An active batch of the Today view. */
+        OperatorActiveBatch: {
+            /** Format: uuid */
+            batch_id: string;
+            /** Format: date-time */
+            next_step_due_at?: string | null;
+            stage: string;
+        };
+        /** @description A brew day of the Today view. */
+        OperatorBrewDay: {
+            /** Format: uuid */
+            batch_id: string;
+            next_step?: string | null;
+            /** Format: date-time */
+            planned_at: string;
+            recipe_name: string;
+        };
+        /** @description A due task of the Today view. */
+        OperatorDueTask: {
+            /** Format: uuid */
+            batch_id: string;
+            /** Format: date-time */
+            due_at: string;
+            kind: string;
+            /** Format: uuid */
+            step_id: string;
+        };
+        /** @description An unread notification of the Today view. */
+        OperatorNotification: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            kind: string;
+            title: string;
+        };
+        /** @description The operator Today view. All lists are capped; there is no pagination in v1. */
+        OperatorToday: {
+            active_batches: components["schemas"]["OperatorActiveBatch"][];
+            brew_days: components["schemas"]["OperatorBrewDay"][];
+            /** Format: date */
+            date: string;
+            due_tasks: components["schemas"]["OperatorDueTask"][];
+            /** @description The first unread notifications of the caller. */
+            notifications: components["schemas"]["OperatorNotification"][];
+            /** Format: int64 */
+            unread_notification_count: number;
+        };
         /** @description A package type (bottle, can, keg or cask size). */
         PackageType: {
             /**
@@ -6450,6 +7376,39 @@ export interface components {
         PackageTypeList: {
             /** @description The rows. */
             items: components["schemas"]["PackageType"][];
+        };
+        /** @description A packaging run with its totals. */
+        PackagingRun: {
+            /** Format: uuid */
+            batch_id: string;
+            container_ids: string[];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: int64 */
+            filled_count: number;
+            /** Format: double */
+            filled_volume: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: double */
+            loss_volume: number;
+            /** Format: uuid */
+            lot_id?: string | null;
+            /** Format: uuid */
+            operator_id: string;
+            /** Format: uuid */
+            package_type_id: string;
+            /** Format: double */
+            planned_volume: number;
+        };
+        /** @description Body of `packagingrun_create`. */
+        PackagingRunBody: {
+            /** Format: uuid */
+            batch_id: string;
+            /** Format: uuid */
+            package_type_id: string;
+            /** Format: double */
+            planned_volume: number;
         };
         /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
         Page_Attachment: {
@@ -7651,6 +8610,60 @@ export interface components {
             /** @description Note on the change. */
             change_note?: string | null;
         };
+        /** @description A spec limit of one quality parameter. */
+        QualityLimit: {
+            /** Format: double */
+            max?: number | null;
+            /** Format: double */
+            min?: number | null;
+            /** @description `og`, `fg`, `abv`, `ibu`, `color`, `ph`. */
+            parameter: string;
+            unit: string;
+        };
+        /** @description The release record of a batch. */
+        QualityRelease: {
+            /** Format: date-time */
+            decided_at: string;
+            /** Format: uuid */
+            decided_by: string;
+            /** @description `released`, `held`, `rejected`. */
+            decision: string;
+            reason?: string | null;
+        };
+        /** @description Body of `batchquality_release`. */
+        QualityReleaseBody: {
+            /** @description `released`, `held`, `rejected`. */
+            decision: string;
+            reason?: string | null;
+        };
+        /** @description A laboratory result of a batch. */
+        QualityResult: {
+            /**
+             * Format: uuid
+             * @description Deviation record opened by an out-of-spec value.
+             */
+            deviation_id?: string | null;
+            /** Format: date-time */
+            measured_at: string;
+            method?: string | null;
+            note?: string | null;
+            parameter: string;
+            /** @description Whether the value is inside the spec limit. */
+            pass: boolean;
+            unit: string;
+            /** Format: double */
+            value: number;
+        };
+        /** @description Body of `batchquality_result_put`. */
+        QualityResultBody: {
+            /** Format: date-time */
+            measured_at: string;
+            method?: string | null;
+            note?: string | null;
+            unit: string;
+            /** Format: double */
+            value: number;
+        };
         /** @description Response of `GET /readyz`. */
         ReadyResponse: {
             /** @description Database state: `"ok"`. */
@@ -7827,6 +8840,19 @@ export interface components {
             /** @description Name shown in the list (at most 100 characters). */
             name?: string | null;
         };
+        /** @description Body of `recipe_version_reject`. */
+        RejectBody: {
+            /** @description Reason, required. */
+            reason: string;
+        };
+        /** @description Body of `recipe_version_release`. */
+        ReleaseBody: {
+            /**
+             * Format: date
+             * @description Date from which the version is in use.
+             */
+            effective_from?: string | null;
+        };
         /** @description A request with its messages. */
         RequestDetail: {
             /** @description The messages the customer may see, oldest first. */
@@ -7838,6 +8864,37 @@ export interface components {
         RetireBody: {
             /** @description Reason (up to 2000 characters). */
             note?: string | null;
+        };
+        /** @description One entry of the review history. */
+        ReviewEvent: {
+            /**
+             * Format: uuid
+             * @description Member who acted.
+             */
+            actor_id: string;
+            /**
+             * Format: date-time
+             * @description Time of the event.
+             */
+            at: string;
+            /** @description Note or reason. */
+            note?: string | null;
+            /** @description State after the event. */
+            state: components["schemas"]["ReviewState"];
+        };
+        /**
+         * @description Review state of a recipe version in Business mode.
+         * @enum {string}
+         */
+        ReviewState: "draft" | "in_review" | "approved" | "rejected" | "released";
+        /** @description Recipe version with its review state. */
+        ReviewedVersion: {
+            /** @description Review history, oldest first. */
+            review_history: components["schemas"]["ReviewEvent"][];
+            /** @description Review state. */
+            review_state: components["schemas"]["ReviewState"];
+            /** @description The recipe version, as `recipe_version_get` returns it. */
+            version: Record<string, never>;
         };
         /** @description List of roles. */
         RoleList: {
@@ -8300,6 +9357,11 @@ export interface components {
             /** @description Take the lock from another user (default false). */
             take_over?: boolean;
         };
+        /**
+         * @description Growth method of a starter.
+         * @enum {string}
+         */
+        StarterMethod: "stir_plate" | "shaken" | "still";
         /** @description The number of containers in one status. */
         StatusCount: {
             /**
@@ -8309,6 +9371,16 @@ export interface components {
             count: number;
             /** @description `clean`, `filled`, `out`, `dirty`, `maintenance`, `retired`. */
             status: string;
+        };
+        /** @description One part of a step value, such as the IBU of one hop addition. */
+        StepContribution: {
+            /** @description The line that contributed (an ingredient line identifier). */
+            ref: string;
+            /**
+             * Format: double
+             * @description The contributed value.
+             */
+            value: number;
         };
         /** @description Merge patch of a step. */
         StepPatch: {
@@ -8605,6 +9677,48 @@ export interface components {
              */
             version: number;
         };
+        /** @description How a recipe version fits a style. */
+        StyleFit: {
+            /** @description One row per metric. */
+            metrics: components["schemas"]["StyleFitMetric"][];
+            /**
+             * Format: int32
+             * @description Number of metrics with status `within`.
+             */
+            overall_within_count: number;
+            /**
+             * Format: uuid
+             * @description Recipe version that was compared.
+             */
+            recipe_version_id: string;
+            /**
+             * Format: uuid
+             * @description Style that was compared.
+             */
+            style_id: string;
+        };
+        /** @description One metric of the recipe against the range of the style. */
+        StyleFitMetric: {
+            /** @description `og`, `fg`, `abv`, `ibu` or `srm`. */
+            key: string;
+            /**
+             * Format: double
+             * @description Upper bound of the style.
+             */
+            max: number;
+            /**
+             * Format: double
+             * @description Lower bound of the style.
+             */
+            min: number;
+            /** @description `below`, `within` or `above`. */
+            status: string;
+            /**
+             * Format: double
+             * @description Value from the stored engine results.
+             */
+            value: number;
+        };
         /** @description A style guide. */
         StyleGuide: {
             /**
@@ -8701,6 +9815,13 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description Body of `recipe_version_submit_review`. */
+        SubmitReviewBody: {
+            /** @description Note to the reviewers. */
+            note?: string | null;
+            /** @description Members asked to review. */
+            reviewer_ids?: string[] | null;
         };
         /** @description Subscription state of a workspace. */
         SubscriptionState: {
@@ -8895,6 +10016,67 @@ export interface components {
              */
             version: number;
         };
+        /** @description The daily tank tour: one row per vessel. */
+        TankTour: {
+            /**
+             * Format: date
+             * @description The tour date.
+             */
+            date: string;
+            /** @description One row per vessel. */
+            items: components["schemas"]["TankTourItem"][];
+        };
+        /** @description An alert of a vessel in the tour. */
+        TankTourAlert: {
+            /** @description Alert code. */
+            code: string;
+            /** @description Severity: `info`, `warning` or `critical`. */
+            severity: string;
+        };
+        /** @description One vessel in the tour. */
+        TankTourItem: {
+            /** @description Alerts of the vessel. The server decides them; the client does no calculation. */
+            alerts: components["schemas"]["TankTourAlert"][];
+            /**
+             * Format: uuid
+             * @description The batch in the vessel; none when the vessel is empty.
+             */
+            batch_id?: string | null;
+            /** @description Name of the batch. */
+            batch_name?: string | null;
+            /**
+             * Format: int32
+             * @description Days since the batch entered the vessel; none when the vessel is empty.
+             */
+            days_in_vessel?: number | null;
+            last_measurement?: components["schemas"]["TankTourMeasurement"] | null;
+            /** @description Status of the vessel or of its batch stage. */
+            status: string;
+            /**
+             * Format: uuid
+             * @description The vessel.
+             */
+            vessel_id: string;
+            /** @description Vessel name. */
+            vessel_name: string;
+        };
+        /** @description The latest measurement of the batch in a vessel. */
+        TankTourMeasurement: {
+            /**
+             * Format: date-time
+             * @description When it was measured.
+             */
+            at: string;
+            /** @description Measurement kind (for example `gravity`, `temperature`, `ph`). */
+            kind: string;
+            /** @description Unit of the value. */
+            unit: string;
+            /**
+             * Format: double
+             * @description Value in SI units.
+             */
+            value: number;
+        };
         /** @description Open production steps for a selected day. */
         Today: {
             /**
@@ -8952,6 +10134,11 @@ export interface components {
             /** @description `negative_stock` for each ingredient below zero. */
             warnings: components["schemas"]["StockWarning"][];
         };
+        /**
+         * @description Direction of a lot trace.
+         * @enum {string}
+         */
+        TraceDirection: "forward" | "backward" | "both";
         /** @description Body of a stage transition. */
         Transition: {
             /** @description The next stage, or `cancelled`. */
@@ -9206,6 +10393,61 @@ export interface components {
             /** @description Name. */
             name: string;
         };
+        /** @description Result of a vessel transfer. */
+        VesselTransfer: {
+            /** @description Source vessel after the transfer. */
+            source: components["schemas"]["VesselTransferSource"];
+            /** @description Target vessel after the transfer. */
+            target: components["schemas"]["VesselTransferTarget"];
+            /**
+             * Format: uuid
+             * @description Transfer record.
+             */
+            transfer_id: string;
+        };
+        /**
+         * @description What a vessel transfer does.
+         * @enum {string}
+         */
+        VesselTransferKind: "transfer" | "split" | "merge";
+        /** @description Source vessel after a transfer. */
+        VesselTransferSource: {
+            /**
+             * Format: double
+             * @description Volume left in the source vessel, in litres.
+             */
+            remaining_volume_l: number;
+            /**
+             * Format: uuid
+             * @description Source vessel.
+             */
+            vessel_id: string;
+        };
+        /** @description Target vessel after a transfer. */
+        VesselTransferTarget: {
+            /** @description Batches that the target vessel holds. */
+            batch_ids: string[];
+            /**
+             * Format: uuid
+             * @description Target vessel.
+             */
+            vessel_id: string;
+            /**
+             * Format: double
+             * @description Volume in the target vessel, in litres.
+             */
+            volume_l: number;
+        };
+        /**
+         * @description The page that a view lays out.
+         * @enum {string}
+         */
+        ViewPage: "dashboard" | "today";
+        /**
+         * @description Who sees a view.
+         * @enum {string}
+         */
+        ViewScope: "user" | "workspace";
         /** @description A water addition line. */
         WaterAdditionLine: {
             /** @description Salt or acid (`gypsum`, `calcium_chloride`, `epsom_salt`, `baking_soda`, `chalk`, ...). */
@@ -9512,6 +10754,89 @@ export interface components {
              * @description Viable cells in one pack, billion.
              */
             viable_cells_billion?: number | null;
+        };
+        /** @description Result of `yeast_starter_calculate`. */
+        YeastStarterPlan: {
+            /**
+             * Format: double
+             * @description Cells needed, billions.
+             */
+            required_cells_billion: number;
+            /** @description Steps in order. */
+            steps: components["schemas"]["YeastStarterStep"][];
+            /**
+             * Format: double
+             * @description DME of all steps, grams.
+             */
+            total_dme_g: number;
+            /**
+             * Format: double
+             * @description Viability of the pack on the day, percent.
+             */
+            viability_pct: number;
+            /** @description Warnings. */
+            warnings: string[];
+        };
+        /**
+         * @description Request of `yeast_starter_calculate`. Give `yeast_id` or `yeast_line_id`, and
+         *     `target_cells_billion` or `recipe_version_id`.
+         */
+        YeastStarterRequest: {
+            /**
+             * Format: int32
+             * @description Most steps in the plan.
+             */
+            max_steps?: number | null;
+            /** @description Growth method. */
+            method: components["schemas"]["StarterMethod"];
+            /**
+             * Format: date
+             * @description Date the pack was made.
+             */
+            packaged_on: string;
+            /**
+             * Format: int32
+             * @description Number of packs.
+             */
+            quantity: number;
+            /**
+             * Format: uuid
+             * @description Recipe version that gives the target pitch rate.
+             */
+            recipe_version_id?: string | null;
+            /**
+             * Format: double
+             * @description Target cell count, billions.
+             */
+            target_cells_billion?: number | null;
+            /**
+             * Format: uuid
+             * @description Yeast ingredient.
+             */
+            yeast_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Yeast line of a recipe version.
+             */
+            yeast_line_id?: string | null;
+        };
+        /** @description One step of a starter plan. */
+        YeastStarterStep: {
+            /**
+             * Format: double
+             * @description DME mass, grams.
+             */
+            dme_g: number;
+            /**
+             * Format: double
+             * @description Cells after the step, billions.
+             */
+            expected_cells_billion: number;
+            /**
+             * Format: double
+             * @description Starter volume, litres.
+             */
+            volume_l: number;
         };
     };
     responses: never;
@@ -12418,6 +13743,399 @@ export interface operations {
             };
         };
     };
+    onboarding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Onboarding progress */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "completed_steps": [
+                     *         "mode",
+                     *         "workspace"
+                     *       ],
+                     *       "equipment_id": null,
+                     *       "mode": "home",
+                     *       "step": "equipment",
+                     *       "workspace_id": "0192f1c07a3b7000800000000000000a"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Onboarding"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    onboarding_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OnboardingUpdate"];
+            };
+        };
+        responses: {
+            /** @description Onboarding progress after the step */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "completed_steps": [
+                     *         "mode",
+                     *         "workspace"
+                     *       ],
+                     *       "equipment_id": null,
+                     *       "mode": "home",
+                     *       "step": "equipment",
+                     *       "workspace_id": "0192f1c07a3b7000800000000000000a"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Onboarding"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    onboarding_complete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace of the user */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "workspace_id": "0192f1c07a3b7000800000000000000a"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["OnboardingDone"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     me_passkeys_list: {
         parameters: {
             query?: never;
@@ -14551,6 +16269,7 @@ export interface operations {
                      *           "value": 22
                      *         },
                      *         "enabled": true,
+                     *         "escalation": null,
                      *         "id": "0192f1c07a3b7000800000000000000b",
                      *         "muted_until": null,
                      *         "name": "Too warm",
@@ -14686,6 +16405,7 @@ export interface operations {
                      *         "value": 22
                      *       },
                      *       "enabled": true,
+                     *       "escalation": null,
                      *       "id": "0192f1c07a3b7000800000000000000b",
                      *       "muted_until": null,
                      *       "name": "Too warm",
@@ -14983,6 +16703,7 @@ export interface operations {
                      *         "value": 22
                      *       },
                      *       "enabled": true,
+                     *       "escalation": null,
                      *       "id": "0192f1c07a3b7000800000000000000b",
                      *       "muted_until": null,
                      *       "name": "Too warm",
@@ -15821,6 +17542,142 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    audit_list: {
+        parameters: {
+            query?: {
+                /** @description Only entries of this actor */
+                actor_id?: string;
+                /** @description Only entries of this action */
+                action?: string;
+                /** @description Only entries about this resource type */
+                resource_type?: string;
+                /** @description Only entries about this resource */
+                resource_id?: string;
+                /** @description Only entries at or after this time */
+                from?: string;
+                /** @description Only entries before this time */
+                to?: string;
+                /** @description Cursor of the previous page */
+                cursor?: string;
+                /** @description Page size */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of audit entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "action": "recipe.approve",
+                     *           "actor": {
+                     *             "display_name": "Ada",
+                     *             "id": "0192f1c07a3b7000800000000000000a"
+                     *           },
+                     *           "id": "0192f1c07a3b7000800000000000000e",
+                     *           "occurred_at": "2026-12-01T10:00:00Z",
+                     *           "request_id": "0192f1c07a3b7000800000000000000c",
+                     *           "resource_id": "0192f1c07a3b7000800000000000000b",
+                     *           "resource_type": "recipe",
+                     *           "summary": "Recipe approved"
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AuditEntryList"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -17564,6 +19421,443 @@ export interface operations {
                      *     }
                      */
                     "application/json": Record<string, never>;
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    batchquality_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The quality of the batch */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batch_id": "0192f1c07a3b7000800000000000000a",
+                     *       "limits": [
+                     *         {
+                     *           "max": 1.054,
+                     *           "min": 1.048,
+                     *           "parameter": "og",
+                     *           "unit": "sg"
+                     *         }
+                     *       ],
+                     *       "release": null,
+                     *       "release_state": "pending",
+                     *       "results": [
+                     *         {
+                     *           "deviation_id": "0192f1c07a3b7000800000000000000d",
+                     *           "measured_at": "2026-12-01T09:00:00Z",
+                     *           "method": "hydrometer",
+                     *           "note": null,
+                     *           "parameter": "og",
+                     *           "pass": false,
+                     *           "unit": "sg",
+                     *           "value": 1.056
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["BatchQuality"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    batchquality_release: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QualityReleaseBody"];
+            };
+        };
+        responses: {
+            /** @description The release record */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "decided_at": "2026-12-02T10:00:00Z",
+                     *       "decided_by": "0192f1c07a3b7000800000000000000e",
+                     *       "decision": "released",
+                     *       "reason": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["QualityRelease"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    batchquality_result_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+                /** @description `og`, `fg`, `abv`, `ibu`, `color`, `ph` */
+                parameter: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QualityResultBody"];
+            };
+        };
+        responses: {
+            /** @description The laboratory result */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "deviation_id": "0192f1c07a3b7000800000000000000d",
+                     *       "measured_at": "2026-12-01T09:00:00Z",
+                     *       "method": "hydrometer",
+                     *       "note": null,
+                     *       "parameter": "og",
+                     *       "pass": false,
+                     *       "unit": "sg",
+                     *       "value": 1.056
+                     *     }
+                     */
+                    "application/json": components["schemas"]["QualityResult"];
                 };
             };
             /** @description Malformed request */
@@ -19939,6 +22233,289 @@ export interface operations {
             };
         };
     };
+    cip_log_list: {
+        parameters: {
+            query?: {
+                /** @description Vessel or container */
+                target_id?: string;
+                /** @description Start of the range */
+                from?: string;
+                /** @description End of the range */
+                to?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CIP runs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CipRunList"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    cip_log_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CipRunBody"];
+            };
+        };
+        responses: {
+            /** @description The CIP run */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "chemical": "PBW",
+                     *       "concentration": 1,
+                     *       "created_by": "0192f1c07a3b7000800000000000000e",
+                     *       "ended_at": "2026-12-03T08:30:00Z",
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "note": null,
+                     *       "program": "caustic-rinse",
+                     *       "result": "pass",
+                     *       "started_at": "2026-12-03T08:00:00Z",
+                     *       "target_ids": [
+                     *         "0192f1c07a3b7000800000000000000c"
+                     *       ],
+                     *       "target_kind": "container",
+                     *       "temperature": 60
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CipRun"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     container_list: {
         parameters: {
             query?: {
@@ -20708,6 +23285,622 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    dashboardview_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved views */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "views": [
+                     *         {
+                     *           "cards": [
+                     *             {
+                     *               "card_type": "today_steps",
+                     *               "config": {},
+                     *               "position": 0
+                     *             }
+                     *           ],
+                     *           "id": "0192f1c07a3b70008000000000000020",
+                     *           "is_default": true,
+                     *           "name": "Brew day",
+                     *           "page": "today",
+                     *           "scope": "user",
+                     *           "version": 1
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DashboardViewList"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    dashboardview_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDashboardView"];
+            };
+        };
+        responses: {
+            /** @description The new view */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cards": [
+                     *         {
+                     *           "card_type": "today_steps",
+                     *           "config": {},
+                     *           "position": 0
+                     *         }
+                     *       ],
+                     *       "id": "0192f1c07a3b70008000000000000020",
+                     *       "is_default": true,
+                     *       "name": "Brew day",
+                     *       "page": "today",
+                     *       "scope": "user",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DashboardView"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    dashboardview_delete: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the view */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Saved view */
+                view_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    dashboardview_update: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the view */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Saved view */
+                view_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/merge-patch+json": components["schemas"]["DashboardViewPatch"];
+            };
+        };
+        responses: {
+            /** @description The updated view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cards": [
+                     *         {
+                     *           "card_type": "today_steps",
+                     *           "config": {},
+                     *           "position": 0
+                     *         }
+                     *       ],
+                     *       "id": "0192f1c07a3b70008000000000000020",
+                     *       "is_default": true,
+                     *       "name": "Brew day",
+                     *       "page": "today",
+                     *       "scope": "user",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["DashboardView"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -29192,6 +32385,300 @@ export interface operations {
             };
         };
     };
+    notificationshift_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The shifts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example [
+                     *       {
+                     *         "days": [
+                     *           1,
+                     *           2,
+                     *           3,
+                     *           4,
+                     *           5
+                     *         ],
+                     *         "end": "14:00",
+                     *         "id": "0192f1c07a3b7000800000000000000c",
+                     *         "member_ids": [
+                     *           "0192f1c07a3b7000800000000000000d"
+                     *         ],
+                     *         "name": "Weekday morning",
+                     *         "start": "06:00",
+                     *         "timezone": "America/New_York"
+                     *       }
+                     *     ]
+                     */
+                    "application/json": components["schemas"]["NotificationShift"][];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    notificationshift_put: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationShiftsBody"];
+            };
+        };
+        responses: {
+            /** @description The shifts after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example [
+                     *       {
+                     *         "days": [
+                     *           1,
+                     *           2,
+                     *           3,
+                     *           4,
+                     *           5
+                     *         ],
+                     *         "end": "14:00",
+                     *         "id": "0192f1c07a3b7000800000000000000c",
+                     *         "member_ids": [
+                     *           "0192f1c07a3b7000800000000000000d"
+                     *         ],
+                     *         "name": "Weekday morning",
+                     *         "start": "06:00",
+                     *         "timezone": "America/New_York"
+                     *       }
+                     *     ]
+                     */
+                    "application/json": components["schemas"]["NotificationShift"][];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     notification_list: {
         parameters: {
             query?: {
@@ -29721,6 +33208,290 @@ export interface operations {
                 };
             };
             /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    packagingrun_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackagingRunBody"];
+            };
+        };
+        responses: {
+            /** @description The packaging run */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batch_id": "0192f1c07a3b7000800000000000000a",
+                     *       "container_ids": [],
+                     *       "created_at": "2026-12-03T09:00:00Z",
+                     *       "filled_count": 0,
+                     *       "filled_volume": 0,
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "loss_volume": 0,
+                     *       "lot_id": null,
+                     *       "operator_id": "0192f1c07a3b7000800000000000000e",
+                     *       "package_type_id": "0192f1c07a3b7000800000000000000d",
+                     *       "planned_volume": 20
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PackagingRun"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    packagingrun_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Packaging run */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The packaging run */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batch_id": "0192f1c07a3b7000800000000000000a",
+                     *       "container_ids": [],
+                     *       "created_at": "2026-12-03T09:00:00Z",
+                     *       "filled_count": 38,
+                     *       "filled_volume": 19,
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "loss_volume": 1,
+                     *       "lot_id": "0192f1c07a3b7000800000000000000c",
+                     *       "operator_id": "0192f1c07a3b7000800000000000000e",
+                     *       "package_type_id": "0192f1c07a3b7000800000000000000d",
+                     *       "planned_volume": 20
+                     *     }
+                     */
+                    "application/json": components["schemas"]["PackagingRun"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -30323,6 +34094,185 @@ export interface operations {
             };
         };
     };
+    recipe_version_approve: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the version */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Recipe version */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveBody"];
+            };
+        };
+        responses: {
+            /** @description The version with review state and history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "review_history": [
+                     *         {
+                     *           "actor_id": "0192f1c07a3b7000800000000000000d",
+                     *           "at": "2026-12-01T09:00:00Z",
+                     *           "note": "Please check hops",
+                     *           "state": "in_review"
+                     *         }
+                     *       ],
+                     *       "review_state": "in_review",
+                     *       "version": {
+                     *         "id": "0192f1c07a3b7000800000000000000e",
+                     *         "version": 3
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ReviewedVersion"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     recipe_version_calculate: {
         parameters: {
             query?: never;
@@ -30358,6 +34308,178 @@ export interface operations {
                      *     }
                      */
                     "application/json": Record<string, never>;
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_version_calculation_explain: {
+        parameters: {
+            query?: {
+                /** @description `ibu`, `og`, `fg`, `abv`, `color` or `all` (default) */
+                metric?: components["schemas"]["ExplainMetric"];
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Recipe version */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The calculation explanation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "engine_version": "0.1.0",
+                     *       "metrics": [
+                     *         {
+                     *           "formula": {
+                     *             "doc_ref": "formuller/03",
+                     *             "id": "ibu.tinseth",
+                     *             "version": "1"
+                     *           },
+                     *           "inputs": [
+                     *             {
+                     *               "name": "boil_gravity_sg",
+                     *               "origin": "equipment",
+                     *               "unit": "SG",
+                     *               "value": 1.05
+                     *             }
+                     *           ],
+                     *           "metric": "ibu",
+                     *           "steps": [
+                     *             {
+                     *               "contributions": [
+                     *                 {
+                     *                   "ref": "0192f1c07a3b70008000000000000011",
+                     *                   "value": 40
+                     *                 }
+                     *               ],
+                     *               "label": "Hop addition 1",
+                     *               "unit": "IBU",
+                     *               "value": 40
+                     *             }
+                     *           ],
+                     *           "unit": "IBU",
+                     *           "value": 40,
+                     *           "warnings": []
+                     *         }
+                     *       ],
+                     *       "schema_version": 1,
+                     *       "source": "engine"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CalculationExplanation"];
                 };
             };
             /** @description Malformed request */
@@ -30776,6 +34898,364 @@ export interface operations {
             };
         };
     };
+    recipe_version_reject: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the version */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Recipe version */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectBody"];
+            };
+        };
+        responses: {
+            /** @description The version with review state and history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "review_history": [
+                     *         {
+                     *           "actor_id": "0192f1c07a3b7000800000000000000d",
+                     *           "at": "2026-12-01T09:00:00Z",
+                     *           "note": "Please check hops",
+                     *           "state": "in_review"
+                     *         }
+                     *       ],
+                     *       "review_state": "in_review",
+                     *       "version": {
+                     *         "id": "0192f1c07a3b7000800000000000000e",
+                     *         "version": 3
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ReviewedVersion"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_version_release: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the version */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Recipe version */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReleaseBody"];
+            };
+        };
+        responses: {
+            /** @description The version with review state and history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "review_history": [
+                     *         {
+                     *           "actor_id": "0192f1c07a3b7000800000000000000d",
+                     *           "at": "2026-12-01T09:00:00Z",
+                     *           "note": "Please check hops",
+                     *           "state": "in_review"
+                     *         }
+                     *       ],
+                     *       "review_state": "in_review",
+                     *       "version": {
+                     *         "id": "0192f1c07a3b7000800000000000000e",
+                     *         "version": 3
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ReviewedVersion"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     recipe_version_scale: {
         parameters: {
             query?: never;
@@ -30881,6 +35361,185 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_version_submit_review: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the version */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Recipe version */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitReviewBody"];
+            };
+        };
+        responses: {
+            /** @description The version with review state and history */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "review_history": [
+                     *         {
+                     *           "actor_id": "0192f1c07a3b7000800000000000000d",
+                     *           "at": "2026-12-01T09:00:00Z",
+                     *           "note": "Please check hops",
+                     *           "state": "in_review"
+                     *         }
+                     *       ],
+                     *       "review_state": "in_review",
+                     *       "version": {
+                     *         "id": "0192f1c07a3b7000800000000000000e",
+                     *         "version": 3
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ReviewedVersion"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -33023,6 +37682,126 @@ export interface operations {
             };
             /** @description Validation failed; Idempotency key reused with a different request */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    style_fit_get: {
+        parameters: {
+            query: {
+                /** @description Style to compare with */
+                style_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Recipe */
+                recipe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fit per metric */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "metrics": [
+                     *         {
+                     *           "key": "og",
+                     *           "max": 1.075,
+                     *           "min": 1.056,
+                     *           "status": "within",
+                     *           "value": 1.062
+                     *         }
+                     *       ],
+                     *       "overall_within_count": 1,
+                     *       "recipe_version_id": "0192f1c07a3b7000800000000000000b",
+                     *       "style_id": "0192f1c07a3b7000800000000000000a"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StyleFit"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -36464,6 +41243,167 @@ export interface operations {
             };
         };
     };
+    stock_correction_create: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionBody"];
+            };
+        };
+        responses: {
+            /** @description The movement and the document link */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "movement": {
+                     *         "batch_id": null,
+                     *         "counted_quantity": null,
+                     *         "created_by": "0192f1c07a3b7000800000000000000e",
+                     *         "id": "0192f1c07a3b7000800000000000000b",
+                     *         "kind": "adjust",
+                     *         "lot_id": "0192f1c07a3b7000800000000000000c",
+                     *         "occurred_at": "2026-12-03T09:00:00Z",
+                     *         "quantity": -0.5,
+                     *         "reason": "Paper record 14"
+                     *       },
+                     *       "negative_stock": null,
+                     *       "scanned_document_id": "0192f1c07a3b7000800000000000000f"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CorrectionResult"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     stock_lot_list: {
         parameters: {
             query?: {
@@ -37051,6 +41991,172 @@ export interface operations {
             };
             /** @description Validation failed; Idempotency key reused with a different request */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    lot_trace_get: {
+        parameters: {
+            query?: {
+                /** @description `forward`, `backward` or `both` (default) */
+                direction?: components["schemas"]["TraceDirection"];
+                /** @description Page size of the container page, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous container page */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Stock lot */
+                lot_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The trace of the lot */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batches": [
+                     *         {
+                     *           "batch_id": "0192f1c07a3b70008000000000000010",
+                     *           "consumed_at": "2026-11-22T09:00:00Z",
+                     *           "quantity": 4.5
+                     *         }
+                     *       ],
+                     *       "containers": {
+                     *         "items": [
+                     *           {
+                     *             "filled_at": "2026-11-26T11:00:00Z",
+                     *             "id": "0192f1c07a3b7000800000000000001a",
+                     *             "last_fill_line_id": "0192f1c07a3b7000800000000000001d",
+                     *             "out_note": null,
+                     *             "package_type_name": "Keg 30 L",
+                     *             "serial_number": "KEG-0001",
+                     *             "status": "filled",
+                     *             "volume_l": 30
+                     *           }
+                     *         ],
+                     *         "next_cursor": null
+                     *       },
+                     *       "generated_at": "2026-11-27T08:00:00Z",
+                     *       "lot": {
+                     *         "cost_currency": "USD",
+                     *         "created_at": "2026-11-20T10:00:00Z",
+                     *         "expires_on": null,
+                     *         "id": "0192f1c07a3b7000800000000000000b",
+                     *         "ingredient_id": "0192f1c07a3b7000800000000000000c",
+                     *         "ingredient_kind": "fermentable",
+                     *         "ingredient_name": "Pale malt",
+                     *         "lot_code": "default",
+                     *         "notes": null,
+                     *         "quantity": 25,
+                     *         "received_on": "2026-11-20",
+                     *         "supplier": null,
+                     *         "unit": "kg",
+                     *         "unit_cost": 2.4,
+                     *         "updated_at": "2026-11-20T10:00:00Z",
+                     *         "version": 1
+                     *       },
+                     *       "movements": [
+                     *         {
+                     *           "batch_id": null,
+                     *           "counted_quantity": null,
+                     *           "created_at": "2026-11-20T10:00:00Z",
+                     *           "id": "0192f1c07a3b7000800000000000000d",
+                     *           "kind": "receive",
+                     *           "lot_id": "0192f1c07a3b7000800000000000000b",
+                     *           "occurred_at": "2026-11-20T10:00:00Z",
+                     *           "quantity": 25,
+                     *           "reason": null
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["LotTrace"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -40363,6 +45469,249 @@ export interface operations {
             };
             /** @description Validation failed */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    tank_tour_get: {
+        parameters: {
+            query: {
+                /** @description Tour date (YYYY-MM-DD) */
+                date: string;
+                /** @description Only the vessels of this site */
+                site_id?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The tank tour */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "date": "2027-01-10",
+                     *       "items": [
+                     *         {
+                     *           "alerts": [
+                     *             {
+                     *               "code": "stale_measurement",
+                     *               "severity": "warning"
+                     *             }
+                     *           ],
+                     *           "batch_id": "0192f1c07a3b70008000000000000010",
+                     *           "batch_name": "Pale ale",
+                     *           "days_in_vessel": 4,
+                     *           "last_measurement": {
+                     *             "at": "2027-01-10T07:30:00Z",
+                     *             "kind": "gravity",
+                     *             "unit": "SG",
+                     *             "value": 1.02
+                     *           },
+                     *           "status": "fermenting",
+                     *           "vessel_id": "0192f1c07a3b7000800000000000000e",
+                     *           "vessel_name": "FV-1"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["TankTour"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    today_get: {
+        parameters: {
+            query?: {
+                /** @description Date (YYYY-MM-DD); default is today in the workspace time zone */
+                date?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The Today view */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "active_batches": [],
+                     *       "brew_days": [],
+                     *       "date": "2026-12-04",
+                     *       "due_tasks": [],
+                     *       "notifications": [],
+                     *       "unread_notification_count": 0
+                     *     }
+                     */
+                    "application/json": components["schemas"]["OperatorToday"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -43781,6 +49130,168 @@ export interface operations {
             };
         };
     };
+    vessels_transfer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Source vessel */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVesselTransfer"];
+            };
+        };
+        responses: {
+            /** @description The transfer and both vessels after it */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "source": {
+                     *         "remaining_volume_l": 5,
+                     *         "vessel_id": "0192f1c07a3b7000800000000000000a"
+                     *       },
+                     *       "target": {
+                     *         "batch_ids": [
+                     *           "0192f1c07a3b7000800000000000000c"
+                     *         ],
+                     *         "vessel_id": "0192f1c07a3b7000800000000000000b",
+                     *         "volume_l": 20
+                     *       },
+                     *       "transfer_id": "0192f1c07a3b7000800000000000000e"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["VesselTransfer"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     water_profiles_list: {
         parameters: {
             query?: {
@@ -44770,6 +50281,151 @@ export interface operations {
             /** @description Internal error */
             500: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    yeast_starter_calculate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YeastStarterRequest"];
+            };
+        };
+        responses: {
+            /** @description The starter plan */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "required_cells_billion": 200,
+                     *       "steps": [
+                     *         {
+                     *           "dme_g": 150,
+                     *           "expected_cells_billion": 210,
+                     *           "volume_l": 1.5
+                     *         }
+                     *       ],
+                     *       "total_dme_g": 150,
+                     *       "viability_pct": 78,
+                     *       "warnings": []
+                     *     }
+                     */
+                    "application/json": components["schemas"]["YeastStarterPlan"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
