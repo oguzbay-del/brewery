@@ -6,11 +6,7 @@ Each session reads this file first. Keep it to one page. Update it after each ta
 
 Update this section after each important merge and each stage change. The live task source is GitHub (issues, PRs, CI on the current head).
 
-**1. Owner decisions that wait** (label `loop:needs-owner`):
-
-- #917 WP-06: the GitOps tool and the canary rollout for Kubernetes.
-- #744: the dependency review gate has no Claude workflow, so the gate cannot pass.
-- #804 UIQ-12: the activation of the visual quality gate (`status:blocked`).
+**1. Owner decisions that wait** (label `loop:needs-owner`): none. #804 UIQ-12 waits for its dependencies (owner decision 2026-12-01: report mode now, required after all screens are done).
 
 **2. Merge queue** (shared contract files merge one at a time, `gelistirme/dongu/README.md` › 5.10):
 
@@ -25,10 +21,11 @@ Update this section after each important merge and each stage change. The live t
 ## Current work
 
 **Stage:** 3, web (Home MVP screens). Stage 2 is closed (ADR-0014, 2026-11-27).
-**Next task:** review the merge queue above first. Then T3.6 (sign-in screens) and T3.28 (Claude, Sonnet). The UIQ-13 iOS part waits for UIQ-12.
+**Next task:** review the merge queue above first. Then #744 (dependency approval marker, Claude, class C) and the #917 ADR (Opus). Then T3.6 (sign-in screens) and T3.28 (Claude, Sonnet). The UIQ-13 iOS part waits for UIQ-12.
 
 **Recent log:**
 
+- 2026-12-04 (owner decisions, answers to the Gemini SDLC proposal): Copilot is not a contributor; Claude closed the empty draft PR #926. The class A and B merge rule stays the same. #917 is approved: Flux, a manual canary with weighted Gateway API `HTTPRoute`, the test overlay only ([comment](https://github.com/oguzbay-del/brewery/issues/917#issuecomment-7425110890)); Claude writes the ADR next. #744: the dependency gate will read a Claude approval comment with the head SHA and the package list ([comment](https://github.com/oguzbay-del/brewery/issues/744#issuecomment-7425112401)); Claude implements it (class C), then #477 and #728 can merge.
 - 2026-12-04 (T3.5, Claude): `web-static` now has compose service `web`, k8s `web.yaml`, the `uygulama` route (`/v1` to `api`, other paths to `web`), policy `web-giris` and a kind check for the app host. Tests: `cargo test -p web-static` 6 pass; clippy clean; compose and port checks OK. Not run here (no Docker): `make up`, `make kind-test`, image build. Risk: the web CSP `default-src 'self'` is not yet checked against the real app's inline styles.
 - 2026-11-30 (DeepSeek backlog review): the loop reviewed the open DeepSeek pull requests. GitHub shows 78 DeepSeek pull requests merged on this date. The open non-draft count is now 17: 9 Rust, 7 iOS and 1 marketing. The loop merged the web, marketing, iOS, Sentry and Rust test pull requests. Each merge had a green CI run on the current head SHA. Three blockers are closed. PR #723 corrects the #719 worker flake. PR #733 corrects the stale-base diff of the #711 dependency gate. PR #517 corrects the canonical route of `index.html` and the duplicate finding code. These items stay open: 9 Rust pull requests with clippy and fmt corrections, 7 iOS pull requests with 0-byte files (issue #735), marketing PR #501 with 0-byte files, and protected-instruction PR #732 in review. Rule learned: a green `Marketing site checks` run does not run `node --test` for a new `marketing-site/scripts/*.test.mjs` file. The reviewer must run that test file in the local worktree.
 - 2026-11-29 (owner: "C sınıfı Ok"): DS-C1 is done (ADR-0017). The DeepSeek agent can do class C tasks after a `/c-onay <hash>` comment by a user with write permission (hash of the issue text; `bagimlilik` for dependency files). No approval opens `.github/**`, `adr/**`, `gelistirme/**`, `CLAUDE.md`, `AGENTS.md`, baselines and secrets. The gate and the class C list come from the default branch. Gate tests: `python3 -I .github/scripts/test_deepseek_gate.py` (23 pass; also in `belgeler.yml`). Not tested end to end: the workflow runs only on issue events. Limit: all actors share one GitHub account, so the review of each class C PR is the real control. The first real run should be a small task. Open: PR #485 (project instructions) waits for the `belgeler` check to run again.
