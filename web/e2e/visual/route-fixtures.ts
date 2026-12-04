@@ -38,7 +38,7 @@ export type BatchReportScenario =
   | 'module-off'
   | 'read-only';
 
-export type ReportCellKind = 'matrix' | 'reflow';
+export type ReportCellKind = 'matrix' | 'reflow' | 'phone';
 
 export interface ReportViewport {
   label: string;
@@ -138,6 +138,11 @@ export const REPORT_VIEWPORTS: ReportViewport[] = [
   { label: '2560x1440', width: 2560, height: 1440 },
 ];
 
+export const REPORT_PHONE_VIEWPORTS: ReportViewport[] = [
+  { label: 'phone-390x844', width: 390, height: 844 },
+  { label: 'phone-320x568', width: 320, height: 568 },
+];
+
 export const REPORT_REFLOW_VIEWPORTS: ReportViewport[] = [
   { label: 'reflow-320x800', width: 320, height: 800 },
   { label: 'reflow-640x800', width: 640, height: 800 },
@@ -198,6 +203,7 @@ export function buildReportCells(): ReportCell[] {
 
   collect('matrix', REPORT_VIEWPORTS);
   collect('reflow', REPORT_REFLOW_VIEWPORTS);
+  collect('phone', REPORT_PHONE_VIEWPORTS);
   return cells;
 }
 
