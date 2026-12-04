@@ -206,3 +206,16 @@ Canlı etiket kontrolünde tümünün sahibi `assigned-chatgpt`; bu kayıt fiili
 | #498 | blocked | #749 merge; orijinal görsel odak, tracked manifest ve gerçek görsel kabul eksik. |
 
 Özet: #445 pilot kabulü tamamlandı; kalan 12 açık iş için 3 in-progress, 0 ready, 9 blocked. Tam ekran veya ana iş paketi kabulü yapılmadı. Sentry ve iPhone PR aramaları kapalı/merge edilmiş alt işleri kapsar; alt PR merge'ü parent kabulünü otomatik sağlamaz. #933/#934 kısmi PR'lardır ve yalnız Refs bağlantısı taşır.
+
+### 3 Aralık 2026 merge sonrası doğrulama
+
+Main `0eaca9f`: aşağıdaki güncel kanıtlar önceki tarihli açık PR/engel kayıtlarını değiştirir. Tarihli eski sayımlar yeni canlı durum değildir.
+
+| İş | Merge kanıtı | Gerçek teslim ve kalan kapsam |
+| --- | --- | --- |
+| #735 / #933 | `69b8965`; son head `86fd0b4`, tüm dönen kontroller başarılı | Salt okunur boş dosya audit ve karşılaştırma testleri main'de. Agent kök nedeni, korumalı CI guard ve yeni testlerin CI'da çalışması hâlâ açık. |
+| #921 / #934 | `f3d13aa`; son head `a36c3f8`, tüm dönen kontroller başarılı | Paket/matris indeks düzeltmeleri main'de. İnceleme kuyruğu tamamlanmadı. |
+| #447 / #935 | `0eaca9f`; son head `2e946b0`, tüm dönen kontroller başarılı | PageHeader main'de. Adaptif shell, sidebar/inspector sheet, Toolbar, route entegrasyonu ve viewport/görsel kabul ayrı kalan iş. |
+| #887 / #899 | `91eaf59`; son head `abaf3a8`, dokuz dönen kontrol başarılı | production_today route, OperationSpec, OAuth scope, OpenAPI ve generated TS sözleşmesi birlikte merge. Eski atomik sözleşme engeli kalktı. Gün/UTC sınırı ve foreign-workspace negatif test kabul kanıtı halen açık; RLS varlığı gerçek tenant sızıntısı bulgusu değildir. |
+
+#899 için bağımsız inceleme tam beş dosyalık son diff üzerinde yapıldı; P0/P1 kusur doğrulanmadı. Gün semantiği batch planned_date; UTC step zamanı sıralama içindir. Bu endpoint audit veya tank turu değildir: #906/#908 tasarım/API engelleri sürer. Claude inceleme/merge kaydı [#885 yorumu](https://github.com/oguzbay-del/brewery/issues/885#issuecomment-7392488044) üzerindedir; son head için ayrı PR review marker kanıtı bu kontrolde bulunmadı.
