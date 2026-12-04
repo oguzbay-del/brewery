@@ -59,6 +59,7 @@ beforeEach(() => {
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,
     value: media({
+      '(min-width: 740px)': true,
       '(prefers-color-scheme: dark)': false,
       '(prefers-contrast: more)': false,
     }),

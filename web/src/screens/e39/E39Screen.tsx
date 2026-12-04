@@ -1,0 +1,226 @@
+import { useState } from 'react';
+import { Button, Callout, SelectField, StateView, TextField } from '../../kit';
+import { PageHeader } from '../../kit/PageHeader/PageHeader';
+import './E39Screen.css';
+
+export type E39Mode = 'transfer' | 'split' | 'merge';
+export type E39Status = 'ready' | 'loading' | 'empty' | 'error' | 'forbidden';
+
+export interface E39Vessel {
+  id: string;
+  label: string;
+}
+
+export interface E39Request {
+  mode: E39Mode;
+  sourceIds: string[];
+  destinationIds: string[];
+  volumeLiters: string;
+  note: string;
+}
+
+export interface E39Text {
+  title: string;
+  description: string;
+  modeLabel: string;
+  modeOptions: Record<E39Mode, string>;
+  sourceLabel: string;
+  secondSourceLabel: string;
+  destinationLabel: string;
+  secondDestinationLabel: string;
+  volumeLabel: string;
+  volumeError: string;
+  noteLabel: string;
+  placeholder: string;
+  submit: string;
+  submitting: string;
+  sameVesselError: string;
+  loadingTitle: string;
+  emptyTitle: string;
+  emptyDescription: string;
+  errorTitle: string;
+  errorDescription: string;
+  retry: string;
+  forbiddenTitle: string;
+  forbiddenDescription: string;
+  blockedTitle: string;
+  blockedDescription: string;
+  successTitle: string;
+}
+
+export interface E39ScreenProps {
+  text: E39Text;
+  status: E39Status;
+  vessels: E39Vessel[];
+  /** False while no backend operation exists for tank movements. */
+  apiAvailable: boolean;
+  submitting?: boolean;
+  succeeded?: boolean;
+  onSubmit?: (request: E39Request) => void;
+  onRetry?: () => void;
+}
+
+const MODES: E39Mode[] = ['transfer', 'split', 'merge'];
+
+export function E39Screen({
+  text,
+  status,
+  vessels,
+  apiAvailable,
+  submitting = false,
+  succeeded = false,
+  onSubmit,
+  onRetry,
+}: E39ScreenProps) {
+  const [mode, setMode] = useState<E39Mode>('transfer');
+  const [source, setSource] = useState<string | null>(null);
+  const [source2, setSource2] = useState<string | null>(null);
+  const [dest, setDest] = useState<string | null>(null);
+  const [dest2, setDest2] = useState<string | null>(null);
+  const [volume, setVolume] = useState('');
+  const [note, setNote] = useState('');
+  const [attempted, setAttempted] = useState(false);
+
+  const header = <PageHeader title={text.title} description={text.description} />;
+
+  if (status === 'loading') {
+    return (
+      <div className="e39">
+        {header}
+        <StateView kind="loading" title={text.loadingTitle} />
+      </div>
+    );
+  }
+  if (status === 'error') {
+    return (
+      <div className="e39">
+        {header}
+        <StateView
+          kind="error"
+          title={text.errorTitle}
+          description={text.errorDescription}
+          action={onRetry && <Button onPress={onRetry}>{text.retry}</Button>}
+        />
+      </div>
+    );
+  }
+  if (status === 'forbidden') {
+    return (
+      <div className="e39">
+        {header}
+        <StateView
+          kind="error"
+          title={text.forbiddenTitle}
+          description={text.forbiddenDescription}
+        />
+      </div>
+    );
+  }
+  if (status === 'empty' || vessels.length === 0) {
+    return (
+      <div className="e39">
+        {header}
+        <StateView kind="empty" title={text.emptyTitle} description={text.emptyDescription} />
+      </div>
+    );
+  }
+
+  const options = vessels.map((v) => ({ value: v.id, label: v.label }));
+  const sources = mode === 'merge' ? [source, source2] : [source];
+  const dests = mode === 'split' ? [dest, dest2] : [dest];
+  const picked = [...sources, ...dests].filter((x): x is string => !!x);
+  const duplicate = new Set(picked).size !== picked.length;
+  const volumeValid =
+    /^\d+([.,]\d+)?$/.test(volume.trim()) && Number(volume.trim().replace(',', '.')) > 0;
+  const complete = sources.every(Boolean) && dests.every(Boolean);
+  const canSubmit = apiAvailable && !submitting && complete && !duplicate && volumeValid;
+
+  const submit = () => {
+    setAttempted(true);
+    if (!canSubmit) return;
+    onSubmit?.({
+      mode,
+      sourceIds: sources.filter((x): x is string => !!x),
+      destinationIds: dests.filter((x): x is string => !!x),
+      volumeLiters: volume.trim(),
+      note,
+    });
+  };
+
+  return (
+    <div className="e39">
+      {header}
+      {!apiAvailable && (
+        <Callout tone="warning" title={text.blockedTitle}>
+          {text.blockedDescription}
+        </Callout>
+      )}
+      {succeeded && <Callout tone="success" title={text.successTitle} />}
+      {attempted && duplicate && <Callout tone="error" title={text.sameVesselError} />}
+      <form
+        className="e39-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <SelectField
+          label={text.modeLabel}
+          value={mode}
+          onChange={(v) => setMode(v as E39Mode)}
+          options={MODES.map((m) => ({ value: m, label: text.modeOptions[m] }))}
+        />
+        <div className="e39-row">
+          <SelectField
+            label={text.sourceLabel}
+            placeholder={text.placeholder}
+            value={source}
+            onChange={setSource}
+            options={options}
+          />
+          {mode === 'merge' && (
+            <SelectField
+              label={text.secondSourceLabel}
+              placeholder={text.placeholder}
+              value={source2}
+              onChange={setSource2}
+              options={options}
+            />
+          )}
+        </div>
+        <div className="e39-row">
+          <SelectField
+            label={text.destinationLabel}
+            placeholder={text.placeholder}
+            value={dest}
+            onChange={setDest}
+            options={options}
+          />
+          {mode === 'split' && (
+            <SelectField
+              label={text.secondDestinationLabel}
+              placeholder={text.placeholder}
+              value={dest2}
+              onChange={setDest2}
+              options={options}
+            />
+          )}
+        </div>
+        <TextField
+          label={text.volumeLabel}
+          value={volume}
+          onChange={setVolume}
+          inputMode="decimal"
+          isInvalid={attempted && !volumeValid}
+          errorMessage={text.volumeError}
+        />
+        <TextField label={text.noteLabel} value={note} onChange={setNote} />
+        <div className="e39-actions">
+          <Button type="submit" isDisabled={!canSubmit}>
+            {submitting ? text.submitting : text.submit}
+          </Button>
+        </div>
+      </form>
+    </div>
+  );
+}

@@ -18,7 +18,7 @@
   flex: none;
   min-block-size: var(--control-height);
   padding-inline: var(--space-1);
-  border-block-end: 2px solid transparent;
+  border-block-end: 2px solid var(--sep);
   color: var(--label2);
   font-size: var(--t-body-size);
   line-height: var(--t-body-line);

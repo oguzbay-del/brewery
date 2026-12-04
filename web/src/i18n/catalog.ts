@@ -1,13 +1,15 @@
 import source from '../../../sozlesme/katalog/katalog.json?raw';
 import type { UiKey } from '../../../sozlesme/istemci/typescript/src/katalog';
 
+import shellText from './shell-text.json';
+
 export type Locale = 'tr' | 'en';
 export type TextKey =
   | `quantities.${string}`
   | `units.${string}.${'name' | 'symbol'}`
   | `fields.${string}.${'label' | 'hint'}`
   | `errors.${string}`
-  | `ui.${UiKey}`;
+  | `ui.${UiKey | keyof typeof shellText.en}`;
 export type TextParams = Record<string, string | number>;
 
 interface LocaleCatalog {
@@ -23,6 +25,9 @@ interface CatalogFile {
 }
 
 const catalog = JSON.parse(source) as CatalogFile;
+for (const locale of ['en', 'tr'] as const) {
+  Object.assign(catalog.texts[locale].ui, shellText[locale]);
+}
 const warnedKeys = new Set<string>();
 export const LOCALE_STORAGE_KEY = 'demleme.locale';
 

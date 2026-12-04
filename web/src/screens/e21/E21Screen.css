@@ -1,0 +1,30 @@
+.e21-screen {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-5);
+  margin-inline: auto;
+  max-inline-size: var(--content-max);
+  padding: clamp(var(--space-3), 3vw, var(--space-7));
+}
+
+.e21-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-3);
+}
+
+.e21-section {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.e21-section h2 {
+  margin: 0;
+}
+
+.e21-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

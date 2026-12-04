@@ -42,6 +42,8 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run check:tokens
+      - run: npm run check:css
+      - run: node --test scripts/check-css.test.mjs
       - run: npm test
       - run: npm run build
       - name: Install Playwright browser
