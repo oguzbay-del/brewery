@@ -8,6 +8,7 @@ pub mod app_version;
 pub mod auth;
 pub mod authz;
 pub mod batches;
+pub mod dashboard_views;
 pub mod billing_api;
 pub mod brew_day;
 pub mod concurrency;
