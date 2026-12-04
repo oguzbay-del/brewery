@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **293** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **300** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -93,6 +93,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | GET | `/v1/workspaces/{workspace_id}/calendar` | The calendar: batches with a planned brew day in a date range, and their steps. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/calendar/backward-plan` | Plans backward from the day the beer is ready: brew day, end of the fermentation and of the conditioning. The durations come from the fermentation profile of the recipe version. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/production/today` | Lists open steps for batches planned on the selected production date. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/tank-tour` | Reads the daily tank tour: for each vessel, the batch in it, its latest measurement, days in vessel and alerts. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/today` | Reads the operator Today view: brew days, active batches, due tasks and unread notifications. | recipe.view |  |  |
 
 ## billing
@@ -128,6 +129,17 @@ Containers, scan codes, status changes, fills, recall and labels
 | POST | `/v1/workspaces/{workspace_id}/scan/resolve` | Resolves a scanned code to its target and the actions the caller may do. | field.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/scan/status` | Changes the status of the container that a scanned code points to. | container.status |  |  |
 | POST | `/v1/workspaces/{workspace_id}/scan/status-batch` | Changes the status of many containers from many scans. Each code has its own result. A bad code does not stop the others. | container.status |  |  |
+
+## dashboard-views
+
+Saved dashboard and Today layouts, personal or shared with the workspace
+
+| Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
+|---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/dashboard-views` | Lists the saved views of the caller and the views shared with the workspace. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/dashboard-views` | Creates a saved view. A `workspace` view needs `workspace.manage`. |  | required |  |
+| DELETE | `/v1/workspaces/{workspace_id}/dashboard-views/{view_id}` | Deletes a saved view. A `workspace` view needs `workspace.manage`. |  |  | required |
+| PATCH | `/v1/workspaces/{workspace_id}/dashboard-views/{view_id}` | Changes a saved view (merge patch). A `workspace` view needs `workspace.manage`. |  |  | required |
 
 ## devices
 
@@ -282,6 +294,7 @@ Recipes, versions, folders, tags, favorites and the edit session
 | PATCH | `/v1/workspaces/{workspace_id}/recipe-versions/{id}` | Changes a draft. Arrays replace the lines of their section. A stale `If-Match` answers `412` with the current version and `conflicting_fields` (the fields of the patch that differ). | recipe.edit |  | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/approve` | Approves a version in review (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculate` | Calculates a version with the engine. A published version returns its stored summary. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation` | Explains how the calculated values of a recipe version were derived. A published version returns the stored explanation; a draft is recalculated, as in `recipe_version_calculate`. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/compare/{other_id}` | Compares two versions (of the same recipe or of two recipes): header fields, lines by name, and the calculation summaries. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/publish` | Publishes a draft: refreshes the equipment snapshot, calculates, stores the summary and makes the version immutable. Home mode needs `recipe.edit`; Business mode needs `recipe.approve`. TODO: the review steps of Business mode (submit, review, reject) come in stage 6. | recipe.edit | required | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/reject` | Rejects a version in review with a reason (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |
@@ -408,6 +421,7 @@ Stock lots, the movement ledger, goods receipt, count, deduction for a batch and
 | GET | `/v1/workspaces/{workspace_id}/stock/lots/{id}` | Reads one lot. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/stock/lots/{id}` | Changes the supplier, best-before day, cost or notes of a lot. The amount changes only with a movement. | stock.move |  | required |
 | POST | `/v1/workspaces/{workspace_id}/stock/lots/{id}/movements` | Writes a movement on a lot: `receive`, `consume`, `adjust` or `count`. The answer carries a `negative_stock` warning when the lot is below zero afterwards. | stock.move | required |  |
+| GET | `/v1/workspaces/{workspace_id}/stock/lots/{lot_id}/trace` | Traces a stock lot: the ledger rows, the batches that consumed it and the containers that it reached. Needs `recipe.view` and `field.view`. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/stock/movements` | Lists the ledger rows. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/stock/receipts` | Receives goods: finds or creates the lot (ingredient and lot code) and writes a `receive` row. | stock.move | required |  |
 | GET | `/v1/workspaces/{workspace_id}/stock/totals` | Totals for each ingredient and unit, calculated from the ledger rows. An ingredient below zero gets a `negative_stock` warning. | recipe.view |  |  |
