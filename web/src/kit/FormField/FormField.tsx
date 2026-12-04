@@ -29,9 +29,9 @@ export function FormField({ label, description, errorMessage, children }: FormFi
         </Text>
       )}
       {errorMessage && (
-        <span id={errorId} role="alert" className="kit-form-field-error">
+        <Text elementType="span" id={errorId} role="alert" className="kit-form-field-error">
           {errorMessage}
-        </span>
+        </Text>
       )}
     </div>
   );

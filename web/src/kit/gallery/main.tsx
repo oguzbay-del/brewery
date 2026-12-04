@@ -27,7 +27,6 @@ import {
   Tooltip,
 } from '../index';
 import type { CalloutTone, Selection, StateViewProps, StatusTone } from '../index';
-import { Toolbar } from '../Toolbar/Toolbar';
 import { galleryText as text } from './catalog';
 import '../../styles/tokens.css';
 import './gallery.css';
@@ -211,26 +210,6 @@ function Gallery() {
           selectAllLabel={text.tableSelectAll}
           selectRowLabel={(row) => `${text.tableSelectRow}${row.name}`}
         />
-        <div className="kit-gallery-toolbar-example">
-          <Toolbar
-            label={text.toolbarLabel}
-            moreLabel={text.toolbarMore}
-            primaryActions={[
-              {
-                id: 'save',
-                label: text.toolbarSave,
-                onAction: () => setActionStatus(text.toolbarSaved),
-              },
-            ]}
-            additionalActions={[
-              {
-                id: 'export',
-                label: text.toolbarExport,
-                onAction: () => setActionStatus(text.toolbarExported),
-              },
-            ]}
-          />
-        </div>
       </section>
       <div className="kit-gallery-grid">
         {text.cases.map((item) => {

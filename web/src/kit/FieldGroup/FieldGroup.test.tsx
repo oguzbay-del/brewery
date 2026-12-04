@@ -22,7 +22,9 @@ describe('FieldGroup', () => {
       </FieldGroup>,
     );
 
-    expect(screen.getByText('Single infusion.')).toBeVisible();
+    expect(screen.getByRole('group', { name: 'Mash' })).toHaveAccessibleDescription(
+      'Single infusion.',
+    );
   });
 
   it('disables the fields inside', () => {

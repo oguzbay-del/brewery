@@ -66,8 +66,7 @@ export function DataTable<T extends { id: string | number }>({
   const selectAllLabel = props.selectionMode === 'multiple' ? props.selectAllLabel : undefined;
   const selectRowLabel = props.selectionMode === 'multiple' ? props.selectRowLabel : undefined;
   const selectable = selectionMode === 'multiple';
-  const rowHeaderId =
-    columns.find((column) => column.isRowHeader)?.id ?? (selectable ? undefined : columns[0]?.id);
+  const rowHeaderId = columns.find((column) => column.isRowHeader)?.id ?? columns[0]?.id;
 
   return (
     <div className="kit-data-table-wrap">

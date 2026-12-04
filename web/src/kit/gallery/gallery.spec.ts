@@ -22,7 +22,14 @@ for (const theme of themes) {
     await expect(note).toHaveAccessibleDescription(
       'Ekipçe görülür. / Visible to the team. Not boş olamaz. / The note cannot be empty.',
     );
-    await expect(page.getByRole('group', { name: 'Partiye not / Batch note' })).toBeVisible();
+    const settings = page.getByRole('group', {
+      name: 'Fermantasyon ayarları / Fermentation settings',
+    });
+    await expect(settings).toBeVisible();
+    await expect(settings).toHaveAccessibleDescription(
+      'Bu değerler partiye uygulanır. / These values apply to the batch.',
+    );
+    await expect(page.getByRole('rowheader', { name: 'FV1' })).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath(`kit-${theme}.png`),
       animations: 'disabled',
@@ -33,20 +40,6 @@ for (const theme of themes) {
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
       .analyze();
     expect(result.violations).toEqual([]);
-    const toolbar = page.getByRole('toolbar', { name: 'Araç çubuğu / Toolbar' });
-    const save = toolbar.getByRole('button', { name: 'Kaydet / Save' });
-    await save.focus();
-    await page.keyboard.press('ArrowRight');
-    const more = toolbar.getByRole('button', { name: 'Diğer / More' });
-    await expect(more).toBeFocused();
-    await page.keyboard.press('Enter');
-    await expect(page.getByRole('menuitem', { name: 'Dışa aktar / Export' })).toBeVisible();
-    const openMenu = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-      .analyze();
-    expect(openMenu.violations).toEqual([]);
-    await page.keyboard.press('Escape');
-    await expect(more).toBeFocused();
   });
 }
 
@@ -119,14 +112,16 @@ test('Kit form and navigation components pass axe, including open overlays', asy
 
   await page.getByRole('button', { name: 'Maya listesini aç / Open yeast list' }).click();
   await expect(page.getByRole('listbox')).toBeVisible();
-  // React Aria hides the page behind the open list with aria-hidden but keeps it tabbable
-  // while focus stays in the input; that rule is expected to fire only for this state.
+  // React Aria temporarily hides the rest of the page while the list is open,
+  // although Tab closes the list before moving focus back to those controls.
   result = await new AxeBuilder({ page })
     .withTags(tags)
     .disableRules(['aria-hidden-focus'])
     .analyze();
   expect(result.violations).toEqual([]);
-  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('listbox')).toBeHidden();
+  await expect(page.getByRole('spinbutton', { name: /month/i })).toBeFocused();
 
   await page.getByRole('button', { name: 'Takvimi aç / Open calendar' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
