@@ -198,6 +198,67 @@ pub async fn onboarding_complete() -> ApiResult<Json<OnboardingDone>> {
     not_served()
 }
 
+// --- E38: style fit ------------------------------------------------------------------------
+
+/// Query of the style fit.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct StyleFitQuery {
+    /// Style to compare with.
+    pub style_id: Uuid,
+}
+
+/// One metric of the recipe against the range of the style.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct StyleFitMetric {
+    /// `og`, `fg`, `abv`, `ibu` or `srm`.
+    pub key: String,
+    /// Value from the stored engine results.
+    pub value: f64,
+    /// Lower bound of the style.
+    pub min: f64,
+    /// Upper bound of the style.
+    pub max: f64,
+    /// `below`, `within` or `above`.
+    pub status: String,
+}
+
+/// How a recipe version fits a style.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct StyleFit {
+    /// Style that was compared.
+    pub style_id: Uuid,
+    /// Recipe version that was compared.
+    pub recipe_version_id: Uuid,
+    /// One row per metric.
+    pub metrics: Vec<StyleFitMetric>,
+    /// Number of metrics with status `within`.
+    pub overall_within_count: u32,
+}
+
+/// Compares the stored results of a recipe with the ranges of a style.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit",
+    tag = "api gaps",
+    operation_id = "style_fit_get",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("recipe_id" = Uuid, Path, description = "Recipe"),
+        ("style_id" = Uuid, Query, description = "Style to compare with")
+    ),
+    responses((status = 200, description = "Fit per metric", body = StyleFit,
+        example = json!({"style_id": "0192f1c07a3b7000800000000000000a",
+            "recipe_version_id": "0192f1c07a3b7000800000000000000b",
+            "metrics": [{"key": "og", "value": 1.062, "min": 1.056, "max": 1.075, "status": "within"}],
+            "overall_within_count": 1}))
+    )
+)]
+pub async fn style_fit_get(
+    ApiQuery(_query): ApiQuery<StyleFitQuery>,
+) -> ApiResult<Json<StyleFit>> {
+    not_served()
+}
+
 mod spec {
     use crate::concurrency::Concurrency;
     use crate::error::ErrorCode;
@@ -255,13 +316,14 @@ mod spec {
         file_op("onboarding_get", None, None, READ),
         file_op("onboarding_update", None, None, WRITE),
         file_op("onboarding_complete", None, None, WRITE),
+        file_op("style_fit_get", Some("recipe.view"), None, READ),
     ];
 }
 
 #[derive(Debug, utoipa::OpenApi)]
 #[openapi(
-    paths(vessels_transfer, onboarding_get, onboarding_update, onboarding_complete),
-    components(schemas(NewVesselTransfer, VesselTransfer, VesselTransferSource, VesselTransferTarget, VesselTransferKind, Onboarding, OnboardingUpdate, OnboardingDone, ProblemDetails)),
+    paths(vessels_transfer, onboarding_get, onboarding_update, onboarding_complete, style_fit_get),
+    components(schemas(NewVesselTransfer, VesselTransfer, VesselTransferSource, VesselTransferTarget, VesselTransferKind, Onboarding, OnboardingUpdate, OnboardingDone, StyleFit, StyleFitMetric, ProblemDetails)),
     tags((name = "api gaps", description = "Contract-only operations for screen gaps"))
 )]
 struct ModuleDoc;

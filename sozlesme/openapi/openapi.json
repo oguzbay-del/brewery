@@ -11556,6 +11556,77 @@
         ],
         "type": "object"
       },
+      "StyleFit": {
+        "description": "How a recipe version fits a style.",
+        "properties": {
+          "metrics": {
+            "description": "One row per metric.",
+            "items": {
+              "$ref": "#/components/schemas/StyleFitMetric"
+            },
+            "type": "array"
+          },
+          "overall_within_count": {
+            "description": "Number of metrics with status `within`.",
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "recipe_version_id": {
+            "description": "Recipe version that was compared.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "style_id": {
+            "description": "Style that was compared.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "style_id",
+          "recipe_version_id",
+          "metrics",
+          "overall_within_count"
+        ],
+        "type": "object"
+      },
+      "StyleFitMetric": {
+        "description": "One metric of the recipe against the range of the style.",
+        "properties": {
+          "key": {
+            "description": "`og`, `fg`, `abv`, `ibu` or `srm`.",
+            "type": "string"
+          },
+          "max": {
+            "description": "Upper bound of the style.",
+            "format": "double",
+            "type": "number"
+          },
+          "min": {
+            "description": "Lower bound of the style.",
+            "format": "double",
+            "type": "number"
+          },
+          "status": {
+            "description": "`below`, `within` or `above`.",
+            "type": "string"
+          },
+          "value": {
+            "description": "Value from the stored engine results.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "min",
+          "max",
+          "status"
+        ],
+        "type": "object"
+      },
       "StyleGuide": {
         "description": "A style guide.",
         "properties": {
@@ -73822,6 +73893,278 @@
         "x-concurrency": "append",
         "x-module": "core",
         "x-permission": "recipe.edit"
+      }
+    },
+    "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit": {
+      "get": {
+        "operationId": "style_fit_get",
+        "parameters": [
+          {
+            "description": "Workspace",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recipe",
+            "in": "path",
+            "name": "recipe_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Style to compare with",
+            "in": "query",
+            "name": "style_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "metrics": [
+                    {
+                      "key": "og",
+                      "max": 1.075,
+                      "min": 1.056,
+                      "status": "within",
+                      "value": 1.062
+                    }
+                  ],
+                  "overall_within_count": 1,
+                  "recipe_version_id": "0192f1c07a3b7000800000000000000b",
+                  "style_id": "0192f1c07a3b7000800000000000000a"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/StyleFit"
+                }
+              }
+            },
+            "description": "Fit per metric"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "malformed_request": {
+                    "summary": "Malformed request",
+                    "value": {
+                      "code": "malformed_request",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 400,
+                      "title": "Malformed request",
+                      "type": "/errors/malformed_request"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Malformed request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unauthenticated": {
+                    "summary": "Unauthenticated",
+                    "value": {
+                      "code": "unauthenticated",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 401,
+                      "title": "Unauthenticated",
+                      "type": "/errors/unauthenticated"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "forbidden": {
+                    "summary": "Forbidden",
+                    "value": {
+                      "code": "forbidden",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Forbidden",
+                      "type": "/errors/forbidden"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "code": "unavailable",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 503,
+                      "title": "Service unavailable",
+                      "type": "/errors/unavailable"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Compares the stored results of a recipe with the ranges of a style.",
+        "tags": [
+          "api gaps"
+        ],
+        "x-concurrency": "none",
+        "x-module": "core",
+        "x-permission": "recipe.view"
       }
     },
     "/v1/workspaces/{workspace_id}/roles": {

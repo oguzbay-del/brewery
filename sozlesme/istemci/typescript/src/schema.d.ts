@@ -2549,6 +2549,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compares the stored results of a recipe with the ranges of a style. */
+        get: operations["style_fit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/roles": {
         parameters: {
             query?: never;
@@ -9237,6 +9254,48 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description How a recipe version fits a style. */
+        StyleFit: {
+            /** @description One row per metric. */
+            metrics: components["schemas"]["StyleFitMetric"][];
+            /**
+             * Format: int32
+             * @description Number of metrics with status `within`.
+             */
+            overall_within_count: number;
+            /**
+             * Format: uuid
+             * @description Recipe version that was compared.
+             */
+            recipe_version_id: string;
+            /**
+             * Format: uuid
+             * @description Style that was compared.
+             */
+            style_id: string;
+        };
+        /** @description One metric of the recipe against the range of the style. */
+        StyleFitMetric: {
+            /** @description `og`, `fg`, `abv`, `ibu` or `srm`. */
+            key: string;
+            /**
+             * Format: double
+             * @description Upper bound of the style.
+             */
+            max: number;
+            /**
+             * Format: double
+             * @description Lower bound of the style.
+             */
+            min: number;
+            /** @description `below`, `within` or `above`. */
+            status: string;
+            /**
+             * Format: double
+             * @description Value from the stored engine results.
+             */
+            value: number;
         };
         /** @description A style guide. */
         StyleGuide: {
@@ -35808,6 +35867,126 @@ export interface operations {
             };
             /** @description Validation failed; Idempotency key reused with a different request */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    style_fit_get: {
+        parameters: {
+            query: {
+                /** @description Style to compare with */
+                style_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Recipe */
+                recipe_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fit per metric */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "metrics": [
+                     *         {
+                     *           "key": "og",
+                     *           "max": 1.075,
+                     *           "min": 1.056,
+                     *           "status": "within",
+                     *           "value": 1.062
+                     *         }
+                     *       ],
+                     *       "overall_within_count": 1,
+                     *       "recipe_version_id": "0192f1c07a3b7000800000000000000b",
+                     *       "style_id": "0192f1c07a3b7000800000000000000a"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["StyleFit"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
