@@ -933,6 +933,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/audit-entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the audit entries of the workspace. The list is read-only. */
+        get: operations["audit_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/batches": {
         parameters: {
             query?: never;
@@ -4263,6 +4280,51 @@ export interface components {
             attachment: components["schemas"]["Attachment"];
             /** @description How to upload the bytes. */
             upload: components["schemas"]["UploadInstructions"];
+        };
+        /** @description Person who did an audited action. */
+        AuditActor: {
+            /** @description Name to show. */
+            display_name: string;
+            /**
+             * Format: uuid
+             * @description Actor.
+             */
+            id: string;
+        };
+        /** @description One audit entry. It never holds secrets, tokens or step-up data. */
+        AuditEntry: {
+            /** @description What was done. */
+            action: string;
+            /** @description Who did it. */
+            actor: components["schemas"]["AuditActor"];
+            /**
+             * Format: uuid
+             * @description Entry.
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When the action happened.
+             */
+            occurred_at: string;
+            /** @description Request that caused the action. */
+            request_id: string;
+            /**
+             * Format: uuid
+             * @description Resource.
+             */
+            resource_id: string;
+            /** @description Type of the resource. */
+            resource_type: string;
+            /** @description Short text for the screen. */
+            summary: string;
+        };
+        /** @description A page of audit entries. */
+        AuditEntryList: {
+            /** @description Entries, newest first. */
+            items: components["schemas"]["AuditEntry"][];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
         };
         /** @description Body of a backward plan. */
         BackwardPlan: {
@@ -16651,6 +16713,142 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    audit_list: {
+        parameters: {
+            query?: {
+                /** @description Only entries of this actor */
+                actor_id?: string;
+                /** @description Only entries of this action */
+                action?: string;
+                /** @description Only entries about this resource type */
+                resource_type?: string;
+                /** @description Only entries about this resource */
+                resource_id?: string;
+                /** @description Only entries at or after this time */
+                from?: string;
+                /** @description Only entries before this time */
+                to?: string;
+                /** @description Cursor of the previous page */
+                cursor?: string;
+                /** @description Page size */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of audit entries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "action": "recipe.approve",
+                     *           "actor": {
+                     *             "display_name": "Ada",
+                     *             "id": "0192f1c07a3b7000800000000000000a"
+                     *           },
+                     *           "id": "0192f1c07a3b7000800000000000000e",
+                     *           "occurred_at": "2026-12-01T10:00:00Z",
+                     *           "request_id": "0192f1c07a3b7000800000000000000c",
+                     *           "resource_id": "0192f1c07a3b7000800000000000000b",
+                     *           "resource_type": "recipe",
+                     *           "summary": "Recipe approved"
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AuditEntryList"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

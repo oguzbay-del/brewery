@@ -253,9 +253,101 @@ pub struct StyleFit {
             "overall_within_count": 1}))
     )
 )]
-pub async fn style_fit_get(
-    ApiQuery(_query): ApiQuery<StyleFitQuery>,
-) -> ApiResult<Json<StyleFit>> {
+pub async fn style_fit_get(ApiQuery(_query): ApiQuery<StyleFitQuery>) -> ApiResult<Json<StyleFit>> {
+    not_served()
+}
+
+// --- E42: audit log ------------------------------------------------------------------------
+
+/// Query of the audit list.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct AuditListQuery {
+    /// Only entries of this actor.
+    pub actor_id: Option<Uuid>,
+    /// Only entries of this action.
+    pub action: Option<String>,
+    /// Only entries about this resource type.
+    pub resource_type: Option<String>,
+    /// Only entries about this resource.
+    pub resource_id: Option<Uuid>,
+    /// Only entries at or after this time.
+    pub from: Option<DateTime<Utc>>,
+    /// Only entries before this time.
+    pub to: Option<DateTime<Utc>>,
+    /// Cursor of the previous page.
+    pub cursor: Option<String>,
+    /// Page size.
+    pub limit: Option<u32>,
+}
+
+/// Person who did an audited action.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AuditActor {
+    /// Actor.
+    pub id: Uuid,
+    /// Name to show.
+    pub display_name: String,
+}
+
+/// One audit entry. It never holds secrets, tokens or step-up data.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AuditEntry {
+    /// Entry.
+    pub id: Uuid,
+    /// When the action happened.
+    pub occurred_at: DateTime<Utc>,
+    /// Who did it.
+    pub actor: AuditActor,
+    /// What was done.
+    pub action: String,
+    /// Type of the resource.
+    pub resource_type: String,
+    /// Resource.
+    pub resource_id: Uuid,
+    /// Short text for the screen.
+    pub summary: String,
+    /// Request that caused the action.
+    pub request_id: String,
+}
+
+/// A page of audit entries.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct AuditEntryList {
+    /// Entries, newest first.
+    pub items: Vec<AuditEntry>,
+    /// Cursor of the next page; `null` on the last page.
+    pub next_cursor: Option<String>,
+}
+
+/// Lists the audit entries of the workspace. The list is read-only.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/audit-entries",
+    tag = "api gaps",
+    operation_id = "audit_list",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("actor_id" = Option<Uuid>, Query, description = "Only entries of this actor"),
+        ("action" = Option<String>, Query, description = "Only entries of this action"),
+        ("resource_type" = Option<String>, Query, description = "Only entries about this resource type"),
+        ("resource_id" = Option<Uuid>, Query, description = "Only entries about this resource"),
+        ("from" = Option<DateTime<Utc>>, Query, description = "Only entries at or after this time"),
+        ("to" = Option<DateTime<Utc>>, Query, description = "Only entries before this time"),
+        ("cursor" = Option<String>, Query, description = "Cursor of the previous page"),
+        ("limit" = Option<u32>, Query, description = "Page size", minimum = 1, maximum = 200)
+    ),
+    responses((status = 200, description = "A page of audit entries", body = AuditEntryList,
+        example = json!({"items": [{"id": "0192f1c07a3b7000800000000000000e",
+            "occurred_at": "2026-12-01T10:00:00Z",
+            "actor": {"id": "0192f1c07a3b7000800000000000000a", "display_name": "Ada"},
+            "action": "recipe.approve", "resource_type": "recipe",
+            "resource_id": "0192f1c07a3b7000800000000000000b", "summary": "Recipe approved",
+            "request_id": "0192f1c07a3b7000800000000000000c"}], "next_cursor": null}))
+    )
+)]
+pub async fn audit_list(
+    ApiQuery(_query): ApiQuery<AuditListQuery>,
+) -> ApiResult<Json<AuditEntryList>> {
     not_served()
 }
 
@@ -312,18 +404,24 @@ mod spec {
     ];
 
     pub(super) const OPERATIONS: &[OperationSpec] = &[
-        file_op("vessels_transfer", Some("batch.record"), Some(Concurrency::Append), CREATE),
+        file_op(
+            "vessels_transfer",
+            Some("batch.record"),
+            Some(Concurrency::Append),
+            CREATE,
+        ),
         file_op("onboarding_get", None, None, READ),
         file_op("onboarding_update", None, None, WRITE),
         file_op("onboarding_complete", None, None, WRITE),
         file_op("style_fit_get", Some("recipe.view"), None, READ),
+        file_op("audit_list", Some("workspace.manage"), None, READ),
     ];
 }
 
 #[derive(Debug, utoipa::OpenApi)]
 #[openapi(
-    paths(vessels_transfer, onboarding_get, onboarding_update, onboarding_complete, style_fit_get),
-    components(schemas(NewVesselTransfer, VesselTransfer, VesselTransferSource, VesselTransferTarget, VesselTransferKind, Onboarding, OnboardingUpdate, OnboardingDone, StyleFit, StyleFitMetric, ProblemDetails)),
+    paths(vessels_transfer, onboarding_get, onboarding_update, onboarding_complete, style_fit_get, audit_list),
+    components(schemas(NewVesselTransfer, VesselTransfer, VesselTransferSource, VesselTransferTarget, VesselTransferKind, Onboarding, OnboardingUpdate, OnboardingDone, StyleFit, StyleFitMetric, AuditEntryList, AuditEntry, AuditActor, ProblemDetails)),
     tags((name = "api gaps", description = "Contract-only operations for screen gaps"))
 )]
 struct ModuleDoc;
