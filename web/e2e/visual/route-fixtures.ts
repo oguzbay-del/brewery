@@ -444,6 +444,7 @@ export async function nextFrame(page: Page): Promise<void> {
 }
 
 export async function waitForRouteReady(page: Page, route: ReportRoute): Promise<RouteReady> {
+  await page.waitForFunction((path: string) => window.location.hash === `#${path}`, route.path);
   const section = page.locator('[data-testid="batch-list-screen"][data-state="ready"]');
   await section.waitFor({ state: 'visible' });
   await section.locator('.batches__list > li').first().waitFor({ state: 'visible' });
