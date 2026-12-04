@@ -36,6 +36,7 @@ struct ContentView: View {
         .tabViewStyle(.sidebarAdaptable)
         .tint(DemlemeColor.tint)
         .modifier(PhoneAppearanceModifier())
+        .dynamicTypeSize(.xSmall ... .accessibility5)
         .task { await store.load() }
         .onChange(of: visibleTabs) { _, tabs in
             if !tabs.contains(selection.wrappedValue) { selection.wrappedValue = .home }
@@ -101,6 +102,7 @@ struct ContentView: View {
             PhoneSettingsView()
         } else {
             ModulesSplitView(store: store, selection: $selectedModule)
+                .foregroundStyle(DemlemeColor.label)
         }
     }
 

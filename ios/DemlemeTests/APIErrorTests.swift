@@ -12,8 +12,8 @@ private struct UnrelatedError: Error {}
 /// Optional parameters are left at their defaults so the tests do not depend on
 /// `HTTPTypes` symbols being re-exported into the test target.
 /// Linux cannot compile Swift. The macOS CI in `ios.yml` verifies compilation and the test result.
-@Suite("APIError")
-struct APIErrorTests {
+@Suite("APIError make")
+struct APIErrorMakeTests {
 
     // MARK: - make(status:body:headerRequestId:)
 
@@ -88,8 +88,10 @@ struct APIErrorTests {
 
         #expect(error == .unexpected(status: 500))
     }
+}
 
-    // MARK: - unwrap(_:)
+@Suite("APIError unwrap")
+struct APIErrorUnwrapTests {
 
     @Test("unwrap returns a direct APIError")
     func unwrapReturnsDirectAPIError() {

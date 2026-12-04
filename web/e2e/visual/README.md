@@ -4,8 +4,12 @@ Run `npm run e2e:visual` to report geometry and axe findings for the Kit gallery
 
 The gallery report covers the seven UIQ-10 viewports and the 320 px and 640 px reflow widths in Turkish. The gallery has no English text, so its report records the Turkish locale only.
 
-The product route report covers the five current routes in the seven viewports and the two reflow widths, in the four themes and both locales. Each report is a Playwright attachment. A screenshot is attached when a geometry or axe finding exists.
+The product route report covers E11 (`pane-rl`) and E15 (`pane-bs`) on the routed `/batches` screen. It tests Home and Business workspace fixtures against the existing GET batch list and summary endpoints. These labels identify test fixture profiles; they do not represent a mode field from the API. The fixtures use the Batch fields from OpenAPI and the summary shape returned by the server.
 
-The screenshot suite captures the Kit gallery and the product routes at 1366×1024 and 820×1180 in light and dark themes. The gallery capture uses Turkish. The route capture uses English. The suite does not create or update baselines. Set `UIQ_VISUAL_COMPARE=1` only when the approved baseline files are available. Do not run `--update-snapshots` in a normal report run.
+The route matrix covers seven viewports and both reflow widths, in the four themes and both locales. Geometry and axe run on the list and summary screens in Chromium and Playwright WebKit. Each cell has a JSON report. A screenshot is attached when a geometry or axe finding exists.
+
+The route-state report captures loading, empty, error, permission, module-off, and read-only states for E11. It captures loading, error, permission, and read-only states for E15. The report attaches its E01–E64 coverage index. A missing route is `missing`; a report does not mean that a screen is complete. E37 is not applicable to web because it is an Apple Watch screen.
+
+The screenshot suite captures the Kit gallery and E11/E15 at 1366×1024 and 820×1180 in light and dark themes. The gallery capture uses Turkish. The route capture uses English and both workspace fixtures. The suite does not create or update baselines. Set `UIQ_VISUAL_COMPARE=1` only when the approved baseline files are available. Do not run `--update-snapshots` in a normal report run.
 
 Playwright stores the HTML report in `playwright-report/`. CI installs the browsers. Do not run `playwright install` from a repository script.
