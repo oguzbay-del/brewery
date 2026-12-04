@@ -2041,6 +2041,8 @@ fn contract_only() -> ApiError {
             "parent_harvest_id": null, "strain_id": null, "amount_ml": 250.0,
             "viability_pct": 92.0, "harvested_at": "2026-11-28T12:00:00Z", "notes": null})))
 )]
+// contract only, see #995-#998
+#[allow(clippy::needless_pass_by_value)]
 pub fn yeast_harvest_create(
     State(_state): State<AppState>,
     ctx: RequestContext,
@@ -2070,6 +2072,8 @@ pub fn yeast_harvest_create(
             "amount_ml": 250.0, "viability_pct": 92.0,
             "harvested_at": "2026-11-28T12:00:00Z", "notes": null}], "next_cursor": null})))
 )]
+// contract only, see #995-#998
+#[allow(clippy::needless_pass_by_value)]
 pub fn yeast_harvest_list(
     State(_state): State<AppState>,
     ctx: RequestContext,
@@ -2100,6 +2104,8 @@ pub fn yeast_harvest_list(
             "next_step": "Dry hop", "due_at": "2026-11-30T09:00:00Z"}]}],
             "unassigned_vessels": []})))
 )]
+// contract only, see #995-#998
+#[allow(clippy::needless_pass_by_value)]
 pub fn production_board_get(
     State(_state): State<AppState>,
     ctx: RequestContext,
@@ -2127,6 +2133,8 @@ pub fn production_board_get(
             "planned": 5.0, "actual": 5.4, "percent": 8.0, "status": "open", "note": null,
             "opened_at": "2026-11-28T12:00:00Z", "resolved_at": null, "resolved_by": null}]})))
 )]
+// contract only, see #995-#998
+#[allow(clippy::needless_pass_by_value)]
 pub fn batchdeviation_list(
     State(_state): State<AppState>,
     ctx: RequestContext,
@@ -2154,6 +2162,8 @@ pub fn batchdeviation_list(
             "status": "open", "note": "Mash too short", "opened_at": "2026-11-28T12:00:00Z",
             "resolved_at": null, "resolved_by": null})))
 )]
+// contract only, see #995-#998
+#[allow(clippy::needless_pass_by_value)]
 pub fn batchdeviation_create(
     State(_state): State<AppState>,
     ctx: RequestContext,
@@ -2183,6 +2193,8 @@ pub fn batchdeviation_create(
             "opened_at": "2026-11-28T12:00:00Z", "resolved_at": "2026-11-29T09:00:00Z",
             "resolved_by": "0192f1c07a3b70008000000000000010"})))
 )]
+// contract only, see #995-#998
+#[allow(clippy::needless_pass_by_value)]
 pub fn batchdeviation_update(
     State(_state): State<AppState>,
     ctx: RequestContext,
