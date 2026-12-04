@@ -1489,6 +1489,103 @@ pub async fn shopping_delete(
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
+// --- lot traceability (API-GAP E50) ---------------------------------------------------------
+
+/// Direction of a lot trace.
+#[derive(Debug, Clone, Copy, Default, Deserialize, Serialize, ToSchema, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum TraceDirection {
+    /// Where the lot went: batches that consumed it and containers filled from it.
+    Forward,
+    /// Where the lot came from: the ledger rows that built it.
+    Backward,
+    /// Both directions (default).
+    #[default]
+    Both,
+}
+
+/// Query of `lot_trace_get`.
+#[derive(Debug, Deserialize)]
+pub struct LotTraceQuery {
+    /// Direction of the trace.
+    pub direction: Option<TraceDirection>,
+    /// Page size of the container page, 1..=200 (default 50).
+    pub limit: Option<u32>,
+    /// `next_cursor` of the previous container page.
+    pub cursor: Option<String>,
+}
+
+/// A batch that consumed a lot.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct LotTraceBatch {
+    /// The batch.
+    pub batch_id: Uuid,
+    /// Quantity of the lot that the batch consumed, in the unit of the lot.
+    pub quantity: f64,
+    /// When the batch consumed the lot (the latest `consume` row).
+    pub consumed_at: DateTime<Utc>,
+}
+
+/// The trace of one stock lot: ledger rows, consuming batches and reached containers.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct LotTrace {
+    /// The lot.
+    pub lot: StockLot,
+    /// Ledger rows of the lot (`receive`, `consume`, `adjust`, `count`).
+    pub movements: Vec<StockMovement>,
+    /// Batches that consumed the lot. Empty when `direction` is `backward`.
+    pub batches: Vec<LotTraceBatch>,
+    /// Containers filled from the lot, as in `recall_containers`. Empty when `direction` is
+    /// `backward`.
+    pub containers: Page<crate::containers::RecallContainer>,
+    /// When the report was made.
+    pub generated_at: DateTime<Utc>,
+}
+
+/// Traces a stock lot: the ledger rows, the batches that consumed it and the containers that it
+/// reached. Needs `recipe.view` and `field.view`.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/stock/lots/{lot_id}/trace",
+    tag = "stock",
+    operation_id = "lot_trace_get",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("lot_id" = Uuid, Path, description = "Stock lot"),
+        ("direction" = Option<TraceDirection>, Query,
+            description = "`forward`, `backward` or `both` (default)"),
+        ("limit" = Option<u32>, Query,
+            description = "Page size of the container page, 1..=200 (default 50)"),
+        ("cursor" = Option<String>, Query,
+            description = "`next_cursor` of the previous container page")
+    ),
+    responses((status = 200, description = "The trace of the lot", body = LotTrace,
+        example = json!({
+            "lot": lot_example(),
+            "movements": [movement_example()],
+            "batches": [{"batch_id": "0192f1c07a3b70008000000000000010", "quantity": 4.5,
+                "consumed_at": "2026-11-22T09:00:00Z"}],
+            "containers": {"items": [{
+                "id": "0192f1c07a3b7000800000000000001a", "serial_number": "KEG-0001",
+                "package_type_name": "Keg 30 L", "volume_l": 30.0, "status": "filled",
+                "last_fill_line_id": "0192f1c07a3b7000800000000000001d",
+                "filled_at": "2026-11-26T11:00:00Z", "out_note": null}],
+                "next_cursor": null},
+            "generated_at": "2026-11-27T08:00:00Z"
+        })))
+)]
+pub async fn lot_trace_get(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, _lot_id)): Path<(Uuid, Uuid)>,
+    ApiQuery(_query): ApiQuery<LotTraceQuery>,
+) -> ApiResult<Json<LotTrace>> {
+    ctx.require(READ_PERMISSION)?;
+    ctx.require("field.view")?;
+    // TODO(API-GAP E50): contract only. The handler and its tests come in a later step.
+    Err(ApiError::unavailable(60))
+}
+
 // --- routes -------------------------------------------------------------------------------
 
 /// The stock routes, wrapped with the sign-in and idempotency layers.
@@ -1518,6 +1615,7 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             get(stock_lot_get).patch(stock_lot_update),
         )
         .route(&format!("{WS}/stock/movements"), get(stock_movement_list))
+        .route(&format!("{WS}/stock/lots/{{id}}/trace"), get(lot_trace_get))
         .route(&format!("{WS}/stock/totals"), get(stock_totals))
         .route(&format!("{WS}/shopping-list"), get(shopping_list))
         .route(
@@ -1648,6 +1746,7 @@ mod spec {
     pub(super) const OPERATIONS: &[OperationSpec] = &[
         file_op("stock_lot_list", Some("recipe.view"), None, LIST),
         file_op("stock_lot_get", Some("recipe.view"), None, READ),
+        file_op("lot_trace_get", Some("recipe.view"), None, READ),
         file_op(
             "stock_lot_update",
             Some("stock.move"),
@@ -1712,6 +1811,7 @@ mod spec {
         stock_receive,
         stock_move,
         stock_movement_list,
+        lot_trace_get,
         stock_totals,
         stock_deduct,
         shopping_list,
@@ -1723,6 +1823,9 @@ mod spec {
     components(schemas(
         StockLot,
         StockMovement,
+        LotTrace,
+        LotTraceBatch,
+        TraceDirection,
         StockWarning,
         MovementResult,
         StockTotal,
