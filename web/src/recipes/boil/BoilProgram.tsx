@@ -82,7 +82,13 @@ function BoilHopTable({
   locale?: string;
 }) {
   return (
-    <div className="boil-program__table-region" data-scroll-region>
+    <div
+      className="boil-program__table-region"
+      data-scroll-region
+      role="region"
+      aria-label={labels.ingredient}
+      tabIndex={0}
+    >
       <table>
         <thead>
           <tr>
