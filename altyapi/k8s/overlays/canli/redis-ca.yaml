@@ -1,0 +1,43 @@
+# Memorystore Redis TLS: the CA PEM is stored in Secret demleme-redis-ca (key ca.pem) and
+# mounted read-only; the services read REDIS_CA_PEM_FILE. Only api and ingest use Redis.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  template:
+    spec:
+      containers:
+        - name: api
+          env:
+            - name: REDIS_CA_PEM_FILE
+              value: /etc/redis-ca/ca.pem
+          volumeMounts:
+            - name: redis-ca
+              mountPath: /etc/redis-ca
+              readOnly: true
+      volumes:
+        - name: redis-ca
+          secret:
+            secretName: demleme-redis-ca
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingest
+spec:
+  template:
+    spec:
+      containers:
+        - name: ingest
+          env:
+            - name: REDIS_CA_PEM_FILE
+              value: /etc/redis-ca/ca.pem
+          volumeMounts:
+            - name: redis-ca
+              mountPath: /etc/redis-ca
+              readOnly: true
+      volumes:
+        - name: redis-ca
+          secret:
+            secretName: demleme-redis-ca

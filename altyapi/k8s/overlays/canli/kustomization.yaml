@@ -25,3 +25,4 @@ configMapGenerator:
       - APPLE_ENVIRONMENT=Production
 patches:
   - path: kopyalar.yaml
+  - path: redis-ca.yaml
