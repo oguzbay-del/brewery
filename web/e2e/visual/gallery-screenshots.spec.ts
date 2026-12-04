@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { selectGalleryTheme } from './gallery-theme';
 
 const REPORT_ENABLED = process.env['UIQ_ROUTE_REPORT'] === '1';
 const COMPARE_BASELINES = process.env['UIQ_VISUAL_COMPARE'] === '1';
@@ -30,7 +31,7 @@ test.describe('UIQ-10 Kit gallery screenshot report', () => {
         await expect(
           page.getByRole('heading', { level: 1, name: 'GRISTORA UI Kit' }),
         ).toBeVisible();
-        await page.getByRole('combobox', { name: 'Tema / Theme' }).selectOption(theme);
+        await selectGalleryTheme(page, theme);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
         const screenshotOptions = {

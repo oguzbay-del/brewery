@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { galleryThemeTrigger, selectGalleryTheme } from './gallery-theme';
 import { collectGeometryFindings } from './geometry';
 
 const REPORT_ENABLED = process.env['UIQ_ROUTE_REPORT'] === '1';
@@ -27,7 +28,7 @@ test.describe('UIQ-10 Kit gallery horizontal overflow regression', () => {
         await page.goto(GALLERY_URL);
 
         await expect(page).toHaveTitle('GRISTORA UI Kit');
-        await page.getByRole('combobox', { name: 'Tema / Theme' }).selectOption(theme);
+        await selectGalleryTheme(page, theme);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
         const geometry = await collectGeometryFindings(page, { tolerancePx: 0 });
@@ -43,13 +44,11 @@ test.describe('UIQ-10 Kit gallery horizontal overflow regression', () => {
           `The gallery page must not scroll horizontally at ${viewport.width}px in the ${theme} theme.`,
         ).toEqual([]);
 
-        const themeSelector = await page
-          .getByRole('combobox', { name: 'Tema / Theme' })
-          .evaluate((element) => {
-            const bounds = element.getBoundingClientRect();
+        const themeSelector = await galleryThemeTrigger(page).evaluate((element) => {
+          const bounds = element.getBoundingClientRect();
 
-            return { right: bounds.right, inlineSize: document.documentElement.clientWidth };
-          });
+          return { right: bounds.right, inlineSize: document.documentElement.clientWidth };
+        });
 
         expect(
           themeSelector.right,
