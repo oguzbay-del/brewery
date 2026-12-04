@@ -1169,8 +1169,96 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             .route(&format!("{T}/infusion-amount"), post(tool_infusion_amount))
             .route(&format!("{T}/water-calculate"), post(tool_water_calculate))
             .route(&format!("{T}/acid-adjust"), post(tool_acid_adjust))
-            .route(&format!("{T}/profile-match"), post(tool_profile_match)),
+            .route(&format!("{T}/profile-match"), post(tool_profile_match))
+            .route(
+                "/v1/workspaces/{ws}/yeast-starters/calculate",
+                post(yeast_starter_calculate),
+            ),
     )
+}
+
+/// Yeast starter plan: viability, cells needed and the step plan with DME mass.
+/// TODO: engine formula and test vectors in `formuller/` (contract only).
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/yeast-starters/calculate",
+    tag = "tools",
+    operation_id = "yeast_starter_calculate",
+    params(("workspace_id" = uuid::Uuid, Path, description = "Workspace")),
+    request_body(content = YeastStarterRequest),
+    responses((status = 200, description = "The starter plan", body = YeastStarterPlan,
+        example = json!({"viability_pct": 78.0, "required_cells_billion": 200.0,
+            "steps": [{"volume_l": 1.5, "dme_g": 150.0, "expected_cells_billion": 210.0}],
+            "total_dme_g": 150.0, "warnings": []})))
+)]
+pub async fn yeast_starter_calculate(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    ApiJson(_body): ApiJson<YeastStarterRequest>,
+) -> ApiResult<Json<YeastStarterPlan>> {
+    ctx.require("recipe.view")?;
+    Err(ApiError::unavailable(60))
+}
+
+/// Growth method of a starter.
+#[derive(Debug, serde::Deserialize, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum StarterMethod {
+    /// Stir plate.
+    StirPlate,
+    /// Shaken flask.
+    Shaken,
+    /// Still.
+    Still,
+}
+
+/// Request of `yeast_starter_calculate`. Give `yeast_id` or `yeast_line_id`, and
+/// `target_cells_billion` or `recipe_version_id`.
+#[derive(Debug, serde::Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct YeastStarterRequest {
+    /// Yeast ingredient.
+    pub yeast_id: Option<uuid::Uuid>,
+    /// Yeast line of a recipe version.
+    pub yeast_line_id: Option<uuid::Uuid>,
+    /// Date the pack was made.
+    pub packaged_on: chrono::NaiveDate,
+    /// Number of packs.
+    pub quantity: u32,
+    /// Target cell count, billions.
+    pub target_cells_billion: Option<f64>,
+    /// Recipe version that gives the target pitch rate.
+    pub recipe_version_id: Option<uuid::Uuid>,
+    /// Growth method.
+    pub method: StarterMethod,
+    /// Most steps in the plan.
+    pub max_steps: Option<u8>,
+}
+
+/// One step of a starter plan.
+#[derive(Debug, serde::Serialize, utoipa::ToSchema)]
+pub struct YeastStarterStep {
+    /// Starter volume, litres.
+    pub volume_l: f64,
+    /// DME mass, grams.
+    pub dme_g: f64,
+    /// Cells after the step, billions.
+    pub expected_cells_billion: f64,
+}
+
+/// Result of `yeast_starter_calculate`.
+#[derive(Debug, serde::Serialize, utoipa::ToSchema)]
+pub struct YeastStarterPlan {
+    /// Viability of the pack on the day, percent.
+    pub viability_pct: f64,
+    /// Cells needed, billions.
+    pub required_cells_billion: f64,
+    /// Steps in order.
+    pub steps: Vec<YeastStarterStep>,
+    /// DME of all steps, grams.
+    pub total_dme_g: f64,
+    /// Warnings.
+    pub warnings: Vec<String>,
 }
 
 mod spec {
@@ -1211,6 +1299,7 @@ mod spec {
         file_op("tool_water_calculate", None, None, CALC),
         file_op("tool_acid_adjust", None, None, CALC),
         file_op("tool_profile_match", None, None, CALC),
+        file_op("yeast_starter_calculate", Some("recipe.view"), None, CALC),
     ];
 }
 
@@ -1231,8 +1320,10 @@ mod spec {
         tool_infusion_amount,
         tool_water_calculate,
         tool_acid_adjust,
-        tool_profile_match
+        tool_profile_match,
+        yeast_starter_calculate
     ),
+    components(schemas(StarterMethod, YeastStarterRequest, YeastStarterStep, YeastStarterPlan)),
     tags((name = "tools", description = "Calculators and water tools on the engine (no recipe needed)"))
 )]
 struct ModuleDoc;

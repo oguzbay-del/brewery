@@ -10,7 +10,7 @@ use axum::{
     extract::{Path, State},
     http::StatusCode,
     response::{IntoResponse, Response},
-    routing::{get, patch, post},
+    routing::{get, patch, post, put},
 };
 use chrono::{DateTime, Duration, NaiveTime, Utc};
 use notifier::alert::Condition;
@@ -32,6 +32,8 @@ use crate::{
 pub const RULE_PERMISSION: &str = "batch.record";
 /// Permission that reads alert rules.
 pub const READ_PERMISSION: &str = "recipe.view";
+/// Permission that writes the on-call shifts.
+pub const SHIFT_PERMISSION: &str = "workspace.manage";
 
 /// A notification of the caller.
 #[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
@@ -146,6 +148,68 @@ pub struct AlertRule {
     pub muted_until: Option<DateTime<Utc>>,
     /// Record version.
     pub version: i64,
+    /// Escalation chain, at most 3 steps (contract only; not stored yet).
+    #[sqlx(skip)]
+    pub escalation: Option<Vec<EscalationStep>>,
+}
+
+/// Who an escalation step notifies.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum EscalationTarget {
+    /// One member (`target_id` is the user id).
+    User,
+    /// Every member of a role (`target_id` is the role code).
+    Role,
+}
+
+/// Channel of an escalation step.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum EscalationChannel {
+    /// Push notification.
+    Push,
+    /// Email.
+    Email,
+}
+
+/// One step of the escalation chain of an alert rule.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct EscalationStep {
+    /// Minutes after the alert starts, when the step runs.
+    pub after_minutes: i32,
+    /// Kind of the target.
+    pub notify: EscalationTarget,
+    /// User id (UUID) or role code, as `notify` says.
+    pub target_id: String,
+    /// Channel.
+    pub channel: EscalationChannel,
+}
+
+/// A shift window of the on-call schedule.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct NotificationShift {
+    /// Identifier.
+    pub id: Uuid,
+    /// Name.
+    pub name: String,
+    /// Days of the week, 0 (Sunday) to 6 (Saturday).
+    pub days: Vec<i16>,
+    /// Start, `HH:MM`.
+    pub start: String,
+    /// End, `HH:MM`.
+    pub end: String,
+    /// IANA time zone.
+    pub timezone: String,
+    /// Members on call.
+    pub member_ids: Vec<Uuid>,
+}
+
+/// Body of `notificationshift_put`: the full list replaces the stored one.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct NotificationShiftsBody {
+    /// The shifts. An element without `id` is new.
+    pub shifts: Vec<NotificationShift>,
 }
 
 const RULE_COLUMNS: &str =
@@ -165,6 +229,9 @@ pub struct NewAlertRule {
     pub scope_kind: Option<String>,
     /// Batch or device.
     pub scope_id: Option<Uuid>,
+    /// Escalation chain, at most 3 steps.
+    #[schema(max_items = 3)]
+    pub escalation: Option<Vec<EscalationStep>>,
 }
 
 /// Changes of an alert rule.
@@ -181,6 +248,9 @@ pub struct AlertRulePatch {
     pub enabled: Option<bool>,
     /// Mute until; the time must be in the future.
     pub muted_until: Option<DateTime<Utc>>,
+    /// Escalation chain, at most 3 steps. Replaces the stored chain.
+    #[schema(max_items = 3)]
+    pub escalation: Option<Vec<EscalationStep>>,
 }
 
 async fn member_id(tx: &mut PgConnection, ctx: &RequestContext) -> ApiResult<Uuid> {
@@ -489,7 +559,17 @@ fn rule_example() -> Value {
         "condition": {"schema_version": 1, "measurement": "temp_c", "op": "gt", "value": 22.0,
             "cooldown_min": 60},
         "priority": 1, "scope_kind": null, "scope_id": null, "enabled": true,
-        "muted_until": null, "version": 1})
+        "muted_until": null, "version": 1, "escalation": null})
+}
+
+/// TODO: store the escalation chain and the shifts (needs a migration; owner approved the
+/// contract only). Until then a request that sets an escalation fails.
+fn reject_escalation(e: Option<&Vec<EscalationStep>>) -> ApiResult<()> {
+    match e {
+        None => Ok(()),
+        Some(v) if v.len() > 3 => Err(issue("/escalation", "too_many_items")),
+        Some(_) => Err(issue("/escalation", "not_supported_yet")),
+    }
 }
 
 fn check_priority(p: i16) -> ApiResult<()> {
@@ -548,6 +628,7 @@ pub async fn alertrule_create(
 ) -> ApiResult<Response> {
     ctx.require(RULE_PERMISSION)?;
     let ws = workspace(&ctx)?;
+    reject_escalation(new.escalation.as_ref())?;
     if !(1..=200).contains(&new.name.chars().count()) {
         return Err(issue("/name", "length_out_of_range"));
     }
@@ -615,6 +696,7 @@ pub async fn alertrule_update(
     ApiJson(patch): ApiJson<AlertRulePatch>,
 ) -> ApiResult<Json<AlertRule>> {
     ctx.require(RULE_PERMISSION)?;
+    reject_escalation(patch.escalation.as_ref())?;
     if let Some(name) = &patch.name
         && !(1..=200).contains(&name.chars().count())
     {
@@ -687,11 +769,66 @@ pub async fn alertrule_delete(
 }
 
 /// Routes of this module.
+/// The on-call shift windows of the workspace.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/notification-shifts",
+    tag = "notifications",
+    operation_id = "notificationshift_list",
+    params(("workspace_id" = Uuid, Path, description = "Workspace")),
+    responses((status = 200, description = "The shifts", body = Vec<NotificationShift>,
+        example = json!([shift_example()])))
+)]
+pub async fn notificationshift_list(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+) -> ApiResult<Json<Vec<NotificationShift>>> {
+    workspace(&ctx)?;
+    // TODO: read the stored shifts (contract only).
+    Ok(Json(Vec::new()))
+}
+
+/// Replaces the full list of on-call shift windows.
+#[utoipa::path(
+    put,
+    path = "/v1/workspaces/{workspace_id}/notification-shifts",
+    tag = "notifications",
+    operation_id = "notificationshift_put",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("Idempotency-Key" = String, Header, description = "Client generated key (ADR-0008 rule 6)")
+    ),
+    request_body = NotificationShiftsBody,
+    responses((status = 200, description = "The shifts after the change",
+        body = Vec<NotificationShift>, example = json!([shift_example()])))
+)]
+pub async fn notificationshift_put(
+    State(_state): State<AppState>,
+    ctx: RequestContext,
+    ApiJson(_body): ApiJson<NotificationShiftsBody>,
+) -> ApiResult<Json<Vec<NotificationShift>>> {
+    ctx.require(SHIFT_PERMISSION)?;
+    workspace(&ctx)?;
+    // TODO: validate (overlap, unknown member) and store (contract only).
+    Err(ApiError::unavailable(60))
+}
+
+fn shift_example() -> Value {
+    json!({"id": "0192f1c07a3b7000800000000000000c", "name": "Weekday morning",
+        "days": [1, 2, 3, 4, 5], "start": "06:00", "end": "14:00",
+        "timezone": "America/New_York", "member_ids": ["0192f1c07a3b7000800000000000000d"]})
+}
+
 pub fn routes(state: &AppState) -> Router<AppState> {
     const WS: &str = "/v1/workspaces/{ws}";
     let creates = crate::idempotent(
         state,
-        Router::new().route(&format!("{WS}/alert-rules"), post(alertrule_create)),
+        Router::new()
+            .route(&format!("{WS}/alert-rules"), post(alertrule_create))
+            .route(
+                &format!("{WS}/notification-shifts"),
+                put(notificationshift_put),
+            ),
     );
     let others = Router::new()
         .route(&format!("{WS}/notifications"), get(notification_list))
@@ -702,6 +839,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         .route(
             &format!("{WS}/me/notification-preferences"),
             get(notificationpreference_get).put(notificationpreference_put),
+        )
+        .route(
+            &format!("{WS}/notification-shifts"),
+            get(notificationshift_list),
         )
         .route(&format!("{WS}/alert-rules"), get(alertrule_list))
         .route(
@@ -780,6 +921,13 @@ mod spec {
             Some(Concurrency::FieldLww),
             WRITE,
         ),
+        file_op("notificationshift_list", None, None, READ),
+        file_op(
+            "notificationshift_put",
+            Some("workspace.manage"),
+            Some(Concurrency::FieldLww),
+            CREATE,
+        ),
         file_op("alertrule_list", Some("recipe.view"), None, READ),
         file_op(
             "alertrule_create",
@@ -810,6 +958,8 @@ mod spec {
         notification_action,
         notificationpreference_get,
         notificationpreference_put,
+        notificationshift_list,
+        notificationshift_put,
         alertrule_list,
         alertrule_create,
         alertrule_update,
@@ -822,7 +972,12 @@ mod spec {
         PreferencesBody,
         AlertRule,
         NewAlertRule,
-        AlertRulePatch
+        AlertRulePatch,
+        EscalationStep,
+        EscalationTarget,
+        EscalationChannel,
+        NotificationShift,
+        NotificationShiftsBody
     )),
     tags((name = "notifications", description = "Notification inbox, preferences and alert rules"))
 )]
