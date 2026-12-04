@@ -17,8 +17,7 @@
   min-height: 360px;
   border: 1px solid var(--sep);
   border-radius: var(--radius-sm);
-  /* allowed: clip list backgrounds to the rounded container */
-  overflow: hidden;
+  overflow: hidden; /* allowed: clips the rounded corners of the inbox panel */
   background: var(--card);
 }
 

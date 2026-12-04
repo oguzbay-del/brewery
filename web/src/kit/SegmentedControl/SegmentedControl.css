@@ -17,7 +17,7 @@
   padding-inline: var(--space-3);
   border: 0;
   border-radius: var(--radius-sm);
-  background: transparent;
+  background: none;
   color: var(--label);
   font: inherit;
   font-size: var(--t-footnote-size);
