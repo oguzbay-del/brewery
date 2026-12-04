@@ -1,0 +1,18 @@
+.screen-e38 {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-5);
+  margin-inline: auto;
+  max-inline-size: var(--content-max);
+  padding: clamp(var(--space-3), 3vw, var(--space-7));
+}
+
+.screen-e38 h1,
+.screen-e38 p {
+  margin: 0;
+}
+
+.screen-e38__header {
+  display: grid;
+  gap: var(--space-2);
+}
