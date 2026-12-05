@@ -34,6 +34,8 @@ Karar: [`adr/0018-loop-v3.md`](../../adr/0018-loop-v3.md). Kullanan: P0-3 görev
 | `idempotency_key` | string | türetilir | `"<task_id>:<head_sha[0:7] veya none>:<kind>:<fix_round>"`. `kind` README › 4 listesindendir. Aynı anahtarla ikinci işlem yapılmaz. |
 | `observed_at` | string (ISO 8601 UTC) | çalışma saati | Canlı alanların okunduğu an. |
 
+`fix_round_cap` tetiklenince kararın `round` değeri `rounds_done + 1` olur, yani 4'tür ve `fix_round` aralığının (0–3) dışındadır; bu karar anahtarsızdır (`idempotency_key = null`). Üçüncü `ci_fix` gönderiminde `idempotency_key` `fix_round` olarak 3 taşıyabilir (`rounds_done = 2`, `round = 3`).
+
 ### `approval` nesnesi
 
 | Alan | Tip | Kural |
