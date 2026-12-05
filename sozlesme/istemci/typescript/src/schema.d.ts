@@ -13483,7 +13483,10 @@ export interface operations {
     account_deletion_request: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client generated key (ADR-0008 rule 6); the server returns 428 without it */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13536,6 +13539,15 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
