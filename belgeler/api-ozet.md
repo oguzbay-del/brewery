@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **300** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **309** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -71,6 +71,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 |---|---|---|---|---|---|
 | GET | `/v1/workspaces/{workspace_id}/batches` | Lists the batches of the workspace. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches` | Starts a batch from an approved recipe version and writes its steps. | batch.plan | required |  |
+| POST | `/v1/workspaces/{workspace_id}/batches/{batch_id}/yeast-harvests` | Records a yeast harvest of a batch. The generation is the source generation plus one. | recipe.edit |  |  |
 | DELETE | `/v1/workspaces/{workspace_id}/batches/{id}` | Deletes a batch (soft delete). | batch.plan |  | required |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}` | Reads a batch. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/batches/{id}` | Changes the name, plan or volume of a batch. A closed batch answers `409`. | batch.plan |  | required |
@@ -79,6 +80,9 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | PUT | `/v1/workspaces/{workspace_id}/batches/{id}/actuals/{line_kind}/{line_id}` | Records the actual amount of a recipe line (create or replace). A deviation of 5 percent or more opens a deviation record (`ingredient_amount`). | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Reads the newest package of a batch. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Creates a signed brew day package for a batch. | batch.plan | required |  |
+| GET | `/v1/workspaces/{workspace_id}/batches/{id}/deviations` | Lists the deviation records of a batch. | recipe.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/batches/{id}/deviations` | Logs a manual deviation record, for example off-flavor or a gravity miss. | batch.record |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}` | Changes the status or the note of a deviation record. Open to acknowledged to resolved; reopen is allowed. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Lists the measurements of a batch in time order. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Sends measurements. An item with a known `id` is not stored again, so the client can repeat the request after a lost answer. An item that names a package is checked against the package. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/quality` | Reads the quality specification, laboratory results and release state of a batch. | recipe.view |  |  |
@@ -92,9 +96,11 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | POST | `/v1/workspaces/{workspace_id}/brew-day-packages/{id}/revoke` | Revokes a package. The server then rejects measurements that name it. The call is safe to repeat. | batch.plan |  |  |
 | GET | `/v1/workspaces/{workspace_id}/calendar` | The calendar: batches with a planned brew day in a date range, and their steps. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/calendar/backward-plan` | Plans backward from the day the beer is ready: brew day, end of the fermentation and of the conditioning. The durations come from the fermentation profile of the recipe version. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/production/board` | Returns all active batches grouped by stage, with vessel, day count and next step. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/production/today` | Lists open steps for batches planned on the selected production date. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/tank-tour` | Reads the daily tank tour: for each vessel, the batch in it, its latest measurement, days in vessel and alerts. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/today` | Reads the operator Today view: brew days, active batches, due tasks and unread notifications. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/yeast-harvests` | Lists yeast harvests with their lineage. | recipe.view |  |  |
 
 ## billing
 
@@ -192,6 +198,9 @@ Recipe import (BeerXML, BeerJSON, Brewfather) and data export jobs
 | POST | `/v1/workspaces/{workspace_id}/imports` | Uploads a recipe file and parses it (nothing is created yet). | recipe.edit |  |  |
 | GET | `/v1/workspaces/{workspace_id}/imports/{id}` | Reads an uploaded import file. | recipe.edit |  |  |
 | POST | `/v1/workspaces/{workspace_id}/imports/{id}/apply` | Creates the recipes of an uploaded file, with the mapping and the calculated values. | recipe.edit |  |  |
+| GET | `/v1/workspaces/{workspace_id}/report-definitions` | Lists the report and dashboard definitions. | reports.export |  |  |
+| POST | `/v1/workspaces/{workspace_id}/report-runs` | Starts a report run. | reports.export |  |  |
+| GET | `/v1/workspaces/{workspace_id}/report-runs/{id}` | Returns a report run, with the download link or the dashboard widgets when it is done. | reports.export |  |  |
 
 ## library
 
