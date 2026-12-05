@@ -11021,6 +11021,11 @@ export interface components {
              * @description Workspace id.
              */
             id: string;
+            /**
+             * @description Landing screen key of the caller's role in this workspace. The server picks the value
+             *     of the oldest role (by `created_at`) that has one; `null` when no role has a value.
+             */
+            landing_screen?: string | null;
             /** @description `home` or `business`. */
             mode: string;
             /** @description Name. */
@@ -13478,7 +13483,10 @@ export interface operations {
     account_deletion_request: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client generated key (ADR-0008 rule 6); the server returns 428 without it */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13531,6 +13539,15 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15151,6 +15168,7 @@ export interface operations {
                      *       "workspaces": [
                      *         {
                      *           "id": "0192f1c0-7a3b-7000-8000-00000000000c",
+                     *           "landing_screen": "today",
                      *           "mode": "home",
                      *           "name": "Home brewery",
                      *           "permissions": [

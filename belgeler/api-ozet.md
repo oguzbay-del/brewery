@@ -34,7 +34,7 @@ Account deletion and restore during the grace period
 |---|---|---|---|---|---|
 | DELETE | `/v1/me/deletion` | Cancels a pending request while its grace period remains open. |  |  |  |
 | GET | `/v1/me/deletion` | Current deletion request. A null result means there is no request. |  |  |  |
-| POST | `/v1/me/deletion` | Requests permanent account deletion after the configured grace period. |  |  |  |
+| POST | `/v1/me/deletion` | Requests permanent account deletion after the configured grace period. |  | optional |  |
 
 ## api gaps
 
@@ -542,7 +542,7 @@ Hata gövdesi RFC 9457 ProblemDetails biçimindedir. Zorunlu alanlar: type, titl
 | Başlık | Kullanım |
 |---|---|
 | `ETag` | Strong entity tag: the record version (yanıt başlığı) |
-| `Idempotency-Key` | Client generated key (ADR-0008 rule 6) (zorunlu) |
+| `Idempotency-Key` | Client generated key (ADR-0008 rule 6); the server returns 428 without it (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
 | `If-Match` | Version `ETag` of the batch (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
 | `If-None-Match` | Version `ETag` the client holds (isteğe bağlı) |
 | `Last-Event-ID` | Last event id the client saw; the server replays what followed (one hour) (isteğe bağlı) |
