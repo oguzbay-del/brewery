@@ -18,6 +18,16 @@ Update this section after each important merge and each stage change. The live t
 
 **4. Active limits:** 33 packages and 33 reviews for each run, 3 fix rounds for each PR, 1 own Claude task for each run. Stop switch: `loop:pause` on #344.
 
+**5. Owner decisions 2026-12-05:**
+
+- UIQ-12 visual gate stability period is one day, permanent ([comment on #804](https://github.com/oguzbay-del/brewery/issues/804#issuecomment-7433587405); also in `gelistirme/uiq/README.md` and `adr/0016-arayuz-kalite-programi.md`).
+- The dependency gate applies only to DeepSeek-owned tasks. No change.
+- Settings links to account deletion at `#/settings/account-deletion` (merged on main as `4f68f6c8`).
+- E48 sends `Idempotency-Key` on the deletion POST (merged on main as `68626718`).
+- PR #1050 fixes the `Idempotency-Key` OpenAPI document. It is open and CI is not green yet. The OpenAPI check was red on the old base; rebase is in progress.
+- PR #1051 adds the `landing_screen` contract. It is open and CI is not green yet.
+- The old GCP session is archived. The GCP resources (dev and canli Cloud SQL, Redis, GKE clusters) were deleted on 2026-12-05 at owner request. No data is kept.
+
 ## Current work
 
 **Stage:** 3, web (Home MVP screens). Stage 2 is closed (ADR-0014, 2026-11-27).
