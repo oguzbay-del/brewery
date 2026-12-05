@@ -1,8 +1,10 @@
 # E01-E64 endpoint gap index
 
-Source: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The document has 270 operations. This index is a contract audit, not product acceptance.
+Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targeted rows E19, E20, E39, E42, E45, E55 and E64 were rechecked against generated OpenAPI and route bindings at `f211a4d` on 2026-12-05. Other rows retain the baseline audit and need a separate refresh. This index is not product acceptance.
 
-- `Existing` means that the current generated contract has a usable operation.
+- `Existing` means that the audited generated contract has a matching operation. It does not by itself prove that the route serves it.
+- `Contract only` means that the generated contract has a matching operation, but its route is not bound.
+- `Stub route` means that a route is bound but its handler returns 503 after permission checks.
 - `Partial` means that related operations exist, but the screen still needs a missing operation or approved semantics.
 - `Missing` means that no matching operation exists.
 - `Frontend-only` means that the screen can compose existing data or browser/application state without a dedicated endpoint.
@@ -28,8 +30,8 @@ Source: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The docume
 | E16 | Existing | `tool_*` | core; `tools.use` or operation-specific permission | No | None in the endpoint contract. |
 | E17 | Existing | `ingredient_*` | core; `recipe.view`, `ingredient.manage` | No | None in the endpoint contract. |
 | E18 | Existing | `recipe_version_compare` | core; `recipe.view` | No | None in the endpoint contract. |
-| E19 | Missing | Related: `batch_list`, `notification_list`, `calendar_list` | core; permissions vary | No | Needs an approved operator Today aggregate/read contract. |
-| E20 | Partial | `recipe_version_publish` | core; `recipe.edit` (`recipe.approve` in Business behavior) | No | Submit, review, reject and release are explicitly absent. |
+| E19 | Contract only | `today_get`; related: `production_today` | core; `recipe.view` | No | `today_get` has no route. `production_today` is a served read of open steps for batches planned on a date; it is not the operator Today aggregate. |
+| E20 | Stub route | `recipe_version_submit_review`, `recipe_version_approve`, `recipe_version_reject`, `recipe_version_release`; related: `recipe_version_publish` | core; `recipe.edit` for submit; `recipe.approve` for decisions | No | The four review routes check permission and return 503. `recipe_version_publish` is a separate served operation. |
 | E21 | Partial | `batchactual_*`, `batch_summary` | core; batch and recipe permissions | No | No quality specification, laboratory or release contract. |
 | E22 | Partial | `container_fill`, `package_type_*` | production; container permissions | No | No CIP workflow or packaging record contract. |
 | E23 | Existing | `container_*`, `label_print`, `scan_resolve`, `package_type_*` | production; container permissions, `field.view` | No | Frontend and print-device integration remain. |
@@ -48,13 +50,13 @@ Source: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The docume
 | E36 | Existing | `search` | core; `recipe.view` | No | None in the endpoint contract. |
 | E37 | N/A | `brewdaypackage_latest`, `batchstep_update` if implemented | core; brew-day permissions | Yes | Optional watchOS composition; no watch-specific endpoint. |
 | E38 | Partial | `style_guide_*`, `style_mapping_list`, `style_*` | core; library read permission | No | No recipe-fit comparison operation is explicit. |
-| E39 | Missing | Related only: `vessels_*` and stock movements | production; vessel/stock permissions | No | No tank transfer, split or merge operation. Needs approved domain design. |
+| E39 | Contract only | `vessels_transfer` | production; `batch.record` | No | Transfer, split and merge share one contract. The handler is a stub and no route is bound. |
 | E40 | Existing | `shareddevices_members`, `shareddevices_switch`, `shareddevices_lock` | team; `none` for switch/members by contract | No | Shared-device PIN behavior is already contract-owned. |
 | E41 | Existing | `invitations_create`, `invitations_list`, `invitations_revoke`, `roles_*` | team; `users.manage` | No | None in the endpoint contract. |
-| E42 | Missing | No read operation for audit entries | — | No | Audit rows are write-only side effects. Needs approved audit-read schema and permission. |
+| E42 | Contract only | `audit_list` | core; `workspace.manage` | No | The audit-read handler is a stub and no route is bound. |
 | E43 | Partial | `batchactual_*`, `batch_summary`, `stock_movement_list` | core, stock | No | No quality-deviation record lifecycle endpoint. |
 | E44 | Existing | `scan_resolve`, `label_print` | production; `field.view`, `container.manage` | No | The earlier "label info absent" claim is not accurate: scan resolution returns target and actions. |
-| E45 | Missing | Related: `vessels_list`, `batch_list`, `measurement_list` | production/core read permissions | No | No approved daily tank-tour output operation. |
+| E45 | Contract only | `tank_tour_get` | core; `recipe.view` | No | The handler returns 503 and no route is bound. `production_today` is not a tank tour. |
 | E46 | Existing | `batch_create`, `recipe_version_publish` | core; batch/recipe permissions | No | None in the endpoint contract. |
 | E47 | Existing | `recipe_version_scale` | core; recipe permission | No | None in the endpoint contract. |
 | E48 | Existing | `account_deletion_*`, `me_identities_*`, `me_passkeys_*`, `me_sessions_*` | core; step-up and session rules | No | Account identity behavior remains a protected owner area. |
@@ -64,7 +66,7 @@ Source: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The docume
 | E52 | Existing | `ingredient_create` | core; `ingredient.manage` | No | None in the endpoint contract. |
 | E53 | Existing | `scanned_document_*`, `water_profiles_*` | core; document and settings permissions | No | Frontend maps report fields into a water profile. |
 | E54 | Existing | `equipment_calibrate`, `equipment_history` | core; equipment permissions | No | "Learn from this batch" input semantics need product verification. |
-| E55 | Partial | Operations for E04, E09, E19, E49 | core, production | No | Composition is frontend-only, but the E19 aggregate gap remains. |
+| E55 | Partial | Operations for E04, E09, E19, E49 | core, production | No | Composition is frontend-only; the E19 `today_get` aggregate has no route. |
 | E56 | Partial | `settings_get`, `settings_update`, `user_settings_*` | core; settings permissions | Yes | No explicit saved-view or dashboard-layout schema. |
 | E57 | Partial | `notificationpreference_*`, `alertrule_*` | core; notification permissions | No | Shift and escalation fields are not explicit in the current contract. |
 | E58 | Existing | `meta_modules_get`, `settings_*` | core; public metadata, settings permission for writes | Yes | UI mode gating is client composition over module metadata. |
@@ -73,12 +75,10 @@ Source: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The docume
 | E61 | Existing | `notification_list`, `notification_action` | core; `notifications.view`, `notifications.manage` | No | Product package #796/PR #799 owns integration proof. |
 | E62 | Existing | auth, `me_identities_*`, `me_passkeys_*` operations | core; public start/callback and signed-in identity permissions | No | Identity conflict and full account-link UX remain client orchestration. |
 | E63 | Existing | `supportrequest_*`, `supportmessage_*`, `supportgrant_*` | core; support and support-access permissions | No | None in the endpoint contract. |
-| E64 | Partial | `invitations_accept`; `shareddevices_switch`, `shareddevices_pinset` | core/team; signed-in for accept, `none` for PIN switch | No | No pre-accept token detail/expiry endpoint. PIN exists only as shared-device login, not invitation proof. |
+| E64 | Partial | `invitations_accept`; `shareddevices_switch`, `shareddevices_pinset` | core/team; signed-in for accept, `none` for PIN switch | No | Invitation acceptance is served. No pre-accept token detail or expiry endpoint exists in the generated contract. PIN is a separate shared-device flow, not invitation proof. |
 
 ## Priority handoff
 
-The verified missing endpoint families are E19, E25, E39, E42 and E45. The partial families that need approved semantics are E20, E21, E22, E26, E43, E50, E51, E57 and the E64 invitation preview. Do not implement any of these from this index alone. Assign a domain owner and define the response, permission, errors and concurrency rule first.
+For the refreshed rows, E19, E39, E42 and E45 have contracts but no bound routes. E20 has bound routes that return 503. These are not runtime delivery evidence. E64 has a served acceptance route, while invitation preview and invitation-to-PIN behavior remain gaps. Do not implement from this index alone; use the domain task, its permissions, error and concurrency rules, and required review.
 
-E44 is not an API gap: use `scan_resolve` for label target metadata and `label_print` for label output. E64 has a real accept operation; only the pre-accept detail, expiry presentation and invitation-to-PIN flow need an approved contract.
-
-No route or OpenAPI registration change was required. Every generated OpenAPI operation has a registry `OperationSpec`, and every current operation path has `x-module`, `x-permission`, `x-concurrency` and `security` metadata.
+E44 uses `scan_resolve` for label target metadata and `label_print` for label output. This is not evidence of full legal label metadata. Other rows and the 2026-12-01 claims about missing families need a separate audit against current main.

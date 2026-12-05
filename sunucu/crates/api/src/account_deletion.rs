@@ -227,6 +227,9 @@ pub async fn account_deletion_get(
     path = "/v1/me/deletion",
     tag = "account deletion",
     operation_id = "account_deletion_request",
+    params(
+        ("Idempotency-Key" = Option<Uuid>, Header, description = "Client generated key (ADR-0008 rule 6); the server returns 428 without it")
+    ),
     responses(
         (status = 200, description = "Deletion request", body = AccountDeletionView, example = json!({"id": "0192f1c07a3b7000800000000000000a", "requested_at": "2026-11-23T10:00:00Z", "purge_at": "2026-12-23T10:00:00Z", "status": "pending", "restored_at": null})),
     )
@@ -306,8 +309,8 @@ pub async fn account_deletion_cancel(
 mod spec {
     use crate::error::ErrorCode;
     use crate::error::ErrorCode::{
-        Conflict, Internal, NotFound, RateLimited, StepUpRequired, Unauthenticated, Unavailable,
-        UpgradeRequired,
+        Conflict, Internal, NotFound, PreconditionRequired, RateLimited, StepUpRequired,
+        Unauthenticated, Unavailable, UpgradeRequired,
     };
     use crate::openapi::{OperationSpec, file_op};
 
@@ -323,6 +326,7 @@ mod spec {
         Unauthenticated,
         StepUpRequired,
         Conflict,
+        PreconditionRequired,
         RateLimited,
         UpgradeRequired,
         Internal,
