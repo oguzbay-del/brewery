@@ -1,4 +1,4 @@
-export const ROUTES = ['/', '/recipes', '/batches', '/containers', '/settings'] as const;
+export const ROUTES = ['/', '/recipes', '/batches', '/stock', '/containers', '/settings'] as const;
 export type AppRoute = (typeof ROUTES)[number];
 
 /**
@@ -9,6 +9,7 @@ export const ROUTE_MODULES: Record<AppRoute, string | null> = {
   '/': null,
   '/recipes': 'core',
   '/batches': 'core',
+  '/stock': 'stock',
   '/containers': 'production',
   '/settings': null,
 };
