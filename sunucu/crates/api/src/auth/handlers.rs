@@ -197,6 +197,19 @@ pub struct WorkspaceSummary {
     /// membership is not active. Permissions limited to one recipe, batch, vessel or area are
     /// not listed.
     pub permissions: Vec<String>,
+    /// Landing screen key of the caller's role in this workspace. The server picks the value
+    /// of the oldest role (by `created_at`) that has one; `null` when no role has a value.
+    pub landing_screen: Option<String>,
+}
+
+/// Picks the landing screen from `(landing_screen, role created_at)` pairs: the value of the
+/// role with the earliest `created_at` that has a value, else `None`.
+fn pick_landing_screen(roles: Vec<(Option<String>, DateTime<Utc>)>) -> Option<String> {
+    roles
+        .into_iter()
+        .filter_map(|(screen, created)| screen.map(|s| (created, s)))
+        .min_by_key(|(created, _)| *created)
+        .map(|(_, s)| s)
 }
 
 /// Response of `GET /v1/me/session`.
@@ -980,7 +993,8 @@ pub(super) async fn current_record(
             "user": {"id": "0192f1c0-7a3b-7000-8000-00000000000a", "display_name": "Sam Brewer", "contact_email": "sam@example.com"},
             "workspaces": [{"id": "0192f1c0-7a3b-7000-8000-00000000000c", "name": "Home brewery",
                             "mode": "home", "region": "us", "status": "active",
-                            "permissions": ["cost.view", "recipe.edit"]}]
+                            "permissions": ["cost.view", "recipe.edit"],
+                            "landing_screen": "today"}]
         })
     ))
 )]
@@ -1021,6 +1035,21 @@ pub async fn session_get(Extension(svc): Svc, ctx: RequestContext) -> ApiResult<
                 .await?
                 .map(|m| m.permissions.into_iter().collect())
                 .unwrap_or_default();
+            let mut tx =
+                db::begin(&svc.db, &db::DbContext::user(user_id, Some(workspace_id))).await?;
+            let role_rows: Vec<(Option<String>, DateTime<Utc>)> = sqlx::query_as(
+                "SELECT r.landing_screen, r.created_at FROM role_assignments ra \
+                 JOIN workspace_members m ON m.workspace_id = ra.workspace_id AND m.id = ra.member_id \
+                 JOIN roles r ON r.workspace_id = ra.workspace_id AND r.id = ra.role_id \
+                 WHERE ra.workspace_id = $1 AND m.user_id = $2 AND m.deleted_at IS NULL \
+                   AND ra.deleted_at IS NULL AND r.deleted_at IS NULL",
+            )
+            .bind(workspace_id)
+            .bind(user_id)
+            .fetch_all(&mut *tx)
+            .await?;
+            tx.commit().await?;
+            let landing_screen = pick_landing_screen(role_rows);
             workspaces.push(WorkspaceSummary {
                 id: workspace_id,
                 name,
@@ -1028,6 +1057,7 @@ pub async fn session_get(Extension(svc): Svc, ctx: RequestContext) -> ApiResult<
                 region,
                 status,
                 permissions,
+                landing_screen,
             });
         }
     }
@@ -1618,6 +1648,22 @@ mod tests {
         assert_eq!(clean_device_name(Some("  iPad\n ")).unwrap(), "iPad");
         assert!(clean_device_name(Some(&"x".repeat(101))).is_err());
         assert_eq!(clean_device_name(None).unwrap(), "");
+    }
+
+    #[test]
+    fn landing_screen_comes_from_earliest_role_with_a_value() {
+        let t = |m: i64| DateTime::<Utc>::from_timestamp(1_700_000_000 + m, 0).unwrap();
+        let some = |s: &str| Some(s.to_owned());
+        assert_eq!(pick_landing_screen(vec![]), None);
+        assert_eq!(pick_landing_screen(vec![(None, t(1))]), None);
+        assert_eq!(
+            pick_landing_screen(vec![
+                (some("late"), t(9)),
+                (None, t(1)),
+                (some("early"), t(5))
+            ]),
+            some("early")
+        );
     }
 
     #[test]
