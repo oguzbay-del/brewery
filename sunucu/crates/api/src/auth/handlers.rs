@@ -1657,7 +1657,11 @@ mod tests {
         assert_eq!(pick_landing_screen(vec![]), None);
         assert_eq!(pick_landing_screen(vec![(None, t(1))]), None);
         assert_eq!(
-            pick_landing_screen(vec![(some("late"), t(9)), (None, t(1)), (some("early"), t(5))]),
+            pick_landing_screen(vec![
+                (some("late"), t(9)),
+                (None, t(1)),
+                (some("early"), t(5))
+            ]),
             some("early")
         );
     }
