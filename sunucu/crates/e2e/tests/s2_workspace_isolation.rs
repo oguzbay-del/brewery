@@ -148,4 +148,18 @@ async fn user_cannot_read_or_change_another_workspace() {
         .await
         .unwrap();
     assert_eq!(update.status(), StatusCode::NOT_FOUND);
+
+    let owner_get = ctx
+        .request(
+            Method::GET,
+            &format!("/v1/workspaces/{ws_b}/recipes/{recipe_id}"),
+            Some(&user_b),
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(owner_get.status(), StatusCode::OK);
+    let owner_recipe: serde_json::Value = owner_get.json().await.unwrap();
+    assert_eq!(owner_recipe["name"], "Private Recipe B");
+    assert_eq!(owner_recipe["version"], recipe["version"]);
 }
