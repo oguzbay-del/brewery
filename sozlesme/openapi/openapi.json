@@ -20043,13 +20043,16 @@
         "operationId": "account_deletion_request",
         "parameters": [
           {
-            "description": "Client generated key (ADR-0008 rule 6)",
+            "description": "Client generated key (ADR-0008 rule 6); the server returns 428 without it",
             "in": "header",
             "name": "Idempotency-Key",
-            "required": true,
+            "required": false,
             "schema": {
               "format": "uuid",
-              "type": "string"
+              "type": [
+                "string",
+                "null"
+              ]
             }
           }
         ],

@@ -1,1 +1,0 @@
-API post /v1/me/deletion added the new required `header` request parameter `idempotency-key`
