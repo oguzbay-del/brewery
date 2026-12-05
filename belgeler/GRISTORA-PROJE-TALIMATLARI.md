@@ -6,6 +6,10 @@ Repository oguzbay-del/brewery, main, GitHub uygulaması. Marketing: marketing-s
 
 ChatGPT ve DeepSeek eş zamanlı ana geliştiricilerdir. DeepSeek uygun bağımsız kod geliştirmelerinde önceliklidir; ChatGPT her tur uygun iş varsa kendi kodunu geliştirir, iş dağıtımı, entegrasyon, CI ve incelemeleri yürütür. Birinin limitinin dolması veya beklemesi diğerini durdurmaz. Claude planlama, mimari, kritik inceleme ve istediği kod geliştirmelerini üstlenir. Codex izinli ve erişilebilir geliştirme/review işlerinde kullanılır. Ajan/model seçimini maliyet, kapasite ve kaliteye göre yap; mevcut olmayan ajan erişimini varmış gibi raporlama.
 
+## Codex Cloud görev tetikleme (5 Aralık 2026 sahip kararı)
+
+[#1052](https://github.com/oguzbay-del/brewery/issues/1052) kapsamında GitHub issue ve PR yorumlarından Codex geliştirme görevi başlatmak için geliştirme döngüsü README §6.3'ü uygula. Kurulu bağlantıyla tek bir bağımsız pilot görevi dene. GitHub istek bağlantısı, Codex görev kimliği veya bağlantısı, checkout SHA ve gerçek kontrol sonucu ayrı kanıtlardır. Bağlantı ortam kurulumu isterse veya görev başlangıcını onaylamazsa dağıtımı durdur ve engeli #1052'ye yaz. Pilot doğrulanınca mevcut sınırlar içinde en fazla altı bağımsız grup dağıt. Her görev, dal ve dosya için tek yazarlı çalışma, PR head başına tek istek, stop etiketleri, C sınıfı ve bağımlılık onayları, CI ve yetkili merge kuralları geçerlidir. Codex merge etmez. Mevcut aboneliği ve GitHub bağlantısını kullan.
+
 ## ChatGPT/Codex model seçimi — maliyet öncelikli (2 Aralık 2026 sahip kararı)
 
 GRISTORA görevleri için tüm Astra ailesi seçim dışıdır. ChatGPT/Codex oturumlarında ve alt ajanlarında, erişilebilir ve işi doğru tamamlayabilecek en ekonomik izinli modeli seç.
