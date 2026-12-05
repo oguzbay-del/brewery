@@ -3,6 +3,8 @@ import { PageHeader } from '../kit/PageHeader/PageHeader';
 import type { ShellLabels } from './AppShell';
 import { ModulesList } from '../settings/ModulesList';
 import SignInScreen from '../signin/SignInScreen';
+import { E48Route } from '../screens/e48';
+import { e48Text } from '../screens/e48/text';
 
 import { ContainersScreen } from '../containers/ContainersScreen';
 import BatchRoute from '../batches/BatchRoute';
@@ -49,12 +51,16 @@ function BatchHeading({ title }: { title: string }) {
 }
 
 export const SIGNIN_HASH = '#/signin';
+// Account deletion (E48) is reached from Settings. Like sign-in, it is not a module
+// and not in ROUTES; it renders outside ModuleGate.
+export const ACCOUNT_DELETION_HASH = '#/settings/account-deletion';
 
 export function RouteContent({ labels }: { labels: ShellLabels }) {
   const hash = useHashLocation();
   // Sign-in needs no workspace and no module, so it renders outside ModuleGate.
   // It is not in ROUTES because it is not a navigation entry.
   if (hash === SIGNIN_HASH) return <SignInScreen />;
+  if (hash === ACCOUNT_DELETION_HASH) return <E48Route />;
   const wp01Match = matchWp01Route(hash);
   const route = readHashRoute(hash);
   const title: Record<AppRoute, string> = {
@@ -85,7 +91,14 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
           <ModuleGate moduleId={ROUTE_MODULES[route]}>
             {route === '/batches' && <BatchRoute />}
             {route === '/containers' && <ContainersScreen />}
-            {route === '/settings' && <ModulesList />}
+            {route === '/settings' && (
+              <>
+                <ModulesList />
+                <p>
+                  <a href={ACCOUNT_DELETION_HASH}>{e48Text().sectionTitle}</a>
+                </p>
+              </>
+            )}
           </ModuleGate>
         </>
       )}
