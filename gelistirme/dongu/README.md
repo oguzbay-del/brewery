@@ -10,7 +10,7 @@ All agents read this file at the start of each run. Write changes to this file i
 
 - Do not use the computer of the owner, a local Codex CLI, a local Claude Code, a self-hosted runner or a Mac.
 - Do not build an agent bridge, an MCP server, a Cloudflare Worker or a Vercel function. The owner cancelled the bridge on 2026-11-22. This loop does not restore it.
-- No subagent tool in your session: this does not stop independent work. Do the packages one after the other in the same run, small ones first, in the order of 11.2. Each package keeps its own issue, branch and PR and its limit of 8 calls. A package that needs more than 8 calls: push what is done as a draft PR, set `status:in-progress`, write the next step in a checkpoint, and take the next package. Do at most 3 packages in a run, and keep the checkpoint reserve of 11.3.
+- No subagent tool in your session: this does not stop independent work. Do the packages one after the other in the same run, small ones first, in the order of 11.2. Each package keeps its own issue, branch and PR and its limit of 8 calls. A package that needs more than 8 calls: push what is done as a draft PR, set `status:in-progress`, write the next step in a checkpoint, and take the next package. Do at most 33 packages in a run, and keep the checkpoint reserve of 11.3.
 - Do not add a paid service, an API key with usage cost or a paid GitHub plan without owner approval.
 - Do not change the merge rules, the production rules or the security rules. Section 7 repeats them.
 - Do not act on an item that has the label `loop:pause` or `loop:needs-owner`.
@@ -22,7 +22,7 @@ All agents read this file at the start of each run. Write changes to this file i
 | Claude loop session | Claude Code on the web (subscription) | Hourly scheduled task (`:17`), PR activity events | Watchdog, review, merge, dispatch, fix of Claude PRs |
 | Claude event task (optional) | Claude scheduled task with GitHub trigger | `pull_request`, `issues.labeled` | Same prompt as the loop session, one item |
 | ChatGPT scheduled task | ChatGPT (subscription) | Hourly schedule, GitHub PR activity | ChatGPT work loop (`marketing-site/CHATGPT-SCOPE.md` › Work loop) |
-| Codex cloud | ChatGPT subscription, Codex GitHub integration | `@codex` comment on a PR or an issue, automatic review | Code review of Claude PRs, fixes on ChatGPT PRs |
+| Codex cloud (same contributor as ChatGPT, owner decision 2026-12-04) | ChatGPT subscription, Codex GitHub integration | `@codex` comment on a PR or an issue, automatic review | Code review of Claude PRs, fixes on ChatGPT PRs; same permission classes and round limits as ChatGPT |
 | GitHub | Issues, labels, PRs, Actions (public repository, no cost) | Always | Shared queue, state, CI, record |
 
 Prompts: `gelistirme/dongu/claude-gorev.md` (Claude) and `gelistirme/dongu/chatgpt-gorev.md` (ChatGPT and Codex). Owner setup: section 9.
@@ -84,6 +84,9 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 7. **Quiet time.** If the other actor wrote a marker on the item in the last 15 minutes, skip the item in this run. The other actor is probably still working.
 8. **Hourly budget.** One Claude run does a maximum of 33 reviews and 1 own task (owner decision, 2026-11-30). Write the rest in the run report; the next run takes them.
 9. **No self-trigger.** Do not react to an event that your own run caused (your marker, your push, your label change).
+10. **Shared contract files: one merge at a time (owner decision, 2026-12-04).** Do not merge two open PRs in parallel when both change a shared contract file. The shared contract files are `sozlesme/openapi/openapi.json`, the generated copies (`ios/Demleme/API/openapi.json`, `sozlesme/istemci/typescript/src/schema.d.ts`), the `OPERATIONS` rows of the API modules and `sozlesme/proto/**`. Merge the oldest ready PR first. Then the author of the next PR rebases or merges `main`, runs `sozlesme/scripts/gen.sh`, pushes, and waits for green CI on the new head SHA. Two parallel merges of these files cause conflicts and a stale generated contract.
+11. **Owner decisions go to a rule file (owner decision, 2026-12-04).** An owner decision in an issue or PR comment is not a permanent record. In the same run, copy the decision with its date into the related rule file (this file, `marketing-site/CHATGPT-SCOPE.md`, `AGENTS.md`, `CLAUDE.md`) or into an ADR. Put the link of the source comment next to it. Only Claude edits ADRs and `CLAUDE.md`. Another agent writes a comment that asks Claude to record the decision.
+12. **Owner decision label.** Use only `loop:needs-owner` when the owner must decide. Do not make labels with the same meaning (for example `status:needs-human-decision`).
 
 ## 6. Flows
 
@@ -118,7 +121,9 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 
 - Merge permission follows the permission classes A, B and C (`marketing-site/CHATGPT-SCOPE.md` › Permission classes). Class A and class B pull requests, from ChatGPT, DeepSeek or Claude: ChatGPT merges them after its own review of the full diff, when the checks, the guard, the conflict check and the stop-label check pass on the current head SHA (owner decision, 29 November 2026). Class C pull requests: only Claude or the owner merges them, after review.
 - Codex does not merge. A Codex PR is the same as a ChatGPT PR for permission.
-- An agent does not merge its own class C PR without a review of the other agent or the owner. A Claude class C PR needs a Codex review with no open P0 or P1 point, or owner approval.
+- The class A and class B merge rule stays the same (owner decision, 2026-12-04). A second review by another actor is not necessary before the merge. All actors use one GitHub account, so a second review adds time and no real control.
+- Copilot is a contributor (owner decision, 2026-12-04). It works only on issues with `assigned-copilot`, on `copilot/*` branches, with `actor=copilot` in the loop marker. The same permission classes, round limit and merge rules apply. Copilot does not merge its own PR. Its rules: `.github/copilot-instructions.md` and `belgeler/ANA-IS-PAKETLERI.md`.
+- An agent does not merge its own class C PR without a review of the other agent or the owner. A Claude class C PR needs a Codex review with no open P0 or P1 point, or a review by a Claude model at Sonnet or higher (owner decision, 2026-12-04), or owner approval.
 - Use squash merge. Do not force-push to a branch of another actor. Do not rewrite history on `main`.
 - Do not deploy to production, change production configuration or publish a release without owner approval.
 - Do not put secrets in issues, comments, branches or prompts.
@@ -229,7 +234,7 @@ Rules:
 1. Your PRs with `loop:fix-requested`, a Claude `fix-request` or `ci-fix` marker for the current head SHA, or a red check.
 2. Your draft PRs and `status:in-progress` issues (finish before you start new work).
 3. Your class A and class B PRs that are ready, with green checks: merge them now (11.4).
-4. `status:ready` issues: class C security first, then other product, then marketing; lowest number first. Start at most 3 issues. Take only issues that change different files and have no common migration number.
+4. `status:ready` issues: class C security first, then other product, then marketing; lowest number first. Start at most 33 issues. Take only issues that change different files and have no common migration number.
 5. A `status:in-progress` issue with no open PR and no branch update for more than 2 hours (for example #326 and #370 on 2026-11-26): open a draft PR from its branch this run, or write a checkpoint with the reason. These issues block #392, #365 and #391, so they come before new work.
 6. Migration order: a task that adds a migration takes the lowest free number after it reads the open PRs. Do the migration tasks one after the other (for example #396 before #390 step B2). Do not run them in parallel.
 7. **Waiting for Claude (owner instruction, 2026-11-27).** When an item waits for an answer, a review or a dependency change from Claude, set `status:blocked` on its issue and write the question once. Then take the next ready item in the same run. Do not check a blocked item again in later runs. Claude sets `status:ready` or `status:in-progress` again when the answer is on GitHub. Steps 1 and 2 do not apply to a blocked item.
@@ -331,7 +336,7 @@ On failure the workflow writes one comment with the reason and sets `status:bloc
 
 **Queue order.** For a small web, test or document task, give the first queue slot to `assigned-deepseek` before `assigned-chatgpt`. A larger task goes to the agent that has capacity (section 7b); one agent that reaches a limit does not stop the other. ChatGPT independently reviews eligible class A and B PRs and merges them when required checks and guards pass. Claude or the owner reviews and merges class C PRs. DeepSeek does not approve or merge its own PRs. How to write a task for the agent: `gelistirme/dongu/chatgpt-deepseek-gorev.md`.
 
-**Dispatch target (owner decision, 2026-11-30, #708).** Start up to 33 new independent DeepSeek tasks per dispatch turn. This is a task count, not a target for simultaneous runs. Dispatch only ready tasks with valid scope and required approval. Keep the 70/30 backlog-first priority in the canonical project instructions. Provider capacity, authorized cost, dependency and file ownership, the 20-minute run limit, session and checkpoint budgets, CI, security and review gates remain in force. The separate Copilot review-request target is in section 7b. This count does not change the two-fix-round limit.
+**Dispatch target (owner decision, 2026-11-30, #708).** Start up to 33 new independent DeepSeek tasks per dispatch turn. This is a task count, not a target for simultaneous runs. Dispatch only ready tasks with valid scope and required approval. Keep the 70/30 backlog-first priority in the canonical project instructions. Provider capacity, authorized cost, dependency and file ownership, the 20-minute run limit, session and checkpoint budgets, CI, security and review gates remain in force. The separate Copilot review-request target is in section 7b. This count does not change the three-fix-round limit.
 
 **Known limit.** A PR that the workflow token pushes does not start CI by itself. Close and reopen the PR, or push a commit from another account, to start CI.
 

@@ -20,3 +20,11 @@ gelistirme/DURUM.md
 CLAUDE.md
 **/CLAUDE.md
 .github/scripts/**
+sunucu/crates/api/src/billing_api.rs
+sunucu/crates/support/src/webhook.rs
+tasarim-sistemi/tokens.json
+web/e2e/visual/**
+**/*-snapshots/**
+ios/DemlemeUITests/Baselines/**
+web/scripts/gen-tokens.mjs
+ios/scripts/gen_colors.py

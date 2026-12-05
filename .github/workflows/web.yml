@@ -54,3 +54,45 @@ jobs:
         env:
           PW_CHROMIUM_PATH: ""
         run: npm run e2e -- --trace off
+
+  visual:
+    name: visual report (chromium, webkit)
+    # Report mode (UIQ-12, gelistirme/uiq/README.md 7.3): the job is not a required check.
+    # Geometry and axe findings are Playwright attachments, so they do not fail the run.
+    # A failed test, a build error or a browser error is an infrastructure error and fails the job.
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+      - name: Visual report
+        # An empty PW_CHROMIUM_PATH makes playwright.config.ts use the browser installed above.
+        env:
+          PW_CHROMIUM_PATH: ""
+        run: npm run e2e:visual -- --trace off
+      - name: Upload visual report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-report
+          path: web/playwright-report
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Upload visual screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: visual-screenshots
+          path: web/test-results
+          retention-days: 14
+          if-no-files-found: ignore

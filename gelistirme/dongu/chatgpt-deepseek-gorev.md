@@ -32,5 +32,5 @@ Read this file before you write an issue for the DeepSeek agent. Rules: `gelisti
 
 - The agent opens a PR on `deepseek/issue-<N>`. The PR has no CI at first. Close and reopen the PR to start CI.
 - ChatGPT independently reviews eligible class A and B PRs and merges them when required checks and guards pass. Class C PRs have the label `class:c`; Claude or the owner reviews and merges them. DeepSeek does not approve or merge its own PRs.
-- After two failed automatic fix rounds, hand the task to Claude or do it yourself. Do not run the agent again and again.
+- After three failed automatic fix rounds, hand the task to Claude or do it yourself. Do not run the agent again and again.
 - Report only real results. If the agent made no change, say so.

@@ -1,6 +1,6 @@
 # AGENTS.md (Codex and other coding agents)
 
-This repository is GRISTORA (brewing software). Claude, ChatGPT/Codex and the DeepSeek agent (a GitHub Actions workflow) work on it in parallel. A limit on one agent does not stop the others. Read these files before you change anything:
+This repository is GRISTORA (brewing software). Claude, ChatGPT/Codex and the DeepSeek agent (a GitHub Actions workflow) work on it in parallel. ChatGPT and Codex are one contributor (owner decision, 2026-12-04): Codex is the coding worker of the ChatGPT account, so the same permission classes, round limit and merge rules apply to both. A limit on one agent does not stop the others. Read these files before you change anything:
 
 1. `gelistirme/dongu/README.md`: the development loop v2 rules (markers, round limit, CI fixes, merge rules).
 2. `marketing-site/CHATGPT-SCOPE.md`: your permission classes A, B and C and the work rules.

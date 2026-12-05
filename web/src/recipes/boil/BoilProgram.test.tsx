@@ -70,6 +70,10 @@ describe('BoilProgram', () => {
     );
 
     expect(await screen.findByRole('rowheader', { name: 'Magnum' })).toBeVisible();
+    expect(screen.getByRole('region', { name: labels.ingredient })).toHaveAttribute(
+      'tabindex',
+      '0',
+    );
     expect(screen.getByText('19 g')).toBeVisible();
     expect(screen.getAllByText('60 min')).toHaveLength(2);
     expect(getVersion).toHaveBeenCalledWith('workspace 1', 'version 1', expect.any(AbortSignal));

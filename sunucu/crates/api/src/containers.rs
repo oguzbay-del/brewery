@@ -2016,6 +2016,155 @@ pub fn routes(state: &AppState) -> Router<AppState> {
     crate::authenticated(state, creates.merge(others))
 }
 
+// --- contract: CIP and packaging runs (API-GAP E22, #998) ---------------------------------
+// Contract only. The handlers come with the server work of the issue.
+
+/// A CIP (clean-in-place) run.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct CipRun {
+    pub id: Uuid,
+    /// `vessel` or `container`.
+    pub target_kind: String,
+    pub target_ids: Vec<Uuid>,
+    pub program: String,
+    pub chemical: Option<String>,
+    pub concentration: Option<f64>,
+    pub temperature: Option<f64>,
+    pub started_at: DateTime<Utc>,
+    pub ended_at: DateTime<Utc>,
+    /// `pass` or `fail`.
+    pub result: String,
+    pub note: Option<String>,
+    pub created_by: Uuid,
+}
+
+/// Body of `cip_log_create`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct CipRunBody {
+    /// `vessel` or `container`.
+    pub target_kind: String,
+    pub target_ids: Vec<Uuid>,
+    pub program: String,
+    pub chemical: Option<String>,
+    pub concentration: Option<f64>,
+    pub temperature: Option<f64>,
+    pub started_at: DateTime<Utc>,
+    pub ended_at: DateTime<Utc>,
+    /// `pass` or `fail`. A pass sets the status of a container to clean.
+    pub result: String,
+    pub note: Option<String>,
+}
+
+/// List of CIP runs.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct CipRunList {
+    pub items: Vec<CipRun>,
+    pub next_cursor: Option<String>,
+}
+
+/// A packaging run with its totals.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct PackagingRun {
+    pub id: Uuid,
+    pub batch_id: Uuid,
+    pub lot_id: Option<Uuid>,
+    pub package_type_id: Uuid,
+    pub planned_volume: f64,
+    pub filled_count: i64,
+    pub filled_volume: f64,
+    pub loss_volume: f64,
+    pub container_ids: Vec<Uuid>,
+    pub operator_id: Uuid,
+    pub created_at: DateTime<Utc>,
+}
+
+/// Body of `packagingrun_create`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct PackagingRunBody {
+    pub batch_id: Uuid,
+    pub package_type_id: Uuid,
+    pub planned_volume: f64,
+}
+
+/// Records a CIP run. A pass sets the status of each target container to clean.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/cip-runs",
+    tag = "containers",
+    operation_id = "cip_log_create",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("Idempotency-Key" = String, Header, description = "Client generated key (ADR-0008 rule 6)")
+    ),
+    request_body = CipRunBody,
+    responses((status = 201, description = "The CIP run", body = CipRun,
+        example = json!({"id": "0192f1c07a3b7000800000000000000b", "target_kind": "container",
+            "target_ids": ["0192f1c07a3b7000800000000000000c"], "program": "caustic-rinse",
+            "chemical": "PBW", "concentration": 1.0, "temperature": 60.0,
+            "started_at": "2026-12-03T08:00:00Z", "ended_at": "2026-12-03T08:30:00Z",
+            "result": "pass", "note": null, "created_by": "0192f1c07a3b7000800000000000000e"})))
+)]
+pub fn cip_log_create() {}
+
+/// Lists CIP runs of a target in a time range.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/cip-runs",
+    tag = "containers",
+    operation_id = "cip_log_list",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("target_id" = Option<Uuid>, Query, description = "Vessel or container"),
+        ("from" = Option<DateTime<Utc>>, Query, description = "Start of the range"),
+        ("to" = Option<DateTime<Utc>>, Query, description = "End of the range")
+    ),
+    responses((status = 200, description = "The CIP runs", body = CipRunList,
+        example = json!({"items": [], "next_cursor": null})))
+)]
+pub fn cip_log_list() {}
+
+/// Reads a packaging run with its totals.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/packaging-runs/{id}",
+    tag = "containers",
+    operation_id = "packagingrun_get",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Packaging run")
+    ),
+    responses((status = 200, description = "The packaging run", body = PackagingRun,
+        example = json!({"id": "0192f1c07a3b7000800000000000000b",
+            "batch_id": "0192f1c07a3b7000800000000000000a",
+            "lot_id": "0192f1c07a3b7000800000000000000c",
+            "package_type_id": "0192f1c07a3b7000800000000000000d", "planned_volume": 20.0,
+            "filled_count": 38, "filled_volume": 19.0, "loss_volume": 1.0,
+            "container_ids": [], "operator_id": "0192f1c07a3b7000800000000000000e",
+            "created_at": "2026-12-03T09:00:00Z"})))
+)]
+pub fn packagingrun_get() {}
+
+/// Opens a packaging run for a batch. `container_fill` then attaches to a run line.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/packaging-runs",
+    tag = "containers",
+    operation_id = "packagingrun_create",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("Idempotency-Key" = String, Header, description = "Client generated key (ADR-0008 rule 6)")
+    ),
+    request_body = PackagingRunBody,
+    responses((status = 201, description = "The packaging run", body = PackagingRun,
+        example = json!({"id": "0192f1c07a3b7000800000000000000b",
+            "batch_id": "0192f1c07a3b7000800000000000000a", "lot_id": null,
+            "package_type_id": "0192f1c07a3b7000800000000000000d", "planned_volume": 20.0,
+            "filled_count": 0, "filled_volume": 0.0, "loss_volume": 0.0,
+            "container_ids": [], "operator_id": "0192f1c07a3b7000800000000000000e",
+            "created_at": "2026-12-03T09:00:00Z"})))
+)]
+pub fn packagingrun_create() {}
+
 // --- registry entry ----------------------------------------------------------------------
 
 mod spec {
@@ -2123,6 +2272,20 @@ mod spec {
             Some(Concurrency::Append),
             WRITE,
         ),
+        file_op(
+            "cip_log_create",
+            Some("container.status"),
+            Some(Concurrency::Append),
+            CREATE,
+        ),
+        file_op("cip_log_list", Some("field.view"), None, READ),
+        file_op("packagingrun_get", Some("field.view"), None, READ),
+        file_op(
+            "packagingrun_create",
+            Some("container.status"),
+            Some(Concurrency::Append),
+            CREATE,
+        ),
     ];
 }
 
@@ -2141,7 +2304,11 @@ mod spec {
         recall_containers,
         label_print,
         package_type_list,
-        package_type_create
+        package_type_create,
+        cip_log_create,
+        cip_log_list,
+        packagingrun_get,
+        packagingrun_create
     ),
     components(schemas(
         Container,
@@ -2172,7 +2339,12 @@ mod spec {
         PaperQuery,
         PackageType,
         PackageTypeList,
-        CreatePackageType
+        CreatePackageType,
+        CipRun,
+        CipRunBody,
+        CipRunList,
+        PackagingRun,
+        PackagingRunBody
     )),
     tags((name = "containers", description = "Containers, scan codes, status changes, fills, recall and labels"))
 )]

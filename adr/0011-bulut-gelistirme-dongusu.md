@@ -24,7 +24,7 @@ Owner kararı: sistem tamamen bulutta çalışacak; owner'ın bilgisayarı kapal
 3. ChatGPT tarafı: owner'ın kuracağı saatlik ChatGPT görevi ve PR etkinliği görevi; Codex otomatik review'ı ve `@codex` yorumları.
 4. Claude → ChatGPT olayı: issue/PR yorumunda `@codex`. ChatGPT → Claude olayı: PR ve PR etkinliği (abonelik), yedeği saatlik watchdog.
 5. Kimlik aynı GitHub hesabı olduğu için her otomatik yorum işaretçiyle başlar (`<!-- loop:v2 actor=... kind=... ref=<sha> round=n -->`). Aynı head SHA için aynı işlem bir kez yapılır; PR başına en çok 3 düzeltme turu, sonra `loop:needs-owner`. `LOOP-CONTROL` issue'sundaki `loop:pause` bütün döngüyü durdurur.
-6. Merge, production ve güvenlik kuralları değişmez. Codex merge etmez. Claude'un C sınıfı PR'ı, açık P0/P1 bırakmayan bir Codex review'ı ya da owner onayı olmadan merge edilmez.
+6. Merge, production ve güvenlik kuralları değişmez. Codex merge etmez. Claude'un C sınıfı PR'ı, açık P0/P1 bırakmayan bir Codex review'ı, Sonnet ya da daha üst bir Claude modelinin review'ı (owner kararı, 2026-12-04) ya da owner onayı olmadan merge edilmez.
 7. Çalışmayan eski iki "ChatGPT iş atama" görevi kapatılır; döngü oturumu yerini alır.
 
 ## Sonuçlar

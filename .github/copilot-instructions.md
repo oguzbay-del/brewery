@@ -21,6 +21,13 @@
 - Keep existing active workers and claims. Do not start duplicate tasks.
 - For WP execution, start at most three new independent workers per batch, check disk space, reduce concurrency when needed, and clean only inactive, safely delivered task artifacts. Preserve required tests and all security, scope, review and merge gates.
 
+## Loop rules (owner decision, 2026-12-04)
+- At the start of each task, read `gelistirme/dongu/README.md` from `main` (sections 4, 5, 7 and 11) and `AGENTS.md`. They override older notes in this file.
+- Work only on issues with `assigned-copilot`. Use `copilot/*` branches and `actor=copilot` in the loop marker. Do not merge your own PR.
+- Do not merge two PRs in parallel when both change a shared contract file (`sozlesme/openapi/openapi.json`, the generated client types, `OPERATIONS` rows, `sozlesme/proto/**`). Merge one, then rebase the next and run `sozlesme/scripts/gen.sh` (README › 5.10).
+- When the owner must decide, use only the label `loop:needs-owner` (README › 5.12).
+- An owner decision in a comment is not a permanent record. Ask Claude in one comment to write it into a rule file or an ADR (README › 5.11).
+
 ## Reading context
 - Read only the files directly relevant to the task.
 - Do not scan the whole repository, all lockfiles, or unrelated directories.
