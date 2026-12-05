@@ -14761,6 +14761,13 @@
             "format": "uuid",
             "type": "string"
           },
+          "landing_screen": {
+            "description": "Landing screen key of the caller's role in this workspace. The server picks the value\nof the oldest role (by `created_at`) that has one; `null` when no role has a value.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "mode": {
             "description": "`home` or `business`.",
             "type": "string"
@@ -23903,6 +23910,7 @@
                   "workspaces": [
                     {
                       "id": "0192f1c0-7a3b-7000-8000-00000000000c",
+                      "landing_screen": "today",
                       "mode": "home",
                       "name": "Home brewery",
                       "permissions": [

@@ -11021,6 +11021,11 @@ export interface components {
              * @description Workspace id.
              */
             id: string;
+            /**
+             * @description Landing screen key of the caller's role in this workspace. The server picks the value
+             *     of the oldest role (by `created_at`) that has one; `null` when no role has a value.
+             */
+            landing_screen?: string | null;
             /** @description `home` or `business`. */
             mode: string;
             /** @description Name. */
@@ -15151,6 +15156,7 @@ export interface operations {
                      *       "workspaces": [
                      *         {
                      *           "id": "0192f1c0-7a3b-7000-8000-00000000000c",
+                     *           "landing_screen": "today",
                      *           "mode": "home",
                      *           "name": "Home brewery",
                      *           "permissions": [
