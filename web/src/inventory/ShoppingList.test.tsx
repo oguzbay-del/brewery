@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { ShoppingList, type ShoppingListLabels } from './ShoppingList';
-import { listShoppingItems } from './shoppingListApi';
-vi.mock('./shoppingListApi', () => ({ listShoppingItems: vi.fn() }));
+import { listShoppingItems, updateShoppingItem } from './shoppingListApi';
+vi.mock('./shoppingListApi', () => ({ listShoppingItems: vi.fn(), updateShoppingItem: vi.fn() }));
 const labels: ShoppingListLabels = {
   title: 'Shopping',
   unavailable: 'Unavailable',
@@ -15,6 +15,9 @@ const labels: ShoppingListLabels = {
   previous: 'Previous',
   checked: 'Bought',
   unchecked: 'Open',
+  toggleChecked: 'Mark bought',
+  toggleUnchecked: 'Mark open',
+  updateError: 'Could not update',
 };
 const page = (name: string, next: string | null = null) => ({
   items: [
@@ -60,5 +63,65 @@ describe('ShoppingList', () => {
     view.rerender(<ShoppingList workspaceId="two" canRead={false} labels={labels} />);
     expect(screen.getByText('Unavailable')).toBeInTheDocument();
     await waitFor(() => expect(listShoppingItems).toHaveBeenCalledTimes(2));
+  });
+
+  it('sends a versioned checked patch and updates the row from the response', async () => {
+    vi.mocked(listShoppingItems).mockResolvedValue(page('Malt'));
+    vi.mocked(updateShoppingItem).mockResolvedValue({
+      ...page('Malt').items[0]!,
+      checked: true,
+      version: 2,
+    });
+    render(<ShoppingList workspaceId="one" canRead canEdit labels={labels} />);
+    await screen.findByText(/Malt: 2 kg/);
+    fireEvent.click(screen.getByRole('button', { name: 'Malt: Mark bought' }));
+    expect(updateShoppingItem).toHaveBeenCalledWith('one', 'Malt', true, 1);
+    expect(await screen.findByText(/Bought/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Malt: Mark open' })).toBeInTheDocument();
+  });
+
+  it('prevents duplicate actions and preserves the old state on failure', async () => {
+    vi.mocked(listShoppingItems).mockResolvedValue(page('Malt'));
+    let rejectUpdate!: (error: Error) => void;
+    vi.mocked(updateShoppingItem).mockReturnValue(
+      new Promise((_, reject) => {
+        rejectUpdate = reject;
+      }),
+    );
+    render(<ShoppingList workspaceId="one" canRead canEdit labels={labels} />);
+    await screen.findByText(/Malt: 2 kg/);
+    const button = screen.getByRole('button', { name: 'Malt: Mark bought' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(updateShoppingItem).toHaveBeenCalledTimes(1);
+    rejectUpdate(new Error('failed'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not update');
+    expect(screen.getByText(/Open/)).toBeInTheDocument();
+  });
+
+  it('does not apply an old workspace response to the new workspace', async () => {
+    vi.mocked(listShoppingItems)
+      .mockResolvedValueOnce(page('Malt'))
+      .mockResolvedValueOnce(page('Hops'));
+    let resolveUpdate!: (value: ReturnType<typeof page>['items'][number]) => void;
+    vi.mocked(updateShoppingItem).mockReturnValue(
+      new Promise((resolve) => {
+        resolveUpdate = resolve;
+      }),
+    );
+    const view = render(<ShoppingList workspaceId="one" canRead canEdit labels={labels} />);
+    await screen.findByText(/Malt: 2 kg/);
+    fireEvent.click(screen.getByRole('button', { name: 'Malt: Mark bought' }));
+    view.rerender(<ShoppingList workspaceId="two" canRead canEdit labels={labels} />);
+    expect(await screen.findByText(/Hops/)).toBeInTheDocument();
+    resolveUpdate({ ...page('Malt').items[0]!, checked: true, version: 2 });
+    await waitFor(() => expect(screen.queryByText(/Bought/)).not.toBeInTheDocument());
+  });
+
+  it('keeps the default read-only behavior', async () => {
+    vi.mocked(listShoppingItems).mockResolvedValue(page('Malt'));
+    render(<ShoppingList workspaceId="one" canRead labels={labels} />);
+    await screen.findByText(/Malt: 2 kg/);
+    expect(screen.queryByRole('button', { name: 'Malt: Mark bought' })).not.toBeInTheDocument();
   });
 });
