@@ -71,7 +71,7 @@ BE-04/05/07 ile çakışmayan inceleme/test işleri; bulunan kusur ilgili mevcut
 3. iPhone kısa iş akışları, erişilebilirlik ve gerçek cihaz.
 4. API/istemci sözleşme ve platform paritesi, E2E regresyon.
 5. Performans, yük, hata/kurtarma ve yayın kabul raporu.
-#802/#805, #803/#806, #809/#810, #804, #735 ve #893 sahipliği korunur. 778 rapor bulgusu benzersiz hata sayısı değildir. #804 nihai VQ Gate koşulları (report mode, onaylı baseline, iki stabil hafta ve sahip aktivasyonu) değişmez. Test/baseline/CI gevşetilmez.
+#802/#805, #803/#806, #809/#810, #804, #735 ve #893 sahipliği korunur. 778 rapor bulgusu benzersiz hata sayısı değildir. #804 nihai VQ Gate koşulları (report mode, onaylı baseline, 1 gün stabilite ve sahip aktivasyonu) değişmez. Sahip kararı (Oğuz, 2026-12-05): kalıcı; kaynak #804 yorumu. Test/baseline/CI gevşetilmez.
 
 ### WP-09 — Master Data (3)
 1. Malt, şerbetçiotu, maya, diğer malzemeler; üretici teknik föyü ve kaynak kimliği.
@@ -180,7 +180,7 @@ Main kontrolü: `3029f00`. Bu bölüm önceki tarihli sayımları yeniden saymaz
 - WP-01/05: #921 bağımsız inceleme kuyruğudur. #927, #880 yerine önerilen entegrasyon dalıdır; tek yazarlı koordinasyon ve güncel review/CI gerekir. #880 ve #927 birlikte teslim sayılmaz.
 - WP-04: #900 gap indeksi `c87a106`, #901 engine gap indeksi `3029f00` ile merge edilmiştir. İndeksler eksik API uygulaması değildir. #899 açık; onaylı tarih semantiği, workspace izolasyonu ve atomik OpenAPI/client teslimi gerekir. #906/#907/#908 API engelleri sürer; spekülatif migration başlatılmaz.
 - WP-06: #918 monitoring kodu `7377a7d` ile merge edilmiştir. Bu kayıt canlı altyapı kurulumu veya alarm tatbikatı kanıtı değildir.
-- WP-08: #783 merge ve #805 ancestry doğrulandı. #805 `fc75a55` draft; standart yeşil CI gerçek ekran görsel kabulü değildir. WebKit ve güncel rapor/görsel kanıtları eksiktir. #804 report-mode, baseline, iki stabil hafta ve sahip aktivasyonu koşullarını korur.
+- WP-08: #783 merge ve #805 ancestry doğrulandı. #805 `fc75a55` draft; standart yeşil CI gerçek ekran görsel kabulü değildir. WebKit ve güncel rapor/görsel kanıtları eksiktir. #804 report-mode, baseline, 1 gün stabilite ve sahip aktivasyonu koşullarını korur. Sahip kararı (Oğuz, 2026-12-05): kalıcı; kaynak #804 yorumu.
 - Ortak Kit: #728 `45ff085` ile merge edildi; React Aria 1.22.1 için Claude mimari onayı #445 yorumunda vardır. Eski bağımlılık engeli bu pilotun merge durumunu artık açıklamaz. #447 için gerçek kalan AppShell işi, ortak entegrasyon sahipliğiyle çakışma kontrolünden sonra yürütülür.
 
 Kaynaklar: [inceleme kuyruğu #921](https://github.com/oguzbay-del/brewery/issues/921), [pilot #728](https://github.com/oguzbay-del/brewery/pull/728), [görsel kapsam #805](https://github.com/oguzbay-del/brewery/pull/805), [üretim API #899](https://github.com/oguzbay-del/brewery/pull/899). Ekran kabulü [matris](URUN-EKRAN-MATRISI.md) ile ayrı izlenir. Codex merge veya C onayı vermez.
