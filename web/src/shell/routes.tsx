@@ -8,6 +8,7 @@ import { e48Text } from '../screens/e48/text';
 
 import { ContainersScreen } from '../containers/ContainersScreen';
 import BatchRoute from '../batches/BatchRoute';
+import { StockRoute } from '../inventory/StockRoute';
 import { ModuleGate, ModuleNotice } from '../modules/ModuleGate';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import { useWorkspace } from '../workspace/useWorkspace';
@@ -67,6 +68,7 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
     '/': labels.home,
     '/recipes': labels.recipes,
     '/batches': labels.batches,
+    '/stock': labels.stock,
     '/containers': labels.containers,
     '/settings': labels.settings,
   };
@@ -90,6 +92,7 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
         <>
           <ModuleGate moduleId={ROUTE_MODULES[route]}>
             {route === '/batches' && <BatchRoute />}
+            {route === '/stock' && <StockRoute />}
             {route === '/containers' && <ContainersScreen />}
             {route === '/settings' && (
               <>
