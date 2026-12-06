@@ -28,6 +28,36 @@ struct PhoneE01E11ScopeTests {
         #expect(PhoneE01E11Key.e10.scope(in: .business) == .full)
     }
 
+    @Test func e03BoilProgramIsReadOnlyInBothModes() {
+        #expect(PhoneE01E11Key.e03.scope(in: .home) == .readOnly)
+        #expect(PhoneE01E11Key.e03.scope(in: .business) == .readOnly)
+    }
+
+    @Test func e03BoilProgramHasNoMutationActions() {
+        #expect(PhoneE01E11Key.e03.allowedActions.isEmpty)
+    }
+
+    @Test func e03BoilProgramUsesOnlyRecipeReadOperations() {
+        #expect(PhoneE01E11Key.e03.apiOperations == ["recipe_list", "recipe_get"])
+    }
+
+    @Test func e03PresentationHidesCallerActions() {
+        let presentation = PhoneE01E11Presentation(
+            screen: .e03,
+            title: "Boil program",
+            fields: [
+                PhoneE01E11Field(id: "step", label: "Step", value: "Boil 60 min"),
+            ],
+            actions: [
+                PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
+                PhoneE01E11ActionItem(action: .recordMeasurement, label: "Record measurement"),
+            ]
+        )
+
+        #expect(presentation.allowedActions(in: .home).isEmpty)
+        #expect(presentation.allowedActions(in: .business).isEmpty)
+    }
+
     @Test func readOnlyScreensExposeNoMutationActions() {
         for screen in [PhoneE01E11Key.e03, .e06, .e09] {
             #expect(screen.allowedActions.isEmpty)

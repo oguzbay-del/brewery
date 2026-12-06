@@ -65,7 +65,11 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         switch self {
         case .e01:
             return mode == .home ? .full : .unavailable
-        case .e03, .e06, .e11:
+        case .e03:
+            // Boil program of a recipe. This screen shows data only on iPhone in both modes.
+            // Recipe editing is iPad and web work.
+            return .readOnly
+        case .e06, .e11:
             return .readOnly
         case .e04, .e05, .e07:
             return .shortActions
@@ -82,7 +86,10 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         switch self {
         case .e01:
             [.startRecipeWizard, .startBatch]
-        case .e03, .e06, .e09:
+        case .e03:
+            // Read-only. Do not add a mutation action for the boil program.
+            []
+        case .e06, .e09:
             []
         case .e04:
             [.completeStep, .recordMeasurement]
