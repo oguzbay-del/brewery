@@ -1717,10 +1717,11 @@ pub async fn stock_correction_create(
     }
     if let Some(document) = body.scanned_document_id {
         // The foreign key also refuses a document of another workspace. This check gives a
-        // clear answer and refuses a deleted document before the insert.
+        // clear answer and refuses a deleted or unfinished document before the insert.
+        // Owner decision (06.12.2026, #996): only a completed upload can be bound.
         let found: Option<i32> = sqlx::query_scalar(
             "SELECT 1 FROM scanned_documents \
-             WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL",
+             WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL AND uploaded_at IS NOT NULL",
         )
         .bind(ws)
         .bind(document)
