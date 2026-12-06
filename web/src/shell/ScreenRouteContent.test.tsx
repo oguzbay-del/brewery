@@ -31,21 +31,21 @@ describe('ScreenRouteContent E33', () => {
   it('renders the alternative recipe form for a ready workspace with write access', () => {
     mocks.useWorkspace.mockReturnValue({ status: 'ready', workspaceId: 'w1' });
     mocks.useModuleAccess.mockReturnValue('on');
-    renderRoute('#/recipes/new?type=mead');
+    renderRoute('#/recipes/new?type=alternative');
     expect(screen.getByTestId('e33')).toHaveTextContent('w1:true');
   });
 
   it('passes read-only access as canWrite false', () => {
     mocks.useWorkspace.mockReturnValue({ status: 'ready', workspaceId: 'w1' });
     mocks.useModuleAccess.mockReturnValue('read_only');
-    renderRoute('#/recipes/new');
+    renderRoute('#/recipes/new?type=alternative');
     expect(screen.getByTestId('e33')).toHaveTextContent('w1:false');
   });
 
   it('renders nothing while the workspace is not ready', () => {
     mocks.useWorkspace.mockReturnValue({ status: 'loading' });
     mocks.useModuleAccess.mockReturnValue('on');
-    renderRoute('#/recipes/new');
+    renderRoute('#/recipes/new?type=alternative');
     expect(screen.queryByTestId('e33')).toBeNull();
   });
 });

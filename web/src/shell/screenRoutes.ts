@@ -38,7 +38,13 @@ export function matchScreenRoute(hash: string): ScreenRouteMatch | null {
   for (const route of SCREEN_ROUTES) {
     const params = matchPath(route.pattern, path);
     if (!params) continue;
-    for (const [key, value] of new URLSearchParams(search)) {
+    const query = new URLSearchParams(search);
+    if (
+      route.query &&
+      !Object.entries(route.query).every(([key, value]) => query.get(key) === value)
+    )
+      continue;
+    for (const [key, value] of query) {
       if (!params[key]) params[key] = value;
     }
     return { route, params };

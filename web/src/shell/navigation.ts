@@ -38,6 +38,8 @@ export interface ScreenRoute {
   pattern: string;
   /** The module that the screen needs, or `null` for none. */
   moduleId: string | null;
+  /** Optional query filter. The route matches only when every listed key has the listed value. */
+  query?: Record<string, string>;
 }
 
 /**
@@ -53,7 +55,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E28', pattern: '/settings/alert-rules', moduleId: null },
   { key: 'E30', pattern: '/settings/devices', moduleId: null },
   { key: 'E32', pattern: '/calendar', moduleId: 'core' },
-  { key: 'E33', pattern: '/recipes/new', moduleId: 'core' },
+  { key: 'E33', pattern: '/recipes/new', moduleId: 'core', query: { type: 'alternative' } },
   { key: 'E41', pattern: '/settings/invite', moduleId: 'team' },
   { key: 'E47', pattern: '/recipes/:versionId/scale', moduleId: 'core' },
   { key: 'E52', pattern: '/ingredients/new', moduleId: 'core' },

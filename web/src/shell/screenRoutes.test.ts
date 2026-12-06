@@ -3,12 +3,19 @@ import { ROUTES, ROUTE_MODULES, SCREEN_ROUTES } from './navigation';
 import { matchScreenRoute } from './screenRoutes';
 
 describe('matchScreenRoute', () => {
-  it.each(SCREEN_ROUTES.filter((r) => !r.pattern.includes(':')))(
+  it.each(SCREEN_ROUTES.filter((r) => !r.pattern.includes(':') && !r.query))(
     'matches the fixed path $pattern',
     (route) => {
       expect(matchScreenRoute(`#${route.pattern}`)?.route.key).toBe(route.key);
     },
   );
+
+  it('matches E33 only with the query type=alternative', () => {
+    expect(matchScreenRoute('#/recipes/new?type=alternative')?.route.key).toBe('E33');
+    expect(matchScreenRoute('#/recipes/new')?.route.key).not.toBe('E33');
+    expect(matchScreenRoute('#/recipes/new?type=other')?.route.key).not.toBe('E33');
+    expect(matchScreenRoute('#/recipes/new')).toBeNull();
+  });
 
   it('reads a path parameter', () => {
     const match = matchScreenRoute('#/recipes/v%201/scale');
@@ -37,9 +44,10 @@ describe('matchScreenRoute', () => {
 });
 
 describe('SCREEN_ROUTES consistency', () => {
-  it('has unique keys and patterns', () => {
+  it('has unique keys and unique patterns among routes without a query', () => {
     expect(new Set(SCREEN_ROUTES.map((r) => r.key)).size).toBe(SCREEN_ROUTES.length);
-    expect(new Set(SCREEN_ROUTES.map((r) => r.pattern)).size).toBe(SCREEN_ROUTES.length);
+    const plain = SCREEN_ROUTES.filter((r) => !r.query);
+    expect(new Set(plain.map((r) => r.pattern)).size).toBe(plain.length);
   });
 
   it('does not repeat a navigation route', () => {
