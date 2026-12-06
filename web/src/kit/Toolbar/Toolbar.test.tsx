@@ -39,6 +39,38 @@ describe('Toolbar', () => {
     expect(extra).toHaveBeenCalledOnce();
   });
 
+  it('announces dialog actions in the overflow menu', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(100);
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 60,
+    } as DOMRect);
+    render(
+      <Toolbar
+        label="Actions"
+        moreLabel="More"
+        primaryActions={[{ id: 'first', label: 'First', onAction: vi.fn() }]}
+        additionalActions={[
+          { id: 'edit', label: 'Edit', opensDialog: true, onAction: vi.fn() },
+          { id: 'save', label: 'Save', onAction: vi.fn() },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    expect(await screen.findByRole('menuitem', { name: 'Edit' })).toHaveAttribute(
+      'aria-haspopup',
+      'dialog',
+    );
+    expect(screen.getByRole('menuitem', { name: 'Save' })).not.toHaveAttribute('aria-haspopup');
+  });
+
   it('keeps additional actions visible in a wide vertical toolbar', () => {
     vi.stubGlobal(
       'ResizeObserver',

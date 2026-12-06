@@ -48,6 +48,22 @@ describe('ComboBox', () => {
     expect(screen.queryByRole('option', { name: 'Stout' })).toBeNull();
   });
 
+  it('updates the available options when the parent changes them', () => {
+    const { rerender } = setup();
+    rerender(
+      <ComboBox
+        label="Beer style"
+        toggleLabel="Show styles"
+        emptyLabel="No style found"
+        options={[{ value: 'porter', label: 'Porter' }]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Show styles/ }));
+    expect(screen.getByRole('option', { name: 'Porter' })).toBeVisible();
+    expect(screen.queryByRole('option', { name: 'Pale Ale' })).toBeNull();
+  });
+
   it('shows the empty label when nothing matches', () => {
     setup();
     const input = screen.getByRole('combobox', { name: 'Beer style' });

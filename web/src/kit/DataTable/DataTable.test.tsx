@@ -96,6 +96,20 @@ describe('DataTable', () => {
     expect((onSelectionChange.mock.calls.at(-1)?.[0] as Selection) === 'all').toBe(true);
   });
 
+  it('uses the first data column as the row header when selection is enabled', () => {
+    render(
+      <DataTable
+        aria-label="Tanks"
+        columns={[{ id: 'name', header: 'Tank', render: (row) => row.name }]}
+        rows={rows}
+        selectionMode="multiple"
+        selectAllLabel="Select all tanks"
+        selectRowLabel={(row) => `Select ${row.name}`}
+      />,
+    );
+    expect(screen.getByRole('rowheader', { name: 'FV2' })).toBeVisible();
+  });
+
   it('shows selected rows from selectedKeys', () => {
     render(
       <DataTable

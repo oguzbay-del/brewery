@@ -151,6 +151,7 @@ export function Toolbar({
                     id={action.id}
                     textValue={action.label}
                     isDisabled={action.isDisabled}
+                    aria-haspopup={action.opensDialog ? 'dialog' : undefined}
                     onAction={action.onAction}
                     className="kit-toolbar-menu-item"
                   >
