@@ -17,7 +17,15 @@ export default function DeviceKeyDialog({ deviceKey, ingestUrl, strings, onClose
   }
 
   return (
-    <dialog open aria-label={strings.keyTitle}>
+    <dialog
+      open
+      aria-label={strings.keyTitle}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        onClose();
+      }}
+    >
       <h2>{strings.keyTitle}</h2>
       <p role="alert">{strings.keyWarning}</p>
       {ingestUrl && <p>{ingestUrl}</p>}
