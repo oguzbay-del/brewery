@@ -185,6 +185,19 @@ def validate_targets(paths, protected, class_c, deps):
     return problems
 
 
+def missing_parents(paths):
+    """Return one problem for each target whose parent folder is not in the repository.
+
+    A new file is allowed. Its folder must exist, so a path that invents a folder is refused.
+    """
+    problems = []
+    for path in paths:
+        parent = os.path.dirname(path)
+        if parent and not os.path.isdir(os.path.join(REPO_ROOT, parent)):
+            problems.append(f"Target folder does not exist in the repository: {path}")
+    return problems
+
+
 def changed_files():
     """Return (path, is_new) for each uncommitted change, including untracked files."""
     out = subprocess.run(
@@ -301,6 +314,8 @@ def main(argv):
     protected = load_protected()
     targets = parse_targets(body)
     problems = validate_targets(targets, protected, class_c, deps)
+    if command == "targets":
+        problems += missing_parents(targets)
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
