@@ -14,6 +14,8 @@ import { useModuleAccess } from '../modules/ModulesProvider';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { matchWp01Route, Wp01RouteContent } from '../screen-delivery/wp01/routes';
 import { ROUTE_MODULES, ROUTES, type AppRoute } from './navigation';
+import { ScreenRouteContent } from './ScreenRouteContent';
+import { matchScreenRoute } from './screenRoutes';
 
 export { ROUTES, type AppRoute };
 
@@ -51,6 +53,17 @@ function BatchHeading({ title }: { title: string }) {
   return <h1>{title}</h1>;
 }
 
+// E07 (K9): the shopping list shows on Home. Hide it when the stock module is off.
+function HomeShoppingList() {
+  const access = useModuleAccess('stock');
+  if (access === 'off') return null;
+  return (
+    <ModuleGate moduleId="stock">
+      <StockRoute />
+    </ModuleGate>
+  );
+}
+
 export const SIGNIN_HASH = '#/signin';
 // Account deletion (E48) is reached from Settings. Like sign-in, it is not a module
 // and not in ROUTES; it renders outside ModuleGate.
@@ -63,6 +76,7 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
   if (hash === SIGNIN_HASH) return <SignInScreen />;
   if (hash === ACCOUNT_DELETION_HASH) return <E48Route />;
   const wp01Match = matchWp01Route(hash);
+  const screenMatch = wp01Match ? null : matchScreenRoute(hash);
   const route = readHashRoute(hash);
   const title: Record<AppRoute, string> = {
     '/': labels.home,
@@ -75,10 +89,12 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
 
   return (
     <section
-      aria-labelledby={!wp01Match && route !== '/batches' ? 'app-route-heading' : undefined}
-      aria-label={!wp01Match && route === '/batches' ? title[route] : undefined}
+      aria-labelledby={
+        !wp01Match && !screenMatch && route !== '/batches' ? 'app-route-heading' : undefined
+      }
+      aria-label={!wp01Match && !screenMatch && route === '/batches' ? title[route] : undefined}
     >
-      {wp01Match ? null : route === '/batches' ? (
+      {wp01Match || screenMatch ? null : route === '/batches' ? (
         <BatchHeading title={title[route]} />
       ) : (
         <PageHeader title={title[route]} headingId="app-route-heading" />
@@ -88,9 +104,14 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
         <ModuleGate moduleId={wp01Match.moduleId}>
           <Wp01RouteContent match={wp01Match} />
         </ModuleGate>
+      ) : screenMatch ? (
+        <ModuleGate moduleId={screenMatch.route.moduleId}>
+          <ScreenRouteContent match={screenMatch} />
+        </ModuleGate>
       ) : (
         <>
           <ModuleGate moduleId={ROUTE_MODULES[route]}>
+            {route === '/' && <HomeShoppingList />}
             {route === '/batches' && <BatchRoute />}
             {route === '/stock' && <StockRoute />}
             {route === '/containers' && <ContainersScreen />}
