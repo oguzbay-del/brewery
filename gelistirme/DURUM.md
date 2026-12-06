@@ -10,7 +10,7 @@ Update this section after each important merge and each stage change. The live t
 
 **2. Merge queue** (shared contract files merge one at a time, `gelistirme/dongu/README.md` › 5.10):
 
-1. Merged on main (2026-12-04/05): #1029, #1030, #1031 (API-GAP A, D, C), #1026 (E48), #1038 (`/signin`), #1037 (P0-3 router), #1050, #1051.
+1. Merged on main (2026-12-04/06): #1028, #1029, #1030, #1031 (API-GAP contracts), #1032, #1026 (E48), #1038 (`/signin`), #1037 (P0-3 router), #1050, #1051, #1064–#1067 (API-GAP handlers). API-GAP batch map: `gelistirme/raporlar/API-GAP-harita-1027.md` (issue #1027; 19 issues, 7 blocked by owner or Claude decisions; 6 contradictions to fix in the issues, see the map).
 2. Open, checked 2026-12-06: #1057 (P0-1 context builder, Codex, class C-like change in `belgeler/dongu/`). CI green, but `mergeable_state` is `dirty` (conflict with main); the author must rebase. #1053 (Codex controlled dispatch, class C): CI red in `tutarlılık ve formül testleri`; cause `Out of date: belgeler/api-ozet.md`; fix is to run `python3 -I belgeler/uret-api-ozet.py` on its branch (to be verified after the fix). Drafts: #1069 (P0-3 router, Claude), #1070 (K1 route map), #1071 (UIQ catalog labels).
 
 **3. Loop v3 (#712, ADR-0018):** P0-1 #1033 (PR #1057, open, conflicts with main), P0-2 #1034 (state to be verified), P0-3 #1035 (PR #1037 merged; draft #1069 open), P0-4 #1036 (state to be verified).
