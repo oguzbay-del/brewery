@@ -12,16 +12,28 @@ on:
     types: [labeled]
   issue_comment:
     types: [created]
+  # Automatic pickup: issues with assigned-deepseek and status:ready start here (pickup job).
+  schedule:
+    - cron: "*/15 * * * *"
+  # Manual start of one issue (input issue), or pickup now (no input).
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "Issue number to start. Empty: pick up ready issues now."
+        required: false
+        type: string
 
 permissions:
   contents: write
   pull-requests: write
   issues: write
+  # Needed to dispatch the CI workflows on the agent branch (GITHUB_TOKEN events do not start pull_request runs).
+  actions: write
 
 # One run for each issue. A queued run waits for the running run (no cancel).
 # An event that cannot start work gets its own group, so it cannot replace a queued run.
 concurrency:
-  group: deepseek-${{ github.event.issue.number }}-${{ ((github.event_name == 'issues' && github.event.label.name != 'ai-code') || (github.event_name == 'issue_comment' && !startsWith(github.event.comment.body, '/kod'))) && github.run_id || 'work' }}
+  group: deepseek-${{ github.event.issue.number || inputs.issue }}-${{ ((github.event_name == 'issues' && github.event.label.name != 'ai-code') || (github.event_name == 'issue_comment' && !startsWith(github.event.comment.body, '/kod'))) && github.run_id || 'work' }}
   cancel-in-progress: false
 
 env:
@@ -36,14 +48,52 @@ env:
   LOOP_CONTROL_ISSUE: "344"
 
 jobs:
+  pickup:
+    name: Pick up ready DeepSeek issues
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.issue == '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      issues: read
+      pull-requests: read
+    steps:
+      - name: Dispatch the agent for ready issues (oldest first, at most 5 per run)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if gh api "repos/$GH_REPO/issues/$LOOP_CONTROL_ISSUE" --jq '.labels[].name' | grep -qx 'loop:pause'; then
+            echo "::notice::Issue #$LOOP_CONTROL_ISSUE has the label loop:pause. No pickup."
+            exit 0
+          fi
+          gh api --paginate "repos/$GH_REPO/issues?labels=assigned-deepseek,status:ready&state=open&per_page=100&sort=created&direction=asc" \
+            --jq '.[] | select(.pull_request | not) | select([.labels[].name] | (index("loop:pause") | not) and (index("loop:needs-owner") | not)) | .number' \
+            | head -n 5 > "$RUNNER_TEMP/ready.txt"
+          if [[ ! -s "$RUNNER_TEMP/ready.txt" ]]; then
+            echo "No ready DeepSeek issue."
+            exit 0
+          fi
+          while read -r n; do
+            echo "Dispatching the agent for issue #$n."
+            jq -n --arg issue "$n" --arg ref "$DEFAULT_BRANCH" '{ref: $ref, inputs: {issue: $issue}}' \
+              | gh api -X POST "repos/$GH_REPO/actions/workflows/deepseek-agent.yml/dispatches" --input -
+          done < "$RUNNER_TEMP/ready.txt"
+
   deepseek:
     name: Aider with DeepSeek
     # The bot itself never starts a run. Non-matching events are skipped here.
     if: >-
-      github.actor != 'github-actions[bot]' &&
+      (github.event_name == 'workflow_dispatch' && inputs.issue != '') ||
       (
-        (github.event_name == 'issues' && github.event.label.name == 'ai-code') ||
-        (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/kod'))
+        github.actor != 'github-actions[bot]' &&
+        (
+          (github.event_name == 'issues' && github.event.label.name == 'ai-code') ||
+          (github.event_name == 'issue_comment' && startsWith(github.event.comment.body, '/kod'))
+        )
       )
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -54,7 +104,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           ACTOR: ${{ github.actor }}
-          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
           IS_PR: ${{ github.event.issue.pull_request != null }}
         run: |
           set -euo pipefail
@@ -72,6 +122,15 @@ jobs:
           # 2. The item has a pause or owner label.
           if gh issue view "$ISSUE_NUMBER" --json labels --jq '.labels[].name' | grep -Eqx 'loop:pause|loop:needs-owner'; then
             skip "Issue or PR #$ISSUE_NUMBER has the label loop:pause or loop:needs-owner."
+          fi
+
+          # 2b. A dispatched run needs the ready label. It takes the issue as in progress first,
+          # so an overlapping pickup tick cannot start the same issue again.
+          if [[ "$EVENT" == "workflow_dispatch" ]]; then
+            if ! gh issue view "$ISSUE_NUMBER" --json labels --jq '.labels[].name' | grep -qx 'status:ready'; then
+              skip "Issue #$ISSUE_NUMBER has no status:ready label."
+            fi
+            gh issue edit "$ISSUE_NUMBER" --remove-label status:ready --add-label status:in-progress
           fi
 
           # 3. The commenter must have write permission.
@@ -435,7 +494,7 @@ jobs:
             else
               echo "The gate passed: no class C path, no dependency change, no file outside Hedef Dosyalar."
             fi
-            echo "A pull request from the workflow token does not start CI by itself. Push an empty commit or close and reopen the PR to start CI."
+            echo "CI for this branch is started by the agent (workflow_dispatch), not by a pull_request event."
           } > "$WORK/pr-body.md"
 
           existing="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
@@ -463,6 +522,20 @@ jobs:
           else
             gh pr edit "$pr_number" --remove-label class:c 2>/dev/null || true
           fi
+
+          # Start CI on the branch. A pull_request event needs a token that is not GITHUB_TOKEN,
+          # so the agent dispatches each CI workflow. A failed dispatch fails this job.
+          dispatch() {
+            jq -n --arg ref "$BRANCH" --argjson inputs "${2:-null}" \
+              '{ref: $ref} + (if $inputs == null then {} else {inputs: $inputs} end)' \
+              | gh api -X POST "repos/$GH_REPO/actions/workflows/$1/dispatches" --input - > /dev/null
+          }
+          for wf in actionlint altyapi belgeler sozlesme sunucu web ios marketing-site; do
+            dispatch "$wf.yml"
+            echo "Dispatched $wf.yml on $BRANCH."
+          done
+          dispatch yetki.yml "$(jq -n --arg pr "$pr_number" '{pr_number: $pr}')"
+          echo "Dispatched yetki.yml on $BRANCH for PR #$pr_number."
 
       - name: Report failure on the issue
         # A failure of any step after the preflight: comment, set status:blocked only.
