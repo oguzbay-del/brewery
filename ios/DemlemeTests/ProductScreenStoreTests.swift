@@ -38,4 +38,9 @@ struct ProductScreenStoreTests {
         }
         #expect(store.phase == .failed(requestID: "req-503"))
     }
+
+    @Test func dailyTankRoundStartsUnavailableWithoutRequest() {
+        let store = ProductScreenStore<String>(phase: .unavailable)
+        #expect(store.phase == .unavailable)
+    }
 }

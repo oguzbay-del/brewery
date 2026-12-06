@@ -78,6 +78,38 @@ struct IPadProductScreensView: View {
     }
 }
 
+struct DailyTankRoundScreen: View {
+    @State private var store = ProductScreenStore<String>(phase: .unavailable)
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
+                phaseContent
+            }
+            .padding(DemlemeMetric.space4)
+            .frame(maxWidth: DemlemeMetric.contentMax)
+        }
+        .navigationTitle("Daily tank round")
+        .background(DemlemeColor.bg)
+        .accessibilityIdentifier("screen.e45")
+    }
+
+    @ViewBuilder
+    private var phaseContent: some View {
+        switch store.phase {
+        case .unavailable:
+            Callout(
+                tone: .info,
+                title: "Daily tank round",
+                message: "The tank route is not available"
+            )
+            .accessibilityIdentifier("screen.e45.unavailable")
+        default:
+            ProgressView()
+        }
+    }
+}
+
 struct BatchStartScreen: View {
     let recipeVersionID: String
     let service: any BatchStartService
@@ -147,7 +179,7 @@ struct BatchStartScreen: View {
         case let .ready(result):
             Callout(tone: .success, title: "\(result.code) · \(result.name)")
                 .accessibilityIdentifier("screen.e46.ready")
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await create() }
             }
@@ -214,7 +246,7 @@ struct RecipeScaleScreen: View {
             ProgressView(ProductScreenCopy.loading())
         case let .ready(result):
             ScaleResultView(result: result)
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await preview() }
             }
@@ -299,7 +331,7 @@ struct HowCalculatedScreen: View {
         case let .ready(result):
             CalculationResultView(result: result)
                 .accessibilityIdentifier("screen.e51.ready")
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await load() }
             }
@@ -379,6 +411,7 @@ struct ProductScreenFailureView<Value: Equatable>: View {
         case .signInRequired: ProductScreenCopy.signIn()
         case .permissionDenied: ProductScreenCopy.permission()
         case .notFound: ProductScreenCopy.notFound()
+        case .unavailable: ProductScreenCopy.loadError()
         case let .failed(requestID):
             if let requestID {
                 "\(ProductScreenCopy.loadError()) · \(requestID)"
@@ -436,6 +469,12 @@ private enum ProductScreenPreviewData {
             engineVersion: "1.0.0",
             source: "engine"
         )
+    }
+}
+
+#Preview("E45 · unavailable") {
+    NavigationStack {
+        DailyTankRoundScreen()
     }
 }
 
