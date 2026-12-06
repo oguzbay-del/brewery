@@ -59,6 +59,8 @@ jobs:
         run: |
           python3 -I .github/scripts/test_ci_fix_dispatcher.py
           python3 -I .github/scripts/test_ci_fix_run.py
+      - name: Branch sync tests
+        run: python3 -I .github/scripts/test_branch_sync.py
       - name: Formül test vektörleri
         working-directory: formuller
         run: |
