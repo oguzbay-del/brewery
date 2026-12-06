@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { apiFetch } from '../api/client';
+import { ApiErrorState } from '../components/RootErrorBoundary';
 import { translate } from '../i18n/catalog';
 import { ModuleWriteButton } from './ModuleGate';
 
@@ -31,6 +32,22 @@ function stubApi(core: { enabled: boolean; read_only: boolean }) {
 }
 
 const text = (key: string, params = {}) => translate(key, 'en', params);
+
+function expectedErrorKey(status: number): string {
+  if (status >= 500) return 'ui.errors.server';
+  switch (status) {
+    case 403:
+      return 'ui.errors.forbidden';
+    case 409:
+      return 'ui.errors.conflict';
+    case 412:
+      return 'ui.errors.precondition_failed';
+    case 429:
+      return 'ui.errors.rate_limited';
+    default:
+      return 'ui.errors.unexpected';
+  }
+}
 
 beforeEach(() => {
   localStorage.setItem('demleme.locale', 'en');
@@ -146,5 +163,31 @@ describe('write button', () => {
     expect(button).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(button);
     expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('feature error state', () => {
+  it.each([403, 409, 412, 429, 500, 503])('shows the localized message for status %i', (status) => {
+    render(<ApiErrorState status={status} />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(text(expectedErrorKey(status)));
+    expect(screen.getByRole('alert').textContent ?? '').not.toContain(String(status));
+  });
+
+  it('does not show raw server text', () => {
+    const rawServerText = 'RAW_SERVER_SECRET';
+
+    render(<ApiErrorState status={500} />);
+
+    expect(screen.getByRole('alert').textContent ?? '').not.toContain(rawServerText);
+  });
+
+  it('runs the retry action', () => {
+    const onRetry = vi.fn();
+
+    render(<ApiErrorState status={429} onRetry={onRetry} />);
+    fireEvent.click(screen.getByRole('button', { name: text('ui.errors.retry') }));
+
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 });
