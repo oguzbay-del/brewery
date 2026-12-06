@@ -3,6 +3,7 @@ import { PageHeader } from '../kit/PageHeader/PageHeader';
 import type { ShellLabels } from './AppShell';
 import { ModulesList } from '../settings/ModulesList';
 import SignInScreen from '../signin/SignInScreen';
+import InviteAcceptanceScreen from '../invites/InviteAcceptanceScreen';
 import { E48Route } from '../screens/e48';
 import { e48Text } from '../screens/e48/text';
 
@@ -68,6 +69,17 @@ export const SIGNIN_HASH = '#/signin';
 // Account deletion (E48) is reached from Settings. Like sign-in, it is not a module
 // and not in ROUTES; it renders outside ModuleGate.
 export const ACCOUNT_DELETION_HASH = '#/settings/account-deletion';
+// Invitation acceptance (E64) is reached from an e-mail link before the user has a
+// workspace, so it renders outside ModuleGate, like sign-in.
+export function matchInviteHash(hash: string): string | null {
+  const match = /^#\/invite\/([^/?#]+)$/.exec(hash);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return null;
+  }
+}
 
 export function RouteContent({ labels }: { labels: ShellLabels }) {
   const hash = useHashLocation();
@@ -75,6 +87,8 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
   // It is not in ROUTES because it is not a navigation entry.
   if (hash === SIGNIN_HASH) return <SignInScreen />;
   if (hash === ACCOUNT_DELETION_HASH) return <E48Route />;
+  const inviteToken = matchInviteHash(hash);
+  if (inviteToken !== null) return <InviteAcceptanceScreen token={inviteToken} />;
   const wp01Match = matchWp01Route(hash);
   const screenMatch = wp01Match ? null : matchScreenRoute(hash);
   const route = readHashRoute(hash);
