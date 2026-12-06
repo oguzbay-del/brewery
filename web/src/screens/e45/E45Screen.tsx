@@ -2,15 +2,26 @@ import { Button, DataTable, StateView, SummaryCard } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
 import './E45Screen.css';
 
-export interface E45TankRow {
+export interface E45TankTourAlert {
+  code: string;
+  severity: string;
+}
+
+export interface E45TankTourMeasurement {
+  kind: string;
+  value: number;
+  unit: string;
+  at: string;
+}
+
+export interface E45TankTourRow {
   id: string;
-  tank: string;
-  batch: string;
-  stage: string;
-  temperature: string;
-  gravity: string;
-  pressure: string;
-  note: string;
+  vesselName: string;
+  status: string;
+  batchName?: string | null;
+  daysInVessel?: number | null;
+  lastMeasurement?: E45TankTourMeasurement | null;
+  alerts?: E45TankTourAlert[];
 }
 
 export interface E45Summary {
@@ -26,13 +37,12 @@ export interface E45Text {
   tableLabel: string;
   printLabel: string;
   columns: {
-    tank: string;
+    vessel: string;
     batch: string;
-    stage: string;
-    temperature: string;
-    gravity: string;
-    pressure: string;
-    note: string;
+    daysInVessel: string;
+    lastMeasurement: string;
+    status: string;
+    alerts: string;
   };
   loadingTitle: string;
   emptyTitle: string;
@@ -47,10 +57,20 @@ export interface E45Text {
 export interface E45ScreenProps {
   text: E45Text;
   state?: 'ready' | 'loading' | 'error' | 'permission';
-  rows?: E45TankRow[];
+  rows?: E45TankTourRow[];
   summaries?: E45Summary[];
   onPrint?: () => void;
   onRetry?: () => void;
+}
+
+function measurementLabel(measurement?: E45TankTourMeasurement | null): string {
+  if (!measurement) return '-';
+  return `${measurement.value} ${measurement.unit} (${measurement.kind})`;
+}
+
+function alertsLabel(alerts?: E45TankTourAlert[]): string {
+  if (!alerts || alerts.length === 0) return '-';
+  return alerts.map((alert) => `${alert.severity}: ${alert.code}`).join(', ');
 }
 
 export function E45Screen({
@@ -115,28 +135,26 @@ export function E45Screen({
           aria-label={text.tableLabel}
           rows={rows}
           columns={[
-            { id: 'tank', header: text.columns.tank, render: (r) => r.tank, isRowHeader: true },
-            { id: 'batch', header: text.columns.batch, render: (r) => r.batch },
-            { id: 'stage', header: text.columns.stage, render: (r) => r.stage },
             {
-              id: 'temperature',
-              header: text.columns.temperature,
-              render: (r) => r.temperature,
+              id: 'vesselName',
+              header: text.columns.vessel,
+              render: (r) => r.vesselName,
+              isRowHeader: true,
+            },
+            { id: 'batchName', header: text.columns.batch, render: (r) => r.batchName ?? '-' },
+            {
+              id: 'daysInVessel',
+              header: text.columns.daysInVessel,
+              render: (r) => r.daysInVessel ?? '-',
               numeric: true,
             },
             {
-              id: 'gravity',
-              header: text.columns.gravity,
-              render: (r) => r.gravity,
-              numeric: true,
+              id: 'lastMeasurement',
+              header: text.columns.lastMeasurement,
+              render: (r) => measurementLabel(r.lastMeasurement),
             },
-            {
-              id: 'pressure',
-              header: text.columns.pressure,
-              render: (r) => r.pressure,
-              numeric: true,
-            },
-            { id: 'note', header: text.columns.note, render: (r) => r.note },
+            { id: 'status', header: text.columns.status, render: (r) => r.status },
+            { id: 'alerts', header: text.columns.alerts, render: (r) => alertsLabel(r.alerts) },
           ]}
           emptyState={
             <StateView kind="empty" title={text.emptyTitle} description={text.emptyDescription} />
