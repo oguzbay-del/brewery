@@ -24,6 +24,10 @@ private actor StubAccountAccessService: AccountAccessService {
         identities = value
     }
 
+    func setEmailResult(_ value: EmailLinkResult) {
+        emailResult = value
+    }
+
     func setSignInResult(_ value: EmailSignInResult) {
         signInResult = value
     }
@@ -94,6 +98,49 @@ struct AccountAccessStoreTests {
 
         #expect(!saved)
         #expect(await service.startCalls == 0)
+    }
+
+    @Test func emailValidationAcceptsNormalAddressesAndRejectsMalformedOnes() {
+        #expect(AccountAccessStore.isValidEmail("emma@example.com"))
+        #expect(AccountAccessStore.isValidEmail("  emma@example.com  "))
+        #expect(!AccountAccessStore.isValidEmail(""))
+        #expect(!AccountAccessStore.isValidEmail("missing-domain"))
+        #expect(!AccountAccessStore.isValidEmail("emma@"))
+        #expect(!AccountAccessStore.isValidEmail("@example.com"))
+        #expect(!AccountAccessStore.isValidEmail("emma@example"))
+        #expect(!AccountAccessStore.isValidEmail("a@b@example.com"))
+        #expect(!AccountAccessStore.isValidEmail(String(repeating: "a", count: 321) + "@example.com"))
+    }
+
+    @Test func linkSentStateIsPublishedWithTheExpiry() async {
+        let service = StubAccountAccessService()
+        await service.setEmailResult(EmailLinkResult(expiresIn: 1200))
+        let store = AccountAccessStore(service: service)
+
+        #expect(store.linkResult == nil)
+        let saved = await store.startEmailLink(email: "emma@example.com")
+
+        #expect(saved)
+        #expect(store.linkResult?.expiresIn == 1200)
+        #expect(store.failure == nil)
+        #expect(!store.isSaving)
+    }
+
+    @Test func failedEmailStartDoesNotPublishALinkResult() async {
+        let service = StubAccountAccessService()
+        await service.setFailure(APIError.problem(
+            code: "unavailable",
+            status: 503,
+            requestId: "req-email",
+            title: nil
+        ))
+        let store = AccountAccessStore(service: service)
+
+        let saved = await store.startEmailLink(email: "emma@example.com")
+
+        #expect(!saved)
+        #expect(store.linkResult == nil)
+        #expect(store.failure == .unavailable(requestID: "req-email"))
     }
 
     @Test func verificationPreservesAccountConflictHint() async {
