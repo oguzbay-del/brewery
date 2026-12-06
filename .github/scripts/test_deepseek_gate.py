@@ -155,6 +155,22 @@ class DiffClass(unittest.TestCase):
             self.assertEqual((out.returncode, out.stdout.strip()), (0, "class-a-b"), out.stderr)
 
 
+class MissingParents(unittest.TestCase):
+    """A target folder must exist. A new file in an existing folder is allowed (task template rule)."""
+
+    def test_existing_folder_and_new_file_are_allowed(self):
+        self.assertEqual(gate.missing_parents(["web/src/devices/DeviceKeyDialog.test.tsx",
+                                               "web/src/devices/NewThing.tsx"]), [])
+
+    def test_invented_folder_is_refused(self):
+        problems = gate.missing_parents(["web/src/screens/e99/api.ts"])
+        self.assertEqual(len(problems), 1)
+        self.assertIn("web/src/screens/e99/api.ts", problems[0])
+
+    def test_root_file_has_no_parent_to_check(self):
+        self.assertEqual(gate.missing_parents(["README.md"]), [])
+
+
 class Check(unittest.TestCase):
     def run_check(self, setup, targets, class_c=False, deps=False):
         with tempfile.TemporaryDirectory() as repo:
