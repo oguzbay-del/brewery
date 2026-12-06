@@ -170,3 +170,96 @@ async fn split_and_transfer_conserve_volume_and_replay(pool: PgPool) {
         ]
     );
 }
+
+async fn transfer_count(pool: &PgPool, ws: Uuid) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM transfers WHERE workspace_id = $1")
+        .bind(ws)
+        .fetch_one(pool)
+        .await
+        .unwrap()
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn transfer_without_record_permission_is_forbidden(pool: PgPool) {
+    let w = production_world(&pool).await;
+    let source = vessel(&pool, w.ws, "FV1").await;
+    let target = vessel(&pool, w.ws, "FV2").await;
+    let key = Uuid::now_v7().to_string();
+    let reply = call_as(
+        &w,
+        w.other,
+        "POST",
+        &format!("/vessels/{source}/transfers"),
+        Some(json!({
+            "target_vessel_id": target, "volume_l": 10, "kind": "transfer",
+            "occurred_at": Utc::now() - Duration::hours(1)
+        })),
+        &[("idempotency-key", key.as_str())],
+    )
+    .await;
+    assert_eq!(reply.status, StatusCode::FORBIDDEN, "{}", reply.body);
+    assert_eq!(transfer_count(&pool, w.ws).await, 0);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn transfer_from_vessel_of_another_workspace_is_not_found(pool: PgPool) {
+    let w = production_world(&pool).await;
+    let target = vessel(&pool, w.ws, "FV2").await;
+    let other_ws = Uuid::now_v7();
+    support::insert_workspace(&pool, other_ws).await;
+    let foreign_source = vessel(&pool, other_ws, "FV1").await;
+    let reply = post(
+        &w,
+        &format!("/vessels/{foreign_source}/transfers"),
+        json!({
+            "target_vessel_id": target, "volume_l": 10, "kind": "transfer",
+            "occurred_at": Utc::now() - Duration::hours(1)
+        }),
+    )
+    .await;
+    assert_eq!(reply.status, StatusCode::NOT_FOUND, "{}", reply.body);
+    assert!(!reply.body.to_string().contains(&foreign_source.to_string()));
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn transfer_into_occupied_target_is_rejected_and_source_unchanged(pool: PgPool) {
+    let w = production_world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let mut batch_ids = Vec::new();
+    for _ in 0..2 {
+        let batch = post(&w, "/batches", json!({"recipe_version_id": version})).await;
+        assert_eq!(batch.status, StatusCode::CREATED, "{}", batch.body);
+        batch_ids.push(batch.body["id"].as_str().unwrap().parse::<Uuid>().unwrap());
+    }
+    let source = vessel(&pool, w.ws, "FV1").await;
+    let target = vessel(&pool, w.ws, "FV2").await;
+    let occupied_at = Utc::now() - Duration::hours(3);
+    initial_occupancy(&pool, w.ws, batch_ids[0], source, occupied_at).await;
+    initial_occupancy(&pool, w.ws, batch_ids[1], target, occupied_at).await;
+
+    let reply = post(
+        &w,
+        &format!("/vessels/{source}/transfers"),
+        json!({
+            "target_vessel_id": target, "volume_l": 20, "kind": "split",
+            "occurred_at": occupied_at + Duration::hours(1)
+        }),
+    )
+    .await;
+    assert_eq!(reply.status, StatusCode::CONFLICT, "{}", reply.body);
+    assert_eq!(reply.body["errors"][0]["code"], "vessel_occupied");
+
+    let mut open: Vec<(Uuid, f64)> = sqlx::query_as(
+        "SELECT vessel_id, volume_l FROM vessel_occupancies
+         WHERE workspace_id = $1 AND upper_inf(period)",
+    )
+    .bind(w.ws)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    open.sort_by_key(|(id, _)| *id);
+    let mut expected = vec![(source, 50.0), (target, 50.0)];
+    expected.sort_by_key(|(id, _)| *id);
+    assert_eq!(open, expected);
+    assert_eq!(transfer_count(&pool, w.ws).await, 0);
+}
