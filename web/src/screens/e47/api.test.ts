@@ -1,0 +1,93 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { apiFetch } from '../../api/client';
+import { getRecipeVersion, scaleRecipeVersion } from './api';
+import type { RecipeVersionLines, ScaleBody, ScaledRecipe } from './api';
+
+vi.mock('../../api/client', () => ({
+  apiFetch: vi.fn(),
+}));
+
+const apiFetchMock = vi.mocked(apiFetch);
+
+const workspaceId = 'workspace one/1';
+const versionId = 'version one/2';
+const versionPath = '/v1/workspaces/workspace%20one%2F1/recipe-versions/version%20one%2F2';
+const scalePath = `${versionPath}/scale`;
+
+const version: RecipeVersionLines = {
+  batch_volume_l: 20,
+  hops: [{ amount_g: 10 }],
+};
+
+const scaled: ScaledRecipe = {
+  factor: 2,
+  batch_volume_l: 40,
+  hops: [{ amount_g: 20 }],
+};
+
+const scaleBody = { factor: 2 } as unknown as ScaleBody;
+
+beforeEach(() => {
+  apiFetchMock.mockReset();
+});
+
+describe('getRecipeVersion', () => {
+  it('calls the recipe version path with encoded ids', async () => {
+    apiFetchMock.mockResolvedValue(version as never);
+
+    await getRecipeVersion(workspaceId, versionId);
+
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect(apiFetchMock).toHaveBeenCalledWith(versionPath, { signal: undefined });
+  });
+
+  it('forwards the abort signal', async () => {
+    const controller = new AbortController();
+    apiFetchMock.mockResolvedValue(version as never);
+
+    await getRecipeVersion(workspaceId, versionId, controller.signal);
+
+    expect(apiFetchMock).toHaveBeenCalledWith(versionPath, { signal: controller.signal });
+  });
+
+  it('returns the apiFetch result', async () => {
+    apiFetchMock.mockResolvedValue(version as never);
+
+    await expect(getRecipeVersion(workspaceId, versionId)).resolves.toBe(version);
+  });
+});
+
+describe('scaleRecipeVersion', () => {
+  it('posts the scale body to the scale path with encoded ids', async () => {
+    apiFetchMock.mockResolvedValue(scaled as never);
+
+    await scaleRecipeVersion(workspaceId, versionId, scaleBody);
+
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect(apiFetchMock).toHaveBeenCalledWith(scalePath, {
+      method: 'POST',
+      body: scaleBody,
+      signal: undefined,
+    });
+  });
+
+  it('forwards the abort signal', async () => {
+    const controller = new AbortController();
+    apiFetchMock.mockResolvedValue(scaled as never);
+
+    await scaleRecipeVersion(workspaceId, versionId, scaleBody, controller.signal);
+
+    expect(apiFetchMock).toHaveBeenCalledWith(scalePath, {
+      method: 'POST',
+      body: scaleBody,
+      signal: controller.signal,
+    });
+  });
+
+  it('returns the apiFetch result', async () => {
+    apiFetchMock.mockResolvedValue(scaled as never);
+
+    await expect(scaleRecipeVersion(workspaceId, versionId, scaleBody)).resolves.toBe(scaled);
+  });
+});
