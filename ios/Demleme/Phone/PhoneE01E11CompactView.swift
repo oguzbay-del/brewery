@@ -69,7 +69,7 @@ struct PhoneE01E11CompactView: View {
 }
 
 #if DEBUG
-#Preview("Phone E01-E11 compact · EN") {
+#Preview("Phone E04 brew day · EN") {
     NavigationStack {
         PhoneE01E11CompactView(
             presentation: PhoneE01E11Presentation(
@@ -80,7 +80,7 @@ struct PhoneE01E11CompactView: View {
                 ],
                 actions: [
                     PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
-                    PhoneE01E11ActionItem(action: .startRecipeWizard, label: "Create recipe"),
+                    PhoneE01E11ActionItem(action: .recordMeasurement, label: "Record measurement"),
                 ]
             ),
             mode: .home,
