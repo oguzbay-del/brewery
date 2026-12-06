@@ -114,6 +114,24 @@ struct IPadE01E10ServiceTests {
         }
     }
 
+    @Test func stockAndShoppingScreenUsesTheThreeDeclaredAPIs() async throws {
+        let transport = ScreenPackageTransport()
+        let service = LiveIPadE01E10Service(
+            api: APIClient(
+                serverURL: URL(string: "https://api.example.test")!,
+                transport: transport
+            )
+        )
+        let snapshot = try await service.overview(.e07)
+        #expect(snapshot.sections.map(\.title) == [
+            IPadText.section(.stockTotals),
+            IPadText.section(.stockLots),
+            IPadText.section(.shopping),
+        ])
+        let operations = Set(await transport.operations).subtracting(["me_session_get"])
+        #expect(operations == ["stock_totals", "stock_lot_list", "shopping_list"])
+    }
+
     @Test func recipeWizardLoadsAllServerOptions() async throws {
         let transport = ScreenPackageTransport()
         let service = LiveIPadE01E10Service(

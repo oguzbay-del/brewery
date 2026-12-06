@@ -199,4 +199,64 @@ struct IPadE01E10StoreTests {
         await store.open(record: detail.sections[0].records[0])
         #expect(store.phase == .detail(detail, recordID: overviewRecord.id, title: overviewRecord.title))
     }
+
+    @Test func stockScreenShowsEmptyStateWhenServerReturnsNoRecords() async {
+        let empty = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(title: IPadText.section(.stockTotals), records: []),
+                IPadScreenSection(title: IPadText.section(.stockLots), records: []),
+                IPadScreenSection(title: IPadText.section(.shopping), records: []),
+            ]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(overview: empty))
+        await store.load(.e07)
+        #expect(store.screen == .e07)
+        #expect(store.phase == .empty)
+    }
+
+    @Test func stockScreenShowsServerRecordsInReadyState() async {
+        let snapshot = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: IPadText.section(.stockTotals),
+                    records: [
+                        IPadScreenRecord(
+                            id: "total-1",
+                            title: "Total",
+                            summary: nil,
+                            fields: [
+                                IPadRecordField(
+                                    label: IPadText.fieldLabel("quantity"),
+                                    value: "10"
+                                )
+                            ]
+                        )
+                    ]
+                )
+            ]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(overview: snapshot))
+        await store.load(.e07)
+        #expect(store.screen == .e07)
+        #expect(store.phase == .ready(snapshot))
+    }
+
+    @Test func stockScreenRecordsDoNotOpenDetail() async {
+        let snapshot = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: IPadText.section(.stockLots),
+                    records: [
+                        IPadScreenRecord(id: "lot-1", title: "Lot", summary: nil, fields: [])
+                    ]
+                )
+            ]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(overview: snapshot))
+        await store.load(.e07)
+        let record = snapshot.sections[0].records[0]
+        #expect(store.canOpen(record: record) == false)
+        await store.open(record: record)
+        #expect(store.phase == .ready(snapshot))
+    }
 }
