@@ -131,6 +131,22 @@ struct IPadE01E10ServiceTests {
         #expect(paths.contains(where: { $0.contains("/styles") }))
     }
 
+    @Test func brewDayOverviewUsesBatchListOnly() async throws {
+        let transport = ScreenPackageTransport()
+        let service = LiveIPadE01E10Service(
+            api: APIClient(
+                serverURL: URL(string: "https://api.example.test")!,
+                transport: transport
+            )
+        )
+        let snapshot = try await service.overview(.e04)
+        #expect(snapshot.sections.map(\.title) == [IPadText.section(.batches)])
+        let operations = Set(await transport.operations)
+        #expect(operations.contains("batch_list"))
+        #expect(!operations.contains("batchstep_list"))
+        #expect(!operations.contains("brewdaypackage_latest"))
+    }
+
     @Test func brewDayAcceptsMissingOptionalPackage() async throws {
         let transport = ScreenPackageTransport()
         let service = LiveIPadE01E10Service(
@@ -141,6 +157,7 @@ struct IPadE01E10ServiceTests {
         )
         let snapshot = try await service.detail(.e04, recordID: "batch-1")
         #expect(snapshot.sections.count == 1)
+        #expect(snapshot.sections.first?.title == IPadText.section(.steps))
         let paths = await transport.paths
         #expect(paths.contains(where: { $0.contains("/steps") }))
         #expect(paths.contains(where: { $0.contains("/brew-day-package") }))
