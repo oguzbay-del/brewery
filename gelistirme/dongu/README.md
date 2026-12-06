@@ -321,14 +321,16 @@ Start the agent in one of two ways:
 
 **Gate.** `.github/scripts/deepseek-gate.py` checks the issue text and the working tree before the commit. The workflow runs the gate and the class C list from the default branch, not from the agent branch. The run fails and opens no PR when:
 
-- a class C path changes without a valid approval. A path is class C when it is in `.github/korumali-yollar.txt` or in the extra list of the gate (`tokens.json` and its generators). Every other path is free,
-- a dependency file changes (`package.json`, `Cargo.toml`, lock files) without the approval word `bagimlilik`,
+- a dependency file changes (`package.json`, `Cargo.toml`, lock files) without a valid `/c-onay <hash> bagimlilik`. Class C paths (`.github/korumali-yollar.txt` and the extra list of the gate) need no approval since 06.12.2026,
+- (a path is class C when it is in `.github/korumali-yollar.txt` or in the extra list; every other path is free),
 - a closed path changes (see below),
 - a file changes that "Hedef Dosyalar" does not name. A new file in the same directory as a named file is allowed.
 
 On failure the workflow writes one comment with the reason and sets `status:blocked`.
 
-**Approval of class C.** A comment `/c-onay <hash>` on the issue. Rules:
+**Class C (owner decision, 06.12.2026, PR #1079).** No approval comment is needed for a class C path. Claude reviews and merges every class C pull request (`class:c`). The closed paths below and the dependency rule still apply.
+
+**Approval of dependency files.** A comment `/c-onay <hash> bagimlilik` on the issue. Rules (the older class C rules below apply to this approval only):
 
 1. The author has write permission. A bot comment does not count.
 2. `<hash>` is the hash of the issue text: `python3 -I .github/scripts/deepseek-gate.py body-hash <file>`. A change of the issue text after the approval ends the approval.
