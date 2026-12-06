@@ -89,4 +89,29 @@ struct PhoneE01E11CompactView: View {
     }
     .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
 }
+
+#Preview("Phone E10 first launch · EN") {
+    NavigationStack {
+        PhoneE01E11CompactView(
+            presentation: PhoneE01E11Presentation(
+                screen: .e10,
+                title: "First launch",
+                fields: [
+                    PhoneE01E11Field(id: "sign-in", label: "Sign in", value: "Apple or Google"),
+                    PhoneE01E11Field(id: "mode", label: "Mode", value: "Home"),
+                    PhoneE01E11Field(id: "region", label: "Region", value: "United States"),
+                    PhoneE01E11Field(id: "equipment", label: "Equipment", value: "Not set"),
+                ],
+                actions: [
+                    PhoneE01E11ActionItem(action: .signIn, label: "Sign in"),
+                    PhoneE01E11ActionItem(action: .chooseModeAndRegion, label: "Choose mode and region"),
+                    PhoneE01E11ActionItem(action: .runEquipmentWizard, label: "Run equipment wizard"),
+                    PhoneE01E11ActionItem(action: .acceptInvitation, label: "Accept invitation"),
+                ]
+            ),
+            mode: .home,
+            perform: { _ in }
+        )
+    }
+}
 #endif

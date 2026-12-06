@@ -28,6 +28,18 @@ struct PhoneE01E11ScopeTests {
         #expect(PhoneE01E11Key.e10.scope(in: .business) == .full)
     }
 
+    @Test func firstLaunchScopeIsFullInBothModes() {
+        #expect(PhoneE01E11Key.e10.scope(in: .home) == .full)
+        #expect(PhoneE01E11Key.e10.scope(in: .business) == .full)
+    }
+
+    @Test func firstLaunchExposesOnlyOnboardingActions() {
+        #expect(
+            PhoneE01E11Key.e10.allowedActions
+                == [.signIn, .chooseModeAndRegion, .runEquipmentWizard, .acceptInvitation]
+        )
+    }
+
     @Test func readOnlyScreensExposeNoMutationActions() {
         for screen in [PhoneE01E11Key.e03, .e06, .e09] {
             #expect(screen.allowedActions.isEmpty)

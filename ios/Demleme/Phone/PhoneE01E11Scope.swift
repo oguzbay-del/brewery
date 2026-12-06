@@ -74,6 +74,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e09:
             return mode == .business ? .readOnly : .unavailable
         case .e10:
+            // First launch uses one flow for Home mode and Business mode.
             return .full
         }
     }
@@ -93,6 +94,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e08:
             [.changeAppearance, .manageNotifications]
         case .e10:
+            // First-launch steps: sign in, choose mode and region, run the equipment wizard, accept an invitation.
             [.signIn, .chooseModeAndRegion, .runEquipmentWizard, .acceptInvitation]
         case .e11:
             [.search]
