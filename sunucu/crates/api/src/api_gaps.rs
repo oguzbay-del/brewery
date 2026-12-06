@@ -526,7 +526,9 @@ pub struct StyleFit {
     pub overall_within_count: u32,
 }
 
-/// Compares the stored results of a recipe with the ranges of a style.
+/// Compares the stored results of a recipe with the ranges of its declared style.
+/// The declared style is the style of the recipe version.
+/// Another style returns `404`.
 /// Uses the published version, or the draft if there is no published version.
 /// A missing stored calculation returns `404`.
 #[utoipa::path(
