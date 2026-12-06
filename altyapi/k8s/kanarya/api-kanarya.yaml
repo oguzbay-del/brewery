@@ -1,0 +1,78 @@
+# Kanarya sürümü: `api` ile aynı özellikler ve kimlik (ServiceAccount api), ayrı imaj. Pod etiketi `app.kubernetes.io/name: api`
+# kalır; böylece NetworkPolicy ve AuthorizationPolicy kuralları kanaryaya da uygulanır.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-kanarya
+  labels: { track: kanarya }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app.kubernetes.io/name: api, track: kanarya }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: api, track: kanarya }
+    spec:
+      serviceAccountName: api
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: api
+          image: demleme/api-kanarya
+          imagePullPolicy: IfNotPresent
+          ports:
+            - { name: http, containerPort: 8080 }
+          env:
+            - { name: PORT, value: "8080" }
+            - { name: SERVICE_NAME, value: api }
+            - name: S3_ACCESS_KEY
+              valueFrom:
+                secretKeyRef: { name: demleme-dis-servisler, key: S3_ACCESS_KEY, optional: true }
+            - name: S3_SECRET_KEY
+              valueFrom:
+                secretKeyRef: { name: demleme-dis-servisler, key: S3_SECRET_KEY, optional: true }
+            - name: INTERNAL_PROXY_TOKEN
+              valueFrom:
+                secretKeyRef: { name: demleme-dis-servisler, key: INTERNAL_PROXY_TOKEN, optional: true }
+            - name: BREW_PACKAGE_KEY
+              valueFrom:
+                secretKeyRef: { name: demleme-dis-servisler, key: BREW_PACKAGE_KEY, optional: true }
+          envFrom:
+            - configMapRef: { name: demleme-config }
+            - secretRef: { name: demleme-dis-servisler }
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 6
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - name: tmp
+          emptyDir: { sizeLimit: 64Mi }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-kanarya
+spec:
+  selector: { app.kubernetes.io/name: api, track: kanarya }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
