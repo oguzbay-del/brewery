@@ -3943,7 +3943,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Records a transfer, split or merge of liquid between two vessels. */
+        /**
+         * Records a transfer or split without loss into an empty vessel.
+         *     Merge requests return a validation error until the blend lineage rules are set.
+         */
         post: operations["vessels_transfer"];
         delete?: never;
         options?: never;
@@ -50852,6 +50855,15 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

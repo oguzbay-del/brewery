@@ -108653,6 +108653,28 @@
             },
             "description": "Upgrade required"
           },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "precondition_required": {
+                    "summary": "Precondition required",
+                    "value": {
+                      "code": "precondition_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 428,
+                      "title": "Precondition required",
+                      "type": "/errors/precondition_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Precondition required"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -108746,7 +108768,7 @@
             "bearer": []
           }
         ],
-        "summary": "Records a transfer, split or merge of liquid between two vessels.",
+        "summary": "Records a transfer or split without loss into an empty vessel.\nMerge requests return a validation error until the blend lineage rules are set.",
         "tags": [
           "settings"
         ],
