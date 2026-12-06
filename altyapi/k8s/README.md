@@ -37,6 +37,13 @@ Doğrulama: `kubectl kustomize altyapi/k8s/overlays/<ad>` ve `kubectl apply --dr
   - **Canlı (GKE, EKS, AKS; to be verified):** aynı `base/mesh.yaml` kullanılır. Istio'yu ortamdaki araçla kur (`istioctl install --set profile=ambient` ya da Helm: `base`, `istiod`, `cni`, `ztunnel`), sürümü 1.28.0'a sabitle ve `istio-system` ad alanında Pod Security `privileged` ver (istio-cni ve ztunnel ayrıcalıklıdır). GKE'de `istio-cni` için `global.platform=gke` ve `resourcequota` gerekir (kube-system kotası). Sertifika kökü `istiod`'dur; üretimde kendi CA'nı bağla (`cacerts` Secret'ı ya da cert-manager istio-csr) ve kök anahtarı depoya yazma. `overlays/canli/` bulut hesabı isteyen Istio değeri taşımaz. Gateway Servisi'ne düz metin istek gelir; TLS sonlandırması yük dengeleyicidedir (T2.32d notları).
 - **İmajlar:** test ve canlıda `KAYIT-DEFTERI` ve `SURUM` yer tutucudur; CI `kustomize edit set image` ile doldurur (kayıt defteri doğrulanacak).
 
+## GitOps ve kanarya (ADR-0019, #1061; yalnız test)
+
+- `flux/install/`: Flux v2.10.1, yalnız source-controller ve kustomize-controller (uzak taban GitHub'dan; ilk kurulum `kubectl apply -k altyapi/k8s/flux/install`).
+- `flux/test/sync.yaml`: `GitRepository` ve Flux `Kustomization`; `overlays/test`'i Git'ten uygular (`prune: true`). `overlays/canli`'ya bakan kaynak yoktur.
+- `kanarya/` (Component) ve `overlays/test-kanarya/`: `api-kanarya` Deployment ve Service, `genel` ile `uygulama` HTTPRoute'unda ağırlıklı `backendRefs` (varsayılan 100/0). Ağırlık `kanarya/agirlik-*.yaml` içinde bir commit ile değişir; otomatik terfi yoktur. Flux'u bu overlay'e geçirmek `sync.yaml` içindeki `path` commit'idir.
+- `imaj-yer-tutucu-denetle.sh <overlay>`: çıktıda `KAYIT-DEFTERI`, `:SURUM` veya `BUNDLE-KIMLIGI` varsa 1 döner. CI (`altyapi.yml`) depodaki overlay'lerde başarısızlığı, doldurulmuş kopyada başarıyı sınar.
+
 ## Veri servislerine mesh erişimi (T2.32g)
 
 | AuthorizationPolicy | Hedef port | İzin verilen ServiceAccount |

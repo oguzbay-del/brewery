@@ -1,0 +1,7 @@
+# Kanarya ağırlığı: kararlı + kanarya = 100 olmak zorunda değil, ama okunması için 100 tutulur.
+# Kanaryaya trafik vermek için `weight` değerlerini bir commit ile değiştir (ör. 95 / 5). Geri almak: 100 / 0.
+- op: replace
+  path: /spec/rules/1/backendRefs
+  value:
+    - { name: api, port: 8080, weight: 100 }
+    - { name: api-kanarya, port: 8080, weight: 0 }
