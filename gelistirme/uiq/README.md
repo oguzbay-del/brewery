@@ -157,7 +157,7 @@ Duplicates in the current code (to merge in UIQ-13):
 ### 7.3 Rollout
 
 1. Report mode: the job runs and shows the result. It is not a required check.
-2. After two stable weeks, the owner makes it a required check in branch protection.
+2. After 1 day (1 gün) of stability, the owner makes it a required check in branch protection. Sahip kararı (Oğuz, 2026-12-05): kalıcı; kaynak #804 yorumu.
 3. Do not change the current security and merge rules.
 
 ## 8. Acceptance criteria for a critical screen

@@ -1,0 +1,29 @@
+.screen-e48 {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-5);
+  margin-inline: auto;
+  max-inline-size: var(--content-max);
+  padding: clamp(var(--space-3), 3vw, var(--space-7));
+}
+
+.screen-e48 h1,
+.screen-e48 h2,
+.screen-e48 p,
+.screen-e48 dl,
+.screen-e48 dd {
+  margin: 0;
+}
+
+.screen-e48__header,
+.screen-e48__section,
+.screen-e48__facts {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.screen-e48__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
