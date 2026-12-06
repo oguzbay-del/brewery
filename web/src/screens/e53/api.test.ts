@@ -7,10 +7,22 @@ vi.mock('../../api/client', () => ({
   apiFetch: vi.fn(),
 }));
 
+interface CreateWaterProfileInit {
+  method: string;
+  body: WaterProfileCreate;
+  idempotencyKey: string;
+}
+
+type CreateWaterProfileCall = [path: string, init: CreateWaterProfileInit];
+
 const mockedApiFetch = vi.mocked(apiFetch);
 
 const profile = { id: 'wp-1' } as unknown as WaterProfile;
 const body = { name: 'Test water' } as unknown as WaterProfileCreate;
+
+function createCalls(): CreateWaterProfileCall[] {
+  return mockedApiFetch.mock.calls as unknown as CreateWaterProfileCall[];
+}
 
 describe('createWaterProfile', () => {
   beforeEach(() => {
@@ -22,7 +34,7 @@ describe('createWaterProfile', () => {
     await createWaterProfile('ws 1', body, 'idem-1');
 
     expect(mockedApiFetch).toHaveBeenCalledTimes(1);
-    expect(mockedApiFetch.mock.calls[0][0]).toBe('/v1/workspaces/ws%201/water-profiles');
+    expect(createCalls()[0]?.[0]).toBe('/v1/workspaces/ws%201/water-profiles');
   });
 
   it('passes the body and the idempotency key to apiFetch', async () => {
