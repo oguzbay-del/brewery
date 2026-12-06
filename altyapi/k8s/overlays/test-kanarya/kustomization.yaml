@@ -1,0 +1,11 @@
+# Test + kanarya (ADR-0019, #1061). Yalnız test kümesi içindir; `overlays/canli` bu bileşeni kullanmaz.
+# Flux bu overlay'e `flux/test/sync.yaml` içindeki `path` commit'iyle geçer. Kanarya ağırlığı `kanarya/agirlik-*.yaml`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../test
+components:
+  - ../../kanarya
+# Kanarya imajı CI'da gerçek sürümle değiştirilir; burada yer tutucu (../test ile aynı kural).
+images:
+  - { name: demleme/api-kanarya, newName: KAYIT-DEFTERI/demleme/api, newTag: SURUM }

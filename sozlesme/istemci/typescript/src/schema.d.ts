@@ -872,7 +872,7 @@ export interface paths {
         /** The alert rules of the workspace. */
         get: operations["alertrule_list"];
         put?: never;
-        /** Creates an alert rule. */
+        /** Creates an alert rule. An escalation chain also requires `workspace.manage`. */
         post: operations["alertrule_create"];
         delete?: never;
         options?: never;
@@ -894,7 +894,7 @@ export interface paths {
         delete: operations["alertrule_delete"];
         options?: never;
         head?: never;
-        /** Changes an alert rule. */
+        /** Changes an alert rule. An escalation chain also requires `workspace.manage`. */
         patch: operations["alertrule_update"];
         trace?: never;
     };

@@ -90,6 +90,20 @@ jobs:
             kubectl kustomize "$d" > /dev/null
             echo "::endgroup::"
           done
+      - name: kustomize (Flux sync tanımı)
+        run: kubectl kustomize altyapi/k8s/flux/test > /dev/null
+      - name: imaj yer tutucu denetimi (test, test-kanarya)
+        run: |
+          set -euo pipefail
+          chk=altyapi/k8s/imaj-yer-tutucu-denetle.sh
+          # Depodaki overlay'ler yer tutucu taşır: denetim başarısız olmak zorundadır.
+          for o in test test-kanarya; do
+            if "$chk" "altyapi/k8s/overlays/$o" 2>/dev/null; then echo "denetim yer tutucuyu kaçırdı: $o"; exit 1; fi
+          done
+          # Yer tutucular doldurulunca denetim geçmek zorundadır.
+          tmp=$(mktemp -d); cp -r altyapi/k8s "$tmp/k8s"
+          sed -i 's/KAYIT-DEFTERI/registry.example/; s/SURUM/v0.0.0/; s/BUNDLE-KIMLIGI/com.example.app/' "$tmp"/k8s/overlays/*/kustomization.yaml
+          for o in test test-kanarya; do "$chk" "$tmp/k8s/overlays/$o"; done
       - name: make kind-up
         run: make kind-up
       - name: make kind-test
