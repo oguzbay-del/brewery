@@ -4,7 +4,7 @@ struct ProductScreenDependencies {
     let recipeVersionID: String
     let batchStart: any BatchStartService
     let recipeScale: any RecipeScaleService
-    let calculation: any RecipeCalculationService
+    let calculationExplanation: any RecipeCalculationExplanationService
 }
 
 struct IPadProductScreensView: View {
@@ -70,7 +70,7 @@ struct IPadProductScreensView: View {
         case .calculationResult:
             HowCalculatedScreen(
                 recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.calculation
+                service: dependencies.calculationExplanation
             )
         case let .blocked(blocker):
             ProductScreenBlockedView(reference: reference, blocker: blocker)
@@ -267,9 +267,9 @@ struct ScaleResultView: View {
 
 struct HowCalculatedScreen: View {
     let recipeVersionID: String
-    let service: any RecipeCalculationService
+    let service: any RecipeCalculationExplanationService
 
-    @State private var store = ProductScreenStore<CalculationResult>()
+    @State private var store = ProductScreenStore<CalculationExplanation>()
 
     var body: some View {
         ScrollView {
@@ -278,7 +278,7 @@ struct HowCalculatedScreen: View {
                 phaseContent
             }
             .padding(DemlemeMetric.space4)
-            .frame(maxWidth: DemlemeMetric.contentMax)
+            .frame(maxWidth: DemlemeMetric.contentMax, alignment: .leading)
         }
         .navigationTitle(ProductScreenCopy.title(.e51))
         .background(DemlemeColor.bg)
@@ -288,7 +288,7 @@ struct HowCalculatedScreen: View {
 
     private func load() async {
         let id = recipeVersionID
-        await store.run { try await service.calculate(recipeVersionID: id) }
+        await store.run { try await service.explain(recipeVersionID: id) }
     }
 
     @ViewBuilder
@@ -296,14 +296,81 @@ struct HowCalculatedScreen: View {
         switch store.phase {
         case .idle, .loading:
             ProgressView(ProductScreenCopy.loading())
-        case let .ready(result):
-            CalculationResultView(result: result)
+        case let .ready(explanation):
+            CalculationExplanationView(explanation: explanation)
                 .accessibilityIdentifier("screen.e51.ready")
         case .signInRequired, .permissionDenied, .notFound, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await load() }
             }
         }
+    }
+}
+
+struct CalculationExplanationView: View {
+    let explanation: CalculationExplanation
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
+            CalculationResultView(result: explanation.summary)
+            if !explanation.steps.isEmpty {
+                CalculationExplanationStepsView(steps: explanation.steps)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+struct CalculationExplanationStepsView: View {
+    let steps: [CalculationExplanationStep]
+
+    var body: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
+                ForEach(steps) { step in
+                    stepRow(step)
+                    if step.id != steps.last?.id {
+                        Divider()
+                    }
+                }
+            }
+        }
+    }
+
+    private func stepRow(_ step: CalculationExplanationStep) -> some View {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(step.title)
+                    .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                if let value = step.value {
+                    Text(valueWithUnit(value, unit: step.unit))
+                        .monospacedDigit()
+                }
+            }
+            if let formula = step.formulaReference, !formula.isEmpty {
+                Text(formula)
+                    .font(.footnote)
+                    .foregroundStyle(DemlemeColor.label2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if let note = step.note, !note.isEmpty {
+                Text(note)
+                    .font(.footnote)
+                    .foregroundStyle(DemlemeColor.label2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func valueWithUnit(_ value: Double, unit: String?) -> String {
+        let number = UiText.number(value)
+        if let unit, !unit.isEmpty {
+            return "\(number) \(unit)"
+        }
+        return number
     }
 }
 
@@ -422,7 +489,9 @@ private enum ProductScreenPreviewData {
                     engineSummary: calculation
                 )
             ),
-            calculation: FixtureRecipeCalculationService(result: calculation)
+            calculationExplanation: FixtureRecipeCalculationExplanationService(
+                result: explanation
+            )
         )
     }
 
@@ -435,6 +504,30 @@ private enum ProductScreenPreviewData {
             colorSRM: 6,
             engineVersion: "1.0.0",
             source: "engine"
+        )
+    }
+
+    private static var explanation: CalculationExplanation {
+        .init(
+            summary: calculation,
+            steps: [
+                .init(
+                    id: "og",
+                    title: "Original gravity",
+                    value: 1.052,
+                    unit: "SG",
+                    formulaReference: "og_from_fermentables@1.0.0",
+                    note: "Computed from the fermentables."
+                ),
+                .init(
+                    id: "ibu",
+                    title: "Bitterness",
+                    value: 40,
+                    unit: "IBU",
+                    formulaReference: "ibu_tinseth@1.0.0",
+                    note: "Computed from the hop schedule."
+                ),
+            ]
         )
     }
 }
