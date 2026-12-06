@@ -245,3 +245,40 @@ async fn correction_refuses_a_foreign_document_and_needs_stock_move(pool: PgPool
     .unwrap();
     assert_eq!(linked, 0);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn correction_refuses_an_unfinished_document_without_changing_stock(pool: PgPool) {
+    let w = stock_world(&pool).await;
+    let lot = lot(&w).await;
+    let doc = scanned_document(&pool, w.ws).await;
+    sqlx::query("UPDATE scanned_documents SET uploaded_at = NULL WHERE id = $1")
+        .bind(doc)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let lot_id: Uuid = lot.parse().unwrap();
+    let before: i64 = sqlx::query_scalar("SELECT count(*) FROM stock_movements WHERE lot_id = $1")
+        .bind(lot_id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+
+    let r = post(&w, "/stock/corrections", adjust(&lot, -2.0, Some(doc))).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+    assert!(
+        r.body.to_string().contains("/scanned_document_id"),
+        "{}",
+        r.body
+    );
+
+    let after: i64 = sqlx::query_scalar("SELECT count(*) FROM stock_movements WHERE lot_id = $1")
+        .bind(lot_id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(before, after);
+    let current = get(&w, &format!("/stock/lots/{lot}")).await;
+    assert_eq!(current.status, StatusCode::OK, "{}", current.body);
+    assert_eq!(current.body["quantity"], 10.0);
+}
