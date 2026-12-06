@@ -17,6 +17,7 @@ export interface ShellLabels {
   home: string;
   recipes: string;
   batches: string;
+  stock: string;
   containers: string;
   settings: string;
   readOnly: string;
@@ -90,6 +91,7 @@ export function AppShell({ labels, children }: AppShellProps) {
     '/': labels.home,
     '/recipes': labels.recipes,
     '/batches': labels.batches,
+    '/stock': labels.stock,
     '/containers': labels.containers,
     '/settings': labels.settings,
   };
