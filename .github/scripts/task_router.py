@@ -242,10 +242,11 @@ def decide(item, facts, pause):
             return lane, "stale approval", None, None
         if noted and comment and noted.group(1).lower() != str(comment).lower():
             return lane, "stale approval", None, None
-        if not noted and not comment:
+        if not noted and not comment and lane != "deepseek":
             return lane, "class C approval missing", None, None
         if lane == "deepseek":
-            note = "C approved"
+            # Owner decision 2026-12-06 (DS-C2, PR #1079): class C needs no per-issue approval for DeepSeek.
+            note = "C, no approval needed (2026-12-06)"
     return lane, None, None, note
 
 

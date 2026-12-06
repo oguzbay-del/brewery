@@ -70,14 +70,14 @@ class RouterTest(unittest.TestCase):
         _, c = self.by_number(self.run_router(snap))
         self.assertEqual((c[1]["decision"], c[1]["lane"]), ("route", "deepseek"))
         self.assertEqual((c[2]["decision"], c[2]["lane"]), ("route", "chatgpt"))
-        self.assertEqual((c[3]["decision"], c[3]["lane"], c[3]["note"]), ("route", "deepseek", "C approved"))
+        self.assertEqual((c[3]["decision"], c[3]["lane"], c[3]["note"]), ("route", "deepseek", "C, no approval needed (2026-12-06)"))
         self.assertEqual((c[4]["decision"], c[4]["lane"]), ("route", "claude"))
         self.assertEqual((c[5]["decision"], c[5]["reason"]), ("skip", "no lane"))
 
-    def test_class_c_approval_missing(self):
+    def test_class_c_deepseek_needs_no_approval(self):
         snap = [issue(1, paths=["sunucu/crates/db/x.rs"])]
         _, c = self.by_number(self.run_router(snap))
-        self.assertEqual((c[1]["decision"], c[1]["reason"]), ("skip", "class C approval missing"))
+        self.assertEqual((c[1]["decision"], c[1]["lane"]), ("route", "deepseek"))
 
     def test_stale_approval(self):
         snap = [issue(1, paths=["adr/x.md"], cls="C", extra="\n/c-onay aaaaaaaaaaaa\n", approval_hash="bbbbbbbbbbbb")]
