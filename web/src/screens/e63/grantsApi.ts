@@ -4,10 +4,13 @@ import type { components } from '../../api/schema';
 /**
  * Request body for a new support grant. `hours` is how long the grant stays
  * open.
+ *
+ * The shapes of this module come only from the OpenAPI contract. Do not write
+ * a grant, a request body or an access history shape in this file.
  */
 export type NewGrant = components['schemas']['NewGrant'];
 
-/** A support grant. */
+/** A support grant. The caller needs the `support.grant` permission. */
 export type Grant = components['schemas']['Grant'];
 
 /** The access history of the workspace: grants and support operations. */
@@ -31,7 +34,10 @@ export function listSupportAccessHistory(workspaceId: string): Promise<AccessHis
   return apiFetch<AccessHistory>(workspacePath(workspaceId, '/support/access-history'));
 }
 
-/** Gives support access to the content of the workspace. */
+/**
+ * Gives support access to the content of the workspace. The server returns
+ * `428` when the `Idempotency-Key` header is absent.
+ */
 export function createSupportGrant(
   workspaceId: string,
   body: NewGrant,
