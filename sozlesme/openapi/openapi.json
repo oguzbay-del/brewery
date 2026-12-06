@@ -7685,6 +7685,7 @@
             "type": "string"
           },
           "title": {
+            "description": "Text key of the client catalog.",
             "type": "string"
           }
         },
@@ -7697,7 +7698,7 @@
         "type": "object"
       },
       "OperatorToday": {
-        "description": "The operator Today view. All lists are capped; there is no pagination in v1.",
+        "description": "The operator Today view. Each list has at most 50 items. There is no pagination in v1.",
         "properties": {
           "active_batches": {
             "items": {
@@ -7722,7 +7723,7 @@
             "type": "array"
           },
           "notifications": {
-            "description": "The first unread notifications of the caller.",
+            "description": "The newest unread notifications of the caller.",
             "items": {
               "$ref": "#/components/schemas/OperatorNotification"
             },

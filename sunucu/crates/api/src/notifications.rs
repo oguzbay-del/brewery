@@ -253,7 +253,7 @@ pub struct AlertRulePatch {
     pub escalation: Option<Vec<EscalationStep>>,
 }
 
-async fn member_id(tx: &mut PgConnection, ctx: &RequestContext) -> ApiResult<Uuid> {
+pub(crate) async fn member_id(tx: &mut PgConnection, ctx: &RequestContext) -> ApiResult<Uuid> {
     let workspace_id = ctx.workspace_id.ok_or_else(not_found)?;
     sqlx::query_scalar(
         "SELECT id FROM workspace_members WHERE user_id = $1 AND status = 'active'
