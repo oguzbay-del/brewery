@@ -2733,7 +2733,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Compares the stored results of a recipe with the ranges of a style. */
+        /**
+         * Compares the stored results of a recipe with the ranges of a style.
+         *     Uses the published version, or the draft if there is no published version.
+         *     A missing stored calculation returns `404`.
+         */
         get: operations["style_fit_get"];
         put?: never;
         post?: never;
@@ -3939,7 +3943,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Records a transfer, split or merge of liquid between two vessels. */
+        /**
+         * Records a transfer or split without loss into an empty vessel.
+         *     Merge requests return a validation error until the blend lineage rules are set.
+         */
         post: operations["vessels_transfer"];
         delete?: never;
         options?: never;
@@ -10079,7 +10086,7 @@ export interface components {
         };
         /** @description How a recipe version fits a style. */
         StyleFit: {
-            /** @description One row per metric. */
+            /** @description One row per metric with a stored value and both style bounds. */
             metrics: components["schemas"]["StyleFitMetric"][];
             /**
              * Format: int32
@@ -50849,6 +50856,15 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -50,8 +50,8 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E35 | Existing | `subscription_get`, `billing_*` | core; `billing.manage` for writes | No | Provider UI is an integration. |
 | E36 | Existing | `search` | core; `recipe.view` | No | None in the endpoint contract. |
 | E37 | N/A | `brewdaypackage_latest`, `batchstep_update` if implemented | core; brew-day permissions | Yes | Optional watchOS composition; no watch-specific endpoint. |
-| E38 | Partial | `style_guide_*`, `style_mapping_list`, `style_*` | core; library read permission | No | No recipe-fit comparison operation is explicit. |
-| E39 | Contract only | `vessels_transfer` | production; `batch.record` | No | Transfer, split and merge share one contract. The handler is a stub and no route is bound. |
+| E38 | Existing | `style_fit_get`, `style_guide_*`, `style_mapping_list`, `style_*` | core; `recipe.view` for fit | No | Fit reads stored recipe results and compares them with the requested style ranges. |
+| E39 | Partial | `vessels_transfer` | production; `batch.record` | No | Transfer and split without loss use existing actual occupancies. Blend lineage, loss, initial occupancies and the cleaning time writer remain open. |
 | E40 | Existing | `shareddevices_members`, `shareddevices_switch`, `shareddevices_lock` | team; `none` for switch/members by contract | No | Shared-device PIN behavior is already contract-owned. |
 | E41 | Existing | `invitations_create`, `invitations_list`, `invitations_revoke`, `roles_*` | team; `users.manage` | No | None in the endpoint contract. |
 | E42 | Contract only | `audit_list` | core; `workspace.manage` | No | The audit-read handler is a stub and no route is bound. |
@@ -80,6 +80,6 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 
 ## Priority handoff
 
-For the refreshed rows, E19, E39, E42 and E45 have contracts but no bound routes. E20 has bound routes that return 503. These are not runtime delivery evidence. E64 has a served acceptance route, while invitation preview and invitation-to-PIN behavior remain gaps. Do not implement from this index alone; use the domain task, its permissions, error and concurrency rules, and required review.
+For the refreshed rows, E19, E42 and E45 have contracts but no bound routes. E20 has bound routes that return 503. These are not runtime delivery evidence. E64 has a served acceptance route, while invitation preview and invitation-to-PIN behavior remain gaps. Do not implement from this index alone; use the domain task, its permissions, error and concurrency rules, and required review.
 
 E44 uses `scan_resolve` for label target metadata and `label_print` for label output. This is not evidence of full legal label metadata. Other rows and the 2026-12-01 claims about missing families need a separate audit against current main.
