@@ -208,7 +208,17 @@ private extension LiveIPadE01E10Service {
         else {
             throw IPadE01E10ServiceError.unreadableResponse
         }
-        return try section(title: IPadText.section(.settings), objects: [settings])
+        guard let record = IPadScreenRecord(
+            settings,
+            recordID: workspaceID,
+            displayTitle: IPadText.section(.settings)
+        ) else {
+            throw IPadE01E10ServiceError.unreadableResponse
+        }
+        return IPadScreenSection(
+            title: IPadText.section(.settings),
+            records: [record]
+        )
     }
 
     private func brewDayDetail(
@@ -387,7 +397,7 @@ private extension LiveIPadE01E10Service {
         title: String,
         objects: [[String: Any]]
     ) throws -> IPadScreenSection {
-        let records = objects.compactMap(IPadScreenRecord.init)
+        let records = objects.compactMap { IPadScreenRecord($0) }
         return IPadScreenSection(title: title, records: records)
     }
 
@@ -416,9 +426,13 @@ private extension IPadScreenRecord {
         "created_at", "checked", "read_only", "enabled", "color_unit", "gravity_unit",
     ]
 
-    init?(_ object: [String: Any]) {
-        let id = Self.scalar(object["id"]) ?? Self.uuid()
-        let title = Self.first(object, keys: Self.titleKeys) ?? id
+    init?(
+        _ object: [String: Any],
+        recordID: String? = nil,
+        displayTitle: String? = nil
+    ) {
+        let id = recordID ?? Self.scalar(object["id"]) ?? Self.uuid()
+        let title = displayTitle ?? Self.first(object, keys: Self.titleKeys) ?? id
         let summary = Self.first(object, keys: Self.summaryKeys)
         let fields = Self.visibleFieldKeys.compactMap { key -> IPadRecordField? in
             guard let raw = object[key] else { return nil }
