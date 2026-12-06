@@ -31,6 +31,22 @@ struct NotificationRoutingModel: Sendable, Equatable {
     let escalations: [NotificationEscalation]
 
     var showsBusinessControls: Bool { mode == .brewery }
+
+    var isEmpty: Bool {
+        priorities.isEmpty && shifts.isEmpty && escalations.isEmpty
+    }
+
+    static var empty: NotificationRoutingModel {
+        NotificationRoutingModel(
+            mode: .home,
+            priorities: [],
+            combineEvents: false,
+            quietHours: "",
+            dailySummary: "",
+            shifts: [],
+            escalations: []
+        )
+    }
 }
 
 struct NotificationRoutingView: View {
@@ -120,6 +136,82 @@ struct NotificationRoutingView: View {
             }
             .scrollContentBackground(.hidden)
         }
+    }
+}
+
+/// Composition of the E57 screen. Renders the store state and binds save.
+struct NotificationRoutingScreen: View {
+    @State private var store: NotificationRoutingStore
+    private let copy = ScreenCopy()
+
+    @MainActor
+    init(service: any NotificationRoutingService, canWrite: Bool = true) {
+        _store = State(initialValue: NotificationRoutingStore(service: service, canWrite: canWrite))
+    }
+
+    var body: some View {
+        @Bindable var bindableStore = store
+        Group {
+            switch store.phase {
+            case .loading:
+                ProgressView(copy.loading.localized())
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityIdentifier("delivery.state.loading")
+            case .empty:
+                ContentUnavailableView(copy.empty.localized(), systemImage: "bell.slash")
+                    .accessibilityIdentifier("delivery.state.empty")
+            case let .failed(requestID):
+                NotificationRoutingFailureView(
+                    requestID: requestID,
+                    title: copy.failure,
+                    retry: copy.retry
+                ) {
+                    Task { await store.retry() }
+                }
+            case .ready:
+                NotificationRoutingView(
+                    model: $bindableStore.model,
+                    canWrite: bindableStore.canWrite,
+                    copy: .init()
+                ) {
+                    Task { await store.save() }
+                }
+            }
+        }
+        .task { await store.load() }
+    }
+}
+
+private struct ScreenCopy {
+    let loading = DeliveryText(key: "delivery.state.loading", fallback: "Loading")
+    let empty = DeliveryText(key: "notifications.routing.empty", fallback: "No notification rules")
+    let failure = DeliveryText(key: "notifications.routing.failure", fallback: "Could not load notification routing")
+    let retry = DeliveryText(key: "notifications.routing.retry", fallback: "Try again")
+}
+
+private struct NotificationRoutingFailureView: View {
+    let requestID: String?
+    let title: DeliveryText
+    let retry: DeliveryText
+    let retryAction: () -> Void
+
+    var body: some View {
+        VStack(spacing: DemlemeMetric.space2) {
+            Image(systemName: "exclamationmark.triangle")
+                .accessibilityHidden(true)
+            Text(title.localized())
+                .font(.headline)
+            if let requestID {
+                Text(requestID)
+                    .font(.caption)
+                    .textSelection(.enabled)
+            }
+            Button(retry.localized(), action: retryAction)
+                .buttonStyle(.gristoraPrimary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("delivery.state.failed")
     }
 }
 
