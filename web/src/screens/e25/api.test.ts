@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../../api/client';
-import { listYeastHarvests, type YeastHarvestPage } from './api';
+import { listYeastHarvests, type YeastHarvest, type YeastHarvestPage } from './api';
 
 vi.mock('../../api/client', () => ({
   apiFetch: vi.fn(),
@@ -10,12 +10,28 @@ const mockedApiFetch = vi.mocked(apiFetch);
 
 const workspaceId = 'ws-1';
 
-function makePage(overrides: Record<string, unknown> = {}): YeastHarvestPage {
+function makeHarvest(overrides: Partial<YeastHarvest> = {}): YeastHarvest {
+  const base = {
+    id: 'harvest-1',
+    workspace_id: workspaceId,
+    batch_id: 'batch-1',
+    strain_id: null as string | null,
+    generation: 1,
+    amount_l: 20,
+    viability_pct: null as number | null,
+    harvested_at: '2026-01-01T00:00:00Z',
+    created_at: '2026-01-01T00:00:00Z',
+    updated_at: '2026-01-01T00:00:00Z',
+  };
+  return { ...base, ...overrides };
+}
+
+function makePage(overrides: Partial<YeastHarvestPage> = {}): YeastHarvestPage {
   return {
     items: [],
     next_cursor: null,
     ...overrides,
-  } as unknown as YeastHarvestPage;
+  };
 }
 
 afterEach(() => {
@@ -78,25 +94,18 @@ describe('listYeastHarvests', () => {
     });
   });
 
-  it('returns the paging response with null fields unchanged', async () => {
-    const item = {
-      id: 'harvest-1',
-      strain_id: null,
-      generation: null,
-      viability_pct: null,
-    };
-    const response = {
-      items: [item],
-      next_cursor: 'cursor-2',
-    } as unknown as YeastHarvestPage;
+  it('returns the paging response with null item fields unchanged', async () => {
+    const item = makeHarvest({ strain_id: null, viability_pct: null });
+    const response = makePage({ items: [item], next_cursor: 'cursor-2' });
     mockedApiFetch.mockResolvedValue(response);
 
     const result = await listYeastHarvests(workspaceId, { cursor: 'cursor-1', limit: 10 });
 
     expect(result).toBe(response);
+    expect(result.items[0]).toBe(item);
     expect(item.strain_id).toBeNull();
-    expect(item.generation).toBeNull();
     expect(item.viability_pct).toBeNull();
+    expect(item.generation).toBe(1);
   });
 
   it('propagates an API error such as 403 module_disabled', async () => {
