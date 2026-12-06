@@ -56,24 +56,28 @@ struct IPadProductScreensView: View {
     @ViewBuilder
     private func detail(_ key: ProductScreenKey) -> some View {
         let reference = ProductScreenReference.reference(for: key)
-        switch reference.route {
-        case .batchStart:
-            BatchStartScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.batchStart
-            )
-        case .recipeScale:
-            RecipeScaleScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.recipeScale
-            )
-        case .calculationResult:
-            HowCalculatedScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.calculation
-            )
-        case let .blocked(blocker):
-            ProductScreenBlockedView(reference: reference, blocker: blocker)
+        if key == .e48 {
+            AccountSummaryScreen(key: key, service: AccountSummaryScreen.defaultService)
+        } else {
+            switch reference.route {
+            case .batchStart:
+                BatchStartScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.batchStart
+                )
+            case .recipeScale:
+                RecipeScaleScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.recipeScale
+                )
+            case .calculationResult:
+                HowCalculatedScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.calculation
+                )
+            case let .blocked(blocker):
+                ProductScreenBlockedView(reference: reference, blocker: blocker)
+            }
         }
     }
 }
