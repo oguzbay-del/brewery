@@ -38,6 +38,9 @@ struct CalibrationView: View {
         let suggestion = DeliveryText(key: "calibration.suggestion", fallback: "Suggestion")
         let apply = DeliveryText(key: "calibration.apply", fallback: "Update profile")
         let ignore = DeliveryText(key: "calibration.ignore", fallback: "Ignore")
+        let loading = DeliveryText(key: "calibration.loading", fallback: "Loading the profile")
+        let empty = DeliveryText(key: "calibration.empty", fallback: "No calibration suggestion")
+        let failure = DeliveryText(key: "calibration.failed", fallback: "The profile did not load")
         let rule = DeliveryText(
             key: "calibration.approval_rule",
             fallback: "Only the server can apply a suggestion. The equipment profile changes after approval."
@@ -121,6 +124,43 @@ struct CalibrationView: View {
                     in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusLg, style: .continuous)
                 )
                 .accessibilityIdentifier("e54.suggestion.\(suggestion.id)")
+            }
+        }
+    }
+}
+
+/// The store-driven E54 screen. It shows the state of the server request.
+struct CalibrationScreen: View {
+    @State private var store: CalibrationStore
+    private let copy: CalibrationView.Copy
+
+    init(store: CalibrationStore, copy: CalibrationView.Copy = .init()) {
+        _store = State(initialValue: store)
+        self.copy = copy
+    }
+
+    var body: some View {
+        DeliveryStateView(
+            state: store.phase,
+            loading: copy.loading,
+            empty: copy.empty,
+            failure: copy.failure
+        ) { snapshot in
+            CalibrationView(
+                model: snapshot.model,
+                canWrite: store.canWrite,
+                copy: copy,
+                apply: { suggestion in
+                    Task { await store.apply(suggestion) }
+                },
+                ignore: { suggestion in
+                    store.ignore(suggestion)
+                }
+            )
+        }
+        .task {
+            if case .loading = store.phase {
+                await store.load()
             }
         }
     }
