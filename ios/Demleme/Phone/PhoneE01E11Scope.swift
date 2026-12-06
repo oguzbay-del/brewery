@@ -89,6 +89,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e05:
             [.scanDocument, .completeStep]
         case .e07:
+            // Receive, count and toggle only. Stock lot editing stays on iPad and web.
             [.receiveStock, .countStock, .toggleShoppingItem]
         case .e08:
             [.changeAppearance, .manageNotifications]
