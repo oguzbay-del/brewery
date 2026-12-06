@@ -1,0 +1,56 @@
+name: branch sync
+
+# Manual only. Brings one pull request branch up to main when the classifier says
+# the change is clean (issue #1036). Never pushes to main, never force-pushes and
+# never resolves a conflict. A refused run exits 1 and names the files.
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number"
+        required: true
+        type: number
+
+permissions:
+  contents: read
+
+concurrency:
+  group: branch-sync-${{ inputs.pr_number }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Sync pull request branch with main
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Check out main with history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Read the pull request head
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          HEAD_REF="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .head.ref)"
+          HEAD_SHA="$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}" --jq .head.sha)"
+          echo "head_ref=${HEAD_REF}" >> "$GITHUB_OUTPUT"
+          echo "head_sha=${HEAD_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Sync when clean
+        env:
+          HEAD_REF: ${{ steps.pr.outputs.head_ref }}
+          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+        run: |
+          set -euo pipefail
+          python3 -I .github/scripts/branch_sync.py \
+            --branch "$HEAD_REF" --expected-head "$HEAD_SHA" --base origin/main --remote origin
