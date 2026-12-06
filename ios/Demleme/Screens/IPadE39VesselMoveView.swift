@@ -1,0 +1,276 @@
+import SwiftUI
+
+struct IPadE39VesselMoveView: View {
+    @State private var store: IPadE39VesselMoveStore
+    @State private var fromID: String?
+    @State private var toID: String?
+    @State private var amountText = ""
+
+    init(service: any IPadE39VesselMoveService) {
+        _store = State(initialValue: IPadE39VesselMoveStore(service: service))
+    }
+
+    init(api: APIClient) {
+        self.init(service: LiveIPadE39VesselMoveService(api: api))
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    phaseContent
+                }
+                .padding()
+                .frame(maxWidth: 900, alignment: .leading)
+                .frame(maxWidth: .infinity)
+            }
+            .navigationTitle(UiText.text(Keys.title))
+        }
+        .task {
+            await store.load()
+        }
+    }
+
+    @ViewBuilder
+    private var phaseContent: some View {
+        switch store.phase {
+        case .idle, .loading:
+            ProgressView(UiText.text(Keys.loading))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        case let .ready(snapshot), let .submitting(snapshot):
+            form(snapshot)
+        case let .success(snapshot):
+            success(snapshot)
+        case let .permission(failure), let .failed(failure):
+            failure(failure)
+        }
+    }
+
+    @ViewBuilder
+    private func form(_ snapshot: IPadE39VesselMoveSnapshot) -> some View {
+        Text(UiText.text(Keys.instructions))
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                label(Keys.from)
+                Picker(UiText.text(Keys.from), selection: $fromID) {
+                    Text(UiText.text(Keys.choose))
+                        .tag(String?.none)
+                    ForEach(store.vessels) { vessel in
+                        Text(vessel.name)
+                            .tag(Optional(vessel.id))
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                label(Keys.to)
+                Picker(UiText.text(Keys.to), selection: $toID) {
+                    Text(UiText.text(Keys.choose))
+                        .tag(String?.none)
+                    ForEach(store.vessels) { vessel in
+                        Text(vessel.name)
+                            .tag(Optional(vessel.id))
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                label(Keys.amount)
+                TextField(UiText.text(Keys.amount), text: $amountText)
+                    .textFieldStyle(.roundedBorder)
+                    .keyboardType(.decimalPad)
+            }
+
+            Button(action: submit) {
+                Text(UiText.text(Keys.transfer))
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(!canSubmit)
+        }
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 16))
+
+        if store.isSubmitting {
+            ProgressView(UiText.text(Keys.submitting))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+
+        occupancyList(snapshot.vessels)
+    }
+
+    @ViewBuilder
+    private func success(_ snapshot: IPadE39VesselMoveSnapshot) -> some View {
+        Text(UiText.text(Keys.success))
+            .font(.headline)
+            .fixedSize(horizontal: false, vertical: true)
+
+        occupancyList(snapshot.vessels)
+
+        Button {
+            store.dismissSuccess()
+        } label: {
+            Text(UiText.text(Keys.done))
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+    }
+
+    @ViewBuilder
+    private func failure(_ failure: IPadScreenFailure) -> some View {
+        Text(failureText(failure))
+            .fixedSize(horizontal: false, vertical: true)
+
+        Button {
+            Task {
+                await store.reload()
+            }
+        } label: {
+            Text(UiText.text(Keys.retry))
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+    }
+
+    @ViewBuilder
+    private func occupancyList(_ vessels: [IPadE39VesselOccupancy]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(UiText.text(Keys.occupancies))
+                .font(.headline)
+
+            if vessels.isEmpty {
+                Text(UiText.text(Keys.empty))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 260), spacing: 12)],
+                    alignment: .leading,
+                    spacing: 12
+                ) {
+                    ForEach(vessels) { vessel in
+                        occupancyCard(vessel)
+                    }
+                }
+            }
+        }
+    }
+
+    private func occupancyCard(_ vessel: IPadE39VesselOccupancy) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(vessel.name)
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let occupied = vessel.occupied {
+                labeledValue(Keys.occupied, occupied)
+            }
+            if let capacity = vessel.capacity {
+                labeledValue(Keys.capacity, capacity)
+            }
+            if let fillPercent = vessel.fillPercent {
+                labeledValue(Keys.fillPercent, fillPercent)
+            }
+            if let status = vessel.status {
+                Text(status)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func labeledValue(_ key: String, _ value: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(UiText.text(key))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Text(value)
+                .font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func label(_ key: String) -> some View {
+        Text(UiText.text(key))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+    }
+
+    private var canSubmit: Bool {
+        guard !store.isSubmitting,
+              let fromID,
+              let toID,
+              fromID != toID,
+              let amountL,
+              amountL > 0
+        else {
+            return false
+        }
+        return true
+    }
+
+    private var amountL: Double? {
+        let normalized = amountText.replacingOccurrences(of: ",", with: ".")
+        return Double(normalized)
+    }
+
+    private func submit() {
+        guard let fromID, let toID, let amountL else { return }
+        Task {
+            await store.transfer(from: fromID, to: toID, amountL: amountL)
+        }
+    }
+
+    private func failureText(_ failure: IPadScreenFailure) -> String {
+        switch failure {
+        case .signInRequired:
+            UiText.text(Keys.signInRequired)
+        case .forbidden:
+            UiText.text(Keys.forbidden)
+        case .noWorkspace:
+            UiText.text(Keys.noWorkspace)
+        case .unavailable:
+            UiText.text(Keys.unavailable)
+        case .request:
+            UiText.text(Keys.requestFailed)
+        }
+    }
+}
+
+private enum Keys {
+    static let title = "e39.title"
+    static let instructions = "e39.instructions"
+    static let from = "e39.from"
+    static let to = "e39.to"
+    static let amount = "e39.amount"
+    static let choose = "e39.choose"
+    static let transfer = "e39.transfer"
+    static let submitting = "e39.submitting"
+    static let success = "e39.success"
+    static let done = "e39.done"
+    static let retry = "e39.retry"
+    static let loading = "e39.loading"
+    static let empty = "e39.empty"
+    static let occupancies = "e39.occupancies"
+    static let occupied = "e39.occupied"
+    static let capacity = "e39.capacity"
+    static let fillPercent = "e39.fill_percent"
+    static let signInRequired = "e39.error.sign_in_required"
+    static let forbidden = "e39.error.forbidden"
+    static let noWorkspace = "e39.error.no_workspace"
+    static let unavailable = "e39.error.unavailable"
+    static let requestFailed = "e39.error.request"
+}
