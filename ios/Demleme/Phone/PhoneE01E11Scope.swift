@@ -72,6 +72,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e08:
             return .personalSettings
         case .e09:
+            // Production board: İşletme mode shows read-only data. Ev mode hides the board.
             return mode == .business ? .readOnly : .unavailable
         case .e10:
             return .full
@@ -83,6 +84,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e01:
             [.startRecipeWizard, .startBatch]
         case .e03, .e06, .e09:
+            // Read-only screens. The server sends the data. Do not add a mutation action.
             []
         case .e04:
             [.completeStep, .recordMeasurement]

@@ -25,6 +25,14 @@ struct PhoneE01E11Presentation: Equatable, Sendable {
     }
 }
 
+extension PhoneE01E11Presentation {
+    /// Read-only production board for the compact phone screen.
+    /// The server sends the board data. This screen has no edit action.
+    static func productionBoard(title: String, rows: [PhoneE01E11Field]) -> Self {
+        Self(screen: .e09, title: title, fields: rows, actions: [])
+    }
+}
+
 /// Compact phone adapter for shared E01-E11 feature presentations.
 struct PhoneE01E11CompactView: View {
     let presentation: PhoneE01E11Presentation
@@ -88,5 +96,21 @@ struct PhoneE01E11CompactView: View {
         )
     }
     .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
+}
+
+#Preview("Phone E09 · İşletme · read-only") {
+    NavigationStack {
+        PhoneE01E11CompactView(
+            presentation: .productionBoard(
+                title: "Production board",
+                rows: [
+                    PhoneE01E11Field(id: "vessels", label: "Vessels", value: "4"),
+                    PhoneE01E11Field(id: "batches", label: "Batches", value: "2"),
+                ]
+            ),
+            mode: .business,
+            perform: { _ in }
+        )
+    }
 }
 #endif
