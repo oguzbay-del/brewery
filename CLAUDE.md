@@ -81,6 +81,15 @@ Kaynak: `belgeler/GRISTORA-PROJE-TALIMATLARI.md` v4.1 (ChatGPT'nin proje talimat
 - **Disk:** worktree ajanları kendi `sunucu/target-yerel` dizinini kullanır (`CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0`), bitince siler. Ortak `CARGO_TARGET_DIR` kullanılmaz. Commit'ten önce `git status` ile derleme dizini girmediği denetlenir; `git add -A` yerine yol verilir.
 - **Model:** ana oturumda rutin koordinasyon (birleştirme, takip) için Sonnet önerilir; karar, inceleme ve spesifikasyon işinde Opus. Haiku yalnız mekanik işlerde (yeniden adlandırma, liste); kod ve göç işinde kullanılmaz.
 
+## Hata ayıklama: sistematik yaklaşım (Oğuz, 06.12.2026)
+
+- **Önce sebebi bul, sonra düzelt:** hatayı tekrar üretmeden kod değiştirilmez. Tekrar üretme komutu, hata çıktısının ilgili satırı ve değişen tek girdi yazılır.
+- **Tek değişken:** bir seferde bir şey değiştirilir ve sonuç kaydedilir. Birden çok düzeltme aynı anda denenmez; neden hangisinin çözdüğü belli olmaz.
+- **Varsayımı kanıtla:** "muhtemelen" diye geçilmez. Her varsayım bir komut, log satırı veya dosya okuma ile doğrulanır; doğrulanmayan varsayım "to be verified" diye işaretlenir.
+- **CI ve kind hatalarında:** önce ilgili job'un log'undaki ilk `error`/`FAILED`/`Diff in` satırı okunur; yerelde aynı komut çalıştırılarak doğrulanır. Ortam kaynaklı hata (proxy, Docker, disk) kod hatasından ayrı raporlanır.
+- **Üç deneme sınırı:** üç düzeltme denemesi sebebi bulmadan başarısız olursa dur, ne denendiğini ve ne öğrenildiğini yaz, kullanıcıya veya inceleme ajanına bırak.
+- **Bitti denmeden önce:** düzeltmenin çalıştığı, ilgili testin yeniden koşulduğu ve kırmızı kontrolün yeşile döndüğü somut çıktıyla gösterilir.
+
 ## Yazım standardı: ASD-STE100 (Oğuz, 14.11.2026)
 
 İş listesi ve notlar Basitleştirilmiş Teknik İngilizce ile yazılır (ASD-STE100, Issue 9). Amaç: her oturum ve her alt ajan aynı metni tek anlamla okusun.
