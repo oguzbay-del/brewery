@@ -67,7 +67,10 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
             return mode == .home ? .full : .unavailable
         case .e03, .e06, .e11:
             return .readOnly
-        case .e04, .e05, .e07:
+        case .e04, .e07:
+            return .shortActions
+        // E05 shows the paper scan list and the two short actions. The value is the same (#1272).
+        case .e05:
             return .shortActions
         case .e08:
             return .personalSettings
