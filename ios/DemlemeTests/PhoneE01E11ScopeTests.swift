@@ -28,6 +28,12 @@ struct PhoneE01E11ScopeTests {
         #expect(PhoneE01E11Key.e10.scope(in: .business) == .full)
     }
 
+    @Test func e11RecipeAndBatchListIsReadOnlyWithSearch() {
+        #expect(PhoneE01E11Key.e11.scope(in: .home) == .readOnly)
+        #expect(PhoneE01E11Key.e11.scope(in: .business) == .readOnly)
+        #expect(PhoneE01E11Key.e11.allowedActions == [.search])
+    }
+
     @Test func readOnlyScreensExposeNoMutationActions() {
         for screen in [PhoneE01E11Key.e03, .e06, .e09] {
             #expect(screen.allowedActions.isEmpty)

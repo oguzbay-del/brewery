@@ -89,4 +89,26 @@ struct PhoneE01E11CompactView: View {
     }
     .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
 }
+
+#Preview("Phone E11 · recipes and batches · EN") {
+    NavigationStack {
+        PhoneE01E11CompactView(
+            presentation: PhoneE01E11Presentation(
+                screen: .e11,
+                title: "Recipes and batches",
+                fields: [
+                    PhoneE01E11Field(id: "recipe.ipa", label: "Recipe", value: "American IPA"),
+                    PhoneE01E11Field(id: "recipe.pilsner", label: "Recipe", value: "Pilsner"),
+                    PhoneE01E11Field(id: "batch.12", label: "Batch", value: "Batch #12"),
+                ],
+                actions: [
+                    PhoneE01E11ActionItem(action: .search, label: "Search"),
+                ]
+            ),
+            mode: .home,
+            perform: { _ in }
+        )
+    }
+    .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
+}
 #endif

@@ -65,7 +65,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         switch self {
         case .e01:
             return mode == .home ? .full : .unavailable
-        case .e03, .e06, .e11:
+        case .e03, .e06:
             return .readOnly
         case .e04, .e05, .e07:
             return .shortActions
@@ -75,6 +75,9 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
             return mode == .business ? .readOnly : .unavailable
         case .e10:
             return .full
+        case .e11:
+            // Recipe and batch list. Read-only with search on iPhone.
+            return .readOnly
         }
     }
 
