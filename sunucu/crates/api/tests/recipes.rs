@@ -16,6 +16,99 @@ use axum::http::StatusCode;
 use domain::{call_as, delete, get, ipa, patch, post, post_with, world};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use uuid::Uuid;
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn style_fit_compares_stored_metrics_and_checks_recipe_access(pool: PgPool) {
+    let w = world(&pool).await;
+    let recipe = post(&w, "/recipes", ipa()).await;
+    assert_eq!(recipe.status, StatusCode::CREATED, "{}", recipe.body);
+    let recipe_id = recipe.body["id"].as_str().unwrap();
+    let draft = recipe.body["draft_version_id"].as_str().unwrap();
+    let guide = Uuid::now_v7();
+    let style = Uuid::now_v7();
+    sqlx::query("INSERT INTO style_guides (id, name) VALUES ($1, 'Test guide')")
+        .bind(guide)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO styles (id, guide_id, name, og_min_sg, og_max_sg,
+                            fg_min_sg, fg_max_sg, abv_min_pct, abv_max_pct,
+                            ibu_min, ibu_max, srm_min)
+         VALUES ($1, $2, 'Test style', 1.050, 1.070, 1.010, 1.018, 4, 6, 25, 40, 5)",
+    )
+    .bind(style)
+    .bind(guide)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let path = format!("/recipes/{recipe_id}/style-fit?style_id={style}");
+    assert_eq!(get(&w, &path).await.status, StatusCode::NOT_FOUND);
+    let stored = json!({
+        "schema_version": 1, "og_sg": 1.050, "fg_sg": 1.008,
+        "abv_pct": 6.4, "ibu": 40, "color_srm": 7
+    });
+    let draft_id = Uuid::parse_str(draft).unwrap();
+    sqlx::query("UPDATE recipe_versions SET calc_summary = $2 WHERE id = $1")
+        .bind(draft_id)
+        .bind(stored)
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    let fit = get(&w, &path).await;
+    assert_eq!(fit.status, StatusCode::OK, "{}", fit.body);
+    assert_eq!(
+        fit.body,
+        json!({
+            "style_id": style, "recipe_version_id": draft_id, "overall_within_count": 2,
+            "metrics": [
+                {"key": "og", "value": 1.050, "min": 1.050, "max": 1.070, "status": "within"},
+                {"key": "fg", "value": 1.008, "min": 1.010, "max": 1.018, "status": "below"},
+                {"key": "abv", "value": 6.4, "min": 4.0, "max": 6.0, "status": "above"},
+                {"key": "ibu", "value": 40.0, "min": 25.0, "max": 40.0, "status": "within"},
+            ]
+        })
+    );
+    let etag = get(&w, &format!("/recipe-versions/{draft}")).await;
+    let published = post_with(
+        &w,
+        &format!("/recipe-versions/{draft}/publish"),
+        json!({}),
+        &[("if-match", etag.header("etag"))],
+    )
+    .await;
+    assert_eq!(published.status, StatusCode::OK, "{}", published.body);
+    let next_draft = post(&w, &format!("/recipes/{recipe_id}/versions"), json!({})).await;
+    assert_eq!(
+        next_draft.status,
+        StatusCode::CREATED,
+        "{}",
+        next_draft.body
+    );
+    let published_fit = get(&w, &path).await;
+    assert_eq!(
+        published_fit.status,
+        StatusCode::OK,
+        "{}",
+        published_fit.body
+    );
+    assert_eq!(published_fit.body["recipe_version_id"], json!(draft_id));
+    assert_eq!(
+        published_fit.body["metrics"][0]["value"],
+        published.body["calc_summary"]["og_sg"]
+    );
+
+    let missing_style = format!("/recipes/{recipe_id}/style-fit?style_id={}", Uuid::now_v7());
+    assert_eq!(get(&w, &missing_style).await.status, StatusCode::NOT_FOUND);
+    w.auth.add(w.other, w.ws, &[]);
+    assert_eq!(
+        call_as(&w, w.other, "GET", &path, None, &[]).await.status,
+        StatusCode::FORBIDDEN
+    );
+}
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn recipe_to_calculation_to_publish_keeps_old_version(pool: PgPool) {

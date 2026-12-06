@@ -2733,7 +2733,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Compares the stored results of a recipe with the ranges of a style. */
+        /**
+         * Compares the stored results of a recipe with the ranges of a style.
+         *     Uses the published version, or the draft if there is no published version.
+         *     A missing stored calculation returns `404`.
+         */
         get: operations["style_fit_get"];
         put?: never;
         post?: never;
@@ -10078,7 +10082,7 @@ export interface components {
         };
         /** @description How a recipe version fits a style. */
         StyleFit: {
-            /** @description One row per metric. */
+            /** @description One row per metric with a stored value and both style bounds. */
             metrics: components["schemas"]["StyleFitMetric"][];
             /**
              * Format: int32

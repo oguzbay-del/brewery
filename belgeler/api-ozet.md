@@ -46,7 +46,7 @@ Contract-only operations for screen gaps
 | PUT | `/v1/me/onboarding` | Records one onboarding step and runs the workspace and equipment logic for it. |  |  |  |
 | POST | `/v1/me/onboarding/complete` | Ends onboarding and returns the workspace. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/audit-entries` | Lists the audit entries of the workspace. The list is read-only. | workspace.manage |  |  |
-| GET | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit` | Compares the stored results of a recipe with the ranges of a style. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit` | Compares the stored results of a recipe with the ranges of a style. Uses the published version, or the draft if there is no published version. A missing stored calculation returns `404`. | recipe.view |  |  |
 
 ## auth
 

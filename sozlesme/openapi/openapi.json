@@ -12744,7 +12744,7 @@
         "description": "How a recipe version fits a style.",
         "properties": {
           "metrics": {
-            "description": "One row per metric.",
+            "description": "One row per metric with a stored value and both style bounds.",
             "items": {
               "$ref": "#/components/schemas/StyleFitMetric"
             },
@@ -80545,7 +80545,7 @@
             "bearer": []
           }
         ],
-        "summary": "Compares the stored results of a recipe with the ranges of a style.",
+        "summary": "Compares the stored results of a recipe with the ranges of a style.\nUses the published version, or the draft if there is no published version.\nA missing stored calculation returns `404`.",
         "tags": [
           "api gaps"
         ],

@@ -49,7 +49,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E35 | Existing | `subscription_get`, `billing_*` | core; `billing.manage` for writes | No | Provider UI is an integration. |
 | E36 | Existing | `search` | core; `recipe.view` | No | None in the endpoint contract. |
 | E37 | N/A | `brewdaypackage_latest`, `batchstep_update` if implemented | core; brew-day permissions | Yes | Optional watchOS composition; no watch-specific endpoint. |
-| E38 | Partial | `style_guide_*`, `style_mapping_list`, `style_*` | core; library read permission | No | No recipe-fit comparison operation is explicit. |
+| E38 | Existing | `style_fit_get`, `style_guide_*`, `style_mapping_list`, `style_*` | core; `recipe.view` for fit | No | Fit reads stored recipe results and compares them with the requested style ranges. |
 | E39 | Contract only | `vessels_transfer` | production; `batch.record` | No | Transfer, split and merge share one contract. The handler is a stub and no route is bound. |
 | E40 | Existing | `shareddevices_members`, `shareddevices_switch`, `shareddevices_lock` | team; `none` for switch/members by contract | No | Shared-device PIN behavior is already contract-owned. |
 | E41 | Existing | `invitations_create`, `invitations_list`, `invitations_revoke`, `roles_*` | team; `users.manage` | No | None in the endpoint contract. |

@@ -1,18 +1,20 @@
 //! Contract-only API operations that close screen gaps (`SCREEN_ENDPOINT_GAPS.md`).
 //!
-//! Each operation here is an owner-approved proposal. The handlers are stubs and no route is
-//! served yet: the module registers the `OpenAPI` fragment and the `OPERATIONS` rows so that
-//! the contract and the TypeScript types exist before the server logic. A later task adds the
-//! routes and moves each handler to its resource module.
+//! This module holds implementations and contract declarations for screen gaps.
 
-use axum::{Json, Router};
+use axum::{
+    Json, Router,
+    extract::{Path, State},
+    routing::get,
+};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::{
-    AppState,
+    AppState, authenticated,
+    context::RequestContext,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, ProblemDetails},
 };
 
@@ -21,9 +23,15 @@ fn not_served<T>() -> ApiResult<Json<T>> {
     Err(ApiError::new(ErrorCode::Unavailable))
 }
 
-/// No route is served yet.
-pub fn routes(_state: &AppState) -> Router<AppState> {
-    Router::new()
+/// Routes with an implementation for the published contract.
+pub fn routes(state: &AppState) -> Router<AppState> {
+    authenticated(
+        state,
+        Router::new().route(
+            "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit",
+            get(style_fit_get),
+        ),
+    )
 }
 
 // --- E39: vessel transfer, split and merge -------------------------------------------------
@@ -227,13 +235,15 @@ pub struct StyleFit {
     pub style_id: Uuid,
     /// Recipe version that was compared.
     pub recipe_version_id: Uuid,
-    /// One row per metric.
+    /// One row per metric with a stored value and both style bounds.
     pub metrics: Vec<StyleFitMetric>,
     /// Number of metrics with status `within`.
     pub overall_within_count: u32,
 }
 
 /// Compares the stored results of a recipe with the ranges of a style.
+/// Uses the published version, or the draft if there is no published version.
+/// A missing stored calculation returns `404`.
 #[utoipa::path(
     get,
     path = "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit",
@@ -251,8 +261,89 @@ pub struct StyleFit {
             "overall_within_count": 1}))
     )
 )]
-pub fn style_fit_get(ApiQuery(_query): ApiQuery<StyleFitQuery>) -> ApiResult<Json<StyleFit>> {
-    not_served()
+pub async fn style_fit_get(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((workspace_id, recipe_id)): Path<(Uuid, Uuid)>,
+    ApiQuery(query): ApiQuery<StyleFitQuery>,
+) -> ApiResult<Json<StyleFit>> {
+    ctx.require("recipe.view")?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let data: StyleFitData = sqlx::query_as(
+        "SELECT v.id AS recipe_version_id, v.calc_summary,
+                s.og_min_sg, s.og_max_sg, s.fg_min_sg, s.fg_max_sg,
+                s.abv_min_pct, s.abv_max_pct, s.ibu_min, s.ibu_max, s.srm_min, s.srm_max
+         FROM recipes r
+         JOIN recipe_versions v ON v.id = COALESCE(r.approved_version_id, r.draft_version_id)
+              AND v.workspace_id = r.workspace_id AND v.recipe_id = r.id
+         JOIN styles s ON s.id = $3 AND s.deleted_at IS NULL
+              AND (s.workspace_id IS NULL OR s.workspace_id = r.workspace_id)
+         WHERE r.id = $1 AND r.workspace_id = $2 AND r.deleted_at IS NULL
+           AND v.deleted_at IS NULL AND jsonb_typeof(v.calc_summary) = 'object'",
+    )
+    .bind(recipe_id)
+    .bind(workspace_id)
+    .bind(query.style_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| ApiError::new(ErrorCode::NotFound))?;
+    let metrics = [
+        ("og", "og_sg", data.og_min_sg, data.og_max_sg),
+        ("fg", "fg_sg", data.fg_min_sg, data.fg_max_sg),
+        ("abv", "abv_pct", data.abv_min_pct, data.abv_max_pct),
+        ("ibu", "ibu", data.ibu_min, data.ibu_max),
+        ("srm", "color_srm", data.srm_min, data.srm_max),
+    ]
+    .into_iter()
+    .filter_map(|(key, field, min, max)| {
+        Some(style_fit_metric(
+            key,
+            data.calc_summary.get(field)?.as_f64()?,
+            min?,
+            max?,
+        ))
+    })
+    .collect::<Vec<_>>();
+    let overall_within_count = metrics.iter().map(|m| u32::from(m.status == "within")).sum();
+    Ok(Json(StyleFit {
+        style_id: query.style_id,
+        recipe_version_id: data.recipe_version_id,
+        metrics,
+        overall_within_count,
+    }))
+}
+
+#[derive(sqlx::FromRow)]
+struct StyleFitData {
+    recipe_version_id: Uuid,
+    calc_summary: serde_json::Value,
+    og_min_sg: Option<f64>,
+    og_max_sg: Option<f64>,
+    fg_min_sg: Option<f64>,
+    fg_max_sg: Option<f64>,
+    abv_min_pct: Option<f64>,
+    abv_max_pct: Option<f64>,
+    ibu_min: Option<f64>,
+    ibu_max: Option<f64>,
+    srm_min: Option<f64>,
+    srm_max: Option<f64>,
+}
+
+fn style_fit_metric(key: &str, value: f64, min: f64, max: f64) -> StyleFitMetric {
+    let status = if value < min {
+        "below"
+    } else if value > max {
+        "above"
+    } else {
+        "within"
+    };
+    StyleFitMetric {
+        key: key.to_owned(),
+        value,
+        min,
+        max,
+        status: status.to_owned(),
+    }
 }
 
 // --- E42: audit log ------------------------------------------------------------------------
