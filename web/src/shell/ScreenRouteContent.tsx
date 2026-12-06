@@ -2,11 +2,12 @@ import { InvitationScreen } from '../access';
 import AlertRulesScreen from '../alerts/AlertRulesScreen';
 import CalendarScreen from '../calendar/CalendarScreen';
 import DevicesScreen from '../devices/DevicesScreen';
-import { invitationLabels } from '../i18n/productScreenLabels';
+import { alternativeRecipeLabels, invitationLabels } from '../i18n/productScreenLabels';
 import { useTranslate } from '../i18n/useText';
 import ImportScreen from '../imports/ImportScreen';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import NotificationInbox from '../notifications/inbox/NotificationInbox';
+import { AlternativeRecipeForm } from '../recipes/alternative';
 import { E18Route } from '../screens/e18';
 import { E27Route } from '../screens/e27';
 import { E47Route } from '../screens/e47';
@@ -53,6 +54,16 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <DevicesScreen workspaceId={workspaceId} />;
     case 'E32':
       return <CalendarScreen workspaceId={workspaceId} />;
+    case 'E33':
+      // The form shows its own created message. No draft-editor handoff exists yet (#849).
+      return (
+        <AlternativeRecipeForm
+          workspaceId={workspaceId}
+          canWrite={canWrite}
+          labels={alternativeRecipeLabels(translate)}
+          onCreated={() => undefined}
+        />
+      );
     case 'E41':
       return (
         <InvitationScreen
