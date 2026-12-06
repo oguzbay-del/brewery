@@ -124,6 +124,37 @@ class Targets(unittest.TestCase):
         self.assertTrue(gate.validate_targets([], PROTECTED, True, True))
 
 
+class DiffClass(unittest.TestCase):
+    """The PR class comes from the diff. A web-only PR is never class C (regression: all PRs got class:c)."""
+
+    def test_web_only_diff_is_not_class_c(self):
+        self.assertEqual(gate.diff_class(["web/src/a.tsx", "web/src/b.test.ts"], PROTECTED), "class-a-b")
+
+    def test_docs_and_tests_are_not_class_c(self):
+        self.assertEqual(gate.diff_class(["belgeler/x.md", "sunucu/crates/e2e/tests/a.rs"], PROTECTED),
+                         "class-a-b")
+
+    def test_one_protected_path_makes_it_class_c(self):
+        self.assertEqual(gate.diff_class(["web/src/a.tsx", "sunucu/crates/engine/src/a.rs"], PROTECTED),
+                         "class-c")
+
+    def test_migration_is_class_c(self):
+        self.assertEqual(gate.diff_class(["sunucu/crates/db/migrations/0300.sql"], PROTECTED), "class-c")
+
+    def test_empty_diff_is_not_class_c(self):
+        self.assertEqual(gate.diff_class([], PROTECTED), "class-a-b")
+
+    def test_cli_reads_the_path_list(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = os.path.join(tmp, "paths.txt")
+            with open(paths, "w", encoding="utf-8") as f:
+                f.write("web/src/a.tsx\nbelgeler/x.md\n")
+            env = dict(os.environ, DS_PROTECTED_LIST=os.environ["DS_PROTECTED_LIST"])
+            out = subprocess.run([os.sys.executable, "-I", os.path.join(HERE, "deepseek-gate.py"),
+                                  "diff-class", paths], capture_output=True, text=True, env=env)
+            self.assertEqual((out.returncode, out.stdout.strip()), (0, "class-a-b"), out.stderr)
+
+
 class Check(unittest.TestCase):
     def run_check(self, setup, targets, class_c=False, deps=False):
         with tempfile.TemporaryDirectory() as repo:

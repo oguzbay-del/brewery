@@ -2,6 +2,13 @@ name: protected-path-guard
 
 on:
   pull_request:
+  # Dispatched by the DeepSeek agent (its token cannot start pull_request runs).
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number for the checks that need it"
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -22,7 +29,7 @@ jobs:
       - name: Verify protected-path matcher and inspect changed files
         shell: bash
         env:
-          BASE_REF: ${{ github.base_ref }}
+          BASE_REF: ${{ github.base_ref || github.event.repository.default_branch }}
         run: |
           set -euo pipefail
 
@@ -101,7 +108,7 @@ jobs:
           # The default checkout ref of a pull_request event is the synthetic merge
           # commit. That commit holds every change of the base branch, so a base
           # comparison without a fresh merge base reports main changes as new.
-          ref: refs/pull/${{ github.event.pull_request.number }}/head
+          ref: refs/pull/${{ github.event.pull_request.number || inputs.pr_number }}/head
 
       - name: Set up pinned Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
@@ -111,9 +118,9 @@ jobs:
       - name: Reject newly added package dependencies
         shell: bash
         env:
-          BASE_REF: ${{ github.base_ref }}
+          BASE_REF: ${{ github.base_ref || github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
         run: |
           set -euo pipefail
           # Approval comments (/dep-onay <head SHA>, issue #744). The guard checks the
@@ -135,7 +142,7 @@ jobs:
         with:
           fetch-depth: 0
           # Compare the real head with a fresh merge base, as the dependency gate does.
-          ref: refs/pull/${{ github.event.pull_request.number }}/head
+          ref: refs/pull/${{ github.event.pull_request.number || inputs.pr_number }}/head
 
       - name: Set up pinned Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
@@ -145,7 +152,7 @@ jobs:
       - name: Reject added or modified 0-byte files
         shell: bash
         env:
-          BASE_REF: ${{ github.base_ref }}
+          BASE_REF: ${{ github.base_ref || github.event.repository.default_branch }}
         run: |
           set -euo pipefail
           python3 -I .github/scripts/empty-file-guard.py check --base-ref "$BASE_REF"

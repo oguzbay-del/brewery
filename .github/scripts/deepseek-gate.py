@@ -12,6 +12,9 @@ Commands:
       Print the approval hash of the issue body (12 hex characters).
   approval <issue-body-file> <comments.jsonl> <writers.txt>
       Print "class-c" and, when the approval allows it, "deps". Print nothing without a valid approval.
+  diff-class <changed-paths.txt>
+      Print "class-c" when any changed path is class C, else "class-a-b". Use the real diff of
+      the pull request for the label and the PR text, never the approval result.
 
 Path classes:
   free   Every path that is not c, hard or deps. Allowed when the issue names it.
@@ -115,6 +118,19 @@ def classify(path, protected):
     if matches(path, protected):
         return "c"
     return "free"
+
+
+def diff_class(paths, protected):
+    """Return "class-c" when any changed path is class C, else "class-a-b".
+
+    The class comes from the real diff, not from the approval result: a pull request is
+    class C only when it changes a class C path (protected list or EXTRA_CLASS_C).
+    Dependency files and hard paths are not counted here; check() refuses them.
+    """
+    for path in paths:
+        if classify(path, protected) == "c":
+            return "class-c"
+    return "class-a-b"
 
 
 def refusal(path, kind, class_c, deps):
@@ -261,6 +277,10 @@ def main(argv):
         pass
     elif command == "approval" and len(args) == 4 and not flags:
         pass
+    elif command == "diff-class" and len(args) == 2 and not flags:
+        paths = [p.strip() for p in read_text(args[1]).splitlines() if p.strip()]
+        print(diff_class(paths, load_protected()))
+        return 0
     else:
         print(__doc__, file=sys.stderr)
         return 2
