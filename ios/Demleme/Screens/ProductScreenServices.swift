@@ -47,6 +47,27 @@ struct CalculationResult: Equatable, Sendable {
     let source: String?
 }
 
+struct LotMovement: Equatable, Identifiable, Sendable {
+    let id: String
+    let kind: String
+    let quantity: Double
+    let unit: String
+    let occurredAt: String?
+    let note: String?
+}
+
+struct LotContainer: Equatable, Identifiable, Sendable {
+    let id: String
+    let code: String
+    let status: String
+    let location: String?
+}
+
+struct LotTraceabilityResult: Equatable, Sendable {
+    let movements: [LotMovement]
+    let containers: [LotContainer]
+}
+
 protocol BatchStartService: Sendable {
     func start(_ request: BatchStartRequest) async throws -> BatchStartResult
 }
@@ -57,6 +78,10 @@ protocol RecipeScaleService: Sendable {
 
 protocol RecipeCalculationService: Sendable {
     func calculate(recipeVersionID: String) async throws -> CalculationResult
+}
+
+protocol LotTraceabilityService: Sendable {
+    func trace(lotID: String) async throws -> LotTraceabilityResult
 }
 
 enum ProductScreenServiceError: Error, Equatable, Sendable {
@@ -163,6 +188,51 @@ struct LiveRecipeCalculationService: RecipeCalculationService {
             throw ProductScreenServiceError.unreadableResponse
         }
         return try decode(CalculationDTO.self, from: data).result
+    }
+}
+
+struct LiveLotTraceabilityService: LotTraceabilityService {
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+        self.api = api
+        self.workspace = workspace ?? WorkspaceResolver(api: api)
+    }
+
+    func trace(lotID: String) async throws -> LotTraceabilityResult {
+        guard let workspaceID = try await workspace.workspaceID() else {
+            throw ProductScreenServiceError.noWorkspace
+        }
+        let movements = try await movements(workspaceID: workspaceID, lotID: lotID)
+        let containers = try await containers(workspaceID: workspaceID, lotID: lotID)
+        return LotTraceabilityResult(movements: movements, containers: containers)
+    }
+
+    private func movements(workspaceID: String, lotID: String) async throws -> [LotMovement] {
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.stock_lot_movements(
+                .init(path: .init(workspace_id: workspaceID, id: lotID))
+            )
+        }
+        guard case .ok = output, let data = capture.data else {
+            throw ProductScreenServiceError.unreadableResponse
+        }
+        return try decode(LotMovementsDTO.self, from: data).items.map(\.result)
+    }
+
+    private func containers(workspaceID: String, lotID: String) async throws -> [LotContainer] {
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.recall_lot_containers(
+                .init(path: .init(workspace_id: workspaceID, lot_id: lotID))
+            )
+        }
+        guard case .ok = output, let data = capture.data else {
+            throw ProductScreenServiceError.unreadableResponse
+        }
+        return try decode(RecallContainersDTO.self, from: data).items.map(\.result)
     }
 }
 
@@ -279,6 +349,50 @@ private struct ScalePreviewDTO: Decodable {
     }
 }
 
+private struct LotMovementsDTO: Decodable {
+    struct Item: Decodable {
+        let id: String
+        let kind: String?
+        let quantity: Double?
+        let unit: String?
+        let occurredAt: String?
+        let note: String?
+
+        var result: LotMovement {
+            .init(
+                id: id,
+                kind: kind ?? "movement",
+                quantity: quantity ?? 0,
+                unit: unit ?? "",
+                occurredAt: occurredAt,
+                note: note
+            )
+        }
+    }
+
+    let items: [Item]
+}
+
+private struct RecallContainersDTO: Decodable {
+    struct Item: Decodable {
+        let id: String
+        let code: String?
+        let status: String?
+        let location: String?
+
+        var result: LotContainer {
+            .init(
+                id: id,
+                code: code ?? id,
+                status: status ?? "unknown",
+                location: location
+            )
+        }
+    }
+
+    let items: [Item]
+}
+
 #if DEBUG
 struct FixtureBatchStartService: BatchStartService {
     let result: BatchStartResult
@@ -300,6 +414,14 @@ struct FixtureRecipeCalculationService: RecipeCalculationService {
     let result: CalculationResult
 
     func calculate(recipeVersionID _: String) async throws -> CalculationResult {
+        result
+    }
+}
+
+struct FixtureLotTraceabilityService: LotTraceabilityService {
+    let result: LotTraceabilityResult
+
+    func trace(lotID _: String) async throws -> LotTraceabilityResult {
         result
     }
 }

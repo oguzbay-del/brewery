@@ -37,3 +37,11 @@ final class ProductScreenStore<Value: Equatable & Sendable> {
         }
     }
 }
+
+extension ProductScreenStore where Value == LotTraceabilityResult {
+    /// Compose the two existing reads: lot movements and recall containers.
+    /// Do not add a single traceability report request. None exists in the API.
+    func runTraceability(service: any LotTraceabilityService, lotID: String) async {
+        await run { try await service.trace(lotID: lotID) }
+    }
+}

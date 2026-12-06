@@ -5,6 +5,7 @@ struct ProductScreenDependencies {
     let batchStart: any BatchStartService
     let recipeScale: any RecipeScaleService
     let calculation: any RecipeCalculationService
+    var lotTraceability: (any LotTraceabilityService)? = nil
 }
 
 struct IPadProductScreensView: View {
@@ -56,24 +57,28 @@ struct IPadProductScreensView: View {
     @ViewBuilder
     private func detail(_ key: ProductScreenKey) -> some View {
         let reference = ProductScreenReference.reference(for: key)
-        switch reference.route {
-        case .batchStart:
-            BatchStartScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.batchStart
-            )
-        case .recipeScale:
-            RecipeScaleScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.recipeScale
-            )
-        case .calculationResult:
-            HowCalculatedScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.calculation
-            )
-        case let .blocked(blocker):
-            ProductScreenBlockedView(reference: reference, blocker: blocker)
+        if key == .e50, let service = dependencies.lotTraceability {
+            LotTraceabilityScreen(service: service)
+        } else {
+            switch reference.route {
+            case .batchStart:
+                BatchStartScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.batchStart
+                )
+            case .recipeScale:
+                RecipeScaleScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.recipeScale
+                )
+            case .calculationResult:
+                HowCalculatedScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.calculation
+                )
+            case let .blocked(blocker):
+                ProductScreenBlockedView(reference: reference, blocker: blocker)
+            }
         }
     }
 }
@@ -336,6 +341,88 @@ struct CalculationResultView: View {
     }
 }
 
+struct LotTraceabilityScreen: View {
+    let service: any LotTraceabilityService
+
+    @State private var store = ProductScreenStore<LotTraceabilityResult>()
+    @State private var lotID = ""
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent(ProductScreenCopy.text("lot.id")) {
+                    TextField(ProductScreenCopy.text("lot.id"), text: $lotID)
+                        .multilineTextAlignment(.trailing)
+                }
+            }
+            Section {
+                Button(ProductScreenCopy.text("lot.load")) {
+                    Task { await load() }
+                }
+                .buttonStyle(.gristoraPrimary)
+                .disabled(trimmedLotID.isEmpty || store.phase == .loading)
+            }
+            phaseContent
+        }
+        .navigationTitle(ProductScreenCopy.text("screen.e50.title"))
+        .accessibilityIdentifier("screen.e50")
+    }
+
+    private var trimmedLotID: String {
+        lotID.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func load() async {
+        let id = trimmedLotID
+        guard !id.isEmpty else { return }
+        await store.runTraceability(service: service, lotID: id)
+    }
+
+    @ViewBuilder
+    private var phaseContent: some View {
+        switch store.phase {
+        case .idle:
+            EmptyView()
+        case .loading:
+            ProgressView(ProductScreenCopy.loading())
+        case let .ready(result):
+            Section {
+                if result.movements.isEmpty {
+                    Text(ProductScreenCopy.text("lot.movements.empty"))
+                        .foregroundStyle(DemlemeColor.label2)
+                } else {
+                    ForEach(result.movements) { movement in
+                        LabeledContent(movement.kind) {
+                            Text("\(UiText.number(movement.quantity)) \(movement.unit)")
+                                .monospacedDigit()
+                        }
+                    }
+                }
+            } header: {
+                Text(ProductScreenCopy.text("lot.movements.title"))
+            }
+            Section {
+                if result.containers.isEmpty {
+                    Text(ProductScreenCopy.text("lot.containers.empty"))
+                        .foregroundStyle(DemlemeColor.label2)
+                } else {
+                    ForEach(result.containers) { container in
+                        LabeledContent(container.code) {
+                            Text(container.status)
+                        }
+                    }
+                }
+            } header: {
+                Text(ProductScreenCopy.text("lot.containers.title"))
+            }
+        case .signInRequired, .permissionDenied, .notFound, .failed:
+            ProductScreenFailureView(phase: store.phase) {
+                Task { await load() }
+            }
+        }
+    }
+}
+
 struct ProductScreenBlockedView: View {
     let reference: ProductScreenReference
     let blocker: ProductScreenBlocker
@@ -422,7 +509,24 @@ private enum ProductScreenPreviewData {
                     engineSummary: calculation
                 )
             ),
-            calculation: FixtureRecipeCalculationService(result: calculation)
+            calculation: FixtureRecipeCalculationService(result: calculation),
+            lotTraceability: FixtureLotTraceabilityService(
+                result: .init(
+                    movements: [
+                        .init(
+                            id: "mv-1",
+                            kind: "intake",
+                            quantity: 25,
+                            unit: "kg",
+                            occurredAt: nil,
+                            note: nil
+                        ),
+                    ],
+                    containers: [
+                        .init(id: "ct-1", code: "KEG-001", status: "filled", location: nil),
+                    ]
+                )
+            )
         )
     }
 
@@ -452,5 +556,49 @@ private enum ProductScreenPreviewData {
 #Preview("IPAD-05 · accessibility") {
     IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
         .dynamicTypeSize(.accessibility5)
+}
+
+#Preview("E50 · light") {
+    NavigationStack {
+        LotTraceabilityScreen(
+            service: FixtureLotTraceabilityService(
+                result: .init(
+                    movements: [
+                        .init(
+                            id: "mv-1",
+                            kind: "intake",
+                            quantity: 25,
+                            unit: "kg",
+                            occurredAt: nil,
+                            note: nil
+                        ),
+                        .init(
+                            id: "mv-2",
+                            kind: "transfer",
+                            quantity: 10,
+                            unit: "kg",
+                            occurredAt: nil,
+                            note: nil
+                        ),
+                    ],
+                    containers: [
+                        .init(id: "ct-1", code: "KEG-001", status: "filled", location: nil),
+                    ]
+                )
+            )
+        )
+    }
+    .preferredColorScheme(.light)
+}
+
+#Preview("E50 · dark") {
+    NavigationStack {
+        LotTraceabilityScreen(
+            service: FixtureLotTraceabilityService(
+                result: .init(movements: [], containers: [])
+            )
+        )
+    }
+    .preferredColorScheme(.dark)
 }
 #endif

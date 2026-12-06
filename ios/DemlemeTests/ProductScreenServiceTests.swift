@@ -55,6 +55,12 @@ private actor ProductScreenTransport: ClientTransport {
         if path.contains("/calculate") {
             return (response, HTTPBody(calculationJSON))
         }
+        if path.contains("/movements") {
+            return (response, HTTPBody(movementsJSON))
+        }
+        if path.contains("/containers") {
+            return (response, HTTPBody(containersJSON))
+        }
         throw ProductScreenServiceError.unreadableResponse
     }
 
@@ -96,6 +102,20 @@ private actor ProductScreenTransport: ClientTransport {
         """
         {"og_sg":1.052,"fg_sg":1.012,"abv_pct":5.2,"ibu":40.0,\
         "color_srm":6.0,"engine_version":"1.0.0","source":"engine"}
+        """
+    }
+
+    private var movementsJSON: String {
+        """
+        {"items":[{"id":"mv-1","kind":"intake","quantity":25.0,"unit":"kg",\
+        "occurred_at":"2026-11-20T10:00:00Z","note":"received"}]}
+        """
+    }
+
+    private var containersJSON: String {
+        """
+        {"items":[{"id":"ct-1","code":"KEG-001","status":"filled",\
+        "location":"Cold room"}]}
         """
     }
 }
@@ -196,5 +216,29 @@ struct ProductScreenServiceTests {
         #expect(result.ibu == 40)
         #expect(result.engineVersion == "1.0.0")
         #expect(result.source == "engine")
+    }
+
+    @Test func lotTraceabilityReadsMovementsThenContainers() async throws {
+        let transport = ProductScreenTransport()
+        let service = LiveLotTraceabilityService(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        let result = try await service.trace(
+            lotID: "0192f1c0-7a3b-7000-8000-00000000000d"
+        )
+
+        #expect(result.movements.map(\.id) == ["mv-1"])
+        #expect(result.movements.first?.quantity == 25)
+        #expect(result.movements.first?.unit == "kg")
+        #expect(result.containers.map(\.code) == ["KEG-001"])
+        #expect(result.containers.first?.status == "filled")
+
+        let records = await transport.records
+        let trace = records.filter {
+            $0.path.contains("/stock/lots/") || $0.path.contains("/recall/lots/")
+        }
+        #expect(trace.count == 2)
+        #expect(trace[0].path.hasSuffix("/movements"))
+        #expect(trace[1].path.hasSuffix("/containers"))
     }
 }
