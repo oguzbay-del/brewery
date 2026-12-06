@@ -264,6 +264,7 @@
             "items": {
               "$ref": "#/components/schemas/EscalationStep"
             },
+            "maxItems": 3,
             "type": [
               "array",
               "null"
@@ -27721,7 +27722,7 @@
             "bearer": []
           }
         ],
-        "summary": "Creates an alert rule.",
+        "summary": "Creates an alert rule. An escalation chain also requires `workspace.manage`.",
         "tags": [
           "notifications"
         ],
@@ -28444,7 +28445,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changes an alert rule.",
+        "summary": "Changes an alert rule. An escalation chain also requires `workspace.manage`.",
         "tags": [
           "notifications"
         ],
