@@ -173,6 +173,24 @@ struct IPadE01E10StoreTests {
         #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
     }
 
+    @Test func recipeEditorLoadsRecipeListAndOpensRecordDetail() async {
+        let store = IPadE01E10Store(service: StubIPadE01E10Service())
+        await store.load(.e02)
+        #expect(store.screen == .e02)
+        let record = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
+        #expect(store.canOpen(record: record))
+        await store.open(record: record)
+        #expect(
+            store.phase == .detail(
+                StubIPadE01E10Service.readySnapshot,
+                recordID: record.id,
+                title: record.title
+            )
+        )
+        store.closeDetail()
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
+
     @Test func aScreenWithoutDetailIgnoresOpen() async {
         let store = IPadE01E10Store(service: StubIPadE01E10Service())
         await store.load(.e09)
