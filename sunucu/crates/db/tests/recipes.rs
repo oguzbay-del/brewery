@@ -148,6 +148,108 @@ async fn in_review_is_frozen_but_can_return_to_draft_or_be_approved(
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn in_review_can_be_rejected_and_a_rejected_version_is_frozen(
+    pool: PgPool,
+) -> sqlx::Result<()> {
+    let (app, ws, _user) = setup(&pool).await;
+    create_recipe(&app, ws, 10, "draft", None).await?;
+    let version = id(11);
+    run(&app, ws, None, &line(20, ws, version, 0)).await?;
+    run(
+        &app,
+        ws,
+        None,
+        "UPDATE recipe_versions SET status = 'in_review', submitted_at = now()",
+    )
+    .await?;
+
+    // Review verdict: in_review -> rejected is one valid transition (0260).
+    run(
+        &app,
+        ws,
+        None,
+        "UPDATE recipe_versions SET status = 'rejected'",
+    )
+    .await?;
+
+    // A rejected version holds its content and does not move forward again.
+    for sql in [
+        "UPDATE recipe_versions SET batch_volume_l = 40".to_owned(),
+        "UPDATE recipe_versions SET change_note = 'late'".to_owned(),
+        "UPDATE recipe_versions SET options = '{\"schema_version\": 2}'".to_owned(),
+        "UPDATE recipe_hops SET amount_kg = 1".to_owned(),
+        "DELETE FROM recipe_hops".to_owned(),
+        line(21, ws, version, 1),
+        "UPDATE recipe_versions SET status = 'approved'".to_owned(),
+        "UPDATE recipe_versions SET status = 'released'".to_owned(),
+    ] {
+        let err = run(&app, ws, None, &sql).await.unwrap_err();
+        assert_eq!(sqlstate(&err).as_deref(), Some(INTEGRITY), "{sql}");
+    }
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn approved_can_be_released_and_a_released_version_is_frozen(
+    pool: PgPool,
+) -> sqlx::Result<()> {
+    let (app, ws, user) = setup(&pool).await;
+    create_recipe(&app, ws, 10, "draft", None).await?;
+    let version = id(11);
+    run(&app, ws, None, &line(20, ws, version, 0)).await?;
+    run(
+        &app,
+        ws,
+        Some(user),
+        &format!(
+            "UPDATE recipe_versions SET status = 'approved', approved_by = '{user}', approved_at = now()"
+        ),
+    )
+    .await?;
+
+    // Release: approved -> released is valid and keeps the content (0260).
+    run(
+        &app,
+        ws,
+        None,
+        "UPDATE recipe_versions SET status = 'released'",
+    )
+    .await?;
+
+    // A released version does not go back and does not change.
+    for sql in [
+        "UPDATE recipe_versions SET status = 'draft'".to_owned(),
+        "UPDATE recipe_versions SET status = 'in_review'".to_owned(),
+        "UPDATE recipe_versions SET status = 'approved'".to_owned(),
+        "UPDATE recipe_versions SET batch_volume_l = 40".to_owned(),
+        "UPDATE recipe_versions SET change_note = 'late'".to_owned(),
+        "UPDATE recipe_hops SET amount_kg = 1".to_owned(),
+        "DELETE FROM recipe_hops".to_owned(),
+        line(21, ws, version, 1),
+    ] {
+        let err = run(&app, ws, None, &sql).await.unwrap_err();
+        assert_eq!(sqlstate(&err).as_deref(), Some(INTEGRITY), "{sql}");
+    }
+
+    // released -> archived with a timestamp stays valid, and then frozen.
+    run(
+        &app,
+        ws,
+        None,
+        "UPDATE recipe_versions SET status = 'archived', archived_at = now()",
+    )
+    .await?;
+    for sql in [
+        "UPDATE recipe_versions SET status = 'released'".to_owned(),
+        "UPDATE recipe_versions SET batch_volume_l = 40".to_owned(),
+    ] {
+        let err = run(&app, ws, None, &sql).await.unwrap_err();
+        assert_eq!(sqlstate(&err).as_deref(), Some(INTEGRITY), "{sql}");
+    }
+    Ok(())
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn a_recipe_has_at_most_one_draft_and_versions_stay_in_the_workspace(
     pool: PgPool,
 ) -> sqlx::Result<()> {
