@@ -160,6 +160,8 @@ Duplicates in the current code (to merge in UIQ-13):
 2. After 1 day (1 gün) of stability, the owner makes it a required check in branch protection. Sahip kararı (Oğuz, 2026-12-05): kalıcı; kaynak #804 yorumu.
 3. Do not change the current security and merge rules.
 
+Rapor modundan zorunluya geçiş (#804, Oğuz 2026-12-01 ve 2026-12-05): `.github/workflows/web.yml` içindeki `visual` işi (`npm run e2e:visual`, Chromium ve WebKit) rapor modunda çalışır; `visual-report` ve `visual-screenshots` artifact'larını `if: always()` ile yükler ve branch protection'da zorunlu kontrol değildir. İş mantığı değişmez: geçiş, işin (`visual report (chromium, webkit)`) sahip tarafından branch protection'da zorunlu kontrol yapılmasıdır; workflow dosyasında değişiklik gerekmez. Geometri ve axe bulguları bugün Playwright eki olarak kaydedilir ve testi kırmaz. Bu yüzden zorunlu yapmadan önce bulguların başarısızlık sayılacağı ayrı bir C sınıfı değişiklik olarak onaylanmalıdır. Tüm uygulanabilir ekranların teslimi ve sahip aktivasyonu şartı sürer.
+
 ## 8. Acceptance criteria for a critical screen
 
 - No unwanted overlap. No unwanted overflow. No clipped value or label.
