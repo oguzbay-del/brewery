@@ -65,7 +65,11 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         switch self {
         case .e01:
             return mode == .home ? .full : .unavailable
-        case .e03, .e06, .e11:
+        case .e06:
+            // E06 shows fermentation data and measurements as read-only on iPhone.
+            // Measurement entry is on E04. The scope does not change with the mode.
+            return .readOnly
+        case .e03, .e11:
             return .readOnly
         case .e04, .e05, .e07:
             return .shortActions
@@ -82,7 +86,10 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         switch self {
         case .e01:
             [.startRecipeWizard, .startBatch]
-        case .e03, .e06, .e09:
+        case .e06:
+            // Read-only screen. Measurement entry is on E04.
+            []
+        case .e03, .e09:
             []
         case .e04:
             [.completeStep, .recordMeasurement]

@@ -89,4 +89,30 @@ struct PhoneE01E11CompactView: View {
     }
     .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
 }
+
+#Preview("Phone E06 · fermentation read-only · EN") {
+    NavigationStack {
+        PhoneE01E11CompactView(
+            presentation: PhoneE01E11Presentation(
+                screen: .e06,
+                title: "Fermentation",
+                fields: [
+                    PhoneE01E11Field(id: "gravity", label: "Gravity", value: "1.012"),
+                    PhoneE01E11Field(id: "temperature", label: "Temperature", value: "18 °C"),
+                ],
+                actions: [
+                    // E06 is read-only. The compact adapter removes this action.
+                    PhoneE01E11ActionItem(
+                        action: .recordMeasurement,
+                        label: "Record measurement"
+                    ),
+                    PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
+                ]
+            ),
+            mode: .home,
+            perform: { _ in }
+        )
+    }
+    .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
+}
 #endif
