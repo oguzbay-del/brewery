@@ -55,7 +55,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       actions: write
-      issues: read
+      # Blocking an invalid issue writes labels and one comment.
+      issues: write
       pull-requests: read
     steps:
       - name: Check out the default branch (trusted gate and folder check)
@@ -78,13 +79,16 @@ jobs:
           fi
           gh api --paginate "repos/$GH_REPO/issues?labels=assigned-deepseek,status:ready&state=open&per_page=100&sort=created&direction=asc" \
             --jq '.[] | select(.pull_request | not) | select([.labels[].name] | (index("loop:pause") | not) and (index("loop:needs-owner") | not)) | .number' \
-            | head -n 5 > "$RUNNER_TEMP/ready.txt"
+            | head -n 30 > "$RUNNER_TEMP/ready.txt"
           if [[ ! -s "$RUNNER_TEMP/ready.txt" ]]; then
             echo "No ready DeepSeek issue."
             exit 0
           fi
           export DS_PROTECTED_LIST="$GITHUB_WORKSPACE/.github/korumali-yollar.txt"
+          dispatched=0
           while read -r n; do
+            # At most 5 dispatches per run. Invalid issues do not count, so they cannot use up the slots.
+            if (( dispatched >= 5 )); then break; fi
             body="$RUNNER_TEMP/body-$n.md"
             gh api "repos/$GH_REPO/issues/$n" --jq .body > "$body"
             # Template check (ai-code.md, Hedef Dosyalar). An invalid issue leaves the queue once:
@@ -109,6 +113,7 @@ jobs:
               continue
             fi
             echo "Dispatching the agent for issue #$n."
+            dispatched=$((dispatched + 1))
             jq -n --arg issue "$n" --arg ref "$DEFAULT_BRANCH" '{ref: $ref, inputs: {issue: $issue}}' \
               | gh api -X POST "repos/$GH_REPO/actions/workflows/deepseek-agent.yml/dispatches" --input -
           done < "$RUNNER_TEMP/ready.txt"
