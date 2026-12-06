@@ -63,7 +63,7 @@ e2e: ## Compose uçtan uca testleri (önce make up)
 		docker logs "$$api_id" >&2 || true; \
 		exit 1; \
 	fi; \
-	cd sunucu && E2E_BASE_URL="$(E2E_BASE_URL)" E2E_NO_KEY_BASE_URL="$(E2E_NO_KEY_BASE_URL)" E2E_FAKE_OIDC_URL="$(E2E_FAKE_OIDC_URL)" E2E_MAILPIT_URL="$(E2E_MAILPIT_URL)" E2E_DATABASE_URL="$(E2E_DATABASE_URL)" cargo test -p e2e -- --test-threads=1
+	cd sunucu && E2E_REQUIRED=1 E2E_BASE_URL="$(E2E_BASE_URL)" E2E_NO_KEY_BASE_URL="$(E2E_NO_KEY_BASE_URL)" E2E_FAKE_OIDC_URL="$(E2E_FAKE_OIDC_URL)" E2E_MAILPIT_URL="$(E2E_MAILPIT_URL)" E2E_DATABASE_URL="$(E2E_DATABASE_URL)" cargo test -p e2e -- --test-threads=1
 
 vektor: ## Parite vektörlerini Python referansından üretir (ADR-0003)
 	python3 -I formuller/testler/parite/uret.py

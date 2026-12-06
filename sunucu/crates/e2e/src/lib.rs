@@ -1,7 +1,8 @@
 //! HTTP-only end-to-end helpers for the local Compose stack.
 //!
 //! Tests are skipped when `E2E_BASE_URL` is not set, so the ordinary workspace test suite
-//! does not require a running Compose environment.
+//! does not require a running Compose environment. When `E2E_REQUIRED=1` is set, a missing
+//! `E2E_BASE_URL` fails the test instead of skipping it (the `make e2e` target sets it).
 
 use std::{env, error::Error};
 
@@ -38,28 +39,43 @@ pub struct User {
     pub email: String,
 }
 
+/// Returns `None` to skip the test, unless `E2E_REQUIRED=1` asks for a failure instead.
+fn skip_or_fail<T>() -> Option<T> {
+    assert!(
+        env::var("E2E_REQUIRED").as_deref() != Ok("1"),
+        "E2E_REQUIRED=1 but E2E_BASE_URL is not set or empty"
+    );
+    None
+}
+
 impl Context {
     /// Returns `None` when `E2E_BASE_URL` is absent; this is the normal workspace-test mode.
     #[must_use]
     pub fn from_env() -> Option<Self> {
-        let base_url = env::var("E2E_BASE_URL").ok()?;
+        let Ok(base_url) = env::var("E2E_BASE_URL") else {
+            return skip_or_fail();
+        };
         Self::with_base_url(&base_url)
     }
 
     /// Returns a client for the Compose API instance without the package signing key.
     #[must_use]
     pub fn from_no_key_env() -> Option<Self> {
-        let enabled = env::var("E2E_BASE_URL").ok()?;
+        let Ok(enabled) = env::var("E2E_BASE_URL") else {
+            return skip_or_fail();
+        };
         if enabled.trim().is_empty() {
-            return None;
+            return skip_or_fail();
         }
-        let base_url = env::var("E2E_NO_KEY_BASE_URL").ok()?;
+        let Ok(base_url) = env::var("E2E_NO_KEY_BASE_URL") else {
+            return skip_or_fail();
+        };
         Self::with_base_url(&base_url)
     }
 
     fn with_base_url(base_url: &str) -> Option<Self> {
         if base_url.trim().is_empty() {
-            return None;
+            return skip_or_fail();
         }
         Some(Self {
             client: Client::new(),
