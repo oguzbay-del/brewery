@@ -2,6 +2,7 @@ import type { components } from '../../../../sozlesme/istemci/typescript/src/sch
 import { apiFetch } from '../../api/client';
 
 export type Style = components['schemas']['Style'];
+export type StyleFit = components['schemas']['StyleFit'];
 export type StyleMapping = components['schemas']['StyleMapping'];
 export type StylePage = components['schemas']['Page_Style'];
 export type StyleMappingPage = components['schemas']['Page_StyleMapping'];
@@ -33,4 +34,14 @@ export function listStyleMappings(
     limit: '200',
   });
   return apiFetch(`${base(workspaceId)}/style-mappings?${query.toString()}`, { signal });
+}
+
+export function getStyleFit(
+  workspaceId: string,
+  recipeId: string,
+  signal?: AbortSignal,
+): Promise<StyleFit> {
+  return apiFetch(`${base(workspaceId)}/recipes/${encodeURIComponent(recipeId)}/style-fit`, {
+    signal,
+  });
 }

@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { apiFetch } from '../../api/client';
-import { listGuideStyles, listStyleMappings, type StyleMappingPage, type StylePage } from './api';
+import { ApiError } from '../../api/errors';
+import {
+  getStyleFit,
+  listGuideStyles,
+  listStyleMappings,
+  type StyleFit,
+  type StyleMappingPage,
+  type StylePage,
+} from './api';
 
 vi.mock('../../api/client', () => ({ apiFetch: vi.fn() }));
 
@@ -84,5 +92,45 @@ describe('listStyleMappings', () => {
       '/v1/workspaces/ws%201/style-mappings?from_guide_id=from+1&to_guide_id=to%261&limit=200',
       { signal: undefined },
     );
+  });
+});
+
+describe('getStyleFit', () => {
+  const fit: StyleFit = {
+    metrics: [],
+    overall_within_count: 0,
+    recipe_version_id: 'version-1',
+    style_id: 'style-1',
+  };
+
+  it('getStyleFit reads the encoded recipe style-fit path', async () => {
+    mockApiFetch.mockResolvedValueOnce(fit);
+    const controller = new AbortController();
+
+    await getStyleFit('ws 1', 'recipe/1', controller.signal);
+
+    expect(mockApiFetch).toHaveBeenCalledTimes(1);
+    expect(mockApiFetch).toHaveBeenCalledWith(
+      '/v1/workspaces/ws%201/recipes/recipe%2F1/style-fit',
+      { signal: controller.signal },
+    );
+  });
+
+  it('getStyleFit returns the server response unchanged', async () => {
+    mockApiFetch.mockResolvedValueOnce(fit);
+
+    const result = await getStyleFit('ws-1', 'recipe-1');
+
+    expect(result).toBe(fit);
+    expect(mockApiFetch).toHaveBeenCalledWith('/v1/workspaces/ws-1/recipes/recipe-1/style-fit', {
+      signal: undefined,
+    });
+  });
+
+  it('getStyleFit propagates a 404 ApiError', async () => {
+    const error = new ApiError(404, null, 'req-1');
+    mockApiFetch.mockRejectedValueOnce(error);
+
+    await expect(getStyleFit('ws-1', 'recipe-1')).rejects.toBe(error);
   });
 });
