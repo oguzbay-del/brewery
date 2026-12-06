@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import DeviceKeyDialog from './DeviceKeyDialog';
 import type { DeviceText } from './text';
@@ -35,7 +34,6 @@ function RemovingHost({ onClose }: { onClose: () => void }) {
 
 describe('DeviceKeyDialog escape behavior', () => {
   it('calls onClose exactly once when Escape is pressed from a control inside the dialog', async () => {
-    const user = userEvent.setup();
     const onClose = vi.fn();
 
     render(
@@ -51,27 +49,26 @@ describe('DeviceKeyDialog escape behavior', () => {
     copyButton.focus();
     expect(document.activeElement).toBe(copyButton);
 
-    await user.keyboard('{Escape}');
+    fireEvent.keyDown(copyButton, { key: 'Escape' });
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('removes the key when the host closes the dialog on Escape', async () => {
-    const user = userEvent.setup();
     const onClose = vi.fn();
 
     render(<RemovingHost onClose={onClose} />);
     expect(screen.getByText(DEVICE_KEY)).toBeTruthy();
 
-    screen.getByRole('button', { name: strings.copy }).focus();
-    await user.keyboard('{Escape}');
+    const copy = screen.getByRole('button', { name: strings.copy });
+    copy.focus();
+    fireEvent.keyDown(copy, { key: 'Escape' });
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(screen.queryByText(DEVICE_KEY)).toBeNull();
   });
 
   it('keeps the close button behavior', async () => {
-    const user = userEvent.setup();
     const onClose = vi.fn();
 
     render(
@@ -84,7 +81,7 @@ describe('DeviceKeyDialog escape behavior', () => {
     );
 
     expect(screen.getByText(DEVICE_KEY)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: strings.close }));
+    fireEvent.click(screen.getByRole('button', { name: strings.close }));
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });

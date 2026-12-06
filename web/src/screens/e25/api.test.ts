@@ -17,7 +17,7 @@ function makeHarvest(overrides: Partial<YeastHarvest> = {}): YeastHarvest {
     batch_id: 'batch-1',
     strain_id: null as string | null,
     generation: 1,
-    amount_l: 20,
+    amount_ml: 20000,
     viability_pct: null as number | null,
     harvested_at: '2026-01-01T00:00:00Z',
     created_at: '2026-01-01T00:00:00Z',
