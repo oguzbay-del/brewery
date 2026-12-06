@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../../api/client';
-import { getBatchDeviations } from './api';
+import { getBatchDeviations, type BatchDeviationList } from './api';
 
 vi.mock('../../api/client', () => ({
   apiFetch: vi.fn(),
@@ -8,14 +8,35 @@ vi.mock('../../api/client', () => ({
 
 const apiFetchMock = vi.mocked(apiFetch);
 
+/** Builds a schema-checked deviation list with one legacy record that has null values. */
+function deviationList(): BatchDeviationList {
+  return {
+    items: [
+      {
+        id: '1',
+        kind: 'other',
+        status: 'open',
+        note: 'Mash temperature was low',
+        opened_at: '2026-12-06T10:00:00Z',
+      },
+      {
+        id: '2',
+        kind: 'other',
+        status: 'open',
+        note: null,
+        opened_at: '2026-12-06T10:05:00Z',
+      },
+    ],
+  };
+}
+
 afterEach(() => {
   apiFetchMock.mockReset();
 });
 
 describe('getBatchDeviations', () => {
   it('encodes the workspace and batch IDs and returns the exact response', async () => {
-    const item = { id: '1', status: 'open', note: null, resolution: null };
-    const response = { items: [item] };
+    const response = deviationList();
     apiFetchMock.mockResolvedValueOnce(response);
 
     const result = await getBatchDeviations('ws 1', 'batch/2');
@@ -27,6 +48,16 @@ describe('getBatchDeviations', () => {
     );
     expect(result).toBe(response);
     expect(result).toEqual(response);
+  });
+
+  it('returns the null legacy value without a change', async () => {
+    const response = deviationList();
+    apiFetchMock.mockResolvedValueOnce(response);
+
+    const result = await getBatchDeviations('ws', 'batch');
+
+    expect(result.items[1]?.note).toBeNull();
+    expect(result.items[1]?.opened_at).toBe('2026-12-06T10:05:00Z');
   });
 
   it('adds the status filter to the query string when present', async () => {
