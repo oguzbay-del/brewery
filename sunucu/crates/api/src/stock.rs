@@ -448,6 +448,7 @@ struct NewMovement<'a> {
     batch_id: Option<Uuid>,
     occurred_at: Option<DateTime<Utc>>,
     reason: Option<&'a str>,
+    scanned_document_id: Option<Uuid>,
 }
 
 /// Writes one ledger row. The trigger of the table updates the lot under the row lock.
@@ -460,8 +461,8 @@ async fn insert_movement(
 ) -> ApiResult<StockMovement> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "INSERT INTO stock_movements (id, workspace_id, lot_id, kind, quantity, counted_quantity, \
-             batch_id, occurred_at, reason, created_by) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, now()), $9, $10) \
+             batch_id, occurred_at, reason, created_by, scanned_document_id) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, COALESCE($8, now()), $9, $10, $11) \
          RETURNING {MOVEMENT_COLUMNS}"
     )))
     .bind(Uuid::now_v7())
@@ -474,9 +475,17 @@ async fn insert_movement(
     .bind(m.occurred_at)
     .bind(m.reason)
     .bind(user)
+    .bind(m.scanned_document_id)
     .fetch_one(tx)
     .await
     .map_err(|e| match sqlstate(&e).as_deref() {
+        Some("23503")
+            if e.as_database_error()
+                .and_then(|d| d.constraint())
+                .is_some_and(|c| c.contains("scanned_document")) =>
+        {
+            issue("/scanned_document_id", "not_found")
+        }
         Some("23503") => issue("/batch_id", "not_found"),
         _ => constraint_error(e),
     })
@@ -751,6 +760,7 @@ pub async fn stock_receive(
             batch_id: None,
             occurred_at: body.occurred_at,
             reason: None,
+            scanned_document_id: None,
         },
     )
     .await?;
@@ -833,6 +843,7 @@ pub async fn stock_move(
             batch_id: body.batch_id,
             occurred_at: body.occurred_at,
             reason,
+            scanned_document_id: None,
         },
     )
     .await?;
@@ -1133,6 +1144,7 @@ pub async fn stock_deduct(
                         batch_id: Some(batch_id),
                         occurred_at: None,
                         reason: Some("batch deduction"),
+                        scanned_document_id: None,
                     },
                 )
                 .await?,
@@ -1608,6 +1620,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             .route(
                 &format!("{WS}/shopping-list/from-recipe"),
                 post(shopping_from_recipe),
+            )
+            .route(
+                &format!("{WS}/stock/corrections"),
+                post(stock_correction_create),
             ),
     );
     let others = Router::new()
@@ -1627,7 +1643,7 @@ pub fn routes(state: &AppState) -> Router<AppState> {
 }
 
 // --- contract: stock correction (API-GAP E05, #996) ---------------------------------------
-// Contract only. The handler comes with the server work of the issue.
+// The movement keeps the document in `stock_movements.scanned_document_id` (migration 0261).
 
 /// The movement of a stock correction.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -1675,7 +1691,74 @@ pub struct CorrectionResult {
             "negative_stock": null,
             "scanned_document_id": "0192f1c07a3b7000800000000000000f"})))
 )]
-pub fn stock_correction_create() {}
+pub async fn stock_correction_create(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path(_ws): Path<Uuid>,
+    ApiJson(body): ApiJson<CorrectionBody>,
+) -> ApiResult<Response> {
+    ctx.require(MOVE_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let reason = body.reason.trim();
+    if reason.is_empty() {
+        return Err(issue("/reason", "required"));
+    }
+    let q = body.movement.quantity;
+    let (quantity, counted) = match body.movement.kind.as_str() {
+        "adjust" if q.is_finite() && q.abs() > EPSILON => (q, None),
+        "count" if q.is_finite() && q >= 0.0 => (0.0, Some(q)),
+        "adjust" | "count" => return Err(issue("/movement/quantity", "out_of_range")),
+        _ => return Err(issue("/movement/kind", "invalid_value")),
+    };
+    let mut tx = ctx.begin(&state.db).await?;
+    let lot = fetch_lot(&mut tx, body.lot_id, true).await?;
+    if body.movement.unit != lot.unit {
+        return Err(issue("/movement/unit", "invalid_value"));
+    }
+    if let Some(document) = body.scanned_document_id {
+        // The foreign key also refuses a document of another workspace. This check gives a
+        // clear answer and refuses a deleted document before the insert.
+        let found: Option<i32> = sqlx::query_scalar(
+            "SELECT 1 FROM scanned_documents \
+             WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL",
+        )
+        .bind(ws)
+        .bind(document)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if found.is_none() {
+            return Err(issue("/scanned_document_id", "not_found"));
+        }
+    }
+    let movement = insert_movement(
+        &mut tx,
+        ws,
+        ctx.identity.user_id,
+        body.lot_id,
+        &NewMovement {
+            kind: &body.movement.kind,
+            quantity,
+            counted_quantity: counted,
+            batch_id: None,
+            occurred_at: None,
+            reason: Some(reason),
+            scanned_document_id: body.scanned_document_id,
+        },
+    )
+    .await?;
+    let lot = fetch_lot(&mut tx, body.lot_id, false).await?;
+    tx.commit().await?;
+    let result = CorrectionResult {
+        movement,
+        negative_stock: warning_of(&lot),
+        scanned_document_id: body.scanned_document_id,
+    };
+    Ok(created_response(
+        &format!("/v1/workspaces/{ws}/stock/lots/{}", lot.id),
+        lot.version,
+        &result,
+    ))
+}
 
 // --- registry entry ----------------------------------------------------------------------
 
