@@ -39,8 +39,10 @@ describe('compareRecipeVersions', () => {
 
     await compareRecipeVersions('workspace-1', 'version-2', 'version-3');
 
-    expect(apiFetch.mock.calls[0][0]).toBe(
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+    expect(apiFetch).toHaveBeenCalledWith(
       '/v1/workspaces/workspace-1/recipe-versions/version-2/compare/version-3',
+      { signal: undefined },
     );
   });
 
