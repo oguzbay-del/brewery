@@ -21,6 +21,115 @@ use uuid::Uuid;
 
 static PACKAGE_KEY_TEST_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn yeast_harvest_list_pages_lineage_and_checks_workspace_permission(pool: PgPool) {
+    let w = world(&pool).await;
+    let other_workspace = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let (_, other_version) = published_recipe(&other_workspace, ipa()).await;
+    let batch = start_batch(&w, &version, json!({})).await;
+    let other_batch = start_batch(&other_workspace, &other_version, json!({})).await;
+    let batch_id = Uuid::parse_str(batch["id"].as_str().unwrap()).unwrap();
+    let other_batch_id = Uuid::parse_str(other_batch["id"].as_str().unwrap()).unwrap();
+    let strain_id = Uuid::now_v7();
+    let other_strain = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO ingredients (id, kind, name, source) VALUES \
+           ($1, 'yeast', 'US-05', 'library'), ($2, 'yeast', 'S-04', 'library')",
+    )
+    .bind(strain_id)
+    .bind(other_strain)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    let parent = Uuid::from_u128(1);
+    let child = Uuid::from_u128(2);
+    let different_strain = Uuid::from_u128(3);
+    let foreign_harvest = Uuid::from_u128(4);
+    sqlx::query(
+        "INSERT INTO yeast_generations (id, workspace_id, yeast_ingredient_id, generation, \
+             source_batch_id, parent_id, slurry_ml, viability_pct, notes, deleted_at) VALUES \
+           ($1, $5, $7, 1, $9, NULL, 250.0, NULL, NULL, NULL), \
+           ($2, $5, $7, 2, $9, $1, 150.0, 92.0, 'Second harvest', NULL), \
+           ($3, $5, $8, 1, $9, NULL, 200.0, NULL, NULL, NULL), \
+           ($4, $6, $7, 1, $10, NULL, 300.0, NULL, NULL, NULL), \
+           ('00000000-0000-0000-0000-000000000005', $5, $7, 0, NULL, NULL, 225.0, NULL, NULL, NULL), \
+           ('00000000-0000-0000-0000-000000000006', $5, $7, 1, $9, NULL, NULL, NULL, NULL, NULL), \
+           ('00000000-0000-0000-0000-000000000007', $5, $7, 1, $9, NULL, 100.0, NULL, NULL, now())",
+    )
+    .bind(parent)
+    .bind(child)
+    .bind(different_strain)
+    .bind(foreign_harvest)
+    .bind(w.ws)
+    .bind(other_workspace.ws)
+    .bind(strain_id)
+    .bind(other_strain)
+    .bind(batch_id)
+    .bind(other_batch_id)
+    .execute(&pool)
+    .await
+    .unwrap();
+
+    w.auth.add(w.other, w.ws, &["recipe.view"]);
+    let path = format!("/yeast-harvests?strain_id={strain_id}&limit=1");
+    let first = call_as(&w, w.other, "GET", &path, None, &[]).await;
+    assert_eq!(first.status, StatusCode::OK, "{}", first.body);
+    let harvest = &first.body["items"][0];
+    assert_eq!(harvest["id"], json!(child));
+    assert_eq!(harvest["batch_id"], json!(batch_id));
+    assert_eq!(harvest["generation"], 2);
+    assert_eq!(harvest["parent_harvest_id"], json!(parent));
+    assert_eq!(harvest["strain_id"], json!(strain_id));
+    assert_eq!(harvest["amount_ml"], 150.0);
+    assert_eq!(harvest["viability_pct"], 92.0);
+    assert_eq!(harvest["notes"], "Second harvest");
+    let cursor = first.body["next_cursor"].as_str().unwrap();
+    let second = get(&w, &format!("{path}&cursor={cursor}")).await;
+    assert_eq!(second.status, StatusCode::OK, "{}", second.body);
+    assert_eq!(second.body["items"][0]["id"], json!(parent));
+    assert_eq!(second.body["items"][0]["parent_harvest_id"], Value::Null);
+    assert_eq!(second.body["next_cursor"], Value::Null);
+
+    let all = get(&w, "/yeast-harvests").await;
+    assert_eq!(all.status, StatusCode::OK, "{}", all.body);
+    let ids: Vec<_> = all.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["id"].clone())
+        .collect();
+    assert_eq!(ids, [json!(different_strain), json!(child), json!(parent)]);
+    assert_eq!(
+        get(&w, "/yeast-harvests?cursor=bad").await.status,
+        StatusCode::BAD_REQUEST
+    );
+
+    sqlx::query("DELETE FROM batches WHERE id = $1")
+        .bind(batch_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let historical = get(&w, &format!("/yeast-harvests?strain_id={strain_id}")).await;
+    assert_eq!(historical.status, StatusCode::OK, "{}", historical.body);
+    let items = historical.body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[0]["batch_id"], json!(batch_id));
+    assert_eq!(items[0]["parent_harvest_id"], json!(parent));
+    assert_eq!(items[1]["id"], json!(parent));
+    assert_eq!(items[1]["batch_id"], json!(batch_id));
+
+    w.auth.add(w.other, w.ws, &[]);
+    let forbidden = call_as(&w, w.other, "GET", "/yeast-harvests", None, &[]).await;
+    assert_eq!(
+        forbidden.status,
+        StatusCode::FORBIDDEN,
+        "{}",
+        forbidden.body
+    );
+}
+
 fn key() {
     api::brew_day::set_signing_key(b"test-signing-key-of-the-brew-day-package", "k-test");
 }
@@ -108,6 +217,89 @@ async fn put_actual(w: &World, id: &str, line: &str, amount: f64) -> support::Re
         &[],
     )
     .await
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batchdeviation_list_reads_open_and_legacy_resolved_records(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let version_body = get(&w, &format!("/recipe-versions/{version}")).await.body;
+    let malt = version_body["fermentables"][0]["id"].as_str().unwrap();
+    let batch = start_batch(&w, &version, json!({})).await;
+    let id = batch["id"].as_str().unwrap();
+    let path = format!("/batches/{id}/deviations");
+
+    let actual = put_actual(&w, id, malt, 4.95).await;
+    assert_eq!(actual.status, StatusCode::OK, "{}", actual.body);
+    w.auth.add(w.other, w.ws, &["recipe.view"]);
+    let list = call_as(
+        &w,
+        w.other,
+        "GET",
+        &format!("{path}?status=open"),
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(list.status, StatusCode::OK, "{}", list.body);
+    let items = list.body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    let open = &items[0];
+    assert_eq!(open["kind"], "ingredient_amount");
+    assert_eq!(open["status"], "open");
+    assert_eq!(open["line_ref"], format!("fermentable:{malt}"));
+    assert_eq!(open["planned"], 4.5);
+    assert_eq!(open["actual"], 4.95);
+    assert!((open["percent"].as_f64().unwrap() - 10.0).abs() < 1e-9);
+    assert_eq!(open["resolved_at"], Value::Null);
+
+    sqlx::query(
+        "UPDATE deviations SET status = 'closed', closed_at = now(), closed_by = $1, \
+                closure_note = 'Verified by operator' WHERE id = $2",
+    )
+    .bind(w.admin)
+    .bind(Uuid::parse_str(open["id"].as_str().unwrap()).unwrap())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let actual = put_actual(&w, id, malt, 4.6).await;
+    assert_eq!(actual.status, StatusCode::OK, "{}", actual.body);
+    let list = get(&w, &format!("{path}?status=resolved")).await;
+    assert_eq!(list.status, StatusCode::OK, "{}", list.body);
+    let items = list.body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    let resolved = &items[0];
+    assert_eq!(resolved["id"], open["id"]);
+    assert_eq!(resolved["status"], "resolved");
+    assert_eq!(resolved["note"], "Verified by operator");
+    assert_eq!(resolved["resolved_by"], json!(w.admin));
+    assert!(resolved["resolved_at"].is_string());
+    assert_eq!(resolved["actual"], Value::Null);
+    assert_eq!(resolved["percent"], Value::Null);
+
+    for status in ["open", "acknowledged"] {
+        let empty = get(&w, &format!("{path}?status={status}")).await;
+        assert_eq!(empty.status, StatusCode::OK, "{}", empty.body);
+        assert_eq!(empty.body["items"], json!([]));
+    }
+    assert_eq!(
+        get(&w, &format!("{path}?status=invalid")).await.status,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        get(&w, &format!("/batches/{}/deviations", Uuid::now_v7()))
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+    w.auth.add(w.other, w.ws, &[]);
+    let forbidden = call_as(&w, w.other, "GET", &path, None, &[]).await;
+    assert_eq!(
+        forbidden.status,
+        StatusCode::FORBIDDEN,
+        "{}",
+        forbidden.body
+    );
 }
 
 async fn post_m(
