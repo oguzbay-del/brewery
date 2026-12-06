@@ -1,0 +1,48 @@
+name: ci-fix-dispatch
+
+# P0-2 (#1034, ADR-0018). Writes at most one ci-fix comment for a red PR head SHA.
+# Safe by design: workflow_run (not pull_request_target), the default-branch checkout only,
+# no PR code is checked out or run, no secret except the workflow token, no label change.
+on:
+  workflow_run:
+    workflows: [sunucu, web, belgeler, sozlesme, altyapi, ios, protected-path-guard]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  dispatch:
+    name: CI fix dispatcher
+    if: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: write
+      checks: read
+    # One run at a time for each PR head branch: a second event waits and then sees the marker.
+    concurrency:
+      group: ci-fix-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: false
+    steps:
+      - name: Check out the default branch (trusted scripts only)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Classify and write at most one comment
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          EVENT_HEAD: ${{ github.event.workflow_run.head_sha }}
+          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${PR_NUMBER}" ]]; then
+            echo "No pull request on this run. Decision: none."
+            exit 0
+          fi
+          python3 -I .github/scripts/ci_fix_run.py --repo "$REPO" --pr "$PR_NUMBER" --event-head "$EVENT_HEAD"
