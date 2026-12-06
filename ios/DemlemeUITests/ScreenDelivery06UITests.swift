@@ -20,4 +20,31 @@ final class ScreenDelivery06UITests: XCTestCase {
                 || app.tabBars.buttons["Ana sayfa"].waitForExistence(timeout: 5)
         )
     }
+
+    /// E56 visual check. Run it on an 11 inch iPad and a 13 inch iPad
+    /// destination (the workflow picks the size per run). It captures the
+    /// portrait and landscape layouts. It skips on iPhone.
+    @MainActor
+    func testE56LayoutEditorScreenshotsOnIPad() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad visual check")
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
+
+        let orientations: [(UIDeviceOrientation, String)] = [
+            (.portrait, "portrait"),
+            (.landscapeLeft, "landscape"),
+        ]
+        let device = XCUIDevice.shared
+        for (orientation, name) in orientations {
+            device.orientation = orientation
+            let window = app.windows.firstMatch
+            XCTAssertTrue(window.waitForExistence(timeout: 5))
+            let attachment = XCTAttachment(screenshot: window.screenshot())
+            attachment.name = "e56-\(name)-\(UIDevice.current.model)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        device.orientation = .portrait
+    }
 }
