@@ -19,11 +19,15 @@ use uuid::Uuid;
 use crate::{
     AppState, authenticated,
     context::RequestContext,
-    error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, ProblemDetails},
+    error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue, ProblemDetails},
     idempotent,
     library::{issue, not_found, sqlstate},
+    pagination::{Cursor, ListParams, Page, SortSpec},
     recipe_org::conflict,
 };
+
+/// Permission that reads the audit log.
+const AUDIT_PERMISSION: &str = "workspace.manage";
 
 /// The stub answer until the server logic exists.
 fn not_served<T>() -> ApiResult<Json<T>> {
@@ -32,10 +36,15 @@ fn not_served<T>() -> ApiResult<Json<T>> {
 
 /// Routes with an implementation for the published contract.
 pub fn routes(state: &AppState) -> Router<AppState> {
-    let reads = Router::new().route(
-        "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit",
-        get(style_fit_get),
-    );
+    let reads = Router::new()
+        .route(
+            "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit",
+            get(style_fit_get),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/audit-entries",
+            get(audit_list),
+        );
     let transfers = idempotent(
         state,
         Router::new().route(
@@ -722,8 +731,106 @@ pub struct AuditEntryList {
             "request_id": "0192f1c07a3b7000800000000000000c"}], "next_cursor": null}))
     )
 )]
-pub fn audit_list(ApiQuery(_query): ApiQuery<AuditListQuery>) -> ApiResult<Json<AuditEntryList>> {
-    not_served()
+pub async fn audit_list(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path(workspace_id): Path<Uuid>,
+    ApiQuery(query): ApiQuery<AuditListQuery>,
+) -> ApiResult<Json<AuditEntryList>> {
+    ctx.require(AUDIT_PERMISSION)?;
+    let params = ListParams {
+        limit: query.limit,
+        cursor: query.cursor.clone(),
+        ..ListParams::default()
+    };
+    let limit = params.limit()?;
+    let sort = SortSpec::parse(None, &["seq"], "-seq")?;
+    let before_seq = match params.cursor(&sort)? {
+        Some(cursor) => Some(cursor.key.as_i64().ok_or_else(|| {
+            ApiError::new(ErrorCode::MalformedRequest)
+                .with_errors(vec![FieldIssue::new("cursor", "invalid_cursor")])
+        })?),
+        None => None,
+    };
+
+    let mut tx = ctx.begin(&state.db).await?;
+    // The summary is built from action and record kind only. The row values and the reason
+    // never leave the database, so no secret can reach the answer.
+    // The request id is not stored in `audit_log` yet; the answer holds an empty string.
+    // Users are visible by row security to themselves only; other names stay empty.
+    let rows: Vec<AuditRow> = sqlx::query_as(
+        "SELECT a.id, a.seq, a.created_at, a.actor_kind, a.actor_id, a.action, a.record_kind,
+                a.record_id, COALESCE(u.display_name, '') AS display_name
+         FROM audit_log a
+         LEFT JOIN users u ON u.id = a.actor_id AND u.deleted_at IS NULL
+         WHERE a.workspace_id = $1
+           AND ($2::uuid IS NULL OR a.actor_id = $2)
+           AND ($3::text IS NULL OR a.action = $3)
+           AND ($4::text IS NULL OR a.record_kind = $4)
+           AND ($5::uuid IS NULL OR a.record_id = $5)
+           AND ($6::timestamptz IS NULL OR a.created_at >= $6)
+           AND ($7::timestamptz IS NULL OR a.created_at < $7)
+           AND ($8::bigint IS NULL OR a.seq < $8)
+         ORDER BY a.seq DESC
+         LIMIT $9",
+    )
+    .bind(workspace_id)
+    .bind(query.actor_id)
+    .bind(query.action.as_deref())
+    .bind(query.resource_type.as_deref())
+    .bind(query.resource_id)
+    .bind(query.from)
+    .bind(query.to)
+    .bind(before_seq)
+    .bind(i64::from(limit) + 1)
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+
+    let page = Page::from_rows(rows, limit, &sort, |row| Cursor {
+        key: serde_json::json!(row.seq),
+        id: row.id,
+    });
+    Ok(Json(AuditEntryList {
+        items: page.items.into_iter().map(AuditEntry::from).collect(),
+        next_cursor: page.next_cursor,
+    }))
+}
+
+#[derive(sqlx::FromRow)]
+struct AuditRow {
+    id: Uuid,
+    seq: i64,
+    created_at: DateTime<Utc>,
+    actor_kind: String,
+    actor_id: Option<Uuid>,
+    action: String,
+    record_kind: String,
+    record_id: Option<Uuid>,
+    display_name: String,
+}
+
+impl From<AuditRow> for AuditEntry {
+    fn from(row: AuditRow) -> Self {
+        let display_name = if row.actor_kind == "user" {
+            row.display_name
+        } else {
+            row.actor_kind.clone()
+        };
+        Self {
+            id: row.id,
+            occurred_at: row.created_at,
+            actor: AuditActor {
+                id: row.actor_id.unwrap_or_else(Uuid::nil),
+                display_name,
+            },
+            summary: format!("{} {}", row.action, row.record_kind),
+            action: row.action,
+            resource_type: row.record_kind,
+            resource_id: row.record_id.unwrap_or_else(Uuid::nil),
+            request_id: String::new(),
+        }
+    }
 }
 
 mod spec {
