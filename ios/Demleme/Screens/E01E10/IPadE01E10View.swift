@@ -2,11 +2,12 @@ import SwiftUI
 
 struct IPadE01E10View: View {
     @State private var store: IPadE01E10Store
-    @SceneStorage("ipad.e01e10.screen") private var screenRaw = IPadScreenKey.e01.rawValue
+    @SceneStorage("ipad.e01e10.screen") private var screenRaw: String
     @SceneStorage("ipad.e01e10.inspector") private var showInspector = false
 
-    init(service: any IPadE01E10Service) {
+    init(service: any IPadE01E10Service, initialScreen: IPadScreenKey = .e01) {
         _store = State(initialValue: IPadE01E10Store(service: service))
+        _screenRaw = SceneStorage(wrappedValue: initialScreen.rawValue, "ipad.e01e10.screen")
     }
 
     private var selectedScreen: IPadScreenKey {
@@ -129,21 +130,7 @@ struct IPadE01E10View: View {
                         Text(section.title)
                             .font(.title2.bold())
                             .foregroundStyle(DemlemeColor.label)
-                        AdaptiveCardGrid {
-                            if section.records.isEmpty {
-                                StateView(kind: .empty, title: IPadText.state("empty"))
-                                    .frame(minHeight: 160)
-                            } else {
-                                ForEach(section.records) { record in
-                                    IPadRecordCard(
-                                        record: record,
-                                        canOpen: store.canOpen(record: record)
-                                    ) {
-                                        Task { await store.open(record: record) }
-                                    }
-                                }
-                            }
-                        }
+                        sectionContent(section)
                     }
                 }
 
@@ -156,6 +143,57 @@ struct IPadE01E10View: View {
                     .accessibilityIdentifier("ipad.package.gap.\(selectedScreen.rawValue)")
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func sectionContent(_ section: IPadScreenSection) -> some View {
+        if selectedScreen == .e03 {
+            boilScheduleLane(section.records)
+        } else {
+            AdaptiveCardGrid {
+                if section.records.isEmpty {
+                    StateView(kind: .empty, title: IPadText.state("empty"))
+                        .frame(minHeight: 160)
+                } else {
+                    ForEach(section.records) { record in
+                        IPadRecordCard(
+                            record: record,
+                            canOpen: store.canOpen(record: record)
+                        ) {
+                            Task { await store.open(record: record) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// E03 draws its records as a vertical timeline lane. The lane shows server
+    /// records only. It does not calculate a schedule.
+    @ViewBuilder
+    private func boilScheduleLane(_ records: [IPadScreenRecord]) -> some View {
+        if records.isEmpty {
+            StateView(kind: .empty, title: IPadText.state("empty"))
+                .frame(minHeight: 160)
+        } else {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
+                ForEach(records) { record in
+                    HStack(alignment: .top, spacing: DemlemeMetric.space3) {
+                        Image(systemName: "flame.fill")
+                            .font(.body)
+                            .foregroundStyle(DemlemeColor.tint)
+                            .accessibilityHidden(true)
+                        IPadRecordCard(
+                            record: record,
+                            canOpen: store.canOpen(record: record)
+                        ) {
+                            Task { await store.open(record: record) }
+                        }
+                    }
+                }
+            }
+            .accessibilityIdentifier("ipad.e03.timeline")
         }
     }
 

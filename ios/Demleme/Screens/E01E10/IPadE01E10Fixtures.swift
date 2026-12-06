@@ -4,7 +4,66 @@ import Foundation
 /// Explicit non-production data for previews and geometry UI tests.
 struct IPadE01E10UITestFixtureService: IPadE01E10Service {
     func overview(_ screen: IPadScreenKey) async throws -> IPadScreenSnapshot {
-        let records = [
+        IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: sectionTitle(screen),
+                    records: records(screen)
+                )
+            ]
+        )
+    }
+
+    func detail(
+        _ screen: IPadScreenKey,
+        recordID: String
+    ) async throws -> IPadScreenSnapshot {
+        IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: IPadText.state("details"),
+                    records: [
+                        IPadScreenRecord(
+                            id: recordID,
+                            title: screen.title,
+                            summary: IPadText.state("fixture"),
+                            fields: []
+                        )
+                    ]
+                )
+            ]
+        )
+    }
+
+    /// Use the same section title that the live service returns for the screen.
+    private func sectionTitle(_ screen: IPadScreenKey) -> String {
+        switch screen {
+        case .e03: IPadText.section(.recipes)
+        default: IPadText.state("fixture")
+        }
+    }
+
+    private func records(_ screen: IPadScreenKey) -> [IPadScreenRecord] {
+        if screen == .e03 {
+            return (1...3).map { index in
+                IPadScreenRecord(
+                    id: "fixture-\(screen.rawValue)-\(index)",
+                    title: "\(IPadText.state("fixture")) \(index)",
+                    summary: IPadText.state("fixture"),
+                    fields: [
+                        IPadRecordField(
+                            label: IPadText.fieldLabel("version"),
+                            value: "\(index)"
+                        ),
+                        IPadRecordField(
+                            label: IPadText.state("mode"),
+                            value: screen.mode.title(locale: .device)
+                        ),
+                    ]
+                )
+            }
+        }
+        return [
             IPadScreenRecord(
                 id: "fixture-\(screen.rawValue)-1",
                 title: "\(IPadText.screenTitle(screen)) · \(IPadText.state("fixture")) 1",
@@ -29,30 +88,6 @@ struct IPadE01E10UITestFixtureService: IPadE01E10Service {
                 ]
             ),
         ]
-        return IPadScreenSnapshot(
-            sections: [IPadScreenSection(title: IPadText.state("fixture"), records: records)]
-        )
-    }
-
-    func detail(
-        _ screen: IPadScreenKey,
-        recordID: String
-    ) async throws -> IPadScreenSnapshot {
-        IPadScreenSnapshot(
-            sections: [
-                IPadScreenSection(
-                    title: IPadText.state("details"),
-                    records: [
-                        IPadScreenRecord(
-                            id: recordID,
-                            title: screen.title,
-                            summary: IPadText.state("fixture"),
-                            fields: []
-                        )
-                    ]
-                )
-            ]
-        )
     }
 }
 #endif

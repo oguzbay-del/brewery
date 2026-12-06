@@ -174,6 +174,7 @@ enum IPadScreenFailure: Error, Equatable, Sendable {
 enum IPadText {
     enum Section: Hashable, Sendable {
         case batches
+        case boilSchedule
         case brewDayPackage
         case documents
         case equipment
@@ -289,6 +290,7 @@ enum IPadText {
     static func section(_ section: Section, locale: KatalogLocale = .device) -> String {
         let values: [Section: (tr: String, en: String)] = [
             .batches: ("Partiler", "Batches"),
+            .boilSchedule: ("Kaynatma programı", "Boil schedule"),
             .brewDayPackage: ("Demleme günü paketi", "Brew-day package"),
             .documents: ("Taranan belgeler", "Scanned documents"),
             .equipment: ("Ekipman", "Equipment"),
