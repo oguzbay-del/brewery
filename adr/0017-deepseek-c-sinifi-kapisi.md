@@ -26,3 +26,10 @@ DeepSeek ajanı (ADR-0011, README 12) yalnız A ve B sınıfı işleri yapıyord
 
 - Değişen dosyalar: `.github/scripts/deepseek-gate.py`, `.github/scripts/test_deepseek_gate.py`, `.github/workflows/deepseek-agent.yml`, `.github/workflows/belgeler.yml`, `.github/korumali-yollar.txt`, issue şablonu, README 12, CHATGPT-SCOPE, `AGENTS.md`, `gelistirme/dongu/chatgpt-deepseek-gorev.md`.
 - Doğrulama: gate birim testleri (23); workflow ilk gerçek koşuda denenir. Workflow yalnız `issues` ve `issue_comment` olaylarıyla çalıştığı için yerelde uçtan uca koşturulamadı.
+
+## Değişiklik: C onayı kaldırıldı (06.12.2026, DS-C2, PR #1079)
+
+- **Karar:** Sahip (Oğuz, 06.12.2026) C sınıfı yollar için `/c-onay <hash>` şartını kaldırdı. Bu ADR'nin 3. ve 5. maddeleri C yolları için artık geçerli değildir.
+- **Kalan kurallar:** Bağımlılık dosyaları için `/c-onay <hash> bagimlilik` gerekir. Kapalı yollar (`.github/**`, `adr/**`, `gelistirme/**`, `CLAUDE.md`, `AGENTS.md`, baseline ve snapshot) hiçbir onayla açılmaz. C sınıfı PR'ı yalnız Claude veya owner inceler ve merge eder (6. madde aynen geçerli).
+- **Uygulama:** `.github/scripts/deepseek-gate.py` içinde C yolu reddi kaldırıldı; `resolve_approval` C sınıfını her zaman açık döndürür. Testler güncellendi (28 test).
+- **Kanıt:** PR #1079, squash merge `6ae54fe`.

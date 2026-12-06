@@ -930,3 +930,17 @@ Her anlamlı işten sonra bu dosyayı güncelle:
 - Main CI run #43710624091 succeeded. GitHub Pages deployment #43710624041 succeeded on the same main commit.
 - GitHub Pages preview: https://oguzbay-del.github.io/brewery/ . Vercel Preview remains blocked by the Hobby build-rate limit.
 - Remaining release gates are unchanged: human screen-reader/keyboard/200% zoom review, final production domain and hosting, app onboarding URL, pricing, privacy/consent and legal/contact decisions.
+
+## Ürün geliştirme devir notu (06.12.2026)
+
+- **Kayıt kaynakları:** `gelistirme/SORU-KAYDI.md` (K1–K15 kararları), `CLAUDE.md` (soru kuralı), canlı GitHub issue ve PR durumu.
+- **Açık PR'lar (taslak):**
+  - #1069 (router, #1035): CI yeşil; kod okunmadı, merge öncesi inceleme gerekir.
+  - #1070 (route, K1 + E64 + E33): `6d044a7d` ile tip hatası düzeltildi; CI yeniden çalışıyor.
+  - #1071 (katalog, 454 etiket): sahip çevirileri olduğu gibi kabul etti; CI çalışıyor.
+- **Açık issue:** #1072 (genel etiketler E20, E21, E22, E25, E26, E39, E42, E43; E35 metinleri; E49/E63 sarıcı etiketler).
+- **Dallar:** `claude/e-complete-1` (E33 bağlama), `claude/e33-query-route` (E33 sorgu eşleştirme, #1070 üstüne kurulu), `claude/pullback-891-893` (E2E `E2E_REQUIRED`, PR açılmadı), `claude/pullback-1033-1048` (#1068 merge edildi).
+- **Birleşmiş:** #1062, #1065, #1066, #1067, #1068, `docs` (`2d8606c5`, `6e194994`, `c1db19b4`).
+- **Kapanan:** #941; Codex PR'ları #1049, #1053, #1057 incelemede (#1053'e düzeltme yorumu gönderildi).
+- **Sıradaki adım:** #1070 ve #1071 CI yeşil olunca merge; #1069 kodunu oku; E33 sorgu dalını #1070 merge olduktan sonra PR yap; #1072 metinlerini yaz.
+- **Açık sahip kararı:** K14 Sentry bölgesi (ABD seçildi, sahipte uygulanır); K15 GCP anahtarı (sonra).

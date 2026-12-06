@@ -8,10 +8,9 @@ labels: []
 <!--
 The owner writes the headings in Turkish. The agent reads "Hedef Dosyalar" and parses the backticked paths.
 Write each path in backticks, one for each line.
-Class A and B paths run at once. A class C path runs only after a valid approval comment
-"/c-onay <hash>" by a user with write permission (the hash binds the approval to this text;
-get it with: python3 -I .github/scripts/deepseek-gate.py body-hash <file>). A dependency file also
-needs the word "bagimlilik" in the comment. Edit the text after the approval and the approval ends.
+Class A, B and C paths run at once (owner decision, 2026-12-06). Claude reviews and merges every class C pull request.
+A dependency file needs a valid approval comment "/c-onay <hash> bagimlilik" by a user with write permission
+(the hash binds the approval to this text; get it with: python3 -I .github/scripts/deepseek-gate.py body-hash <file>).
 No approval opens .github, adr, gelistirme, CLAUDE.md, AGENTS.md, baselines or secrets.
 -->
 
@@ -51,4 +50,4 @@ No approval opens .github, adr, gelistirme, CLAUDE.md, AGENTS.md, baselines or s
 - [ ] `web/` veya `ios/` içine hesap kodu veya formül girmez (hesap yalnız sunucuda).
 - [ ] Yeni bağımlılık yok (`package.json`, `Cargo.toml`, kilit dosyaları değişmez; `/c-onay <hash> bagimlilik` yoksa).
 - [ ] Web dosyaları için `npx prettier --write` ve `npm run lint` çalışır (iş akışı yapar).
-- [ ] C sınıfı yol yalnız geçerli `/c-onay` ile değişir. Hiçbir onay `.github/`, `adr/`, `gelistirme/`, `CLAUDE.md`, `AGENTS.md`, snapshot ve baseline dosyalarını açmaz.
+- [ ] Hiçbir onay `.github/`, `adr/`, `gelistirme/`, `CLAUDE.md`, `AGENTS.md`, snapshot ve baseline dosyalarını açmaz.

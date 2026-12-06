@@ -1,19 +1,28 @@
-//! Contract-only API operations that close screen gaps (`SCREEN_ENDPOINT_GAPS.md`).
+//! API operations that close screen gaps (`SCREEN_ENDPOINT_GAPS.md`).
 //!
-//! Each operation here is an owner-approved proposal. The handlers are stubs and no route is
-//! served yet: the module registers the `OpenAPI` fragment and the `OPERATIONS` rows so that
-//! the contract and the TypeScript types exist before the server logic. A later task adds the
-//! routes and moves each handler to its resource module.
+//! This module holds implementations and contract declarations for screen gaps.
 
-use axum::{Json, Router};
+use axum::{
+    Json, Router,
+    extract::{Path, Request, State},
+    http::StatusCode,
+    middleware::{Next, from_fn},
+    response::Response,
+    routing::{get, post},
+};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use sqlx::PgConnection;
 use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::{
-    AppState,
+    AppState, authenticated,
+    context::RequestContext,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, ProblemDetails},
+    idempotent,
+    library::{issue, not_found, sqlstate},
+    recipe_org::conflict,
 };
 
 /// The stub answer until the server logic exists.
@@ -21,9 +30,31 @@ fn not_served<T>() -> ApiResult<Json<T>> {
     Err(ApiError::new(ErrorCode::Unavailable))
 }
 
-/// No route is served yet.
-pub fn routes(_state: &AppState) -> Router<AppState> {
-    Router::new()
+/// Routes with an implementation for the published contract.
+pub fn routes(state: &AppState) -> Router<AppState> {
+    let reads = Router::new().route(
+        "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit",
+        get(style_fit_get),
+    );
+    let transfers = idempotent(
+        state,
+        Router::new().route(
+            "/v1/workspaces/{workspace_id}/vessels/{id}/transfers",
+            post(vessels_transfer),
+        ),
+    )
+    .route_layer(from_fn(require_batch_record));
+    authenticated(state, reads.merge(transfers))
+}
+
+// Check permission before the idempotency layer can replay a response.
+async fn require_batch_record(
+    ctx: RequestContext,
+    request: Request,
+    next: Next,
+) -> ApiResult<Response> {
+    ctx.require(crate::batches::RECORD_PERMISSION)?;
+    Ok(next.run(request).await)
 }
 
 // --- E39: vessel transfer, split and merge -------------------------------------------------
@@ -88,7 +119,8 @@ pub struct VesselTransfer {
     pub target: VesselTransferTarget,
 }
 
-/// Records a transfer, split or merge of liquid between two vessels.
+/// Records a transfer or split without loss into an empty vessel.
+/// Merge requests return a validation error until the blend lineage rules are set.
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/vessels/{id}/transfers",
@@ -107,10 +139,271 @@ pub struct VesselTransfer {
                 "batch_ids": ["0192f1c07a3b7000800000000000000c"]}}))
     )
 )]
-pub fn vessels_transfer(
-    ApiJson(_body): ApiJson<NewVesselTransfer>,
-) -> ApiResult<Json<VesselTransfer>> {
-    not_served()
+pub async fn vessels_transfer(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((workspace_id, source_id)): Path<(Uuid, Uuid)>,
+    ApiJson(body): ApiJson<NewVesselTransfer>,
+) -> ApiResult<(StatusCode, Json<VesselTransfer>)> {
+    ctx.require(crate::batches::RECORD_PERMISSION)?;
+    let kind = match body.kind {
+        VesselTransferKind::Transfer => "transfer",
+        VesselTransferKind::Split => "split",
+        VesselTransferKind::Merge => return Err(issue("/kind", "not_supported_yet")),
+    };
+    if source_id == body.target_vessel_id {
+        return Err(issue("/target_vessel_id", "same_vessel"));
+    }
+    if !body.volume_l.is_finite() || body.volume_l <= 0.0 {
+        return Err(issue("/volume_l", "out_of_range"));
+    }
+    if body.occurred_at > Utc::now() {
+        return Err(issue("/occurred_at", "in_future"));
+    }
+
+    let user = ctx.identity.user_id;
+    let mut tx = ctx.begin(&state.db).await?;
+    let target =
+        lock_transfer_vessels(&mut tx, workspace_id, source_id, body.target_vessel_id).await?;
+    if !target.capacity_l.is_finite() || body.volume_l > target.capacity_l {
+        return Err(issue("/volume_l", "target_capacity_exceeded"));
+    }
+    let source = transfer_source(&mut tx, workspace_id, source_id, body.occurred_at).await?;
+    if body
+        .batch_id
+        .is_some_and(|batch_id| batch_id != source.batch_id)
+    {
+        return Err(issue("/batch_id", "source_batch_mismatch"));
+    }
+    if body.volume_l > source.volume_l {
+        return Err(issue("/volume_l", "source_volume_exceeded"));
+    }
+    let remaining = source.volume_l - body.volume_l;
+    if remaining >= source.volume_l {
+        return Err(issue("/volume_l", "below_volume_precision"));
+    }
+    if kind == "split" && remaining <= 0.0 {
+        return Err(issue("/volume_l", "split_needs_remaining_volume"));
+    }
+
+    check_empty_clean_vessel(&mut tx, workspace_id, &target, body.occurred_at).await?;
+
+    sqlx::query(
+        "UPDATE vessel_occupancies SET period = tstzrange(lower(period), $2, '[)'),
+                updated_by = $3 WHERE id = $1",
+    )
+    .bind(source.id)
+    .bind(body.occurred_at)
+    .bind(user)
+    .execute(&mut *tx)
+    .await?;
+    let occupancies = [(source_id, remaining), (target.id, body.volume_l)];
+    for (vessel_id, volume) in occupancies.into_iter().filter(|(_, volume)| *volume > 0.0) {
+        insert_occupancy(
+            &mut tx,
+            (workspace_id, source.batch_id, vessel_id),
+            body.occurred_at,
+            volume,
+            user,
+        )
+        .await?;
+    }
+
+    let transfer_id = record_transfer(
+        &mut tx,
+        (workspace_id, source_id, source.batch_id),
+        user,
+        kind,
+        &body,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(VesselTransfer {
+            transfer_id,
+            source: VesselTransferSource {
+                vessel_id: source_id,
+                remaining_volume_l: remaining,
+            },
+            target: VesselTransferTarget {
+                vessel_id: target.id,
+                volume_l: body.volume_l,
+                batch_ids: vec![source.batch_id],
+            },
+        }),
+    ))
+}
+
+#[derive(sqlx::FromRow)]
+struct TransferVessel {
+    id: Uuid,
+    capacity_l: f64,
+    cleaning_status: String,
+    cleaned_at: Option<DateTime<Utc>>,
+}
+
+async fn lock_transfer_vessels(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    source: Uuid,
+    target: Uuid,
+) -> ApiResult<TransferVessel> {
+    // Lock the two vessel rows in the same order for every transfer.
+    let vessels: Vec<TransferVessel> = sqlx::query_as(
+        "SELECT id, capacity_l, cleaning_status, cleaned_at FROM vessels
+         WHERE workspace_id = $1 AND id IN ($2, $3) AND deleted_at IS NULL
+         ORDER BY id FOR UPDATE",
+    )
+    .bind(workspace_id)
+    .bind(source)
+    .bind(target)
+    .fetch_all(tx)
+    .await?;
+    if vessels.len() != 2 {
+        return Err(not_found());
+    }
+    vessels
+        .into_iter()
+        .find(|v| v.id == target)
+        .ok_or_else(not_found)
+}
+
+async fn check_empty_clean_vessel(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    target: &TransferVessel,
+    occurred_at: DateTime<Utc>,
+) -> ApiResult<()> {
+    let (occupied, last_emptied): (bool, Option<DateTime<Utc>>) = sqlx::query_as(
+        "SELECT COALESCE(bool_or(period && tstzrange($3, NULL, '[)')), false),
+                max(upper(period))
+         FROM vessel_occupancies
+         WHERE workspace_id = $1 AND vessel_id = $2 AND status = 'actual' AND deleted_at IS NULL",
+    )
+    .bind(workspace_id)
+    .bind(target.id)
+    .bind(occurred_at)
+    .fetch_one(tx)
+    .await?;
+    if occupied {
+        return Err(conflict("/target_vessel_id", "vessel_occupied"));
+    }
+    if !matches!(target.cleaning_status.as_str(), "clean" | "sanitized")
+        || target.cleaned_at.is_some_and(|at| at > occurred_at)
+        || target.cleaned_at < last_emptied
+    {
+        return Err(conflict("/target_vessel_id", "vessel_not_clean"));
+    }
+    Ok(())
+}
+
+#[derive(sqlx::FromRow)]
+struct TransferSource {
+    id: Uuid,
+    batch_id: Uuid,
+    volume_l: f64,
+    stage: String,
+}
+
+async fn transfer_source(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    vessel_id: Uuid,
+    occurred_at: DateTime<Utc>,
+) -> ApiResult<TransferSource> {
+    let row: TransferSource = sqlx::query_as(
+        "SELECT o.id, o.batch_id, o.volume_l, b.stage FROM vessel_occupancies o
+         JOIN batches b ON b.workspace_id = o.workspace_id AND b.id = o.batch_id
+         WHERE o.workspace_id = $1 AND o.vessel_id = $2 AND o.status = 'actual'
+           AND o.deleted_at IS NULL AND b.deleted_at IS NULL
+           AND upper_inf(o.period) AND lower(o.period) < $3
+         FOR UPDATE OF o, b",
+    )
+    .bind(workspace_id)
+    .bind(vessel_id)
+    .bind(occurred_at)
+    .fetch_optional(tx)
+    .await?
+    .ok_or_else(|| conflict("/occurred_at", "source_occupancy_unavailable"))?;
+    if matches!(row.stage.as_str(), "completed" | "cancelled") {
+        return Err(conflict("/batch_id", "batch_closed"));
+    }
+    if !row.volume_l.is_finite() {
+        return Err(ApiError::new(ErrorCode::Internal));
+    }
+    Ok(row)
+}
+
+async fn insert_occupancy(
+    tx: &mut PgConnection,
+    (workspace_id, batch_id, vessel_id): (Uuid, Uuid, Uuid),
+    occurred_at: DateTime<Utc>,
+    volume_l: f64,
+    user: Uuid,
+) -> ApiResult<()> {
+    sqlx::query(
+        "INSERT INTO vessel_occupancies (id, workspace_id, batch_id, vessel_id, status, period,
+                                         volume_l, created_by, updated_by)
+         VALUES ($1, $2, $3, $4, 'actual', tstzrange($5, NULL, '[)'), $6, $7, $7)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(workspace_id)
+    .bind(batch_id)
+    .bind(vessel_id)
+    .bind(occurred_at)
+    .bind(volume_l)
+    .bind(user)
+    .execute(tx)
+    .await
+    .map_err(|error| {
+        if sqlstate(&error).as_deref() == Some("23P01") {
+            conflict("/occurred_at", "vessel_occupied")
+        } else {
+            error.into()
+        }
+    })?;
+    Ok(())
+}
+
+async fn record_transfer(
+    tx: &mut PgConnection,
+    (workspace_id, source_id, batch_id): (Uuid, Uuid, Uuid),
+    user: Uuid,
+    kind: &str,
+    body: &NewVesselTransfer,
+) -> ApiResult<Uuid> {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO transfers (id, workspace_id, kind, source_vessel_id, target_vessel_id,
+                               occurred_at, volume_l, performed_by, notes, created_by, updated_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $8)",
+    )
+    .bind(id)
+    .bind(workspace_id)
+    .bind(kind)
+    .bind(source_id)
+    .bind(body.target_vessel_id)
+    .bind(body.occurred_at)
+    .bind(body.volume_l)
+    .bind(user)
+    .bind(&body.note)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(
+        "INSERT INTO transfer_batches (id, workspace_id, transfer_id, batch_id,
+                                       volume_l, created_by, updated_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $6)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(workspace_id)
+    .bind(id)
+    .bind(batch_id)
+    .bind(body.volume_l)
+    .bind(user)
+    .execute(&mut *tx)
+    .await?;
+    Ok(id)
 }
 
 // --- E10: onboarding -----------------------------------------------------------------------
@@ -227,13 +520,15 @@ pub struct StyleFit {
     pub style_id: Uuid,
     /// Recipe version that was compared.
     pub recipe_version_id: Uuid,
-    /// One row per metric.
+    /// One row per metric with a stored value and both style bounds.
     pub metrics: Vec<StyleFitMetric>,
     /// Number of metrics with status `within`.
     pub overall_within_count: u32,
 }
 
 /// Compares the stored results of a recipe with the ranges of a style.
+/// Uses the published version, or the draft if there is no published version.
+/// A missing stored calculation returns `404`.
 #[utoipa::path(
     get,
     path = "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit",
@@ -251,8 +546,92 @@ pub struct StyleFit {
             "overall_within_count": 1}))
     )
 )]
-pub fn style_fit_get(ApiQuery(_query): ApiQuery<StyleFitQuery>) -> ApiResult<Json<StyleFit>> {
-    not_served()
+pub async fn style_fit_get(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((workspace_id, recipe_id)): Path<(Uuid, Uuid)>,
+    ApiQuery(query): ApiQuery<StyleFitQuery>,
+) -> ApiResult<Json<StyleFit>> {
+    ctx.require("recipe.view")?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let data: StyleFitData = sqlx::query_as(
+        "SELECT v.id AS recipe_version_id, v.calc_summary,
+                s.og_min_sg, s.og_max_sg, s.fg_min_sg, s.fg_max_sg,
+                s.abv_min_pct, s.abv_max_pct, s.ibu_min, s.ibu_max, s.srm_min, s.srm_max
+         FROM recipes r
+         JOIN recipe_versions v ON v.id = COALESCE(r.approved_version_id, r.draft_version_id)
+              AND v.workspace_id = r.workspace_id AND v.recipe_id = r.id
+         JOIN styles s ON s.id = $3 AND s.deleted_at IS NULL
+              AND (s.workspace_id IS NULL OR s.workspace_id = r.workspace_id)
+         WHERE r.id = $1 AND r.workspace_id = $2 AND r.deleted_at IS NULL
+           AND v.deleted_at IS NULL AND jsonb_typeof(v.calc_summary) = 'object'",
+    )
+    .bind(recipe_id)
+    .bind(workspace_id)
+    .bind(query.style_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| ApiError::new(ErrorCode::NotFound))?;
+    let metrics = [
+        ("og", "og_sg", data.og_min_sg, data.og_max_sg),
+        ("fg", "fg_sg", data.fg_min_sg, data.fg_max_sg),
+        ("abv", "abv_pct", data.abv_min_pct, data.abv_max_pct),
+        ("ibu", "ibu", data.ibu_min, data.ibu_max),
+        ("srm", "color_srm", data.srm_min, data.srm_max),
+    ]
+    .into_iter()
+    .filter_map(|(key, field, min, max)| {
+        Some(style_fit_metric(
+            key,
+            data.calc_summary.get(field)?.as_f64()?,
+            min?,
+            max?,
+        ))
+    })
+    .collect::<Vec<_>>();
+    let overall_within_count = metrics
+        .iter()
+        .map(|m| u32::from(m.status == "within"))
+        .sum();
+    Ok(Json(StyleFit {
+        style_id: query.style_id,
+        recipe_version_id: data.recipe_version_id,
+        metrics,
+        overall_within_count,
+    }))
+}
+
+#[derive(sqlx::FromRow)]
+struct StyleFitData {
+    recipe_version_id: Uuid,
+    calc_summary: serde_json::Value,
+    og_min_sg: Option<f64>,
+    og_max_sg: Option<f64>,
+    fg_min_sg: Option<f64>,
+    fg_max_sg: Option<f64>,
+    abv_min_pct: Option<f64>,
+    abv_max_pct: Option<f64>,
+    ibu_min: Option<f64>,
+    ibu_max: Option<f64>,
+    srm_min: Option<f64>,
+    srm_max: Option<f64>,
+}
+
+fn style_fit_metric(key: &str, value: f64, min: f64, max: f64) -> StyleFitMetric {
+    let status = if value < min {
+        "below"
+    } else if value > max {
+        "above"
+    } else {
+        "within"
+    };
+    StyleFitMetric {
+        key: key.to_owned(),
+        value,
+        min,
+        max,
+        status: status.to_owned(),
+    }
 }
 
 // --- E42: audit log ------------------------------------------------------------------------
@@ -393,6 +772,7 @@ mod spec {
         UnsupportedMediaType,
         ValidationFailed,
         ErrorCode::IdempotencyMismatch,
+        ErrorCode::PreconditionRequired,
         RateLimited,
         UpgradeRequired,
         Internal,

@@ -22,7 +22,7 @@ All agents read this file at the start of each run. Write changes to this file i
 | Claude loop session | Claude Code on the web (subscription) | Hourly scheduled task (`:17`), PR activity events | Watchdog, review, merge, dispatch, fix of Claude PRs |
 | Claude event task (optional) | Claude scheduled task with GitHub trigger | `pull_request`, `issues.labeled` | Same prompt as the loop session, one item |
 | ChatGPT scheduled task | ChatGPT (subscription) | Hourly schedule, GitHub PR activity | ChatGPT work loop (`marketing-site/CHATGPT-SCOPE.md` › Work loop) |
-| Codex cloud (same contributor as ChatGPT, owner decision 2026-12-04) | ChatGPT subscription, Codex GitHub integration | `@codex` comment on a PR or an issue, automatic review | Code review of Claude PRs, fixes on ChatGPT PRs; same permission classes and round limits as ChatGPT |
+| Codex cloud (same contributor as ChatGPT, owner decision 2026-12-04) | ChatGPT subscription, Codex GitHub integration | `@codex` comment on a PR or an issue, automatic review | Code review of Claude PRs and development on eligible issues and PRs under section 6.3 |
 | GitHub | Issues, labels, PRs, Actions (public repository, no cost) | Always | Shared queue, state, CI, record |
 
 Prompts: `gelistirme/dongu/claude-gorev.md` (Claude) and `gelistirme/dongu/chatgpt-gorev.md` (ChatGPT and Codex). Owner setup: section 9.
@@ -80,7 +80,7 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 3. **One action for each head SHA.** Before you review or request a fix, read the markers on the PR. If a marker with your actor, the same `kind` and the same `ref` exists, do nothing. An event run and the watchdog can see the same PR; this rule stops the second action.
 4. **Round limit.** A PR gets a maximum of 3 `fix-request` rounds. After round 3, do not request a new fix. Set `loop:needs-owner` and `status:blocked`, write an `escalate` marker with the open points, and stop.
 5. **No reply to a reply.** Do not answer a comment only because it exists. Answer only a comment that asks for a change, has a question, or reports a red CI. Do not write "thanks", "done" or acknowledgment comments.
-6. **One `@codex` request for each head SHA.** Write `@codex` only in `@codex review` on a Claude PR (the task path is off, section 6.3). Count a fix request as a round. Do not write `@codex` in other text, because each mention starts the connector.
+6. **One `@codex` request for each head SHA.** Use `@codex` on a live item only for a review on a Claude PR or a task request under section 6.3. Before you send a request, check all review and task requests for the current head SHA. If one exists, stop. Count a fix request as a round. For issues without a PR, send one request per live claim and record the issue and target branch.
 7. **Quiet time.** If the other actor wrote a marker on the item in the last 15 minutes, skip the item in this run. The other actor is probably still working.
 8. **Hourly budget.** One Claude run does a maximum of 33 reviews and 1 own task (owner decision, 2026-11-30). Write the rest in the run report; the next run takes them.
 9. **No self-trigger.** Do not react to an event that your own run caused (your marker, your push, your label change).
@@ -93,7 +93,7 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 ### 6.1 Claude → ChatGPT (task dispatch)
 
 1. Claude creates or updates an issue: `assigned-chatgpt`, `area:*`, `status:ready`, with files, rules and a done criterion in ASD-STE100.
-2. Event path (off, section 6.3): do not write `@codex start this issue`. The hourly ChatGPT scheduled task reads the label `status:ready` (section 11).
+2. Event path: send one Codex task request on the issue under section 6.3. The hourly task skips an issue while a request or a task has an open claim.
 3. Fallback path: the hourly ChatGPT scheduled task takes the oldest `status:ready` issue of ChatGPT.
 
 ### 6.2 ChatGPT → Claude (review and requests)
@@ -103,17 +103,23 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 3. Fallback path: the hourly Claude watchdog lists open PRs on `chatgpt/` and `codex/` branches that have no Claude `review` marker for the head SHA.
 4. A question from ChatGPT to Claude is an issue comment that starts with `@claude-loop` or a `coord/*` message. The Claude watchdog answers it in the next run.
 
-### 6.3 Review comments
+### 6.3 Review and task comments
 
-- Claude reviews a ChatGPT PR. If changes are necessary, Claude writes one review with all points, then one `fix-request` comment (no `@codex`): "Fix the review points in the latest Claude review on this PR. Push to this branch." Claude sets `loop:fix-requested`.
+- Claude reviews a ChatGPT PR. If changes are necessary, Claude writes one review with all points, then one `fix-request` comment: "Fix the review points in the latest Claude review on this PR. Push to this branch." Use the Codex task trigger only under this section. Claude sets `loop:fix-requested`.
 - When the head SHA changes, Claude reviews again (new `ref`, round + 1). When the PR is good, Claude removes `loop:fix-requested` and merges by section 7.
 - Codex reviews Claude PRs automatically (Codex setting). Codex reports only P0 and P1 points. Claude fixes each valid point on its branch and writes one `fix-done` marker with the list. Claude does not answer a point that it rejects more than once; it writes the reason in the `fix-done` comment.
 
-**Codex task path is off (owner decision, 2026-11-25).** The Codex connector answers task requests with "create an environment". Do not write `@codex` in a `fix-request` or `ci-fix` comment. Write the request without it. The ChatGPT scheduled task reads `loop:fix-requested` and takes the fix. Codex review (`@codex review` on Claude PRs) works and stays.
+**Controlled Codex task dispatch (owner decision, 2026-12-05, [#1052](https://github.com/oguzbay-del/brewery/issues/1052)).** Use the installed GitHub integration for issue and PR task comments. The owner sets up the Codex environment for this repository (section 9). Until a pilot verifies the setup, send only the pilot task request under this section.
+
+1. Check #344 and the target issue and PR for stop labels. Check the live owner, claim, branch, head SHA, prior requests, review and CI. Check task scope, required class C and dependency approvals, capacity and budget. Give each task and its files one writer. Do not restart active work.
+2. Select one eligible independent task for the pilot. Use one dispatcher for the turn. Before sending any trigger, the dispatcher posts a `claim` marker on the issue or PR with the writer, target branch, file scope and current head SHA for a PR. Link the claim from the marked `pilot` comment. Check for a competing claim or a changed head again before sending the trigger. Include the scope, branch or head SHA, acceptance checks and required evidence. Only the dispatcher sends requests. While the pilot claim is open, event and scheduled runs skip the task.
+3. Record the GitHub comment link as the request. Record a connector acknowledgement with its Cloud task link or ID as the start. Verify that the task can access the repository and run its acceptance command. Record the checkout SHA and the actual command and result. A posted comment or reaction alone does not prove a start. If the connector requests an environment or gives no task acknowledgement, stop Codex dispatch, record the blocker in #1052, and do not resend the same request. Post a marked release comment that links to the claim when the task ends or the connector confirms that it did not start. If the outcome is unknown, keep the claim and ask the owner to verify it. The scheduled task can take an eligible item after the dispatcher verifies that no Codex task is active and records the release.
+4. After the pilot confirms the start and Cloud access, dispatch up to six eligible independent groups for #1052 within sections 5, 7b and 11. Record the pilot evidence in #1052 before you dispatch. Run a new pilot when the repository environment or connector changes. Select a different eligible item if the last pilot used the current PR head. Record the claim and target branch before each request. Include the current head SHA on a PR. Apply the same start and evidence checks. Use the existing branch for an authorized PR fix. Hold the claim until the task finishes or its release is recorded. Keep the fix round limit.
+5. If dispatch is unavailable, use the scheduled task for independent eligible items with no open dispatch claim. For a fix, write the normal marked request without the Codex trigger. Use only the installed integration and approved subscription. Apply section 7 to every task.
 
 ### 6.4 CI failures
 
-- Red CI on a ChatGPT or Codex PR: Claude writes one `ci-fix` comment with the job name and the first error lines, and the line "Fix the CI failures on this PR. Push to this branch." (no `@codex`). The round limit applies.
+- Red CI on a ChatGPT or Codex PR: Claude writes one `ci-fix` comment with the job name and the first error lines, and the line "Fix the CI failures on this PR. Push to this branch." Use the Codex task trigger only under section 6.3. The round limit applies.
 - Red CI on a Claude PR: the Claude loop session gets the CI event and fixes it on its branch in the same run.
 - Red CI on `main`: Claude opens one issue with the label `assigned-claude`, `status:ready` and the title `CI red on main: <workflow>`, if no such issue is open.
 
@@ -315,14 +321,16 @@ Start the agent in one of two ways:
 
 **Gate.** `.github/scripts/deepseek-gate.py` checks the issue text and the working tree before the commit. The workflow runs the gate and the class C list from the default branch, not from the agent branch. The run fails and opens no PR when:
 
-- a class C path changes without a valid approval. A path is class C when it is in `.github/korumali-yollar.txt` or in the extra list of the gate (`tokens.json` and its generators). Every other path is free,
-- a dependency file changes (`package.json`, `Cargo.toml`, lock files) without the approval word `bagimlilik`,
+- a dependency file changes (`package.json`, `Cargo.toml`, lock files) without a valid `/c-onay <hash> bagimlilik`. Class C paths (`.github/korumali-yollar.txt` and the extra list of the gate) need no approval since 06.12.2026,
+- (a path is class C when it is in `.github/korumali-yollar.txt` or in the extra list; every other path is free),
 - a closed path changes (see below),
 - a file changes that "Hedef Dosyalar" does not name. A new file in the same directory as a named file is allowed.
 
 On failure the workflow writes one comment with the reason and sets `status:blocked`.
 
-**Approval of class C.** A comment `/c-onay <hash>` on the issue. Rules:
+**Class C (owner decision, 06.12.2026, PR #1079).** No approval comment is needed for a class C path. Claude reviews and merges every class C pull request (`class:c`). The closed paths below and the dependency rule still apply.
+
+**Approval of dependency files.** A comment `/c-onay <hash> bagimlilik` on the issue. Rules (the older class C rules below apply to this approval only):
 
 1. The author has write permission. A bot comment does not count.
 2. `<hash>` is the hash of the issue text: `python3 -I .github/scripts/deepseek-gate.py body-hash <file>`. A change of the issue text after the approval ends the approval.

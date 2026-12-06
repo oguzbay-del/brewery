@@ -46,7 +46,7 @@ Contract-only operations for screen gaps
 | PUT | `/v1/me/onboarding` | Records one onboarding step and runs the workspace and equipment logic for it. |  |  |  |
 | POST | `/v1/me/onboarding/complete` | Ends onboarding and returns the workspace. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/audit-entries` | Lists the audit entries of the workspace. The list is read-only. | workspace.manage |  |  |
-| GET | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit` | Compares the stored results of a recipe with the ranges of a style. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit` | Compares the stored results of a recipe with the ranges of a style. Uses the published version, or the draft if there is no published version. A missing stored calculation returns `404`. | recipe.view |  |  |
 
 ## auth
 
@@ -389,7 +389,7 @@ Equipment, profiles, vessels, workspace and user settings (last writer wins for 
 | PATCH | `/v1/workspaces/{workspace_id}/vessels/{id}` | Changes fields of a record (merge patch). Last writer wins for each field; `If-Match` is optional | settings.equipment |  | optional |
 | GET | `/v1/workspaces/{workspace_id}/vessels/{id}/history` | Change history of a record, newest first. `previous_value` holds the replaced values of the changed fields | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/vessels/{id}/history/{history_id}/restore` | Writes the values of a history row back (a new change with its own history row) | settings.equipment |  |  |
-| POST | `/v1/workspaces/{workspace_id}/vessels/{id}/transfers` | Records a transfer, split or merge of liquid between two vessels. | batch.record | required |  |
+| POST | `/v1/workspaces/{workspace_id}/vessels/{id}/transfers` | Records a transfer or split without loss into an empty vessel. Merge requests return a validation error until the blend lineage rules are set. | batch.record | required |  |
 | GET | `/v1/workspaces/{workspace_id}/water-profiles` | Lists records: Source or target water profile; `source_document_id` links the lab water analysis report (a scanned document) | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/water-profiles` | Creates a record: Source or target water profile; `source_document_id` links the lab water analysis report (a scanned document) | settings.equipment | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/water-profiles/{id}` | Deletes a record (soft delete; the history can restore it) | settings.equipment |  | optional |

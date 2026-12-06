@@ -50,10 +50,10 @@ class Classify(unittest.TestCase):
 class Refusal(unittest.TestCase):
     def test_without_approval(self):
         self.assertIsNone(gate.refusal("web/src/a.ts", "free", False, False))
-        self.assertIn("approval", gate.refusal("sunucu/crates/db/migrations/0300.sql", "c", False, False))
+        self.assertIsNone(gate.refusal("sunucu/crates/db/migrations/0300.sql", "c", False, False))
         self.assertIn("bagimlilik", gate.refusal("web/package.json", "deps", False, False))
 
-    def test_class_c_approval(self):
+    def test_class_c_needs_no_approval(self):
         self.assertIsNone(gate.refusal("sunucu/crates/db/migrations/0300.sql", "c", True, False))
         self.assertIn("bagimlilik", gate.refusal("web/package.json", "deps", True, False))
 
@@ -75,6 +75,9 @@ class Approval(unittest.TestCase):
     def resolve(self, comments, writers=("owner",), body=None):
         return gate.resolve_approval(body or self.BODY, comments, set(writers))
 
+    def test_class_c_without_comment(self):
+        self.assertEqual(self.resolve([]), (True, False))
+
     def test_valid(self):
         self.assertEqual(self.resolve([self.comment()]), (True, False))
 
@@ -82,22 +85,26 @@ class Approval(unittest.TestCase):
         text = f"/c-onay {gate.body_hash(self.BODY)} bagimlilik"
         self.assertEqual(self.resolve([self.comment(text=text)]), (True, True))
 
+    def test_dependency_word_needs_valid_comment(self):
+        self.assertEqual(self.resolve([self.comment(login="stranger", text=f"/c-onay {gate.body_hash(self.BODY)} bagimlilik")]), (True, False))
+        self.assertEqual(self.resolve([self.comment(updated="t2", text=f"/c-onay {gate.body_hash(self.BODY)} bagimlilik")]), (True, False))
+
     def test_body_changed_after_approval(self):
-        self.assertEqual(self.resolve([self.comment()], body=self.BODY + "- `sunucu/crates/db/migrations/0301.sql`\n"), (False, False))
+        self.assertEqual(self.resolve([self.comment()], body=self.BODY + "- `sunucu/crates/db/migrations/0301.sql`\n"), (True, False))
 
     def test_not_a_writer(self):
-        self.assertEqual(self.resolve([self.comment(login="stranger")]), (False, False))
+        self.assertEqual(self.resolve([self.comment(login="stranger")]), (True, False))
 
     def test_bot_is_ignored(self):
         self.assertEqual(self.resolve([self.comment(login="github-actions[bot]")],
-                                      writers=("github-actions[bot]",)), (False, False))
+                                      writers=("github-actions[bot]",)), (True, False))
 
     def test_edited_comment(self):
-        self.assertEqual(self.resolve([self.comment(updated="t2")]), (False, False))
+        self.assertEqual(self.resolve([self.comment(updated="t2")]), (True, False))
 
     def test_wrong_hash_and_text(self):
-        self.assertEqual(self.resolve([self.comment(text="/c-onay 000000000000")]), (False, False))
-        self.assertEqual(self.resolve([self.comment(text="please /c-onay x")]), (False, False))
+        self.assertEqual(self.resolve([self.comment(text="/c-onay 000000000000")]), (True, False))
+        self.assertEqual(self.resolve([self.comment(text="please /c-onay x")]), (True, False))
 
     def test_line_endings_do_not_change_the_hash(self):
         self.assertEqual(gate.body_hash(self.BODY), gate.body_hash(self.BODY.replace("\n", "\r\n")))
@@ -109,11 +116,59 @@ class Targets(unittest.TestCase):
         self.assertEqual(gate.parse_targets(body), ["a/b.ts", "c.ts"])
 
     def test_validate(self):
-        problems = gate.validate_targets(["sunucu/crates/db/migrations/0300.sql", "web/src/a.ts"], PROTECTED, False, False)
+        problems = gate.validate_targets(["sunucu/crates/db/migrations/0300.sql", "web/package.json"], PROTECTED, False, False)
         self.assertEqual(len(problems), 1)
+        self.assertEqual(gate.validate_targets(["sunucu/crates/db/migrations/0300.sql"], PROTECTED, False, False), [])
         self.assertEqual(gate.validate_targets(["sunucu/crates/db/migrations/0300.sql"], PROTECTED, True, False), [])
         self.assertTrue(gate.validate_targets(["../x"], PROTECTED, True, True))
         self.assertTrue(gate.validate_targets([], PROTECTED, True, True))
+
+
+class DiffClass(unittest.TestCase):
+    """The PR class comes from the diff. A web-only PR is never class C (regression: all PRs got class:c)."""
+
+    def test_web_only_diff_is_not_class_c(self):
+        self.assertEqual(gate.diff_class(["web/src/a.tsx", "web/src/b.test.ts"], PROTECTED), "class-a-b")
+
+    def test_docs_and_tests_are_not_class_c(self):
+        self.assertEqual(gate.diff_class(["belgeler/x.md", "sunucu/crates/e2e/tests/a.rs"], PROTECTED),
+                         "class-a-b")
+
+    def test_one_protected_path_makes_it_class_c(self):
+        self.assertEqual(gate.diff_class(["web/src/a.tsx", "sunucu/crates/engine/src/a.rs"], PROTECTED),
+                         "class-c")
+
+    def test_migration_is_class_c(self):
+        self.assertEqual(gate.diff_class(["sunucu/crates/db/migrations/0300.sql"], PROTECTED), "class-c")
+
+    def test_empty_diff_is_not_class_c(self):
+        self.assertEqual(gate.diff_class([], PROTECTED), "class-a-b")
+
+    def test_cli_reads_the_path_list(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = os.path.join(tmp, "paths.txt")
+            with open(paths, "w", encoding="utf-8") as f:
+                f.write("web/src/a.tsx\nbelgeler/x.md\n")
+            env = dict(os.environ, DS_PROTECTED_LIST=os.environ["DS_PROTECTED_LIST"])
+            out = subprocess.run([os.sys.executable, "-I", os.path.join(HERE, "deepseek-gate.py"),
+                                  "diff-class", paths], capture_output=True, text=True, env=env)
+            self.assertEqual((out.returncode, out.stdout.strip()), (0, "class-a-b"), out.stderr)
+
+
+class MissingParents(unittest.TestCase):
+    """A target folder must exist. A new file in an existing folder is allowed (task template rule)."""
+
+    def test_existing_folder_and_new_file_are_allowed(self):
+        self.assertEqual(gate.missing_parents(["web/src/devices/DeviceKeyDialog.test.tsx",
+                                               "web/src/devices/NewThing.tsx"]), [])
+
+    def test_invented_folder_is_refused(self):
+        problems = gate.missing_parents(["web/src/screens/e99/api.ts"])
+        self.assertEqual(len(problems), 1)
+        self.assertIn("web/src/screens/e99/api.ts", problems[0])
+
+    def test_root_file_has_no_parent_to_check(self):
+        self.assertEqual(gate.missing_parents(["README.md"]), [])
 
 
 class Check(unittest.TestCase):
@@ -138,9 +193,9 @@ class Check(unittest.TestCase):
         allowed, reasons = self.run_check(lambda r: self.write(r, "web/src/a.ts"), ["web/src/a.ts"])
         self.assertEqual((allowed, reasons), (["web/src/a.ts"], []))
 
-    def test_class_c_needs_approval(self):
+    def test_class_c_needs_no_approval(self):
         _, reasons = self.run_check(lambda r: self.write(r, "sunucu/crates/db/migrations/0300.sql"), ["sunucu/crates/db/migrations/0300.sql"])
-        self.assertEqual(len(reasons), 1)
+        self.assertEqual(reasons, [])
         allowed, reasons = self.run_check(lambda r: self.write(r, "sunucu/crates/db/migrations/0300.sql"), ["sunucu/crates/db/migrations/0300.sql"], class_c=True)
         self.assertEqual((allowed, reasons), (["sunucu/crates/db/migrations/0300.sql"], []))
 

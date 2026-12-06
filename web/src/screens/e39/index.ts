@@ -7,3 +7,5 @@ export type {
   E39ScreenProps,
   E39Status,
 } from './E39Screen';
+export { listVessels, createVesselTransfer } from './api';
+export type { Vessel, VesselList, NewVesselTransfer, VesselTransfer } from './api';

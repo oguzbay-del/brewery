@@ -1,0 +1,70 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ApiError } from './errors';
+import type { ApiFieldIssue, ApiProblem } from './errors';
+
+vi.mock('./client', () => ({ apiFetch: vi.fn() }));
+
+function makeProblem(overrides: Record<string, unknown> = {}): ApiProblem {
+  return {
+    code: 'not_found',
+    status: 404,
+    title: 'Not found',
+    type: 'about:blank',
+    ...overrides,
+  } as unknown as ApiProblem;
+}
+
+describe('ApiError construction', () => {
+  it('takes status and code from the problem', () => {
+    const error = new ApiError(404, makeProblem());
+    expect(error.status).toBe(404);
+    expect(error.code).toBe('not_found');
+  });
+
+  it('uses internal and an empty errors list without a problem', () => {
+    const error = new ApiError(500, null);
+    expect(error.code).toBe('internal');
+    expect(error.errors).toEqual([]);
+  });
+
+  it('reads requestId from the problem first', () => {
+    const error = new ApiError(404, makeProblem({ request_id: 'req-1' }), 'fallback');
+    expect(error.requestId).toBe('req-1');
+  });
+
+  it('uses the fallback requestId when the problem has none', () => {
+    const error = new ApiError(404, makeProblem(), 'fallback');
+    expect(error.requestId).toBe('fallback');
+  });
+
+  it('uses null when neither requestId source is present', () => {
+    const error = new ApiError(404, null);
+    expect(error.requestId).toBeNull();
+  });
+
+  it('copies the field issues of the problem', () => {
+    const issues = [
+      { field: 'name', description: 'is required' },
+      { field: 'amount', description: 'is negative' },
+    ] as unknown as ApiFieldIssue[];
+    const error = new ApiError(422, makeProblem({ code: 'validation_failed', errors: issues }));
+    expect(error.errors).toEqual(issues);
+  });
+
+  it('stores the problem as given', () => {
+    const problem = makeProblem();
+    const error = new ApiError(404, problem);
+    expect(error.problem).toBe(problem);
+  });
+
+  it('stores a null problem when absent', () => {
+    const error = new ApiError(500, null);
+    expect(error.problem).toBeNull();
+  });
+
+  it('sets the name and message', () => {
+    const error = new ApiError(404, makeProblem());
+    expect(error.name).toBe('ApiError');
+    expect(error.message).toBe('HTTP 404 (not_found)');
+  });
+});

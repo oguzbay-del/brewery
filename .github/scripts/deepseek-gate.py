@@ -12,17 +12,21 @@ Commands:
       Print the approval hash of the issue body (12 hex characters).
   approval <issue-body-file> <comments.jsonl> <writers.txt>
       Print "class-c" and, when the approval allows it, "deps". Print nothing without a valid approval.
+  diff-class <changed-paths.txt>
+      Print "class-c" when any changed path is class C, else "class-a-b". Use the real diff of
+      the pull request for the label and the PR text, never the approval result.
 
 Path classes:
   free   Every path that is not c, hard or deps. Allowed when the issue names it.
   c      Class C: a path in .github/korumali-yollar.txt or in EXTRA_CLASS_C (the same list as the
-         guard in yetki.yml). Allowed only with --class-c (a valid approval comment).
+         guard in yetki.yml). Allowed without an approval comment (owner decision, 2026-12-06);
+         Claude reviews and merges the pull request.
   hard   Paths that no approval opens (HARD_DENY): the agent workflow and its gate, the rules of
          the project and its agents, ADRs, baselines. The agent cannot change its own controls.
   deps   Dependency files. Allowed only with --class-c and --deps.
 
-Approval: a comment "/c-onay <hash>" (add the word "bagimlilik" to allow dependency files) by a user
-with write permission. The hash binds the approval to the exact issue body. A change of the body or an
+Approval: a comment "/c-onay <hash> bagimlilik" allows dependency files, by a user with write permission.
+Class C needs no approval comment since 2026-12-06 (owner decision). The hash binds the approval to the exact issue body. A change of the body or an
 edit of the comment makes the approval invalid. Do not write secrets in this file.
 
 The workflow runs this file and the class C list from the default branch, not from the agent branch.
@@ -116,6 +120,19 @@ def classify(path, protected):
     return "free"
 
 
+def diff_class(paths, protected):
+    """Return "class-c" when any changed path is class C, else "class-a-b".
+
+    The class comes from the real diff, not from the approval result: a pull request is
+    class C only when it changes a class C path (protected list or EXTRA_CLASS_C).
+    Dependency files and hard paths are not counted here; check() refuses them.
+    """
+    for path in paths:
+        if classify(path, protected) == "c":
+            return "class-c"
+    return "class-a-b"
+
+
 def refusal(path, kind, class_c, deps):
     """Return the reason to refuse a path, or None when it is allowed."""
     if kind == "hard":
@@ -124,8 +141,8 @@ def refusal(path, kind, class_c, deps):
         if class_c and deps:
             return None
         return f"Dependency file needs an approval with the word bagimlilik: {path}"
-    if kind == "c" and not class_c:
-        return f"Class C path needs a valid /c-onay approval: {path}"
+    # Owner decision (2026-12-06): class C paths need no per-issue /c-onay any more.
+    # Claude reviews and merges every class C pull request instead.
     return None
 
 
@@ -165,6 +182,19 @@ def validate_targets(paths, protected, class_c, deps):
         reason = refusal(path, classify(path, protected), class_c, deps)
         if reason:
             problems.append(reason)
+    return problems
+
+
+def missing_parents(paths):
+    """Return one problem for each target whose parent folder is not in the repository.
+
+    A new file is allowed. Its folder must exist, so a path that invents a folder is refused.
+    """
+    problems = []
+    for path in paths:
+        parent = os.path.dirname(path)
+        if parent and not os.path.isdir(os.path.join(REPO_ROOT, parent)):
+            problems.append(f"Target folder does not exist in the repository: {path}")
     return problems
 
 
@@ -219,9 +249,12 @@ def check(targets, protected, class_c, deps):
 
 
 def resolve_approval(body, comments, writers):
-    """Return (class_c, deps). Only an unedited comment of a writer with the right hash counts."""
+    """Return (class_c, deps). class_c is always True (owner decision, 2026-12-06).
+
+    deps needs an unedited comment of a writer with the right hash and the word "bagimlilik".
+    """
     expected = body_hash(body)
-    class_c = deps = False
+    class_c, deps = True, False
     for comment in comments:
         login = comment.get("login") or ""
         if login not in writers or login.endswith("[bot]"):
@@ -231,7 +264,6 @@ def resolve_approval(body, comments, writers):
         match = APPROVAL.match((comment.get("body") or "").strip().replace("\r\n", "\n"))
         if not match or match.group(1) != expected:
             continue
-        class_c = True
         deps = deps or match.group(2) == "bagimlilik"
     return class_c, deps
 
@@ -258,6 +290,10 @@ def main(argv):
         pass
     elif command == "approval" and len(args) == 4 and not flags:
         pass
+    elif command == "diff-class" and len(args) == 2 and not flags:
+        paths = [p.strip() for p in read_text(args[1]).splitlines() if p.strip()]
+        print(diff_class(paths, load_protected()))
+        return 0
     else:
         print(__doc__, file=sys.stderr)
         return 2
@@ -278,6 +314,8 @@ def main(argv):
     protected = load_protected()
     targets = parse_targets(body)
     problems = validate_targets(targets, protected, class_c, deps)
+    if command == "targets":
+        problems += missing_parents(targets)
     if problems:
         print("\n".join(problems), file=sys.stderr)
         return 1
