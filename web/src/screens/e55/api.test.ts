@@ -56,6 +56,7 @@ describe('getProductionToday', () => {
 
   it('returns the apiFetch result', async () => {
     const today = emptyToday('2026-12-06');
+    apiFetchMock.mockResolvedValue(today);
 
     await expect(getProductionToday('workspace-1', '2026-12-06')).resolves.toBe(today);
   });
