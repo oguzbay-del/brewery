@@ -35,15 +35,40 @@ final class RecipeBatchListStore {
     private var generation = 0
     private var request: RecipeBatchListRequest?
     private var usedCursors: Set<String> = []
+    private var filtersLoaded = false
+    private var filtersLoading = false
     private(set) var phase: Phase = .idle
     private(set) var rows: [RecipeBatchListRow] = []
     private(set) var nextCursor: String?
     private(set) var loadingMore = false
     private(set) var pageFailed = false
+    private(set) var folders: [RecipeBatchFilterOption] = []
+    private(set) var tags: [RecipeBatchFilterOption] = []
 
     init(service: any RecipeBatchListService, workspaceID: String) {
         self.service = service
         self.workspaceID = workspaceID
+    }
+
+    /// Load the folder and tag options for the filter.
+    ///
+    /// The server values are used as they are. When the load fails, the option
+    /// lists stay empty and the list still works with search only. A second call
+    /// does nothing after a successful load.
+    func loadFilters() async {
+        guard !filtersLoaded, !filtersLoading, !Task.isCancelled else { return }
+        filtersLoading = true
+        defer { filtersLoading = false }
+        do {
+            let loadedFolders = try await service.folders(workspaceID: workspaceID)
+            let loadedTags = try await service.tags(workspaceID: workspaceID)
+            guard !Task.isCancelled else { return }
+            folders = loadedFolders
+            tags = loadedTags
+            filtersLoaded = true
+        } catch {
+            // Keep empty options. The list still works with search only.
+        }
     }
 
     func load(_ request: RecipeBatchListRequest) async {

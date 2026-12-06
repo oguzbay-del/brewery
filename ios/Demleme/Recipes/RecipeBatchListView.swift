@@ -1,10 +1,5 @@
 import SwiftUI
 
-struct RecipeBatchFilterOption: Identifiable {
-    let id: String
-    let label: String
-}
-
 struct RecipeBatchListLabels {
     let search: String
     let favorites: String
@@ -23,10 +18,11 @@ struct RecipeBatchListLabels {
 }
 
 struct RecipeBatchListView: View {
+    /// The minimum touch size for each filter control (Apple HIG).
+    private static let controlMinHeight: CGFloat = 44
+
     let store: RecipeBatchListStore
     let labels: RecipeBatchListLabels
-    var folders: [RecipeBatchFilterOption] = []
-    var tags: [RecipeBatchFilterOption] = []
     var kinds: [RecipeBatchFilterOption] = []
     var stages: [RecipeBatchFilterOption] = []
     var onSelect: (RecipeBatchListRow) -> Void
@@ -77,6 +73,7 @@ struct RecipeBatchListView: View {
             }
             .searchable(text: search, prompt: Text(labels.search))
             .navigationTitle(title)
+            .task { await store.loadFilters() }
         } detail: {
             ContentUnavailableView(labels.selectItem, systemImage: "book.closed")
         }
@@ -91,12 +88,13 @@ struct RecipeBatchListView: View {
     private var filters: some View {
         if request.kind == .recipes {
             Toggle(labels.favorites, isOn: $request.recipes.favorite)
+                .frame(minHeight: Self.controlMinHeight)
                 .padding(.horizontal, DemlemeMetric.space4)
-            if !folders.isEmpty {
-                filterPicker(labels.folder, options: folders, selection: $request.recipes.folderID)
+            if !store.folders.isEmpty {
+                filterPicker(labels.folder, options: store.folders, selection: $request.recipes.folderID)
             }
-            if !tags.isEmpty {
-                filterPicker(labels.tag, options: tags, selection: $request.recipes.tagID)
+            if !store.tags.isEmpty {
+                filterPicker(labels.tag, options: store.tags, selection: $request.recipes.tagID)
             }
             if !kinds.isEmpty {
                 filterPicker(labels.kind, options: kinds, selection: $request.recipes.kind)
@@ -115,6 +113,7 @@ struct RecipeBatchListView: View {
                 Text(option.label).tag(Optional(option.id))
             }
         }
+        .frame(minHeight: Self.controlMinHeight)
         .padding(.horizontal, DemlemeMetric.space4)
     }
 
