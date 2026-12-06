@@ -78,7 +78,7 @@ Rules for all classes:
 
 The guard check exists (#256 is closed, 2026-11-26). Class B is active.
 
-DeepSeek agent (owner decision, 2026-11-29; ADR-0017): the agent does class A and B tasks at once and class C tasks after a valid `/c-onay <hash>` approval comment (rules: `gelistirme/dongu/README.md` › 12). No approval opens `.github/`, `adr/`, `gelistirme/`, `CLAUDE.md`, `AGENTS.md`, baselines or secrets. You can give the agent independent tasks of any class with `gelistirme/dongu/chatgpt-deepseek-gorev.md`. You do not approve class C for it.
+DeepSeek agent (owner decision, 2026-11-29; ADR-0017): the agent does class A, B and C tasks at once; class C needs no approval comment since 2026-12-06 (owner decision, PR #1079), and Claude reviews and merges every class C pull request (rules: `gelistirme/dongu/README.md` › 12). Dependency files still need `/c-onay <hash> bagimlilik`. No approval opens `.github/`, `adr/`, `gelistirme/`, `CLAUDE.md`, `AGENTS.md`, baselines or secrets. You can give the agent independent tasks of any class with `gelistirme/dongu/chatgpt-deepseek-gorev.md`. You do not approve class C for it.
 
 ## Recent owner decisions (keep this list short)
 
