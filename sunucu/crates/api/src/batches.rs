@@ -2281,6 +2281,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             .route(
                 &format!("{WS}/batches/{{id}}/actuals"),
                 post(batchactual_create),
+            )
+            .route(
+                &format!("{WS}/batches/{{id}}/quality/release"),
+                post(batchquality_release),
             ),
     );
     let others = Router::new()
@@ -2315,6 +2319,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             &format!("{WS}/batches/{{id}}/deviations"),
             get(batchdeviation_list),
         )
+        .route(
+            &format!("{WS}/batches/{{id}}/quality"),
+            get(batchquality_get),
+        )
         .route(&format!("{WS}/yeast-harvests"), get(yeast_harvest_list))
         .route(&format!("{WS}/production/today"), get(production_today))
         .route(&format!("{WS}/today"), get(today_get))
@@ -2323,8 +2331,48 @@ pub fn routes(state: &AppState) -> Router<AppState> {
     crate::authenticated(state, creates.merge(others))
 }
 
-// --- contract: quality and release (API-GAP E21, #995) -------------------------------------
-// Contract only. The handlers come with the server work of the issue.
+// --- quality and release (API-GAP E21, #995) ----------------------------------------------
+// `batchquality_get` and `batchquality_release` are served. `batchquality_result_put` is
+// contract only until the owner decides the open points of #995 (method, deviation link).
+
+/// Quality parameters: name in the database, name in the API, canonical unit.
+const QUALITY_PARAMETERS: &[(&str, &str, &str)] = &[
+    ("og", "og", "sg"),
+    ("fg", "fg", "sg"),
+    ("abv_pct", "abv", "%"),
+    ("ibu", "ibu", "ibu"),
+    ("srm", "color", "srm"),
+    ("ph", "ph", "ph"),
+    ("co2_vols", "co2_vols", "vol"),
+    ("dissolved_oxygen_ppb", "dissolved_oxygen", "ppb"),
+    ("turbidity_ntu", "turbidity", "ntu"),
+    ("diacetyl_ppb", "diacetyl", "ppb"),
+    ("microbiology", "microbiology", "pass"),
+    ("sensory_score", "sensory_score", "score"),
+];
+/// A laboratory result row: parameter, value, source, measured time, note.
+type LabResultRow = (String, f64, String, DateTime<Utc>, Option<String>);
+
+/// Release decisions.
+const RELEASE_DECISIONS: &[&str] = &["released", "held", "rejected"];
+/// Batch stages where liquid exists that a release decision can apply to.
+const RELEASE_STAGES: &[&str] = &["conditioning", "packaging", "completed"];
+
+/// The API name and the unit of a database quality parameter.
+fn quality_parameter(db_name: &str) -> (String, String) {
+    QUALITY_PARAMETERS
+        .iter()
+        .find(|(db, _, _)| *db == db_name)
+        .map_or_else(
+            || (db_name.to_owned(), String::new()),
+            |(_, api, unit)| ((*api).to_owned(), (*unit).to_owned()),
+        )
+}
+
+/// Whether a value is inside the limits. A value without a spec limit passes.
+fn inside_limits(value: f64, min: Option<f64>, max: Option<f64>) -> bool {
+    min.is_none_or(|min| value >= min) && max.is_none_or(|max| value <= max)
+}
 
 /// A spec limit of one quality parameter.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -2408,7 +2456,111 @@ pub struct QualityReleaseBody {
                 "deviation_id": "0192f1c07a3b7000800000000000000d"}],
             "release_state": "pending", "release": null})))
 )]
-pub fn batchquality_get() {}
+pub async fn batchquality_get(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<BatchQuality>> {
+    ctx.require(READ_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let batch = fetch_batch(&mut tx, id, false).await?;
+
+    let specs: Vec<(String, Option<f64>, Option<f64>)> = sqlx::query_as(
+        "SELECT parameter, min_value, max_value FROM quality_specs \
+         WHERE workspace_id = $1 AND recipe_id = $2 AND deleted_at IS NULL \
+         ORDER BY parameter",
+    )
+    .bind(ws)
+    .bind(batch.recipe_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let limit_of = |parameter: &str| {
+        specs
+            .iter()
+            .find(|(p, _, _)| p == parameter)
+            .map_or((None, None), |(_, min, max)| (*min, *max))
+    };
+
+    // The current result of a parameter is its latest row that no later row corrects.
+    let rows: Vec<LabResultRow> = sqlx::query_as(
+        "SELECT DISTINCT ON (r.parameter) r.parameter, r.value, r.source, r.measured_at, r.notes \
+         FROM lab_results r \
+         WHERE r.workspace_id = $1 AND r.batch_id = $2 \
+           AND NOT EXISTS (SELECT 1 FROM lab_results c \
+                           WHERE c.workspace_id = r.workspace_id AND c.corrects_id = r.id) \
+         ORDER BY r.parameter, r.measured_at DESC, r.created_at DESC, r.id DESC",
+    )
+    .bind(ws)
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    let release = current_release(&mut tx, ws, id).await?;
+    let limits = specs
+        .iter()
+        .map(|(parameter, min, max)| {
+            let (parameter, unit) = quality_parameter(parameter);
+            QualityLimit {
+                parameter,
+                min: *min,
+                max: *max,
+                unit,
+            }
+        })
+        .collect();
+    let results = rows
+        .into_iter()
+        .map(|(parameter, value, source, measured_at, note)| {
+            let (min, max) = limit_of(&parameter);
+            let (parameter, unit) = quality_parameter(&parameter);
+            QualityResult {
+                parameter,
+                value,
+                unit,
+                method: Some(source),
+                measured_at,
+                note,
+                pass: inside_limits(value, min, max),
+                deviation_id: None,
+            }
+        })
+        .collect();
+    Ok(Json(BatchQuality {
+        batch_id: id,
+        limits,
+        results,
+        release_state: release
+            .as_ref()
+            .map_or_else(|| "pending".to_owned(), |r| r.decision.clone()),
+        release,
+    }))
+}
+
+/// The current release decision of a batch: the latest row.
+async fn current_release(
+    tx: &mut PgConnection,
+    ws: Uuid,
+    batch_id: Uuid,
+) -> ApiResult<Option<QualityRelease>> {
+    let row: Option<(String, Option<String>, Uuid, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT decision, reason, decided_by, decided_at FROM releases \
+         WHERE workspace_id = $1 AND batch_id = $2 \
+         ORDER BY decided_at DESC, created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(ws)
+    .bind(batch_id)
+    .fetch_optional(tx)
+    .await?;
+    Ok(row.map(
+        |(decision, reason, decided_by, decided_at)| QualityRelease {
+            decision,
+            reason,
+            decided_by,
+            decided_at,
+        },
+    ))
+}
 
 /// Records a laboratory result (create or replace). A value outside the spec opens a deviation
 /// record (`ingredient_amount`).
@@ -2447,7 +2599,67 @@ pub fn batchquality_result_put() {}
             "decided_by": "0192f1c07a3b7000800000000000000e",
             "decided_at": "2026-12-02T10:00:00Z"})))
 )]
-pub fn batchquality_release() {}
+pub async fn batchquality_release(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+    ApiJson(body): ApiJson<QualityReleaseBody>,
+) -> ApiResult<(StatusCode, Json<QualityRelease>)> {
+    // Owner decision (#995, 2026-12-06): `batch.record` permits the release decision.
+    ctx.require(RECORD_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    if !RELEASE_DECISIONS.contains(&body.decision.as_str()) {
+        return Err(issue("/decision", "invalid_value"));
+    }
+    let reason = body
+        .reason
+        .map(|r| r.trim().to_owned())
+        .filter(|r| !r.is_empty());
+    if body.decision != "released" && reason.is_none() {
+        return Err(issue("/reason", "required"));
+    }
+    let user = ctx.identity.user_id;
+    let mut tx = ctx.begin(&state.db).await?;
+    // Lock the batch so that two decisions of the same batch come in sequence.
+    let batch = fetch_batch(&mut tx, id, true).await?;
+    if batch.stage == "cancelled" {
+        return Err(conflict("/stage", "batch_closed"));
+    }
+    if !RELEASE_STAGES.contains(&batch.stage.as_str()) {
+        return Err(conflict("/stage", "batch_not_ready"));
+    }
+    if let Some(current) = current_release(&mut tx, ws, id).await? {
+        if current.decision == "rejected" {
+            return Err(conflict("/decision", "release_final"));
+        }
+        if current.decision == body.decision {
+            return Err(conflict("/decision", "release_unchanged"));
+        }
+    }
+    let decided_at: DateTime<Utc> = sqlx::query_scalar(
+        "INSERT INTO releases (id, workspace_id, batch_id, decision, decided_by, reason, \
+             created_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $5) RETURNING decided_at",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ws)
+    .bind(id)
+    .bind(&body.decision)
+    .bind(user)
+    .bind(&reason)
+    .fetch_one(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(QualityRelease {
+            decision: body.decision,
+            reason,
+            decided_by: user,
+            decided_at,
+        }),
+    ))
+}
 
 // --- operator Today (API-GAP E19, #997) ----------------------------------------------------
 
