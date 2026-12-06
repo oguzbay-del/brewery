@@ -5,6 +5,21 @@ struct ProductScreenDependencies {
     let batchStart: any BatchStartService
     let recipeScale: any RecipeScaleService
     let calculation: any RecipeCalculationService
+    let scanResolve: (any ScanResolveService)?
+
+    init(
+        recipeVersionID: String,
+        batchStart: any BatchStartService,
+        recipeScale: any RecipeScaleService,
+        calculation: any RecipeCalculationService,
+        scanResolve: (any ScanResolveService)? = nil
+    ) {
+        self.recipeVersionID = recipeVersionID
+        self.batchStart = batchStart
+        self.recipeScale = recipeScale
+        self.calculation = calculation
+        self.scanResolve = scanResolve
+    }
 }
 
 struct IPadProductScreensView: View {
@@ -55,26 +70,111 @@ struct IPadProductScreensView: View {
 
     @ViewBuilder
     private func detail(_ key: ProductScreenKey) -> some View {
-        let reference = ProductScreenReference.reference(for: key)
-        switch reference.route {
-        case .batchStart:
-            BatchStartScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.batchStart
-            )
-        case .recipeScale:
-            RecipeScaleScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.recipeScale
-            )
-        case .calculationResult:
-            HowCalculatedScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.calculation
-            )
-        case let .blocked(blocker):
-            ProductScreenBlockedView(reference: reference, blocker: blocker)
+        if Self.isLabelInformation(key), let service = dependencies.scanResolve {
+            LabelInformationScreen(key: key, service: service)
+        } else {
+            let reference = ProductScreenReference.reference(for: key)
+            switch reference.route {
+            case .batchStart:
+                BatchStartScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.batchStart
+                )
+            case .recipeScale:
+                RecipeScaleScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.recipeScale
+                )
+            case .calculationResult:
+                HowCalculatedScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.calculation
+                )
+            case let .blocked(blocker):
+                ProductScreenBlockedView(reference: reference, blocker: blocker)
+            }
         }
+    }
+
+    /// E44 has no route case until #849 lands. Bind on the screen key.
+    private static func isLabelInformation(_ key: ProductScreenKey) -> Bool {
+        key.rawValue.caseInsensitiveCompare("e44") == .orderedSame
+    }
+}
+
+struct LabelInformationScreen: View {
+    let key: ProductScreenKey
+    let service: any ScanResolveService
+
+    @State private var store = ProductScreenStore<ScanTarget>()
+    @State private var code = ""
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent(ProductScreenCopy.text("label.code")) {
+                    TextField(ProductScreenCopy.text("label.code"), text: $code)
+                        .textInputAutocapitalization(.characters)
+                        .autocorrectionDisabled()
+                        .onSubmit { Task { await resolve() } }
+                }
+            }
+            Section {
+                Button(ProductScreenCopy.text("label.resolve")) {
+                    Task { await resolve() }
+                }
+                .buttonStyle(.gristoraPrimary)
+                .disabled(trimmedCode.isEmpty || store.phase == .loading)
+            }
+            phaseContent
+        }
+        .navigationTitle(ProductScreenCopy.title(key))
+        .accessibilityIdentifier("screen.e44")
+    }
+
+    private var trimmedCode: String {
+        code.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private func resolve() async {
+        let code = trimmedCode
+        guard !code.isEmpty else { return }
+        await store.run { try await service.resolve(code: code) }
+    }
+
+    @ViewBuilder
+    private var phaseContent: some View {
+        switch store.phase {
+        case .idle:
+            Callout(
+                tone: .info,
+                title: ProductScreenCopy.text("label.target_only_title"),
+                message: ProductScreenCopy.text("label.target_only_message")
+            )
+        case .loading:
+            ProgressView(ProductScreenCopy.loading())
+        case let .ready(target):
+            targetSection(target)
+        case .signInRequired, .permissionDenied, .notFound, .failed:
+            ProductScreenFailureView(phase: store.phase) {
+                Task { await resolve() }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func targetSection(_ target: ScanTarget) -> some View {
+        Section(ProductScreenCopy.text("label.target")) {
+            LabeledContent(ProductScreenCopy.text("label.target_kind"), value: target.kind)
+            LabeledContent(ProductScreenCopy.text("label.target_code"), value: target.code)
+            if let name = target.name {
+                LabeledContent(ProductScreenCopy.text("label.target_name"), value: name)
+            }
+            if let stage = target.stage {
+                LabeledContent(ProductScreenCopy.text("label.target_stage"), value: stage)
+            }
+        }
+        .accessibilityIdentifier("screen.e44.ready")
     }
 }
 
@@ -422,7 +522,15 @@ private enum ProductScreenPreviewData {
                     engineSummary: calculation
                 )
             ),
-            calculation: FixtureRecipeCalculationService(result: calculation)
+            calculation: FixtureRecipeCalculationService(result: calculation),
+            scanResolve: FixtureScanResolveService(
+                target: .init(
+                    kind: "batch",
+                    code: "B-0002",
+                    name: "Pale Ale",
+                    stage: "planned"
+                )
+            )
         )
     }
 
