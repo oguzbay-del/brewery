@@ -1852,12 +1852,10 @@ pub async fn tank_tour_get(
     Err(ApiError::unavailable(60))
 }
 
-// --- contract-only operations (API-GAP batch C) -------------------------------------------
-// The operations below are in the contract only. They have no route and no database access
-// yet. Each handler checks the permission and answers `503` until the server task binds it.
+// --- yeast harvests, production board and deviations (API-GAP batch C) ---------------------
 
 /// A yeast harvest from a batch.
-#[derive(Debug, Clone, Serialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
 pub struct YeastHarvest {
     /// Identifier.
     pub id: Uuid,
@@ -2041,7 +2039,7 @@ fn contract_only() -> ApiError {
             "parent_harvest_id": null, "strain_id": null, "amount_ml": 250.0,
             "viability_pct": 92.0, "harvested_at": "2026-11-28T12:00:00Z", "notes": null})))
 )]
-// contract only, see #995-#998
+// Contract only, see #999.
 #[allow(clippy::needless_pass_by_value)]
 pub fn yeast_harvest_create(
     State(_state): State<AppState>,
@@ -2072,17 +2070,44 @@ pub fn yeast_harvest_create(
             "amount_ml": 250.0, "viability_pct": 92.0,
             "harvested_at": "2026-11-28T12:00:00Z", "notes": null}], "next_cursor": null})))
 )]
-// contract only, see #995-#998
-#[allow(clippy::needless_pass_by_value)]
-pub fn yeast_harvest_list(
-    State(_state): State<AppState>,
+pub async fn yeast_harvest_list(
+    State(state): State<AppState>,
     ctx: RequestContext,
-    Path(_ws): Path<Uuid>,
-    ApiQuery(_params): ApiQuery<ListParams>,
-    ApiQuery(_filter): ApiQuery<YeastHarvestFilter>,
+    ApiQuery(params): ApiQuery<ListParams>,
+    ApiQuery(filter): ApiQuery<YeastHarvestFilter>,
 ) -> ApiResult<Json<Page<YeastHarvest>>> {
     ctx.require(READ_PERMISSION)?;
-    Err(contract_only())
+    let ws = workspace(&ctx)?;
+    let paging = paging(&params, &["id"], "-id")?;
+    let (cmp, dir) = paging.dir();
+    // A deleted source batch keeps its original ID in the harvest snapshot.
+    let sql = sqlx::AssertSqlSafe(format!(
+        "SELECT id, COALESCE(source_batch_id, (source_batch_snapshot ->> 'id')::uuid) AS batch_id, \
+                generation, parent_id AS parent_harvest_id, \
+                yeast_ingredient_id AS strain_id, slurry_ml AS amount_ml, viability_pct, \
+                harvested_at, notes \
+         FROM yeast_generations \
+         WHERE workspace_id = $1 AND deleted_at IS NULL \
+           AND (source_batch_id IS NOT NULL OR source_batch_snapshot ->> 'id' IS NOT NULL) \
+           AND slurry_ml IS NOT NULL \
+           AND ($2::uuid IS NULL OR yeast_ingredient_id = $2) \
+           AND ($3::uuid IS NULL OR id {cmp} $3) \
+         ORDER BY id {dir} LIMIT $4"
+    ));
+    let mut tx = ctx.begin(&state.db).await?;
+    let harvests = sqlx::query_as(sql)
+        .bind(ws)
+        .bind(filter.strain_id)
+        .bind(paging.id)
+        .bind(i64::from(paging.limit) + 1)
+        .fetch_all(&mut *tx)
+        .await?;
+    Ok(Json(Page::from_rows(
+        harvests,
+        paging.limit,
+        &paging.sort,
+        |harvest: &YeastHarvest| id_cursor(harvest.id),
+    )))
 }
 
 /// Returns all active batches grouped by stage, with vessel, day count and next step.
@@ -2245,6 +2270,7 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             get(measurement_list).post(measurement_create),
         )
         .route(&format!("{WS}/batches/{{id}}/summary"), get(batch_summary))
+        .route(&format!("{WS}/yeast-harvests"), get(yeast_harvest_list))
         .route(&format!("{WS}/production/today"), get(production_today))
         .route(&format!("{WS}/calendar"), get(calendar_list))
         .route(&format!("{WS}/calendar/backward-plan"), post(calendar_plan));
