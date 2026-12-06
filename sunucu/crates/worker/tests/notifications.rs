@@ -5,7 +5,10 @@
 
 mod common;
 
-use std::sync::Arc;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
 
 use async_nats::jetstream;
 use chrono::{DateTime, Utc};
@@ -251,6 +254,47 @@ async fn deliver(pool: &PgPool, d: &Deliverer, s: &Seed, id: Uuid, now: DateTime
     let out = deliver_one(&mut tx, d, s.ws, id, now).await.unwrap();
     tx.commit().await.unwrap();
     out
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn transient_push_stays_due_until_accepted(base: PgPool) {
+    let s = seed(&base).await;
+    let fail_once = AtomicBool::new(true);
+    let fake = Fake::start(move |_| {
+        if fail_once.swap(false, Ordering::Relaxed) {
+            (503, json!({"reason": "ServiceUnavailable"}))
+        } else {
+            (200, json!({}))
+        }
+    })
+    .await;
+    add_push_target(&base, s.user, "aa22").await;
+    let pool = worker_pool(&base).await;
+    let d = apns(&fake);
+    let id = insert_notification(&base, &s, 1).await;
+    let now = Utc::now();
+
+    assert_eq!(tick::run_due(&pool, &d, now).await.unwrap(), 0);
+    assert_eq!(fake.seen().len(), 1);
+    let delivered_at: Option<DateTime<Utc>> =
+        sqlx::query_scalar("SELECT delivered_at FROM notifications WHERE id = $1")
+            .bind(id)
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert!(delivered_at.is_none());
+
+    assert_eq!(tick::run_due(&pool, &d, now).await.unwrap(), 1);
+    assert_eq!(tick::run_due(&pool, &d, now).await.unwrap(), 0);
+    assert_eq!(fake.seen().len(), 2);
+    let sent_events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM notification_events WHERE notification_id = $1 AND kind = 'sent'",
+    )
+    .bind(id)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!(sent_events, 1);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
