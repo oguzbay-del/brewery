@@ -39,7 +39,8 @@ use crate::{
     context::RequestContext,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue, MergePatch},
     library::{created_response, id_cursor, issue, merge, not_found, paging, workspace},
-    pagination::{ListParams, Page},
+    notifications,
+    pagination::{DEFAULT_LIMIT, ListParams, Page},
     recipe_org::conflict,
     recipes::version_json,
 };
@@ -2316,6 +2317,7 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         )
         .route(&format!("{WS}/yeast-harvests"), get(yeast_harvest_list))
         .route(&format!("{WS}/production/today"), get(production_today))
+        .route(&format!("{WS}/today"), get(today_get))
         .route(&format!("{WS}/calendar"), get(calendar_list))
         .route(&format!("{WS}/calendar/backward-plan"), post(calendar_plan));
     crate::authenticated(state, creates.merge(others))
@@ -2447,11 +2449,17 @@ pub fn batchquality_result_put() {}
 )]
 pub fn batchquality_release() {}
 
-// --- contract: operator Today (API-GAP E19, #997) -----------------------------------------
-// Contract only. The handler comes with the server work of the issue.
+// --- operator Today (API-GAP E19, #997) ----------------------------------------------------
+
+/// Query of `today_get`.
+#[derive(Debug, Deserialize)]
+pub struct OperatorTodayQuery {
+    /// Date in the workspace time zone. Defaults to today.
+    pub date: Option<NaiveDate>,
+}
 
 /// A brew day of the Today view.
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
 pub struct OperatorBrewDay {
     pub batch_id: Uuid,
     pub recipe_name: String,
@@ -2460,7 +2468,7 @@ pub struct OperatorBrewDay {
 }
 
 /// An active batch of the Today view.
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
 pub struct OperatorActiveBatch {
     pub batch_id: Uuid,
     pub stage: String,
@@ -2468,7 +2476,7 @@ pub struct OperatorActiveBatch {
 }
 
 /// A due task of the Today view.
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
 pub struct OperatorDueTask {
     pub batch_id: Uuid,
     pub step_id: Uuid,
@@ -2481,11 +2489,12 @@ pub struct OperatorDueTask {
 pub struct OperatorNotification {
     pub id: Uuid,
     pub kind: String,
+    /// Text key of the client catalog.
     pub title: String,
     pub created_at: DateTime<Utc>,
 }
 
-/// The operator Today view. All lists are capped; there is no pagination in v1.
+/// The operator Today view. Each list has at most 50 items. There is no pagination in v1.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct OperatorToday {
     pub date: NaiveDate,
@@ -2493,7 +2502,7 @@ pub struct OperatorToday {
     pub active_batches: Vec<OperatorActiveBatch>,
     pub due_tasks: Vec<OperatorDueTask>,
     pub unread_notification_count: i64,
-    /// The first unread notifications of the caller.
+    /// The newest unread notifications of the caller.
     pub notifications: Vec<OperatorNotification>,
 }
 
@@ -2511,7 +2520,126 @@ pub struct OperatorToday {
         example = json!({"date": "2026-12-04", "brew_days": [], "active_batches": [],
             "due_tasks": [], "unread_notification_count": 0, "notifications": []})))
 )]
-pub fn today_get() {}
+pub async fn today_get(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path(ws): Path<Uuid>,
+    ApiQuery(query): ApiQuery<OperatorTodayQuery>,
+) -> ApiResult<Json<OperatorToday>> {
+    ctx.require(READ_PERMISSION)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let (date, start, end): (NaiveDate, DateTime<Utc>, DateTime<Utc>) = sqlx::query_as(
+        "SELECT day, day::timestamp AT TIME ZONE time_zone,
+                (day + 1)::timestamp AT TIME ZONE time_zone
+         FROM (
+             SELECT COALESCE($2, (now() AT TIME ZONE time_zone)::date) AS day, time_zone
+             FROM workspaces WHERE id = $1
+         ) calendar",
+    )
+    .bind(ws)
+    .bind(query.date)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(not_found)?;
+
+    let limit = i64::from(DEFAULT_LIMIT);
+    let brew_days = sqlx::query_as(
+        "SELECT b.id AS batch_id, r.name AS recipe_name,
+                COALESCE(
+                    (SELECT min(s.planned_start_at) FROM batch_steps s
+                     WHERE s.workspace_id = b.workspace_id AND s.batch_id = b.id
+                       AND s.deleted_at IS NULL), $3
+                ) AS planned_at,
+                (SELECT s.name FROM batch_steps s
+                 WHERE s.workspace_id = b.workspace_id AND s.batch_id = b.id
+                   AND s.deleted_at IS NULL AND s.status IN ('pending', 'running')
+                 ORDER BY s.position LIMIT 1) AS next_step
+         FROM batches b
+         JOIN recipe_versions rv ON rv.workspace_id = b.workspace_id
+                                AND rv.id = b.recipe_version_id
+         JOIN recipes r ON r.workspace_id = rv.workspace_id AND r.id = rv.recipe_id
+         WHERE b.workspace_id = $1 AND b.planned_date = $2
+           AND b.deleted_at IS NULL AND b.stage <> 'cancelled'
+         ORDER BY planned_at, b.id LIMIT $4",
+    )
+    .bind(ws)
+    .bind(date)
+    .bind(start)
+    .bind(limit)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    let active_batches = sqlx::query_as(
+        "SELECT b.id AS batch_id, b.stage,
+                (SELECT s.planned_start_at FROM batch_steps s
+                 WHERE s.workspace_id = b.workspace_id AND s.batch_id = b.id
+                   AND s.deleted_at IS NULL AND s.status IN ('pending', 'running')
+                 ORDER BY s.position LIMIT 1) AS next_step_due_at
+         FROM batches b
+         WHERE b.workspace_id = $1 AND b.deleted_at IS NULL
+           AND b.stage IN ('brewing', 'fermenting', 'conditioning', 'packaging')
+         ORDER BY next_step_due_at NULLS LAST, b.id LIMIT $2",
+    )
+    .bind(ws)
+    .bind(limit)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    let due_tasks = sqlx::query_as(
+        "SELECT s.batch_id, s.id AS step_id, s.planned_start_at AS due_at, s.kind
+         FROM batch_steps s
+         JOIN batches b ON b.workspace_id = s.workspace_id AND b.id = s.batch_id
+         WHERE b.workspace_id = $1 AND b.deleted_at IS NULL
+           AND b.stage NOT IN ('completed', 'cancelled')
+           AND s.deleted_at IS NULL AND s.status IN ('pending', 'running')
+           AND s.planned_start_at >= $2 AND s.planned_start_at < $3
+         ORDER BY due_at, s.id LIMIT $4",
+    )
+    .bind(ws)
+    .bind(start)
+    .bind(end)
+    .bind(limit)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    let member = notifications::member_id(&mut tx, &ctx).await?;
+    let unread: Vec<(i64, Uuid, String, String, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT count(*) OVER (), n.id, n.kind, n.text_key, n.created_at
+         FROM notifications n
+         WHERE n.workspace_id = $1 AND n.recipient_member_id = $2 AND n.deleted_at IS NULL
+           AND n.status = 'open'
+           AND NOT EXISTS (
+               SELECT 1 FROM notification_events e
+               WHERE e.workspace_id = n.workspace_id AND e.notification_id = n.id
+                 AND e.kind = 'read'
+           )
+         ORDER BY n.created_at DESC, n.id DESC LIMIT $3",
+    )
+    .bind(ws)
+    .bind(member)
+    .bind(limit)
+    .fetch_all(&mut *tx)
+    .await?;
+    let unread_notification_count = unread.first().map_or(0, |row| row.0);
+    let notifications = unread
+        .into_iter()
+        .map(|(_, id, kind, title, created_at)| OperatorNotification {
+            id,
+            kind,
+            title,
+            created_at,
+        })
+        .collect();
+
+    Ok(Json(OperatorToday {
+        date,
+        brew_days,
+        active_batches,
+        due_tasks,
+        unread_notification_count,
+        notifications,
+    }))
+}
 
 // --- registry entry ----------------------------------------------------------------------
 

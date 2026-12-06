@@ -872,7 +872,7 @@ export interface paths {
         /** The alert rules of the workspace. */
         get: operations["alertrule_list"];
         put?: never;
-        /** Creates an alert rule. */
+        /** Creates an alert rule. An escalation chain also requires `workspace.manage`. */
         post: operations["alertrule_create"];
         delete?: never;
         options?: never;
@@ -894,7 +894,7 @@ export interface paths {
         delete: operations["alertrule_delete"];
         options?: never;
         head?: never;
-        /** Changes an alert rule. */
+        /** Changes an alert rule. An escalation chain also requires `workspace.manage`. */
         patch: operations["alertrule_update"];
         trace?: never;
     };
@@ -7611,16 +7611,17 @@ export interface components {
             /** Format: uuid */
             id: string;
             kind: string;
+            /** @description Text key of the client catalog. */
             title: string;
         };
-        /** @description The operator Today view. All lists are capped; there is no pagination in v1. */
+        /** @description The operator Today view. Each list has at most 50 items. There is no pagination in v1. */
         OperatorToday: {
             active_batches: components["schemas"]["OperatorActiveBatch"][];
             brew_days: components["schemas"]["OperatorBrewDay"][];
             /** Format: date */
             date: string;
             due_tasks: components["schemas"]["OperatorDueTask"][];
-            /** @description The first unread notifications of the caller. */
+            /** @description The newest unread notifications of the caller. */
             notifications: components["schemas"]["OperatorNotification"][];
             /** Format: int64 */
             unread_notification_count: number;

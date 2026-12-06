@@ -10,6 +10,7 @@ const labels: ShellLabels = {
   home: 'Home',
   recipes: 'Recipes',
   batches: 'Batches',
+  stock: 'Stock',
   containers: 'Kegs',
   settings: 'Settings',
   readOnly: 'Read only',

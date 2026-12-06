@@ -13,6 +13,7 @@ const NAV_KEY_CANDIDATES: Record<AppRoute, readonly string[]> = {
   '/': ['ui.nav.home', 'ui.nav.today'],
   '/recipes': ['ui.nav.recipes'],
   '/batches': ['ui.nav.batches'],
+  '/stock': ['ui.module.stock'],
   '/containers': ['ui.nav.containers'],
   '/settings': ['ui.nav.settings'],
 };
@@ -20,7 +21,7 @@ const NAV_KEY_CANDIDATES: Record<AppRoute, readonly string[]> = {
 const LOCALES: readonly Locale[] = ['tr', 'en'];
 
 /** The only module ids that a route can need. `null` means no module. */
-const ALLOWED_MODULE_IDS = ['core', 'production'];
+const ALLOWED_MODULE_IDS = ['core', 'production', 'stock'];
 
 const KEYS_BY_LOCALE: Record<Locale, ReadonlySet<string>> = {
   tr: new Set(getTextKeys('tr')),

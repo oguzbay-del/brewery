@@ -1,0 +1,31 @@
+# Flux kaynağı ve uygulama: Git'teki `overlays/test` test kümesine uygulanır (ADR-0019).
+# Kanarya ağırlığı `altyapi/k8s/kanarya/agirlik.yaml` dosyasında; Flux'a o overlay'i uygulatmak
+# için aşağıdaki `path` değeri bir commit ile `./altyapi/k8s/overlays/test-kanarya` yapılır.
+# Otomatik terfi yoktur. Canlıya dağıtım owner onayı ister; bu dosya `overlays/canli`'ya bakmaz.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: demleme-test
+  namespace: flux-system
+spec:
+  interval: 5m
+  url: https://github.com/oguzbay-del/brewery
+  ref: { branch: main }
+  # Yalnız küme tanımları kaynak paketine girer.
+  ignore: |
+    /*
+    !/altyapi/k8s
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: demleme-test
+  namespace: flux-system
+spec:
+  interval: 10m
+  retryInterval: 2m
+  timeout: 5m
+  sourceRef: { kind: GitRepository, name: demleme-test }
+  path: ./altyapi/k8s/overlays/test
+  prune: true
+  wait: false

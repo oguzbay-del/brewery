@@ -149,6 +149,7 @@ pub struct AlertRule {
     /// Record version.
     pub version: i64,
     /// Escalation chain, at most 3 steps (contract only; not stored yet).
+    #[schema(max_items = 3)]
     #[sqlx(skip)]
     pub escalation: Option<Vec<EscalationStep>>,
 }
@@ -253,7 +254,7 @@ pub struct AlertRulePatch {
     pub escalation: Option<Vec<EscalationStep>>,
 }
 
-async fn member_id(tx: &mut PgConnection, ctx: &RequestContext) -> ApiResult<Uuid> {
+pub(crate) async fn member_id(tx: &mut PgConnection, ctx: &RequestContext) -> ApiResult<Uuid> {
     let workspace_id = ctx.workspace_id.ok_or_else(not_found)?;
     sqlx::query_scalar(
         "SELECT id FROM workspace_members WHERE user_id = $1 AND status = 'active'
@@ -564,12 +565,18 @@ fn rule_example() -> Value {
 
 /// TODO: store the escalation chain and the shifts (needs a migration; owner approved the
 /// contract only). Until then a request that sets an escalation fails.
-fn reject_escalation(e: Option<&Vec<EscalationStep>>) -> ApiResult<()> {
-    match e {
-        None => Ok(()),
-        Some(v) if v.len() > 3 => Err(issue("/escalation", "too_many_items")),
-        Some(_) => Err(issue("/escalation", "not_supported_yet")),
+fn reject_unavailable_escalation(
+    ctx: &RequestContext,
+    steps: Option<&[EscalationStep]>,
+) -> ApiResult<()> {
+    let Some(steps) = steps else {
+        return Ok(());
+    };
+    ctx.require(SHIFT_PERMISSION)?;
+    if steps.len() > 3 {
+        return Err(issue("/escalation", "too_many_items"));
     }
+    Err(issue("/escalation", "not_supported_yet"))
 }
 
 fn check_priority(p: i16) -> ApiResult<()> {
@@ -608,7 +615,7 @@ pub async fn alertrule_list(
     Ok(Json(sqlx::query_as(sql).fetch_all(&mut *tx).await?))
 }
 
-/// Creates an alert rule.
+/// Creates an alert rule. An escalation chain also requires `workspace.manage`.
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/alert-rules",
@@ -628,7 +635,7 @@ pub async fn alertrule_create(
 ) -> ApiResult<Response> {
     ctx.require(RULE_PERMISSION)?;
     let ws = workspace(&ctx)?;
-    reject_escalation(new.escalation.as_ref())?;
+    reject_unavailable_escalation(&ctx, new.escalation.as_deref())?;
     if !(1..=200).contains(&new.name.chars().count()) {
         return Err(issue("/name", "length_out_of_range"));
     }
@@ -676,7 +683,7 @@ pub async fn alertrule_create(
     ))
 }
 
-/// Changes an alert rule.
+/// Changes an alert rule. An escalation chain also requires `workspace.manage`.
 #[utoipa::path(
     patch,
     path = "/v1/workspaces/{workspace_id}/alert-rules/{id}",
@@ -696,7 +703,7 @@ pub async fn alertrule_update(
     ApiJson(patch): ApiJson<AlertRulePatch>,
 ) -> ApiResult<Json<AlertRule>> {
     ctx.require(RULE_PERMISSION)?;
-    reject_escalation(patch.escalation.as_ref())?;
+    reject_unavailable_escalation(&ctx, patch.escalation.as_deref())?;
     if let Some(name) = &patch.name
         && !(1..=200).contains(&name.chars().count())
     {
@@ -784,8 +791,8 @@ pub async fn notificationshift_list(
     ctx: RequestContext,
 ) -> ApiResult<Json<Vec<NotificationShift>>> {
     workspace(&ctx)?;
-    // TODO: read the stored shifts (contract only).
-    Ok(Json(Vec::new()))
+    // A successful empty response would lose a client's view of the schedule.
+    Err(ApiError::unavailable(60))
 }
 
 /// Replaces the full list of on-call shift windows.
