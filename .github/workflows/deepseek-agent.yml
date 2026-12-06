@@ -391,7 +391,6 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           WORK: ${{ steps.task.outputs.work }}
           OPEN_PR_ONLY: ${{ steps.gate.outputs.open_pr }}
-          CLASS_C: ${{ steps.trust.outputs.class_c }}
           DEPS_OK: ${{ steps.trust.outputs.deps }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -414,6 +413,12 @@ jobs:
             git push origin "HEAD:refs/heads/$BRANCH"
           fi
 
+          # The class comes from the real diff of the whole pull request (not from the approval).
+          # The trusted gate and class list from the default branch decide it.
+          git diff --name-only "origin/$DEFAULT_BRANCH..HEAD" > "$WORK/pr-files.txt"
+          export DS_PROTECTED_LIST="$RUNNER_TEMP/trusted/korumali-yollar.txt"
+          pr_class="$(python3 -I "$RUNNER_TEMP/trusted/deepseek-gate.py" diff-class "$WORK/pr-files.txt")"
+
           {
             echo "<!-- loop:v2 actor=deepseek kind=fix-done ref=$(git rev-parse --short=7 HEAD) round=1 -->"
             echo "Closes #$N"
@@ -423,8 +428,8 @@ jobs:
             echo "Files changed:"
             while IFS= read -r changed_file; do echo "- \`$changed_file\`"; done < "$WORK/changed.txt"
             echo
-            if [[ "$CLASS_C" == "true" ]]; then
-              echo "**Class C.** A valid \`/c-onay\` approval covers the issue text. Only Claude or the owner reviews and merges this PR (ADR-0017)."
+            if [[ "$pr_class" == "class-c" ]]; then
+              echo "**Class C.** The diff changes a class C path. Only Claude or the owner reviews and merges this PR (ADR-0017)."
               if [[ "$DEPS_OK" == "true" ]]; then echo "The approval also allows dependency files."; fi
               echo "The gate passed: no closed path, no file outside Hedef Dosyalar."
             else
@@ -451,9 +456,12 @@ jobs:
           gh issue edit "$N" --add-label assigned-deepseek,status:review
           pr_number="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
           gh pr edit "$pr_number" --add-label assigned-deepseek,status:review || true
-          if [[ "$CLASS_C" == "true" ]]; then
+          # class:c follows the diff: add it for a class C diff, remove a stale one otherwise.
+          if [[ "$pr_class" == "class-c" ]]; then
             gh label create class:c --color 5319e7 --description "Class C change: Claude or owner review" 2>/dev/null || true
             gh pr edit "$pr_number" --add-label class:c || true
+          else
+            gh pr edit "$pr_number" --remove-label class:c 2>/dev/null || true
           fi
 
       - name: Report failure on the issue
