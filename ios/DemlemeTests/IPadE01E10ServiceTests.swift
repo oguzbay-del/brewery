@@ -193,6 +193,41 @@ struct IPadE01E10ServiceTests {
         )
     }
 
+    @Test func fermentationOverviewUsesBatchListAndFermentationTitle() async throws {
+        let transport = ScreenPackageTransport()
+        let service = LiveIPadE01E10Service(
+            api: APIClient(
+                serverURL: URL(string: "https://api.example.test")!,
+                transport: transport
+            )
+        )
+        let snapshot = try await service.overview(.e06)
+        #expect(snapshot.sections.count == 1)
+        #expect(snapshot.sections.first?.title == IPadText.section(.fermentation))
+        let operations = Set(await transport.operations).subtracting(["me_session_get"])
+        #expect(operations == ["batch_list"])
+        let paths = await transport.paths
+        #expect(paths.contains { $0.contains("/batches") })
+    }
+
+    @Test func fermentationDetailUsesMeasurementList() async throws {
+        let transport = ScreenPackageTransport()
+        let service = LiveIPadE01E10Service(
+            api: APIClient(
+                serverURL: URL(string: "https://api.example.test")!,
+                transport: transport
+            )
+        )
+        let snapshot = try await service.detail(.e06, recordID: "record-1")
+        #expect(snapshot.sections.first?.title == IPadText.section(.measurements))
+        let operations = Set(await transport.operations).subtracting(["me_session_get"])
+        #expect(operations == ["measurement_list"])
+        let paths = await transport.paths
+        #expect(paths.contains {
+            $0.contains("/batches/record-1/measurements")
+        })
+    }
+
     @Test func everyDetailScreenUsesItsDetailAPI() async throws {
         let expected: [IPadScreenKey: Set<String>] = [
             .e02: ["recipe_get"], .e03: ["recipe_get"],
