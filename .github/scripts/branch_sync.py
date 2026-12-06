@@ -76,13 +76,25 @@ def sync(cwd, branch, expected_head, base, remote, dry_run):
 
     git(["checkout", "--quiet", "-B", "sync-" + branch, head], cwd=cwd)
     merged = git(
-        ["merge", "--no-ff", "--no-edit", base_sha], cwd=cwd, check=False
+        [
+            "-c", "user.name=branch-sync",
+            "-c", "user.email=branch-sync@users.noreply.github.com",
+            "merge", "--no-ff", "--no-edit", base_sha,
+        ],
+        cwd=cwd,
+        check=False,
     )
     if merged.returncode != 0:
+        unmerged = git(
+            ["diff", "--name-only", "--diff-filter=U"], cwd=cwd, check=False
+        ).stdout.split("\n")
         git(["merge", "--abort"], cwd=cwd, check=False)
+        files = sorted(line for line in unmerged if line.strip())
+        if not files:
+            raise GitError("merge failed without conflicts: %s" % merged.stderr.strip())
         return {
             "status": "refused",
-            "reason": {"status": "conflict", "files": [], "numbers": []},
+            "reason": {"status": "conflict", "files": files, "numbers": []},
             "pushed": False,
         }
     new_head = git(["rev-parse", "HEAD"], cwd=cwd).stdout.strip()
