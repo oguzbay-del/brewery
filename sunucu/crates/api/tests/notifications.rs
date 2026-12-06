@@ -202,9 +202,26 @@ async fn alert_rules_are_validated_and_need_the_permission(pool: PgPool) {
     )
     .await;
     assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY);
+    let mut with_escalation = good.clone();
+    with_escalation["escalation"] = json!([]);
+    let r = send(&w.app, post(w.user, &with_escalation)).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+
     let r = send(&w.app, post(w.user, &good)).await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     let id = r.body["id"].as_str().unwrap().to_owned();
+
+    let r = send(
+        &w.app,
+        call(
+            "PATCH",
+            &format!("{path}/{id}"),
+            w.user,
+            Some(&json!({"escalation": []})),
+        ),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
 
     let r = send(&w.app, call("GET", &path, w.other, None)).await;
     assert_eq!(r.body.as_array().unwrap().len(), 1);
@@ -227,4 +244,12 @@ async fn alert_rules_are_validated_and_need_the_permission(pool: PgPool) {
     assert_eq!(r.status, StatusCode::NO_CONTENT);
     let r = send(&w.app, call("GET", &path, w.user, None)).await;
     assert_eq!(r.body.as_array().unwrap().len(), 0);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn notification_shift_list_reports_unavailable_without_storage(pool: PgPool) {
+    let w = world(pool).await;
+    let path = format!("/v1/workspaces/{}/notification-shifts", w.ws);
+    let r = send(&w.app, call("GET", &path, w.user, None)).await;
+    assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
 }

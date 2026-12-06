@@ -3,6 +3,7 @@
 Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targeted rows E19, E20, E39, E42, E45, E55 and E64 were rechecked against generated OpenAPI and route bindings at `f211a4d` on 2026-12-05. Other rows retain the baseline audit and need a separate refresh. This index is not product acceptance.
 
 - `Existing` means that the audited generated contract has a matching operation. It does not by itself prove that the route serves it.
+- `Covered` means that the server binds the operation and has handler tests for it.
 - `Contract only` means that the generated contract has a matching operation, but its route is not bound.
 - `Stub route` means that a route is bound but its handler returns 503 after permission checks.
 - `Partial` means that related operations exist, but the screen still needs a missing operation or approved semantics.
@@ -30,7 +31,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E16 | Existing | `tool_*` | core; `tools.use` or operation-specific permission | No | None in the endpoint contract. |
 | E17 | Existing | `ingredient_*` | core; `recipe.view`, `ingredient.manage` | No | None in the endpoint contract. |
 | E18 | Existing | `recipe_version_compare` | core; `recipe.view` | No | None in the endpoint contract. |
-| E19 | Contract only | `today_get`; related: `production_today` | core; `recipe.view` | No | `today_get` has no route. `production_today` is a served read of open steps for batches planned on a date; it is not the operator Today aggregate. |
+| E19 | Covered | `today_get`; related: `production_today` | core; `recipe.view` | No | `today_get` serves workspace brew days, active batches and due steps. It includes only unread notifications for the caller. |
 | E20 | Stub route | `recipe_version_submit_review`, `recipe_version_approve`, `recipe_version_reject`, `recipe_version_release`; related: `recipe_version_publish` | core; `recipe.edit` for submit; `recipe.approve` for decisions | No | The four review routes check permission and return 503. `recipe_version_publish` is a separate served operation. |
 | E21 | Partial | `batchactual_*`, `batch_summary` | core; batch and recipe permissions | No | No quality specification, laboratory or release contract. |
 | E22 | Partial | `container_fill`, `package_type_*` | production; container permissions | No | No CIP workflow or packaging record contract. |

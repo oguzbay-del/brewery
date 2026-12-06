@@ -41,6 +41,32 @@ final class IPadVisualUITests: XCTestCase {
         add(attachment)
     }
 
+    /// Report mode: compare with a committed baseline when one exists. A difference is an
+    /// attachment and a log line, not a failure. Without a baseline the test only records the shot.
+    @MainActor
+    private func compareWithBaseline(_ name: String, orientation: String, from app: XCUIApplication) {
+        let device = UIDevice.current.name.replacingOccurrences(of: " ", with: "-")
+        let url = ScreenshotCompare.baselineURL(device: device, orientation: orientation, name: name)
+        let current = app.screenshot()
+        guard let data = try? Data(contentsOf: url), let baseline = UIImage(data: data) else {
+            let note = XCTAttachment(string: "No baseline at \(url.path)")
+            note.name = "baseline-missing-\(name)"
+            note.lifetime = .keepAlways
+            add(note)
+            return
+        }
+        guard let result = ScreenshotCompare.compare(baseline, current.image) else { return }
+        let summary = XCTAttachment(
+            string: "ratio=\(result.ratio) different=\(result.differentPixels) sizeMatches=\(result.sizeMatches)"
+        )
+        summary.name = "baseline-compare-\(name)"
+        summary.lifetime = .keepAlways
+        add(summary)
+        if !result.passes(threshold: ScreenshotCompare.defaultThreshold) {
+            XCTContext.runActivity(named: "Baseline differs: \(name)") { _ in }
+        }
+    }
+
     @MainActor
     private func attachHierarchy(_ name: String, from app: XCUIApplication) {
         let attachment = XCTAttachment(string: app.debugDescription)
@@ -124,6 +150,7 @@ final class IPadVisualUITests: XCTestCase {
             XCTAssertTrue(disabledSecondary.exists)
             XCTAssertFalse(disabledSecondary.isEnabled)
             attach("kit-gallery-\(name)", from: app)
+            compareWithBaseline("kit-gallery", orientation: name, from: app)
             // Documented exclusion: the gallery has long text on purpose. It wraps and then truncates.
             try app.performAccessibilityAudit(for: .all.subtracting(.textClipped))
             assertHorizontalFramesInsideWindow(app)
@@ -137,6 +164,7 @@ final class IPadVisualUITests: XCTestCase {
             let app = launch(orientation: orientation, gallery: false)
             XCTAssertTrue(app.staticTexts["app.title"].waitForExistence(timeout: 5))
             attach("home-\(name)", from: app)
+            compareWithBaseline("home", orientation: name, from: app)
             attachHierarchy("home-hierarchy-\(name)", from: app)
             try app.performAccessibilityAudit()
             assertNamedControls([
@@ -152,6 +180,7 @@ final class IPadVisualUITests: XCTestCase {
             settings.tap()
             XCTAssertTrue(moduleNavigationRow(in: app).waitForExistence(timeout: 5))
             attach("settings-\(name)", from: app)
+            compareWithBaseline("settings", orientation: name, from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
             try app.performAccessibilityAudit()
             assertNamedControls([

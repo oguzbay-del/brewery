@@ -1,0 +1,16 @@
+# Flux denetleyicileri (ADR-0019, #1061). Yalnız test kümesi için; canlıya uygulanmaz.
+# Sürüm sabit: Flux v2.10.1 (Go modül proxy'sinde etiket görüldü, 2026-11-20). Sürümü değiştirmek bir commit ve inceleme ister.
+# Yalnız source-controller ve kustomize-controller kalır: overlay'ler düz Kustomize'dır,
+# Helm, bildirim ve görüntü denetleyicileri gerekmez. Geri almak için aşağıdaki silme yamalarını kaldır.
+# Uzak taban GitHub'dan çekilir; ilk kurulum internet ister. İlk kurulum elle: `kubectl apply -k altyapi/k8s/flux/install`.
+# Sonra `flux/test` Flux'a uygulatılır (altyapi/k8s/README.md › GitOps).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/fluxcd/flux2/manifests/install?ref=v2.10.1
+patches:
+  - { target: { kind: Deployment, name: helm-controller }, patch: '{"$patch": "delete", "apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "helm-controller"}}' }
+  - { target: { kind: Deployment, name: notification-controller }, patch: '{"$patch": "delete", "apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "notification-controller"}}' }
+  - { target: { kind: Deployment, name: image-reflector-controller }, patch: '{"$patch": "delete", "apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "image-reflector-controller"}}' }
+  - { target: { kind: Deployment, name: image-automation-controller }, patch: '{"$patch": "delete", "apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "image-automation-controller"}}' }
+  - { target: { kind: Deployment, name: source-watcher }, patch: '{"$patch": "delete", "apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "source-watcher"}}' }
