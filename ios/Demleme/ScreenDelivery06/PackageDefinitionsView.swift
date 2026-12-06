@@ -13,6 +13,27 @@ enum PackageKind: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Fill state of one container. The server value is copied; nothing is calculated here.
+enum PackageFillState: String, Sendable, Equatable {
+    case empty
+    case filled
+    case partial
+
+    var text: DeliveryText {
+        DeliveryText(key: "packages.fill.\(rawValue)", fallback: rawValue.capitalized)
+    }
+}
+
+/// One container record returned by `container_create` / `container_fill`.
+struct ContainerRecord: Identifiable, Sendable, Equatable {
+    let id: String
+    let label: String
+    let packageTypeID: String
+    let packageTypeName: String
+    let volume: String
+    let fillState: PackageFillState
+}
+
 struct PackageDefinition: Identifiable, Sendable, Equatable {
     let id: String
     let kind: PackageKind
@@ -25,7 +46,8 @@ struct PackageDefinition: Identifiable, Sendable, Equatable {
 
 struct PackageDefinitionsModel: Sendable, Equatable {
     let definitions: [PackageDefinition]
-    var selectedID: String?
+    var containers: [ContainerRecord] = []
+    var selectedID: String? = nil
 }
 
 struct PackageDefinitionsView: View {
