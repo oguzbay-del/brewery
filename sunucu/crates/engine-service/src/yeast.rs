@@ -387,14 +387,18 @@ fn pitch_plan(r: &PitchPlanRequest) -> Result<PitchPlanResponse, Status> {
     let pack_count = yeast::yeast_pack_count(&list);
     let pack_size = yeast::yeast_avg_pack_size(avail, pack_count, true);
     let by_weight = yeast::is_dry_by_weight(first.form, first.use_packages, !in_recipe);
-    let need = yeast::tot_yeast_cells_needed(&CellsNeededInput {
-        dry_by_weight: by_weight,
-        pitch_m_ml_p: rate.pitch,
-        v_l: volume_l,
-        sg: og,
-        dry_rate_g_per_hl: rate.dry,
-        rec_dry_rate_g_per_hl: rate.rec_dry,
-    });
+    // A given target cell count replaces the value from the wort and the pitch rate (#1008).
+    let need = match r.target_cells_billion {
+        Some(v) => non_negative("target_cells_billion", v)?,
+        None => yeast::tot_yeast_cells_needed(&CellsNeededInput {
+            dry_by_weight: by_weight,
+            pitch_m_ml_p: rate.pitch,
+            v_l: volume_l,
+            sg: og,
+            dry_rate_g_per_hl: rate.dry,
+            rec_dry_rate_g_per_hl: rate.rec_dry,
+        }),
+    };
     let wort_ml = volume_l * 1000.0;
     let dry_needed = if first.form != YeastForm::Dry {
         0.0
@@ -1049,11 +1053,28 @@ mod tests {
             ..Default::default()
         });
         cases.push(("starter.stage1_l", r));
+        let mut r = plan_req(vec![ok()]);
+        r.target_cells_billion = Some(-1.0);
+        cases.push(("target_cells_billion", r));
         for (field, req) in cases {
             let e = plan_err(req).await;
             assert_eq!(e.code(), Code::InvalidArgument, "{field}");
             assert_eq!(field_of(&e), field, "{}", e.message());
         }
+    }
+
+    #[tokio::test]
+    async fn pitch_target_cells_overrides_derived_need() {
+        // Unset: the need comes from the wort and the pitch rate.
+        let mut r = plan_req(vec![liquid_pack(1.0, 100.0, 80.0)]);
+        r.pitch_rate_m_ml_p = Some(rate_for(250.0));
+        let derived = plan(r.clone()).await;
+        close(derived.cells_needed_billion, 250.0);
+        // Set: the engine uses the given target and ignores the pitch rate.
+        r.target_cells_billion = Some(400.0);
+        let given = plan(r).await;
+        close(given.cells_needed_billion, 400.0);
+        close(given.pitch_rate_m_ml_p, rate_for(250.0));
     }
 
     #[tokio::test]

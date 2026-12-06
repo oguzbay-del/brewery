@@ -15151,7 +15151,7 @@
       },
       "YeastStarterRequest": {
         "additionalProperties": false,
-        "description": "Request of `yeast_starter_calculate`. Give `yeast_id` or `yeast_line_id`, and\n`target_cells_billion` or `recipe_version_id`.",
+        "description": "Request of `yeast_starter_calculate`. Give `yeast_id` or `yeast_line_id`. The engine\ndoes the calculation; `target_cells_billion` is optional (owner decision, #1008).",
         "properties": {
           "max_steps": {
             "description": "Most steps in the plan.",
@@ -15165,6 +15165,15 @@
           "method": {
             "$ref": "#/components/schemas/StarterMethod",
             "description": "Growth method."
+          },
+          "og_sg": {
+            "description": "Original gravity of the wort, SG. No default: give it when\n`target_cells_billion` is not given.",
+            "format": "double",
+            "minimum": 1,
+            "type": [
+              "number",
+              "null"
+            ]
           },
           "packaged_on": {
             "description": "Date the pack was made.",
@@ -15186,7 +15195,16 @@
             ]
           },
           "target_cells_billion": {
-            "description": "Target cell count, billions.",
+            "description": "Target cell count, billions. Optional: when not given, the engine derives it from\nthe wort (`volume_l`, `og_sg`) and the pitch rate.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "volume_l": {
+            "description": "Wort volume to pitch, litres. The engine uses it with `og_sg` to derive the\ncells needed. No default: give it when `target_cells_billion` is not given.",
+            "exclusiveMinimum": 0,
             "format": "double",
             "type": [
               "number",

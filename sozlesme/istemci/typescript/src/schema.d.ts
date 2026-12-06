@@ -11254,8 +11254,8 @@ export interface components {
             warnings: string[];
         };
         /**
-         * @description Request of `yeast_starter_calculate`. Give `yeast_id` or `yeast_line_id`, and
-         *     `target_cells_billion` or `recipe_version_id`.
+         * @description Request of `yeast_starter_calculate`. Give `yeast_id` or `yeast_line_id`. The engine
+         *     does the calculation; `target_cells_billion` is optional (owner decision, #1008).
          */
         YeastStarterRequest: {
             /**
@@ -11265,6 +11265,12 @@ export interface components {
             max_steps?: number | null;
             /** @description Growth method. */
             method: components["schemas"]["StarterMethod"];
+            /**
+             * Format: double
+             * @description Original gravity of the wort, SG. No default: give it when
+             *     `target_cells_billion` is not given.
+             */
+            og_sg?: number | null;
             /**
              * Format: date
              * @description Date the pack was made.
@@ -11282,9 +11288,16 @@ export interface components {
             recipe_version_id?: string | null;
             /**
              * Format: double
-             * @description Target cell count, billions.
+             * @description Target cell count, billions. Optional: when not given, the engine derives it from
+             *     the wort (`volume_l`, `og_sg`) and the pitch rate.
              */
             target_cells_billion?: number | null;
+            /**
+             * Format: double
+             * @description Wort volume to pitch, litres. The engine uses it with `og_sg` to derive the
+             *     cells needed. No default: give it when `target_cells_billion` is not given.
+             */
+            volume_l?: number | null;
             /**
              * Format: uuid
              * @description Yeast ingredient.

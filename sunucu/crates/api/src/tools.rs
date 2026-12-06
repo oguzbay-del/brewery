@@ -1212,8 +1212,8 @@ pub enum StarterMethod {
     Still,
 }
 
-/// Request of `yeast_starter_calculate`. Give `yeast_id` or `yeast_line_id`, and
-/// `target_cells_billion` or `recipe_version_id`.
+/// Request of `yeast_starter_calculate`. Give `yeast_id` or `yeast_line_id`. The engine
+/// does the calculation; `target_cells_billion` is optional (owner decision, #1008).
 #[derive(Debug, serde::Deserialize, utoipa::ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct YeastStarterRequest {
@@ -1225,7 +1225,16 @@ pub struct YeastStarterRequest {
     pub packaged_on: chrono::NaiveDate,
     /// Number of packs.
     pub quantity: u32,
-    /// Target cell count, billions.
+    /// Wort volume to pitch, litres. The engine uses it with `og_sg` to derive the
+    /// cells needed. No default: give it when `target_cells_billion` is not given.
+    #[schema(exclusive_minimum = 0.0)]
+    pub volume_l: Option<f64>,
+    /// Original gravity of the wort, SG. No default: give it when
+    /// `target_cells_billion` is not given.
+    #[schema(minimum = 1.0)]
+    pub og_sg: Option<f64>,
+    /// Target cell count, billions. Optional: when not given, the engine derives it from
+    /// the wort (`volume_l`, `og_sg`) and the pitch rate.
     pub target_cells_billion: Option<f64>,
     /// Recipe version that gives the target pitch rate.
     pub recipe_version_id: Option<uuid::Uuid>,

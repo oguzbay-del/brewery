@@ -239,6 +239,9 @@ message PitchPlanRequest {
   // Unset: no starter.
   StarterOptions starter = 9;
   PitchOptions options = 10;
+  // Target cell count, billions (issue #1008). When set, the engine uses it as the cells
+  // needed. When unset, the engine derives the cells needed from the wort and the pitch rate.
+  optional double target_cells_billion = 11;
 }
 
 message PitchYeastResult {
