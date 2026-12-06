@@ -72,10 +72,10 @@ export const ACCOUNT_DELETION_HASH = '#/settings/account-deletion';
 // Invitation acceptance (E64) is reached from an e-mail link before the user has a
 // workspace, so it renders outside ModuleGate, like sign-in.
 export function matchInviteHash(hash: string): string | null {
-  const match = /^#\/invite\/([^/?#]+)$/.exec(hash);
-  if (!match) return null;
+  const token = /^#\/invite\/([^/?#]+)$/.exec(hash)?.[1];
+  if (!token) return null;
   try {
-    return decodeURIComponent(match[1]);
+    return decodeURIComponent(token);
   } catch {
     return null;
   }
