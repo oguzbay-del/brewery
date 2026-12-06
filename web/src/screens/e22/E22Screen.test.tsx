@@ -2,6 +2,14 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { E22Screen } from './E22Screen';
 import type { E22CipRecord, E22PackageRecord, E22ScreenProps, E22Text } from './E22Screen';
+import { createCipRun } from './api';
+import type { CipRun } from './api';
+
+vi.mock('./api', () => ({
+  createCipRun: vi.fn(),
+  createPackagingRun: vi.fn(),
+  listCipRuns: vi.fn(),
+}));
 
 const text: E22Text = {
   title: 't-title',
@@ -51,7 +59,10 @@ function setup(props: Partial<E22ScreenProps> = {}) {
   return render(<E22Screen text={text} state="ready" cip={cip} packaging={packaging} {...props} />);
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 describe('E22Screen', () => {
   it('renders cip and packaging records from props', () => {
@@ -95,5 +106,46 @@ describe('E22Screen', () => {
     setup({ state: 'permission' });
     expect(screen.getByText('t-perm')).toBeTruthy();
     expect(screen.queryByText('step-one')).toBeNull();
+  });
+
+  it('does not show the CIP form without a workspace and a target', () => {
+    setup();
+    expect(screen.queryByText('t-note-title')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 't-note' })).toBeNull();
+  });
+
+  it('records a CIP run through the server and shows it in the list', async () => {
+    const run: CipRun = {
+      id: 'run-1',
+      program: 'caustic-rinse',
+      result: 'pass',
+      started_at: '2026-01-01T00:00:00Z',
+      ended_at: '2026-01-01T00:30:00Z',
+      target_kind: 'container',
+      target_ids: ['c-1'],
+      created_by: 'user-1',
+    };
+    vi.mocked(createCipRun).mockResolvedValue(run);
+    const onCipRunCreated = vi.fn();
+    setup({
+      workspaceId: 'ws-1',
+      cipTarget: { kind: 'container', id: 'c-1' },
+      onCipRunCreated,
+    });
+    fireEvent.change(screen.getByLabelText('t-step'), { target: { value: 'caustic-rinse' } });
+    fireEvent.click(screen.getByRole('button', { name: 't-note' }));
+    await screen.findByText('caustic-rinse');
+    expect(vi.mocked(createCipRun)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(createCipRun)).toHaveBeenCalledWith(
+      'ws-1',
+      expect.objectContaining({
+        program: 'caustic-rinse',
+        target_kind: 'container',
+        target_ids: ['c-1'],
+      }),
+      expect.anything(),
+    );
+    expect(onCipRunCreated).toHaveBeenCalledTimes(1);
+    expect(onCipRunCreated).toHaveBeenCalledWith(run);
   });
 });
