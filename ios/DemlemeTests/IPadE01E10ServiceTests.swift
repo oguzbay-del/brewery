@@ -131,6 +131,26 @@ struct IPadE01E10ServiceTests {
         #expect(paths.contains(where: { $0.contains("/styles") }))
     }
 
+    @Test func productionBoardLoadsVesselsAndBatches() async throws {
+        let transport = ScreenPackageTransport()
+        let service = LiveIPadE01E10Service(
+            api: APIClient(
+                serverURL: URL(string: "https://api.example.test")!,
+                transport: transport
+            )
+        )
+        let snapshot = try await service.overview(.e09)
+        #expect(snapshot.sections.map(\.title) == [
+            IPadText.section(.vessels),
+            IPadText.section(.batches),
+        ])
+        let operations = Set(await transport.operations).subtracting(["me_session_get"])
+        #expect(operations == ["vessels_list", "batch_list"])
+        let paths = await transport.paths.filter { $0 != "/v1/me/session" }
+        #expect(paths.contains { $0.contains("/vessels") })
+        #expect(paths.contains { $0.contains("/batches") })
+    }
+
     @Test func brewDayAcceptsMissingOptionalPackage() async throws {
         let transport = ScreenPackageTransport()
         let service = LiveIPadE01E10Service(

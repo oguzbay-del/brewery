@@ -145,6 +145,63 @@ struct IPadE01E10StoreTests {
         #expect(store.phase == .failed(.request(requestID: "req-500")))
     }
 
+    @Test func productionBoardPublishesVesselsAndBatches() async {
+        let snapshot = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: "Vessels",
+                    records: [
+                        IPadScreenRecord(
+                            id: "vessel-1",
+                            title: "Fermenter",
+                            summary: "active",
+                            fields: []
+                        )
+                    ]
+                ),
+                IPadScreenSection(
+                    title: "Batches",
+                    records: [
+                        IPadScreenRecord(
+                            id: "batch-1",
+                            title: "Pale ale",
+                            summary: "fermenting",
+                            fields: []
+                        )
+                    ]
+                ),
+            ]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(overview: snapshot))
+        await store.load(.e09)
+        #expect(store.screen == .e09)
+        #expect(store.phase == .ready(snapshot))
+    }
+
+    @Test func productionBoardRecordsDoNotOpenDetail() async {
+        let snapshot = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: "Vessels",
+                    records: [
+                        IPadScreenRecord(
+                            id: "vessel-1",
+                            title: "Fermenter",
+                            summary: nil,
+                            fields: []
+                        )
+                    ]
+                )
+            ]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(overview: snapshot))
+        await store.load(.e09)
+        let record = snapshot.sections[0].records[0]
+        #expect(!store.canOpen(record: record))
+        await store.open(record: record)
+        #expect(store.phase == .ready(snapshot))
+    }
+
     @Test func recordDetailReturnsToOverview() async {
         let detail = IPadScreenSnapshot(
             sections: [

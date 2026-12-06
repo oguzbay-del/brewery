@@ -2,11 +2,12 @@ import SwiftUI
 
 struct IPadE01E10View: View {
     @State private var store: IPadE01E10Store
-    @SceneStorage("ipad.e01e10.screen") private var screenRaw = IPadScreenKey.e01.rawValue
+    @SceneStorage("ipad.e01e10.screen") private var screenRaw: String
     @SceneStorage("ipad.e01e10.inspector") private var showInspector = false
 
-    init(service: any IPadE01E10Service) {
+    init(service: any IPadE01E10Service, initialScreen: IPadScreenKey = .e01) {
         _store = State(initialValue: IPadE01E10Store(service: service))
+        _screenRaw = SceneStorage(wrappedValue: initialScreen.rawValue, "ipad.e01e10.screen")
     }
 
     private var selectedScreen: IPadScreenKey {
@@ -124,27 +125,10 @@ struct IPadE01E10View: View {
                         .accessibilityIdentifier("ipad.package.detail_title")
                 }
 
-                ForEach(snapshot.sections) { section in
-                    VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
-                        Text(section.title)
-                            .font(.title2.bold())
-                            .foregroundStyle(DemlemeColor.label)
-                        AdaptiveCardGrid {
-                            if section.records.isEmpty {
-                                StateView(kind: .empty, title: IPadText.state("empty"))
-                                    .frame(minHeight: 160)
-                            } else {
-                                ForEach(section.records) { record in
-                                    IPadRecordCard(
-                                        record: record,
-                                        canOpen: store.canOpen(record: record)
-                                    ) {
-                                        Task { await store.open(record: record) }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                if selectedScreen == .e09 {
+                    productionBoard(snapshot)
+                } else {
+                    standardSections(snapshot)
                 }
 
                 if let gap = selectedScreen.implementationGap {
@@ -157,6 +141,66 @@ struct IPadE01E10View: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func standardSections(_ snapshot: IPadScreenSnapshot) -> some View {
+        ForEach(snapshot.sections) { section in
+            VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
+                Text(section.title)
+                    .font(.title2.bold())
+                    .foregroundStyle(DemlemeColor.label)
+                AdaptiveCardGrid {
+                    if section.records.isEmpty {
+                        StateView(kind: .empty, title: IPadText.state("empty"))
+                            .frame(minHeight: 160)
+                    } else {
+                        ForEach(section.records) { record in
+                            IPadRecordCard(
+                                record: record,
+                                canOpen: store.canOpen(record: record)
+                            ) {
+                                Task { await store.open(record: record) }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// E09 production board: vessels and batches side by side, drawn from server data.
+    @ViewBuilder
+    private func productionBoard(_ snapshot: IPadScreenSnapshot) -> some View {
+        HStack(alignment: .top, spacing: DemlemeMetric.space5) {
+            ForEach(snapshot.sections) { section in
+                boardColumn(section)
+            }
+        }
+        .accessibilityIdentifier("ipad.production.board")
+    }
+
+    @ViewBuilder
+    private func boardColumn(_ section: IPadScreenSection) -> some View {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
+            Text(section.title)
+                .font(.title2.bold())
+                .foregroundStyle(DemlemeColor.label)
+            if section.records.isEmpty {
+                StateView(kind: .empty, title: IPadText.state("empty"))
+                    .frame(minHeight: 160)
+            } else {
+                ForEach(section.records) { record in
+                    IPadRecordCard(
+                        record: record,
+                        canOpen: store.canOpen(record: record)
+                    ) {
+                        Task { await store.open(record: record) }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     private func permissionTitle(_ failure: IPadScreenFailure) -> String {
