@@ -6,6 +6,20 @@ import type { AlternativeRecipeLabels } from '../recipes/alternative';
 import type { BoilProgramLabels } from '../recipes/boil/BoilProgram';
 import type { HowCalculatedLabels } from '../recipes/explanation/HowCalculated';
 import type { MashScreenLabels } from '../recipes/mash/MashScreen';
+import type { RecipeWizardLabels } from '../recipes/wizard/RecipeWizard';
+import type { RecipeDraftEditorLabels } from '../recipes/draft/RecipeDraftEditor';
+import type { RecipeVersionReaderLabels } from '../recipes/editor/RecipeVersionReader';
+import type { FermentationLabels } from '../batches/fermentation/FermentationMeasurements';
+import type { ProductionBoardLabels } from '../production/board/ProductionBoard';
+import type { InventoryLabels } from '../inventory/InventoryReadView';
+import type { StockReceivingLabels } from '../stock/receiving/StockReceiving';
+import type { SearchLabels } from '../search/SearchScreen';
+import type { StyleComparisonLabels } from '../recipes/style-comparison/StyleComparison';
+import type { StartBatchLabels } from '../batches/start/StartBatchForm';
+import type { WaterProfileText } from '../recipes/water/text';
+import type { EquipmentText } from '../equipment/text';
+import type { BatchText } from '../batches/text';
+import type { RecipeStyleValues, Style } from '../recipes/style-comparison/api';
 import type { TextKey, TextParams } from './catalog';
 
 type Translate = (key: TextKey, params?: TextParams) => string;
@@ -257,5 +271,636 @@ export function invitationLabels(translate: Translate): InvitationLabels {
     sentNoMail: translate('ui.invitation.sent_no_mail'),
     revoked: translate('ui.invitation.revoked'),
     readOnly: translate('ui.invitation.read_only'),
+  };
+}
+
+const RECIPE_KIND_KEYS: Record<string, TextKey> = {
+  all_grain: 'ui.recipe_wizard.kind_all_grain',
+  extract: 'ui.recipe_wizard.kind_extract',
+  partial_mash: 'ui.recipe_wizard.kind_partial_mash',
+  cider: 'ui.recipe_wizard.kind_cider',
+  mead: 'ui.recipe_wizard.kind_mead',
+  wine: 'ui.recipe_wizard.kind_wine',
+  seltzer: 'ui.recipe_wizard.kind_seltzer',
+};
+
+const INGREDIENT_USAGE_KEYS: Record<string, TextKey> = {
+  mash: 'ui.boil_program.usage_mash',
+  boil: 'ui.boil_program.usage_boil',
+  dry_hop: 'ui.boil_program.usage_dry_hop',
+  first_wort: 'ui.boil_program.usage_first_wort',
+  whirlpool: 'ui.boil_program.usage_whirlpool',
+};
+
+type StyleMetric = 'og' | 'fg' | 'ibu' | 'color' | 'abv' | 'co2';
+
+const METRIC_KEYS: Record<StyleMetric, TextKey> = {
+  og: 'ui.style_comparison.metric_og',
+  fg: 'ui.style_comparison.metric_fg',
+  ibu: 'ui.style_comparison.metric_ibu',
+  color: 'ui.style_comparison.metric_color',
+  abv: 'ui.style_comparison.metric_abv',
+  co2: 'ui.style_comparison.metric_co2',
+};
+
+function recipeKindText(translate: Translate, kind: string): string {
+  return translate(RECIPE_KIND_KEYS[kind] ?? 'ui.recipe_reader.kind_unknown');
+}
+
+function ingredientUsageText(translate: Translate, usage: string): string {
+  return translate(INGREDIENT_USAGE_KEYS[usage] ?? 'ui.recipe_reader.usage_unknown');
+}
+
+function recipeStyleValue(metric: StyleMetric, values: RecipeStyleValues): string {
+  const value = {
+    og: values.og_sg,
+    fg: values.fg_sg,
+    ibu: values.ibu,
+    color: values.color_srm,
+    abv: values.abv_pct,
+    co2: null,
+  }[metric];
+  return value == null ? '' : String(value);
+}
+
+function styleRange(metric: StyleMetric, style: Style): string {
+  const pair = {
+    og: [style.og_min_sg, style.og_max_sg],
+    fg: [style.fg_min_sg, style.fg_max_sg],
+    ibu: [style.ibu_min, style.ibu_max],
+    color: [style.srm_min, style.srm_max],
+    abv: [style.abv_min_pct, style.abv_max_pct],
+    co2: [style.co2_min_vols, style.co2_max_vols],
+  }[metric];
+  return pair[0] == null || pair[1] == null ? '' : `${pair[0]}–${pair[1]}`;
+}
+
+export function recipeWizardLabels(translate: Translate): RecipeWizardLabels {
+  return {
+    title: translate('ui.recipe_wizard.title'),
+    description: translate('ui.recipe_wizard.description'),
+    form: translate('ui.recipe_wizard.form'),
+    progress: translate('ui.recipe_wizard.progress'),
+    steps: {
+      kind: translate('ui.recipe_wizard.step_kind'),
+      equipment: translate('ui.recipe_wizard.step_equipment'),
+      style: translate('ui.recipe_wizard.step_style'),
+      targets: translate('ui.recipe_wizard.step_targets'),
+      review: translate('ui.recipe_wizard.step_review'),
+    },
+    kindLabel: translate('ui.recipe_wizard.kind_label'),
+    kindDescription: translate('ui.recipe_wizard.kind_description'),
+    kindOptions: {
+      all_grain: translate('ui.recipe_wizard.kind_all_grain'),
+      extract: translate('ui.recipe_wizard.kind_extract'),
+      partial_mash: translate('ui.recipe_wizard.kind_partial_mash'),
+      cider: translate('ui.recipe_wizard.kind_cider'),
+      mead: translate('ui.recipe_wizard.kind_mead'),
+      wine: translate('ui.recipe_wizard.kind_wine'),
+      seltzer: translate('ui.recipe_wizard.kind_seltzer'),
+    },
+    equipmentLabel: translate('ui.recipe_wizard.equipment_label'),
+    noEquipment: translate('ui.recipe_wizard.no_equipment'),
+    styleGuideLabel: translate('ui.recipe_wizard.style_guide_label'),
+    styleLabel: translate('ui.recipe_wizard.style_label'),
+    batchVolumeLabel: translate('ui.recipe_wizard.batch_volume_label'),
+    bitternessLabel: translate('ui.recipe_wizard.bitterness_label'),
+    colorLabel: translate('ui.recipe_wizard.color_label'),
+    noStyleGuides: translate('ui.recipe_wizard.no_style_guides'),
+    noStyles: translate('ui.recipe_wizard.no_styles'),
+    selectPlaceholder: translate('ui.recipe_wizard.select_placeholder'),
+    targetsDescription: translate('ui.recipe_wizard.targets_description'),
+    originalGravityLabel: translate('ui.recipe_wizard.original_gravity_label'),
+    nameLabel: translate('ui.recipe_wizard.name_label'),
+    reviewEmptyValue: translate('ui.recipe_wizard.review_empty_value'),
+    loading: translate('ui.recipe_wizard.loading'),
+    loadErrorTitle: translate('ui.recipe_wizard.load_error_title'),
+    loadErrorDescription: translate('ui.recipe_wizard.load_error_description'),
+    retry: translate('ui.recipe_wizard.retry'),
+    cancel: translate('ui.recipe_wizard.cancel'),
+    back: translate('ui.recipe_wizard.back'),
+    next: translate('ui.recipe_wizard.next'),
+    createDraft: translate('ui.recipe_wizard.create_draft'),
+    errors: {
+      kindRequired: translate('ui.recipe_wizard.error_kind_required'),
+      equipmentRequired: translate('ui.recipe_wizard.error_equipment_required'),
+      styleGuideRequired: translate('ui.recipe_wizard.error_style_guide_required'),
+      styleRequired: translate('ui.recipe_wizard.error_style_required'),
+      targetInvalid: translate('ui.recipe_wizard.error_target_invalid'),
+      nameRequired: translate('ui.recipe_wizard.error_name_required'),
+    },
+  };
+}
+
+export function recipeDraftEditorLabels(translate: Translate): RecipeDraftEditorLabels {
+  return {
+    createTitle: translate('ui.recipe_draft.create_title'),
+    editTitle: translate('ui.recipe_draft.edit_title'),
+    recipeName: translate('ui.recipe_draft.recipe_name'),
+    recipeNotes: translate('ui.recipe_draft.recipe_notes'),
+    folderId: translate('ui.recipe_draft.folder_id'),
+    tagIds: translate('ui.recipe_draft.tag_ids'),
+    versionHeading: translate('ui.recipe_draft.version_heading'),
+    kind: translate('ui.recipe_draft.kind'),
+    styleId: translate('ui.recipe_draft.style_id'),
+    equipmentId: translate('ui.recipe_draft.equipment_id'),
+    batchVolume: translate('ui.recipe_draft.batch_volume'),
+    boilVolume: translate('ui.recipe_draft.boil_volume'),
+    boilTime: translate('ui.recipe_draft.boil_time'),
+    efficiency: translate('ui.recipe_draft.efficiency'),
+    targetOg: translate('ui.recipe_draft.target_og'),
+    targetFg: translate('ui.recipe_draft.target_fg'),
+    targetIbu: translate('ui.recipe_draft.target_ibu'),
+    targetSrm: translate('ui.recipe_draft.target_srm'),
+    targetAbv: translate('ui.recipe_draft.target_abv'),
+    targetCo2: translate('ui.recipe_draft.target_co2'),
+    changeNote: translate('ui.recipe_draft.change_note'),
+    save: translate('ui.recipe_draft.save'),
+    saving: translate('ui.recipe_draft.saving'),
+    saved: translate('ui.recipe_draft.saved'),
+    cancel: translate('ui.recipe_draft.cancel'),
+    calculate: translate('ui.recipe_draft.calculate'),
+    calculating: translate('ui.recipe_draft.calculating'),
+    calculationComplete: translate('ui.recipe_draft.calculation_complete'),
+    nameRequired: translate('ui.recipe_draft.name_required'),
+    nameTooLong: translate('ui.recipe_draft.name_too_long'),
+    numberInvalid: translate('ui.recipe_draft.number_invalid'),
+    validationFailed: translate('ui.recipe_draft.validation_failed'),
+    saveFailed: translate('ui.recipe_draft.save_failed'),
+    permissionDenied: translate('ui.recipe_draft.permission_denied'),
+    moduleReadOnly: translate('ui.recipe_draft.module_read_only'),
+    moduleDisabled: translate('ui.recipe_draft.module_disabled'),
+    accessUnknown: translate('ui.recipe_draft.access_unknown'),
+    conflict: translate('ui.recipe_draft.conflict'),
+    reapplyChanges: translate('ui.recipe_draft.reapply_changes'),
+    discardChanges: translate('ui.recipe_draft.discard_changes'),
+    calculationFailed: translate('ui.recipe_draft.calculation_failed'),
+  };
+}
+
+export function recipeVersionReaderLabels(translate: Translate): RecipeVersionReaderLabels {
+  return {
+    loading: translate('ui.recipe_reader.loading'),
+    loadingVersion: translate('ui.recipe_reader.loading_version'),
+    loadError: translate('ui.recipe_reader.load_error'),
+    staleWorkspace: translate('ui.recipe_reader.stale_workspace'),
+    cancelled: translate('ui.recipe_reader.cancelled'),
+    empty: translate('ui.recipe_reader.empty'),
+    retry: translate('ui.recipe_reader.retry'),
+    cancel: translate('ui.recipe_reader.cancel'),
+    versionSelect: translate('ui.recipe_reader.version_select'),
+    versionOption: (version) => translate('ui.recipe_reader.version', { number: version.number }),
+    versionTitle: (number) => translate('ui.recipe_reader.version', { number }),
+    statusLabel: (status) =>
+      translate(
+        status === 'approved'
+          ? 'ui.recipe_reader.status_approved'
+          : 'ui.recipe_reader.status_draft',
+      ),
+    recipeKind: translate('ui.recipe_reader.recipe_kind'),
+    recipeKindLabel: (kind) => recipeKindText(translate, kind),
+    batchVolume: translate('ui.recipe_reader.batch_volume'),
+    boilTime: translate('ui.recipe_reader.boil_time'),
+    efficiency: translate('ui.recipe_reader.efficiency'),
+    changeNote: translate('ui.recipe_reader.change_note'),
+    summary: translate('ui.recipe_reader.summary'),
+    originalGravity: translate('ui.recipe_reader.original_gravity'),
+    finalGravity: translate('ui.recipe_reader.final_gravity'),
+    bitterness: translate('ui.recipe_reader.bitterness'),
+    color: translate('ui.recipe_reader.color'),
+    alcohol: translate('ui.recipe_reader.alcohol'),
+    ingredients: translate('ui.recipe_reader.ingredients'),
+    fermentables: translate('ui.recipe_reader.fermentables'),
+    hops: translate('ui.recipe_reader.hops'),
+    yeasts: translate('ui.recipe_reader.yeasts'),
+    miscs: translate('ui.recipe_reader.miscs'),
+    waterAdditions: translate('ui.recipe_reader.water_additions'),
+    amountKg: translate('ui.recipe_reader.amount_kg'),
+    amount: translate('ui.recipe_reader.amount'),
+    usage: translate('ui.recipe_reader.usage'),
+    ingredientUsageLabel: (usage) => ingredientUsageText(translate, usage),
+    yieldPercent: translate('ui.recipe_reader.yield_percent'),
+    colorSrm: translate('ui.recipe_reader.color_srm'),
+    alphaPercent: translate('ui.recipe_reader.alpha_percent'),
+    timeMinutes: translate('ui.recipe_reader.time_minutes'),
+    packs: translate('ui.recipe_reader.packs'),
+    liquidAmount: translate('ui.recipe_reader.liquid_amount'),
+    waterAgent: translate('ui.recipe_reader.water_agent'),
+    stage: translate('ui.recipe_reader.stage'),
+    waterStageLabel: (stage) =>
+      translate(
+        stage === 'mash'
+          ? 'ui.recipe_reader.water_stage_mash'
+          : 'ui.recipe_reader.water_stage_unknown',
+      ),
+    unnamedIngredient: translate('ui.recipe_reader.unnamed_ingredient'),
+    noIngredients: translate('ui.recipe_reader.no_ingredients'),
+    formatNumber: (value) =>
+      new Intl.NumberFormat(translate('ui.recipe_reader.number_locale'), {
+        maximumFractionDigits: 3,
+      }).format(value),
+  };
+}
+
+export function fermentationLabels(translate: Translate): FermentationLabels {
+  return {
+    title: translate('ui.fermentation.title'),
+    loading: translate('ui.fermentation.loading'),
+    error: translate('ui.fermentation.error'),
+    empty: translate('ui.fermentation.empty'),
+    retry: translate('ui.fermentation.retry'),
+    date: translate('ui.fermentation.date'),
+    measurement: translate('ui.fermentation.measurement'),
+    value: translate('ui.fermentation.value'),
+    source: translate('ui.fermentation.source'),
+    tableRegionLabel: translate('ui.fermentation.table_region_label'),
+    loadMore: translate('ui.fermentation.load_more'),
+    typeLabel: translate('ui.fermentation.type_label'),
+    valueLabel: translate('ui.fermentation.value_label'),
+    dateLabel: translate('ui.fermentation.date_label'),
+    sourceLabel: translate('ui.fermentation.source_label'),
+    submit: translate('ui.fermentation.submit'),
+    submitError: translate('ui.fermentation.submit_error'),
+    readOnly: translate('ui.fermentation.read_only'),
+    moduleDisabled: translate('ui.fermentation.module_disabled'),
+    moduleLoading: translate('ui.fermentation.module_loading'),
+    kinds: {
+      sg: translate('ui.fermentation.kind_sg'),
+      temp_c: translate('ui.fermentation.kind_temp_c'),
+      ph: translate('ui.fermentation.kind_ph'),
+    },
+    sources: {
+      manual: translate('ui.fermentation.source_manual'),
+      paper: translate('ui.fermentation.source_paper'),
+      device: translate('ui.fermentation.source_device'),
+    },
+  };
+}
+
+export function productionBoardLabels(translate: Translate): ProductionBoardLabels {
+  return {
+    title: translate('ui.production_board.title'),
+    limitation: translate('ui.production_board.limitation'),
+    vessels: translate('ui.production_board.vessels'),
+    batches: translate('ui.production_board.batches'),
+    loading: translate('ui.production_board.loading'),
+    error: translate('ui.production_board.error'),
+    denied: translate('ui.production_board.denied'),
+    emptyVessels: translate('ui.production_board.empty_vessels'),
+    emptyBatches: translate('ui.production_board.empty_batches'),
+    retry: translate('ui.production_board.retry'),
+    more: translate('ui.production_board.more'),
+    cleaningStatus: translate('ui.production_board.cleaning_status'),
+    unknownStatus: translate('ui.production_board.unknown_status'),
+    batchStages: {
+      planned: translate('ui.production_board.batch_stage_planned'),
+      brewing: translate('ui.production_board.batch_stage_brewing'),
+      fermenting: translate('ui.production_board.batch_stage_fermenting'),
+      conditioning: translate('ui.production_board.batch_stage_conditioning'),
+      packaging: translate('ui.production_board.batch_stage_packaging'),
+      completed: translate('ui.production_board.batch_stage_completed'),
+      cancelled: translate('ui.production_board.batch_stage_cancelled'),
+    },
+    cleaningStatuses: {
+      clean: translate('ui.production_board.cleaning_status_clean'),
+      needs_clean: translate('ui.production_board.cleaning_status_needs_clean'),
+    },
+  };
+}
+
+export function inventoryLabels(translate: Translate): InventoryLabels {
+  return {
+    inventory: translate('ui.inventory.inventory'),
+    lots: translate('ui.inventory.lots'),
+    ingredients: translate('ui.inventory.ingredients'),
+    ingredientDetail: translate('ui.inventory.ingredient_detail'),
+    loading: translate('ui.inventory.loading'),
+    empty: translate('ui.inventory.empty'),
+    error: translate('ui.inventory.error'),
+    unavailable: translate('ui.inventory.unavailable'),
+    denied: translate('ui.inventory.denied'),
+    retry: translate('ui.inventory.retry'),
+    all: translate('ui.inventory.all'),
+    unknown: translate('ui.inventory.unknown'),
+    kinds: {
+      fermentable: translate('ui.inventory.kind_fermentable'),
+      hop: translate('ui.inventory.kind_hop'),
+      yeast: translate('ui.inventory.kind_yeast'),
+      misc: translate('ui.inventory.kind_misc'),
+    },
+    sources: {
+      library: translate('ui.inventory.source_library'),
+      user: translate('ui.inventory.source_user'),
+    },
+    negativeStock: translate('ui.inventory.negative_stock'),
+    search: translate('ui.inventory.search'),
+    ingredientId: translate('ui.inventory.ingredient_id'),
+    negativeOnly: translate('ui.inventory.negative_only'),
+    kind: translate('ui.inventory.kind'),
+    source: translate('ui.inventory.source'),
+    updatedSince: translate('ui.inventory.updated_since'),
+    invalidDate: translate('ui.inventory.invalid_date'),
+    includeDeleted: translate('ui.inventory.include_deleted'),
+    sort: translate('ui.inventory.sort'),
+    ascending: translate('ui.inventory.ascending'),
+    descending: translate('ui.inventory.descending'),
+    limit: translate('ui.inventory.limit'),
+    apply: translate('ui.inventory.apply'),
+    next: translate('ui.inventory.next'),
+    previous: translate('ui.inventory.previous'),
+    name: translate('ui.inventory.name'),
+    quantity: translate('ui.inventory.quantity'),
+    unit: translate('ui.inventory.unit'),
+    lotCode: translate('ui.inventory.lot_code'),
+    manufacturer: translate('ui.inventory.manufacturer'),
+    origin: translate('ui.inventory.origin'),
+    notes: translate('ui.inventory.notes'),
+    selectIngredient: translate('ui.inventory.select_ingredient'),
+    yes: translate('ui.inventory.yes'),
+    no: translate('ui.inventory.no'),
+    detailFields: {
+      color_srm: translate('ui.inventory.detail_color_srm'),
+      diastatic_power_lintner: translate('ui.inventory.detail_diastatic_power_lintner'),
+      grain_type: translate('ui.inventory.detail_grain_type'),
+      ibu_l_per_kg: translate('ui.inventory.detail_ibu_l_per_kg'),
+      max_in_batch_pct: translate('ui.inventory.detail_max_in_batch_pct'),
+      moisture_pct: translate('ui.inventory.detail_moisture_pct'),
+      not_fermentable: translate('ui.inventory.detail_not_fermentable'),
+      protein_pct: translate('ui.inventory.detail_protein_pct'),
+      yield_pct: translate('ui.inventory.detail_yield_pct'),
+      alpha_pct: translate('ui.inventory.detail_alpha_pct'),
+      beta_pct: translate('ui.inventory.detail_beta_pct'),
+      form: translate('ui.inventory.detail_form'),
+      hsi_pct: translate('ui.inventory.detail_hsi_pct'),
+      default_usage: translate('ui.inventory.detail_default_usage'),
+      is_liquid: translate('ui.inventory.detail_is_liquid'),
+      misc_kind: translate('ui.inventory.detail_misc_kind'),
+      cells_per_ml_billion: translate('ui.inventory.detail_cells_per_ml_billion'),
+      dry_pitch_rate_g_per_hl: translate('ui.inventory.detail_dry_pitch_rate_g_per_hl'),
+      flocculation: translate('ui.inventory.detail_flocculation'),
+      max_attenuation_pct: translate('ui.inventory.detail_max_attenuation_pct'),
+      max_temp_c: translate('ui.inventory.detail_max_temp_c'),
+      min_attenuation_pct: translate('ui.inventory.detail_min_attenuation_pct'),
+      min_temp_c: translate('ui.inventory.detail_min_temp_c'),
+      tolerance_abv_pct: translate('ui.inventory.detail_tolerance_abv_pct'),
+      total_cells_billion: translate('ui.inventory.detail_total_cells_billion'),
+    },
+  };
+}
+
+export function stockReceivingLabels(translate: Translate): StockReceivingLabels {
+  return {
+    title: translate('ui.stock_receiving.title'),
+    receiptTitle: translate('ui.stock_receiving.receipt_title'),
+    countTitle: translate('ui.stock_receiving.count_title'),
+    ingredient: translate('ui.stock_receiving.ingredient'),
+    selectIngredient: translate('ui.stock_receiving.select_ingredient'),
+    quantity: translate('ui.stock_receiving.quantity'),
+    unit: translate('ui.stock_receiving.unit'),
+    units: {
+      kg: translate('ui.stock_receiving.unit_kg'),
+      l: translate('ui.stock_receiving.unit_l'),
+      count: translate('ui.stock_receiving.unit_count'),
+    },
+    lotCode: translate('ui.stock_receiving.lot_code'),
+    stockLot: translate('ui.stock_receiving.stock_lot'),
+    selectLot: translate('ui.stock_receiving.select_lot'),
+    lotOption: (lot) =>
+      translate('ui.stock_receiving.lot_option', {
+        ingredient: lot.ingredient_name,
+        lot: lot.lot_code,
+      }),
+    currentStock: (lot) =>
+      translate('ui.stock_receiving.current_stock', { quantity: lot.quantity, unit: lot.unit }),
+    receive: translate('ui.stock_receiving.receive'),
+    count: translate('ui.stock_receiving.count'),
+    retry: translate('ui.stock_receiving.retry'),
+    loading: translate('ui.stock_receiving.loading'),
+    loadError: translate('ui.stock_receiving.load_error'),
+    noLots: translate('ui.stock_receiving.no_lots'),
+    noIngredients: translate('ui.stock_receiving.no_ingredients'),
+    denied: translate('ui.stock_receiving.denied'),
+    readOnly: translate('ui.stock_receiving.read_only'),
+    staleWorkspace: translate('ui.stock_receiving.stale_workspace'),
+    changeWorkspace: translate('ui.stock_receiving.change_workspace'),
+    conflict: translate('ui.stock_receiving.conflict'),
+    alreadyCommitted: translate('ui.stock_receiving.already_committed'),
+    refresh: translate('ui.stock_receiving.refresh'),
+    newOperation: translate('ui.stock_receiving.new_operation'),
+    validation: translate('ui.stock_receiving.validation'),
+    validationErrors: (issues) =>
+      issues.map(() => translate('ui.stock_receiving.validation_issue')),
+    invalidQuantity: translate('ui.stock_receiving.invalid_quantity'),
+    error: translate('ui.stock_receiving.error'),
+    submitting: translate('ui.stock_receiving.submitting'),
+    completed: translate('ui.stock_receiving.completed'),
+    receiptResult: (result) =>
+      translate('ui.stock_receiving.receipt_result', { lot: result.lot.lot_code }),
+    countResult: (result) =>
+      translate('ui.stock_receiving.count_result', { quantity: result.movement.quantity }),
+    negativeStock: (warning) =>
+      translate('ui.stock_receiving.negative_stock', {
+        ingredient: warning.ingredient_name,
+        quantity: warning.quantity,
+      }),
+  };
+}
+
+export function searchLabels(translate: Translate): SearchLabels {
+  return {
+    title: translate('ui.search.title'),
+    query: translate('ui.search.query'),
+    category: translate('ui.search.category'),
+    all: translate('ui.search.all'),
+    categories: {
+      recipe: translate('ui.search.category_recipe'),
+      batch: translate('ui.search.category_batch'),
+      ingredient: translate('ui.search.category_ingredient'),
+      stock: translate('ui.search.category_stock'),
+    },
+    initial: translate('ui.search.initial'),
+    loading: translate('ui.search.loading'),
+    empty: translate('ui.search.empty'),
+    results: translate('ui.search.results'),
+    forbidden: translate('ui.search.forbidden'),
+    error: translate('ui.search.error'),
+    retry: translate('ui.search.retry'),
+    queryTooLong: translate('ui.search.query_too_long'),
+  };
+}
+
+export function styleComparisonLabels(translate: Translate): StyleComparisonLabels {
+  return {
+    title: translate('ui.style_comparison.title'),
+    firstGuide: translate('ui.style_comparison.first_guide'),
+    secondGuide: translate('ui.style_comparison.second_guide'),
+    firstStyle: translate('ui.style_comparison.first_style'),
+    secondStyle: translate('ui.style_comparison.second_style'),
+    chooseGuide: translate('ui.style_comparison.choose_guide'),
+    chooseStyle: translate('ui.style_comparison.choose_style'),
+    loading: translate('ui.style_comparison.loading'),
+    emptyGuides: translate('ui.style_comparison.empty_guides'),
+    emptyStyles: translate('ui.style_comparison.empty_styles'),
+    unavailableValues: translate('ui.style_comparison.unavailable_values'),
+    error: translate('ui.style_comparison.error'),
+    access: translate('ui.style_comparison.access'),
+    retry: translate('ui.style_comparison.retry'),
+    metric: translate('ui.style_comparison.metric'),
+    recipe: translate('ui.style_comparison.recipe'),
+    table: translate('ui.style_comparison.table'),
+    missing: translate('ui.style_comparison.missing'),
+    guide: (guide) => `${guide.name} ${guide.year ?? ''}`.trim(),
+    style: (style) => (style.code ? `${style.code} · ${style.name}` : style.name),
+    metricName: (metric) => translate(METRIC_KEYS[metric]),
+    recipeValue: (metric, values) => recipeStyleValue(metric, values),
+    range: (metric, style) => styleRange(metric, style),
+  };
+}
+
+export function startBatchLabels(translate: Translate): StartBatchLabels {
+  return {
+    title: translate('ui.start_batch.title'),
+    version: translate('ui.start_batch.version'),
+    versionNumber: (number) => translate('ui.start_batch.version_number', { number }),
+    name: translate('ui.start_batch.name'),
+    plannedDate: translate('ui.start_batch.planned_date'),
+    targetVolume: translate('ui.start_batch.target_volume'),
+    invalidVolume: translate('ui.start_batch.invalid_volume'),
+    create: translate('ui.start_batch.create'),
+    retry: translate('ui.start_batch.retry'),
+    loading: translate('ui.start_batch.loading'),
+    empty: translate('ui.start_batch.empty'),
+    loadError: translate('ui.start_batch.load_error'),
+    denied: translate('ui.start_batch.denied'),
+    readOnly: translate('ui.start_batch.read_only'),
+    conflict: translate('ui.start_batch.conflict'),
+    workCommitted: translate('ui.start_batch.work_committed'),
+    error: translate('ui.start_batch.error'),
+    submitting: translate('ui.start_batch.submitting'),
+    created: translate('ui.start_batch.created'),
+  };
+}
+
+export function waterProfileLabels(translate: Translate): WaterProfileText {
+  return {
+    title: translate('ui.water_profiles.title'),
+    source: translate('ui.water_profiles.source'),
+    target: translate('ui.water_profiles.target'),
+    loading: translate('ui.water_profiles.loading'),
+    loadError: translate('ui.water_profiles.load_error'),
+    empty: translate('ui.water_profiles.empty'),
+    retry: translate('ui.water_profiles.retry'),
+    denied: translate('ui.water_profiles.denied'),
+    readOnly: translate('ui.water_profiles.read_only'),
+    stale: translate('ui.water_profiles.stale'),
+    changeWorkspace: translate('ui.water_profiles.change_workspace'),
+    name: translate('ui.water_profiles.name'),
+    kind: translate('ui.water_profiles.kind'),
+    calcium: translate('ui.water_profiles.calcium'),
+    magnesium: translate('ui.water_profiles.magnesium'),
+    sodium: translate('ui.water_profiles.sodium'),
+    chloride: translate('ui.water_profiles.chloride'),
+    sulfate: translate('ui.water_profiles.sulfate'),
+    bicarbonate: translate('ui.water_profiles.bicarbonate'),
+    alkalinity: translate('ui.water_profiles.alkalinity'),
+    ph: translate('ui.water_profiles.ph'),
+    sourceDocument: translate('ui.water_profiles.source_document'),
+    notes: translate('ui.water_profiles.notes'),
+    create: translate('ui.water_profiles.create'),
+    edit: translate('ui.water_profiles.edit'),
+    cancel: translate('ui.water_profiles.cancel'),
+    save: translate('ui.water_profiles.save'),
+    select: translate('ui.water_profiles.select'),
+    validation: translate('ui.water_profiles.validation'),
+    invalidValues: translate('ui.water_profiles.invalid_values'),
+    staleSave: translate('ui.water_profiles.stale_save'),
+    conflict: translate('ui.water_profiles.conflict'),
+    inProgress: translate('ui.water_profiles.in_progress'),
+    idempotencyConflict: translate('ui.water_profiles.idempotency_conflict'),
+    error: translate('ui.water_profiles.error'),
+    saved: translate('ui.water_profiles.saved'),
+  };
+}
+
+export function equipmentLabels(translate: Translate): EquipmentText {
+  return {
+    title: translate('ui.equipment.title'),
+    subtitle: translate('ui.equipment.subtitle'),
+    wizardTitle: translate('ui.equipment.wizard_title'),
+    openWizard: translate('ui.equipment.open_wizard'),
+    loading: translate('ui.equipment.loading'),
+    error: translate('ui.equipment.error'),
+    empty: translate('ui.equipment.empty'),
+    retry: translate('ui.equipment.retry'),
+    defaultLabel: translate('ui.equipment.default_label'),
+    batchVolume: translate('ui.equipment.batch_volume'),
+    kettleVolume: translate('ui.equipment.kettle_volume'),
+    efficiency: translate('ui.equipment.efficiency'),
+    method: translate('ui.equipment.method'),
+    name: translate('ui.equipment.name'),
+    allGrain: translate('ui.equipment.all_grain'),
+    biab: translate('ui.equipment.biab'),
+    extract: translate('ui.equipment.extract'),
+    create: translate('ui.equipment.create'),
+    cancel: translate('ui.equipment.cancel'),
+    created: translate('ui.equipment.created'),
+    close: translate('ui.equipment.close'),
+    invalidFields: translate('ui.equipment.invalid_fields'),
+    fieldInvalid: translate('ui.equipment.field_invalid'),
+  };
+}
+
+export function batchListLabels(translate: Translate): BatchText {
+  return {
+    title: translate('ui.batches.title'),
+    loading: translate('ui.batches.loading'),
+    error: translate('ui.batches.error'),
+    empty: translate('ui.batches.empty'),
+    retry: translate('ui.batches.retry'),
+    loadMore: translate('ui.batches.load_more'),
+    search: translate('ui.batches.search'),
+    stage: translate('ui.batches.stage'),
+    allStages: translate('ui.batches.all_stages'),
+    summary: translate('ui.batches.summary'),
+    close: translate('ui.batches.close'),
+    planned: translate('ui.batches.planned'),
+    brewing: translate('ui.batches.brewing'),
+    fermenting: translate('ui.batches.fermenting'),
+    conditioning: translate('ui.batches.conditioning'),
+    packaging: translate('ui.batches.packaging'),
+    completed: translate('ui.batches.completed'),
+    cancelled: translate('ui.batches.cancelled'),
+    volume: translate('ui.batches.volume'),
+    plannedVolume: translate('ui.batches.planned_volume'),
+    actualVolume: translate('ui.batches.actual_volume'),
+    stepsDone: translate('ui.batches.steps_done'),
+    openBrewDay: translate('ui.batches.open_brew_day'),
+    backToSummary: translate('ui.batches.back_to_summary'),
+    batchName: translate('ui.batches.batch_name'),
+    brewDay: {
+      title: translate('ui.batches.brew_day_title'),
+      activeStep: translate('ui.batches.brew_day_active_step'),
+      steps: translate('ui.batches.brew_day_steps'),
+      loading: translate('ui.batches.brew_day_loading'),
+      loadError: translate('ui.batches.brew_day_load_error'),
+      retry: translate('ui.batches.brew_day_retry'),
+      empty: translate('ui.batches.brew_day_empty'),
+      statuses: {
+        pending: translate('ui.batches.brew_day_status_pending'),
+        running: translate('ui.batches.brew_day_status_running'),
+        done: translate('ui.batches.brew_day_status_done'),
+        skipped: translate('ui.batches.brew_day_status_skipped'),
+      },
+      unknownStatus: translate('ui.batches.brew_day_unknown_status'),
+      start: translate('ui.batches.brew_day_start'),
+      finish: translate('ui.batches.brew_day_finish'),
+      readOnly: translate('ui.batches.brew_day_read_only'),
+      actionError: translate('ui.batches.brew_day_action_error'),
+      staleAction: translate('ui.batches.brew_day_stale_action'),
+      packageCreated: (version) => translate('ui.batches.brew_day_package_created', { version }),
+      packageError: translate('ui.batches.brew_day_package_error'),
+      actualStart: translate('ui.batches.brew_day_actual_start'),
+      actualEnd: translate('ui.batches.brew_day_actual_end'),
+    },
   };
 }

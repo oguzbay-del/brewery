@@ -4,6 +4,11 @@ import {
   alternativeRecipeLabels,
   batchDeviationsLabels,
   boilProgramLabels,
+  inventoryLabels,
+  recipeVersionReaderLabels,
+  recipeWizardLabels,
+  searchLabels,
+  stockReceivingLabels,
   howCalculatedLabels,
   invitationLabels,
   lotTraceabilityLabels,
@@ -53,5 +58,19 @@ describe('product screen labels', () => {
     expect(invitationLabels(text).invitation('Operator', '2026-12-08')).toBe(
       locale === 'tr' ? 'Operator, 2026-12-08 tarihine kadar' : 'Operator until 2026-12-08',
     );
+  });
+
+  it.each(['tr', 'en'] as const)('builds the %s labels of the catalog screens', (locale) => {
+    const text = (key: TextKey, params: Record<string, string | number> = {}): string =>
+      translate(key, locale, params);
+    const tr = locale === 'tr';
+
+    expect(recipeWizardLabels(text).steps.review).toBe(tr ? 'Gözden geçir' : 'Review');
+    expect(searchLabels(text).categories.stock).toBe(tr ? 'Stok' : 'Stock');
+    expect(inventoryLabels(text).kinds.hop).toBe(tr ? 'Şerbetçiotu' : 'Hops');
+    expect(recipeVersionReaderLabels(text).versionTitle(3)).toBe(tr ? 'Sürüm 3' : 'Version 3');
+    expect(
+      stockReceivingLabels(text).lotOption({ ingredient_name: 'Pale', lot_code: 'L1' } as never),
+    ).toBe('Pale / L1');
   });
 });
