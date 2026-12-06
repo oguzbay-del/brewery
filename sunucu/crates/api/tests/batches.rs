@@ -219,6 +219,89 @@ async fn put_actual(w: &World, id: &str, line: &str, amount: f64) -> support::Re
     .await
 }
 
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batchdeviation_list_reads_open_and_legacy_resolved_records(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let version_body = get(&w, &format!("/recipe-versions/{version}")).await.body;
+    let malt = version_body["fermentables"][0]["id"].as_str().unwrap();
+    let batch = start_batch(&w, &version, json!({})).await;
+    let id = batch["id"].as_str().unwrap();
+    let path = format!("/batches/{id}/deviations");
+
+    let actual = put_actual(&w, id, malt, 4.95).await;
+    assert_eq!(actual.status, StatusCode::OK, "{}", actual.body);
+    w.auth.add(w.other, w.ws, &["recipe.view"]);
+    let list = call_as(
+        &w,
+        w.other,
+        "GET",
+        &format!("{path}?status=open"),
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(list.status, StatusCode::OK, "{}", list.body);
+    let items = list.body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    let open = &items[0];
+    assert_eq!(open["kind"], "ingredient_amount");
+    assert_eq!(open["status"], "open");
+    assert_eq!(open["line_ref"], format!("fermentable:{malt}"));
+    assert_eq!(open["planned"], 4.5);
+    assert_eq!(open["actual"], 4.95);
+    assert!((open["percent"].as_f64().unwrap() - 10.0).abs() < 1e-9);
+    assert_eq!(open["resolved_at"], Value::Null);
+
+    sqlx::query(
+        "UPDATE deviations SET status = 'closed', closed_at = now(), closed_by = $1, \
+                closure_note = 'Verified by operator' WHERE id = $2",
+    )
+    .bind(w.admin)
+    .bind(Uuid::parse_str(open["id"].as_str().unwrap()).unwrap())
+    .execute(&pool)
+    .await
+    .unwrap();
+    let actual = put_actual(&w, id, malt, 4.6).await;
+    assert_eq!(actual.status, StatusCode::OK, "{}", actual.body);
+    let list = get(&w, &format!("{path}?status=resolved")).await;
+    assert_eq!(list.status, StatusCode::OK, "{}", list.body);
+    let items = list.body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    let resolved = &items[0];
+    assert_eq!(resolved["id"], open["id"]);
+    assert_eq!(resolved["status"], "resolved");
+    assert_eq!(resolved["note"], "Verified by operator");
+    assert_eq!(resolved["resolved_by"], json!(w.admin));
+    assert!(resolved["resolved_at"].is_string());
+    assert_eq!(resolved["actual"], Value::Null);
+    assert_eq!(resolved["percent"], Value::Null);
+
+    for status in ["open", "acknowledged"] {
+        let empty = get(&w, &format!("{path}?status={status}")).await;
+        assert_eq!(empty.status, StatusCode::OK, "{}", empty.body);
+        assert_eq!(empty.body["items"], json!([]));
+    }
+    assert_eq!(
+        get(&w, &format!("{path}?status=invalid")).await.status,
+        StatusCode::BAD_REQUEST
+    );
+    assert_eq!(
+        get(&w, &format!("/batches/{}/deviations", Uuid::now_v7()))
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+    w.auth.add(w.other, w.ws, &[]);
+    let forbidden = call_as(&w, w.other, "GET", &path, None, &[]).await;
+    assert_eq!(
+        forbidden.status,
+        StatusCode::FORBIDDEN,
+        "{}",
+        forbidden.body
+    );
+}
+
 async fn post_m(
     w: &World,
     id: &str,

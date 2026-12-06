@@ -1956,7 +1956,7 @@ pub struct BoardQuery {
 }
 
 /// A deviation record of a batch.
-#[derive(Debug, Clone, Serialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, FromRow, ToSchema)]
 pub struct BatchDeviation {
     /// Identifier.
     pub id: Uuid,
@@ -1993,7 +1993,15 @@ pub struct BatchDeviationList {
 #[derive(Debug, Deserialize)]
 pub struct DeviationFilter {
     /// `open`, `acknowledged` or `resolved`.
-    pub status: Option<String>,
+    status: Option<DeviationStatus>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum DeviationStatus {
+    Open,
+    Acknowledged,
+    Resolved,
 }
 
 /// Body that logs a manual deviation.
@@ -2158,16 +2166,48 @@ pub fn production_board_get(
             "planned": 5.0, "actual": 5.4, "percent": 8.0, "status": "open", "note": null,
             "opened_at": "2026-11-28T12:00:00Z", "resolved_at": null, "resolved_by": null}]})))
 )]
-// contract only, see #995-#998
-#[allow(clippy::needless_pass_by_value)]
-pub fn batchdeviation_list(
-    State(_state): State<AppState>,
+pub async fn batchdeviation_list(
+    State(state): State<AppState>,
     ctx: RequestContext,
-    Path((_ws, _id)): Path<(Uuid, Uuid)>,
-    ApiQuery(_filter): ApiQuery<DeviationFilter>,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+    ApiQuery(filter): ApiQuery<DeviationFilter>,
 ) -> ApiResult<Json<BatchDeviationList>> {
     ctx.require(READ_PERMISSION)?;
-    Err(contract_only())
+    let ws = workspace(&ctx)?;
+    let status = filter.status.map(|status| match status {
+        DeviationStatus::Open => "open",
+        DeviationStatus::Acknowledged => "acknowledged",
+        DeviationStatus::Resolved => "closed",
+    });
+    let mut tx = ctx.begin(&state.db).await?;
+    fetch_batch(&mut tx, id, false).await?;
+    // An open ingredient deviation and its actual amount change in the same transaction.
+    // A closed record has no snapshot of the quantity at the time of the deviation.
+    let sql = sqlx::AssertSqlSafe(format!(
+        "SELECT d.id, d.kind, a.line_kind || ':' || a.line_id AS line_ref, \
+                a.planned_amount_kg AS planned, \
+                CASE WHEN d.kind = 'ingredient_amount' AND d.status = 'open' \
+                     THEN a.actual_amount_kg END AS actual, \
+                CASE WHEN d.kind = 'ingredient_amount' AND d.status = 'open' \
+                          AND a.planned_amount_kg > 0 \
+                     THEN (a.actual_amount_kg - a.planned_amount_kg) / a.planned_amount_kg * 100.0 \
+                END AS percent, \
+                CASE WHEN d.status = 'closed' THEN 'resolved' ELSE d.status END AS status, \
+                d.closure_note AS note, d.created_at AS opened_at, \
+                d.closed_at AS resolved_at, d.closed_by AS resolved_by \
+         FROM deviations d \
+         LEFT JOIN ({ACTUAL_SQL}) a ON a.id = d.actual_id \
+         WHERE d.workspace_id = $2 AND d.batch_id = $1 AND d.deleted_at IS NULL \
+           AND ($3::text IS NULL OR d.status = $3) \
+         ORDER BY d.created_at DESC, d.id DESC"
+    ));
+    let items = sqlx::query_as(sql)
+        .bind(id)
+        .bind(ws)
+        .bind(status)
+        .fetch_all(&mut *tx)
+        .await?;
+    Ok(Json(BatchDeviationList { items }))
 }
 
 /// Logs a manual deviation record, for example off-flavor or a gravity miss.
@@ -2270,6 +2310,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             get(measurement_list).post(measurement_create),
         )
         .route(&format!("{WS}/batches/{{id}}/summary"), get(batch_summary))
+        .route(
+            &format!("{WS}/batches/{{id}}/deviations"),
+            get(batchdeviation_list),
+        )
         .route(&format!("{WS}/yeast-harvests"), get(yeast_harvest_list))
         .route(&format!("{WS}/production/today"), get(production_today))
         .route(&format!("{WS}/calendar"), get(calendar_list))
