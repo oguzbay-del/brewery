@@ -9,6 +9,8 @@ export interface ImportPreviewProps {
   busy: boolean;
   /** True once the import has been applied. */
   applied: boolean;
+  /** True when the user confirmed the column mapping. */
+  canApply?: boolean;
   onApply: () => void;
 }
 
@@ -17,6 +19,7 @@ export default function ImportPreview({
   strings,
   busy,
   applied,
+  canApply = true,
   onApply,
 }: ImportPreviewProps) {
   const recipeCount = preview.recipes.length;
@@ -79,7 +82,7 @@ export default function ImportPreview({
           type="button"
           data-testid="import-apply"
           onClick={onApply}
-          disabled={busy || applied}
+          disabled={busy || applied || !canApply}
         >
           {busy ? strings.applying : applied ? strings.applied : strings.apply}
         </button>

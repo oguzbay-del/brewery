@@ -3,7 +3,12 @@ import type { ChangeEvent, FormEvent } from 'react';
 
 import './imports.css';
 import { applyImport, createImport, errorMessage, IMPORT_FORMATS, newIdempotencyKey } from './api';
-import type { ApplyResult, ImportFormat, ImportPreview as ImportPreviewData } from './api';
+import type {
+  ApplyResult,
+  ImportFormat,
+  ImportMapping,
+  ImportPreview as ImportPreviewData,
+} from './api';
 import ImportPreview from './ImportPreview';
 import { formatTemplate, importText } from './text';
 
@@ -11,6 +16,57 @@ export type ImportScreenState = 'idle' | 'uploading' | 'preview' | 'applying' | 
 
 export interface ImportScreenProps {
   workspaceId: string;
+}
+
+interface TargetField {
+  value: string;
+  label: string;
+}
+
+const TARGET_FIELDS: readonly TargetField[] = [
+  { value: 'name', label: 'Recipe name' },
+  { value: 'style', label: 'Style' },
+  { value: 'equipment', label: 'Equipment' },
+  { value: 'kind', label: 'Kind' },
+  { value: 'ignore', label: 'Do not import' },
+];
+
+function normalizeColumn(column: string): string {
+  return column.toLowerCase().replace(/[^a-z0-9]+/g, '');
+}
+
+function guessTarget(column: string): string {
+  const normalized = normalizeColumn(column);
+  if (normalized === 'name' || normalized === 'recipename' || normalized === 'title') {
+    return 'name';
+  }
+  if (normalized === 'style') return 'style';
+  if (normalized === 'equipment' || normalized === 'equipmentname') return 'equipment';
+  if (normalized === 'kind' || normalized === 'type') return 'kind';
+  return 'ignore';
+}
+
+function sourceColumns(preview: ImportPreviewData): string[] {
+  const columns: string[] = [];
+  const seen = new Set<string>();
+  for (const recipe of preview.recipes) {
+    const source: unknown = recipe.source;
+    if (typeof source !== 'object' || source === null) continue;
+    for (const column of Object.keys(source)) {
+      if (seen.has(column)) continue;
+      seen.add(column);
+      columns.push(column);
+    }
+  }
+  return columns;
+}
+
+function defaultMapping(columns: string[]): ImportMapping {
+  const mapping: ImportMapping = {};
+  for (const column of columns) {
+    mapping[column] = guessTarget(column);
+  }
+  return mapping;
 }
 
 export default function ImportScreen({ workspaceId }: ImportScreenProps) {
@@ -21,6 +77,8 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<ImportPreviewData | null>(null);
   const [applyResult, setApplyResult] = useState<ApplyResult | null>(null);
+  const [mapping, setMapping] = useState<ImportMapping>({});
+  const [mappingConfirmed, setMappingConfirmed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0);
   const [retryOp, setRetryOp] = useState<'upload' | 'apply'>('upload');
@@ -29,6 +87,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
   const applyKeyRef = useRef<string | null>(null);
 
   const busy = state === 'uploading' || state === 'applying';
+  const columns = preview ? sourceColumns(preview) : [];
 
   const upload = useCallback(async () => {
     if (!file) {
@@ -42,6 +101,8 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
     setError(null);
     setPreview(null);
     setApplyResult(null);
+    setMapping({});
+    setMappingConfirmed(false);
     applyKeyRef.current = null;
     setRetryOp('upload');
     setState('uploading');
@@ -51,8 +112,11 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
         { format, file, sourceName: file.name },
         createKey,
       );
+      const resultColumns = sourceColumns(result);
       applyKeyRef.current = newIdempotencyKey();
       setPreview(result);
+      setMapping(defaultMapping(resultColumns));
+      setMappingConfirmed(resultColumns.length === 0);
       setApplyResult(null);
       setState('preview');
     } catch (caught) {
@@ -62,7 +126,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
   }, [file, format, strings, workspaceId]);
 
   const apply = useCallback(async () => {
-    if (!preview) {
+    if (!preview || !mappingConfirmed) {
       return;
     }
     const applyKey = applyKeyRef.current ?? newIdempotencyKey();
@@ -72,14 +136,14 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
     setRetryOp('apply');
     setState('applying');
     try {
-      const result = await applyImport(workspaceId, preview.id, applyKey);
+      const result = await applyImport(workspaceId, preview.id, mapping, applyKey);
       setApplyResult(result);
       setState('done');
     } catch (caught) {
       setError(errorMessage(caught) || strings.error);
       setState('error');
     }
-  }, [preview, strings, workspaceId]);
+  }, [mapping, mappingConfirmed, preview, strings, workspaceId]);
 
   const reset = useCallback(() => {
     createKeyRef.current = null;
@@ -87,6 +151,8 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
     setFile(null);
     setPreview(null);
     setApplyResult(null);
+    setMapping({});
+    setMappingConfirmed(false);
     setError(null);
     setState('idle');
     setInputKey((value) => value + 1);
@@ -99,6 +165,8 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
     applyKeyRef.current = null;
     setFile(selected);
     setPreview(null);
+    setMapping({});
+    setMappingConfirmed(false);
     setError(null);
     setState('idle');
   };
@@ -109,8 +177,19 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
     setFormat(event.target.value as ImportFormat);
     setPreview(null);
     setApplyResult(null);
+    setMapping({});
+    setMappingConfirmed(false);
     setError(null);
     setState('idle');
+  };
+
+  const onMappingChange = (column: string, value: string) => {
+    setMapping((current) => ({ ...current, [column]: value }));
+    setMappingConfirmed(false);
+  };
+
+  const onMappingConfirm = (event: ChangeEvent<HTMLInputElement>) => {
+    setMappingConfirmed(event.target.checked);
   };
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -222,15 +301,78 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
       </div>
 
       {preview && state !== 'idle' && state !== 'uploading' && (
-        <ImportPreview
-          preview={preview}
-          strings={strings}
-          busy={state === 'applying'}
-          applied={state === 'done'}
-          onApply={() => {
-            void apply();
-          }}
-        />
+        <>
+          <section className="imports__mapping" data-testid="import-mapping">
+            <header className="imports__mapping-header">
+              <h2 className="imports__mapping-title">Match source columns</h2>
+              <p className="imports__mapping-hint">
+                Choose the recipe field for each source column. Confirm the mapping before you apply
+                the import.
+              </p>
+            </header>
+
+            {columns.length === 0 ? (
+              <p className="imports__muted">No source columns found in the preview.</p>
+            ) : (
+              <div className="imports__mapping-table-wrap">
+                <table className="imports__mapping-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Source column</th>
+                      <th scope="col">Recipe field</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {columns.map((column) => (
+                      <tr key={column}>
+                        <td className="imports__mapping-source">{column}</td>
+                        <td>
+                          <select
+                            className="imports__mapping-select"
+                            aria-label={`Map ${column}`}
+                            value={mapping[column] ?? 'ignore'}
+                            disabled={busy}
+                            onChange={(event) => {
+                              onMappingChange(column, event.target.value);
+                            }}
+                          >
+                            {TARGET_FIELDS.map((field) => (
+                              <option key={field.value} value={field.value}>
+                                {field.label}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            <label className="imports__mapping-confirm">
+              <input
+                type="checkbox"
+                data-testid="import-confirm-mapping"
+                checked={mappingConfirmed}
+                disabled={busy}
+                onChange={onMappingConfirm}
+              />
+              I confirm this mapping.
+            </label>
+          </section>
+
+          <ImportPreview
+            preview={preview}
+            strings={strings}
+            busy={state === 'applying'}
+            applied={state === 'done'}
+            canApply={mappingConfirmed}
+            onApply={() => {
+              void apply();
+            }}
+          />
+        </>
       )}
     </section>
   );

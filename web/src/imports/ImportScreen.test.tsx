@@ -30,13 +30,20 @@ const preview: ImportPreview = {
       kind: 'all_grain',
       style: 'Saison',
       equipment: 'Test kettle',
-      source: {},
+      source: { 'Recipe Name': 'Saison Dupont', Style: 'Saison' },
       lines: [1, 1, 1, 0],
       warnings: ['unknown fermentable: Mystery malt'],
     },
   ],
   equipment: ['Test kettle'],
   warnings: [],
+};
+
+const applyResult = {
+  import_id: 'imp-1',
+  equipment_ids: [],
+  mapping_decisions: {},
+  recipes: [{ index: 0, recipe_id: 'r-1', version_id: 'v-1', name: 'Saison Dupont', source: {} }],
 };
 
 function renderScreen() {
@@ -51,6 +58,10 @@ function chooseFile(name = 'recipe.xml') {
 
 function submit() {
   fireEvent.submit(screen.getByTestId('import-form'));
+}
+
+function confirmMapping() {
+  fireEvent.click(screen.getByTestId('import-confirm-mapping'));
 }
 
 function screenState() {
@@ -104,6 +115,38 @@ describe('ImportScreen', () => {
     expect(screenState()).toBe('preview');
   });
 
+  it('shows a mapping row for each source column', async () => {
+    api.createImport.mockResolvedValue(preview);
+    renderScreen();
+
+    chooseFile();
+    submit();
+
+    expect(await screen.findByText('Recipe Name')).toBeTruthy();
+    expect((screen.getByLabelText('Map Recipe Name') as HTMLSelectElement).value).toBe('name');
+    expect((screen.getByLabelText('Map Style') as HTMLSelectElement).value).toBe('style');
+  });
+
+  it('does not apply until the user confirms the mapping', async () => {
+    api.createImport.mockResolvedValue(preview);
+    renderScreen();
+
+    chooseFile();
+    submit();
+    await screen.findByText('Saison Dupont');
+
+    const applyButton = screen.getByTestId('import-apply') as HTMLButtonElement;
+    expect(applyButton.disabled).toBe(true);
+
+    confirmMapping();
+    expect(applyButton.disabled).toBe(false);
+
+    fireEvent.change(screen.getByLabelText('Map Style'), {
+      target: { value: 'equipment' },
+    });
+    expect(applyButton.disabled).toBe(true);
+  });
+
   it('shows the uploading state while the request is in flight', async () => {
     api.createImport.mockReturnValue(new Promise(() => {}));
     renderScreen();
@@ -139,25 +182,49 @@ describe('ImportScreen', () => {
     expect(await screen.findByText('No unmatched lines.')).toBeTruthy();
   });
 
-  it('applies the import and shows the done state', async () => {
+  it('applies the import with the confirmed mapping and shows the done state', async () => {
     api.createImport.mockResolvedValue(preview);
-    api.applyImport.mockResolvedValue({
-      import_id: 'imp-1',
-      equipment_ids: [],
-      mapping_decisions: {},
-      recipes: [
-        { index: 0, recipe_id: 'r-1', version_id: 'v-1', name: 'Saison Dupont', source: {} },
-      ],
-    });
+    api.applyImport.mockResolvedValue(applyResult);
     renderScreen();
 
     chooseFile();
     submit();
-    fireEvent.click(await screen.findByTestId('import-apply'));
+    await screen.findByText('Saison Dupont');
+    confirmMapping();
+    fireEvent.click(screen.getByTestId('import-apply'));
 
     await waitFor(() => expect(screenState()).toBe('done'));
-    expect(api.applyImport).toHaveBeenCalledWith('ws-1', 'imp-1', 'key-1');
+    expect(api.applyImport).toHaveBeenCalledWith(
+      'ws-1',
+      'imp-1',
+      { 'Recipe Name': 'name', Style: 'style' },
+      'key-1',
+    );
     expect(screen.getByText(/Import complete\./)).toBeTruthy();
+  });
+
+  it('sends a changed mapping when the user applies the import', async () => {
+    api.createImport.mockResolvedValue(preview);
+    api.applyImport.mockResolvedValue(applyResult);
+    renderScreen();
+
+    chooseFile();
+    submit();
+    await screen.findByText('Saison Dupont');
+
+    fireEvent.change(screen.getByLabelText('Map Style'), {
+      target: { value: 'equipment' },
+    });
+    confirmMapping();
+    fireEvent.click(screen.getByTestId('import-apply'));
+
+    await waitFor(() => expect(screenState()).toBe('done'));
+    expect(api.applyImport).toHaveBeenCalledWith(
+      'ws-1',
+      'imp-1',
+      { 'Recipe Name': 'name', Style: 'equipment' },
+      'key-1',
+    );
   });
 
   it('shows the applying state while the apply request is in flight', async () => {
@@ -167,7 +234,9 @@ describe('ImportScreen', () => {
 
     chooseFile();
     submit();
-    fireEvent.click(await screen.findByTestId('import-apply'));
+    await screen.findByText('Saison Dupont');
+    confirmMapping();
+    fireEvent.click(screen.getByTestId('import-apply'));
 
     await waitFor(() => expect(screenState()).toBe('applying'));
     expect(screen.getByRole('status').textContent).toBe('Applying…');
@@ -180,7 +249,9 @@ describe('ImportScreen', () => {
 
     chooseFile();
     submit();
-    fireEvent.click(await screen.findByTestId('import-apply'));
+    await screen.findByText('Saison Dupont');
+    confirmMapping();
+    fireEvent.click(screen.getByTestId('import-apply'));
 
     expect(await screen.findByText('Apply failed')).toBeTruthy();
     expect(screenState()).toBe('error');

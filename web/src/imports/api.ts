@@ -15,6 +15,9 @@ export type ImportPreview = components['schemas']['ImportPreview'];
 export type ImportRecipe = components['schemas']['ImportItem'];
 export type ApplyResult = components['schemas']['ApplyResult'];
 
+/** Source column name to recipe field name. */
+export type ImportMapping = Record<string, string>;
+
 export interface CreateImportInput {
   format: ImportFormat;
   file: File;
@@ -95,11 +98,12 @@ export async function getImport(workspaceId: string, importId: string): Promise<
 export async function applyImport(
   workspaceId: string,
   importId: string,
+  mapping: ImportMapping,
   idempotencyKey: string,
 ): Promise<ApplyResult> {
   return apiFetch<ApplyResult>(`${importPath(workspaceId, importId)}/apply`, {
     method: 'POST',
-    body: {},
+    body: { mapping_decisions: mapping },
     idempotencyKey,
   });
 }
