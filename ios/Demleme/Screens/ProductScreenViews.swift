@@ -93,16 +93,20 @@ struct BatchStartScreen: View {
             Section {
                 LabeledContent(ProductScreenCopy.text("batch.name")) {
                     TextField(ProductScreenCopy.text("batch.name"), text: $name)
+                        .accessibilityIdentifier("screen.e46.name")
                 }
                 LabeledContent(ProductScreenCopy.text("batch.volume")) {
                     TextField(ProductScreenCopy.text("batch.volume"), text: $targetVolume)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("screen.e46.volume")
                 }
                 LabeledContent(ProductScreenCopy.text("batch.equipment")) {
                     TextField(ProductScreenCopy.text("batch.equipment"), text: $equipmentID)
+                        .accessibilityIdentifier("screen.e46.equipment")
                 }
                 TextField(ProductScreenCopy.text("batch.notes"), text: $notes, axis: .vertical)
+                    .accessibilityIdentifier("screen.e46.notes")
             }
             Section {
                 Button(ProductScreenCopy.text("batch.create")) {
@@ -110,11 +114,14 @@ struct BatchStartScreen: View {
                 }
                 .buttonStyle(.gristoraPrimary)
                 .disabled(parsedTargetVolume == nil || store.phase == .loading)
+                .accessibilityIdentifier("screen.e46.create")
             }
             phaseContent
         }
         .navigationTitle(ProductScreenCopy.title(.e46))
         .accessibilityIdentifier("screen.e46")
+        .frame(maxWidth: DemlemeMetric.contentMax)
+        .frame(maxWidth: .infinity)
     }
 
     private var parsedTargetVolume: Double? {
