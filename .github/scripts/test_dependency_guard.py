@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests for dependency-guard.py. Run: python3 -I .github/scripts/test_dependency_guard.py"""
+import json
 import os
 import subprocess
 import sys
@@ -63,9 +64,18 @@ class Fixture:
         self.commit(message)
         self.push()
 
-    def guard(self):
+    def head(self):
+        return git(self.work, "rev-parse", "HEAD").stdout.strip()
+
+    def guard(self, comments=None):
+        extra = []
+        if comments is not None:
+            path = os.path.join(os.path.dirname(self.work), "comments.json")
+            with open(path, "w", encoding="utf-8") as handle:
+                json.dump(comments, handle)
+            extra = ["--comments-file", path]
         result = subprocess.run(
-            [sys.executable, "-I", GUARD, "check", "--base-ref", "main", "--repo", self.work],
+            [sys.executable, "-I", GUARD, "check", "--base-ref", "main", "--repo", self.work, *extra],
             capture_output=True,
             text=True,
         )
@@ -193,6 +203,107 @@ class AllowList(unittest.TestCase):
 
         self.assertEqual(code, 1, output)
         self.assertIn("new-ui-lib", output)
+
+
+class CommentApproval(unittest.TestCase):
+    PACKAGE_WITH_LIB = (
+        '{"dependencies":{"react":"^19","new-ui-lib":"^1"},'
+        '"devDependencies":{"vitest":"^5"}}\n'
+    )
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.repo = Fixture(self.temp.name)
+        git(self.repo.work, "checkout", "--quiet", "-b", "pr")
+        self.repo.write("web/package.json", self.PACKAGE_WITH_LIB)
+        self.repo.commit("pull request change")
+        self.repo.push("pr")
+
+    def comment(self, sha=None, lines=("- web/package.json: new-ui-lib",), **overrides):
+        body = "/dep-onay " + (sha or self.repo.head()) + "\n" + "\n".join(lines)
+        value = {
+            "body": body,
+            "user": {"login": "owner", "type": "User"},
+            "author_association": "OWNER",
+            "created_at": "2026-12-05T10:00:00Z",
+            "updated_at": "2026-12-05T10:00:00Z",
+        }
+        value.update(overrides)
+        return value
+
+    def test_exact_head_and_list_passes(self):
+        code, output = self.repo.guard([self.comment()])
+        self.assertEqual(code, 0, output)
+        self.assertIn("Approved by review comment", output)
+
+    def test_no_comments_fails(self):
+        code, output = self.repo.guard([])
+        self.assertEqual(code, 1, output)
+
+    def test_stale_head_fails(self):
+        code, output = self.repo.guard([self.comment(sha="0" * 40)])
+        self.assertEqual(code, 1, output)
+
+    def test_new_commit_after_approval_fails(self):
+        approval = self.comment()
+        self.repo.write("web/README.md", "x\n")
+        self.repo.commit("later commit")
+        code, output = self.repo.guard([approval])
+        self.assertEqual(code, 1, output)
+
+    def test_extra_dependency_not_in_list_fails(self):
+        self.repo.write(
+            "web/package.json",
+            '{"dependencies":{"react":"^19","new-ui-lib":"^1","other-lib":"^2"},'
+            '"devDependencies":{"vitest":"^5"}}\n',
+        )
+        self.repo.commit("second dependency")
+        code, output = self.repo.guard([self.comment()])
+        self.assertEqual(code, 1, output)
+
+    def test_list_with_unneeded_entry_fails(self):
+        lines = ("- web/package.json: new-ui-lib", "- web/package.json: unrelated")
+        code, output = self.repo.guard([self.comment(lines=lines)])
+        self.assertEqual(code, 1, output)
+
+    def test_wrong_manifest_fails(self):
+        code, output = self.repo.guard(
+            [self.comment(lines=("- sunucu/Cargo.toml: new-ui-lib",))]
+        )
+        self.assertEqual(code, 1, output)
+
+    def test_edited_comment_fails(self):
+        code, output = self.repo.guard([self.comment(updated_at="2026-12-05T11:00:00Z")])
+        self.assertEqual(code, 1, output)
+
+    def test_bot_author_fails(self):
+        code, output = self.repo.guard(
+            [self.comment(user={"login": "helper[bot]", "type": "Bot"})]
+        )
+        self.assertEqual(code, 1, output)
+
+    def test_author_without_write_access_fails(self):
+        code, output = self.repo.guard(
+            [self.comment(author_association="NONE"), self.comment(author_association="CONTRIBUTOR")]
+        )
+        self.assertEqual(code, 1, output)
+
+    def test_unknown_line_in_comment_fails(self):
+        lines = ("- web/package.json: new-ui-lib", "also approve everything")
+        code, output = self.repo.guard([self.comment(lines=lines)])
+        self.assertEqual(code, 1, output)
+
+    def test_unreadable_comments_file_fails_closed(self):
+        path = os.path.join(self.temp.name, "bad.json")
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write("{not json")
+        result = subprocess.run(
+            [sys.executable, "-I", GUARD, "check", "--base-ref", "main",
+             "--repo", self.repo.work, "--comments-file", path],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 1, result.stdout)
 
 
 if __name__ == "__main__":

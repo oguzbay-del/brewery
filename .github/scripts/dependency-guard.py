@@ -10,6 +10,7 @@ Usage: python3 -I .github/scripts/dependency-guard.py check --base-ref main
 """
 import argparse
 import json
+import re
 import subprocess
 import sys
 import tomllib
@@ -29,6 +30,15 @@ PACKAGE_SECTIONS = (
 # Read from the merge base, never from the pull request head. A pull request
 # cannot approve its own dependency by editing this file.
 ALLOWLIST = ".github/dependency-allowlist.json"
+
+# Approval comment (owner decision 2026-12-04, issue #744; same model as /c-onay in
+# ADR-0017). First line: "/dep-onay <40-character head SHA>". Next lines: one
+# "- <manifest>: <name>" entry for each new dependency. Example:
+#   /dep-onay 0123456789abcdef0123456789abcdef01234567
+#   - web/package.json: react-aria-components
+APPROVAL_HEAD = re.compile(r"^/dep-onay[ \t]+([0-9a-f]{40})[ \t]*$")
+APPROVAL_ENTRY = re.compile(r"^-[ \t]+(\S+):[ \t]+(\S+)[ \t]*$")
+TRUSTED_ASSOCIATIONS = ("OWNER", "MEMBER", "COLLABORATOR")
 
 
 def package_specs(source):
@@ -81,6 +91,44 @@ def allowed_by(entries, path, name, spec):
         and entry.get("spec") == spec
         for entry in entries
     )
+
+
+def parse_approval(body):
+    """Return (head_sha, set of (manifest, name)) or None for a malformed comment."""
+    lines = (body or "").replace("\r\n", "\n").strip().split("\n")
+    match = APPROVAL_HEAD.match(lines[0]) if lines else None
+    if not match:
+        return None
+    entries = set()
+    for line in lines[1:]:
+        if not line.strip():
+            continue
+        entry = APPROVAL_ENTRY.match(line)
+        if not entry:
+            return None  # fail closed on any unknown line
+        entries.add((entry.group(1), entry.group(2)))
+    return match.group(1), entries
+
+
+def approved_by_comment(comments, head_sha, needed):
+    """True only when a trusted, unedited comment names this exact head and exact list.
+
+    Rejects: bots, authors without write access, edited comments, another head SHA
+    (stale approval), and a list that is larger or smaller than the new dependencies.
+    """
+    for comment in comments:
+        user = comment.get("user") or {}
+        login = user.get("login") or ""
+        if user.get("type") == "Bot" or login.endswith("[bot]"):
+            continue
+        if comment.get("author_association") not in TRUSTED_ASSOCIATIONS:
+            continue
+        if comment.get("created_at") != comment.get("updated_at"):
+            continue
+        parsed = parse_approval(comment.get("body"))
+        if parsed and parsed[0] == head_sha and parsed[1] == needed:
+            return True
+    return False
 
 
 def assert_added(parser, base, head, expected):
@@ -144,7 +192,7 @@ class Git:
         return result.stdout if result.returncode == 0 else None
 
 
-def check(repo, base_ref):
+def check(repo, base_ref, comments_file=None):
     git = Git(repo)
 
     remote_base = f"refs/remotes/origin/{base_ref}"
@@ -204,6 +252,22 @@ def check(repo, base_ref):
         if unlisted:
             violations.append((path, unlisted))
 
+    if violations and comments_file:
+        head_sha = git.run("rev-parse", "HEAD").stdout.strip()
+        try:
+            with open(comments_file, encoding="utf-8") as handle:
+                comments = json.load(handle)
+            if not isinstance(comments, list):
+                raise ValueError("comments file must hold a JSON list")
+        except (OSError, ValueError) as error:
+            print(f"::error title=Claude review required::Approval comments could not be read: {error}")
+            return 1
+        needed = {(path, name) for path, names in violations for name in names}
+        if approved_by_comment(comments, head_sha, needed):
+            print(f"Approved by review comment for head {head_sha}: "
+                  + ", ".join(f"{p}: {n}" for p, n in sorted(needed)))
+            violations = []
+
     if violations:
         details = "; ".join(f"{path}: {', '.join(names)}" for path, names in violations)
         print(f"::error title=Claude review required::Claude review required. New dependencies: {details}")
@@ -221,10 +285,12 @@ def main(argv=None):
     parser.add_argument("command", choices=("check",))
     parser.add_argument("--base-ref", default="main")
     parser.add_argument("--repo", default=".")
+    parser.add_argument("--comments-file", default=None,
+                        help="JSON list of pull request comments (GitHub REST format)")
     args = parser.parse_args(argv)
 
     run_fixtures()
-    return check(args.repo, args.base_ref)
+    return check(args.repo, args.base_ref, args.comments_file)
 
 
 if __name__ == "__main__":

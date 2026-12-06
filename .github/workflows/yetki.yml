@@ -89,6 +89,9 @@ jobs:
     name: Dependency review gate
     if: ${{ !startsWith(github.head_ref, 'claude/') }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
     timeout-minutes: 5
     steps:
       - name: Check out pull request head and base history
@@ -109,9 +112,17 @@ jobs:
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          python3 -I .github/scripts/dependency-guard.py check --base-ref "$BASE_REF"
+          # Approval comments (/dep-onay <head SHA>, issue #744). The guard checks the
+          # author, the head SHA and the exact package list. Rerun this job after a
+          # new approval comment; a comment does not start it.
+          gh api --paginate "repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments" \
+            | jq -s 'add // []' > "$RUNNER_TEMP/pr-comments.json"
+          python3 -I .github/scripts/dependency-guard.py check --base-ref "$BASE_REF" \
+            --comments-file "$RUNNER_TEMP/pr-comments.json"
 
   empty-file-review:
     name: Empty file gate
