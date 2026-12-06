@@ -1,5 +1,5 @@
 import { apiFetch } from '../../api/client';
-import type { components } from '../../api/schema';
+import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
 
 /**
  * Request body for a new support grant. `hours` is how long the grant stays
@@ -13,7 +13,7 @@ export type NewGrant = components['schemas']['NewGrant'];
 /** A support grant. The caller needs the `support.grant` permission. */
 export type Grant = components['schemas']['Grant'];
 
-/** The access history of the workspace: grants and support operations. */
+/** The access history of the workspace: grants and support actions. */
 export type AccessHistory = components['schemas']['AccessHistory'];
 
 /** @deprecated Use `NewGrant`. */

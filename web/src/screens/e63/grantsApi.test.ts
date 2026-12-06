@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Grant, NewGrant } from './grantsApi';
+import type { AccessHistory, Grant, NewGrant } from './grantsApi';
 import { createSupportGrant, listSupportAccessHistory, revokeSupportGrant } from './grantsApi';
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -9,10 +9,27 @@ const newGrant: NewGrant = { hours: 24 };
 
 const granted: Grant = {
   id: 'grant-1',
-  created_at: '2026-12-06T00:00:00Z',
-  expires_at: '2026-12-07T00:00:00Z',
+  starts_at: '2026-12-06T00:00:00Z',
+  ends_at: '2026-12-07T00:00:00Z',
+  emergency: false,
+  version: 1,
   revoked_at: null,
 };
+
+const historyBody: AccessHistory = {
+  grants: [granted],
+  actions: [],
+};
+
+function firstFetchCall(): Parameters<typeof fetch> {
+  const calls = fetchMock.mock.calls;
+  expect(calls).toHaveLength(1);
+  const call = calls[0];
+  if (call === undefined) {
+    throw new Error('Expected one fetch call');
+  }
+  return call;
+}
 
 function forbidden(): Response {
   return new Response(
@@ -50,9 +67,8 @@ describe('grantsApi', () => {
     const grant = await createSupportGrant('ws-1', newGrant, 'idem-key-1');
 
     expect(grant).toEqual(granted);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    const [url, init] = fetchMock.mock.calls[0]!;
+    const [url, init] = firstFetchCall();
     expect(url).toBe('/v1/workspaces/ws-1/support/grants');
     expect(init?.method).toBe('POST');
 
@@ -61,16 +77,14 @@ describe('grantsApi', () => {
     expect(headers.get('Accept')).toBe('application/json');
     expect(headers.get('Content-Type')).toBe('application/json');
 
-    const sent = JSON.parse(init?.body as string) as unknown;
+    const sent: unknown = JSON.parse(String(init?.body));
     expect(sent).toEqual({ hours: 24 });
-    expect((sent as { hours: unknown }).hours).toBe(24);
+    expect(sent).toHaveProperty('hours', 24);
   });
 
   it('listSupportAccessHistory returns the fields of the access history', async () => {
-    const body = { grants: [granted], operations: [] };
-
     fetchMock.mockResolvedValue(
-      new Response(JSON.stringify(body), {
+      new Response(JSON.stringify(historyBody), {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       }),
@@ -78,10 +92,9 @@ describe('grantsApi', () => {
 
     const history = await listSupportAccessHistory('ws-1');
 
-    expect(history).toEqual(body);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(history).toEqual(historyBody);
 
-    const [url, init] = fetchMock.mock.calls[0]!;
+    const [url, init] = firstFetchCall();
     expect(url).toBe('/v1/workspaces/ws-1/support/access-history');
     expect(init?.method).toBe('GET');
     expect(init?.body).toBeUndefined();
@@ -97,9 +110,7 @@ describe('grantsApi', () => {
 
     await revokeSupportGrant('ws 1', 'grant/1');
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-
-    const [url, init] = fetchMock.mock.calls[0]!;
+    const [url, init] = firstFetchCall();
     expect(url).toBe('/v1/workspaces/ws%201/support/grants/grant%2F1');
     expect(init?.method).toBe('DELETE');
     expect(init?.body).toBeUndefined();
