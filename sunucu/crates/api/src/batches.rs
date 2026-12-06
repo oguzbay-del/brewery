@@ -1910,11 +1910,33 @@ pub struct BoardVessel {
     pub name: String,
 }
 
+/// Kind of a row on the production board (owner decision on #1000, 2026-12-06).
+///
+/// A batch in one vessel shows one `batch` row. A batch split across vessels shows one
+/// `tank` row for each vessel and one `summary` row with the batch total.
+#[derive(Debug, Clone, Copy, Serialize, ToSchema, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum BoardRowKind {
+    /// The part of a split batch in one vessel.
+    Tank,
+    /// A batch that is not split.
+    Batch,
+    /// The total row of a split batch.
+    Summary,
+}
+
 /// One batch on the production board.
 #[derive(Debug, Clone, Serialize, ToSchema)]
 pub struct BoardBatch {
     /// The batch.
     pub batch_id: Uuid,
+    /// Kind of the row: `tank` (one vessel of a split batch), `batch` (a batch that is
+    /// not split) or `summary` (the total row of a split batch).
+    pub row_kind: BoardRowKind,
+    /// Total volume of the batch in litres. Set on `batch` and `summary` rows; can be
+    /// null on `tank` rows.
+    #[schema(minimum = 0)]
+    pub total_volume_l: Option<f64>,
     /// Name of the recipe.
     pub recipe_name: String,
     /// The vessel that holds the batch.
@@ -2864,6 +2886,7 @@ mod spec {
         ProductionBoard,
         BoardColumn,
         BoardBatch,
+        BoardRowKind,
         BoardVessel,
         BatchDeviation,
         BatchDeviationList,

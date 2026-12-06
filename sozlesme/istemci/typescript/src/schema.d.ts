@@ -4906,6 +4906,17 @@ export interface components {
             next_step?: string | null;
             /** @description Name of the recipe. */
             recipe_name: string;
+            /**
+             * @description Kind of the row: `tank` (one vessel of a split batch), `batch` (a batch that is
+             *     not split) or `summary` (the total row of a split batch).
+             */
+            row_kind: components["schemas"]["BoardRowKind"];
+            /**
+             * Format: double
+             * @description Total volume of the batch in litres. Set on `batch` and `summary` rows; can be
+             *     null on `tank` rows.
+             */
+            total_volume_l?: number | null;
             vessel?: components["schemas"]["BoardVessel"] | null;
         };
         /** @description A stage column of the production board. */
@@ -4915,6 +4926,14 @@ export interface components {
             /** @description Stage name. */
             stage: string;
         };
+        /**
+         * @description Kind of a row on the production board (owner decision on #1000, 2026-12-06).
+         *
+         *     A batch in one vessel shows one `batch` row. A batch split across vessels shows one
+         *     `tank` row for each vessel and one `summary` row with the batch total.
+         * @enum {string}
+         */
+        BoardRowKind: "tank" | "batch" | "summary";
         /** @description A vessel on the production board. */
         BoardVessel: {
             /**

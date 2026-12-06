@@ -1460,6 +1460,19 @@
             "description": "Name of the recipe.",
             "type": "string"
           },
+          "row_kind": {
+            "$ref": "#/components/schemas/BoardRowKind",
+            "description": "Kind of the row: `tank` (one vessel of a split batch), `batch` (a batch that is\nnot split) or `summary` (the total row of a split batch)."
+          },
+          "total_volume_l": {
+            "description": "Total volume of the batch in litres. Set on `batch` and `summary` rows; can be\nnull on `tank` rows.",
+            "format": "double",
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "vessel": {
             "oneOf": [
               {
@@ -1474,6 +1487,7 @@
         },
         "required": [
           "batch_id",
+          "row_kind",
           "recipe_name",
           "day"
         ],
@@ -1499,6 +1513,15 @@
           "batches"
         ],
         "type": "object"
+      },
+      "BoardRowKind": {
+        "description": "Kind of a row on the production board (owner decision on #1000, 2026-12-06).\n\nA batch in one vessel shows one `batch` row. A batch split across vessels shows one\n`tank` row for each vessel and one `summary` row with the batch total.",
+        "enum": [
+          "tank",
+          "batch",
+          "summary"
+        ],
+        "type": "string"
       },
       "BoardVessel": {
         "description": "A vessel on the production board.",
