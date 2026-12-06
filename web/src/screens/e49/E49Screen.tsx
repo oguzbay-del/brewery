@@ -11,6 +11,7 @@ import {
 } from '../../kit';
 import './E49Screen.css';
 
+/** One row of a vessel history group. */
 interface RecordRow {
   id: string;
   label: string;
@@ -18,11 +19,21 @@ interface RecordRow {
   date: string;
 }
 
+/** One history group of the vessel screen. */
 interface RecordGroup {
   id: 'plan' | 'cip' | 'batchHistory' | 'maintenance';
   title: string;
   labels: { label: string; detail: string; date: string };
   rows: RecordRow[];
+}
+
+/** Vessel detail as `vessels_get` returns it; the caller formats the text. */
+export interface E49Vessel {
+  name: string;
+  details: string;
+  batch: string;
+  status: StatusBadgeProps;
+  metrics: SummaryCardProps[];
 }
 
 export type E49ScreenProps = {
@@ -31,12 +42,7 @@ export type E49ScreenProps = {
 } & (
   | {
       kind: 'ready';
-      vessel: {
-        details: string;
-        batch: string;
-        status: StatusBadgeProps;
-        metrics: SummaryCardProps[];
-      };
+      vessel: E49Vessel;
       groups: RecordGroup[];
       actions: Array<{
         id: 'measure' | 'transfer' | 'clean' | 'print';
@@ -61,6 +67,7 @@ export function E49Screen(props: E49ScreenProps) {
       {props.kind === 'ready' ? (
         <>
           <section className="e49-panel">
+            <h2>{props.vessel.name}</h2>
             <p>{props.vessel.details}</p>
             <StatusBadge {...props.vessel.status} />
             <p>{props.vessel.batch}</p>
