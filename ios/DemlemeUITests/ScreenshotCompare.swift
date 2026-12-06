@@ -32,14 +32,14 @@ enum ScreenshotCompare {
     }
 
     static func compare(_ lhs: UIImage, _ rhs: UIImage) -> Result? {
-        guard let a = lhs.cgImage, let b = rhs.cgImage else { return nil }
-        guard a.width == b.width, a.height == b.height else {
+        guard let lhsImage = lhs.cgImage, let rhsImage = rhs.cgImage else { return nil }
+        guard lhsImage.width == rhsImage.width, lhsImage.height == rhsImage.height else {
             return Result(
-                width: a.width, height: a.height, differentPixels: a.width * a.height,
+                width: lhsImage.width, height: lhsImage.height, differentPixels: lhsImage.width * lhsImage.height,
                 ratio: 1, sizeMatches: false
             )
         }
-        guard let pa = rgba(a), let pb = rgba(b) else { return nil }
+        guard let pa = rgba(lhsImage), let pb = rgba(rhsImage) else { return nil }
         var different = 0
         var index = 0
         while index < pa.count {
@@ -51,9 +51,9 @@ enum ScreenshotCompare {
             if delta > channelTolerance { different += 1 }
             index += 4
         }
-        let total = a.width * a.height
+        let total = lhsImage.width * lhsImage.height
         return Result(
-            width: a.width, height: a.height, differentPixels: different,
+            width: lhsImage.width, height: lhsImage.height, differentPixels: different,
             ratio: total == 0 ? 0 : Double(different) / Double(total), sizeMatches: true
         )
     }
