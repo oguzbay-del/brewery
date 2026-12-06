@@ -19,6 +19,12 @@ struct PhoneE01E11ScopeTests {
         )
     }
 
+    /// Issue #1269: the recipe editor is iPad and web work. iPhone has no E02 screen.
+    @Test func recipeEditorIsNotAnIPhoneScreen() {
+        #expect(PhoneE01E11Key.allCases.contains { $0.rawValue == "e02" } == false)
+        #expect(PhoneE01E11Key.allCases.map(\.conceptPanelID).contains("pane-ed") == false)
+    }
+
     @Test func modeScopeMatchesTheIPhonePlan() {
         #expect(PhoneE01E11Key.e01.scope(in: .home) == .full)
         #expect(PhoneE01E11Key.e01.scope(in: .business) == .unavailable)
