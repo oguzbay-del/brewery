@@ -72,6 +72,8 @@ struct IPadProductScreensView: View {
                 recipeVersionID: dependencies.recipeVersionID,
                 service: dependencies.calculation
             )
+        case .auditRecord:
+            AuditRecordScreen()
         case let .blocked(blocker):
             ProductScreenBlockedView(reference: reference, blocker: blocker)
         }
@@ -147,10 +149,43 @@ struct BatchStartScreen: View {
         case let .ready(result):
             Callout(tone: .success, title: "\(result.code) · \(result.name)")
                 .accessibilityIdentifier("screen.e46.ready")
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await create() }
             }
+        }
+    }
+}
+
+struct AuditRecordScreen: View {
+    // The audit route is not bound. The view starts in the unavailable phase
+    // and never calls run, so no audit request is sent.
+    @State private var store = ProductScreenStore<String>(phase: .unavailable)
+
+    var body: some View {
+        phaseContent
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .navigationTitle(ProductScreenCopy.title(.e42))
+            .background(DemlemeColor.bg)
+            .accessibilityIdentifier("screen.e42")
+    }
+
+    @ViewBuilder
+    private var phaseContent: some View {
+        switch store.phase {
+        case .unavailable:
+            ContentUnavailableView(
+                ProductScreenCopy.blockedTitle(),
+                systemImage: "clock.badge.questionmark",
+                description: Text(ProductScreenCopy.notFound())
+            )
+            .accessibilityIdentifier("screen.e42.unavailable")
+        case .idle, .loading:
+            ProgressView(ProductScreenCopy.loading())
+        case .ready:
+            EmptyView()
+        case .signInRequired, .permissionDenied, .notFound, .failed:
+            ProductScreenFailureView(phase: store.phase) {}
         }
     }
 }
@@ -214,7 +249,7 @@ struct RecipeScaleScreen: View {
             ProgressView(ProductScreenCopy.loading())
         case let .ready(result):
             ScaleResultView(result: result)
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await preview() }
             }
@@ -299,7 +334,7 @@ struct HowCalculatedScreen: View {
         case let .ready(result):
             CalculationResultView(result: result)
                 .accessibilityIdentifier("screen.e51.ready")
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await load() }
             }
@@ -379,6 +414,7 @@ struct ProductScreenFailureView<Value: Equatable>: View {
         case .signInRequired: ProductScreenCopy.signIn()
         case .permissionDenied: ProductScreenCopy.permission()
         case .notFound: ProductScreenCopy.notFound()
+        case .unavailable: ProductScreenCopy.notFound()
         case let .failed(requestID):
             if let requestID {
                 "\(ProductScreenCopy.loadError()) · \(requestID)"
@@ -452,5 +488,19 @@ private enum ProductScreenPreviewData {
 #Preview("IPAD-05 · accessibility") {
     IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
         .dynamicTypeSize(.accessibility5)
+}
+
+#Preview("E42 · audit record unavailable · light") {
+    NavigationStack {
+        AuditRecordScreen()
+    }
+    .preferredColorScheme(.light)
+}
+
+#Preview("E42 · audit record unavailable · dark") {
+    NavigationStack {
+        AuditRecordScreen()
+    }
+    .preferredColorScheme(.dark)
 }
 #endif

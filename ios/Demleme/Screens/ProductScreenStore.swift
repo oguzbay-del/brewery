@@ -8,13 +8,18 @@ enum ProductScreenPhase<Value: Equatable>: Equatable {
     case signInRequired
     case permissionDenied
     case notFound
+    case unavailable
     case failed(requestID: String?)
 }
 
 @MainActor
 @Observable
 final class ProductScreenStore<Value: Equatable & Sendable> {
-    private(set) var phase: ProductScreenPhase<Value> = .idle
+    private(set) var phase: ProductScreenPhase<Value>
+
+    init(phase: ProductScreenPhase<Value> = .idle) {
+        self.phase = phase
+    }
 
     func run(_ operation: @Sendable () async throws -> Value) async {
         phase = .loading
