@@ -149,10 +149,20 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
+    @Test func ownIngredientIsOutOfIPhoneScope() {
+        #expect(PhoneScreenScope.mode(for: .e52) == .outOfScope)
+        #expect(PhoneScreenScope.definition(for: .e52).conceptPanel == "pane-ci")
+        #expect(!PhoneScreenScope.hasAdapter(for: .e52))
+    }
+
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
+            if screen == .e52 {
+                #expect(PhoneScreenScope.mode(for: screen) == .outOfScope)
+            } else {
+                #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+            }
         }
     }
 }
