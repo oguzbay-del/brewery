@@ -149,10 +149,26 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
+    @Test func auditLogStaysOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e42)
+
+        #expect(definition.screen == .e42)
+        #expect(definition.conceptPanel == "pane-au")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e42) == .outOfScope)
+        #expect(definition.apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e42))
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e42))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e42))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e42))
+    }
+
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
+        }
+        for screen in PhoneScreenKey.allCases where screen != .e42 {
+            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
         }
     }
 }
