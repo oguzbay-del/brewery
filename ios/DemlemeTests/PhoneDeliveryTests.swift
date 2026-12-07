@@ -69,6 +69,30 @@ struct PhoneDeliveryScopeTests {
     }
 }
 
+@MainActor
+struct PhoneSearchRouteTests {
+    @Test("E36 is a full-mode screen with only the search operation")
+    func e36UsesOnlySearch() {
+        #expect(PhoneDeliveryScreen.e36.mode == .full)
+        #expect(PhoneDeliveryScreen.e36.readOperations == ["search"])
+        #expect(PhoneDeliveryScreen.e36.writeOperations.isEmpty)
+    }
+
+    @Test("Only a search screen sends the typed query")
+    func onlySearchScreensSendTheTypedQuery() {
+        #expect(PhoneDeliveryView.supportsSearch(.e36))
+        #expect(!PhoneDeliveryView.supportsSearch(.e27))
+        #expect(PhoneDeliveryView.searchQuery(for: .e36, typed: "cider") == "cider")
+        #expect(PhoneDeliveryView.searchQuery(for: .e27, typed: "cider") == "")
+    }
+
+    @Test("The sent search query has no leading or trailing space")
+    func searchQueryIsTrimmed() {
+        #expect(PhoneDeliveryView.searchQuery(for: .e36, typed: "  cider \n") == "cider")
+        #expect(PhoneDeliveryView.searchQuery(for: .e36, typed: "   ") == "")
+    }
+}
+
 private actor PhoneDeliveryTransport: ClientTransport {
     private(set) var paths: [String] = []
     private let sessionJSON = """
