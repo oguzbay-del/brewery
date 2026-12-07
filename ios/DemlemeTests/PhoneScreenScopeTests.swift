@@ -26,6 +26,7 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.definition(for: .e22).conceptPanel == "pane-cip")
         #expect(PhoneScreenScope.definition(for: .e24).conceptPanel == "pane-sh")
         #expect(PhoneScreenScope.definition(for: .e25).conceptPanel == "pane-ym")
+        #expect(PhoneScreenScope.definition(for: .e38).conceptPanel == "pane-sg")
 
         #expect(
             PhoneScreenScope.definition(for: .e12).apiDependency ==
@@ -64,6 +65,10 @@ struct PhoneScreenScopeTests {
         #expect(
             PhoneScreenScope.definition(for: .e25).apiDependency ==
                 .missing("yeast generation read")
+        )
+        #expect(
+            PhoneScreenScope.definition(for: .e38).apiDependency ==
+                .existingOwner("iPad and web only (style_fit_get)")
         )
     }
 
@@ -149,10 +154,22 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
+    @Test func styleComparisonStaysOutOfThePhoneScope() {
+        #expect(PhoneScreenScope.mode(for: .e38) == .outOfScope)
+        #expect(PhoneScreenScope.definition(for: .e38).mode == .outOfScope)
+        #expect(!PhoneScreenScope.hasAdapter(for: .e38))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e38))
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e38))
+    }
+
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
         }
+
+        let outOfScopeScreens = PhoneScreenKey.allCases.filter {
+            PhoneScreenScope.mode(for: $0) == .outOfScope
+        }
+        #expect(outOfScopeScreens == [.e38])
     }
 }
