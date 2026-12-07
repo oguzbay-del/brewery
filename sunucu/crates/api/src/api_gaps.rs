@@ -809,3 +809,42 @@ pub const MODULE: crate::modules::Module = crate::modules::Module {
     operations: spec::OPERATIONS,
     openapi: <ModuleDoc as utoipa::OpenApi>::openapi,
 };
+
+#[cfg(test)]
+mod tests {
+    use super::style_fit_metric;
+
+    #[test]
+    fn style_fit_metric_within_at_both_bounds() {
+        let lower = style_fit_metric("og", 1.056, 1.056, 1.075);
+        assert_eq!(lower.status, "within");
+        assert_eq!(lower.key, "og");
+        assert_eq!(lower.value, 1.056);
+        assert_eq!(lower.min, 1.056);
+        assert_eq!(lower.max, 1.075);
+
+        let upper = style_fit_metric("og", 1.075, 1.056, 1.075);
+        assert_eq!(upper.status, "within");
+        assert_eq!(upper.key, "og");
+        assert_eq!(upper.value, 1.075);
+        assert_eq!(upper.min, 1.056);
+        assert_eq!(upper.max, 1.075);
+    }
+
+    #[test]
+    fn style_fit_metric_below_and_above() {
+        let below = style_fit_metric("abv", 3.9, 4.0, 6.0);
+        assert_eq!(below.status, "below");
+        assert_eq!(below.key, "abv");
+        assert_eq!(below.value, 3.9);
+        assert_eq!(below.min, 4.0);
+        assert_eq!(below.max, 6.0);
+
+        let above = style_fit_metric("abv", 6.1, 4.0, 6.0);
+        assert_eq!(above.status, "above");
+        assert_eq!(above.key, "abv");
+        assert_eq!(above.value, 6.1);
+        assert_eq!(above.min, 4.0);
+        assert_eq!(above.max, 6.0);
+    }
+}
