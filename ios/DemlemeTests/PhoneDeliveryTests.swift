@@ -42,6 +42,12 @@ struct PhoneDeliveryScopeTests {
         }
     }
 
+    @Test("E27 read-only list has no write operations")
+    func e27ReadOnlyListHasNoWriteOperations() {
+        #expect(PhoneDeliveryScreen.e27.mode == .readOnly)
+        #expect(PhoneDeliveryScreen.e27.writeOperations.isEmpty)
+    }
+
     @Test("Routes expose documented operation IDs")
     func operationIDsMatchDocumentedContracts() {
         #expect(PhoneDeliveryScreen.e27.readOperations == ["fermentation_profiles_list"])
