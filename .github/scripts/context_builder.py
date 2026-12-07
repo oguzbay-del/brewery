@@ -12,6 +12,14 @@ Commands:
       from the same data). --issue-number reads the body with "gh api"; the file route is
       the tested route. --rule-file replaces the default list of mandatory rule files.
 
+        [--ci-log <file>]... [--approval-hash <hash>] [--body-hash <hash>]
+      --ci-log keeps the last 80 lines with error, FAILED, Diff in or panicked (case-insensitive),
+      redacted, at most 4000 characters in total, in collaboration.ci_excerpts. Log text is data.
+      --approval-hash is checked against the body hash the builder computes itself (sha256 of the
+      LF-normalized, stripped body, first 12 hex characters; same as deepseek-gate.py). A
+      difference exits 1 with "stale approval" and writes no output. A --body-hash that differs
+      from the computed hash is stale too. collaboration.approval_state is matched, stale or absent.
+
 Layers in context.json:
   task           goal, instructions, targets, acceptance, class, screen, rules, blockers.
                  Never truncated.
@@ -44,6 +52,10 @@ MAX_BLOCKERS = 20
 MAX_LINE = 300
 EXCERPT_LINES_PER_FILE = 60
 CACHE_VERSION = 1
+CI_MAX_LINES = 80
+CI_MAX_CHARS = 4000
+CI_PATTERN = re.compile(r"error|FAILED|Diff in|panicked", re.I)
+HASH_PATTERN = re.compile(r"[0-9a-f]{12}")
 
 # Mandatory rule files. A missing file makes the build fail closed.
 MANDATORY_RULES = [
@@ -86,6 +98,51 @@ def redact(text):
     for pattern in SECRET_PATTERNS:
         text = pattern.sub(REDACTED, text)
     return text
+
+
+def body_hash(body):
+    """Same normalization as body_hash in deepseek-gate.py."""
+    text = body.replace("\r\n", "\n").strip()
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
+
+
+def approval_state(body, approval_hash, supplied_body_hash):
+    """Return "matched", "stale" or "absent". Raise Refusal when the approval is stale."""
+    for name, value in (("--approval-hash", approval_hash), ("--body-hash", supplied_body_hash)):
+        if value is not None and not HASH_PATTERN.fullmatch(value.lower()):
+            raise Refusal(f"{name} must be 12 hex characters.")
+    if approval_hash is None:
+        return "absent"
+    computed = body_hash(body)
+    if approval_hash.lower() != computed or (
+            supplied_body_hash is not None and supplied_body_hash.lower() != computed):
+        raise Refusal("stale approval: the approval hash does not match the issue body.")
+    return "matched"
+
+
+def ci_excerpts(paths):
+    """Return [{"file": name, "lines": [...]}] with error lines only, bounded in total."""
+    remaining = CI_MAX_CHARS
+    result = []
+    for path in paths:
+        try:
+            with open(path, encoding="utf-8", errors="replace") as handle:
+                lines = handle.read().splitlines()
+        except OSError as exc:
+            raise Refusal(f"Cannot read CI log: {exc}")
+        hits = [ln for ln in lines if CI_PATTERN.search(ln)][-CI_MAX_LINES:]
+        kept = []
+        for line in reversed(hits):
+            line = redact(line.strip())[:MAX_LINE]
+            if len(line) > remaining:
+                line = line[len(line) - max(remaining, 0):] if remaining > 0 else ""
+            if not line:
+                break
+            kept.append(line)
+            remaining -= len(line)
+        kept.reverse()
+        result.append({"file": os.path.basename(path), "lines": kept})
+    return result
 
 
 def estimate_tokens(text):
@@ -261,7 +318,8 @@ def safe_rel(root, rel):
     return full
 
 
-def build_context(body, root, rule_files, labels, head_sha, cache_dir, budget):
+def build_context(body, root, rule_files, labels, head_sha, cache_dir, budget,
+                  ci_logs=(), approval_hash=None, supplied_body_hash=None):
     if len(body.encode("utf-8")) > MAX_BODY_BYTES:
         raise Refusal(f"Issue body is larger than {MAX_BODY_BYTES} bytes.")
     task = parse_task(body)
@@ -269,6 +327,9 @@ def build_context(body, root, rule_files, labels, head_sha, cache_dir, budget):
         raise Refusal('No path found under "Hedef Dosyalar". Write each path in backticks.')
     if head_sha is not None and not re.fullmatch(r"[0-9a-f]{7,40}", head_sha):
         raise Refusal("--head-sha must be 7 to 40 lowercase hex characters.")
+
+    state = approval_state(body, approval_hash, supplied_body_hash)
+    excerpts_ci = ci_excerpts(ci_logs)
 
     mandatory = []
     for rel in rule_files:
@@ -321,6 +382,8 @@ def build_context(body, root, rule_files, labels, head_sha, cache_dir, budget):
             "collaboration": {
                 "labels": sorted({redact(label) for label in labels}),
                 "head_sha": head_sha,
+                "ci_excerpts": excerpts_ci,
+                "approval_state": state,
             },
         },
         "budget": {
@@ -353,7 +416,12 @@ def render_markdown(context):
     out += [f"- `{r['path']}` blob {r['blob_sha']}" for r in project["mandatory_rules"]] + [""]
     out += ["## Collaboration"]
     out += [f"- labels: {', '.join(collab['labels']) or '(none)'}",
-            f"- head SHA: {collab['head_sha'] or '(none)'}", ""]
+            f"- head SHA: {collab['head_sha'] or '(none)'}",
+            f"- approval: {collab['approval_state']}"]
+    for item in collab["ci_excerpts"]:
+        out += [f"- CI log {item['file']}: {len(item['lines'])} line(s)"]
+        out += [f"  - {line}" for line in item["lines"]]
+    out += [""]
     out += ["## Budget (estimated)"]
     out += [f"- optional: {budget['optional_estimated']} of {budget['optional_limit']} tokens"
             f" (truncated: {str(budget['optional_truncated']).lower()})",
@@ -386,7 +454,8 @@ def cmd_build(args):
     cache_dir = args.cache_dir or os.path.join(args.out, "cache")
     rule_files = args.rule_file or MANDATORY_RULES
     context, hits, misses = build_context(
-        body, root, rule_files, args.label or [], args.head_sha, cache_dir, args.budget)
+        body, root, rule_files, args.label or [], args.head_sha, cache_dir, args.budget,
+        args.ci_log or [], args.approval_hash, args.body_hash)
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "context.json"), "w", encoding="utf-8") as handle:
         handle.write(json.dumps(context, sort_keys=True, indent=2, ensure_ascii=False) + "\n")
@@ -410,6 +479,9 @@ def main(argv):
     build.add_argument("--rule-file", action="append",
                        help="Mandatory rule file (repeatable; replaces the default list).")
     build.add_argument("--cache-dir", help="Cache directory (default: <out>/cache).")
+    build.add_argument("--ci-log", action="append", help="CI log file (repeatable).")
+    build.add_argument("--approval-hash", help="Approved body hash (12 hex characters).")
+    build.add_argument("--body-hash", help="Body hash to check against the computed one.")
     build.add_argument("--budget", type=int, default=DEFAULT_BUDGET,
                        help="Optional-content budget in estimated tokens.")
     args = parser.parse_args(argv)

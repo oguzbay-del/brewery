@@ -111,7 +111,8 @@ class Behavior(Fixture):
         self.assertEqual([a["checked"] for a in task["acceptance"]], [False, True])
         self.assertEqual(task["blockers"], ["Bağımlılık: #123 must merge first"])
         self.assertEqual(ctx["layers"]["collaboration"],
-                         {"labels": ["assigned-claude", "status:ready"], "head_sha": "abc1234"})
+                         {"labels": ["assigned-claude", "status:ready"], "head_sha": "abc1234",
+                          "ci_excerpts": [], "approval_state": "absent"})
         self.assertIn("estimated", ctx["budget"]["unit"])
         self.assertIn(b"# Task context", self.read("context.md"))
 
@@ -233,6 +234,57 @@ class Behavior(Fixture):
         self.set_body(BODY.replace("`belgeler/not.md`", "`../secret.txt`"))
         self.assertEqual(self.run_build().returncode, 0)
         self.assertNotIn(b"outside content", self.read("context.json"))
+
+    def write_log(self, name, text):
+        path = os.path.join(self._tmp.name, name)
+        with open(path, "w", encoding="utf-8") as handle:
+            handle.write(text)
+        return path
+
+    def test_ci_excerpt_keeps_only_error_lines(self):
+        log = self.write_log("ci.log", "ok line\nthing FAILED here\nnoise\nDiff in foo.rs\n"
+                                       "thread panicked at x\nERROR: boom\n")
+        self.assertEqual(self.run_build("--ci-log", log).returncode, 0)
+        item = self.context()["layers"]["collaboration"]["ci_excerpts"][0]
+        self.assertEqual(item["file"], "ci.log")
+        self.assertEqual(item["lines"], ["thing FAILED here", "Diff in foo.rs",
+                                         "thread panicked at x", "ERROR: boom"])
+
+    def test_ci_excerpt_bounded_to_4000_characters(self):
+        log = self.write_log("big.log", "".join(f"error number {i} {'x' * 100}\n" for i in range(500)))
+        self.assertEqual(self.run_build("--ci-log", log, "--ci-log", log).returncode, 0)
+        items = self.context()["layers"]["collaboration"]["ci_excerpts"]
+        total = sum(len(line) for item in items for line in item["lines"])
+        self.assertLessEqual(total, 4000)
+        self.assertLessEqual(len(items[0]["lines"]), 80)
+        self.assertIn("error number 499", items[0]["lines"][-1])
+
+    def test_ci_excerpt_redacts_token(self):
+        token = "ghp_" + "A1b2C3d4" * 4
+        log = self.write_log("t.log", f"error: token {token} leaked\n")
+        self.assertEqual(self.run_build("--ci-log", log).returncode, 0)
+        self.assertNotIn(token.encode(), self.read("context.json"))
+        self.assertNotIn(token.encode(), self.read("context.md"))
+        self.assertIn(b"[REDACTED]", self.read("context.json"))
+
+    def test_approval_matched(self):
+        import hashlib
+        digest = hashlib.sha256(BODY.strip().encode("utf-8")).hexdigest()[:12]
+        self.assertEqual(self.run_build("--approval-hash", digest).returncode, 0)
+        self.assertEqual(self.context()["layers"]["collaboration"]["approval_state"], "matched")
+        out2 = os.path.join(self._tmp.name, "out2")
+        self.assertEqual(self.run_build("--approval-hash", digest, "--body-hash", digest,
+                                        out=out2).returncode, 0)
+
+    def test_approval_stale_exits_1_without_output(self):
+        result = self.run_build("--approval-hash", "000000000000")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("stale approval", result.stderr)
+        self.assertFalse(os.path.exists(self.out))
+
+    def test_approval_absent_without_hash(self):
+        self.assertEqual(self.run_build().returncode, 0)
+        self.assertEqual(self.context()["layers"]["collaboration"]["approval_state"], "absent")
 
 
 if __name__ == "__main__":
