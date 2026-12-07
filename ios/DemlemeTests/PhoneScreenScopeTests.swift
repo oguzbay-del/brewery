@@ -13,6 +13,7 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.mode(for: .e22) == .shortActions)
         #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
+        #expect(PhoneScreenScope.mode(for: .e41) == .outOfScope)
     }
 
     @Test func definitionsMatchTheScreenMatrixAndApiContract() {
@@ -26,6 +27,7 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.definition(for: .e22).conceptPanel == "pane-cip")
         #expect(PhoneScreenScope.definition(for: .e24).conceptPanel == "pane-sh")
         #expect(PhoneScreenScope.definition(for: .e25).conceptPanel == "pane-ym")
+        #expect(PhoneScreenScope.definition(for: .e41).conceptPanel == "pane-us")
 
         #expect(
             PhoneScreenScope.definition(for: .e12).apiDependency ==
@@ -64,6 +66,10 @@ struct PhoneScreenScopeTests {
         #expect(
             PhoneScreenScope.definition(for: .e25).apiDependency ==
                 .missing("yeast generation read")
+        )
+        #expect(
+            PhoneScreenScope.definition(for: .e41).apiDependency ==
+                .missing("iPhone out of scope: user invitation and roles")
         )
     }
 
@@ -149,10 +155,36 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
+    @Test func e41IsOutOfPhoneScope() {
+        #expect(PhoneScreenScope.mode(for: .e41) == .outOfScope)
+        #expect(PhoneScreenScope.definition(for: .e41).screen == .e41)
+        #expect(!PhoneScreenScope.hasAdapter(for: .e41))
+
+        let invite = PhoneCompactAction(
+            id: "invite",
+            title: "Invite",
+            systemImage: nil,
+            capability: .editToday
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e41,
+            title: "User invitation and roles",
+            sections: [],
+            actions: [invite]
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e41))
+    }
+
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
+            if screen == .e41 {
+                #expect(PhoneScreenScope.mode(for: screen) == .outOfScope)
+            } else {
+                #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+            }
         }
     }
 }
