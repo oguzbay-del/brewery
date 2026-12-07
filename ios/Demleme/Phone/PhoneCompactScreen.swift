@@ -3,9 +3,12 @@ import SwiftUI
 struct PhoneCompactScreen: View {
     let presentation: PhoneCompactPresentation
     let onAction: (PhoneCompactAction) -> Void
+    var e17Loader: PhoneE17IngredientLoading? = nil
 
     var body: some View {
-        if PhoneScreenScope.hasAdapter(for: presentation.screen) {
+        if presentation.screen == .e17, let e17Loader {
+            PhoneE17CompactView(loader: e17Loader)
+        } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
             ScrollView {
                 VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                     Text(presentation.title)

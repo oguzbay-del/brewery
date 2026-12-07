@@ -99,6 +99,10 @@ struct PhoneScreenScopeTests {
         }
     }
 
+    @Test func ingredientDetailIsReadOnlyOnPhone() {
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e17))
+    }
+
     @Test func mixedScreensExposeOnlyPlanApprovedShortActions() {
         let tasting = PhoneCompactAction(
             id: "taste",
