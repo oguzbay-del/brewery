@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """Tests for task_router.py. Run: python3 -I .github/scripts/test_task_router.py"""
+import contextlib
+import importlib.util
+import io
 import json
 import os
 import subprocess
@@ -9,6 +12,10 @@ import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPT = os.path.join(HERE, "task_router.py")
+
+_spec = importlib.util.spec_from_file_location("task_router", SCRIPT)
+task_router = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(task_router)
 
 PROTECTED = "sunucu/crates/db/**\nadr/**\n.github/workflows/**\n"
 
@@ -173,6 +180,79 @@ class RouterTest(unittest.TestCase):
     def test_bad_snapshot_fails_closed(self):
         proc = self.run_router({"nothing": 1})
         self.assertEqual(proc.returncode, 1)
+
+    def test_bare_list_warns_but_routes(self):
+        proc = self.run_router([issue(1)])
+        data, by = self.by_number(proc)
+        self.assertEqual(by[1]["decision"], "route")
+        self.assertIn("no completeness marker", proc.stderr)
+        self.assertEqual(len(proc.stderr.strip().splitlines()), 1)
+
+    def test_object_format_routes_without_warning(self):
+        proc = self.run_router({"complete": True, "pages": 1, "issues": [issue(1)]})
+        data, by = self.by_number(proc)
+        self.assertEqual(by[1]["decision"], "route")
+        self.assertEqual(proc.stderr, "")
+
+    def test_object_format_complete_false_exits_2(self):
+        proc = self.run_router({"complete": False, "pages": 50, "issues": [issue(1)]})
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("incomplete page", proc.stderr)
+        self.assertEqual(proc.stdout, "")
+
+
+def raw_row(number, **more):
+    row = {"number": number, "title": "t%d" % number, "state": "open", "labels": [], "body": "b"}
+    row.update(more)
+    return row
+
+
+class FetchTest(unittest.TestCase):
+    def pages(self, table):
+        return lambda n: table[n - 1]
+
+    def run_fetch(self, table):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "snap.json")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                complete = task_router.fetch("o/r", out, self.pages(table), lambda n: {})
+            with open(out, encoding="utf-8") as handle:
+                return complete, json.load(handle), err.getvalue()
+
+    def test_paginate_complete(self):
+        rows, pages, complete = task_router.paginate(
+            self.pages([([raw_row(1), raw_row(2)], True), ([raw_row(3)], False)]), per_page=2)
+        self.assertEqual((len(rows), pages, complete), (3, 2, True))
+
+    def test_paginate_short_page_with_more_is_incomplete(self):
+        rows, pages, complete = task_router.paginate(
+            self.pages([([raw_row(1), raw_row(2)], True), ([raw_row(3)], True)]), per_page=2)
+        self.assertEqual((len(rows), pages, complete), (3, 2, False))
+
+    def test_paginate_page_cap_is_incomplete(self):
+        rows, pages, complete = task_router.paginate(
+            lambda n: ([raw_row(n)], True), per_page=1, max_pages=3)
+        self.assertEqual((len(rows), pages, complete), (3, 3, False))
+
+    def test_dedup_first_wins_and_reports(self):
+        table = [([raw_row(270, title="first")] + [raw_row(n) for n in range(1, 100)], True),
+                 ([raw_row(270, title="second")], False)]
+        complete, data, err = self.run_fetch(table)
+        self.assertTrue(complete)
+        self.assertIn("deduplicated 1", err)
+        self.assertEqual((data["complete"], data["pages"]), (True, 2))
+        numbers = [i["number"] for i in data["issues"]]
+        self.assertEqual(numbers.count(270), 1)
+        self.assertEqual(len(numbers), 100)
+        self.assertEqual([i for i in data["issues"] if i["number"] == 270][0]["title"], "first")
+
+    def test_short_page_with_more_writes_complete_false(self):
+        table = [([raw_row(1)], True)]
+        complete, data, err = self.run_fetch(table)
+        self.assertFalse(complete)
+        self.assertEqual(data["complete"], False)
+        self.assertIn("deduplicated 0", err)
 
 
 if __name__ == "__main__":

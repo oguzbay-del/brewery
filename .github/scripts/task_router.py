@@ -12,15 +12,21 @@ Commands:
       is 5 new routes in one run (the workflow cap of 5 dispatches per run).
   fetch --repo <owner/name> --out <file.json>
       Read the issues and pull requests with "gh api" (per_page=100, one request for each page)
-      and write the snapshot. The snapshot route is the tested route; fetch is not tested online.
+      and write the snapshot. Duplicate issue numbers are removed (first one wins) and the count
+      goes to stderr as "deduplicated N". Exit 2 when the snapshot is incomplete (page cap of 50
+      reached, or a short page while the Link header says more pages exist). The paging logic
+      (paginate) takes a page-fetching callable and is tested offline; the gh calls are not.
 
-Snapshot: a JSON list of items. Each item has number, title, state (open|closed), labels (names),
+Snapshot: an object {"complete": true|false, "pages": N, "issues": [...]} written by fetch.
+route also reads a bare JSON list; a bare list counts as complete and route prints a one-line
+warning on stderr (no completeness marker). Each item has number, title, state (open|closed), labels (names),
 body, assignees (logins). Optional fields:
   pr               {"number", "state", "ci": "failure|pending|success", "review": "approved|..."}
   approval_hash    12 hex characters from the approval comment (not read from GitHub here)
   approval_stale   true when the approval comment hash differs from the body hash
   control          true for the control issue (number 344 is always the control issue)
-A snapshot object {"items": [...], "complete": false} or {"has_more": true} is one page only.
+A snapshot with "complete": false (or "has_more": true) is one page only: route exits 2.
+The key "items" is accepted as an alias of "issues".
 
 Priority tiers (lower first, then issue number):
   1 unresolved code CI or fix   2 incomplete acceptance   3 eligible green review or merge
@@ -159,7 +165,9 @@ def load_snapshot(path):
     if isinstance(data, dict):
         if data.get("complete") is False or data.get("has_more") is True:
             raise IncompletePage("incomplete page")
-        data = data.get("items")
+        data = data["issues"] if "issues" in data else data.get("items")
+    else:
+        sys.stderr.write("warning: snapshot has no completeness marker (bare list)\n")
     if not isinstance(data, list):
         raise Refusal("snapshot must be a JSON list of issues")
     seen = set()
@@ -356,21 +364,58 @@ def pr_facts(repo, number):
     return {"number": number, "state": pull.get("state", "open"), "ci": ci, "head_sha": sha}
 
 
-def fetch(repo, out_path):
-    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
-        raise Refusal("bad repo name")
-    items = []
-    for page in range(1, MAX_PAGES + 1):
-        batch = gh_json(["repos/%s/issues?state=all&per_page=%d&page=%d" % (repo, PER_PAGE, page)])
+def paginate(fetch_page, per_page=PER_PAGE, max_pages=MAX_PAGES):
+    """Read pages with fetch_page(n) -> (rows, has_more). Return (rows, pages, complete).
+
+    has_more is true when the Link header names a next page. The result is incomplete when the
+    page cap is reached with more pages left, or when a page has fewer rows than per_page while
+    has_more is true.
+    """
+    rows = []
+    for page in range(1, max_pages + 1):
+        batch, has_more = fetch_page(page)
         if not isinstance(batch, list):
             raise Refusal("unexpected gh api answer")
-        items.extend(batch)
-        if len(batch) < PER_PAGE:
-            break
-    else:
-        raise IncompletePage("incomplete page")
-    snap = []
+        rows.extend(batch)
+        if not has_more:
+            return rows, page, True
+        if len(batch) < per_page:
+            return rows, page, False
+    return rows, max_pages, False
+
+
+def gh_page(repo, page):
+    """Run gh api for one page. Return (rows, has_more) from the body and the Link header."""
+    url = "repos/%s/issues?state=all&per_page=%d&page=%d" % (repo, PER_PAGE, page)
+    proc = subprocess.run(["gh", "api", "-i", url], capture_output=True, text=True, timeout=120, check=False)
+    if proc.returncode != 0:
+        raise Refusal("gh api failed: %s" % proc.stderr.strip()[:200])
+    head, sep, payload = proc.stdout.replace("\r\n", "\n").partition("\n\n")
+    if not sep:
+        raise Refusal("gh api returned no header block")
+    has_more = any(
+        line.lower().startswith("link:") and 'rel="next"' in line for line in head.splitlines())
+    try:
+        return json.loads(payload), has_more
+    except ValueError:
+        raise Refusal("gh api returned invalid JSON")
+
+
+def fetch(repo, out_path, fetch_page=None, pr_lookup=None):
+    """Write the snapshot object. Return True when complete. Both callables are injectable."""
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):
+        raise Refusal("bad repo name")
+    items, pages, complete = paginate(fetch_page or (lambda n: gh_page(repo, n)))
+    pr_lookup = pr_lookup or (lambda n: pr_facts(repo, n))
+    seen = set()
+    unique = []
     for raw in items:
+        if raw["number"] not in seen:  # first occurrence wins
+            seen.add(raw["number"])
+            unique.append(raw)
+    sys.stderr.write("deduplicated %d\n" % (len(items) - len(unique)))
+    snap = []
+    for raw in unique:
         entry = {
             "number": raw["number"],
             "title": raw.get("title", ""),
@@ -380,12 +425,13 @@ def fetch(repo, out_path):
             "assignees": sorted(a["login"] for a in raw.get("assignees", []) if isinstance(a, dict) and "login" in a),
         }
         if "pull_request" in raw and entry["state"] == "open":
-            entry["pr"] = pr_facts(repo, raw["number"])
+            entry["pr"] = pr_lookup(raw["number"])
         snap.append(entry)
     snap.sort(key=lambda e: e["number"])
     with open(out_path, "w", encoding="utf-8") as handle:
-        json.dump(snap, handle, ensure_ascii=False, indent=2)
+        json.dump({"complete": complete, "pages": pages, "issues": snap}, handle, ensure_ascii=False, indent=2)
         handle.write("\n")
+    return complete
 
 
 def build_parser():
@@ -418,7 +464,8 @@ def main(argv=None):
             if args.format in ("text", "both"):
                 print(render_text(result))
         else:
-            fetch(args.repo, args.out)
+            if not fetch(args.repo, args.out):
+                raise IncompletePage("incomplete page")
     except IncompletePage:
         sys.stderr.write("incomplete page\n")
         return 2
