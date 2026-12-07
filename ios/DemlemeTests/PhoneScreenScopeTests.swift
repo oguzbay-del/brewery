@@ -2,6 +2,8 @@
 import Testing
 
 struct PhoneScreenScopeTests {
+    private static let outOfScopeKeys: [PhoneScreenKey] = [.e53]
+
     @Test func planModesMatchTheIPhoneScope() {
         #expect(PhoneScreenScope.mode(for: .e12) == .readOnly)
         #expect(PhoneScreenScope.mode(for: .e13) == .readOnly)
@@ -65,6 +67,15 @@ struct PhoneScreenScopeTests {
             PhoneScreenScope.definition(for: .e25).apiDependency ==
                 .missing("yeast generation read")
         )
+    }
+
+    @Test func waterReportStaysOutOfPhoneScope() {
+        #expect(PhoneScreenScope.mode(for: .e53) == .outOfScope)
+        #expect(PhoneScreenScope.definition(for: .e53).conceptPanel == "pane-wr")
+        #expect(PhoneScreenScope.definition(for: .e53).apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e53))
+        #expect(!PhoneScreenScope.allows(.addTastingNote, for: .e53))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e53))
     }
 
     @Test func toolsUseOnlyDocumentedServerOperations() {
@@ -150,8 +161,12 @@ struct PhoneScreenScopeTests {
     }
 
     @Test func allCandidatesHaveAStableMode() {
-        for screen in PhoneScreenKey.allCases {
+        for screen in PhoneScreenKey.allCases where !Self.outOfScopeKeys.contains(screen) {
             #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+            #expect(PhoneScreenScope.definition(for: screen).screen == screen)
+        }
+        for screen in Self.outOfScopeKeys {
+            #expect(PhoneScreenScope.mode(for: screen) == .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
         }
     }
