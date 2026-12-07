@@ -5,7 +5,9 @@ struct PhoneCompactScreen: View {
     let onAction: (PhoneCompactAction) -> Void
 
     var body: some View {
-        if PhoneScreenScope.hasAdapter(for: presentation.screen) {
+        if presentation.screen == .e25 {
+            PhoneE25CompactView(presentation: presentation)
+        } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
             ScrollView {
                 VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                     Text(presentation.title)

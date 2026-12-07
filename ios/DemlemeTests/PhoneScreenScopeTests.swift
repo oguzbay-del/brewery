@@ -155,4 +155,24 @@ struct PhoneScreenScopeTests {
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
         }
     }
+
+    @Test func yeastManagementIsReadOnlyOnPhone() {
+        #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
+
+        let harvest = PhoneCompactAction(
+            id: "harvest",
+            title: "Harvest",
+            systemImage: nil,
+            capability: .completeCIPStep
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e25,
+            title: "Yeast",
+            sections: [],
+            actions: [harvest]
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e25))
+    }
 }
