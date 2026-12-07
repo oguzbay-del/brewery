@@ -149,10 +149,58 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
-    @Test func allCandidatesHaveAStableMode() {
+    @Test func everyCandidateHasADefinitionForItsOwnScreen() {
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
+        }
+    }
+
+    @Test func onlyTheRecordedKeysAreOutOfIPhoneScope() {
+        let outOfScope = PhoneScreenKey.allCases.filter {
+            PhoneScreenScope.mode(for: $0) == .outOfScope
+        }
+        #expect(outOfScope == [.e40])
+    }
+
+    @Test func sharedDeviceUserSwitchIsOutOfIPhoneScope() {
+        #expect(PhoneScreenKey.allCases.contains(.e40))
+        #expect(PhoneScreenScope.mode(for: .e40) == .outOfScope)
+        #expect(PhoneScreenScope.definition(for: .e40).conceptPanel == "pane-us")
+        #expect(PhoneScreenScope.definition(for: .e40).apiDependency == .existingOwner("#868"))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e40))
+    }
+
+    @Test func outOfScopeScreensOfferNoActions() {
+        let actions = [
+            PhoneCompactAction(
+                id: "taste",
+                title: "Taste",
+                systemImage: nil,
+                capability: .addTastingNote
+            ),
+            PhoneCompactAction(
+                id: "today",
+                title: "Complete",
+                systemImage: nil,
+                capability: .completeTodayTask
+            ),
+            PhoneCompactAction(
+                id: "run",
+                title: "Run",
+                systemImage: nil,
+                capability: .runTool
+            )
+        ]
+        let presentation = PhoneCompactPresentation(
+            screen: .e40,
+            title: "User switch",
+            sections: [],
+            actions: actions
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        for action in actions {
+            #expect(!PhoneScreenScope.allows(action.capability, for: .e40))
         }
     }
 }
