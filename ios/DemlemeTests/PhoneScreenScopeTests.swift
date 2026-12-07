@@ -13,6 +13,7 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.mode(for: .e22) == .shortActions)
         #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
+        #expect(PhoneScreenScope.mode(for: .e44) == .outOfScope)
     }
 
     @Test func definitionsMatchTheScreenMatrixAndApiContract() {
@@ -26,6 +27,7 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.definition(for: .e22).conceptPanel == "pane-cip")
         #expect(PhoneScreenScope.definition(for: .e24).conceptPanel == "pane-sh")
         #expect(PhoneScreenScope.definition(for: .e25).conceptPanel == "pane-ym")
+        #expect(PhoneScreenScope.definition(for: .e44).conceptPanel == "pane-lb")
 
         #expect(
             PhoneScreenScope.definition(for: .e12).apiDependency ==
@@ -64,6 +66,10 @@ struct PhoneScreenScopeTests {
         #expect(
             PhoneScreenScope.definition(for: .e25).apiDependency ==
                 .missing("yeast generation read")
+        )
+        #expect(
+            PhoneScreenScope.definition(for: .e44).apiDependency ==
+                .existingOwner("iPad and web")
         )
     }
 
@@ -149,10 +155,37 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
+    @Test func labelsScreenStaysOutOfIPhoneScope() {
+        #expect(PhoneScreenScope.mode(for: .e44) == .outOfScope)
+        #expect(PhoneScreenScope.definition(for: .e44).screen == .e44)
+        #expect(!PhoneScreenScope.hasAdapter(for: .e44))
+
+        let action = PhoneCompactAction(
+            id: "labels",
+            title: "Labels",
+            systemImage: nil,
+            capability: .editToday
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e44,
+            title: "Labels",
+            sections: [],
+            actions: [action]
+        )
+        #expect(presentation.permittedActions.isEmpty)
+    }
+
     @Test func allCandidatesHaveAStableMode() {
+        let outOfScopeScreens: [PhoneScreenKey] = [.e44]
+
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
+
+            if outOfScopeScreens.contains(screen) {
+                #expect(PhoneScreenScope.mode(for: screen) == .outOfScope)
+            } else {
+                #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+            }
         }
     }
 }
