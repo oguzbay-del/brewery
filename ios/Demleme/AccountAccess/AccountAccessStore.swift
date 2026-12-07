@@ -22,20 +22,38 @@ enum AccountAccessFailure: Equatable, Sendable {
     }
 }
 
+/// One signed-in session that the account screen shows.
+struct AccountSessionSummary: Identifiable, Equatable, Sendable {
+    let id: UUID
+    let deviceName: String
+    let lastSeenAt: Date
+    let isCurrent: Bool
+}
+
+/// Session operations for `me_sessions_list` and `me_session_revoke`.
+protocol AccountSessionService: Sendable {
+    func listSessions() async throws -> [AccountSessionSummary]
+    func revokeSession(id: UUID) async throws
+}
+
 @MainActor
 @Observable
 final class AccountAccessStore {
     private let service: AccountAccessService
+    private let sessionService: (any AccountSessionService)?
     private(set) var identities: [AccountIdentity] = []
     private(set) var passkeys: [AccountPasskey] = []
+    private(set) var sessions: [AccountSessionSummary] = []
     private(set) var linkResult: EmailLinkResult?
     private(set) var signInResult: EmailSignInResult?
     private(set) var failure: AccountAccessFailure?
     private(set) var isLoading = false
     private(set) var isSaving = false
+    private(set) var isSignedOut = false
 
-    init(service: AccountAccessService) {
+    init(service: AccountAccessService, sessionService: (any AccountSessionService)? = nil) {
         self.service = service
+        self.sessionService = sessionService
     }
 
     func loadMethods() async {
@@ -44,6 +62,18 @@ final class AccountAccessStore {
         do {
             identities = try await service.listIdentities()
             passkeys = try await service.listPasskeys()
+        } catch {
+            failure = AccountAccessFailure(error: error)
+        }
+        isLoading = false
+    }
+
+    func loadSessions() async {
+        guard let sessionService else { return }
+        isLoading = true
+        failure = nil
+        do {
+            sessions = try await sessionService.listSessions()
         } catch {
             failure = AccountAccessFailure(error: error)
         }
@@ -70,12 +100,27 @@ final class AccountAccessStore {
         }
     }
 
+    func signOut(_ session: AccountSessionSummary) async -> Bool {
+        guard let sessionService, !isSaving else { return false }
+        return await save {
+            try await sessionService.revokeSession(id: session.id)
+            self.sessions.removeAll { $0.id == session.id }
+            if session.isCurrent {
+                self.isSignedOut = true
+            }
+        }
+    }
+
     func unlink(_ identity: AccountIdentity) async -> Bool {
         guard !isSaving, identities.count > 1 else { return false }
         return await save {
             try await self.service.unlinkIdentity(id: identity.id)
             self.identities.removeAll { $0.id == identity.id }
         }
+    }
+
+    func removePasskey(_ passkey: AccountPasskey) async -> Bool {
+        await delete(passkey)
     }
 
     func delete(_ passkey: AccountPasskey) async -> Bool {

@@ -18,6 +18,10 @@ struct AccountAccessText: Sendable {
     let openProvider: @Sendable (String) -> String
     let providerLabel: @Sendable (String) -> String
     let failure: @Sendable (AccountAccessFailure) -> SupportFailureText
+    var sessionsTitle: String = ""
+    var noSessions: String = ""
+    var signOut: String = ""
+    var currentSession: String = ""
 }
 
 /// E62 pane-gi. Provider, passkey ceremony, deep-link routing and token persistence
@@ -82,6 +86,16 @@ struct AccountAccessView: View {
                 }
             }
 
+            Section(text.sessionsTitle) {
+                if store.sessions.isEmpty {
+                    ContentUnavailableView(text.noSessions, systemImage: "laptopcomputer")
+                } else {
+                    ForEach(store.sessions) { session in
+                        sessionRow(session)
+                    }
+                }
+            }
+
             Section(text.passkeysTitle) {
                 ForEach(store.passkeys) { passkey in
                     passkeyRow(passkey)
@@ -108,6 +122,7 @@ struct AccountAccessView: View {
         .navigationTitle(text.title)
         .task {
             await store.loadMethods()
+            await store.loadSessions()
             if let emailToken {
                 await store.verifyEmailLink(token: emailToken, deviceName: deviceName)
             }
@@ -126,11 +141,34 @@ struct AccountAccessView: View {
             .accessibilityIdentifier("account.identity.\(identity.id.uuidString)")
     }
 
+    private func sessionRow(_ session: AccountSessionSummary) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: DemlemeMetric.space2) {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
+                Text(session.deviceName)
+                Text(session.lastSeenAt.formatted(date: .abbreviated, time: .shortened))
+                    .font(.footnote)
+                    .foregroundStyle(DemlemeColor.label2)
+                if session.isCurrent {
+                    Text(text.currentSession)
+                        .font(.footnote)
+                        .foregroundStyle(DemlemeColor.green)
+                }
+            }
+            Spacer()
+            Button(text.signOut) {
+                Task { await store.signOut(session) }
+            }
+            .buttonStyle(.borderless)
+            .disabled(store.isSaving)
+            .accessibilityIdentifier("account.session.\(session.id.uuidString)")
+        }
+    }
+
     private func passkeyRow(_ passkey: AccountPasskey) -> some View {
         LabeledContent(passkey.name, value: passkey.createdAt.formatted(date: .abbreviated, time: .omitted))
             .swipeActions {
                 Button(text.remove, role: .destructive) {
-                    Task { await store.delete(passkey) }
+                    Task { await store.removePasskey(passkey) }
                 }
                 .disabled(store.isSaving)
             }
