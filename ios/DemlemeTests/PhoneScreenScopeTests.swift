@@ -149,10 +149,33 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
+    @Test func containersAndEquipmentSettingsAreOutOfIPhoneScope() {
+        #expect(PhoneScreenScope.mode(for: .e59) == .outOfScope)
+        #expect(PhoneScreenScope.definition(for: .e59).screen == .e59)
+        #expect(PhoneScreenScope.definition(for: .e59).conceptPanel == "pane-kp")
+        #expect(!PhoneScreenScope.hasAdapter(for: .e59))
+
+        let action = PhoneCompactAction(
+            id: "run",
+            title: "Run",
+            systemImage: nil,
+            capability: .runTool
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e59,
+            title: "Containers",
+            sections: [],
+            actions: [action]
+        )
+        #expect(presentation.permittedActions.isEmpty)
+    }
+
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
+            if screen != .e59 {
+                #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+            }
         }
     }
 }

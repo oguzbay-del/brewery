@@ -11,6 +11,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e22 = "E22"
     case e24 = "E24"
     case e25 = "E25"
+    case e59 = "E59"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -58,6 +59,7 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
+        case .e59: PhoneScreenDefinitions.e59
         }
     }
 
@@ -82,8 +84,9 @@ enum PhoneScreenScope {
 
     /// E24 remains owned by issue #391. This adapter does not replace `ScanView` or
     /// `BatchScanView`, and those views stay the navigation owners for field scans.
+    /// A key that is out of iPhone scope has no adapter and no screen.
     static func hasAdapter(for screen: PhoneScreenKey) -> Bool {
-        screen != .e24
+        screen != .e24 && mode(for: screen) != .outOfScope
     }
 }
 
@@ -168,6 +171,15 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-ym",
         mode: .readOnly,
         apiDependency: .missing("yeast generation read")
+    )
+
+    /// E59 (containers and equipment settings) is out of iPhone scope. The plan lists
+    /// the work for iPad and web only, so there is no iPhone API dependency.
+    static let e59 = PhoneScreenDefinition(
+        screen: .e59,
+        conceptPanel: "pane-kp",
+        mode: .outOfScope,
+        apiDependency: .missing("iPhone scope excluded; iPad and web only")
     )
 }
 
