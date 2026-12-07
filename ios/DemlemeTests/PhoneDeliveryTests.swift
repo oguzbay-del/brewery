@@ -56,6 +56,34 @@ struct PhoneDeliveryScopeTests {
         #expect(PhoneDeliveryScreen.e34.readOperations.isEmpty)
     }
 
+    @Test("E31 short action writes only stock receive")
+    func e31WritesOnlyStockReceive() {
+        // The exact set, not a subset: the short action has one write operation.
+        #expect(PhoneDeliveryScreen.e31.writeOperations == ["stock_receive"])
+        #expect(PhoneDeliveryScreen.e31.readOperations.contains("stock_lot_list"))
+        #expect(PhoneDeliveryScreen.e31.mode == .shortAction)
+        #expect(PhoneDeliveryActionPolicy.permits(operation: "stock_receive", for: .e31))
+    }
+
+    @Test("E31 exposes no stock move, adjust or delete action")
+    func e31HasNoStockEditingActions() {
+        let forbidden = [
+            "stock_adjust",
+            "stock_move",
+            "stock_delete",
+            "stock_lot_adjust",
+            "stock_lot_move",
+            "stock_lot_delete",
+            "stock_count_adjust",
+        ]
+        let writes = Set(PhoneDeliveryScreen.e31.writeOperations)
+        for operation in forbidden {
+            #expect(!writes.contains(operation))
+        }
+        // A count on the phone is a receive, not a correction of the server value.
+        #expect(writes.count == 1)
+    }
+
     @Test("The four-question wizard advances and returns")
     func wizardMovesWithinFourSteps() {
         var state = PhoneEquipmentWizardState()
