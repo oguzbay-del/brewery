@@ -2,6 +2,9 @@
 import Testing
 
 struct PhoneScreenScopeTests {
+    /// Keys that the plan records as out of iPhone scope. Do not build a screen for them.
+    private static let outOfScopeKeys: [PhoneScreenKey] = [.e45]
+
     @Test func planModesMatchTheIPhoneScope() {
         #expect(PhoneScreenScope.mode(for: .e12) == .readOnly)
         #expect(PhoneScreenScope.mode(for: .e13) == .readOnly)
@@ -13,6 +16,7 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.mode(for: .e22) == .shortActions)
         #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
+        #expect(PhoneScreenScope.mode(for: .e45) == .outOfScope)
     }
 
     @Test func definitionsMatchTheScreenMatrixAndApiContract() {
@@ -26,6 +30,7 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.definition(for: .e22).conceptPanel == "pane-cip")
         #expect(PhoneScreenScope.definition(for: .e24).conceptPanel == "pane-sh")
         #expect(PhoneScreenScope.definition(for: .e25).conceptPanel == "pane-ym")
+        #expect(PhoneScreenScope.definition(for: .e45).conceptPanel == "pane-tt")
 
         #expect(
             PhoneScreenScope.definition(for: .e12).apiDependency ==
@@ -65,6 +70,35 @@ struct PhoneScreenScopeTests {
             PhoneScreenScope.definition(for: .e25).apiDependency ==
                 .missing("yeast generation read")
         )
+    }
+
+    @Test func outOfScopeKeyHasNoIPhoneApiDependency() {
+        #expect(PhoneScreenKey.e45.rawValue == "E45")
+        #expect(PhoneScreenScope.definition(for: .e45).screen == .e45)
+        #expect(PhoneScreenScope.definition(for: .e45).apiDependency == .documented([]))
+    }
+
+    @Test func e45StaysOutOfIPhoneScope() {
+        #expect(PhoneScreenScope.mode(for: .e45) == .outOfScope)
+        #expect(!PhoneScreenScope.hasAdapter(for: .e45))
+    }
+
+    @Test func outOfScopeScreenPermitsNoAction() {
+        let action = PhoneCompactAction(
+            id: "run",
+            title: "Run",
+            systemImage: nil,
+            capability: .runTool
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e45,
+            title: "Tank tour",
+            sections: [],
+            actions: [action]
+        )
+
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e45))
+        #expect(presentation.permittedActions.isEmpty)
     }
 
     @Test func toolsUseOnlyDocumentedServerOperations() {
@@ -151,8 +185,13 @@ struct PhoneScreenScopeTests {
 
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
+
+            if Self.outOfScopeKeys.contains(screen) {
+                #expect(PhoneScreenScope.mode(for: screen) == .outOfScope)
+            } else {
+                #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+            }
         }
     }
 }
