@@ -13,6 +13,7 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.mode(for: .e22) == .shortActions)
         #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
+        #expect(PhoneScreenScope.mode(for: .e43) == .outOfScope)
     }
 
     @Test func definitionsMatchTheScreenMatrixAndApiContract() {
@@ -78,6 +79,36 @@ struct PhoneScreenScopeTests {
                     "tool_gravity_convert"
                 ])
         )
+    }
+
+    @Test func deviationScreenIsRecordedOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e43)
+
+        #expect(definition.screen == .e43)
+        #expect(definition.conceptPanel == "pane-dvx")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e43) == .outOfScope)
+        #expect(!PhoneScreenScope.hasAdapter(for: .e43))
+    }
+
+    @Test func outOfScopeScreenOffersNoWriteActions() {
+        let release = PhoneCompactAction(
+            id: "release",
+            title: "Release",
+            systemImage: nil,
+            capability: .approveRelease
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e43,
+            title: "Deviation",
+            sections: [],
+            actions: [release]
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e43))
+        #expect(!PhoneScreenScope.allows(.recordPackaging, for: .e43))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e43))
     }
 
     @Test func readOnlyScreensOfferNoWriteActions() {
@@ -151,7 +182,11 @@ struct PhoneScreenScopeTests {
 
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+            if screen == .e43 {
+                #expect(PhoneScreenScope.mode(for: screen) == .outOfScope)
+            } else {
+                #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+            }
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
         }
     }
