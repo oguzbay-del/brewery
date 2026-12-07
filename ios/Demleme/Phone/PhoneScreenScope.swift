@@ -11,6 +11,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e22 = "E22"
     case e24 = "E24"
     case e25 = "E25"
+    case e46 = "E46"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -36,6 +37,7 @@ enum PhoneActionCapability: Sendable, Equatable {
     case approveRelease
     case recordPackaging
     case editToday
+    case startBatch
 }
 
 struct PhoneScreenDefinition: Sendable, Equatable {
@@ -58,6 +60,7 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
+        case .e46: PhoneScreenDefinitions.e46
         }
     }
 
@@ -75,6 +78,8 @@ enum PhoneScreenScope {
             action == .completeTodayTask
         case .e22:
             action == .completeCIPStep
+        case .e46:
+            action == .startBatch
         default:
             false
         }
@@ -168,6 +173,13 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-ym",
         mode: .readOnly,
         apiDependency: .missing("yeast generation read")
+    )
+
+    static let e46 = PhoneScreenDefinition(
+        screen: .e46,
+        conceptPanel: "pane-pb",
+        mode: .shortActions,
+        apiDependency: .documented(["batch_create"])
     )
 }
 

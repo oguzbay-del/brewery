@@ -149,6 +149,58 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
+    @Test func quickBatchScreenIsShortActionsWithOneDocumentedOperation() {
+        #expect(PhoneScreenScope.mode(for: .e46) == .shortActions)
+        #expect(PhoneScreenScope.definition(for: .e46).conceptPanel == "pane-pb")
+        #expect(
+            PhoneScreenScope.definition(for: .e46).apiDependency ==
+                .documented(["batch_create"])
+        )
+    }
+
+    @Test func quickBatchAllowsOnlyBatchStart() {
+        #expect(PhoneScreenScope.allows(.startBatch, for: .e46))
+        #expect(!PhoneScreenScope.allows(.addTastingNote, for: .e46))
+        #expect(!PhoneScreenScope.allows(.completeTodayTask, for: .e46))
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e46))
+        #expect(!PhoneScreenScope.allows(.recordPackaging, for: .e46))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e46))
+
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e15))
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e16))
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e19))
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e22))
+    }
+
+    @Test func quickBatchStartIsFilteredByTheScreenScope() {
+        let start = PhoneCompactAction(
+            id: "start",
+            title: "Start batch",
+            systemImage: nil,
+            capability: .startBatch
+        )
+
+        let quickBatch = PhoneCompactPresentation(
+            screen: .e46,
+            title: "Quick batch",
+            sections: [],
+            actions: [start]
+        )
+        #expect(quickBatch.permittedActions == [start])
+
+        let readOnly = PhoneCompactPresentation(
+            screen: .e12,
+            title: "Water",
+            sections: [],
+            actions: [start]
+        )
+        #expect(readOnly.permittedActions.isEmpty)
+    }
+
+    @Test func quickBatchHasAnAdapter() {
+        #expect(PhoneScreenScope.hasAdapter(for: .e46))
+    }
+
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
             #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
