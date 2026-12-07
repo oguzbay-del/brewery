@@ -143,6 +143,16 @@ struct PhoneScreenScopeTests {
         #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e16))
     }
 
+    @Test func cipCompletionIsLimitedToE22() {
+        for screen in PhoneScreenKey.allCases {
+            if screen == .e22 {
+                #expect(PhoneScreenScope.allows(.completeCIPStep, for: screen))
+            } else {
+                #expect(!PhoneScreenScope.allows(.completeCIPStep, for: screen))
+            }
+        }
+    }
+
     @Test func fieldScanKeepsExistingOwner() {
         #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(!PhoneScreenScope.hasAdapter(for: .e24))
