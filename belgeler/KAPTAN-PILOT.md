@@ -13,11 +13,19 @@ Refs #1488. Owner selected the endpoint and model in direct conversation on 2026
 | Output limit | 4096 tokens per request, 1 MiB response bytes |
 | Timeout | 90 seconds for the provider connection/read operation |
 
+## Verified smoke-test result (2026-12-11)
+
+The authenticated test passed: https://github.com/oguzbay-del/brewery/actions/runs/48652268144 . Workflow source head: `690946c330929b589c65aaa18290231990ac2b50`. Fixed helper checkout: `46f12e2019457162b3d200e6d3317d0e0aa1c2d4`. Three fixture assertions passed. Usage on the successful request: 166 prompt tokens, 335 completion tokens, 501 total tokens.
+
+The first real request reached the completion parser but failed strict diff-format validation. The helper was then fixed to normalize one optional diff/patch Markdown fence and a same-path standard unified diff. Eight offline tests passed before the second manual request. Both requests can incur cost. Usage for the first rejected output was not retained. The 501-token count is for the successful request only; no currency cost was measured.
+
+This verifies the selected account/key/model and a tiny generated code patch. Full production source-task dispatch remains unimplemented. No repository code was changed by either smoke-test run.
+
 ## Workflow authorization and smoke test (2026-12-11)
 
 Owner explicitly authorized ChatGPT to edit the workflow for this integration and run the small test. Source: https://github.com/oguzbay-del/brewery/issues/1488#issuecomment-7600693057 . This is a task-specific exception to the workflow editing restriction. Class C merge, CI and production rules remain in force.
 
-The proposed workflow uses the existing manual issue input value `kaptan-pilot`. The DeepSeek coding job excludes this value. The new job has read-only repository permissions. It checks stop labels, checks out the owner-merged helper at `50189b005ec6a22609cfb7a77d7ebce645550dd6`, makes one provider request, and tests a temporary addition fixture. It cannot commit or open a PR. Only the request step receives `KAPTAN_API_KEY`. The validation step accepts only the AST of a two-argument addition function before executing three assertions. No generated repository code is applied. The model response and key are not logged. Numeric usage and a patch digest are reported.
+The proposed workflow uses the existing manual issue input value `kaptan-pilot`. The DeepSeek coding job excludes this value. The new job has read-only repository permissions. It checks stop labels, checks out the fixed helper at `46f12e2019457162b3d200e6d3317d0e0aa1c2d4`, makes one provider request, and tests a temporary addition fixture. It cannot commit or open a PR. Only the request step receives `KAPTAN_API_KEY`. The validation step accepts only the AST of a two-argument addition function before executing three assertions. No generated repository code is applied. The model response and key are not logged. Numeric usage and a patch digest are reported.
 
 To run the proposed branch before merge: open the existing deepseek-agent workflow, select branch `chatgpt/1488-kaptan-workflow`, enter issue `kaptan-pilot`, and run once. This verifies inference and a tiny code patch. It does not verify full production-task dispatch or bulk execution. The operational integration steps below still apply to real source tasks. The main workflow remains DeepSeek-only until the owner or Claude merges this workflow PR.
 
@@ -37,14 +45,14 @@ Run from the repository root:
 python3 -m unittest discover -s tools/kaptan/tests -v
 ```
 
-The six offline tests cover the fixed destination/model/token limit, one request only, redacted HTTP failures, missing key and input limits, incomplete/non-diff/credential-echo output, redirect refusal and malformed JSON. No network or real key is used in these tests.
+The eight offline tests cover the fixed destination/model/token limit, one request only, redacted HTTP failures, missing key and input limits, incomplete/non-diff/credential-echo output, redirect refusal and malformed JSON. No network or real key is used in these tests.
 
 ## Owner setup
 
 Add the key as repository Actions secret `KAPTAN_API_KEY` at:
 https://github.com/oguzbay-del/brewery/settings/secrets/actions
 
-Do not put the value in an issue, command argument, task prompt, PR or file. A model name does not prove that this account can invoke it. No authenticated provider test has run yet. The ChatGPT GitHub connector cannot verify the secret value or its availability.
+Do not put the value in an issue, command argument, task prompt, PR or file. A model name does not prove that this account can invoke it. The authenticated smoke test above verified key availability and model access. The ChatGPT GitHub connector cannot verify the secret value or its availability.
 
 ## Workflow integration handoff to Claude
 
@@ -59,4 +67,4 @@ This helper is a partial delivery. The workflow and governance files are unchang
 7. Run real acceptance tests. Record the request/run link, checkout SHA, generated commit, provider numeric usage and actual checks separately. Keep history and temporary patches outside the repository. Open a PR; do not merge automatically.
 8. Verify one pilot before increasing concurrency or task count. Do not retry a failed provider request automatically. A missing key, authentication failure, unsupported model or malformed patch is a blocker to investigate.
 
-Provider transport reference: https://kptndocs.isnet.net.tr/docs/api . End-to-end compatibility with this account/model remains unverified.
+Provider transport reference: https://kptndocs.isnet.net.tr/docs/api . The small fixture pilot passed. Full repository-task compatibility remains unverified.
