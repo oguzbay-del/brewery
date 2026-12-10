@@ -64,6 +64,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
     func scope(in mode: PhoneE01E11Mode) -> PhoneE01E11Scope {
         switch self {
         case .e01:
+            // E01 is Home mode only. Business mode returns unavailable.
             return mode == .home ? .full : .unavailable
         case .e03, .e06, .e11:
             return .readOnly
@@ -81,6 +82,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
     var allowedActions: Set<PhoneE01E11Action> {
         switch self {
         case .e01:
+            // Home mode: recipe wizard and start batch.
             [.startRecipeWizard, .startBatch]
         case .e03, .e06, .e09:
             []

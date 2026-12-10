@@ -34,6 +34,30 @@ struct PhoneE01E11ScopeTests {
         #expect(PhoneE01E11Key.e10.scope(in: .business) == .full)
     }
 
+    @Test func e01IsFullInHomeModeAndUnavailableInBusinessMode() {
+        let screen = PhoneE01E11Key.e01
+        #expect(screen.scope(in: .home) == .full)
+        #expect(screen.scope(in: .business) == .unavailable)
+        #expect(screen.allowedActions == [.startRecipeWizard, .startBatch])
+
+        let presentation = PhoneE01E11Presentation(
+            screen: .e01,
+            title: "Recipe wizard",
+            fields: [],
+            actions: [
+                PhoneE01E11ActionItem(action: .startRecipeWizard, label: "Create recipe"),
+                PhoneE01E11ActionItem(action: .startBatch, label: "Start batch"),
+                PhoneE01E11ActionItem(action: .receiveStock, label: "Receive stock"),
+            ]
+        )
+
+        #expect(
+            presentation.allowedActions(in: .home).map(\.action)
+                == [.startRecipeWizard, .startBatch]
+        )
+        #expect(presentation.allowedActions(in: .business).isEmpty)
+    }
+
     @Test func readOnlyScreensExposeNoMutationActions() {
         for screen in [PhoneE01E11Key.e03, .e06, .e09] {
             #expect(screen.allowedActions.isEmpty)
