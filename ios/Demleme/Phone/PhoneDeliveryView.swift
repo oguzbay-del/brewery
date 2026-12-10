@@ -164,6 +164,8 @@ struct PhoneDeliveryView: View {
     }
 
     private var hasAction: Bool {
+        // A read-only screen such as E27 never shows a write control.
+        guard route.screen.mode != .readOnly else { return false }
         guard let operation else { return false }
         return PhoneDeliveryActionPolicy.permits(operation: operation, for: route.screen)
             && text.actionTitle != nil
