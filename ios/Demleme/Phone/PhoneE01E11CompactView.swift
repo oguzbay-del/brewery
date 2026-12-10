@@ -33,6 +33,16 @@ struct PhoneE01E11CompactView: View {
 
     private var rootID: String { "phone.\(presentation.screen.rawValue)" }
 
+    /// Action rows that the list shows.
+    ///
+    /// A read-only screen (E03 boil program) shows no action row. The guard holds
+    /// even when the caller sends action items for that screen.
+    private var visibleActions: [PhoneE01E11ActionItem] {
+        let scope = presentation.screen.scope(in: mode)
+        guard scope != .unavailable, scope != .readOnly else { return [] }
+        return presentation.allowedActions(in: mode)
+    }
+
     var body: some View {
         List {
             if presentation.fields.isEmpty {
@@ -50,7 +60,7 @@ struct PhoneE01E11CompactView: View {
                 }
             }
 
-            let actions = presentation.allowedActions(in: mode)
+            let actions = visibleActions
             if !actions.isEmpty {
                 Section {
                     ForEach(actions) { item in
