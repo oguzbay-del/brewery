@@ -3,7 +3,7 @@ import SwiftUI
 struct PhoneCompactScreen: View {
     let presentation: PhoneCompactPresentation
     let onAction: (PhoneCompactAction) -> Void
-    var onCompleteTodayTask: ((PhoneCompactAction) async throws -> Void)? = nil
+    var onCompleteTodayTask: ((PhoneCompactAction) async throws -> Void)?
 
     var body: some View {
         if presentation.screen == .e19 {
