@@ -1,1 +1,1 @@
-[{"body_sha": "7409bcf4b2c63b4b29d312709b83ad0277d76f03def6a91232a13c137f0d0eb5", "branch": "kaptan/issue-1493", "expected_head": "0000000000000000000000000000000000000000", "issue": 1493, "paths": ["belgeler/dongu", "belgeler/dongu/tests"], "run_id": 48666721402}, {"body_sha": "c4cb2e387bb7c5f52c16240517ecb3a26d16ef1050a391afb7e08c962644100e", "branch": "deepseek/issue-1335", "expected_head": "a4faeb8e458d2cd8fb32f9bf399b7b44a86d139f", "issue": 1335, "paths": ["sunucu/crates/api/tests"], "run_id": 48667702906}]
+[]
