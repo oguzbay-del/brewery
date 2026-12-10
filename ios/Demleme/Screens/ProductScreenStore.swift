@@ -5,10 +5,10 @@ enum ProductScreenPhase<Value: Equatable>: Equatable {
     case idle
     case loading
     case ready(Value)
-    case unavailable
     case signInRequired
     case permissionDenied
     case notFound
+    case unavailable
     case failed(requestID: String?)
 }
 
@@ -30,6 +30,11 @@ final class ProductScreenStore<Value: Equatable & Sendable> {
         } catch {
             phase = Self.phase(for: error)
         }
+    }
+
+    /// Mark the screen as unavailable because the server endpoint is missing.
+    func markUnavailable() {
+        phase = .unavailable
     }
 
     private static func phase(for error: any Error) -> ProductScreenPhase<Value> {
