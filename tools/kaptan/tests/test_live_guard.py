@@ -31,7 +31,7 @@ class LiveClaimTests(unittest.TestCase):
                 payload = {"permission": permissions[suffix.split("/")[1]]}
             else:
                 raise AssertionError(suffix)
-            return type("Result", (), {"stdout": json.dumps(payload)})()
+            return type("Result", (), {"returncode": 0, "stdout": json.dumps(payload), "stderr": ""})()
         with patch.object(self.module.subprocess, "run", side_effect=fake_run):
             return self.module.has_claim(7)
 
@@ -75,6 +75,17 @@ class LiveClaimTests(unittest.TestCase):
         self.assertFalse(self.module.attempt_blocked(trusted, "kaptan", "c" * 40, body))
         trusted += [self.comment(i, "github-actions[bot]", marker.replace(head, str(i) * 40)) for i in (2, 3)]
         self.assertTrue(self.module.attempt_blocked(trusted, "deepseek", "d" * 40, body))
+
+    def test_api_failure_codes_do_not_expose_github_output(self):
+        for stderr, expected in [("HTTP 403 rate limit exceeded token=synthetic-private", "github_rate_limited"),
+                                 ("HTTP 403 token=synthetic-private", "github_forbidden"),
+                                 ("HTTP 404 token=synthetic-private", "github_not_found"),
+                                 ("token=synthetic-private", "github_read_failed")]:
+            result = type("Result", (), {"returncode": 1, "stdout": "secret", "stderr": stderr})()
+            with patch.object(self.module.subprocess, "run", return_value=result):
+                with self.assertRaisesRegex(ValueError, "^" + expected + "$") as error:
+                    self.module.api("issues/7/comments")
+            self.assertNotIn("synthetic-private", str(error.exception))
 
     def pr(self, number, branch, labels=()):
         return {"number": number, "head": {"ref": branch, "repo": {"full_name": "owner/repo"}},

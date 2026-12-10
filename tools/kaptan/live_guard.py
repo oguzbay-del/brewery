@@ -18,11 +18,25 @@ REPO = os.environ["GH_REPO"]
 NUMBER = int(os.environ["TASK_NUMBER"])
 BRANCH = os.environ["TASK_BRANCH"]
 ACTOR = os.environ["TASK_ACTOR"]
+READ_CONTEXT = {"item": NUMBER, "phase": "initial"}
 
 
 def api(path):
-    result = subprocess.run(["gh", "api", "repos/" + REPO + "/" + path], check=True,
+    item = re.match(r"(?:issues|pulls)/([1-9][0-9]*)(?:/|\\?|$)", path)
+    if item:
+        READ_CONTEXT["item"] = int(item[1])
+    READ_CONTEXT["phase"] = "permission" if path.startswith("collaborators/") else "github-read"
+    result = subprocess.run(["gh", "api", "repos/" + REPO + "/" + path], check=False,
                             capture_output=True, text=True)
+    if result.returncode:
+        diagnostic = (result.stderr or "").lower()
+        if "rate limit" in diagnostic:
+            raise ValueError("github_rate_limited")
+        if "http 403" in diagnostic:
+            raise ValueError("github_forbidden")
+        if "http 404" in diagnostic:
+            raise ValueError("github_not_found")
+        raise ValueError("github_read_failed")
     return json.loads(result.stdout)
 
 
@@ -276,8 +290,13 @@ def main():
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (ValueError, KeyError, TypeError, subprocess.CalledProcessError):
-        print(json.dumps({"allowed": False, "reason": "Live state or active scope could not be verified"}))
+    except (ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
+        codes = {"github_rate_limited", "github_forbidden", "github_not_found", "github_read_failed"}
+        code = str(error) if type(error) is ValueError and str(error) in codes else type(error).__name__
+        # Emit only fixed codes and numeric item context, never API bodies or stderr.
+        reason = ("Live state or active scope could not be verified: " + code +
+                  " at item " + str(READ_CONTEXT["item"]) + " (" + READ_CONTEXT["phase"] + ")")
+        print(json.dumps({"allowed": False, "reason": reason}))
         sys.exit(0)
 
 
