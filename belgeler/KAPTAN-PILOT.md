@@ -13,6 +13,14 @@ Refs #1488. Owner selected the endpoint and model in direct conversation on 2026
 | Output limit | 4096 tokens per request, 1 MiB response bytes |
 | Timeout | 90 seconds for the provider connection/read operation |
 
+## Workflow authorization and smoke test (2026-12-11)
+
+Owner explicitly authorized ChatGPT to edit the workflow for this integration and run the small test. Source: https://github.com/oguzbay-del/brewery/issues/1488#issuecomment-7600693057 . This is a task-specific exception to the workflow editing restriction. Class C merge, CI and production rules remain in force.
+
+The proposed workflow uses the existing manual issue input value `kaptan-pilot`. The DeepSeek coding job excludes this value. The new job has read-only repository permissions. It checks stop labels, checks out the owner-merged helper at `50189b005ec6a22609cfb7a77d7ebce645550dd6`, makes one provider request, and tests a temporary addition fixture. It cannot commit or open a PR. Only the request step receives `KAPTAN_API_KEY`. The validation step accepts only the AST of a two-argument addition function before executing three assertions. No generated repository code is applied. The model response and key are not logged. Numeric usage and a patch digest are reported.
+
+To run the proposed branch before merge: open the existing deepseek-agent workflow, select branch `chatgpt/1488-kaptan-workflow`, enter issue `kaptan-pilot`, and run once. This verifies inference and a tiny code patch. It does not verify full production-task dispatch or bulk execution. The operational integration steps below still apply to real source tasks. The main workflow remains DeepSeek-only until the owner or Claude merges this workflow PR.
+
 ## What this PR supplies
 
 `tools/kaptan/pilot.py` uses the Python standard library. It reads a task and exact source context from standard input. It writes a proposed git diff to standard output and numeric provider usage to standard error. It does not read repository files, fetch URLs, execute commands, apply the diff, commit, push or merge. There is no credential in the prompt. Redirects are refused. Provider error bodies are not printed. Missing credentials, malformed output and incomplete completions fail closed.
