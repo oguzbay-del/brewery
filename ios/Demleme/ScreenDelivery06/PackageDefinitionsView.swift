@@ -47,7 +47,7 @@ struct PackageDefinition: Identifiable, Sendable, Equatable {
 struct PackageDefinitionsModel: Sendable, Equatable {
     let definitions: [PackageDefinition]
     var containers: [ContainerRecord] = []
-    var selectedID: String? = nil
+    var selectedID: String?
 }
 
 struct PackageDefinitionsView: View {
