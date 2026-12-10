@@ -1,3 +1,4 @@
+import contextlib
 import importlib.util
 import io
 import json
@@ -6,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 import urllib.error
+from unittest import mock
 
 spec = importlib.util.spec_from_file_location("edit", Path(__file__).parents[1] / "edit.py")
 edit = importlib.util.module_from_spec(spec)
@@ -50,6 +52,7 @@ class EditTests(unittest.TestCase):
         self.assertEqual(request.full_url, edit.ENDPOINT)
         body = json.loads(request.data)
         self.assertEqual((body["model"], body["max_tokens"], timeout), (edit.MODEL, 8192, 90))
+        self.assertEqual(body["chat_template_kwargs"], {"enable_thinking": False})
         self.assertEqual(result["usage"], {"prompt_tokens": 5, "completion_tokens": 6})
         self.assertEqual(len(result["diff_sha256"]), 64)
 
@@ -146,6 +149,44 @@ class EditTests(unittest.TestCase):
     def test_redirect_handler_refuses_redirect(self):
         with self.assertRaises(edit.EditError):
             edit.NoRedirect().redirect_request(None, None, 302, "", {}, "https://elsewhere.invalid")
+
+    def test_safe_cli_diagnostics_for_provider_failures(self):
+        secret = "test-key-never-log"
+        scenarios = [
+            (json.dumps({"choices": [{"finish_reason": "length", "message": {"content": secret}}],
+                         "usage": {"prompt_tokens": 42, "completion_tokens": 8192,
+                                   "total_tokens": "not numeric"}}).encode(),
+             {"error": "provider_finish", "finish_reason": "length",
+              "usage": {"prompt_tokens": 42, "completion_tokens": 8192}}),
+            (json.dumps({"choices": [{"finish_reason": secret, "message": {"content": secret}}],
+                         "usage": {"prompt_tokens": True}}).encode(),
+             {"error": "provider_finish", "finish_reason": "other"}),
+            (json.dumps({"choices": [{"finish_reason": "stop", "message": {"content": secret}}],
+                         "usage": {"total_tokens": 9}}).encode(),
+             {"error": "provider_content", "finish_reason": "stop", "usage": {"total_tokens": 9}}),
+            (json.dumps({"choices": [{"finish_reason": "stop", "message": {"content": "bad diff"}}],
+                         "usage": {"total_tokens": 7}}).encode(),
+             {"error": "diff_validation", "finish_reason": "stop", "usage": {"total_tokens": 7}}),
+            (("invalid json " + secret).encode(), {"error": "response_parse"}),
+        ]
+        for raw, expected in scenarios:
+            class RawOpener:
+                calls = 0
+                def open(self, request, timeout):
+                    self.calls += 1
+                    return Response(raw)
+            opener = RawOpener()
+            stderr = io.StringIO()
+            argv = ["edit.py", "--repo", str(self.root), "--prompt-file", str(self.prompt), "--target", "a.txt"]
+            with self.subTest(expected=expected), mock.patch.object(edit.sys, "argv", argv), \
+                 mock.patch.dict(edit.os.environ, {"KAPTAN_API_KEY": secret}), \
+                 mock.patch.object(edit.urllib.request, "build_opener", return_value=opener), \
+                 contextlib.redirect_stderr(stderr):
+                self.assertEqual(edit.main(), 1)
+            self.assertEqual(json.loads(stderr.getvalue()), expected)
+            self.assertNotIn(secret, stderr.getvalue())
+            self.assertEqual(opener.calls, 1)
+            self.assertEqual((self.root / "a.txt").read_text(), "old\n")
 
     def test_target_change_during_request_refused(self):
         root = self.root
