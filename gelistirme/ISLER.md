@@ -197,7 +197,7 @@ Rules:
 | T3.25 | Notification bell and global search: list, actions, SSE update; search to the record | Playwright: a new event shows without reload; a search result opens the record | T3.8 | ChatGPT | – | todo |
 | T3.26 | Share a recipe or batch with a friend and accept an invitation on the web | Playwright: the invited user opens the shared recipe and cannot see other records | T3.6 | ChatGPT | – | todo |
 | T3.27 | Web end-to-end suite on compose with the real API (`make e2e-web`, CI job): the full Home flow of T2.33 in the browser; email link through mailpit | `make e2e-web` is green locally and in CI | T3.5, T3.20 | ChatGPT | – | todo |
-| T3.28 | Plan, concept and design system agree with the built web screens (screen list, mode table, screen counts) | `araclar/tutarlilik.py` is clean; concept has no overflow at 1280 px and 400 px | T3.24 | Claude | Sonnet | todo |
+| T3.28 | Plan, concept and design system agree with the built web screens (screen list, mode table, screen counts) | `araclar/tutarlilik.py` is clean; concept has no overflow at 1280 px and 400 px | T3.24 | Claude | Sonnet | done (2026-12-10) |
 | T3.29 | Stage 3 gate check: Playwright and axe on each Home MVP screen, TR and EN, four themes; UIQ-12 visual gate in report mode | Gate ADR; deviations are in the ADR | T3.27, T3.28, UIQ-12 | Claude | Opus | todo |
 
 Stage 3 also contains these open rows of other tables: B5 (#427), T2.58 (#403), UIQ-03b to UIQ-12, G7 (#435), G8 (#436).
