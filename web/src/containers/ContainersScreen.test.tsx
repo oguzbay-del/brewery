@@ -370,6 +370,32 @@ describe('containers screen', () => {
     expect(findScanRequest(fetchMock)).toBeUndefined();
   });
 
+  it('ignores a pending scan response after an empty submit', async () => {
+    let resolveScan!: (response: Response) => void;
+    stubApi({
+      scan: () =>
+        new Promise<Response>((resolve) => {
+          resolveScan = resolve;
+        }),
+    });
+    render(<App />);
+    const input = await screen.findByLabelText('Serial number or QR code');
+    fireEvent.change(input, { target: { value: 'KEG-0001' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+    expect(await screen.findByText('Looking up the code')).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+    expect(await screen.findByText('Enter a code.')).toBeInTheDocument();
+
+    resolveScan(json(scanResult));
+
+    await waitFor(() => {
+      expect(screen.getByText('Enter a code.')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Scanned item' })).toBeNull();
+    });
+  });
+
   it('reports a code that matches no record', async () => {
     stubApi({
       scan: () =>

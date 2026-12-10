@@ -38,10 +38,12 @@ describe('scanResolve', () => {
     await expect(scanResolve(workspaceId, 'KEG-0001')).resolves.toEqual(resolution);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).toContain(`/v1/workspaces/${workspaceId}/scan/resolve`);
-    expect(init?.method).toBe('POST');
-    expect(JSON.parse(String(init?.body))).toEqual({ code: 'KEG-0001' });
+    const call = fetchMock.mock.calls.find(([url]) =>
+      String(url).includes(`/v1/workspaces/${workspaceId}/scan/resolve`),
+    );
+    expect(call).toBeDefined();
+    expect(call?.[1]?.method).toBe('POST');
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ code: 'KEG-0001' });
   });
 
   it('sends no query string and no idempotency key', async () => {
@@ -54,11 +56,12 @@ describe('scanResolve', () => {
 
     await scanResolve(workspaceId, 'KEG-0042');
 
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(String(url)).not.toContain('?');
-    const headers = new Headers(init?.headers);
+    const call = fetchMock.mock.calls[0];
+    expect(call).toBeDefined();
+    expect(String(call?.[0])).not.toContain('?');
+    const headers = new Headers(call?.[1]?.headers);
     expect(headers.get('Idempotency-Key')).toBeNull();
-    expect(JSON.parse(String(init?.body))).toEqual({ code: 'KEG-0042' });
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ code: 'KEG-0042' });
   });
 
   it('rejects when the API does not know the code', async () => {
