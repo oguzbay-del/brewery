@@ -28,6 +28,26 @@ import SwiftUI
     )
 }
 
+#Preview("E13 · phone · read-only · EN", traits: .fixedLayout(width: 393, height: 852)) {
+    NavigationStack {
+        PhoneE13CompactView(provider: PhoneE13PreviewProvider())
+    }
+}
+
+#Preview("E13 · phone · read-only · dark", traits: .fixedLayout(width: 393, height: 852)) {
+    NavigationStack {
+        PhoneE13CompactView(provider: PhoneE13PreviewProvider())
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("E13 · phone · read-only · Dynamic Type 3", traits: .fixedLayout(width: 393, height: 852)) {
+    NavigationStack {
+        PhoneE13CompactView(provider: PhoneE13PreviewProvider())
+    }
+    .dynamicTypeSize(.accessibility3)
+}
+
 #Preview("E15 · phone · short actions · dark", traits: .fixedLayout(width: 393, height: 852)) {
     PhoneCompactScreen(
         presentation: PhoneCompactPresentation(
@@ -96,4 +116,20 @@ import SwiftUI
         onAction: { _ in }
     )
     .dynamicTypeSize(.accessibility3)
+}
+
+private struct PhoneE13PreviewProvider: PhoneE13DataProviding {
+    func mashProfiles() async throws -> [PhoneE13Profile] {
+        [
+            PhoneE13Profile(id: "single-infusion", name: "Single infusion, medium body", note: "Default ale profile"),
+            PhoneE13Profile(id: "temperature-step", name: "Temperature step", note: nil)
+        ]
+    }
+
+    func mashSteps(profileID: String) async throws -> [PhoneE13Step] {
+        [
+            PhoneE13Step(id: "mash-in", name: "Mash in", temperatureC: 66, durationMinutes: 60),
+            PhoneE13Step(id: "mash-out", name: "Mash out", temperatureC: 76, durationMinutes: 10)
+        ]
+    }
 }
