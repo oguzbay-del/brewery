@@ -8,6 +8,20 @@ import SwiftUI
         .frame(minWidth: 834, minHeight: 1194)
 }
 
+#Preview("iPad 11 inch · Dark · EN") {
+    IPadE01E10View(service: IPadE01E10UITestFixtureService())
+        .preferredColorScheme(.dark)
+        .environment(\.sizeCategory, .medium)
+        .frame(minWidth: 834, minHeight: 1194)
+}
+
+#Preview("iPad 13 inch · Light · EN") {
+    IPadE01E10View(service: IPadE01E10UITestFixtureService())
+        .preferredColorScheme(.light)
+        .environment(\.sizeCategory, .medium)
+        .frame(minWidth: 1024, minHeight: 1366)
+}
+
 #Preview("iPad 13 inch · Dark · Largest Dynamic Type") {
     IPadE01E10View(service: IPadE01E10UITestFixtureService())
         .preferredColorScheme(.dark)
