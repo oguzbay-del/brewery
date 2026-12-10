@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { mashStepsFromSnapshot } from './api';
 import { E13Screen, type E13ScreenProps } from './index';
 
 const props = {
@@ -44,6 +45,58 @@ describe('E13Screen', () => {
     expect(screen.getByText('71%')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Add reminder' }));
     expect(props.starter.reminder.onPress).toHaveBeenCalledOnce();
+  });
+
+  it('renders every mash step of the recipe version', () => {
+    const steps = [
+      {
+        id: 'a',
+        name: 'Saccharification',
+        method: 'Infusion',
+        temperature: '66 °C',
+        duration: '60 min',
+        water: '15 L',
+      },
+      {
+        id: 'b',
+        name: 'Mash out',
+        method: 'Temperature',
+        temperature: '76 °C',
+        duration: '10 min',
+        water: '—',
+      },
+    ];
+
+    render(<E13Screen {...props} mash={{ ...props.mash, steps }} />);
+
+    expect(screen.getByText('Saccharification')).toBeVisible();
+    expect(screen.getByText('Mash out')).toBeVisible();
+    expect(screen.getByText('76 °C')).toBeVisible();
+    expect(screen.getByText('10 min')).toBeVisible();
+  });
+
+  it('shows an empty state when the recipe version has no mash steps', () => {
+    render(<E13Screen {...props} mash={{ ...props.mash, steps: [] }} />);
+
+    expect(screen.getByText('No mash steps yet.')).toBeVisible();
+    expect(screen.queryByText('Ready example')).not.toBeInTheDocument();
+  });
+
+  it('maps a recipe version mash snapshot to table rows', () => {
+    const rows = mashStepsFromSnapshot({
+      biab: false,
+      steps: [{ kind: 'infusion', temp_c: 66, time_min: 60, infusion_l: 15 }],
+    });
+
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      id: '0-infusion',
+      name: 'Infusion',
+      method: 'Infusion',
+      temperature: '66 °C',
+      duration: '60 min',
+      water: '15 L',
+    });
   });
 
   it.each(['loading', 'empty', 'error', 'permission'] as const)(
