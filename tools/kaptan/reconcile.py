@@ -5,7 +5,16 @@ import os
 import re
 import subprocess
 import sys
-import leases
+import importlib.util
+from pathlib import Path
+
+# Isolated Python (-I) does not add the script directory to sys.path.
+# Load only the trusted sibling by absolute path; do not reopen ambient imports.
+_lease_spec = importlib.util.spec_from_file_location(
+    "coding_leases", Path(__file__).resolve().with_name("leases.py")
+)
+leases = importlib.util.module_from_spec(_lease_spec)
+_lease_spec.loader.exec_module(leases)
 
 MARKER = re.compile(r"<!-- coding-lease:v1 run=([1-9][0-9]*) issue=([1-9][0-9]*) -->")
 WORKFLOW = ".github/workflows/deepseek-agent.yml"
@@ -144,3 +153,4 @@ if __name__ == "__main__":
     except (KeyError, TypeError, ValueError, subprocess.CalledProcessError):
         print("Recovery could not verify live state.", file=sys.stderr)
         sys.exit(1)
+

@@ -110,6 +110,51 @@ def attempt_blocked(comments, actor, head, body_sha):
     return len(attempts) >= 3 or (actor, head, body_sha) in attempts
 
 
+def declared_scope(item, is_pr=False):
+    """Read a current, authenticated scope declaration, or return None."""
+    number = item["number"]
+    body_hash = hashlib.sha256((item.get("body") or "").encode()).hexdigest()
+    comments = pages("issues/" + str(number) + "/comments")
+    for comment in sorted(comments, key=lambda c: (c["created_at"], c["id"]), reverse=True):
+        body = comment.get("body") or ""
+        if "<!-- coding-scope:v1 -->" not in body:
+            continue
+        login = comment["user"]["login"]
+        if login == "github-actions[bot]":
+            continue
+        permission = api("collaborators/" + login + "/permission")["permission"]
+        if permission not in {"admin", "maintain", "write"}:
+            continue
+        if comment.get("updated_at") != comment.get("created_at"):
+            raise ValueError("Edited scope declaration")
+        match = re.fullmatch(r"\s*<!-- coding-scope:v1 -->\s*```json\s*\n(.*?)\n```\s*", body, re.S)
+        if not match:
+            raise ValueError("Invalid scope declaration")
+        data = json.loads(match.group(1))
+        required = {"repository", "number", "body_sha", "mode", "paths", "source_issue"}
+        if not isinstance(data, dict) or set(data) != required:
+            raise ValueError("Invalid scope fields")
+        if data["repository"] != REPO or type(data["number"]) is not int or data["number"] != number or data["body_sha"] != body_hash:
+            raise ValueError("Stale scope declaration")
+        paths = data["paths"]
+        if not isinstance(paths, list) or not all(guard.valid_path(p) and "/" in p for p in paths):
+            raise ValueError("Invalid declared paths")
+        if data["mode"] not in {"writer", "coordination-only"} or (data["mode"] == "writer") != bool(paths):
+            raise ValueError("Invalid scope mode")
+        source = data["source_issue"]
+        if (is_pr and (type(source) is not int or source <= 0)) or (not is_pr and source is not None):
+            raise ValueError("Invalid scope source")
+        return data
+    return None
+
+
+def active_paths(issue):
+    declaration = declared_scope(issue)
+    if declaration:
+        return declaration["paths"]
+    return targets(issue["body"])
+
+
 def pr_reservations(prs, is_fix):
     """Reserve PR paths only while a PR has an active writer.
 
@@ -123,7 +168,23 @@ def pr_reservations(prs, is_fix):
         head = pr["head"]
         branch = head["ref"]
         same_repo = head["repo"]["full_name"] == REPO
-        same_issue = same_repo and re.fullmatch(r"(?:deepseek|kaptan)/issue-" + str(NUMBER), branch)
+        match = re.fullmatch(r"(?:deepseek|kaptan)/issue-([1-9][0-9]*)", branch) if same_repo else None
+        declaration = None
+        if not match:
+            declaration = declared_scope(pr, is_pr=True)
+            if not declaration or declaration["mode"] != "writer":
+                raise ValueError("PR source issue is ambiguous")
+        source_number = int(match.group(1)) if match else declaration["source_issue"]
+        source = api("issues/" + str(source_number))
+        if source["number"] != source_number or "pull_request" in source or source["state"] != "open":
+            raise ValueError("PR source issue is not verified")
+        source_labels = [label["name"] for label in source["labels"]]
+        statuses = [label for label in source_labels if label.startswith("status:")]
+        if source_number != 344 and (len(statuses) != 1 or statuses[0] not in {"status:ready", "status:review", "status:in-progress", "status:blocked"}):
+            raise ValueError("PR source status is ambiguous")
+        same_issue = source_number == NUMBER and same_repo and branch == BRANCH
+        if source_number == NUMBER and not same_issue:
+            raise ValueError("Duplicate open PR for this issue")
         if same_issue:
             own_prs += 1
             if not is_fix or branch != BRANCH or own_prs > 1:
@@ -132,7 +193,8 @@ def pr_reservations(prs, is_fix):
                 raise ValueError("Fix PR has an active claim")
             continue
         labels = [label["name"] for label in pr["labels"]]
-        if "status:in-progress" not in labels and not has_claim(number):
+        source_active = source_number != 344 and ("status:in-progress" in source_labels or has_claim(source_number))
+        if not source_active and "status:in-progress" not in labels and not has_claim(number):
             continue
         files = pages("pulls/" + str(number) + "/files")
         if not files:
@@ -142,6 +204,10 @@ def pr_reservations(prs, is_fix):
             if not guard.valid_path(path) or "/" not in path:
                 raise ValueError("Active PR has invalid scope")
             reservations.append(str(Path(path).parent))
+        paths = declaration["paths"] if declaration else active_paths(source)
+        if not paths:
+            raise ValueError("Active PR has coordination-only source scope")
+        reservations.extend(str(Path(path).parent) for path in paths)
     if is_fix and own_prs != 1:
         raise ValueError("Fix PR not uniquely verified")
     return reservations
@@ -167,7 +233,7 @@ def main():
     for other in pages("issues?state=open&labels=status:in-progress"):
         if other["number"] != NUMBER and "pull_request" not in other:
             # Unclear active scopes fail closed. Do not guess their file ownership.
-            reservations.extend(str(Path(p).parent) for p in targets(other["body"]) if str(Path(p).parent) != ".")
+            reservations.extend(str(Path(p).parent) for p in active_paths(other) if str(Path(p).parent) != ".")
     active = has_claim(NUMBER)
     body_sha = hashlib.sha256((issue["body"] or "").encode()).hexdigest()
     if attempt_blocked(pages("issues/" + str(NUMBER) + "/comments"), ACTOR,
