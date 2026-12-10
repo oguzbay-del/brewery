@@ -64,6 +64,33 @@ struct PhoneE01E11ScopeTests {
         }
     }
 
+    @Test func fermentationScreenIsReadOnlyInEachMode() {
+        #expect(PhoneE01E11Key.e06.scope(in: .home) == .readOnly)
+        #expect(PhoneE01E11Key.e06.scope(in: .business) == .readOnly)
+        #expect(PhoneE01E11Key.e06.allowedActions.isEmpty)
+        #expect(
+            PhoneE01E11Key.e06.apiOperations
+                == ["batch_list", "batch_get", "measurement_list"]
+        )
+    }
+
+    @Test func fermentationScreenHidesMeasurementEntryInTheCompactAdapter() {
+        let presentation = PhoneE01E11Presentation(
+            screen: .e06,
+            title: "Fermentation",
+            fields: [
+                PhoneE01E11Field(id: "gravity", label: "Gravity", value: "1.012"),
+            ],
+            actions: [
+                PhoneE01E11ActionItem(action: .recordMeasurement, label: "Record measurement"),
+                PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
+            ]
+        )
+
+        #expect(presentation.allowedActions(in: .home).isEmpty)
+        #expect(presentation.allowedActions(in: .business).isEmpty)
+    }
+
     @Test func shortActionsRemainWithinThePlanAllowlist() {
         #expect(
             PhoneE01E11Key.e04.allowedActions
@@ -113,6 +140,7 @@ struct PhoneE01E11ScopeTests {
         #expect(operationIDs.contains("stock_receive"))
         #expect(operationIDs.contains("settings_update"))
         #expect(operationIDs.contains("vessels_list"))
+        #expect(operationIDs.contains("measurement_list"))
     }
 
     @Test func compactAdapterFiltersActionsAndModes() {
