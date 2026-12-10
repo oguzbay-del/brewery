@@ -39,9 +39,20 @@ export interface E25Text {
   permissionDescription: string;
   generationLimitTitle: string;
   generationLimitDescription: string;
+  harvestErrorTitle?: string;
+  harvestErrorDescription?: string;
 }
 
 export type E25State = 'ready' | 'loading' | 'error' | 'permission';
+
+/**
+ * One harvest from the screen.
+ * The screen does not calculate a generation and does not calculate a viability.
+ */
+export interface E25HarvestInput {
+  cultureId: string;
+  note: string;
+}
 
 export interface E25ScreenProps {
   text: E25Text;
@@ -49,6 +60,12 @@ export interface E25ScreenProps {
   rows?: YeastCultureRow[];
   canHarvest?: boolean;
   onHarvest?: (cultureId: string, note: string) => void;
+  /**
+   * Records one harvest.
+   * The caller sends the request with `createYeastHarvest` and returns the new row.
+   * The screen shows the new row in the list.
+   */
+  createHarvest?: (input: E25HarvestInput) => Promise<YeastCultureRow>;
   onRetry?: () => void;
 }
 
@@ -58,10 +75,14 @@ export function E25Screen({
   rows = [],
   canHarvest = true,
   onHarvest,
+  createHarvest,
   onRetry,
 }: E25ScreenProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [note, setNote] = useState('');
+  const [createdRows, setCreatedRows] = useState<YeastCultureRow[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
 
   const header = <PageHeader title={text.title} description={text.description} />;
 
@@ -103,8 +124,38 @@ export function E25Screen({
     );
   }
 
-  const selected = rows.find((row) => row.id === selectedId) ?? null;
+  const knownIds = new Set(rows.map((row) => row.id));
+  const visibleRows = [...createdRows.filter((row) => !knownIds.has(row.id)), ...rows];
+  const selected = visibleRows.find((row) => row.id === selectedId) ?? null;
   const atLimit = selected !== null && selected.generation >= selected.maxGeneration;
+
+  const submitHarvest = async () => {
+    if (selected === null || atLimit || !canHarvest || isSubmitting) {
+      return;
+    }
+    const trimmedNote = note.trim();
+    setSubmitFailed(false);
+
+    if (createHarvest === undefined) {
+      onHarvest?.(selected.id, trimmedNote);
+      setNote('');
+      setSelectedId(null);
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const created = await createHarvest({ cultureId: selected.id, note: trimmedNote });
+      setCreatedRows((previous) => [created, ...previous]);
+      onHarvest?.(selected.id, trimmedNote);
+      setNote('');
+      setSelectedId(null);
+    } catch {
+      setSubmitFailed(true);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const columns: DataTableColumn<YeastCultureRow>[] = [
     { id: 'name', header: text.columnName, isRowHeader: true, render: (row) => row.name },
@@ -150,7 +201,7 @@ export function E25Screen({
       <DataTable
         aria-label={text.tableLabel}
         columns={columns}
-        rows={rows}
+        rows={visibleRows}
         emptyState={
           <StateView kind="empty" title={text.emptyTitle} description={text.emptyDescription} />
         }
@@ -160,12 +211,16 @@ export function E25Screen({
           className="e25-harvest"
           onSubmit={(event) => {
             event.preventDefault();
-            if (atLimit || !canHarvest) return;
-            onHarvest?.(selected.id, note.trim());
-            setNote('');
-            setSelectedId(null);
+            submitHarvest();
           }}
         >
+          {submitFailed && (
+            <StateView
+              kind="error"
+              title={text.harvestErrorTitle ?? text.errorTitle}
+              description={text.harvestErrorDescription ?? text.errorDescription}
+            />
+          )}
           {atLimit && (
             <Callout tone="warning" title={text.generationLimitTitle}>
               {text.generationLimitDescription}
@@ -177,7 +232,7 @@ export function E25Screen({
             value={note}
             onChange={setNote}
           />
-          <Button type="submit" isDisabled={atLimit || !canHarvest}>
+          <Button type="submit" isDisabled={atLimit || !canHarvest || isSubmitting}>
             {`${text.harvestAction}: ${selected.name}`}
           </Button>
         </form>

@@ -79,7 +79,28 @@ struct PhoneE01E11CompactView: View {
 }
 
 #if DEBUG
-#Preview("Phone E01-E11 compact · EN") {
+#Preview("Phone E01 compact · Home · EN") {
+    NavigationStack {
+        PhoneE01E11CompactView(
+            presentation: PhoneE01E11Presentation(
+                screen: .e01,
+                title: "Recipe wizard",
+                fields: [
+                    PhoneE01E11Field(id: "style", label: "Style", value: "American IPA"),
+                ],
+                actions: [
+                    PhoneE01E11ActionItem(action: .startRecipeWizard, label: "Create recipe"),
+                    PhoneE01E11ActionItem(action: .startBatch, label: "Start batch"),
+                    PhoneE01E11ActionItem(action: .receiveStock, label: "Receive stock"),
+                ]
+            ),
+            mode: .home,
+            perform: { _ in }
+        )
+    }
+}
+
+#Preview("Phone E04 compact · EN") {
     NavigationStack {
         PhoneE01E11CompactView(
             presentation: PhoneE01E11Presentation(
@@ -91,6 +112,32 @@ struct PhoneE01E11CompactView: View {
                 actions: [
                     PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
                     PhoneE01E11ActionItem(action: .startRecipeWizard, label: "Create recipe"),
+                ]
+            ),
+            mode: .home,
+            perform: { _ in }
+        )
+    }
+    .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
+}
+
+#Preview("Phone E06 · fermentation read-only · EN") {
+    NavigationStack {
+        PhoneE01E11CompactView(
+            presentation: PhoneE01E11Presentation(
+                screen: .e06,
+                title: "Fermentation",
+                fields: [
+                    PhoneE01E11Field(id: "gravity", label: "Gravity", value: "1.012"),
+                    PhoneE01E11Field(id: "temperature", label: "Temperature", value: "18 °C"),
+                ],
+                actions: [
+                    // E06 is read-only. The compact adapter removes this action.
+                    PhoneE01E11ActionItem(
+                        action: .recordMeasurement,
+                        label: "Record measurement"
+                    ),
+                    PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
                 ]
             ),
             mode: .home,

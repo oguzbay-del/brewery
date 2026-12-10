@@ -19,6 +19,12 @@ struct PhoneE01E11ScopeTests {
         )
     }
 
+    /// Issue #1269: the recipe editor is iPad and web work. iPhone has no E02 screen.
+    @Test func recipeEditorIsNotAnIPhoneScreen() {
+        #expect(PhoneE01E11Key.allCases.contains { $0.rawValue == "e02" } == false)
+        #expect(PhoneE01E11Key.allCases.map(\.conceptPanelID).contains("pane-ed") == false)
+    }
+
     @Test func modeScopeMatchesTheIPhonePlan() {
         #expect(PhoneE01E11Key.e01.scope(in: .home) == .full)
         #expect(PhoneE01E11Key.e01.scope(in: .business) == .unavailable)
@@ -58,10 +64,61 @@ struct PhoneE01E11ScopeTests {
         #expect(presentation.allowedActions(in: .business).isEmpty)
     }
 
+    @Test func e01IsFullInHomeModeAndUnavailableInBusinessMode() {
+        let screen = PhoneE01E11Key.e01
+        #expect(screen.scope(in: .home) == .full)
+        #expect(screen.scope(in: .business) == .unavailable)
+        #expect(screen.allowedActions == [.startRecipeWizard, .startBatch])
+
+        let presentation = PhoneE01E11Presentation(
+            screen: .e01,
+            title: "Recipe wizard",
+            fields: [],
+            actions: [
+                PhoneE01E11ActionItem(action: .startRecipeWizard, label: "Create recipe"),
+                PhoneE01E11ActionItem(action: .startBatch, label: "Start batch"),
+                PhoneE01E11ActionItem(action: .receiveStock, label: "Receive stock"),
+            ]
+        )
+
+        #expect(
+            presentation.allowedActions(in: .home).map(\.action)
+                == [.startRecipeWizard, .startBatch]
+        )
+        #expect(presentation.allowedActions(in: .business).isEmpty)
+    }
+
     @Test func readOnlyScreensExposeNoMutationActions() {
         for screen in [PhoneE01E11Key.e03, .e06, .e09] {
             #expect(screen.allowedActions.isEmpty)
         }
+    }
+
+    @Test func fermentationScreenIsReadOnlyInEachMode() {
+        #expect(PhoneE01E11Key.e06.scope(in: .home) == .readOnly)
+        #expect(PhoneE01E11Key.e06.scope(in: .business) == .readOnly)
+        #expect(PhoneE01E11Key.e06.allowedActions.isEmpty)
+        #expect(
+            PhoneE01E11Key.e06.apiOperations
+                == ["batch_list", "batch_get", "measurement_list"]
+        )
+    }
+
+    @Test func fermentationScreenHidesMeasurementEntryInTheCompactAdapter() {
+        let presentation = PhoneE01E11Presentation(
+            screen: .e06,
+            title: "Fermentation",
+            fields: [
+                PhoneE01E11Field(id: "gravity", label: "Gravity", value: "1.012"),
+            ],
+            actions: [
+                PhoneE01E11ActionItem(action: .recordMeasurement, label: "Record measurement"),
+                PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
+            ]
+        )
+
+        #expect(presentation.allowedActions(in: .home).isEmpty)
+        #expect(presentation.allowedActions(in: .business).isEmpty)
     }
 
     @Test func shortActionsRemainWithinThePlanAllowlist() {
@@ -113,6 +170,7 @@ struct PhoneE01E11ScopeTests {
         #expect(operationIDs.contains("stock_receive"))
         #expect(operationIDs.contains("settings_update"))
         #expect(operationIDs.contains("vessels_list"))
+        #expect(operationIDs.contains("measurement_list"))
     }
 
     @Test func compactAdapterFiltersActionsAndModes() {
