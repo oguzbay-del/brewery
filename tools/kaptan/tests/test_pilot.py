@@ -62,6 +62,20 @@ class PilotTests(unittest.TestCase):
                 with self.assertRaises(pilot.PilotError):
                     pilot.generate("task", KEY, provider(content, finish))
 
+    def test_code_fence_and_standard_unified_diff_are_normalized(self):
+        plain = PATCH.split("\n", 1)[1]
+        for text in [PATCH, "  " + PATCH, "\x60\x60\x60diff\n" + PATCH + "\x60\x60\x60", plain,
+                     "\x60\x60\x60patch\n" + plain + "\x60\x60\x60"]:
+            with self.subTest(text=text):
+                patch, _ = pilot.generate("task", KEY, provider(text))
+                self.assertEqual(patch, PATCH)
+
+    def test_preface_unclosed_fence_and_path_traversal_are_rejected(self):
+        for text in ["Here is the fix:\n" + PATCH, "\x60\x60\x60diff\n" + PATCH,
+                     "--- a/../outside\n+++ b/../outside\n@@ -1 +1 @@\n-x\n+y\n"]:
+            with self.assertRaises(pilot.PilotError):
+                pilot.generate("task", KEY, provider(text))
+
     def test_redirect_is_refused(self):
         with self.assertRaisesRegex(pilot.PilotError, "redirect refused"):
             pilot.NoRedirect().redirect_request(None, None, 302, "", {}, "https://example.com")
