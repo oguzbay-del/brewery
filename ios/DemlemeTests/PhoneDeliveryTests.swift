@@ -62,6 +62,12 @@ struct PhoneDeliveryScopeTests {
         #expect(PhoneDeliveryScreen.e34.readOperations.isEmpty)
     }
 
+    @Test("E30 device pairing writes only through device_create")
+    func devicePairingWritesOnlyThroughDeviceCreate() {
+        #expect(PhoneDeliveryScreen.e30.writeOperations == ["device_create"])
+        #expect(PhoneDeliveryScreen.e30.readOperations == ["device_list"])
+    }
+
     @Test("The four-question wizard advances and returns")
     func wizardMovesWithinFourSteps() {
         var state = PhoneEquipmentWizardState()
