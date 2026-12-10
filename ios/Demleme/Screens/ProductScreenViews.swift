@@ -56,24 +56,28 @@ struct IPadProductScreensView: View {
     @ViewBuilder
     private func detail(_ key: ProductScreenKey) -> some View {
         let reference = ProductScreenReference.reference(for: key)
-        switch reference.route {
-        case .batchStart:
-            BatchStartScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.batchStart
-            )
-        case .recipeScale:
-            RecipeScaleScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.recipeScale
-            )
-        case .calculationResult:
-            HowCalculatedScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.calculation
-            )
-        case let .blocked(blocker):
-            ProductScreenBlockedView(reference: reference, blocker: blocker)
+        if key.rawValue.lowercased() == "e43" {
+            QualityDeviationScreen(reference: reference)
+        } else {
+            switch reference.route {
+            case .batchStart:
+                BatchStartScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.batchStart
+                )
+            case .recipeScale:
+                RecipeScaleScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.recipeScale
+                )
+            case .calculationResult:
+                HowCalculatedScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.calculation
+                )
+            case let .blocked(blocker):
+                ProductScreenBlockedView(reference: reference, blocker: blocker)
+            }
         }
     }
 }
@@ -147,7 +151,7 @@ struct BatchStartScreen: View {
         case let .ready(result):
             Callout(tone: .success, title: "\(result.code) · \(result.name)")
                 .accessibilityIdentifier("screen.e46.ready")
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await create() }
             }
@@ -214,7 +218,7 @@ struct RecipeScaleScreen: View {
             ProgressView(ProductScreenCopy.loading())
         case let .ready(result):
             ScaleResultView(result: result)
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await preview() }
             }
@@ -299,7 +303,7 @@ struct HowCalculatedScreen: View {
         case let .ready(result):
             CalculationResultView(result: result)
                 .accessibilityIdentifier("screen.e51.ready")
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await load() }
             }
@@ -353,6 +357,37 @@ struct ProductScreenBlockedView: View {
     }
 }
 
+/// E43 quality deviation view. The record lifecycle endpoint is missing, so this
+/// screen shows the unavailable state only. It has no create, update or close action.
+struct QualityDeviationScreen: View {
+    let reference: ProductScreenReference
+
+    @State private var store = ProductScreenStore<String>()
+
+    var body: some View {
+        content
+            .navigationTitle(ProductScreenCopy.title(reference.key))
+            .background(DemlemeColor.bg)
+            .onAppear { store.markUnavailable() }
+            .accessibilityIdentifier("screen.e43")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch store.phase {
+        case .unavailable:
+            ContentUnavailableView(
+                ProductScreenCopy.blockedTitle(),
+                systemImage: "lock.shield"
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        default:
+            ProgressView(ProductScreenCopy.loading())
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
 struct ProductScreenFailureView<Value: Equatable>: View {
     let phase: ProductScreenPhase<Value>
     let retry: () -> Void
@@ -385,7 +420,7 @@ struct ProductScreenFailureView<Value: Equatable>: View {
             } else {
                 ProductScreenCopy.loadError()
             }
-        case .idle, .loading, .ready:
+        case .idle, .loading, .ready, .unavailable:
             ""
         }
     }
