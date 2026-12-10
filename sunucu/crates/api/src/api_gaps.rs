@@ -810,3 +810,42 @@ pub const MODULE: crate::modules::Module = crate::modules::Module {
     operations: spec::OPERATIONS,
     openapi: <ModuleDoc as utoipa::OpenApi>::openapi,
 };
+
+#[cfg(test)]
+mod tests {
+    use super::style_fit_metric;
+
+    #[test]
+    fn style_fit_metric_within_at_both_bounds() {
+        let lower = style_fit_metric("og", 1.056, 1.056, 1.075);
+        assert_eq!(lower.status, "within");
+        assert_eq!(lower.key, "og");
+        assert_eq!(lower.value.to_bits(), 1.056_f64.to_bits());
+        assert_eq!(lower.min.to_bits(), 1.056_f64.to_bits());
+        assert_eq!(lower.max.to_bits(), 1.075_f64.to_bits());
+
+        let upper = style_fit_metric("og", 1.075, 1.056, 1.075);
+        assert_eq!(upper.status, "within");
+        assert_eq!(upper.key, "og");
+        assert_eq!(upper.value.to_bits(), 1.075_f64.to_bits());
+        assert_eq!(upper.min.to_bits(), 1.056_f64.to_bits());
+        assert_eq!(upper.max.to_bits(), 1.075_f64.to_bits());
+    }
+
+    #[test]
+    fn style_fit_metric_below_and_above() {
+        let below = style_fit_metric("abv", 3.9, 4.0, 6.0);
+        assert_eq!(below.status, "below");
+        assert_eq!(below.key, "abv");
+        assert_eq!(below.value.to_bits(), 3.9_f64.to_bits());
+        assert_eq!(below.min.to_bits(), 4.0_f64.to_bits());
+        assert_eq!(below.max.to_bits(), 6.0_f64.to_bits());
+
+        let above = style_fit_metric("abv", 6.1, 4.0, 6.0);
+        assert_eq!(above.status, "above");
+        assert_eq!(above.key, "abv");
+        assert_eq!(above.value.to_bits(), 6.1_f64.to_bits());
+        assert_eq!(above.min.to_bits(), 4.0_f64.to_bits());
+        assert_eq!(above.max.to_bits(), 6.0_f64.to_bits());
+    }
+}
