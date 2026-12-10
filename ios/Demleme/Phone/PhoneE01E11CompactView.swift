@@ -89,4 +89,26 @@ struct PhoneE01E11CompactView: View {
     }
     .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
 }
+
+#Preview("Phone E05 paper scan · EN") {
+    NavigationStack {
+        PhoneE01E11CompactView(
+            presentation: PhoneE01E11Presentation(
+                screen: .e05,
+                title: "Paper scan",
+                fields: [
+                    PhoneE01E11Field(id: "document", label: "Document", value: "Receipt photo"),
+                    PhoneE01E11Field(id: "status", label: "Status", value: "Waiting for review"),
+                ],
+                actions: [
+                    PhoneE01E11ActionItem(action: .scanDocument, label: "Scan document"),
+                    PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
+                    PhoneE01E11ActionItem(action: .receiveStock, label: "Receive stock"),
+                ]
+            ),
+            mode: .home,
+            perform: { _ in }
+        )
+    }
+}
 #endif

@@ -28,6 +28,11 @@ struct PhoneE01E11ScopeTests {
         #expect(PhoneE01E11Key.e10.scope(in: .business) == .full)
     }
 
+    @Test func paperScanUsesShortActionsInBothModes() {
+        #expect(PhoneE01E11Key.e05.scope(in: .home) == .shortActions)
+        #expect(PhoneE01E11Key.e05.scope(in: .business) == .shortActions)
+    }
+
     @Test func readOnlyScreensExposeNoMutationActions() {
         for screen in [PhoneE01E11Key.e03, .e06, .e09] {
             #expect(screen.allowedActions.isEmpty)
