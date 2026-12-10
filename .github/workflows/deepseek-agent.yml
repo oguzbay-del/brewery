@@ -137,7 +137,7 @@ jobs:
       body_sha: ${{ steps.pre.outputs.body_sha }}
     # The bot itself never starts a run. Non-matching events are skipped here.
     if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.issue != '' && inputs.issue != 'kaptan-pilot' && inputs.issue != 'kaptan-aider-pilot') ||
+      (github.event_name == 'workflow_dispatch' && inputs.issue != '' && inputs.issue != 'kaptan-pilot' && inputs.issue != 'kaptan-aider-pilot' && inputs.issue != 'kaptan-diff-pilot') ||
       (
         github.actor != 'github-actions[bot]' &&
         (
@@ -350,6 +350,7 @@ jobs:
           git show "origin/$DEFAULT_BRANCH:.github/korumali-yollar.txt" > "$trusted/korumali-yollar.txt"
           git show "origin/$DEFAULT_BRANCH:tools/kaptan/full_diff_gate.py" > "$trusted/full_diff_gate.py"
           git show "origin/$DEFAULT_BRANCH:tools/kaptan/leases.py" > "$trusted/leases.py"
+          git show "origin/$DEFAULT_BRANCH:tools/kaptan/edit.py" > "$trusted/kaptan-edit.py"
           {
             echo "dir=$trusted"
             echo "work=$work"
@@ -403,7 +404,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install Aider
-        if: needs.resolve.outputs.go == 'true'
+        if: needs.resolve.outputs.go == 'true' && needs.resolve.outputs.actor == 'deepseek'
         shell: bash
         run: |
           set -euo pipefail
@@ -498,7 +499,7 @@ jobs:
           <!-- coding-attempt:v1 actor=$AGENT_ACTOR head=$EXPECTED_SHA body=$EXPECTED_BODY_SHA -->
           Reserved one bounded coding session. This marker is not proof of a billed API call."
 
-      - name: Run Aider with the selected coding provider
+      - name: Run the selected coding provider
         if: needs.resolve.outputs.go == 'true'
         shell: bash
         env:
@@ -509,6 +510,7 @@ jobs:
           N: ${{ needs.resolve.outputs.n }}
           EXPECTED_SHA: ${{ needs.resolve.outputs.expected_sha }}
           EXPECTED_BODY_SHA: ${{ needs.resolve.outputs.body_sha }}
+          TRUSTED: ${{ steps.trust.outputs.dir }}
         run: |
           set -euo pipefail
           # Select only the matching credential. A missing Kaptan key cannot use DeepSeek.
@@ -562,7 +564,18 @@ jobs:
               "${files[@]}" > "$WORK/aider.log" 2>&1
           }
 
-          if ! run_aider; then
+          if [[ "$AGENT_ACTOR" == "kaptan" ]]; then
+            # One direct bounded diff request. No Aider or provider fallback.
+            export KAPTAN_API_KEY="$provider_key"
+            unset OPENAI_API_KEY
+            editor=(python3 -I "$TRUSTED/kaptan-edit.py" --repo "$GITHUB_WORKSPACE" --prompt-file "$WORK/prompt.md")
+            for file in "${files[@]}"; do editor+=(--target "$file"); done
+            if ! "${editor[@]}" > "$WORK/provider-metadata.json"; then
+              echo "Kaptan direct patch failed. No automatic retry." > "$WORK/reason.txt"
+              exit 1
+            fi
+            cat "$WORK/provider-metadata.json"
+          elif ! run_aider; then
             # A provider failure is not a reason to spend on another provider.
             echo "The selected coding provider failed. No automatic retry. See the run." > "$WORK/reason.txt"
             echo "::error::The coding provider failed. No raw model output is published."
@@ -1110,9 +1123,79 @@ jobs:
         if: failure()
         run: echo "::error::Kaptan Aider pilot failed. No raw model output or automatic retry."
 
+  kaptan-diff-pilot:
+    name: Kaptan direct diff compatibility
+    if: github.event_name == 'workflow_dispatch' && inputs.issue == 'kaptan-diff-pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - name: Check pause before the isolated direct diff pilot
+        shell: bash
+        run: |
+          set -euo pipefail
+          for item in "$LOOP_CONTROL_ISSUE" 1488; do
+            labels="$(gh api "repos/$GH_REPO/issues/$item" --jq '.labels[].name')"
+            if printf '%s\n' "$labels" | grep -Eqx 'loop:pause|loop:needs-owner'; then
+              echo "::error::Direct diff pilot stopped."
+              exit 1
+            fi
+          done
+
+      - name: Load the reviewed adapter from this exact workflow commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Prepare an isolated owner tuple fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/kaptan-diff-fixture"
+          mkdir "$fixture"
+          git -C "$fixture" init -q
+          git -C "$fixture" config user.name "Coding pilot"
+          git -C "$fixture" config user.email "pilot@example.invalid"
+          printf 'OWNERS = ("deepseek",)\n' > "$fixture/example.py"
+          git -C "$fixture" add example.py
+          git -C "$fixture" commit -qm "Fixture"
+          printf '%s\n' 'Change only example.py. Add "kaptan" as the second string in the OWNERS tuple. Preserve "deepseek". Return only one complete unified git diff with a/ and b/ paths. No explanation, imports, functions or other edits.' > "$RUNNER_TEMP/kaptan-diff-task.md"
+
+      - name: Make one bounded direct coding request
+        shell: bash
+        env:
+          GH_TOKEN: ""
+          KAPTAN_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/kaptan-diff-fixture"
+          chmod -R a-w "$fixture/.git"
+          trap 'chmod -R u+w "$fixture/.git"' EXIT
+          python3 -I tools/kaptan/edit.py --repo "$fixture" --prompt-file "$RUNNER_TEMP/kaptan-diff-task.md" --target example.py > "$RUNNER_TEMP/kaptan-diff-metadata.json"
+
+      - name: Verify the exact fixture and numeric usage without credentials
+        env:
+          GH_TOKEN: ""
+        run: |
+          python3 -I - <<'PY'
+          import ast, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          source = root / "kaptan-diff-fixture" / "example.py"
+          if source.is_symlink() or ast.dump(ast.parse(source.read_text())) != ast.dump(ast.parse('OWNERS = ("deepseek", "kaptan")\n')):
+              raise SystemExit("Generated fixture differs from the expected safe code.")
+          metadata = json.loads((root / "kaptan-diff-metadata.json").read_text())
+          print(json.dumps(metadata, sort_keys=True))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as output:
+              output.write("Direct Kaptan diff applied and exact owner tuple verified. No repository code changed.\n")
+          PY
+
   coding-control-tests:
     name: Coding queue control tests
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.issue == 'kaptan-aider-pilot')
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["kaptan-aider-pilot","kaptan-diff-pilot"]'), inputs.issue))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -1126,3 +1209,4 @@ jobs:
           persist-credentials: false
       - name: Run deterministic queue, lease, recovery and diff tests
         run: python3 -m unittest discover -s tools/kaptan/tests -v
+
