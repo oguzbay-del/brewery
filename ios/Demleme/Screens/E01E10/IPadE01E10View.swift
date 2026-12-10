@@ -2,7 +2,7 @@ import SwiftUI
 
 struct IPadE01E10View: View {
     @State private var store: IPadE01E10Store
-    @SceneStorage("ipad.e01e10.screen") private var screenRaw: String
+    @SceneStorage("ipad.e01e10.screen") private var screenRaw: String = IPadScreenKey.e01.rawValue
     @SceneStorage("ipad.e01e10.inspector") private var showInspector = false
 
     init(service: any IPadE01E10Service, initialScreen: IPadScreenKey = .e01) {
