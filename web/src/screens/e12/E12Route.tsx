@@ -47,6 +47,12 @@ type Load =
   | { kind: 'ready'; profiles: WaterProfile[] }
   | { kind: 'failed'; status: number | null };
 
+interface AcidDose {
+  volume: number | null;
+  /** When undefined, the acid strength from the route context is the default. */
+  concentration?: number | null;
+}
+
 function statusOf(error: unknown): number | null {
   return error instanceof ApiError ? error.status : null;
 }
@@ -71,6 +77,16 @@ function loadState(load: Load, text: E12Text, retry: () => void): E12ScreenState
 
 function format(value: number): string {
   return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
+}
+
+function acidConcentration(
+  id: string,
+  doses: Record<string, AcidDose>,
+  strengths: Record<string, number> | undefined,
+): number | null {
+  const dose = doses[id]?.concentration;
+  if (dose !== undefined) return dose;
+  return strengths?.[id] ?? null;
 }
 
 function mapResults(data: WaterCalculateResponse, text: E12Text): E12Result[] {
@@ -105,11 +121,25 @@ function mapResults(data: WaterCalculateResponse, text: E12Text): E12Result[] {
   );
 }
 
+function buildAcids(
+  context: E12RouteContext,
+  doses: Record<string, AcidDose>,
+): { acid: string; volume_ml: number; concentration_pct: number }[] {
+  const acids: { acid: string; volume_ml: number; concentration_pct: number }[] = [];
+  for (const acid of Object.keys(context.acidStrengths ?? {})) {
+    const volume = doses[acid]?.volume ?? null;
+    const concentration = acidConcentration(acid, doses, context.acidStrengths);
+    if (volume === null || volume <= 0 || concentration === null) continue;
+    acids.push({ acid, volume_ml: volume, concentration_pct: concentration });
+  }
+  return acids;
+}
+
 function buildRequest(
   profile: WaterProfile,
   context: E12RouteContext,
   salts: Record<string, number | null>,
-  acids: Record<string, number | null>,
+  acids: Record<string, AcidDose>,
 ): WaterCalculateRequest {
   const request: WaterCalculateRequest = {
     kind: context.kind,
@@ -135,13 +165,7 @@ function buildRequest(
   if (context.mashPh) {
     request.mash_ph = {
       ...context.mashPh,
-      acids: Object.entries(acids)
-        .filter(([, volume]) => volume !== null && volume > 0)
-        .map(([acid, volume]) => ({
-          acid,
-          volume_ml: volume as number,
-          concentration_pct: context.acidStrengths?.[acid] as number,
-        })),
+      acids: buildAcids(context, acids),
     };
   }
   return request;
@@ -153,9 +177,10 @@ export function E12Route({ workspaceId, context }: E12RouteProps) {
   const [attempt, setAttempt] = useState(0);
   const [profileId, setProfileId] = useState<string | null>(null);
   const [salts, setSalts] = useState<Record<string, number | null>>({});
-  const [acids, setAcids] = useState<Record<string, number | null>>({});
+  const [acids, setAcids] = useState<Record<string, AcidDose>>({});
   const [results, setResults] = useState<E12Result[]>([]);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [matchProfileName, setMatchProfileName] = useState<string | null>(null);
   const [calcFailure, setCalcFailure] = useState<number | null | undefined>(undefined);
   const [isCalculating, setIsCalculating] = useState(false);
 
@@ -191,10 +216,12 @@ export function E12Route({ workspaceId, context }: E12RouteProps) {
       .then((data) => {
         setResults(mapResults(data, text));
         setWarnings(data.warnings ?? []);
+        setMatchProfileName(profile.name ?? profile.id);
       })
       .catch((error: unknown) => {
         setResults([]);
         setWarnings([]);
+        setMatchProfileName(null);
         setCalcFailure(statusOf(error));
       })
       .finally(() => setIsCalculating(false));
@@ -234,17 +261,36 @@ export function E12Route({ workspaceId, context }: E12RouteProps) {
       }))}
       onSaltChange={(id, value) => setSalts((current) => ({ ...current, [id]: value }))}
       acidLegend={text.acids}
-      acids={acidIds.map((id) => ({
-        id,
-        label: text.acid[id as keyof E12Text['acid']] ?? id,
-        unit: text.mlUnit,
-        value: acids[id] ?? null,
-      }))}
-      onAcidChange={(id, value) => setAcids((current) => ({ ...current, [id]: value }))}
+      acids={acidIds.map((id) => {
+        const label = text.acid[id as keyof E12Text['acid']] ?? id;
+        return {
+          id,
+          volumeLabel: `${label}, ${text.volume}`,
+          volumeUnit: text.mlUnit,
+          volume: acids[id]?.volume ?? null,
+          concentrationLabel: `${label}, ${text.concentration}`,
+          concentrationUnit: text.percentUnit,
+          concentration: acidConcentration(id, acids, context.acidStrengths),
+        };
+      })}
+      onAcidVolumeChange={(id, value) =>
+        setAcids((current) => ({
+          ...current,
+          [id]: { volume: value, concentration: current[id]?.concentration },
+        }))
+      }
+      onAcidConcentrationChange={(id, value) =>
+        setAcids((current) => ({
+          ...current,
+          [id]: { volume: current[id]?.volume ?? null, concentration: value },
+        }))
+      }
       calculateLabel={text.calculate}
       onCalculate={onCalculate}
       isCalculating={isCalculating}
       resultsLegend={text.results}
+      matchLabel={text.matchLabel}
+      matchProfileName={matchProfileName}
       results={results}
       phNote={phNote}
     />

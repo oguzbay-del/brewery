@@ -13,24 +13,30 @@ export default function BackwardPlanForm({ workspaceId, strings }: Props) {
   const [readyDate, setReadyDate] = useState('');
   const [result, setResult] = useState<BackwardPlanResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting) return;
     setError(null);
     setResult(null);
-    if (!recipeVersionId.trim() || !readyDate) {
+    const recipeVersion = recipeVersionId.trim();
+    if (!recipeVersion || !readyDate) {
       setError(strings.error);
       return;
     }
+    setSubmitting(true);
     try {
       setResult(
         await createBackwardPlan(workspaceId, {
-          recipe_version_id: recipeVersionId.trim(),
+          recipe_version_id: recipeVersion,
           ready_date: readyDate,
         }),
       );
     } catch {
       setError(strings.error);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -51,7 +57,9 @@ export default function BackwardPlanForm({ workspaceId, strings }: Props) {
           value={readyDate}
           onChange={(event) => setReadyDate(event.target.value)}
         />
-        <button type="submit">{strings.plan}</button>
+        <button type="submit" disabled={submitting}>
+          {strings.plan}
+        </button>
       </form>
       {error && <p role="alert">{error}</p>}
       {result && (
