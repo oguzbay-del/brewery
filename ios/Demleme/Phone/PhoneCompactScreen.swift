@@ -2,10 +2,22 @@ import SwiftUI
 
 struct PhoneCompactScreen: View {
     let presentation: PhoneCompactPresentation
+    var onToolRequest: ((PhoneE16ToolRequest) -> Void)? = nil
     let onAction: (PhoneCompactAction) -> Void
 
     var body: some View {
-        if PhoneScreenScope.hasAdapter(for: presentation.screen) {
+        if presentation.screen == .e16 {
+            PhoneE16CompactView(
+                results: toolResults,
+                perform: { request in
+                    if let toolHandler = onToolRequest {
+                        toolHandler(request)
+                    } else {
+                        onAction(request.action)
+                    }
+                }
+            )
+        } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
             ScrollView {
                 VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                     Text(presentation.title)
@@ -39,6 +51,14 @@ struct PhoneCompactScreen: View {
             .accessibilityIdentifier("phone.\(screenID).screen")
         } else {
             EmptyView()
+        }
+    }
+
+    private var toolResults: [PhoneE16ToolResult] {
+        presentation.sections.flatMap { section in
+            section.fields.map { field in
+                PhoneE16ToolResult(id: field.id, title: field.label, value: field.value)
+            }
         }
     }
 

@@ -143,6 +143,10 @@ struct PhoneScreenScopeTests {
         #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e16))
     }
 
+    @Test func e16RunToolIsPermitted() {
+        #expect(PhoneScreenScope.allows(.runTool, for: .e16))
+    }
+
     @Test func fieldScanKeepsExistingOwner() {
         #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(!PhoneScreenScope.hasAdapter(for: .e24))

@@ -1,5 +1,59 @@
 import SwiftUI
 
+private func phoneE16Presentation() -> PhoneCompactPresentation {
+    PhoneCompactPresentation(
+        screen: .e16,
+        title: "Tools",
+        sections: [
+            PhoneCompactSection(
+                id: "refractometer",
+                title: "Refractometer",
+                fields: [
+                    PhoneCompactField(
+                        id: "refractometer_result",
+                        label: "Refractometer",
+                        value: "1.012"
+                    )
+                ]
+            ),
+            PhoneCompactSection(
+                id: "carbonation",
+                title: "Carbonation",
+                fields: [
+                    PhoneCompactField(
+                        id: "carbonation_result",
+                        label: "Carbonation",
+                        value: "2.4 volumes"
+                    )
+                ]
+            ),
+            PhoneCompactSection(
+                id: "dilution",
+                title: "Dilution",
+                fields: [
+                    PhoneCompactField(
+                        id: "dilution_result",
+                        label: "Dilution",
+                        value: "18.4 L"
+                    )
+                ]
+            ),
+            PhoneCompactSection(
+                id: "gravity",
+                title: "Unit converter",
+                fields: [
+                    PhoneCompactField(
+                        id: "gravity_result",
+                        label: "Unit converter",
+                        value: "12.0 °P"
+                    )
+                ]
+            )
+        ],
+        actions: []
+    )
+}
+
 #Preview("E12 · phone · read-only · EN", traits: .fixedLayout(width: 393, height: 852)) {
     PhoneCompactScreen(
         presentation: PhoneCompactPresentation(
@@ -93,6 +147,32 @@ import SwiftUI
                 )
             ]
         ),
+        onAction: { _ in }
+    )
+    .dynamicTypeSize(.accessibility3)
+}
+
+#Preview("E16 · phone · tools · EN", traits: .fixedLayout(width: 393, height: 852)) {
+    PhoneCompactScreen(
+        presentation: phoneE16Presentation(),
+        onToolRequest: { _ in },
+        onAction: { _ in }
+    )
+}
+
+#Preview("E16 · phone · tools · dark", traits: .fixedLayout(width: 393, height: 852)) {
+    PhoneCompactScreen(
+        presentation: phoneE16Presentation(),
+        onToolRequest: { _ in },
+        onAction: { _ in }
+    )
+    .preferredColorScheme(.dark)
+}
+
+#Preview("E16 · phone · tools · Dynamic Type 3", traits: .fixedLayout(width: 393, height: 852)) {
+    PhoneCompactScreen(
+        presentation: phoneE16Presentation(),
+        onToolRequest: { _ in },
         onAction: { _ in }
     )
     .dynamicTypeSize(.accessibility3)
