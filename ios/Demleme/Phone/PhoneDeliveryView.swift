@@ -33,6 +33,17 @@ struct PhoneDeliveryView: View {
         _query = State(initialValue: request.query)
     }
 
+    /// A screen accepts a query only when its read operations contain `search`.
+    static func supportsSearch(_ screen: PhoneDeliveryScreen) -> Bool {
+        screen.readOperations.contains("search")
+    }
+
+    /// The server applies the permission check. The device only sends the typed text.
+    static func searchQuery(for screen: PhoneDeliveryScreen, typed: String) -> String {
+        guard supportsSearch(screen) else { return "" }
+        return typed.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     var body: some View {
         content
             .navigationTitle(text.title)
@@ -72,14 +83,7 @@ struct PhoneDeliveryView: View {
             }
         } else {
             List {
-                if let searchPlaceholder = text.searchPlaceholder {
-                    TextField(searchPlaceholder, text: $query)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .submitLabel(.search)
-                        .onSubmit { Task { await reload() } }
-                        .accessibilityIdentifier("phone.\(screenID).search")
-                }
+                searchField
 
                 if snapshot.isEmpty {
                     PhoneStateView(
@@ -105,6 +109,31 @@ struct PhoneDeliveryView: View {
             .listStyle(.insetGrouped)
             .refreshable { await reload() }
         }
+    }
+
+    /// Global search field. Only a search screen shows it.
+    @ViewBuilder
+    private var searchField: some View {
+        if Self.supportsSearch(route.screen) {
+            TextField(
+                text.searchPlaceholder ?? "",
+                text: $query,
+                prompt: text.searchPlaceholder.map { Text(verbatim: $0) }
+            )
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.search)
+            .onSubmit { Task { await reload() } }
+            .accessibilityLabel(searchFieldLabel)
+            .accessibilityIdentifier("phone.\(screenID).search")
+        }
+    }
+
+    private var searchFieldLabel: Text {
+        if let placeholder = text.searchPlaceholder {
+            return Text(verbatim: placeholder)
+        }
+        return Text(verbatim: text.title)
     }
 
     private func rowView(_ row: PhoneDeliveryRow) -> some View {
@@ -164,6 +193,8 @@ struct PhoneDeliveryView: View {
     }
 
     private var hasAction: Bool {
+        // A read-only screen such as E27 never shows a write control.
+        guard route.screen.mode != .readOnly else { return false }
         guard let operation else { return false }
         return PhoneDeliveryActionPolicy.permits(operation: operation, for: route.screen)
             && text.actionTitle != nil
@@ -181,7 +212,7 @@ struct PhoneDeliveryView: View {
 
     private func reload() async {
         var next = request
-        next.query = query
+        next.query = Self.searchQuery(for: route.screen, typed: query)
         await store.load(route: route, request: next)
     }
 }

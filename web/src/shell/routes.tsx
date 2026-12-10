@@ -3,6 +3,7 @@ import { PageHeader } from '../kit/PageHeader/PageHeader';
 import type { ShellLabels } from './AppShell';
 import { ModulesList } from '../settings/ModulesList';
 import SignInScreen from '../signin/SignInScreen';
+import InviteAcceptanceScreen from '../invites/InviteAcceptanceScreen';
 import { E48Route } from '../screens/e48';
 import { e48Text } from '../screens/e48/text';
 
@@ -14,6 +15,8 @@ import { useModuleAccess } from '../modules/ModulesProvider';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { matchWp01Route, Wp01RouteContent } from '../screen-delivery/wp01/routes';
 import { ROUTE_MODULES, ROUTES, type AppRoute } from './navigation';
+import { ScreenRouteContent } from './ScreenRouteContent';
+import { matchScreenRoute } from './screenRoutes';
 
 export { ROUTES, type AppRoute };
 
@@ -51,10 +54,32 @@ function BatchHeading({ title }: { title: string }) {
   return <h1>{title}</h1>;
 }
 
+// E07 (K9): the shopping list shows on Home. Hide it when the stock module is off.
+function HomeShoppingList() {
+  const access = useModuleAccess('stock');
+  if (access === 'off') return null;
+  return (
+    <ModuleGate moduleId="stock">
+      <StockRoute />
+    </ModuleGate>
+  );
+}
+
 export const SIGNIN_HASH = '#/signin';
 // Account deletion (E48) is reached from Settings. Like sign-in, it is not a module
 // and not in ROUTES; it renders outside ModuleGate.
 export const ACCOUNT_DELETION_HASH = '#/settings/account-deletion';
+// Invitation acceptance (E64) is reached from an e-mail link before the user has a
+// workspace, so it renders outside ModuleGate, like sign-in.
+export function matchInviteHash(hash: string): string | null {
+  const token = /^#\/invite\/([^/?#]+)$/.exec(hash)?.[1];
+  if (!token) return null;
+  try {
+    return decodeURIComponent(token);
+  } catch {
+    return null;
+  }
+}
 
 export function RouteContent({ labels }: { labels: ShellLabels }) {
   const hash = useHashLocation();
@@ -62,7 +87,10 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
   // It is not in ROUTES because it is not a navigation entry.
   if (hash === SIGNIN_HASH) return <SignInScreen />;
   if (hash === ACCOUNT_DELETION_HASH) return <E48Route />;
+  const inviteToken = matchInviteHash(hash);
+  if (inviteToken !== null) return <InviteAcceptanceScreen token={inviteToken} />;
   const wp01Match = matchWp01Route(hash);
+  const screenMatch = wp01Match ? null : matchScreenRoute(hash);
   const route = readHashRoute(hash);
   const title: Record<AppRoute, string> = {
     '/': labels.home,
@@ -75,10 +103,12 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
 
   return (
     <section
-      aria-labelledby={!wp01Match && route !== '/batches' ? 'app-route-heading' : undefined}
-      aria-label={!wp01Match && route === '/batches' ? title[route] : undefined}
+      aria-labelledby={
+        !wp01Match && !screenMatch && route !== '/batches' ? 'app-route-heading' : undefined
+      }
+      aria-label={!wp01Match && !screenMatch && route === '/batches' ? title[route] : undefined}
     >
-      {wp01Match ? null : route === '/batches' ? (
+      {wp01Match || screenMatch ? null : route === '/batches' ? (
         <BatchHeading title={title[route]} />
       ) : (
         <PageHeader title={title[route]} headingId="app-route-heading" />
@@ -88,9 +118,14 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
         <ModuleGate moduleId={wp01Match.moduleId}>
           <Wp01RouteContent match={wp01Match} />
         </ModuleGate>
+      ) : screenMatch ? (
+        <ModuleGate moduleId={screenMatch.route.moduleId}>
+          <ScreenRouteContent match={screenMatch} />
+        </ModuleGate>
       ) : (
         <>
           <ModuleGate moduleId={ROUTE_MODULES[route]}>
+            {route === '/' && <HomeShoppingList />}
             {route === '/batches' && <BatchRoute />}
             {route === '/stock' && <StockRoute />}
             {route === '/containers' && <ContainersScreen />}
