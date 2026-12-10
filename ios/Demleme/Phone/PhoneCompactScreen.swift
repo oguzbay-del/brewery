@@ -5,7 +5,16 @@ struct PhoneCompactScreen: View {
     let onAction: (PhoneCompactAction) -> Void
 
     var body: some View {
-        if PhoneScreenScope.hasAdapter(for: presentation.screen) {
+        if presentation.screen == .e15 {
+            PhoneE15CompactView(
+                presentation: PhoneE15Presentation(
+                    title: presentation.title,
+                    fields: e15Fields,
+                    actions: presentation.permittedActions
+                ),
+                onAction: onAction
+            )
+        } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
             if presentation.screen == .e22 {
                 PhoneE22CompactView(presentation: presentation, onAction: onAction)
             } else {
@@ -19,6 +28,14 @@ struct PhoneCompactScreen: View {
             }
         } else {
             EmptyView()
+        }
+    }
+
+    private var e15Fields: [PhoneE15Field] {
+        presentation.sections.flatMap { section in
+            section.fields.map { field in
+                PhoneE15Field(id: field.id, label: field.label, value: field.value)
+            }
         }
     }
 }
