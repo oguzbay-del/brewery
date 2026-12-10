@@ -75,6 +75,47 @@ class LiveClaimTests(unittest.TestCase):
         trusted += [self.comment(i, "github-actions[bot]", marker.replace(head, str(i) * 40)) for i in (2, 3)]
         self.assertTrue(self.module.attempt_blocked(trusted, "deepseek", "d" * 40, body))
 
+    def pr(self, number, branch, labels=()):
+        return {"number": number, "head": {"ref": branch, "repo": {"full_name": "owner/repo"}},
+                "labels": [{"name": label} for label in labels]}
+
+    def test_review_only_overlap_does_not_block_but_active_claim_does(self):
+        own = self.pr(10, "deepseek/issue-7")
+        other = self.pr(11, "deepseek/issue-8", ["status:review"])
+        files = [{"filename": "ios/Demleme/Screens/Shared.swift"}]
+        candidate = {"number": 7, "state": "open", "is_pr": False,
+                     "labels": ["assigned-deepseek", "status:ready"],
+                     "targets": ["ios/Demleme/Screens/Shared.swift"], "claims": [],
+                     "dependencies_done": True, "source_ready": True}
+        with patch.object(self.module, "has_claim", return_value=False), patch.object(self.module, "pages") as pages:
+            reservations = self.module.pr_reservations([own, other], True)
+            self.assertEqual(self.module.guard.select_tasks([candidate], reservations)["selected"], [candidate])
+            pages.assert_not_called()
+        with patch.object(self.module, "has_claim", side_effect=lambda n: n == 11), patch.object(self.module, "pages", return_value=files):
+            reservations = self.module.pr_reservations([own, other], True)
+            self.assertEqual(reservations, ["ios/Demleme/Screens"])
+            result = self.module.guard.select_tasks([candidate], reservations)
+            self.assertEqual(result["selected"], [])
+            self.assertEqual(result["skips"][0]["reason"], "reserved path")
+
+    def test_active_status_reserves_and_unknown_scope_fails_closed(self):
+        other = self.pr(11, "deepseek/issue-8", ["status:in-progress"])
+        with patch.object(self.module, "has_claim", return_value=False), patch.object(self.module, "pages", return_value=[]):
+            with self.assertRaises(ValueError):
+                self.module.pr_reservations([other], False)
+
+    def test_duplicate_and_claimed_own_pr_are_rejected(self):
+        own = self.pr(10, "deepseek/issue-7")
+        with patch.object(self.module, "has_claim", return_value=False):
+            with self.assertRaises(ValueError):
+                self.module.pr_reservations([own], False)
+            with self.assertRaises(ValueError):
+                self.module.pr_reservations([own, own], True)
+        with patch.object(self.module, "has_claim", return_value=True):
+            with self.assertRaises(ValueError):
+                self.module.pr_reservations([own], True)
+
 
 if __name__ == "__main__":
     unittest.main()
+

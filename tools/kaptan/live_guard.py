@@ -110,6 +110,43 @@ def attempt_blocked(comments, actor, head, body_sha):
     return len(attempts) >= 3 or (actor, head, body_sha) in attempts
 
 
+def pr_reservations(prs, is_fix):
+    """Reserve PR paths only while a PR has an active writer.
+
+    The atomic directory lease still arbitrates concurrent new writers. An
+    inactive review branch is handled by serial integration, not by a lease.
+    """
+    reservations = []
+    own_prs = 0
+    for pr in prs:
+        number = pr["number"]
+        head = pr["head"]
+        branch = head["ref"]
+        same_repo = head["repo"]["full_name"] == REPO
+        same_issue = same_repo and re.fullmatch(r"(?:deepseek|kaptan)/issue-" + str(NUMBER), branch)
+        if same_issue:
+            own_prs += 1
+            if not is_fix or branch != BRANCH or own_prs > 1:
+                raise ValueError("Duplicate open PR for this issue")
+            if has_claim(number):
+                raise ValueError("Fix PR has an active claim")
+            continue
+        labels = [label["name"] for label in pr["labels"]]
+        if "status:in-progress" not in labels and not has_claim(number):
+            continue
+        files = pages("pulls/" + str(number) + "/files")
+        if not files:
+            raise ValueError("Active PR has no verifiable scope")
+        for item in files:
+            path = item["filename"]
+            if not guard.valid_path(path) or "/" not in path:
+                raise ValueError("Active PR has invalid scope")
+            reservations.append(str(Path(path).parent))
+    if is_fix and own_prs != 1:
+        raise ValueError("Fix PR not uniquely verified")
+    return reservations
+
+
 def main():
     issue = api("issues/" + str(NUMBER))
     labels = [x["name"] for x in issue["labels"]]
@@ -126,11 +163,7 @@ def main():
                     dependencies_done = False
                 elif "pull_request" in dependency and not api("pulls/" + match)["merged"]:
                     dependencies_done = False
-    reservations = []
-    for pr in pages("pulls?state=open"):
-        if pr["head"]["ref"] == BRANCH and pr["head"]["repo"]["full_name"] == REPO:
-            continue
-        reservations.extend(str(Path(x["filename"]).parent) for x in pages("pulls/" + str(pr["number"]) + "/files") if str(Path(x["filename"]).parent) != ".")
+    reservations = pr_reservations(pages("pulls?state=open"), os.environ.get("TASK_IS_FIX") == "true")
     for other in pages("issues?state=open&labels=status:in-progress"):
         if other["number"] != NUMBER and "pull_request" not in other:
             # Unclear active scopes fail closed. Do not guess their file ownership.
@@ -165,4 +198,5 @@ if __name__ == "__main__":
     except (ValueError, KeyError, TypeError, subprocess.CalledProcessError):
         print(json.dumps({"allowed": False, "reason": "Live state or active scope could not be verified"}))
         sys.exit(0)
+
 
