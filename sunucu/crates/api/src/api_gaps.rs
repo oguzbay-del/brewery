@@ -564,7 +564,8 @@ pub async fn style_fit_get(
          JOIN styles s ON s.id = $3 AND s.deleted_at IS NULL
               AND (s.workspace_id IS NULL OR s.workspace_id = r.workspace_id)
          WHERE r.id = $1 AND r.workspace_id = $2 AND r.deleted_at IS NULL
-           AND v.deleted_at IS NULL AND jsonb_typeof(v.calc_summary) = 'object'",
+           AND v.deleted_at IS NULL AND jsonb_typeof(v.calc_summary) = 'object'
+           AND v.style_id = $3",
     )
     .bind(recipe_id)
     .bind(workspace_id)

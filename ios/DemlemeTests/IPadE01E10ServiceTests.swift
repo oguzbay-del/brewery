@@ -175,6 +175,20 @@ struct IPadE01E10ServiceTests {
         } == true)
     }
 
+    @Test func recipeEditorLoadsRecipeListAndProjectsRecipeDetail() async throws {
+        let transport = ScreenPackageTransport()
+        let service = LiveIPadE01E10Service(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        let overview = try await service.overview(.e02)
+        #expect(overview.sections.map(\.title) == [IPadText.section(.recipes)])
+        let detail = try await service.detail(.e02, recordID: "record-1")
+        #expect(detail.sections.first?.records.first?.id == "record-1")
+        #expect(detail.sections.first?.records.first?.title == "Pale ale")
+        let operations = Set(await transport.operations).subtracting(["me_session_get"])
+        #expect(operations == ["recipe_list", "recipe_get"])
+    }
+
     @Test func measurementDetailRequestsTheConfiguredPageSize() async throws {
         let transport = ScreenPackageTransport()
         let service = LiveIPadE01E10Service(
