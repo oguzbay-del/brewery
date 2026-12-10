@@ -64,4 +64,10 @@ struct ProductScreenStoreTests {
             #expect(value.lines.first?.amount == 0.06)
         }
     }
+
+    @Test func markUnavailableSetsUnavailablePhase() {
+        let store = ProductScreenStore<String>()
+        store.markUnavailable()
+        #expect(store.phase == .unavailable)
+    }
 }
