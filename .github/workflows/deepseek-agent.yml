@@ -301,7 +301,8 @@ jobs:
           # Git authentication exists only in this trusted step, not in repository files.
           export GIT_CONFIG_COUNT=2
           export GIT_CONFIG_KEY_1=http.https://github.com/.extraheader
-          export GIT_CONFIG_VALUE_1="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          export GIT_CONFIG_VALUE_1="AUTHORIZATION: basic $git_auth"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # Use the existing agent branch when it exists. Otherwise start from the default branch.
@@ -763,7 +764,8 @@ jobs:
           # Git authentication exists only in this trusted step, not in repository files.
           export GIT_CONFIG_COUNT=2
           export GIT_CONFIG_KEY_1=http.https://github.com/.extraheader
-          export GIT_CONFIG_VALUE_1="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          export GIT_CONFIG_VALUE_1="AUTHORIZATION: basic $git_auth"
           # Push only a provider branch. Never push the default branch.
           if [[ ! "$BRANCH" =~ ^(deepseek|kaptan)/issue-[0-9]+$ ]]; then
             echo "Branch name is not allowed." > "$WORK/reason.txt"
