@@ -135,7 +135,7 @@ class LiveClaimTests(unittest.TestCase):
         data = {"repository": "owner/repo", "number": item["number"],
                 "body_sha": hashlib.sha256(item["body"].encode()).hexdigest(),
                 "mode": mode, "paths": paths, "source_issue": None, **extra}
-        return "<!-- coding-scope:v1 -->\n```json\n" + json.dumps(data) + "\n```"
+        return "<!-- loop:v2 actor=chatgpt kind=scope ref=none round=1 -->\n<!-- coding-scope:v1 -->\n```json\n" + json.dumps(data) + "\n```"
 
     def test_scope_authentication_edit_and_body_binding(self):
         item = {"number": 8, "body": "current"}
@@ -175,6 +175,20 @@ class LiveClaimTests(unittest.TestCase):
         declaration = {"mode": "writer", "source_issue": 8, "paths": ["ios/Demleme/Screens/A.swift"]}
         with patch.object(self.module, "declared_scope", return_value=declaration), patch.object(self.module, "api", side_effect=self.source), patch.object(self.module, "has_claim", side_effect=lambda n: n == 8), patch.object(self.module, "pages", return_value=[{"filename": "ios/Demleme/Screens/A.swift"}]):
             self.assertIn("ios/Demleme/Screens", self.module.pr_reservations([other], False))
+
+    def test_ready_issue_claim_reserves_scope_and_inactive_issue_is_skipped(self):
+        ready = {"number": 8, "comments": 1, "labels": [{"name": "status:ready"}], "body": "scope"}
+        inactive = {"number": 9, "comments": 0, "labels": [{"name": "status:ready"}], "body": "no template"}
+        with patch.object(self.module, "has_claim", side_effect=lambda n: n == 8) as claims, patch.object(self.module, "active_paths", return_value=["ios/Demleme/Screens/A.swift"]) as paths:
+            self.assertEqual(self.module.issue_reservations([ready, inactive]), ["ios/Demleme/Screens"])
+            claims.assert_called_once_with(8)
+            paths.assert_called_once_with(ready)
+
+    def test_unknown_claimed_issue_scope_fails_closed(self):
+        issue = {"number": 8, "comments": 1, "labels": [{"name": "status:ready"}], "body": "unknown"}
+        with patch.object(self.module, "has_claim", return_value=True), patch.object(self.module, "active_paths", side_effect=ValueError("unknown scope")):
+            with self.assertRaises(ValueError):
+                self.module.issue_reservations([issue])
 
 
 if __name__ == "__main__":

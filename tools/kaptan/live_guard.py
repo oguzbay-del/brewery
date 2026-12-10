@@ -127,7 +127,7 @@ def declared_scope(item, is_pr=False):
             continue
         if comment.get("updated_at") != comment.get("created_at"):
             raise ValueError("Edited scope declaration")
-        match = re.fullmatch(r"\s*<!-- coding-scope:v1 -->\s*```json\s*\n(.*?)\n```\s*", body, re.S)
+        match = re.fullmatch(r"\s*<!-- loop:v2 actor=[a-z]+ kind=scope ref=[a-z0-9]+ round=[0-9]+ -->\s*\n<!-- coding-scope:v1 -->\s*```json\s*\n(.*?)\n```\s*", body, re.S)
         if not match:
             raise ValueError("Invalid scope declaration")
         data = json.loads(match.group(1))
@@ -153,6 +153,24 @@ def active_paths(issue):
     if declaration:
         return declaration["paths"]
     return targets(issue["body"])
+
+
+def issue_reservations(issues):
+    """Reserve all live non-PR writers, including claimed ready issues."""
+    reservations = []
+    for issue in issues:
+        number = issue["number"]
+        if number in (NUMBER, 344) or "pull_request" in issue:
+            continue
+        labels = [label["name"] for label in issue["labels"]]
+        in_progress = "status:in-progress" in labels
+        count = issue["comments"]
+        if type(count) is not int or count < 0:
+            raise ValueError("Invalid issue comment count")
+        claimed = has_claim(number) if count else False
+        if in_progress or claimed:
+            reservations.extend(str(Path(path).parent) for path in active_paths(issue))
+    return reservations
 
 
 def pr_reservations(prs, is_fix):
@@ -230,10 +248,7 @@ def main():
                 elif "pull_request" in dependency and not api("pulls/" + match)["merged"]:
                     dependencies_done = False
     reservations = pr_reservations(pages("pulls?state=open"), os.environ.get("TASK_IS_FIX") == "true")
-    for other in pages("issues?state=open&labels=status:in-progress"):
-        if other["number"] != NUMBER and "pull_request" not in other:
-            # Unclear active scopes fail closed. Do not guess their file ownership.
-            reservations.extend(str(Path(p).parent) for p in active_paths(other) if str(Path(p).parent) != ".")
+    reservations.extend(issue_reservations(pages("issues?state=open")))
     active = has_claim(NUMBER)
     body_sha = hashlib.sha256((issue["body"] or "").encode()).hexdigest()
     if attempt_blocked(pages("issues/" + str(NUMBER) + "/comments"), ACTOR,
