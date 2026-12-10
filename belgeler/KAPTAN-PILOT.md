@@ -91,3 +91,14 @@ Validation command: `python3 -m unittest discover -s tools/kaptan/tests -v`. Que
 
 
 The release candidate also isolates repository-controlled web formatter/lint tools under a separate unprivileged UID in a temporary copy, kills those processes before returning, and copies only validated regular target files back. Neither Git metadata nor provider/GitHub credentials are supplied to those tools. The source tree is gated again before authenticated push. Offline control suite: 39 tests passed; the existing HTTP helper suite has 8 tests. A separate read-only coding-control-tests job runs both suites in GitHub.
+
+
+## Direct diff adapter rollout (2026-12-11)
+
+The actual Aider source run48666721402 completed with no allowed change. Do not report a code delivery or automatically retry it. The pure helper compatibility task was completed separately in #1495 after independent review and57local tests.
+
+The reviewed direct adapter uses one stdlib HTTP request to the fixed Kaptan endpoint/model. It accepts only a bounded validated git diff for explicitly named existing regular UTF-8 files, then uses git apply --check and git apply without a shell. The first rollout refuses new files, dependency files, closed runtime/governance paths, symlinks, renames, binary/mode changes and incomplete output. Combined prompt/source input is capped at128KiB and output at8192tokens. Redirects, retries and provider fallback are disabled. The isolated single-writer checkout and trusted full-branch gate remain required; this adapter grants no path authority.
+
+The existing coding worker uses this adapter for Kaptan and retains pinned Aider for DeepSeek. The provider step has no GitHub token. Git subprocesses receive no provider credential or inherited Git configuration. Logs contain only fixed errors, provider-reported numeric usage and a diff digest. Do not publish raw model output or API error bodies.
+
+Before activation, manually run the kaptan-diff-pilot sentinel on the reviewed workflow branch. It edits only a temporary owner tuple fixture and verifies its exact AST. Passing this fixture proves the adapter request/apply path, not a product delivery. Then merge only after current-head CI/guards and independent review pass, and probe one semantically ready existing-file source task before expanding. Keep unsupported new-file tasks blocked or route them explicitly to an eligible writer; never fall back automatically.
