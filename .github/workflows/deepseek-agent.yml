@@ -632,10 +632,10 @@ jobs:
             fi
           done
 
-      - name: Check out the owner-merged helper
+      - name: Check out the fixed pilot helper
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: 50189b005ec6a22609cfb7a77d7ebce645550dd6
+          ref: 46f12e2019457162b3d200e6d3317d0e0aa1c2d4
           persist-credentials: false
 
       - name: Prepare an isolated fixture
@@ -712,7 +712,7 @@ jobs:
               "usage": metadata["usage"],
               "assertions_passed": 3,
               "patch_sha256": hashlib.sha256(patch.read_bytes()).hexdigest(),
-              "helper_checkout": "50189b005ec6a22609cfb7a77d7ebce645550dd6"
+              "helper_checkout": "46f12e2019457162b3d200e6d3317d0e0aa1c2d4"
           }
           print(json.dumps(result))
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
