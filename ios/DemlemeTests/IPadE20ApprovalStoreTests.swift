@@ -1,4 +1,5 @@
 import XCTest
+
 @testable import Demleme
 
 final class IPadE20ApprovalStoreTests: XCTestCase {
