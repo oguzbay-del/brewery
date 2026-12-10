@@ -84,10 +84,11 @@ struct LiveAlertRulesService: AlertRulesService {
                         body: .json(
                             .init(
                                 name: draft.name,
-                                metric: draft.metric,
-                                comparison: draft.comparison,
-                                threshold: draft.threshold,
-                                enabled: draft.enabled
+                                condition: .init(
+                                    metric: draft.metric,
+                                    comparison: draft.comparison,
+                                    threshold: draft.threshold
+                                )
                             )
                         )
                     )
@@ -110,9 +111,11 @@ struct LiveAlertRulesService: AlertRulesService {
                     body: .json(
                         .init(
                             name: draft.name,
-                            metric: draft.metric,
-                            comparison: draft.comparison,
-                            threshold: draft.threshold,
+                            condition: .init(
+                                metric: draft.metric,
+                                comparison: draft.comparison,
+                                threshold: draft.threshold
+                            ),
                             enabled: draft.enabled
                         )
                     )

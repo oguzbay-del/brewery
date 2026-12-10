@@ -142,8 +142,10 @@ struct IPadE28AlertRulesServiceTests {
 
         let json = try bodyJSON(request.body)
         #expect(json["name"] as? String == "Boil gravity low")
-        #expect((json["threshold"] as? NSNumber)?.doubleValue == 1.04)
-        #expect(json["enabled"] as? Bool == true)
+        let condition = try conditionJSON(json)
+        #expect(condition["metric"] as? String == "og_sg")
+        #expect(condition["comparison"] as? String == "below")
+        #expect((condition["threshold"] as? NSNumber)?.doubleValue == 1.04)
     }
 
     @Test func updateUsesRuleIdentifier() async throws {
@@ -166,6 +168,10 @@ struct IPadE28AlertRulesServiceTests {
         #expect(request.path.hasSuffix("/alertrules/\(ruleID)"))
 
         let json = try bodyJSON(request.body)
+        let condition = try conditionJSON(json)
+        #expect(condition["metric"] as? String == "og_sg")
+        #expect(condition["comparison"] as? String == "below")
+        #expect((condition["threshold"] as? NSNumber)?.doubleValue == 1.04)
         #expect(json["enabled"] as? Bool == false)
     }
 
@@ -199,5 +205,9 @@ struct IPadE28AlertRulesServiceTests {
     private func bodyJSON(_ body: String) throws -> [String: Any] {
         let data = Data(body.utf8)
         return try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    private func conditionJSON(_ json: [String: Any]) throws -> [String: Any] {
+        try #require(json["condition"] as? [String: Any])
     }
 }
