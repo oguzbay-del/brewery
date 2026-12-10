@@ -14,6 +14,8 @@ struct PhoneCompactScreen: View {
                 ),
                 onAction: onAction
             )
+        } else if presentation.screen == .e20 {
+            PhoneE20CompactView(presentation: presentation)
         } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
             ScrollView {
                 VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
