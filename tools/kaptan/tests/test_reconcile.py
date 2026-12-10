@@ -2,6 +2,9 @@ import copy
 from pathlib import Path
 import sys
 import unittest
+import subprocess
+import sys
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from reconcile import evaluate, recovery_candidate
@@ -77,5 +80,16 @@ class RecoveryTests(unittest.TestCase):
         self.assertIsNone(evaluate(item, [comment()], run(), []))
 
 
+class IsolatedRuntimeTests(unittest.TestCase):
+    def test_reconciler_imports_trusted_sibling_under_isolated_python(self):
+        script = Path(__file__).resolve().parents[1] / "reconcile.py"
+        code = "import runpy; runpy.run_path(" + repr(str(script)) + ", run_name='isolated_import')"
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run([sys.executable, "-I", "-c", code], cwd=directory,
+                                    text=True, capture_output=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
+

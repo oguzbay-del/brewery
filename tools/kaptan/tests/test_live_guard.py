@@ -1,4 +1,5 @@
 import importlib.util
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -75,6 +76,121 @@ class LiveClaimTests(unittest.TestCase):
         trusted += [self.comment(i, "github-actions[bot]", marker.replace(head, str(i) * 40)) for i in (2, 3)]
         self.assertTrue(self.module.attempt_blocked(trusted, "deepseek", "d" * 40, body))
 
+    def pr(self, number, branch, labels=()):
+        return {"number": number, "head": {"ref": branch, "repo": {"full_name": "owner/repo"}},
+                "labels": [{"name": label} for label in labels]}
+
+    def source(self, path):
+        number = int(path.split("/")[-1])
+        return {"number": number, "state": "open", "labels": [{"name": "status:review"}], "body": "scope"}
+
+    def test_review_only_overlap_does_not_block_but_active_claim_does(self):
+        own = self.pr(10, "deepseek/issue-7")
+        other = self.pr(11, "deepseek/issue-8", ["status:review"])
+        files = [{"filename": "ios/Demleme/Screens/Shared.swift"}]
+        candidate = {"number": 7, "state": "open", "is_pr": False,
+                     "labels": ["assigned-deepseek", "status:ready"],
+                     "targets": ["ios/Demleme/Screens/Shared.swift"], "claims": [],
+                     "dependencies_done": True, "source_ready": True}
+        with patch.object(self.module, "api", side_effect=self.source), patch.object(self.module, "has_claim", return_value=False), patch.object(self.module, "pages") as pages:
+            reservations = self.module.pr_reservations([own, other], True)
+            self.assertEqual(self.module.guard.select_tasks([candidate], reservations)["selected"], [candidate])
+            pages.assert_not_called()
+        with patch.object(self.module, "api", side_effect=self.source), patch.object(self.module, "has_claim", side_effect=lambda n: n == 11), patch.object(self.module, "pages", return_value=files), patch.object(self.module, "active_paths", return_value=["ios/Demleme/Screens/Shared.swift"]):
+            reservations = self.module.pr_reservations([own, other], True)
+            self.assertIn("ios/Demleme/Screens", reservations)
+            result = self.module.guard.select_tasks([candidate], reservations)
+            self.assertEqual(result["selected"], [])
+            self.assertEqual(result["skips"][0]["reason"], "reserved path")
+
+    def test_active_status_reserves_and_unknown_scope_fails_closed(self):
+        other = self.pr(11, "deepseek/issue-8", ["status:in-progress"])
+        with patch.object(self.module, "api", side_effect=self.source), patch.object(self.module, "has_claim", return_value=False), patch.object(self.module, "pages", return_value=[]):
+            with self.assertRaises(ValueError):
+                self.module.pr_reservations([other], False)
+
+    def test_duplicate_and_claimed_own_pr_are_rejected(self):
+        own = self.pr(10, "deepseek/issue-7")
+        with patch.object(self.module, "api", side_effect=self.source), patch.object(self.module, "has_claim", return_value=False):
+            with self.assertRaises(ValueError):
+                self.module.pr_reservations([own], False)
+            with self.assertRaises(ValueError):
+                self.module.pr_reservations([own, own], True)
+        with patch.object(self.module, "api", side_effect=self.source), patch.object(self.module, "has_claim", return_value=True):
+            with self.assertRaises(ValueError):
+                self.module.pr_reservations([own], True)
+
+    def test_source_claim_reserves_review_pr_scope(self):
+        other = self.pr(11, "deepseek/issue-8", ["status:review"])
+        with patch.object(self.module, "api", side_effect=self.source), patch.object(self.module, "has_claim", side_effect=lambda n: n == 8), patch.object(self.module, "pages", return_value=[{"filename": "ios/Demleme/Screens/Shared.swift"}]), patch.object(self.module, "active_paths", return_value=["ios/Demleme/Screens/New.swift"]):
+            paths = self.module.pr_reservations([other], False)
+            self.assertIn("ios/Demleme/Screens", paths)
+
+    def test_ambiguous_pr_source_fails_closed(self):
+        with patch.object(self.module, "declared_scope", return_value=None):
+            with self.assertRaises(ValueError):
+                self.module.pr_reservations([self.pr(11, "feature/unknown")], False)
+
+    def declaration(self, item, mode, paths, **extra):
+        data = {"repository": "owner/repo", "number": item["number"],
+                "body_sha": hashlib.sha256(item["body"].encode()).hexdigest(),
+                "mode": mode, "paths": paths, "source_issue": None, **extra}
+        return "<!-- loop:v2 actor=chatgpt kind=scope ref=none round=1 -->\n<!-- coding-scope:v1 -->\n```json\n" + json.dumps(data) + "\n```"
+
+    def test_scope_authentication_edit_and_body_binding(self):
+        item = {"number": 8, "body": "current"}
+        raw = self.declaration(item, "writer", ["ios/Demleme/Screens/A.swift"])
+        comment = self.comment(1, "owner", raw)
+        comment["updated_at"] = comment["created_at"]
+        with patch.object(self.module, "pages", return_value=[comment]), patch.object(self.module, "api", return_value={"permission": "read"}):
+            self.assertIsNone(self.module.declared_scope(item))
+        with patch.object(self.module, "pages", return_value=[comment]), patch.object(self.module, "api", return_value={"permission": "write"}):
+            self.assertEqual(self.module.declared_scope(item)["paths"], ["ios/Demleme/Screens/A.swift"])
+            with self.assertRaises(ValueError):
+                self.module.declared_scope({"number": 8, "body": "changed"})
+            comment["updated_at"] = "2099-01-01T00:00:00Z"
+            with self.assertRaises(ValueError):
+                self.module.declared_scope(item)
+
+    def test_declared_scopes_allow_coordinator_and_untemplated_writer(self):
+        item = {"number": 8, "body": "no target template"}
+        for mode, paths in [("coordination-only", []), ("writer", ["ios/Demleme/Screens/A.swift"])]:
+            comment = self.comment(1, "owner", self.declaration(item, mode, paths))
+            comment["updated_at"] = comment["created_at"]
+            with patch.object(self.module, "pages", return_value=[comment]), patch.object(self.module, "api", return_value={"permission": "write"}):
+                self.assertEqual(self.module.active_paths(item), paths)
+
+    def test_latest_authorized_scope_does_not_fall_back_to_old_scope(self):
+        item = {"number": 8, "body": "current"}
+        old = self.comment(1, "owner", self.declaration(item, "coordination-only", []))
+        new = self.comment(2, "owner", self.declaration({"number": 8, "body": "old"}, "coordination-only", []), 1)
+        for c in (old, new):
+            c["updated_at"] = c["created_at"]
+        with patch.object(self.module, "pages", return_value=[old, new]), patch.object(self.module, "api", return_value={"permission": "write"}):
+            with self.assertRaises(ValueError):
+                self.module.declared_scope(item)
+
+    def test_noncanonical_pr_declared_source_active_claim(self):
+        other = self.pr(11, "feature/example", ["status:review"])
+        declaration = {"mode": "writer", "source_issue": 8, "paths": ["ios/Demleme/Screens/A.swift"]}
+        with patch.object(self.module, "declared_scope", return_value=declaration), patch.object(self.module, "api", side_effect=self.source), patch.object(self.module, "has_claim", side_effect=lambda n: n == 8), patch.object(self.module, "pages", return_value=[{"filename": "ios/Demleme/Screens/A.swift"}]):
+            self.assertIn("ios/Demleme/Screens", self.module.pr_reservations([other], False))
+
+    def test_ready_issue_claim_reserves_scope_and_inactive_issue_is_skipped(self):
+        ready = {"number": 8, "comments": 1, "labels": [{"name": "status:ready"}], "body": "scope"}
+        inactive = {"number": 9, "comments": 0, "labels": [{"name": "status:ready"}], "body": "no template"}
+        with patch.object(self.module, "has_claim", side_effect=lambda n: n == 8) as claims, patch.object(self.module, "active_paths", return_value=["ios/Demleme/Screens/A.swift"]) as paths:
+            self.assertEqual(self.module.issue_reservations([ready, inactive]), ["ios/Demleme/Screens"])
+            claims.assert_called_once_with(8)
+            paths.assert_called_once_with(ready)
+
+    def test_unknown_claimed_issue_scope_fails_closed(self):
+        issue = {"number": 8, "comments": 1, "labels": [{"name": "status:ready"}], "body": "unknown"}
+        with patch.object(self.module, "has_claim", return_value=True), patch.object(self.module, "active_paths", side_effect=ValueError("unknown scope")):
+            with self.assertRaises(ValueError):
+                self.module.issue_reservations([issue])
+
 
 if __name__ == "__main__":
     unittest.main()
+
