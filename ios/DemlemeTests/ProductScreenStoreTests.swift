@@ -52,4 +52,10 @@ struct ProductScreenStoreTests {
         await store.run { summary }
         #expect(store.phase == .ready(summary))
     }
+
+    @Test func markUnavailableSetsUnavailablePhase() {
+        let store = ProductScreenStore<String>()
+        store.markUnavailable()
+        #expect(store.phase == .unavailable)
+    }
 }
