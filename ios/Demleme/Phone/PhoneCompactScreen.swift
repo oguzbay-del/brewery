@@ -3,9 +3,15 @@ import SwiftUI
 struct PhoneCompactScreen: View {
     let presentation: PhoneCompactPresentation
     let onAction: (PhoneCompactAction) -> Void
+    var onCompleteTodayTask: ((PhoneCompactAction) async throws -> Void)? = nil
 
     var body: some View {
-        if PhoneScreenScope.hasAdapter(for: presentation.screen) {
+        if presentation.screen == .e19 {
+            PhoneE19CompactView(
+                presentation: presentation,
+                onCompleteTask: completeTodayTask
+            )
+        } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
             ScrollView {
                 VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                     Text(presentation.title)
@@ -43,6 +49,15 @@ struct PhoneCompactScreen: View {
     }
 
     private var screenID: String { presentation.screen.rawValue.lowercased() }
+
+    private var completeTodayTask: (PhoneCompactAction) async throws -> Void {
+        if let onCompleteTodayTask {
+            return onCompleteTodayTask
+        }
+        return { action in
+            onAction(action)
+        }
+    }
 
     @ViewBuilder
     private func compactSection(_ section: PhoneCompactSection) -> some View {
