@@ -30,7 +30,7 @@ Update this section after each important merge and each stage change. The live t
 ## Current work
 
 **Stage:** 3, web (Home MVP screens). Stage 2 is closed (ADR-0014, 2026-11-27).
-**Next task:** review the merge queue above first. Then #744 (dependency approval marker, Claude, class C) and the #917 ADR (Opus). Then T3.6 (sign-in screens) and T3.28 (Claude, Sonnet). The UIQ-13 iOS part waits for UIQ-12.
+**Next task:** review the merge queue above first. T3.28 is done (2026-12-10): concept width fix only; the plan and design system copies need no change as far as checked (mode table not cell-checked). Then #744 (dependency approval marker, Claude, class C) and the #917 ADR (Opus). Then T3.6 (sign-in screens) and T3.28 (Claude, Sonnet). The UIQ-13 iOS part waits for UIQ-12.
 
 **Recent log:**
 
