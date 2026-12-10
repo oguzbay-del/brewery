@@ -97,9 +97,11 @@ export function E27Route({ workspaceId, profileId, onSaved }: E27RouteProps) {
       return;
     }
     const current = load.kind === 'ready' ? load.profile : null;
+    // After a create the route has no `profileId` prop; the new profile is the update target.
+    const targetId = profileId ?? current?.id;
     setIsSaving(true);
     let request: Promise<FermentationProfile>;
-    if (profileId && current) {
+    if (targetId && current) {
       const patch: FermentationProfilePatch = {};
       if (trimmed !== (current.name ?? '')) patch.name = trimmed;
       const wire = toWire(steps);
@@ -109,7 +111,7 @@ export function E27Route({ workspaceId, profileId, onSaved }: E27RouteProps) {
         setNotice(text.saved);
         return;
       }
-      request = updateFermentationProfile(workspaceId, profileId, patch, current.version);
+      request = updateFermentationProfile(workspaceId, targetId, patch, current.version);
     } else {
       request = createFermentationProfile(
         workspaceId,

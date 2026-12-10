@@ -119,6 +119,51 @@ struct IPadE01E10StoreTests {
         #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
     }
 
+    @Test func wizardPublishesEquipmentAndStyleSections() async {
+        let snapshot = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: IPadText.section(.equipment),
+                    records: [
+                        IPadScreenRecord(
+                            id: "equipment-1",
+                            title: "10 gal kettle",
+                            summary: "kettle",
+                            fields: [IPadRecordField(label: IPadText.fieldLabel("status"), value: "active")]
+                        )
+                    ]
+                ),
+                IPadScreenSection(
+                    title: IPadText.section(.styleGuides),
+                    records: [
+                        IPadScreenRecord(
+                            id: "guide-1",
+                            title: "BJCP 2021",
+                            summary: nil,
+                            fields: []
+                        )
+                    ]
+                ),
+                IPadScreenSection(
+                    title: IPadText.section(.styles),
+                    records: [
+                        IPadScreenRecord(
+                            id: "style-1",
+                            title: "American Pale Ale",
+                            summary: nil,
+                            fields: []
+                        )
+                    ]
+                ),
+            ]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(overview: snapshot))
+        await store.load(.e01)
+        #expect(store.screen == .e01)
+        #expect(store.phase == .ready(snapshot))
+        #expect(snapshot.recordCount == 3)
+    }
+
     @Test func loadPublishesEmptyState() async {
         let snapshot = IPadScreenSnapshot(
             sections: [IPadScreenSection(title: "Records", records: [])]
@@ -182,10 +227,37 @@ struct IPadE01E10StoreTests {
         #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
     }
 
+    @Test func recipeEditorLoadsRecipeListAndOpensRecordDetail() async {
+        let store = IPadE01E10Store(service: StubIPadE01E10Service())
+        await store.load(.e02)
+        #expect(store.screen == .e02)
+        let record = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
+        #expect(store.canOpen(record: record))
+        await store.open(record: record)
+        #expect(
+            store.phase == .detail(
+                StubIPadE01E10Service.readySnapshot,
+                recordID: record.id,
+                title: record.title
+            )
+        )
+        store.closeDetail()
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
+
     @Test func aScreenWithoutDetailIgnoresOpen() async {
         let store = IPadE01E10Store(service: StubIPadE01E10Service())
         await store.load(.e09)
         let record = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
+        await store.open(record: record)
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
+
+    @Test func wizardRecordsDoNotOpenADetail() async {
+        let store = IPadE01E10Store(service: StubIPadE01E10Service())
+        await store.load(.e01)
+        let record = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
+        #expect(store.canOpen(record: record) == false)
         await store.open(record: record)
         #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
     }

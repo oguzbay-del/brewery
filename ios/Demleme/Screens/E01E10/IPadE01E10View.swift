@@ -5,7 +5,7 @@ struct IPadE01E10View: View {
     @SceneStorage("ipad.e01e10.screen") private var screenRaw = IPadScreenKey.e01.rawValue
     @SceneStorage("ipad.e01e10.inspector") private var showInspector = false
 
-    init(service: any IPadE01E10Service, initialScreen: IPadScreenKey = .e01) {
+    init(initialScreen: IPadScreenKey = .e01, service: any IPadE01E10Service) {
         _store = State(initialValue: IPadE01E10Store(service: service))
         _screenRaw = SceneStorage(
             wrappedValue: initialScreen.rawValue,
