@@ -41,6 +41,9 @@ private let previewLabels = RecipeBatchListLabels(
     stageNames: ["planned": "Planned"]
 )
 
+/// The store is main-actor isolated, so this helper is too. A #Preview body is
+/// already main-actor isolated, so the previews call this helper directly.
+@MainActor
 private func previewStore(empty: Bool = false) -> RecipeBatchListStore {
     RecipeBatchListStore(service: PreviewRecipeBatchListService(empty: empty), workspaceID: "preview")
 }
