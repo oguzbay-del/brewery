@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -20,6 +21,25 @@ class PilotError(Exception):
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         raise PilotError("Provider redirect refused.")
+
+
+
+def normalize_patch(content):
+    if not isinstance(content, str):
+        raise PilotError("Provider did not return a git diff.")
+    patch = content.strip()
+    lines = patch.splitlines()
+    if lines and lines[0] in ("\x60\x60\x60", "\x60\x60\x60diff", "\x60\x60\x60patch"):
+        if len(lines) < 3 or lines[-1] != "\x60\x60\x60":
+            raise PilotError("Provider did not return a git diff.")
+        patch = "\n".join(lines[1:-1]).strip()
+    if not patch.startswith("diff --git "):
+        headers = re.match(r"--- a/([A-Za-z0-9_./-]+)\n\+\+\+ b/([A-Za-z0-9_./-]+)\n", patch)
+        if not headers or headers[1] != headers[2] or ".." in headers[1].split("/"):
+            raise PilotError("Provider did not return a git diff.")
+        path = headers[1]
+        patch = f"diff --git a/{path} b/{path}\n" + patch
+    return patch + "\n"
 
 
 def generate(prompt, key, opener=None):
@@ -64,8 +84,7 @@ def generate(prompt, key, opener=None):
         patch = choice["message"]["content"]
         if choice.get("finish_reason") != "stop":
             raise PilotError("Provider output was incomplete or refused.")
-        if not isinstance(patch, str) or not patch.startswith("diff --git "):
-            raise PilotError("Provider did not return a git diff.")
+        patch = normalize_patch(patch)
         # Do not write an accidental echo of the credential to the patch artifact.
         if key in patch:
             raise PilotError("Provider output contained the credential.")

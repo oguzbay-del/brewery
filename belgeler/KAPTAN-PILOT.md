@@ -13,6 +13,22 @@ Refs #1488. Owner selected the endpoint and model in direct conversation on 2026
 | Output limit | 4096 tokens per request, 1 MiB response bytes |
 | Timeout | 90 seconds for the provider connection/read operation |
 
+## Verified smoke-test result (2026-12-11)
+
+The authenticated test passed: https://github.com/oguzbay-del/brewery/actions/runs/48652268144 . Workflow source head: `690946c330929b589c65aaa18290231990ac2b50`. Fixed helper checkout: `46f12e2019457162b3d200e6d3317d0e0aa1c2d4`. Three fixture assertions passed. Usage on the successful request: 166 prompt tokens, 335 completion tokens, 501 total tokens.
+
+The first real request reached the completion parser but failed strict diff-format validation. The helper was then fixed to normalize one optional diff/patch Markdown fence and a same-path standard unified diff. Eight offline tests passed before the second manual request. Both requests can incur cost. Usage for the first rejected output was not retained. The 501-token count is for the successful request only; no currency cost was measured.
+
+This verifies the selected account/key/model and a tiny generated code patch. Full production source-task dispatch remains unimplemented. No repository code was changed by either smoke-test run.
+
+## Workflow authorization and smoke test (2026-12-11)
+
+Owner explicitly authorized ChatGPT to edit the workflow for this integration and run the small test. Source: https://github.com/oguzbay-del/brewery/issues/1488#issuecomment-7600693057 . This is a task-specific exception to the workflow editing restriction. Class C merge, CI and production rules remain in force.
+
+The proposed workflow uses the existing manual issue input value `kaptan-pilot`. The DeepSeek coding job excludes this value. The new job has read-only repository permissions. It checks stop labels, checks out the fixed helper at `46f12e2019457162b3d200e6d3317d0e0aa1c2d4`, makes one provider request, and tests a temporary addition fixture. It cannot commit or open a PR. Only the request step receives `KAPTAN_API_KEY`. The validation step accepts only the AST of a two-argument addition function before executing three assertions. No generated repository code is applied. The model response and key are not logged. Numeric usage and a patch digest are reported.
+
+To run the proposed branch before merge: open the existing deepseek-agent workflow, select branch `chatgpt/1488-kaptan-workflow`, enter issue `kaptan-pilot`, and run once. This verifies inference and a tiny code patch. It does not verify full production-task dispatch or bulk execution. The operational integration steps below still apply to real source tasks. The main workflow remains DeepSeek-only until the owner or Claude merges this workflow PR.
+
 ## What this PR supplies
 
 `tools/kaptan/pilot.py` uses the Python standard library. It reads a task and exact source context from standard input. It writes a proposed git diff to standard output and numeric provider usage to standard error. It does not read repository files, fetch URLs, execute commands, apply the diff, commit, push or merge. There is no credential in the prompt. Redirects are refused. Provider error bodies are not printed. Missing credentials, malformed output and incomplete completions fail closed.
@@ -29,14 +45,14 @@ Run from the repository root:
 python3 -m unittest discover -s tools/kaptan/tests -v
 ```
 
-The six offline tests cover the fixed destination/model/token limit, one request only, redacted HTTP failures, missing key and input limits, incomplete/non-diff/credential-echo output, redirect refusal and malformed JSON. No network or real key is used in these tests.
+The eight offline tests cover the fixed destination/model/token limit, one request only, redacted HTTP failures, missing key and input limits, incomplete/non-diff/credential-echo output, redirect refusal and malformed JSON. No network or real key is used in these tests.
 
 ## Owner setup
 
 Add the key as repository Actions secret `KAPTAN_API_KEY` at:
 https://github.com/oguzbay-del/brewery/settings/secrets/actions
 
-Do not put the value in an issue, command argument, task prompt, PR or file. A model name does not prove that this account can invoke it. No authenticated provider test has run yet. The ChatGPT GitHub connector cannot verify the secret value or its availability.
+Do not put the value in an issue, command argument, task prompt, PR or file. A model name does not prove that this account can invoke it. The authenticated smoke test above verified key availability and model access. The ChatGPT GitHub connector cannot verify the secret value or its availability.
 
 ## Workflow integration handoff to Claude
 
@@ -51,4 +67,27 @@ This helper is a partial delivery. The workflow and governance files are unchang
 7. Run real acceptance tests. Record the request/run link, checkout SHA, generated commit, provider numeric usage and actual checks separately. Keep history and temporary patches outside the repository. Open a PR; do not merge automatically.
 8. Verify one pilot before increasing concurrency or task count. Do not retry a failed provider request automatically. A missing key, authentication failure, unsupported model or malformed patch is a blocker to investigate.
 
-Provider transport reference: https://kptndocs.isnet.net.tr/docs/api . End-to-end compatibility with this account/model remains unverified.
+Provider transport reference: https://kptndocs.isnet.net.tr/docs/api . The small fixture pilot passed. Full repository-task compatibility remains unverified.
+
+
+## Bulk integration candidate (2026-12-11)
+
+Owner requested the three peer coding roles and authorized bulk routing: https://github.com/oguzbay-del/brewery/issues/1488#issuecomment-7601361833 . PR #1490 now includes the implementation, not only the small API fixture. Until this PR is merged, main remains DeepSeek-only.
+
+- Writers: a single live `assigned-deepseek` or `assigned-kaptan` owner. Prefer these providers for code. ChatGPT coordinates and reviews their current-head PRs; it can also write eligible tasks, which need a different reviewing actor.
+- Pickup reads both ready-provider queues, at most five candidates per pass. It does not manufacture 100 ready tasks or infer readiness from an old report. New Kaptan work uses `kaptan/issue-N`; existing DeepSeek branches remain unchanged. Class C and dependency rules remain in force.
+- `tools/kaptan/queue_guard.py` filters deterministic snapshots. `live_guard.py` obtains fresh dependencies, claims and open-PR scopes. Unknown active scopes and API failures stop dispatch. Directory reservations include room for allowed new files, so sibling tasks cannot write a new file concurrently.
+- `leases.py` stores non-sensitive run/issue/path/body/head reservations in `coord/coding-leases`, file `.coding/leases.json`. GitHub Contents blob-SHA compare-and-swap is the atomic reservation. It is a coordination branch, not a task source and never a main/product commit. Only live completed Actions runs release stale entries. An absent task branch is a 40-zero sentinel and only authenticated HTTP 404 means absent.
+- Issue and PR requests use the same canonical issue lease. The body digest and exact branch state are rechecked before inference and before push. A PR repair must cite the current head marker. An API failure, changed body/head/owner or stop label prevents continuation.
+- `full_diff_gate.py` uses the default-branch gate on the complete merge-base-to-worktree change, including existing commits, staged/untracked files, rename deletions and special modes. The worker cannot change symlinks, submodules or its own control files. Validate before inference, after formatting and before push. The existing dependency and closed-path checks stay.
+- `reconcile.py` safely moves interrupted in-progress work to review when its task PR exists, or to blocked with the run link when no PR exists. Recovery reserves the issue through CAS first. It never makes an unknown/failed task ready or starts another provider to hide a failure.
+- Credentials are step-scoped. Only the selected provider key reaches the model process, which starts with an empty GitHub-token environment. Git credentials are not persisted in the checkout. Trusted Git steps use ephemeral authentication; Git metadata is read-only while the editor runs. No raw model output or key is published on errors. CI and manual review remain required.
+- A reserved attempt marker is not proof of a billed API call. The workflow deduplicates same-provider/head/body attempts and allows at most the initial implementation plus two automatic repairs across providers. No automatic provider fallback or automatic merge is enabled. Kaptan generation is capped at 8192 output tokens per model request; the session timeout is not a currency cap.
+- PR bodies default to `Refs #N`. A different reviewer verifies acceptance before using `Closes #N`, and verifies that the review covers the current head. C merge remains with Claude or the owner. Closed governance and production rules are not broadened.
+
+The existing HTTP pilot proved a tiny code patch. `kaptan-aider-pilot` is a separate manual issue-input sentinel that checks the production pinned Aider adapter against a temporary fixture before provider queue activation. Its result must be recorded separately; until it passes, do not claim production Aider compatibility. The pilot uses three safe AST-checked assertions and cannot push a task branch.
+
+Validation command: `python3 -m unittest discover -s tools/kaptan/tests -v`. Queue, CAS, recovery and full-branch-gate tests use mocked API responses or temporary Git repositories. Offline tests do not prove a live lease or dispatch. Drain any older coding run that does not use the common lease before initial activation. New automatic work requires this reviewed PR on main; do not dispatch production jobs from an unreviewed workflow branch.
+
+
+The release candidate also isolates repository-controlled web formatter/lint tools under a separate unprivileged UID in a temporary copy, kills those processes before returning, and copies only validated regular target files back. Neither Git metadata nor provider/GitHub credentials are supplied to those tools. The source tree is gated again before authenticated push. Offline control suite: 39 tests passed; the existing HTTP helper suite has 8 tests. A separate read-only coding-control-tests job runs both suites in GitHub.
