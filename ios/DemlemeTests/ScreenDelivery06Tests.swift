@@ -218,7 +218,7 @@ struct CalibrationStoreTests {
     @Test func applySendsTheSuggestionToTheServer() async {
         let service = CalibrationStubService(
             result: .success(calibrationSnapshot()),
-            applyResult: .success(calibrationSnapshot(suggestions: []))
+            applyResult: .success(calibrationSnapshot(metrics: [], suggestions: []))
         )
         let store = CalibrationStore(equipmentID: "eq-1", service: service)
         await store.load()
@@ -245,7 +245,9 @@ struct CalibrationStoreTests {
     }
 
     @Test func ignoreRemovesTheSuggestionWithoutAServerCall() async {
-        let service = CalibrationStubService(result: .success(calibrationSnapshot()))
+        let service = CalibrationStubService(
+            result: .success(calibrationSnapshot(metrics: [], suggestions: [lossSuggestion]))
+        )
         let store = CalibrationStore(equipmentID: "eq-1", service: service)
         await store.load()
         store.ignore(lossSuggestion)
