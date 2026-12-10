@@ -156,6 +156,39 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.allows(.completeCIPStep, for: .e22))
     }
 
+    @Test func e15BatchSummaryAllowsOnlyTastingNoteAndCalibration() {
+        let tasting = PhoneCompactAction(
+            id: "taste",
+            title: "Taste",
+            systemImage: nil,
+            capability: .addTastingNote
+        )
+        let calibration = PhoneCompactAction(
+            id: "calibration",
+            title: "Calibration",
+            systemImage: nil,
+            capability: .acceptCalibration
+        )
+        let cip = PhoneCompactAction(
+            id: "cip",
+            title: "CIP",
+            systemImage: nil,
+            capability: .completeCIPStep
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e15,
+            title: "Batch summary",
+            sections: [],
+            actions: [tasting, calibration, cip]
+        )
+
+        #expect(PhoneScreenScope.mode(for: .e15) == .shortActions)
+        #expect(PhoneScreenScope.allows(.addTastingNote, for: .e15))
+        #expect(PhoneScreenScope.allows(.acceptCalibration, for: .e15))
+        #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e15))
+        #expect(presentation.permittedActions == [tasting, calibration])
+    }
+
     @Test func managementAndIpadActionsStayOutOfPhoneScope() {
         #expect(!PhoneScreenScope.allows(.approveRelease, for: .e20))
         #expect(!PhoneScreenScope.allows(.recordPackaging, for: .e22))

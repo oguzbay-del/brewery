@@ -5,7 +5,16 @@ struct PhoneCompactScreen: View {
     let onAction: (PhoneCompactAction) -> Void
 
     var body: some View {
-        if presentation.screen == .e20 {
+        if presentation.screen == .e15 {
+            PhoneE15CompactView(
+                presentation: PhoneE15Presentation(
+                    title: presentation.title,
+                    fields: e15Fields,
+                    actions: presentation.permittedActions
+                ),
+                onAction: onAction
+            )
+        } else if presentation.screen == .e20 {
             PhoneE20CompactView(presentation: presentation)
         } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
             ScrollView {
@@ -45,6 +54,14 @@ struct PhoneCompactScreen: View {
     }
 
     private var screenID: String { presentation.screen.rawValue.lowercased() }
+
+    private var e15Fields: [PhoneE15Field] {
+        presentation.sections.flatMap { section in
+            section.fields.map { field in
+                PhoneE15Field(id: field.id, label: field.label, value: field.value)
+            }
+        }
+    }
 
     @ViewBuilder
     private func compactSection(_ section: PhoneCompactSection) -> some View {
