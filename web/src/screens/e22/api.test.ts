@@ -7,25 +7,46 @@ vi.mock('../../api/client', () => ({
   apiFetch: vi.fn(),
 }));
 
+/**
+ * The options type of the API client.
+ * The mock keeps the client contract, so a test never uses a raw fetch shape.
+ */
+type RequestOptions = Parameters<typeof apiFetch>[1];
+
 interface CapturedRequest {
   url: string;
-  init?: RequestInit;
+  init: RequestOptions | undefined;
 }
 
 const fetchMock = vi.mocked(apiFetch);
 
 function capture(): CapturedRequest[] {
   const captured: CapturedRequest[] = [];
-  fetchMock.mockImplementation((url: string, init?: RequestInit) => {
-    captured.push({ url, init });
+  fetchMock.mockImplementation((path, init) => {
+    captured.push({ url: path, init });
     return Promise.resolve(undefined as never);
   });
   return captured;
 }
 
-function headerOf(init: RequestInit | undefined, name: string): string | undefined {
-  const headers = (init?.headers ?? {}) as Record<string, string>;
-  return headers[name];
+/**
+ * Returns the one request that the client sent.
+ * The helper fails the test when the client sent no request.
+ */
+function firstRequest(captured: CapturedRequest[]): CapturedRequest {
+  const request = captured[0];
+  if (request === undefined) {
+    throw new Error('the client sent no request');
+  }
+  return request;
+}
+
+function headerOf(init: RequestOptions | undefined, name: string): string | undefined {
+  const headers = init?.headers;
+  if (!headers) {
+    return undefined;
+  }
+  return (headers as unknown as Record<string, string>)[name];
 }
 
 beforeEach(() => {
@@ -37,9 +58,9 @@ describe('listCipRuns', () => {
     const captured = capture();
     await listCipRuns('ws-1');
     expect(captured).toHaveLength(1);
-    expect(captured[0].url).toBe('/v1/workspaces/ws-1/cip-runs');
-    const method = captured[0].init?.method ?? 'GET';
-    expect(method.toUpperCase()).toBe('GET');
+    const request = firstRequest(captured);
+    expect(request.url).toBe('/v1/workspaces/ws-1/cip-runs');
+    expect((request.init?.method ?? 'GET').toUpperCase()).toBe('GET');
   });
 
   it('sends the supported filters as a query string', async () => {
@@ -49,7 +70,8 @@ describe('listCipRuns', () => {
       from: '2026-01-01T00:00:00Z',
       to: '2026-01-02T00:00:00Z',
     });
-    expect(captured[0].url).toBe(
+    expect(captured).toHaveLength(1);
+    expect(firstRequest(captured).url).toBe(
       '/v1/workspaces/ws-1/cip-runs?target_id=vessel-1&from=2026-01-01T00%3A00%3A00Z&to=2026-01-02T00%3A00%3A00Z',
     );
   });
@@ -58,7 +80,8 @@ describe('listCipRuns', () => {
     const captured = capture();
     const controller = new AbortController();
     await listCipRuns('ws-1', { signal: controller.signal });
-    expect(captured[0].init?.signal).toBe(controller.signal);
+    expect(captured).toHaveLength(1);
+    expect(firstRequest(captured).init?.signal).toBe(controller.signal);
   });
 });
 
@@ -75,11 +98,12 @@ describe('createCipRun', () => {
     };
     await createCipRun('ws-1', body, { idempotencyKey: 'key-1' });
     expect(captured).toHaveLength(1);
-    expect(captured[0].url).toBe('/v1/workspaces/ws-1/cip-runs');
-    expect(captured[0].init?.method).toBe('POST');
-    expect(captured[0].init?.body).toBe(JSON.stringify(body));
-    expect(headerOf(captured[0].init, 'content-type')).toBe('application/json');
-    expect(headerOf(captured[0].init, 'idempotency-key')).toBe('key-1');
+    const request = firstRequest(captured);
+    expect(request.url).toBe('/v1/workspaces/ws-1/cip-runs');
+    expect(request.init?.method).toBe('POST');
+    expect(request.init?.body).toBe(JSON.stringify(body));
+    expect(headerOf(request.init, 'content-type')).toBe('application/json');
+    expect(headerOf(request.init, 'idempotency-key')).toBe('key-1');
   });
 
   it('generates an idempotency key when the caller does not pass one', async () => {
@@ -92,9 +116,10 @@ describe('createCipRun', () => {
       target_kind: 'vessel',
       target_ids: ['v-1'],
     });
-    const key = headerOf(captured[0].init, 'idempotency-key');
+    expect(captured).toHaveLength(1);
+    const key = headerOf(firstRequest(captured).init, 'idempotency-key');
     expect(key).toBeTruthy();
-    expect(key?.length).toBeGreaterThan(0);
+    expect((key ?? '').length).toBeGreaterThan(0);
   });
 });
 
@@ -108,10 +133,11 @@ describe('createPackagingRun', () => {
     };
     await createPackagingRun('ws-1', body, { idempotencyKey: 'key-2' });
     expect(captured).toHaveLength(1);
-    expect(captured[0].url).toBe('/v1/workspaces/ws-1/packaging-runs');
-    expect(captured[0].init?.method).toBe('POST');
-    expect(captured[0].init?.body).toBe(JSON.stringify(body));
-    expect(headerOf(captured[0].init, 'content-type')).toBe('application/json');
-    expect(headerOf(captured[0].init, 'idempotency-key')).toBe('key-2');
+    const request = firstRequest(captured);
+    expect(request.url).toBe('/v1/workspaces/ws-1/packaging-runs');
+    expect(request.init?.method).toBe('POST');
+    expect(request.init?.body).toBe(JSON.stringify(body));
+    expect(headerOf(request.init, 'content-type')).toBe('application/json');
+    expect(headerOf(request.init, 'idempotency-key')).toBe('key-2');
   });
 });
