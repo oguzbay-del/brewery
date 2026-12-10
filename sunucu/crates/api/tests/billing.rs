@@ -478,4 +478,3 @@ async fn portal_fails_closed_when_paddle_returns_an_error(pool: PgPool) {
     .unwrap();
     assert_eq!(after_rows, before_rows);
 }
-
