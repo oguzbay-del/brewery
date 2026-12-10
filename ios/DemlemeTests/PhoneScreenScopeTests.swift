@@ -151,8 +151,35 @@ struct PhoneScreenScopeTests {
 
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
+            if screen != .e56 {
+                #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+            }
         }
+    }
+
+    @Test func todayLayoutEditStaysOutOfIPhoneScope() {
+        #expect(PhoneScreenScope.mode(for: .e56) == .outOfScope)
+        #expect(PhoneScreenScope.definition(for: .e56).conceptPanel == "pane-dz")
+        #expect(PhoneScreenScope.definition(for: .e56).apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e56))
+    }
+
+    @Test func outOfScopeScreenOffersNoActions() {
+        let edit = PhoneCompactAction(
+            id: "edit",
+            title: "Edit",
+            systemImage: nil,
+            capability: .editToday
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e56,
+            title: "Today layout",
+            sections: [],
+            actions: [edit]
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e56))
     }
 }
