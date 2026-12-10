@@ -61,11 +61,54 @@ describe('E51Screen', () => {
     expect(screen.getByRole('heading', { name: 'ibu = 38 IBU' })).toBeVisible();
     expect(screen.getByText('ibu.tinseth v1 (formuller/03)')).toBeVisible();
     expect(screen.getByText('boil_gravity_sg')).toBeVisible();
+    expect(screen.getByText('1.052 SG')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Hop addition 1: 38 IBU' })).toBeVisible();
     expect(screen.getByText('0192f1c0-7a3b-7000-8000-000000000011')).toBeVisible();
     expect(screen.getByText('low alpha acid')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(calculationProps.done.onPress).toHaveBeenCalledOnce();
+  });
+
+  it('renders the server calculation explanation with a metric that has no inputs and no steps', () => {
+    render(
+      <E51Screen
+        title={calculationProps.title}
+        kind="ready"
+        calculation={{
+          engine_version: '0.1.0',
+          schema_version: 1,
+          source: 'engine',
+          metrics: [
+            {
+              metric: 'og',
+              value: 1.052,
+              unit: 'SG',
+              formula: { id: 'og.simple', version: '1', doc_ref: null },
+              inputs: [],
+              steps: [],
+              warnings: [],
+            },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'How it was calculated' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'og = 1.052 SG' })).toBeVisible();
+    expect(screen.getByText('og.simple v1')).toBeVisible();
+    expect(screen.queryByText('Warnings')).not.toBeInTheDocument();
+  });
+
+  it('uses the empty state when a ready screen has no data', () => {
+    render(
+      <E51Screen
+        title={breakdownProps.title}
+        kind="ready"
+        breakdownUnavailable="The server did not send a breakdown."
+      />,
+    );
+    expect(screen.getByRole('heading', { name: breakdownProps.title })).toBeVisible();
+    expect(screen.getByText('The server did not send a breakdown.')).toBeVisible();
+    expect(screen.queryByText('Ready example')).not.toBeInTheDocument();
   });
 
   it.each(['loading', 'empty', 'error', 'permission'] as const)(

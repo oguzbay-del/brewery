@@ -59,6 +59,10 @@ export interface CalculationExplanation {
   metrics: CalculationMetric[];
 }
 
+type CalculationInputRow = CalculationInput & { id: string };
+
+type CalculationContributionRow = CalculationContribution & { id: string };
+
 export type E51ScreenProps = {
   title: string;
   description?: string;
@@ -81,72 +85,92 @@ export type E51ScreenProps = {
   | { kind: 'loading' | 'empty' | 'error' | 'permission'; status: Omit<StateViewProps, 'kind'> }
 );
 
+function inputRows(metric: CalculationMetric): CalculationInputRow[] {
+  return metric.inputs.map((input, index) => ({
+    ...input,
+    id: `${metric.metric}-input-${index}`,
+  }));
+}
+
+function contributionRows(step: CalculationStep): CalculationContributionRow[] {
+  return step.contributions.map((contribution, index) => ({
+    ...contribution,
+    id: `${step.label}-contribution-${index}`,
+  }));
+}
+
 function CalculationView({ calculation }: { calculation: CalculationExplanation }) {
   return (
     <section className="e51-panel">
       <p className="e51-calculation-meta">
         {`${calculation.source} · schema v${calculation.schema_version} · engine ${calculation.engine_version}`}
       </p>
-      {calculation.metrics.map((metric) => (
-        <div key={metric.metric} className="e51-metric">
-          <h2>
-            {metric.metric} = {metric.value} {metric.unit}
-          </h2>
-          <p className="e51-formula">
-            {metric.formula.doc_ref
-              ? `${metric.formula.id} v${metric.formula.version} (${metric.formula.doc_ref})`
-              : `${metric.formula.id} v${metric.formula.version}`}
-          </p>
-          {metric.inputs.length > 0 && (
-            <DataTable
-              aria-label={`${metric.metric} inputs`}
-              rows={metric.inputs}
-              columns={[
-                { id: 'name', header: 'Input', render: (row) => row.name },
-                { id: 'origin', header: 'Origin', render: (row) => row.origin },
-                {
-                  id: 'value',
-                  header: 'Value',
-                  render: (row) => `${row.value} ${row.unit}`,
-                  numeric: true,
-                },
-              ]}
-            />
-          )}
-          {metric.steps.map((step) => (
-            <div key={step.label} className="e51-step">
-              <h3>
-                {step.label}: {step.value} {step.unit}
-              </h3>
-              {step.contributions.length > 0 && (
-                <DataTable
-                  aria-label={`${step.label} contributions`}
-                  rows={step.contributions}
-                  columns={[
-                    { id: 'ref', header: 'Reference', render: (row) => row.ref },
-                    {
-                      id: 'value',
-                      header: 'Value',
-                      render: (row) => row.value,
-                      numeric: true,
-                    },
-                  ]}
-                />
-              )}
-            </div>
-          ))}
-          {metric.warnings.length > 0 && (
-            <div className="e51-warnings">
-              <h3>Warnings</h3>
-              <ul>
-                {metric.warnings.map((warning) => (
-                  <li key={warning}>{warning}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      ))}
+      {calculation.metrics.map((metric) => {
+        const rows = inputRows(metric);
+        return (
+          <div key={metric.metric} className="e51-metric">
+            <h2>
+              {metric.metric} = {metric.value} {metric.unit}
+            </h2>
+            <p className="e51-formula">
+              {metric.formula.doc_ref
+                ? `${metric.formula.id} v${metric.formula.version} (${metric.formula.doc_ref})`
+                : `${metric.formula.id} v${metric.formula.version}`}
+            </p>
+            {rows.length > 0 && (
+              <DataTable
+                aria-label={`${metric.metric} inputs`}
+                rows={rows}
+                columns={[
+                  { id: 'name', header: 'Input', render: (row) => row.name },
+                  { id: 'origin', header: 'Origin', render: (row) => row.origin },
+                  {
+                    id: 'value',
+                    header: 'Value',
+                    render: (row) => `${row.value} ${row.unit}`,
+                    numeric: true,
+                  },
+                ]}
+              />
+            )}
+            {metric.steps.map((step) => {
+              const stepRows = contributionRows(step);
+              return (
+                <div key={step.label} className="e51-step">
+                  <h3>
+                    {step.label}: {step.value} {step.unit}
+                  </h3>
+                  {stepRows.length > 0 && (
+                    <DataTable
+                      aria-label={`${step.label} contributions`}
+                      rows={stepRows}
+                      columns={[
+                        { id: 'ref', header: 'Reference', render: (row) => row.ref },
+                        {
+                          id: 'value',
+                          header: 'Value',
+                          render: (row) => row.value,
+                          numeric: true,
+                        },
+                      ]}
+                    />
+                  )}
+                </div>
+              );
+            })}
+            {metric.warnings.length > 0 && (
+              <div className="e51-warnings">
+                <h3>Warnings</h3>
+                <ul>
+                  {metric.warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }
