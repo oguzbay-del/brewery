@@ -5,6 +5,7 @@ Filesystem checks cannot prevent concurrent changes by another process.
 """
 import argparse
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -154,7 +155,7 @@ def generate(prompt, key, opener=None):
             raw = response.read(MAX_RESPONSE + 1)
     except urllib.error.HTTPError as error:
         raise EditError("Provider HTTP error.", code="provider_http") from None
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ValueError):
         raise EditError("Provider connection failed.", code="provider_connection") from None
     if len(raw) > MAX_RESPONSE:
         raise EditError("Provider response exceeded limit.", code="response_too_large")
@@ -213,7 +214,7 @@ def run(repo, prompt_file, targets, key, opener=None):
                                 input=patch.encode(), stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, env=env, check=False)
         if result.returncode:
-            raise EditError("Git rejected the patch.")
+            raise EditError("Git rejected the patch.", code="git_apply", usage=usage, finish="stop")
     for name in changed:
         read_target(repo, name)
     return {"usage": usage, "diff_sha256": hashlib.sha256(patch.encode()).hexdigest()}
@@ -232,7 +233,7 @@ def main():
     except EditError as error:
         # Only fixed codes and validated numeric metadata may enter logs.
         allowed = {"input_or_validation", "provider_http", "provider_connection", "response_too_large",
-                   "response_parse", "provider_finish", "provider_content", "diff_validation"}
+                   "response_parse", "provider_finish", "provider_content", "diff_validation", "git_apply"}
         diagnostic = {"error": error.code if error.code in allowed else "input_or_validation"}
         if error.usage:
             diagnostic["usage"] = error.usage

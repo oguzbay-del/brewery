@@ -1,5 +1,6 @@
 import contextlib
 import importlib.util
+import http.client
 import io
 import json
 from pathlib import Path
@@ -187,6 +188,43 @@ class EditTests(unittest.TestCase):
             self.assertNotIn(secret, stderr.getvalue())
             self.assertEqual(opener.calls, 1)
             self.assertEqual((self.root / "a.txt").read_text(), "old\n")
+
+    def test_incomplete_read_is_redacted_in_cli(self):
+        secret = "synthetic-key-never-log"
+        class BrokenResponse(Response):
+            def read(self, size=-1):
+                raise http.client.IncompleteRead(secret.encode())
+        class BrokenOpener:
+            calls = 0
+            def open(self, request, timeout):
+                self.calls += 1
+                return BrokenResponse()
+        opener = BrokenOpener()
+        stderr = io.StringIO()
+        argv = ["edit.py", "--repo", str(self.root), "--prompt-file", str(self.prompt), "--target", "a.txt"]
+        with mock.patch.object(edit.sys, "argv", argv), \
+             mock.patch.dict(edit.os.environ, {"KAPTAN_API_KEY": secret}), \
+             mock.patch.object(edit.urllib.request, "build_opener", return_value=opener), \
+             contextlib.redirect_stderr(stderr):
+            self.assertEqual(edit.main(), 1)
+        self.assertEqual(json.loads(stderr.getvalue()), {"error": "provider_connection"})
+        self.assertNotIn(secret, stderr.getvalue())
+        self.assertEqual(opener.calls, 1)
+        self.assertEqual((self.root / "a.txt").read_text(), "old\n")
+
+    def test_git_rejection_retains_safe_usage(self):
+        opener = Opener(PATCH.replace("-old", "-not present"))
+        stderr = io.StringIO()
+        argv = ["edit.py", "--repo", str(self.root), "--prompt-file", str(self.prompt), "--target", "a.txt"]
+        with mock.patch.object(edit.sys, "argv", argv), \
+             mock.patch.dict(edit.os.environ, {"KAPTAN_API_KEY": "test-key"}), \
+             mock.patch.object(edit.urllib.request, "build_opener", return_value=opener), \
+             contextlib.redirect_stderr(stderr):
+            self.assertEqual(edit.main(), 1)
+        self.assertEqual(json.loads(stderr.getvalue()), {"error": "git_apply", "finish_reason": "stop",
+                         "usage": {"prompt_tokens": 5, "completion_tokens": 6}})
+        self.assertEqual(len(opener.calls), 1)
+        self.assertEqual((self.root / "a.txt").read_text(), "old\n")
 
     def test_target_change_during_request_refused(self):
         root = self.root
