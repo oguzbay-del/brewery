@@ -18,7 +18,7 @@ extension DeviceScreenPhase {
     }
 
     var isFailed: Bool {
-        if case .content(.failed(_)) = self { return true }
+        if case .content(.failed) = self { return true }
         return false
     }
 
