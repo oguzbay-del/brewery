@@ -426,11 +426,28 @@ async fn checkout_fails_closed_when_paddle_answer_has_no_url(pool: PgPool) {
 async fn portal_fails_closed_when_paddle_is_unreachable(pool: PgPool) {
     let w = world_with_base(pool, "http://127.0.0.1:1", &["billing.manage"]).await;
     add_subscription(&w, "web", Some("ctm_1")).await;
-    let before = subscription_count(&w).await;
+    let before_rows = sqlx::query_scalar::<_, Value>(
+        "SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY s.id), '[]'::jsonb)
+         FROM subscriptions s WHERE workspace_id = $1",
+    )
+    .bind(w.ws)
+    .fetch_one(&w.pool)
+    .await
+    .unwrap();
+    let before_count = subscription_count(&w).await;
     let r = post_json(&w, "/v1/billing/portal", &json!({"workspace_id": w.ws})).await;
     assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(r.body["code"], "billing_unavailable");
-    assert_eq!(subscription_count(&w).await, before);
+    assert_eq!(subscription_count(&w).await, before_count);
+    let after_rows = sqlx::query_scalar::<_, Value>(
+        "SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY s.id), '[]'::jsonb)
+         FROM subscriptions s WHERE workspace_id = $1",
+    )
+    .bind(w.ws)
+    .fetch_one(&w.pool)
+    .await
+    .unwrap();
+    assert_eq!(after_rows, before_rows);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
@@ -438,9 +455,27 @@ async fn portal_fails_closed_when_paddle_returns_an_error(pool: PgPool) {
     let base = fake_paddle_portal_error().await;
     let w = world_with_base(pool, &base, &["billing.manage"]).await;
     add_subscription(&w, "web", Some("ctm_1")).await;
-    let before = subscription_count(&w).await;
+    let before_rows = sqlx::query_scalar::<_, Value>(
+        "SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY s.id), '[]'::jsonb)
+         FROM subscriptions s WHERE workspace_id = $1",
+    )
+    .bind(w.ws)
+    .fetch_one(&w.pool)
+    .await
+    .unwrap();
+    let before_count = subscription_count(&w).await;
     let r = post_json(&w, "/v1/billing/portal", &json!({"workspace_id": w.ws})).await;
     assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(r.body["code"], "billing_unavailable");
-    assert_eq!(subscription_count(&w).await, before);
+    assert_eq!(subscription_count(&w).await, before_count);
+    let after_rows = sqlx::query_scalar::<_, Value>(
+        "SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY s.id), '[]'::jsonb)
+         FROM subscriptions s WHERE workspace_id = $1",
+    )
+    .bind(w.ws)
+    .fetch_one(&w.pool)
+    .await
+    .unwrap();
+    assert_eq!(after_rows, before_rows);
 }
+
