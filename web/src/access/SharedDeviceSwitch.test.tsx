@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
 import { SharedDeviceSwitch, type SharedDeviceSwitchLabels } from './SharedDeviceSwitch';
@@ -85,6 +85,33 @@ describe('SharedDeviceSwitch', () => {
     );
     expect(await screen.findByRole('region', { name: labels.title })).toBeInTheDocument();
     expect(onSwitched).toHaveBeenCalledWith(result);
+  });
+
+  it('does not write the device key, PIN or session to web storage', async () => {
+    switchSharedDeviceMember.mockResolvedValue({
+      member: { member_id: 'member-1', display_name: 'Sam Brewer' },
+    });
+    const before = [localStorage.length, sessionStorage.length] as const;
+    const onSwitched = show();
+
+    fireEvent.click(await screen.findByRole('radio', { name: 'Sam Brewer' }));
+    fireEvent.change(screen.getByLabelText(labels.pin), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: labels.unlock }));
+
+    await waitFor(() => expect(onSwitched).toHaveBeenCalled());
+    expect(localStorage.length).toBe(before[0]);
+    expect(sessionStorage.length).toBe(before[1]);
+  });
+
+  it('shows a generic error when the switch fails unexpectedly', async () => {
+    switchSharedDeviceMember.mockRejectedValue(new Error('network down'));
+    show();
+    fireEvent.click(await screen.findByRole('radio', { name: 'Sam Brewer' }));
+    fireEvent.change(screen.getByLabelText(labels.pin), { target: { value: '123456' } });
+    fireEvent.click(screen.getByRole('button', { name: labels.unlock }));
+
+    expect(await screen.findByText(labels.error)).toBeInTheDocument();
+    expect(screen.getByLabelText(labels.pin)).toHaveValue('');
   });
 
   it('shows the empty state when no member has configured a PIN', async () => {
