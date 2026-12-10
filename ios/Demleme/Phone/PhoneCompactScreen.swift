@@ -2,7 +2,7 @@ import SwiftUI
 
 struct PhoneCompactScreen: View {
     let presentation: PhoneCompactPresentation
-    var onToolRequest: ((PhoneE16ToolRequest) -> Void)? = nil
+    var onToolRequest: ((PhoneE16ToolRequest) -> Void)?
     let onAction: (PhoneCompactAction) -> Void
 
     var body: some View {
