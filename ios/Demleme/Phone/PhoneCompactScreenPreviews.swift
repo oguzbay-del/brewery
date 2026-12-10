@@ -97,3 +97,77 @@ import SwiftUI
     )
     .dynamicTypeSize(.accessibility3)
 }
+
+private struct PhoneE17PreviewLoader: PhoneE17IngredientLoading {
+    let ingredients: [PhoneE17Ingredient]
+    let details: [String: PhoneE17Detail]
+
+    func listIngredients() async throws -> [PhoneE17Ingredient] {
+        ingredients
+    }
+
+    func ingredient(id: String) async throws -> PhoneE17Detail {
+        if let detail = details[id] { return detail }
+        return PhoneE17Detail(id: id, name: id, fields: [])
+    }
+}
+
+private let phoneE17PreviewLoader = PhoneE17PreviewLoader(
+    ingredients: [
+        PhoneE17Ingredient(id: "ing-1", name: "Pilsner malt"),
+        PhoneE17Ingredient(id: "ing-2", name: "Cascade hops")
+    ],
+    details: [
+        "ing-1": PhoneE17Detail(
+            id: "ing-1",
+            name: "Pilsner malt",
+            fields: [
+                PhoneE17Field(id: "category", label: "Category", value: "Malt"),
+                PhoneE17Field(id: "color", label: "Color", value: "1.8 SRM")
+            ]
+        ),
+        "ing-2": PhoneE17Detail(
+            id: "ing-2",
+            name: "Cascade hops",
+            fields: [
+                PhoneE17Field(id: "category", label: "Category", value: "Hops"),
+                PhoneE17Field(id: "alpha", label: "Alpha acid", value: "5.5%")
+            ]
+        )
+    ]
+)
+
+#Preview("E17 · phone · list · EN", traits: .fixedLayout(width: 393, height: 852)) {
+    NavigationStack {
+        PhoneE17CompactView(loader: phoneE17PreviewLoader)
+    }
+}
+
+#Preview("E17 · phone · detail · EN", traits: .fixedLayout(width: 393, height: 852)) {
+    NavigationStack {
+        PhoneE17DetailView(
+            loader: phoneE17PreviewLoader,
+            ingredient: PhoneE17Ingredient(id: "ing-1", name: "Pilsner malt")
+        )
+    }
+}
+
+#Preview("E17 · phone · detail · dark", traits: .fixedLayout(width: 393, height: 852)) {
+    NavigationStack {
+        PhoneE17DetailView(
+            loader: phoneE17PreviewLoader,
+            ingredient: PhoneE17Ingredient(id: "ing-1", name: "Pilsner malt")
+        )
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("E17 · phone · detail · Dynamic Type 3", traits: .fixedLayout(width: 393, height: 852)) {
+    NavigationStack {
+        PhoneE17DetailView(
+            loader: phoneE17PreviewLoader,
+            ingredient: PhoneE17Ingredient(id: "ing-2", name: "Cascade hops")
+        )
+    }
+    .dynamicTypeSize(.accessibility3)
+}
