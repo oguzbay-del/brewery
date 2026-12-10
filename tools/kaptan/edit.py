@@ -5,6 +5,7 @@ Filesystem checks cannot prevent concurrent changes by another process.
 """
 import argparse
 import hashlib
+import http.client
 import json
 import os
 from pathlib import Path
@@ -25,7 +26,12 @@ HUNK = re.compile(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: [^\n]*)?\n\Z")
 
 
 class EditError(Exception):
-    pass
+    def __init__(self, message, code="input_or_validation", usage=None, finish=None):
+        super().__init__(message)
+        self.code = code
+        self.usage = usage or {}
+        self.finish = finish
+
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -140,29 +146,42 @@ def generate(prompt, key, opener=None):
         raise EditError("Credential found in input.")
     payload = {"model": MODEL, "messages": [
         {"role": "system", "content": "Return only a unified git diff. Edit only the supplied existing files. Never include credentials or commands."},
-        {"role": "user", "content": prompt}], "max_tokens": MAX_TOKENS, "stream": False}
+        {"role": "user", "content": prompt}], "max_tokens": MAX_TOKENS, "stream": False,
+        "chat_template_kwargs": {"enable_thinking": False}}
     request = urllib.request.Request(ENDPOINT, data=json.dumps(payload).encode(), method="POST",
         headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
     try:
         with (opener or urllib.request.build_opener(NoRedirect())).open(request, timeout=90) as response:
             raw = response.read(MAX_RESPONSE + 1)
     except urllib.error.HTTPError as error:
-        raise EditError(f"Provider HTTP error {error.code}. No retry.") from None
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
-        raise EditError("Provider connection failed. No retry.") from None
+        raise EditError("Provider HTTP error.", code="provider_http") from None
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError, ValueError):
+        raise EditError("Provider connection failed.", code="provider_connection") from None
     if len(raw) > MAX_RESPONSE:
-        raise EditError("Provider response exceeded limit.")
+        raise EditError("Provider response exceeded limit.", code="response_too_large")
+    counts, finish = {}, None
     try:
         data = json.loads(raw)
-        choice = data["choices"][0]
-        patch = choice["message"]["content"]
-        if choice.get("finish_reason") != "stop" or not isinstance(patch, str) or key in patch:
-            raise EditError("Provider output refused.")
+        if not isinstance(data, dict):
+            raise ValueError
         usage = data.get("usage", {})
+        if not isinstance(usage, dict):
+            usage = {}
         counts = {n: usage[n] for n in ("prompt_tokens", "completion_tokens", "total_tokens")
-                  if type(usage.get(n)) is int and usage[n] >= 0}
+                  if type(usage.get(n)) is int and 0 <= usage[n] <= 2**63 - 1}
+        choice = data["choices"][0]
+        finish = choice.get("finish_reason")
+        if not isinstance(finish, str) or finish not in {"stop", "length", "content_filter", "tool_calls", "function_call"}:
+            finish = "other"
+        if finish != "stop":
+            raise EditError("Provider output refused.", code="provider_finish", usage=counts, finish=finish)
+        patch = choice["message"]["content"]
+        if not isinstance(patch, str) or key in patch:
+            raise EditError("Provider output refused.", code="provider_content", usage=counts, finish=finish)
     except (ValueError, KeyError, IndexError, TypeError, AttributeError):
-        raise EditError("Invalid provider response.") from None
+        raise EditError("Invalid provider response.", code="response_parse",
+                        usage=counts, finish=finish) from None
+
     return patch, counts
 
 
@@ -178,8 +197,11 @@ def run(repo, prompt_file, targets, key, opener=None):
     prompt = task.decode("utf-8") + "\n\n" + "\n".join(
         f"File: {name}\n{content.decode('utf-8')}" for name, content in sources.items())
     patch, usage = generate(prompt, key, opener)
-    patch = normalize_patch(patch)
-    changed = validate_diff(patch, set(targets))
+    try:
+        patch = normalize_patch(patch)
+        changed = validate_diff(patch, set(targets))
+    except EditError:
+        raise EditError("Invalid diff.", code="diff_validation", usage=usage, finish="stop") from None
     if any(read_target(repo, name) != sources[name] for name in targets):
         raise EditError("Target changed during request.")
     # Git never receives the provider credential or inherited Git configuration.
@@ -192,7 +214,7 @@ def run(repo, prompt_file, targets, key, opener=None):
                                 input=patch.encode(), stdout=subprocess.DEVNULL,
                                 stderr=subprocess.DEVNULL, env=env, check=False)
         if result.returncode:
-            raise EditError("Git rejected the patch.")
+            raise EditError("Git rejected the patch.", code="git_apply", usage=usage, finish="stop")
     for name in changed:
         read_target(repo, name)
     return {"usage": usage, "diff_sha256": hashlib.sha256(patch.encode()).hexdigest()}
@@ -208,8 +230,19 @@ def main():
         result = run(args.repo, args.prompt_file, args.target, os.environ.get("KAPTAN_API_KEY", ""))
         print(json.dumps(result, sort_keys=True))
         return 0
-    except (EditError, OSError, UnicodeError, ValueError):
-        print("Edit failed; no retry.", file=sys.stderr)
+    except EditError as error:
+        # Only fixed codes and validated numeric metadata may enter logs.
+        allowed = {"input_or_validation", "provider_http", "provider_connection", "response_too_large",
+                   "response_parse", "provider_finish", "provider_content", "diff_validation", "git_apply"}
+        diagnostic = {"error": error.code if error.code in allowed else "input_or_validation"}
+        if error.usage:
+            diagnostic["usage"] = error.usage
+        if error.finish in {"stop", "length", "content_filter", "tool_calls", "function_call", "other"}:
+            diagnostic["finish_reason"] = error.finish
+        print(json.dumps(diagnostic, sort_keys=True), file=sys.stderr)
+        return 1
+    except (OSError, UnicodeError, ValueError):
+        print('{"error": "local_failure"}', file=sys.stderr)
         return 1
 
 
