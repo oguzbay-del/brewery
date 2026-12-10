@@ -49,6 +49,53 @@ struct PhoneE01E11ScopeTests {
         )
     }
 
+    @Test func stockAndShoppingScopeIsShortActionsInBothModes() {
+        #expect(PhoneE01E11Key.e07.scope(in: .home) == .shortActions)
+        #expect(PhoneE01E11Key.e07.scope(in: .business) == .shortActions)
+    }
+
+    @Test func stockAndShoppingPresentationKeepsTheShortActions() {
+        let presentation = PhoneE01E11Presentation.stockAndShopping(
+            title: "Stock and shopping",
+            stockTotals: [
+                PhoneE01E11Field(id: "stock.total", label: "Stock", value: "18 L"),
+            ],
+            shoppingItems: [
+                PhoneE01E11Field(id: "shopping.1", label: "Pale malt", value: "5 kg"),
+            ],
+            receiveLabel: "Receive stock",
+            countLabel: "Count stock",
+            toggleLabel: "Toggle item"
+        )
+
+        #expect(presentation.screen == .e07)
+        #expect(presentation.fields.map(\.id) == ["stock.total", "shopping.1"])
+        for mode in [PhoneE01E11Mode.home, .business] {
+            #expect(
+                presentation.allowedActions(in: mode).map(\.action)
+                    == [.receiveStock, .countStock, .toggleShoppingItem]
+            )
+        }
+    }
+
+    @Test func stockAndShoppingHidesActionsOutsideTheAllowlist() {
+        let presentation = PhoneE01E11Presentation(
+            screen: .e07,
+            title: "Stock and shopping",
+            fields: [],
+            actions: [
+                PhoneE01E11ActionItem(action: .receiveStock, label: "Receive stock"),
+                PhoneE01E11ActionItem(action: .runEquipmentWizard, label: "Equipment"),
+                PhoneE01E11ActionItem(action: .toggleShoppingItem, label: "Toggle item"),
+            ]
+        )
+
+        #expect(
+            presentation.allowedActions(in: .home).map(\.action)
+                == [.receiveStock, .toggleShoppingItem]
+        )
+    }
+
     @Test func homeExceptionsUseOnlyDocumentedOperations() {
         #expect(
             PhoneE01E11Key.e01.apiOperations

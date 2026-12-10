@@ -25,6 +25,32 @@ struct PhoneE01E11Presentation: Equatable, Sendable {
     }
 }
 
+extension PhoneE01E11Presentation {
+    /// E07 on iPhone: the stock totals and the shopping list.
+    ///
+    /// The server sends the field values. This adapter does not calculate an amount.
+    /// The caller supplies the labels from the text catalog. Field ids must be unique.
+    static func stockAndShopping(
+        title: String,
+        stockTotals: [PhoneE01E11Field],
+        shoppingItems: [PhoneE01E11Field],
+        receiveLabel: String,
+        countLabel: String,
+        toggleLabel: String
+    ) -> PhoneE01E11Presentation {
+        PhoneE01E11Presentation(
+            screen: .e07,
+            title: title,
+            fields: stockTotals + shoppingItems,
+            actions: [
+                PhoneE01E11ActionItem(action: .receiveStock, label: receiveLabel),
+                PhoneE01E11ActionItem(action: .countStock, label: countLabel),
+                PhoneE01E11ActionItem(action: .toggleShoppingItem, label: toggleLabel),
+            ]
+        )
+    }
+}
+
 /// Compact phone adapter for shared E01-E11 feature presentations.
 struct PhoneE01E11CompactView: View {
     let presentation: PhoneE01E11Presentation
@@ -88,5 +114,27 @@ struct PhoneE01E11CompactView: View {
         )
     }
     .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
+}
+
+#Preview("Phone E07 stock and shopping · EN") {
+    NavigationStack {
+        PhoneE01E11CompactView(
+            presentation: .stockAndShopping(
+                title: "Stock and shopping",
+                stockTotals: [
+                    PhoneE01E11Field(id: "stock.total", label: "Stock", value: "18 L"),
+                ],
+                shoppingItems: [
+                    PhoneE01E11Field(id: "shopping.1", label: "Pale malt", value: "5 kg"),
+                    PhoneE01E11Field(id: "shopping.2", label: "Cascade", value: "100 g"),
+                ],
+                receiveLabel: "Receive stock",
+                countLabel: "Count stock",
+                toggleLabel: "Toggle item"
+            ),
+            mode: .home,
+            perform: { _ in }
+        )
+    }
 }
 #endif
