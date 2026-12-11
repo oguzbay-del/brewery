@@ -176,6 +176,16 @@ struct OperatorStoreTests {
         await store.acknowledge(board.alerts[0])
         #expect(store.phase.isEmpty)
     }
+
+    @Test func cancelledAcknowledgeRestoresThePreviousPhase() async {
+        let board = OperatorScreenModel.sample(canWrite: true)
+        let service = FakeOperatorBoardService(boardResult: .success(board))
+        service.acknowledgeResult = .failure(CancellationError())
+        let store = OperatorStore(service: service)
+        await store.load()
+        await store.acknowledge(board.alerts[0])
+        #expect(store.phase.readyValue == board)
+    }
 }
 
 private extension DeliveryScreenState {

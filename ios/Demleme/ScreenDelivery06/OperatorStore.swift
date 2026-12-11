@@ -43,6 +43,7 @@ final class OperatorStore {
 
     func acknowledge(_ alert: OperatorAlert) async {
         guard case let .ready(board) = phase, board.canWrite else { return }
+        let previous = phase
         generation += 1
         let current = generation
         do {
@@ -52,13 +53,13 @@ final class OperatorStore {
             phase = updated.isEmpty ? .empty : .ready(updated)
         } catch {
             guard current == generation else { return }
-            apply(error)
+            apply(error, restoring: previous)
         }
     }
 
-    private func apply(_ error: any Error) {
+    private func apply(_ error: any Error, restoring previous: DeliveryScreenState<OperatorScreenModel> = .loading) {
         if error is CancellationError {
-            phase = .loading
+            phase = previous
             return
         }
         phase = .failed(requestID: Self.requestID(from: error))
