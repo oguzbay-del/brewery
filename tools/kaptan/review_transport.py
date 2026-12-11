@@ -61,13 +61,13 @@ def request_review(provider, context, changed_lines, key, opener=None):
         result = json.loads(raw)
         choices = result["choices"]
         if not isinstance(choices, list) or len(choices) != 1:
-            raise ValueError
+            raise ReviewError("Provider choices refused.")
         choice = choices[0]
         if choice["finish_reason"] != "stop":
-            raise ValueError
+            raise ReviewError("Provider finish reason refused.")
         message = choice["message"]
         if message.get("tool_calls") or message.get("function_call"):
-            raise ValueError
+            raise ReviewError("Provider tool call refused.")
         findings = parse_findings(message["content"], changed_lines, (key,))
         usage = result.get("usage", {})
         if not isinstance(usage, dict):
@@ -75,8 +75,11 @@ def request_review(provider, context, changed_lines, key, opener=None):
         counts = {name: usage[name] for name in
                   ("prompt_tokens", "completion_tokens", "total_tokens")
                   if type(usage.get(name)) is int and 0 <= usage[name] <= 2**63 - 1}
+    except ReviewError:
+        # Fixed category labels from this module or peer_review; they carry no model text.
+        raise
     except (ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError):
-        raise ReviewError("Provider result refused.") from None
+        raise ReviewError("Provider result shape refused.") from None
     # Recheck decoded fields, including JSON-escaped credential text.
     if any(key in finding[field] for finding in findings for field in ("path", "message")):
         raise ReviewError("Provider result refused.")
