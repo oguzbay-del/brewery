@@ -82,13 +82,21 @@ def parse_findings(raw, changed_lines, forbidden=()):
         if not isinstance(finding, dict) or set(finding) != {"severity", "path", "line", "message"}:
             raise ReviewError("Unexpected finding schema.")
         severity, path, line, message = (finding[k] for k in ("severity", "path", "line", "message"))
-        if (not isinstance(severity, str) or severity not in SEVERITIES
-                or not isinstance(path, str) or path not in changed_lines
-                or type(line) is not int or line not in changed_lines[path]
-                or not isinstance(message, str) or not 1 <= len(message.strip()) <= 500
-                or any(ord(c) < 32 or ord(c) == 127 for c in message)
-                or "<" in message or ">" in message or "@" in message):
-            raise ReviewError("Invalid finding.")
+        # Fixed labels per field. Never the finding text.
+        if not isinstance(severity, str) or severity not in SEVERITIES:
+            raise ReviewError("Invalid finding severity.")
+        if not isinstance(path, str) or path not in changed_lines:
+            raise ReviewError("Invalid finding path.")
+        if type(line) is not int or line not in changed_lines[path]:
+            raise ReviewError("Invalid finding line.")
+        if not isinstance(message, str) or not 1 <= len(message.strip()) <= 500:
+            raise ReviewError("Invalid finding message length.")
+        if any(ord(c) < 32 or ord(c) == 127 for c in message):
+            raise ReviewError("Invalid finding message control character.")
+        if "<" in message or ">" in message:
+            raise ReviewError("Invalid finding message markup.")
+        if "@" in message:
+            raise ReviewError("Invalid finding message mention.")
         identity = (severity, path, line, message)
         if identity in seen:
             raise ReviewError("Duplicate finding.")
