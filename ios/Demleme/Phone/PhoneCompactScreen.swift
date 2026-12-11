@@ -17,43 +17,21 @@ struct PhoneCompactScreen: View {
         } else if presentation.screen == .e25 {
             PhoneE25CompactView(presentation: presentation)
         } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-                    Text(presentation.title)
-                        .font(.title2.bold())
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("phone.\(screenID).title")
-
-                    ForEach(presentation.sections) { section in
-                        compactSection(section)
-                    }
-
-                    ForEach(presentation.permittedActions) { action in
-                        Button {
-                            onAction(action)
-                        } label: {
-                            Label {
-                                Text(action.title)
-                            } icon: {
-                                if let systemImage = action.systemImage {
-                                    Image(systemName: systemImage)
-                                }
-                            }
-                        }
-                        .buttonStyle(.gristoraPrimary)
-                        .accessibilityIdentifier("phone.\(screenID).action.\(action.id)")
-                    }
-                }
-                .padding(DemlemeMetric.space4)
+            if presentation.screen == .e22 {
+                PhoneE22CompactView(presentation: presentation, onAction: onAction)
+            } else {
+                PhoneCompactContent(
+                    screen: presentation.screen,
+                    title: presentation.title,
+                    sections: presentation.sections,
+                    actions: presentation.permittedActions,
+                    onAction: onAction
+                )
             }
-            .background(DemlemeColor.bg.ignoresSafeArea())
-            .accessibilityIdentifier("phone.\(screenID).screen")
         } else {
             EmptyView()
         }
     }
-
-    private var screenID: String { presentation.screen.rawValue.lowercased() }
 
     private var e15Fields: [PhoneE15Field] {
         presentation.sections.flatMap { section in
@@ -62,6 +40,50 @@ struct PhoneCompactScreen: View {
             }
         }
     }
+}
+
+struct PhoneCompactContent: View {
+    let screen: PhoneScreenKey
+    let title: String
+    let sections: [PhoneCompactSection]
+    let actions: [PhoneCompactAction]
+    let onAction: (PhoneCompactAction) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
+                Text(title)
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("phone.\(screenID).title")
+
+                ForEach(sections) { section in
+                    compactSection(section)
+                }
+
+                ForEach(actions) { action in
+                    Button {
+                        onAction(action)
+                    } label: {
+                        Label {
+                            Text(action.title)
+                        } icon: {
+                            if let systemImage = action.systemImage {
+                                Image(systemName: systemImage)
+                            }
+                        }
+                    }
+                    .buttonStyle(.gristoraPrimary)
+                    .accessibilityIdentifier("phone.\(screenID).action.\(action.id)")
+                }
+            }
+            .padding(DemlemeMetric.space4)
+        }
+        .background(DemlemeColor.bg.ignoresSafeArea())
+        .accessibilityIdentifier("phone.\(screenID).screen")
+    }
+
+    private var screenID: String { screen.rawValue.lowercased() }
 
     @ViewBuilder
     private func compactSection(_ section: PhoneCompactSection) -> some View {
