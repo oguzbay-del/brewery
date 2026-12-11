@@ -13,6 +13,7 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.mode(for: .e22) == .shortActions)
         #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
+        #expect(PhoneScreenScope.mode(for: .e51) == .readOnly)
     }
 
     @Test func definitionsMatchTheScreenMatrixAndApiContract() {
@@ -26,6 +27,7 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.definition(for: .e22).conceptPanel == "pane-cip")
         #expect(PhoneScreenScope.definition(for: .e24).conceptPanel == "pane-sh")
         #expect(PhoneScreenScope.definition(for: .e25).conceptPanel == "pane-ym")
+        #expect(PhoneScreenScope.definition(for: .e51).conceptPanel == "pane-hw")
 
         #expect(
             PhoneScreenScope.definition(for: .e12).apiDependency ==
@@ -65,6 +67,10 @@ struct PhoneScreenScopeTests {
             PhoneScreenScope.definition(for: .e25).apiDependency ==
                 .missing("yeast generation read")
         )
+        #expect(
+            PhoneScreenScope.definition(for: .e51).apiDependency ==
+                .documented(["recipe_version_calculation_explain"])
+        )
     }
 
     @Test func toolsUseOnlyDocumentedServerOperations() {
@@ -88,7 +94,7 @@ struct PhoneScreenScopeTests {
             capability: .runTool
         )
 
-        for screen in [.e12, .e13, .e17, .e20, .e25] as [PhoneScreenKey] {
+        for screen in [.e12, .e13, .e17, .e20, .e25, .e51] as [PhoneScreenKey] {
             let presentation = PhoneCompactPresentation(
                 screen: screen,
                 title: "Detail",
@@ -180,6 +186,14 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(!PhoneScreenScope.hasAdapter(for: .e24))
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
+    }
+
+    @Test func calculationExplainIsReadOnlyAndHasAdapter() {
+        #expect(PhoneScreenScope.mode(for: .e51) == .readOnly)
+        #expect(PhoneScreenScope.hasAdapter(for: .e51))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e51))
+        #expect(!PhoneScreenScope.allows(.completeTodayTask, for: .e51))
+        #expect(!PhoneScreenScope.allows(.addTastingNote, for: .e51))
     }
 
     @Test func allCandidatesHaveAStableMode() {
