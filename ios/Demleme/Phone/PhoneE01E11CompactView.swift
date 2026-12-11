@@ -25,6 +25,32 @@ struct PhoneE01E11Presentation: Equatable, Sendable {
     }
 }
 
+extension PhoneE01E11Presentation {
+    /// Personal settings for E08 on the phone.
+    ///
+    /// The presentation has the notifications row, the appearance row and the two actions
+    /// of `PhoneE01E11Key.e08.allowedActions`. No workspace row is in it.
+    /// Workspace settings stay on iPad and web. The caller supplies the visible text
+    /// from the shared catalog.
+    static func personalSettings(
+        title: String,
+        notifications: PhoneE01E11Field,
+        appearance: PhoneE01E11Field,
+        notificationsActionLabel: String,
+        appearanceActionLabel: String
+    ) -> PhoneE01E11Presentation {
+        PhoneE01E11Presentation(
+            screen: .e08,
+            title: title,
+            fields: [notifications, appearance],
+            actions: [
+                PhoneE01E11ActionItem(action: .changeAppearance, label: appearanceActionLabel),
+                PhoneE01E11ActionItem(action: .manageNotifications, label: notificationsActionLabel),
+            ]
+        )
+    }
+}
+
 /// Compact phone adapter for shared E01-E11 feature presentations.
 struct PhoneE01E11CompactView: View {
     let presentation: PhoneE01E11Presentation
@@ -32,6 +58,16 @@ struct PhoneE01E11CompactView: View {
     let perform: (PhoneE01E11Action) -> Void
 
     private var rootID: String { "phone.\(presentation.screen.rawValue)" }
+
+    /// Action rows that the list shows.
+    ///
+    /// A read-only screen (E03 boil program) shows no action row. The guard holds
+    /// even when the caller sends action items for that screen.
+    private var visibleActions: [PhoneE01E11ActionItem] {
+        let scope = presentation.screen.scope(in: mode)
+        guard scope != .unavailable, scope != .readOnly else { return [] }
+        return presentation.allowedActions(in: mode)
+    }
 
     var body: some View {
         List {
@@ -50,7 +86,7 @@ struct PhoneE01E11CompactView: View {
                 }
             }
 
-            let actions = presentation.allowedActions(in: mode)
+            let actions = visibleActions
             if !actions.isEmpty {
                 Section {
                     ForEach(actions) { item in
@@ -135,5 +171,30 @@ struct PhoneE01E11CompactView: View {
         )
     }
     .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
+}
+
+#Preview("Phone E08 personal settings · EN") {
+    NavigationStack {
+        PhoneE01E11CompactView(
+            presentation: .personalSettings(
+                title: "Settings",
+                notifications: PhoneE01E11Field(
+                    id: "notifications",
+                    label: "Notifications",
+                    value: "On"
+                ),
+                appearance: PhoneE01E11Field(
+                    id: "appearance",
+                    label: "Appearance",
+                    value: "System"
+                ),
+                notificationsActionLabel: "Manage notifications",
+                appearanceActionLabel: "Change appearance"
+            ),
+            mode: .home,
+            perform: { _ in }
+        )
+    }
+    .accessibilityIdentifier("phone.e08.preview")
 }
 #endif
