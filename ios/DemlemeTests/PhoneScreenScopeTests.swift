@@ -182,8 +182,17 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
-    @Test func allCandidatesHaveAStableMode() {
-        for screen in PhoneScreenKey.allCases {
+    @Test func outOfScopeKeyIsRecordedOnly() {
+        #expect(PhoneScreenScope.mode(for: .e58) == .outOfScope)
+        #expect(PhoneScreenScope.definition(for: .e58).conceptPanel == "pane-md")
+        #expect(PhoneScreenScope.definition(for: .e58).apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e58))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e58))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e58))
+    }
+
+    @Test func allInScopeCandidatesHaveAStableMode() {
+        for screen in PhoneScreenKey.allCases where screen != .e58 {
             #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
         }
