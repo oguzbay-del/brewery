@@ -792,10 +792,10 @@ pub async fn audit_list(
         Some(n) if (1..=200).contains(&n) => n,
         Some(_) => return Err(issue("/limit", "out_of_range")),
     };
-    if let (Some(from), Some(to)) = (query.from, query.to) {
-        if from > to {
-            return Err(issue("/from", "invalid_range"));
-        }
+    if let (Some(from), Some(to)) = (query.from, query.to)
+        && from > to
+    {
+        return Err(issue("/from", "invalid_range"));
     }
     let (cursor_at, cursor_id) = match query.cursor.as_deref() {
         None => (None, None),

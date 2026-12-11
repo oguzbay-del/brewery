@@ -327,12 +327,14 @@ async fn audit_cursor_paging_is_stable(pool: PgPool) {
 
     let mut inserted = Vec::new();
     for n in 0_i64..5 {
+        // Three rows share a timestamp and span a page boundary at limit 2.
+        let created_at = at(1_700_000_000 + n / 3);
         let id = insert_audit(
             &w.pool,
             AuditSeed {
                 ws: w.ws,
                 seq: n + 1,
-                created_at: at(1_700_000_000 + n),
+                created_at,
                 action: "recipe.approve",
                 record_kind: "recipe",
                 actor_id: Some(actor),
@@ -340,9 +342,14 @@ async fn audit_cursor_paging_is_stable(pool: PgPool) {
             },
         )
         .await;
-        inserted.push(id);
+        inserted.push((created_at, id));
     }
-    let expected: Vec<String> = inserted.iter().rev().map(Uuid::to_string).collect();
+    inserted.sort_unstable();
+    let expected: Vec<String> = inserted
+        .iter()
+        .rev()
+        .map(|(_, id)| id.to_string())
+        .collect();
 
     let mut query = "?limit=2".to_owned();
     let mut seen: Vec<String> = Vec::new();
