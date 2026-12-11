@@ -11,6 +11,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e22 = "E22"
     case e24 = "E24"
     case e25 = "E25"
+    case e50 = "E50"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -58,6 +59,7 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
+        case .e50: PhoneScreenDefinitions.e50
         }
     }
 
@@ -168,6 +170,13 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-ym",
         mode: .readOnly,
         apiDependency: .missing("yeast generation read")
+    )
+
+    static let e50 = PhoneScreenDefinition(
+        screen: .e50,
+        conceptPanel: "pane-lt",
+        mode: .readOnly,
+        apiDependency: .missing("lot traceability report")
     )
 }
 
