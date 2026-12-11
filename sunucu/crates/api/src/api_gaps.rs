@@ -19,9 +19,10 @@ use uuid::Uuid;
 use crate::{
     AppState, authenticated,
     context::RequestContext,
-    error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, ProblemDetails},
+    error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue, ProblemDetails},
     idempotent,
     library::{issue, not_found, sqlstate},
+    pagination::{Cursor, SortSpec},
     recipe_org::conflict,
 };
 
@@ -747,19 +748,10 @@ fn audit_entry(row: &AuditRow) -> AuditEntry {
     }
 }
 
-/// Encodes the keyset `(created_at, id)` of the last row. The cursor is opaque text, never SQL.
-fn encode_cursor(occurred_at: DateTime<Utc>, id: Uuid) -> String {
-    format!("{}:{}", occurred_at.timestamp_micros(), id)
-}
-
-/// Decodes a keyset cursor into typed values. Invalid text returns `None`.
-fn decode_cursor(cursor: &str) -> Option<(DateTime<Utc>, Uuid)> {
-    let (micros, id) = cursor.split_once(':')?;
-    let micros: i64 = micros.parse().ok()?;
-    let occurred_at = DateTime::<Utc>::from_timestamp_micros(micros)?;
-    let id = Uuid::parse_str(id).ok()?;
-    Some((occurred_at, id))
-}
+const AUDIT_SORT: SortSpec = SortSpec {
+    field: "created_at",
+    descending: true,
+};
 
 /// Lists the audit entries of the workspace. The list is read-only.
 #[utoipa::path(
@@ -781,10 +773,10 @@ fn decode_cursor(cursor: &str) -> Option<(DateTime<Utc>, Uuid)> {
     responses((status = 200, description = "A page of audit entries", body = AuditEntryList,
         example = json!({"items": [{"id": "0192f1c07a3b7000800000000000000e",
             "occurred_at": "2026-12-01T10:00:00Z",
-            "actor": {"id": "0192f1c07a3b7000800000000000000a", "display_name": ""},
+            "actor": {"id": "0192f1c07a3b7000800000000000000a", "display_name": "Ada"},
             "action": "recipe.approve", "resource_type": "recipe",
-            "resource_id": "0192f1c07a3b7000800000000000000b", "summary": "recipe.approve",
-            "request_id": ""}], "next_cursor": null}))
+            "resource_id": "0192f1c07a3b7000800000000000000b", "summary": "Recipe approved",
+            "request_id": "0192f1c07a3b7000800000000000000c"}], "next_cursor": null}))
     )
 )]
 pub async fn audit_list(
@@ -808,8 +800,12 @@ pub async fn audit_list(
     let (cursor_at, cursor_id) = match query.cursor.as_deref() {
         None => (None, None),
         Some(raw) => {
-            let (at, id) = decode_cursor(raw).ok_or_else(|| issue("/cursor", "invalid"))?;
-            (Some(at), Some(id))
+            let cursor = Cursor::decode(raw, &AUDIT_SORT)?;
+            let at = serde_json::from_value::<DateTime<Utc>>(cursor.key).map_err(|_| {
+                ApiError::new(ErrorCode::MalformedRequest)
+                    .with_errors(vec![FieldIssue::new("cursor", "invalid_cursor")])
+            })?;
+            (Some(at), Some(cursor.id))
         }
     };
     let take_n = usize::try_from(limit).unwrap_or(usize::MAX);
@@ -851,8 +847,13 @@ pub async fn audit_list(
 
     let items: Vec<AuditEntry> = rows.iter().take(take_n).map(audit_entry).collect();
     let next_cursor = if rows.len() > take_n {
-        rows.get(take_n - 1)
-            .map(|last| encode_cursor(last.created_at, last.id))
+        rows.get(take_n - 1).map(|last| {
+            Cursor {
+                key: serde_json::json!(last.created_at),
+                id: last.id,
+            }
+            .encode(&AUDIT_SORT)
+        })
     } else {
         None
     };

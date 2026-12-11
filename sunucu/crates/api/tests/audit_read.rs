@@ -7,7 +7,10 @@ mod support;
 
 use std::sync::Arc;
 
-use api::redis_client::Redis;
+use api::{
+    pagination::{Cursor, SortSpec},
+    redis_client::Redis,
+};
 use axum::{Router, body::Body, http::StatusCode};
 use chrono::{DateTime, SecondsFormat, Utc};
 use sqlx::PgPool;
@@ -180,7 +183,10 @@ async fn audit_serves_safe_scoped_projection(pool: PgPool) {
     assert_eq!(list.len(), 1);
     let item = &list[0];
     assert_eq!(item["id"].as_str(), Some(visible.to_string().as_str()));
-    assert_eq!(item["actor"]["id"].as_str(), Some(actor.to_string().as_str()));
+    assert_eq!(
+        item["actor"]["id"].as_str(),
+        Some(actor.to_string().as_str())
+    );
     assert_eq!(item["actor"]["display_name"].as_str(), Some(""));
     assert_eq!(item["request_id"].as_str(), Some(""));
     assert_eq!(item["action"].as_str(), Some("recipe.approve"));
@@ -346,6 +352,14 @@ async fn audit_cursor_paging_is_stable(pool: PgPool) {
         seen.extend(ids(&r));
         match r.body["next_cursor"].as_str() {
             Some(cursor) if !cursor.is_empty() => {
+                let sort = SortSpec {
+                    field: "created_at",
+                    descending: true,
+                };
+                let decoded = Cursor::decode(cursor, &sort).expect("shared audit cursor");
+                let last = r.body["items"].as_array().unwrap().last().unwrap();
+                assert_eq!(decoded.key, last["occurred_at"]);
+                assert_eq!(decoded.id.to_string(), last["id"].as_str().unwrap());
                 query = format!("?limit=2&cursor={cursor}");
             }
             _ => break,
@@ -363,9 +377,37 @@ async fn audit_cursor_paging_is_stable(pool: PgPool) {
 async fn audit_rejects_invalid_inputs(pool: PgPool) {
     let w = world(pool, &["workspace.manage"]).await;
 
-    for query in ["?limit=0", "?limit=201", "?cursor=garbage"] {
+    for query in ["?limit=0", "?limit=201"] {
         let r = get(&w, query).await;
         assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "query {query}");
+    }
+
+    let sort = SortSpec {
+        field: "created_at",
+        descending: true,
+    };
+    let wrong_sort = SortSpec {
+        descending: false,
+        ..sort.clone()
+    };
+    let invalid_timestamp = Cursor {
+        key: serde_json::json!("bad time"),
+        id: Uuid::now_v7(),
+    };
+    for cursor in [
+        "garbage".to_owned(),
+        invalid_timestamp.encode(&sort),
+        Cursor {
+            key: serde_json::json!(at(1_700_000_000)),
+            id: Uuid::now_v7(),
+        }
+        .encode(&wrong_sort),
+    ] {
+        let r = get(&w, &format!("?cursor={cursor}")).await;
+        assert_eq!(r.status, StatusCode::BAD_REQUEST);
+        assert_eq!(r.body["code"], "malformed_request");
+        assert_eq!(r.body["errors"][0]["field"], "cursor");
+        assert_eq!(r.body["errors"][0]["code"], "invalid_cursor");
     }
 
     let from = rfc3339(at(1_700_000_100));
