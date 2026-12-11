@@ -129,14 +129,22 @@ jobs:
         with:
           name: review-input
           path: bundle
-      - name: Call the provider
+      # One step per provider. Each step gets only its own key, so a missing key never falls back.
+      - name: Call Kaptan
+        if: needs.prepare.outputs.reviewer == 'kaptan'
         env:
-          REVIEWER: ${{ needs.prepare.outputs.reviewer }}
-          PROVIDER_API_KEY: ${{ needs.prepare.outputs.reviewer == 'kaptan' && secrets.KAPTAN_API_KEY || secrets.DEEPSEEK_API_KEY }}
+          PROVIDER_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
         run: |
           set -euo pipefail
           # Log only numeric usage and the finding count. Never log the raw reply.
-          python3 -I bundle/peer_review_run.py call --dir bundle --provider "$REVIEWER"
+          python3 -I bundle/peer_review_run.py call --dir bundle --provider kaptan
+      - name: Call DeepSeek
+        if: needs.prepare.outputs.reviewer == 'deepseek'
+        env:
+          PROVIDER_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          set -euo pipefail
+          python3 -I bundle/peer_review_run.py call --dir bundle --provider deepseek
       - name: Upload result
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
