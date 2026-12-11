@@ -182,10 +182,38 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
+    @Test func recipeScalingIsOutOfPhoneScope() {
+        #expect(PhoneScreenScope.mode(for: .e47) == .outOfScope)
+        #expect(PhoneScreenScope.definition(for: .e47).screen == .e47)
+        #expect(PhoneScreenScope.definition(for: .e47).conceptPanel == "pane-sc")
+        #expect(PhoneScreenScope.definition(for: .e47).apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e47))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e47))
+
+        let presentation = PhoneCompactPresentation(
+            screen: .e47,
+            title: "Scaling",
+            sections: [],
+            actions: [
+                PhoneCompactAction(
+                    id: "scale",
+                    title: "Scale",
+                    systemImage: nil,
+                    capability: .runTool
+                )
+            ]
+        )
+        #expect(presentation.permittedActions.isEmpty)
+    }
+
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
+            if screen == .e47 {
+                #expect(PhoneScreenScope.mode(for: screen) == .outOfScope)
+            } else {
+                #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+            }
         }
     }
 

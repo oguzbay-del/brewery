@@ -11,6 +11,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e22 = "E22"
     case e24 = "E24"
     case e25 = "E25"
+    case e47 = "E47"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -58,6 +59,7 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
+        case .e47: PhoneScreenDefinitions.e47
         }
     }
 
@@ -82,8 +84,10 @@ enum PhoneScreenScope {
 
     /// E24 remains owned by issue #391. This adapter does not replace `ScanView` or
     /// `BatchScanView`, and those views stay the navigation owners for field scans.
+    /// An out-of-scope key has no adapter.
     static func hasAdapter(for screen: PhoneScreenKey) -> Bool {
-        screen != .e24
+        guard screen != .e24 else { return false }
+        return mode(for: screen) != .outOfScope
     }
 }
 
@@ -168,6 +172,16 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-ym",
         mode: .readOnly,
         apiDependency: .missing("yeast generation read")
+    )
+
+    /// E47 (recipe scaling) is for iPad and web only. The plan lists it in the
+    /// "Yok (iPad ve web)" row of the iPhone scope table, so it has no iPhone
+    /// operations and no iPhone action.
+    static let e47 = PhoneScreenDefinition(
+        screen: .e47,
+        conceptPanel: "pane-sc",
+        mode: .outOfScope,
+        apiDependency: .documented([])
     )
 }
 
