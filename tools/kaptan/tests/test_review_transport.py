@@ -1,9 +1,11 @@
 """Offline transport tests. No provider network calls."""
+import http.client
 import json
 from pathlib import Path
 import sys
 import unittest
 import urllib.error
+import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from peer_review import ReviewError
@@ -106,6 +108,76 @@ class TransportTests(unittest.TestCase):
                                         "tool_calls": [{"id": "x"}]}}]}
         with self.assertRaises(ReviewError):
             self.invoke(Client(json.dumps(data).encode()))
+
+    def test_function_call_refused(self):
+        data = {"choices": [{"finish_reason": "stop",
+                            "message": {"content": '{"findings":[]}',
+                                        "function_call": {"name": "x"}}}]}
+        with self.assertRaises(ReviewError):
+            self.invoke(Client(json.dumps(data).encode()))
+
+    def test_network_errors_refused(self):
+        for error in (OSError("down"), http.client.HTTPException("bad"),
+                      urllib.error.HTTPError("https://x", 500, "err", {}, None)):
+            with self.subTest(error=type(error).__name__):
+                with self.assertRaisesRegex(ReviewError, "^Provider request failed[.]$"):
+                    self.invoke(Client(error))
+
+    def test_oversized_read_is_bounded(self):
+        sizes = []
+
+        class Spy(Response):
+            def read(self, limit):
+                sizes.append(limit)
+                return super().read(limit)
+
+        class SpyClient(Client):
+            def open(self, request, timeout):
+                return Spy(self.data)
+
+        self.invoke(SpyClient(envelope()))
+        self.assertEqual(sizes, [MAX_RESPONSE + 1])
+
+    def test_multiple_choices_refused(self):
+        choice = {"finish_reason": "stop", "message": {"content": '{"findings":[]}'}}
+        for choices in ([choice, choice], [], "x"):
+            with self.subTest(choices=choices), self.assertRaises(ReviewError):
+                self.invoke(Client(json.dumps({"choices": choices}).encode()))
+
+    def test_usage_keeps_only_integers(self):
+        usage = {"prompt_tokens": 5, "completion_tokens": True,
+                 "total_tokens": 7.5}
+        result = self.invoke(Client(envelope(usage=usage)))
+        self.assertEqual(result["usage"], {"prompt_tokens": 5})
+        result = self.invoke(Client(envelope(usage="bad")))
+        self.assertEqual(result["usage"], {})
+
+    def test_valid_finding_and_numeric_usage(self):
+        content = ('{"findings":[{"severity":"P2","path":"web/src/a.ts",'
+                   '"line":10,"message":"Check the null case."}]}')
+        usage = {"prompt_tokens": 1, "completion_tokens": 2, "total_tokens": 3}
+        result = self.invoke(Client(envelope(content, usage=usage)))
+        self.assertEqual(result["usage"], usage)
+        self.assertEqual(len(result["findings"]), 1)
+        self.assertNotIn(self.key, json.dumps(result))
+
+    def test_default_opener_has_no_proxy_and_no_redirect(self):
+        built = []
+        real = urllib.request.build_opener
+
+        def spy(*handlers):
+            built.extend(handlers)
+            return Client(envelope())
+
+        urllib.request.build_opener = spy
+        try:
+            request_review("kaptan", "diff", self.lines, self.key)
+        finally:
+            urllib.request.build_opener = real
+        proxies = [h for h in built if isinstance(h, urllib.request.ProxyHandler)]
+        self.assertEqual(len(proxies), 1)
+        self.assertEqual(proxies[0].proxies, {})
+        self.assertTrue(any(isinstance(h, NoRedirect) for h in built))
 
 
 if __name__ == "__main__":
