@@ -11,6 +11,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e22 = "E22"
     case e24 = "E24"
     case e25 = "E25"
+    case e49 = "E49"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -58,6 +59,7 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
+        case .e49: PhoneScreenDefinitions.e49
         }
     }
 
@@ -75,6 +77,8 @@ enum PhoneScreenScope {
             action == .completeTodayTask
         case .e22:
             action == .completeCIPStep
+        case .e49:
+            false
         default:
             false
         }
@@ -168,6 +172,13 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-ym",
         mode: .readOnly,
         apiDependency: .missing("yeast generation read")
+    )
+
+    static let e49 = PhoneScreenDefinition(
+        screen: .e49,
+        conceptPanel: "pane-tk",
+        mode: .readOnly,
+        apiDependency: .documented(["vessels_get", "vessels_history", "batch_list"])
     )
 }
 
