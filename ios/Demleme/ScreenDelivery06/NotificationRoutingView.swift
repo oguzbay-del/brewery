@@ -33,7 +33,7 @@ struct NotificationRoutingModel: Sendable, Equatable {
     var showsBusinessControls: Bool { mode == .brewery }
 
     var isEmpty: Bool {
-        priorities.isEmpty && shifts.isEmpty && escalations.isEmpty
+        priorities.isEmpty && quietHours.isEmpty && shifts.isEmpty && escalations.isEmpty
     }
 
     static var empty: NotificationRoutingModel {

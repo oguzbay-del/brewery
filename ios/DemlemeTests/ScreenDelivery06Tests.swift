@@ -172,10 +172,19 @@ struct NotificationRoutingStoreTests {
 
     @MainActor
     @Test func loadOfEmptyRulesShowsEmptyState() async {
-        let service = FakeNotificationRoutingService(model: homeModel(priorities: []))
+        let service = FakeNotificationRoutingService(model: homeModel(priorities: [], quietHours: ""))
         let store = NotificationRoutingStore(service: service, canWrite: true)
         await store.load()
         #expect(store.phase.isEmptyState)
+    }
+
+    @MainActor
+    @Test func quietHoursStayVisibleWithoutPriorityRules() async {
+        let service = FakeNotificationRoutingService(model: homeModel(priorities: []))
+        let store = NotificationRoutingStore(service: service, canWrite: true)
+        await store.load()
+        #expect(!store.phase.isEmptyState)
+        #expect(store.phase.readyValue?.quietHours == "23:00–07:00")
     }
 
     @MainActor
