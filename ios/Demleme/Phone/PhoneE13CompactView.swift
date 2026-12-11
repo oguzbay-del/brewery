@@ -185,15 +185,33 @@ struct PhoneE13CompactView: View {
 /// Live provider. It maps the generated `mash_profiles_list` and
 /// `mash_profiles_get` operations. The view only shows the returned data.
 struct LivePhoneE13Provider: PhoneE13DataProviding {
+    private let makeClient: @Sendable () throws -> APIClient
+
+    /// Uses the production client: base URL from `Info.plist`, `URLSession` transport.
+    init() {
+        self.init(makeClient: { try APIClient() })
+    }
+
+    /// Uses a caller-supplied client, for example a client with a test transport.
+    init(client: APIClient) {
+        self.init(makeClient: { client })
+    }
+
+    init(makeClient: @escaping @Sendable () throws -> APIClient) {
+        self.makeClient = makeClient
+    }
+
     func mashProfiles() async throws -> [PhoneE13Profile] {
-        let profiles = try await APIClient.shared.mashProfilesList()
+        let api = try makeClient()
+        let profiles = try await api.client.mashProfilesList()
         return profiles.map { profile in
             PhoneE13Profile(id: profile.id, name: profile.name, note: nil)
         }
     }
 
     func mashSteps(profileID: String) async throws -> [PhoneE13Step] {
-        let profile = try await APIClient.shared.mashProfilesGet(id: profileID)
+        let api = try makeClient()
+        let profile = try await api.client.mashProfilesGet(id: profileID)
         return profile.steps.map { step in
             PhoneE13Step(
                 id: step.id,
