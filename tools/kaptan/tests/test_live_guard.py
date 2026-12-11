@@ -201,6 +201,21 @@ class LiveClaimTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.module.issue_reservations([issue])
 
+    def test_untemplated_non_task_in_progress_issue_does_not_block_queue(self):
+        # A review spec without the task template must not stop the whole queue.
+        issue = {"number": 1500, "comments": 0, "body": "spec without template",
+                 "labels": [{"name": "status:in-progress"}, {"name": "assigned-claude"}]}
+        with patch.object(self.module, "has_claim", return_value=False), patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "active_paths", side_effect=ValueError("template")) as paths:
+            self.assertEqual(self.module.issue_reservations([issue]), [])
+            paths.assert_not_called()
+
+    def test_task_issue_with_bad_template_still_fails_closed(self):
+        issue = {"number": 9, "comments": 0, "body": "bad",
+                 "labels": [{"name": "status:in-progress"}, {"name": "assigned-deepseek"}]}
+        with patch.object(self.module, "has_claim", return_value=False), patch.object(self.module, "active_paths", side_effect=ValueError("template")):
+            with self.assertRaises(ValueError):
+                self.module.issue_reservations([issue])
+
 
 if __name__ == "__main__":
     unittest.main()
