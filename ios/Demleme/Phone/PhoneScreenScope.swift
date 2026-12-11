@@ -11,6 +11,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e22 = "E22"
     case e24 = "E24"
     case e25 = "E25"
+    case e57 = "E57"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -58,6 +59,7 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
+        case .e57: PhoneScreenDefinitions.e57
         }
     }
 
@@ -168,6 +170,18 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-ym",
         mode: .readOnly,
         apiDependency: .missing("yeast generation read")
+    )
+
+    /// E57: personal notification settings. The contract has read and write for
+    /// these preferences only; team-level rule settings stay on iPad and web.
+    static let e57 = PhoneScreenDefinition(
+        screen: .e57,
+        conceptPanel: "pane-nt",
+        mode: .shortActions,
+        apiDependency: .documented([
+            "notificationpreference_get",
+            "notificationpreference_put"
+        ])
     )
 }
 
