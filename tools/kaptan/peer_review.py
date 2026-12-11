@@ -63,7 +63,15 @@ def parse_findings(raw, changed_lines, forbidden=()):
     try:
         data = json.loads(raw, object_pairs_hook=_unique_object)
     except (ValueError, RecursionError):
-        raise ReviewError("Invalid review JSON.") from None
+        # Shape label only: never the reply text.
+        stripped = raw.strip()
+        if stripped.startswith("```"):
+            shape = "fenced"
+        elif stripped.startswith("{"):
+            shape = "object"
+        else:
+            shape = "other prefix"
+        raise ReviewError("Invalid review JSON, shape " + shape + ".") from None
     if not isinstance(data, dict) or set(data) != {"findings"}:
         raise ReviewError("Unexpected review schema.")
     findings = data["findings"]
