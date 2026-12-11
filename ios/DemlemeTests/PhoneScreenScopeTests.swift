@@ -176,6 +176,16 @@ struct PhoneScreenScopeTests {
         #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e16))
     }
 
+    @Test func cipCompletionIsLimitedToE22() {
+        for screen in PhoneScreenKey.allCases {
+            if screen == .e22 {
+                #expect(PhoneScreenScope.allows(.completeCIPStep, for: screen))
+            } else {
+                #expect(!PhoneScreenScope.allows(.completeCIPStep, for: screen))
+            }
+        }
+    }
+
     @Test func fieldScanKeepsExistingOwner() {
         #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(!PhoneScreenScope.hasAdapter(for: .e24))
@@ -187,5 +197,25 @@ struct PhoneScreenScopeTests {
             #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
         }
+    }
+
+    @Test func yeastManagementIsReadOnlyOnPhone() {
+        #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
+
+        let harvest = PhoneCompactAction(
+            id: "harvest",
+            title: "Harvest",
+            systemImage: nil,
+            capability: .completeCIPStep
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e25,
+            title: "Yeast",
+            sections: [],
+            actions: [harvest]
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e25))
     }
 }
