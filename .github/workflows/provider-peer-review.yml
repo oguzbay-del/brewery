@@ -200,7 +200,7 @@ jobs:
               --provider "$REVIEWER" --state failed --reason "The provider job did not finish." --out "$out"
           else
             python3 -I tools/kaptan/peer_review_run.py render --dir bundle --head "$EXPECTED_HEAD" \
-              --provider "$REVIEWER" --state done --out "$out"
+              --provider "$REVIEWER" --state "done" --out "$out"
           fi
           gh api "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@"$out" --jq '.id' > /dev/null
           echo "Comment posted."
