@@ -79,6 +79,8 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e04, .e05, .e07:
             return .shortActions
         case .e08:
+            // Personal settings are the same in Ev mode and İşletme mode.
+            // Workspace settings stay on iPad and web.
             return .personalSettings
         case .e09:
             return mode == .business ? .readOnly : .unavailable
@@ -107,6 +109,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e07:
             [.receiveStock, .countStock, .toggleShoppingItem]
         case .e08:
+            // Notifications and appearance only. Workspace settings stay on iPad and web.
             [.changeAppearance, .manageNotifications]
         case .e10:
             [.signIn, .chooseModeAndRegion, .runEquipmentWizard, .acceptInvitation]
@@ -151,6 +154,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
                 "stock_totals",
             ]
         case .e08:
+            // The phone reads and updates the personal settings only. No new operation.
             ["settings_get", "settings_update"]
         case .e09:
             ["vessels_list", "batch_list", "batch_get"]
