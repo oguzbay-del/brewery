@@ -3,10 +3,47 @@
   gap: 1rem;
   padding: 1rem;
 }
-.calendar__range,
+
+.calendar__range {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  max-width: 32rem;
+}
+
 .calendar__plan form,
 .calendar__groups {
   display: grid;
   gap: 0.75rem;
   max-width: 32rem;
+}
+
+.calendar__groups ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.calendar__plan dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  max-width: 32rem;
+  margin: 0;
+}
+
+.calendar__plan dt {
+  font-weight: 600;
+}
+
+.calendar__plan dd {
+  margin: 0;
+}
+
+.calendar [role='alert'] {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
 }

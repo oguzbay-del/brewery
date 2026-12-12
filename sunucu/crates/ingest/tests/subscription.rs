@@ -24,6 +24,7 @@ use events::{
     consumer::{self, Handler},
     relay,
 };
+use futures_util::StreamExt;
 use http_body_util::BodyExt;
 use ingest::{IngestState, jws::JwsVerifier};
 use serde_json::{Value, json};
@@ -64,6 +65,7 @@ struct World {
     fake: Arc<FakeProvider>,
     js: async_nats::jetstream::Context,
     ws: Uuid,
+    consumer_name: String,
     stop: watch::Sender<bool>,
     task: tokio::task::JoinHandle<()>,
 }
@@ -110,13 +112,11 @@ impl World {
         let js = async_nats::jetstream::new(client);
         events::ensure_streams(&js, 1).await.unwrap();
         let (stop, rx) = watch::channel(false);
+        let consumer_name = format!("sub-{}", Uuid::now_v7().simple());
         let task = tokio::spawn(consumer::run(
             worker.clone(),
             js.clone(),
-            consumer::ConsumerConfig::new(
-                &format!("sub-{}", Uuid::now_v7().simple()),
-                &events::workspace_filter(ws),
-            ),
+            consumer::ConsumerConfig::new(&consumer_name, &events::workspace_filter(ws)),
             Arc::new(billing::apply::NotificationHandler),
             async move {
                 let mut rx = rx;
@@ -132,6 +132,7 @@ impl World {
             fake,
             js,
             ws,
+            consumer_name,
             stop,
             task,
         }
@@ -707,5 +708,237 @@ async fn notification_without_a_known_workspace_goes_to_the_dead_letter_path(bas
     );
     drop(conn);
     assert_eq!(w.count("SELECT count(*) FROM subscriptions").await, 0);
+    w.finish().await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn database_lock_failure_keeps_notification_pending_and_retry_applies_once(base: PgPool) {
+    let w = World::new(base, true).await;
+    let t = now_ms();
+    let signed = w
+        .pki
+        .notification(&w.note("lock-retry", "SUBSCRIBED", t, t + DAY_MS));
+    assert_eq!(w.post(&signed).await.1["status"], "accepted");
+    let external_id: Uuid = sqlx::query_scalar("SELECT id FROM external_events")
+        .fetch_one(&w.base)
+        .await
+        .unwrap();
+    let event = consumer::Event {
+        id: Uuid::now_v7(),
+        subject: String::new(),
+        topic: billing::NOTIFICATION_TOPIC.to_owned(),
+        workspace_id: Some(w.ws),
+        body: json!({"entity": {"kind": "external_event", "id": external_id}}),
+        attempt: 1,
+    };
+    let mut lock = w.base.begin().await.unwrap();
+    sqlx::query("SELECT id FROM external_events WHERE id = $1 FOR UPDATE")
+        .bind(external_id)
+        .fetch_one(&mut *lock)
+        .await
+        .unwrap();
+    let mut tx = w.worker.begin().await.unwrap();
+    sqlx::query("SET LOCAL lock_timeout = '20ms'")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let result = billing::apply::NotificationHandler
+        .handle(&event, &mut tx)
+        .await;
+    assert!(
+        matches!(result, Err(consumer::HandlerError::Retry(_))),
+        "{result:?}"
+    );
+    tx.rollback().await.unwrap();
+    lock.rollback().await.unwrap();
+    assert_eq!(
+        w.count("SELECT count(*) FROM external_events WHERE processed_at IS NULL")
+            .await,
+        1
+    );
+    assert_eq!(w.count("SELECT count(*) FROM subscriptions").await, 0);
+    assert_eq!(w.count("SELECT count(*) FROM entitlements").await, 0);
+
+    // Use the real relay and consumer after the database lock is gone.
+    w.settle(1).await;
+    let mut tx = w.worker.begin().await.unwrap();
+    billing::apply::NotificationHandler
+        .handle(&event, &mut tx)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    assert_eq!(w.post(&signed).await.1["status"], "duplicate");
+    assert_eq!(w.count("SELECT count(*) FROM external_events").await, 1);
+    assert_eq!(w.count("SELECT count(*) FROM subscriptions").await, 1);
+    assert_eq!(w.count("SELECT count(*) FROM entitlements").await, 1);
+    assert_eq!(
+        w.count("SELECT count(*) FROM audit_log WHERE action = 'entitlement.change'")
+            .await,
+        1
+    );
+    assert_eq!(w.access().await.level, AccessLevel::Full);
+    w.finish().await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn malformed_stored_notification_is_dead_lettered_and_next_notification_succeeds(
+    base: PgPool,
+) {
+    let w = World::new(base, true).await;
+    let dlq = w.js.get_stream(events::DLQ_STREAM).await.unwrap();
+    let dead = dlq
+        .create_consumer(async_nats::jetstream::consumer::pull::Config {
+            filter_subject: format!("dlq.{}.>", w.consumer_name),
+            ..Default::default()
+        })
+        .await
+        .unwrap();
+    let mut messages = dead.messages().await.unwrap();
+    let t = now_ms();
+    let bad = w
+        .pki
+        .notification(&w.note("bad-schema", "SUBSCRIBED", t, t + DAY_MS));
+    assert_eq!(w.post(&bad).await.1["status"], "accepted");
+    sqlx::query(
+        "UPDATE external_events SET payload = jsonb_set(payload, '{schema_version}', '999')",
+    )
+    .execute(&w.base)
+    .await
+    .unwrap();
+    w.relay().await;
+    let message = tokio::time::timeout(Duration::from_secs(10), messages.next())
+        .await
+        .expect("permanent failure reaches the dead letter stream")
+        .unwrap()
+        .unwrap();
+    let reason = message
+        .headers
+        .as_ref()
+        .unwrap()
+        .get("X-Dead-Reason")
+        .unwrap()
+        .as_str();
+    assert!(reason.contains("unknown update schema 999"), "{reason}");
+    message.ack().await.unwrap();
+    assert_eq!(w.count("SELECT count(*) FROM subscriptions").await, 0);
+    assert_eq!(
+        w.count("SELECT count(*) FROM external_events WHERE processed_at IS NULL")
+            .await,
+        1
+    );
+
+    let good = w
+        .pki
+        .notification(&w.note("after-bad", "SUBSCRIBED", t + 1, t + DAY_MS));
+    assert_eq!(w.post(&good).await.1["status"], "accepted");
+    w.settle(1).await;
+    assert_eq!(
+        w.count("SELECT count(*) FROM external_events WHERE processed_at IS NULL")
+            .await,
+        1
+    );
+    assert_eq!(w.count("SELECT count(*) FROM subscriptions").await, 1);
+    assert_eq!(w.access().await.level, AccessLevel::Full);
+    w.finish().await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn signed_paddle_downgrade_then_cancellation_keeps_the_final_entitlement(base: PgPool) {
+    use billing::{PlanKey, paddle::PaddleProvider};
+    use ring::hmac;
+    use std::{collections::HashMap, fmt::Write as _};
+
+    let mut w = World::new(base, true).await;
+    let provider = PaddleProvider::new("local-test-secret", HashMap::new(), 16, 300).with_plans(
+        HashMap::from([
+            ("pri_business".to_owned(), PlanKey::Business),
+            ("pri_home".to_owned(), PlanKey::Home),
+        ]),
+    );
+    w.app = ingest::router_with(IngestState {
+        pool: w.api.clone(),
+        apple: JwsVerifier::with_roots(vec![w.pki.root_der.clone()], true),
+        bundle_id: Some("app.demleme".to_owned()),
+        apple_environment: "Production".to_owned(),
+        apple_product_ids: Vec::new(),
+        apple_product_plans: HashMap::new(),
+        web_payment: Some(Arc::new(provider)),
+        github_secret: None,
+    });
+    let t = Utc::now() - chrono::Duration::minutes(5);
+    for (index, (kind, status, price, seats)) in [
+        ("subscription.activated", "active", "pri_business", 8),
+        ("subscription.updated", "active", "pri_home", 1),
+        ("subscription.canceled", "canceled", "pri_home", 1),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let occurred = t + chrono::Duration::seconds(i64::try_from(index).unwrap());
+        let body = serde_json::to_vec(&json!({
+            "event_id": format!("evt_change_{index}"),
+            "event_type": kind,
+            "occurred_at": occurred.to_rfc3339(),
+            "data": {
+                "id": format!("sub_{}", w.ws.simple()),
+                "status": status,
+                "items": [{"price": {"id": price}, "quantity": seats}],
+                "custom_data": {"workspace_id": w.ws},
+                "current_billing_period": {"ends_at": (t + chrono::Duration::days(30)).to_rfc3339()},
+                "canceled_at": if status == "canceled" { Some(occurred.to_rfc3339()) } else { None },
+            }
+        })).unwrap();
+        let timestamp = Utc::now().timestamp();
+        let mut signed = format!("{timestamp}:").into_bytes();
+        signed.extend_from_slice(&body);
+        let tag = hmac::sign(
+            &hmac::Key::new(hmac::HMAC_SHA256, b"local-test-secret"),
+            &signed,
+        );
+        let signature = tag.as_ref().iter().fold(String::new(), |mut out, byte| {
+            write!(&mut out, "{byte:02x}").unwrap();
+            out
+        });
+        let request = || {
+            Request::post("/v1/webhooks/web-payment")
+                .header("paddle-signature", format!("ts={timestamp};h1={signature}"))
+                .body(Body::from(body.clone()))
+                .unwrap()
+        };
+        assert_eq!(w.send(request()).await.1["status"], "accepted");
+        w.settle(i64::try_from(index + 1).unwrap()).await;
+        assert_eq!(w.send(request()).await.1["status"], "duplicate");
+        let (plan, stored_seats): (String, i32) =
+            sqlx::query_as("SELECT plan_key, seats FROM entitlements WHERE workspace_id = $1")
+                .bind(w.ws)
+                .fetch_one(&w.base)
+                .await
+                .unwrap();
+        assert_eq!(plan, if index == 0 { "business" } else { "home" });
+        assert_eq!(stored_seats, seats);
+        assert_eq!(
+            w.access().await.level,
+            if index == 2 {
+                AccessLevel::ReadOnly
+            } else {
+                AccessLevel::Full
+            }
+        );
+    }
+    assert_eq!(
+        w.count("SELECT count(*) FROM subscriptions WHERE status = 'expired'")
+            .await,
+        1
+    );
+    assert_eq!(
+        w.count("SELECT count(*) FROM external_events WHERE processed_at IS NOT NULL")
+            .await,
+        3
+    );
+    assert_eq!(
+        w.count("SELECT count(*) FROM audit_log WHERE action = 'entitlement.change'")
+            .await,
+        3
+    );
     w.finish().await;
 }

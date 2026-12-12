@@ -17,6 +17,8 @@ export interface DeviationRecord {
   statusTone: StatusTone;
   /** Date, already formatted. */
   date: string;
+  /** The server lets the caller change the status of this record (for example an open deviation). */
+  canResolve?: boolean;
 }
 
 export interface E43Text {
@@ -32,6 +34,8 @@ export interface E43Text {
   noteDescription?: string;
   noteErrorMessage?: string;
   saveAction: string;
+  /** Label of the status action of a record. The action is hidden when it is absent. */
+  resolveAction?: string;
   loadingTitle: string;
   emptyTitle: string;
   emptyDescription?: string;
@@ -47,29 +51,37 @@ export type E43State = 'ready' | 'loading' | 'error' | 'permission';
 export interface E43ScreenProps {
   text: E43Text;
   records: DeviationRecord[];
+  /** The batch of the records. The container reads it from the route. */
+  batchId?: string;
   state?: E43State;
-  /** Hides the note form when false. */
+  /** Hides the note form and the status action when false. */
   canWrite?: boolean;
   busy?: boolean;
   /** Message shown in an error callout above the table, already localized. */
   submitError?: string;
   onRetry?: () => void;
   onSubmitNote?: (note: string) => void;
+  /** Asks the server for a status change of one record. */
+  onResolveDeviation?: (record: DeviationRecord) => void;
 }
 
 export function E43Screen({
   text,
   records,
+  batchId,
   state = 'ready',
   canWrite = true,
   busy = false,
   submitError,
   onRetry,
   onSubmitNote,
+  onResolveDeviation,
 }: E43ScreenProps) {
   const [note, setNote] = useState('');
   const [touched, setTouched] = useState(false);
   const invalid = touched && note.trim() === '';
+  const showResolveAction =
+    canWrite && text.resolveAction !== undefined && onResolveDeviation !== undefined;
 
   const columns: DataTableColumn<DeviationRecord>[] = [
     { id: 'title', header: text.columnTitle, isRowHeader: true, render: (row) => row.title },
@@ -83,7 +95,16 @@ export function E43Screen({
     {
       id: 'status',
       header: text.columnStatus,
-      render: (row) => <StatusBadge tone={row.statusTone} label={row.statusLabel} />,
+      render: (row) => (
+        <>
+          <StatusBadge tone={row.statusTone} label={row.statusLabel} />
+          {showResolveAction && row.canResolve ? (
+            <Button variant="secondary" isDisabled={busy} onPress={() => onResolveDeviation?.(row)}>
+              {text.resolveAction}
+            </Button>
+          ) : null}
+        </>
+      ),
     },
     { id: 'date', header: text.columnDate, numeric: true, render: (row) => row.date },
   ];
@@ -156,7 +177,7 @@ export function E43Screen({
   }
 
   return (
-    <section className="e43-screen" data-screen="E43" data-pane="pane-dvx">
+    <section className="e43-screen" data-screen="E43" data-pane="pane-dvx" data-batch-id={batchId}>
       <PageHeader title={text.title} description={text.description} />
       {body}
     </section>

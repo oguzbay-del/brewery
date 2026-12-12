@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+import { supportFailureForStatus } from './api';
 import { E63Screen, type E63ScreenProps } from './index';
 
 const props = {
@@ -54,6 +55,24 @@ describe('E63Screen', () => {
       );
       expect(screen.getByRole('status')).toHaveTextContent('Route status');
       expect(screen.getByText('Route detail')).toBeVisible();
+      expect(screen.queryByText('Ready example')).not.toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    { status: 403, kind: 'permission' },
+    { status: 409, kind: 'error' },
+    { status: 429, kind: 'error' },
+  ] as const)(
+    'shows a visible $kind state for a $status answer from a support call',
+    ({ status, kind }) => {
+      const state = supportFailureForStatus(status);
+      expect(state.kind).toBe(kind);
+
+      render(<E63Screen title="Support" {...state} />);
+
+      const view = screen.getByRole('status');
+      expect(view).toHaveTextContent(state.status.title);
       expect(screen.queryByText('Ready example')).not.toBeInTheDocument();
     },
   );

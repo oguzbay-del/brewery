@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
 import { InvitationScreen, type InvitationLabels } from './InvitationScreen';
@@ -84,6 +84,7 @@ describe('InvitationScreen', () => {
     fireEvent.click(await screen.findByRole('button', { name: labels.revoke }));
     expect(await screen.findByText(labels.stepUp)).toBeInTheDocument();
   });
+
   it('sends a role-scoped invitation with an idempotency key', async () => {
     createInvitation.mockResolvedValue({ ...invitation, email_sent: true });
     show();
@@ -101,6 +102,33 @@ describe('InvitationScreen', () => {
     expect(await screen.findByRole('status')).toHaveTextContent(labels.sent);
   });
 
+  it('sends a workspace invitation without a scope', async () => {
+    createInvitation.mockResolvedValue({ ...invitation, email_sent: true });
+    show();
+    fireEvent.change(await screen.findByLabelText(labels.email), {
+      target: { value: 'brewer@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: labels.send }));
+
+    await screen.findByText(labels.sent);
+    expect(createInvitation).toHaveBeenCalledWith(
+      'workspace-1',
+      { email: 'brewer@example.com', role_id: 'role-1' },
+      '0192f1c0-7a3b-7000-8000-000000000001',
+    );
+  });
+
+  it('reports the mail status after create', async () => {
+    createInvitation.mockResolvedValue({ ...invitation, email_sent: false });
+    show();
+    fireEvent.change(await screen.findByLabelText(labels.email), {
+      target: { value: 'brewer@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: labels.send }));
+
+    expect(await screen.findByText(labels.sentNoMail)).toBeInTheDocument();
+  });
+
   it('revokes a pending invitation', async () => {
     revokeInvitation.mockResolvedValue(undefined);
     show();
@@ -110,10 +138,87 @@ describe('InvitationScreen', () => {
     expect(screen.getByText(labels.noInvitations)).toBeInTheDocument();
   });
 
+  it('shows the revoking state until the request finishes', async () => {
+    let finish: () => void = () => {};
+    revokeInvitation.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: labels.revoke }));
+    expect(await screen.findByRole('button', { name: labels.revoking })).toBeDisabled();
+    await act(async () => {
+      finish();
+    });
+    expect(await screen.findByText(labels.revoked)).toBeInTheDocument();
+  });
+
+  it('reports a permission denial on revoke', async () => {
+    revokeInvitation.mockRejectedValue(new ApiError(403, null));
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: labels.revoke }));
+    expect(await screen.findByText(labels.denied)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: labels.revoke })).toBeEnabled();
+  });
+
+  it('reports a generic revoke failure', async () => {
+    revokeInvitation.mockRejectedValue(new Error('temporary'));
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: labels.revoke }));
+    expect(await screen.findByText(labels.error)).toBeInTheDocument();
+  });
+
+  it('keeps revoke available when no role is selectable', async () => {
+    listInvitationScreenData.mockResolvedValueOnce({ roles: [], invitations: [invitation] });
+    revokeInvitation.mockResolvedValue(undefined);
+    show();
+    expect(await screen.findByText(labels.emptyRoles)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: labels.revoke }));
+    expect(revokeInvitation).toHaveBeenCalledWith('workspace-1', 'invite-1');
+    expect(await screen.findByText(labels.revoked)).toBeInTheDocument();
+  });
+
+  it('shows the empty invitation state', async () => {
+    listInvitationScreenData.mockResolvedValueOnce({ roles: [role], invitations: [] });
+    show();
+    expect(await screen.findByText(labels.noInvitations)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: labels.revoke })).not.toBeInTheDocument();
+  });
+
+  it('reports a load error and retries', async () => {
+    listInvitationScreenData.mockRejectedValueOnce(new Error('offline'));
+    show();
+    expect(await screen.findByText(labels.loadError)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: labels.retry }));
+    expect(await screen.findByLabelText(labels.email)).toBeInTheDocument();
+  });
+
+  it('rejects an invalid email before calling the API', async () => {
+    const { container } = show();
+    fireEvent.change(await screen.findByLabelText(labels.email), {
+      target: { value: 'not-an-email' },
+    });
+    // jsdom blocks a click submit on an invalid type=email input, so submit the form directly.
+    fireEvent.submit(container.querySelector('form')!);
+    expect(await screen.findByText(labels.invalidEmail)).toBeInTheDocument();
+    expect(createInvitation).not.toHaveBeenCalled();
+  });
+
   it('fails closed when the workspace is read-only', async () => {
     show(false);
     expect(await screen.findByText(labels.readOnly)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: labels.send })).toBeDisabled();
+  });
+
+  it('reports a permission denial on create', async () => {
+    createInvitation.mockRejectedValue(new ApiError(403, null));
+    show();
+    fireEvent.change(await screen.findByLabelText(labels.email), {
+      target: { value: 'brewer@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: labels.send }));
+    expect(await screen.findByText(labels.denied)).toBeInTheDocument();
   });
 
   it('reports a step-up requirement instead of a generic denial', async () => {
@@ -133,6 +238,16 @@ describe('InvitationScreen', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: labels.send }));
     expect(await screen.findByText(labels.stepUp)).toBeInTheDocument();
+  });
+
+  it('reports a generic create failure', async () => {
+    createInvitation.mockRejectedValue(new Error('temporary'));
+    show();
+    fireEvent.change(await screen.findByLabelText(labels.email), {
+      target: { value: 'brewer@example.com' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: labels.send }));
+    expect(await screen.findByText(labels.error)).toBeInTheDocument();
   });
 
   it('reuses the idempotency key when the same create intent is retried', async () => {
