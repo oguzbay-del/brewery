@@ -128,6 +128,15 @@ struct IPadE01E10View: View {
                         .accessibilityIdentifier("ipad.package.detail_title")
                 }
 
+                if selectedScreen == .e10 {
+                    Callout(
+                        tone: .info,
+                        title: IPadText.state("first_launch_title"),
+                        message: IPadText.state("first_launch_message")
+                    )
+                    .accessibilityIdentifier("ipad.e10.first_launch")
+                }
+
                 ForEach(snapshot.sections) { section in
                     VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
                         Text(section.title)

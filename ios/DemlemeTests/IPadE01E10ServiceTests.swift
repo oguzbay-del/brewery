@@ -6,8 +6,13 @@ import Testing
 
 private actor ScreenPackageTransport: ClientTransport {
     private let workspaceID = "0192f1c0-7a3b-7000-8000-00000000000c"
+    private let hasWorkspace: Bool
     private(set) var paths: [String] = []
     private(set) var operations: [String] = []
+
+    init(hasWorkspace: Bool = true) {
+        self.hasWorkspace = hasWorkspace
+    }
 
     func send(
         _ request: HTTPRequest,
@@ -26,15 +31,7 @@ private actor ScreenPackageTransport: ClientTransport {
 
     private func body(for path: String) -> String {
         if path == "/v1/me/session" {
-            return """
-            {"session":{"client":"ios","created_at":"2026-11-13T10:00:00Z","csrf_token":"x",\
-            "expires_at":"2026-11-13T22:00:00Z","id":"0192f1c0-7a3b-7000-8000-00000000000b","step_up_at":null},\
-            "user":{"contact_email":"a@example.com","display_name":"A",\
-            "id":"0192f1c0-7a3b-7000-8000-00000000000a"},\
-            "workspaces":[{"id":"\(workspaceID)","mode":"home","name":"Home brewery",\
-            "region":"us","status":"active",\
-            "permissions":["recipe.read","field.view"]}]}
-            """
+            return sessionBody
         }
         if path.hasPrefix("/v1/meta") {
             return #"{"modules":[{"enabled":true,"id":"core","read_only":false}]}"#
@@ -52,6 +49,25 @@ private actor ScreenPackageTransport: ClientTransport {
             return scannedDocumentBody
         }
         return #"{"items":[],"next_cursor":null}"#
+    }
+
+    private var sessionBody: String {
+        let workspaces = hasWorkspace ? workspaceBody : "[]"
+        return """
+        {"session":{"client":"ios","created_at":"2026-11-13T10:00:00Z","csrf_token":"x",\
+        "expires_at":"2026-11-13T22:00:00Z","id":"0192f1c0-7a3b-7000-8000-00000000000b","step_up_at":null},\
+        "user":{"contact_email":"a@example.com","display_name":"A",\
+        "id":"0192f1c0-7a3b-7000-8000-00000000000a"},\
+        "workspaces":\(workspaces)}
+        """
+    }
+
+    private var workspaceBody: String {
+        """
+        [{"id":"\(workspaceID)","mode":"home","name":"Home brewery",\
+        "region":"us","status":"active",\
+        "permissions":["recipe.read","field.view"]}]
+        """
     }
 
     private var settingsBody: String {
@@ -249,6 +265,56 @@ struct IPadE01E10ServiceTests {
         let paths = await transport.paths.filter { $0 != "/v1/me/session" }
         #expect(paths.allSatisfy { $0.contains("/workspaces/0192f1c0-7a3b-7000-8000-00000000000c/") })
         #expect(paths.allSatisfy { $0.contains("/record-1") })
+    }
+
+    @Test func firstLaunchShowsAccountWorkspaceAndEquipment() async throws {
+        let transport = ScreenPackageTransport()
+        let service = LiveIPadE01E10Service(
+            api: APIClient(
+                serverURL: URL(string: "https://api.example.test")!,
+                transport: transport
+            )
+        )
+        let snapshot = try await service.overview(.e10)
+        #expect(snapshot.sections.map(\.title) == [
+            IPadText.section(.account),
+            IPadText.section(.workspaces),
+            IPadText.section(.equipment),
+        ])
+        let account = snapshot.sections[0].records.first
+        #expect(account?.summary == IPadText.state("signed_in"))
+        #expect(account?.fields.contains {
+            $0.label == IPadText.fieldLabel("contact_email") && $0.value == "a@example.com"
+        } == true)
+        let workspace = snapshot.sections[1].records.first
+        #expect(workspace?.fields.contains {
+            $0.label == IPadText.fieldLabel("mode") && $0.value == "home"
+        } == true)
+        #expect(workspace?.fields.contains {
+            $0.label == IPadText.fieldLabel("region") && $0.value == "us"
+        } == true)
+        let operations = Set(await transport.operations)
+        #expect(operations == ["me_session_get", "equipment_list"])
+    }
+
+    @Test func firstLaunchWorksWithoutAWorkspace() async throws {
+        let transport = ScreenPackageTransport(hasWorkspace: false)
+        let service = LiveIPadE01E10Service(
+            api: APIClient(
+                serverURL: URL(string: "https://api.example.test")!,
+                transport: transport
+            )
+        )
+        let snapshot = try await service.overview(.e10)
+        #expect(!snapshot.isEmpty)
+        #expect(snapshot.sections.map(\.title) == [
+            IPadText.section(.account),
+            IPadText.section(.workspaces),
+        ])
+        let operations = Set(await transport.operations)
+        #expect(operations == ["me_session_get"])
+        let paths = await transport.paths
+        #expect(!paths.contains { $0.contains("/equipment") })
     }
 
     @Test func everyDetailScreenUsesItsDetailAPI() async throws {

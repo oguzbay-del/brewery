@@ -173,6 +173,7 @@ enum IPadScreenFailure: Error, Equatable, Sendable {
 
 enum IPadText {
     enum Section: Hashable, Sendable {
+        case account
         case batches
         case boilSchedule
         case brewDayPackage
@@ -223,11 +224,19 @@ enum IPadText {
             "permission": ("Bu içeriği görüntüleme izni yok", "You do not have permission to view this content"),
             "no_workspace": ("Bir çalışma alanı seç", "Choose a workspace"),
             "sign_in": ("Oturum aç", "Sign in"),
+            "signed_in": ("Oturum açık", "Signed in"),
+            "sign_in_required": ("Oturum gerekli", "Sign in required"),
+            "account": ("Hesap", "Account"),
             "empty_message": (
                 "Sunucu bu çalışma alanı için kayıt döndürmedi.",
                 "The server returned no records for this workspace."
             ),
             "error_message": ("Bağlantıyı denetle ve yeniden dene.", "Check the connection and try again."),
+            "first_launch_title": ("Kurulum", "Setup"),
+            "first_launch_message": (
+                "Modu ve bölgeyi seç. Ekipmanı ekle. Sonra oturum aç.",
+                "Choose the mode and the region. Add the equipment. Then sign in."
+            ),
             "api": ("API", "API"),
             "gap": ("Uygulama açığı", "Implementation gap"),
             "screen": ("Ekran", "Screen"),
@@ -289,6 +298,7 @@ enum IPadText {
 
     static func section(_ section: Section, locale: KatalogLocale = .device) -> String {
         let values: [Section: (tr: String, en: String)] = [
+            .account: ("Hesap", "Account"),
             .batches: ("Partiler", "Batches"),
             .boilSchedule: ("Kaynatma programı", "Boil schedule"),
             .brewDayPackage: ("Demleme günü paketi", "Brew-day package"),
@@ -340,6 +350,9 @@ enum IPadText {
             "content_version": ("İçerik sürümü", "Content version"),
             "updated_at": ("Güncelleme", "Updated"),
             "created_at": ("Oluşturma", "Created"),
+            "expires_at": ("Oturum bitişi", "Session expires"),
+            "display_name": ("Görünen ad", "Display name"),
+            "contact_email": ("E-posta", "Email"),
             "checked": ("İşaretli", "Checked"),
             "read_only": ("Salt okunur", "Read only"),
             "enabled": ("Açık", "Enabled"),

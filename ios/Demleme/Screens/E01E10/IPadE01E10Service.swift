@@ -23,12 +23,9 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
     // This switch is the package's explicit ten-screen API map.
     // swiftlint:disable:next function_body_length
     func overview(_ screen: IPadScreenKey) async throws -> IPadScreenSnapshot {
+        // E10 runs before a workspace exists.
         if screen == .e10 {
-            var sections = [try await loadSession()]
-            if let workspaceID = try await workspace.workspaceID() {
-                sections.append(try await loadEquipment(workspaceID))
-            }
-            return IPadScreenSnapshot(sections: sections)
+            return try await firstLaunchOverview()
         }
         let workspaceID = try await requireWorkspace()
         switch screen {
@@ -125,7 +122,7 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
             let loaded = try await (vessels, batches)
             return IPadScreenSnapshot(sections: [loaded.0, loaded.1])
         case .e10:
-            return IPadScreenSnapshot(sections: [])
+            return try await firstLaunchOverview()
         }
     }
 
@@ -182,14 +179,55 @@ private extension LiveIPadE01E10Service {
         return workspaceID
     }
 
-    private func loadSession() async throws -> IPadScreenSection {
+    private func firstLaunchOverview() async throws -> IPadScreenSnapshot {
         let data = try await capture {
             let output = try await api.client.me_session_get(.init())
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        guard let object = try decodedObject(data),
-              let workspaces = object["workspaces"] as? [[String: Any]]
-        else {
+        guard let object = try decodedObject(data) else {
+            throw IPadE01E10ServiceError.unreadableResponse
+        }
+        var sections = [accountSection(object), try workspaceSection(object)]
+        if let workspaceID = try await workspace.workspaceID() {
+            sections.append(try await loadEquipment(workspaceID))
+        }
+        return IPadScreenSnapshot(sections: sections)
+    }
+
+    private func accountSection(_ object: [String: Any]) -> IPadScreenSection {
+        let user = object["user"] as? [String: Any] ?? [:]
+        let session = object["session"] as? [String: Any]
+        var fields: [IPadRecordField] = []
+        if let email = user["contact_email"] as? String {
+            fields.append(
+                IPadRecordField(label: IPadText.fieldLabel("contact_email"), value: email)
+            )
+        }
+        if let name = user["display_name"] as? String {
+            fields.append(
+                IPadRecordField(label: IPadText.fieldLabel("display_name"), value: name)
+            )
+        }
+        if let expires = session?["expires_at"] as? String {
+            fields.append(
+                IPadRecordField(label: IPadText.fieldLabel("expires_at"), value: expires)
+            )
+        }
+        let title = (user["display_name"] as? String) ?? IPadText.state("account")
+        let id = (user["id"] as? String) ?? IPadText.state("account")
+        let summary = session == nil
+            ? IPadText.state("sign_in_required")
+            : IPadText.state("signed_in")
+        return IPadScreenSection(
+            title: IPadText.section(.account),
+            records: [
+                IPadScreenRecord(id: id, title: title, summary: summary, fields: fields)
+            ]
+        )
+    }
+
+    private func workspaceSection(_ object: [String: Any]) throws -> IPadScreenSection {
+        guard let workspaces = object["workspaces"] as? [[String: Any]] else {
             throw IPadE01E10ServiceError.unreadableResponse
         }
         return try section(title: IPadText.section(.workspaces), objects: workspaces)
@@ -414,50 +452,5 @@ private extension LiveIPadE01E10Service {
             if let records = object[key] as? [[String: Any]] { return records }
         }
         return nil
-    }
-}
-
-private extension IPadScreenRecord {
-    static let titleKeys = ["name", "client_name", "title", "code", "label", "ingredient_name"]
-    static let summaryKeys = ["stage", "status", "kind", "type", "method", "mode"]
-    static let visibleFieldKeys = [
-        "id", "stage", "status", "kind", "type", "method", "mode", "region", "code",
-        "recipe_id", "batch_id", "ingredient_name", "lot_code", "quantity", "unit",
-        "measured_at", "value", "source", "version", "content_version", "updated_at",
-        "created_at", "checked", "read_only", "enabled", "color_unit", "gravity_unit",
-    ]
-
-    init?(_ object: [String: Any]) {
-        let id = Self.scalar(object["id"]) ?? Self.uuid()
-        let title = Self.first(object, keys: Self.titleKeys) ?? id
-        let summary = Self.first(object, keys: Self.summaryKeys)
-        let fields = Self.visibleFieldKeys.compactMap { key -> IPadRecordField? in
-            guard let raw = object[key] else { return nil }
-            guard let value = Self.scalar(raw) else { return nil }
-            return IPadRecordField(label: IPadText.fieldLabel(key), value: value)
-        }
-        self.init(id: id, title: title, summary: summary, fields: fields)
-    }
-
-    private static func first(_ object: [String: Any], keys: [String]) -> String? {
-        for key in keys {
-            if let value = scalar(object[key]) { return value }
-        }
-        return nil
-    }
-
-    private static func scalar(_ value: Any?) -> String? {
-        switch value {
-        case let value as String: value
-        case let value as NSNumber where CFGetTypeID(value) == CFBooleanGetTypeID():
-            IPadText.boolean(value.boolValue)
-        case let value as NSNumber:
-            NumberFormatter.localizedString(from: value, number: .decimal)
-        default: nil
-        }
-    }
-
-    private static func uuid() -> String {
-        UUID().uuidString
     }
 }

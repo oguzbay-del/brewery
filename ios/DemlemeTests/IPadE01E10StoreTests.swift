@@ -113,6 +113,13 @@ struct IPadE01E10MetadataTests {
         #expect(IPadText.section(.boilSchedule, locale: .tr) == "Kaynatma programı")
         #expect(IPadText.section(.boilSchedule, locale: .en) == "Boil schedule")
     }
+
+    @Test func firstLaunchUsesOnlySessionAndEquipmentAPIs() {
+        #expect(IPadScreenKey.e10.apiNames == ["me_session_get", "equipment_list"])
+        #expect(IPadScreenKey.e10.panelID == "pane-ob")
+        #expect(IPadScreenKey.e10.mode == .home)
+        #expect(!IPadScreenKey.e10.hasDetail(for: "record-1"))
+    }
 }
 
 @MainActor
@@ -335,5 +342,36 @@ struct IPadE01E10StoreTests {
         )
         await store.load(.e03)
         #expect(store.phase == .failed(.request(requestID: "req-e03")))
+    }
+
+    @Test func firstLaunchWithoutEquipmentPublishesReadySnapshot() async {
+        let snapshot = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: "Account",
+                    records: [
+                        IPadScreenRecord(
+                            id: "user-1",
+                            title: "A",
+                            summary: "signed in",
+                            fields: []
+                        )
+                    ]
+                ),
+                IPadScreenSection(title: "Workspaces", records: []),
+            ]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(overview: snapshot))
+        await store.load(.e10)
+        #expect(store.screen == .e10)
+        #expect(store.phase == .ready(snapshot))
+    }
+
+    @Test func firstLaunchIgnoresRecordOpen() async {
+        let store = IPadE01E10Store(service: StubIPadE01E10Service())
+        await store.load(.e10)
+        let record = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
+        await store.open(record: record)
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
     }
 }
