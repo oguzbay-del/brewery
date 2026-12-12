@@ -46,6 +46,7 @@ function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!name.trim()) return;
+    setStale(false);
     try {
       const result = await createDevice(workspaceId, { name: name.trim(), kind });
       setName('');
@@ -59,6 +60,7 @@ function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
 
   async function remove(device: Device) {
     if (!window.confirm(strings.confirmRemove)) return;
+    setStale(false);
     try {
       await deleteDevice(workspaceId, device.id, device.version);
       setReload((value) => value + 1);
@@ -69,6 +71,7 @@ function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
   }
 
   async function rotate(device: Device) {
+    setStale(false);
     try {
       const result = await rotateDeviceKey(workspaceId, device.id, device.version);
       setKeyState({ key: result.ingest_key, url: result.ingest_url ?? null });
@@ -77,6 +80,11 @@ function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
       if (caught instanceof StaleVersionError) setStale(true);
       else setState({ kind: 'error' });
     }
+  }
+
+  function retry() {
+    setStale(false);
+    setReload((value) => value + 1);
   }
 
   return (
@@ -108,7 +116,7 @@ function DevicesScreenForWorkspace({ workspaceId }: DevicesScreenProps) {
       {state.kind === 'error' && (
         <div role="alert">
           <p>{strings.error}</p>
-          <button type="button" onClick={() => setReload((value) => value + 1)}>
+          <button type="button" onClick={retry}>
             {strings.retry}
           </button>
         </div>
