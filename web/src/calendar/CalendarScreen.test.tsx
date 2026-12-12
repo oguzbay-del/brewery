@@ -150,6 +150,16 @@ describe('CalendarScreen', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('keeps the backward plan form available when the calendar fails', async () => {
+    api.listCalendar.mockRejectedValue(new Error('failed'));
+    render(<CalendarScreen workspaceId="ws-1" />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Calendar could not be loaded.');
+    expect(screen.getByLabelText('Recipe version ID')).toBeVisible();
+    expect(screen.getByLabelText('Ready date')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Plan' })).toBeVisible();
+  });
+
   it('reloads when date range changes', async () => {
     api.listCalendar.mockResolvedValue({ items: [] });
     render(<CalendarScreen workspaceId="ws-1" />);
@@ -297,12 +307,46 @@ describe('CalendarScreen', () => {
     expect(screen.getAllByText('14')).toHaveLength(2);
   });
 
+  it('replaces the previous backward plan result', async () => {
+    api.listCalendar.mockResolvedValue({ items: [] });
+    api.createBackwardPlan
+      .mockResolvedValueOnce({
+        brew_date: '2026-10-30',
+        conditioning_days: 14,
+        fermentation_days: 14,
+        ready_date: '2026-11-27',
+        stages: [],
+      })
+      .mockResolvedValueOnce({
+        brew_date: '2026-10-31',
+        conditioning_days: 21,
+        fermentation_days: 10,
+        ready_date: '2026-11-28',
+        stages: [],
+      });
+    render(<CalendarScreen workspaceId="ws-1" />);
+    fireEvent.change(screen.getByLabelText('Recipe version ID'), { target: { value: 'rv-1' } });
+    fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-11-27' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
+    expect(await screen.findByText('2026-10-30')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-11-28' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
+    expect(await screen.findByText('2026-10-31')).toBeInTheDocument();
+    expect(screen.queryByText('2026-10-30')).not.toBeInTheDocument();
+    expect(api.createBackwardPlan).toHaveBeenNthCalledWith(2, 'ws-1', {
+      recipe_version_id: 'rv-1',
+      ready_date: '2026-11-28',
+    });
+  });
+
   it('validates backward plan fields', async () => {
     api.listCalendar.mockResolvedValue({ items: [] });
     render(<CalendarScreen workspaceId="ws-1" />);
     await screen.findByText('No calendar entries.');
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Calendar could not be loaded.');
+    expect(api.createBackwardPlan).not.toHaveBeenCalled();
   });
 
   it('shows backward plan API errors', async () => {
@@ -313,5 +357,6 @@ describe('CalendarScreen', () => {
     fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-11-27' } });
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Calendar could not be loaded.');
+    expect(screen.getByRole('button', { name: 'Plan' })).toBeEnabled();
   });
 });

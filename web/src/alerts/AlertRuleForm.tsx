@@ -49,6 +49,7 @@ export default function AlertRuleForm({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const numericValue = Number(value);
     const numericCooldown = Number(cooldown);
     const numericPriority = Number(priority);
@@ -99,7 +100,12 @@ export default function AlertRuleForm({
   }
 
   return (
-    <form className="alerts__form" onSubmit={submit} noValidate aria-label={strings.create}>
+    <form
+      className="alerts__form"
+      onSubmit={submit}
+      noValidate
+      aria-label={rule ? strings.edit : strings.create}
+    >
       <label htmlFor="alert-name">{strings.name}</label>
       <input
         id="alert-name"

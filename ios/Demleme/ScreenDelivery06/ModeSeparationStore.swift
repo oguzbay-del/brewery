@@ -10,27 +10,17 @@ struct ModeSeparationSnapshot: Sendable, Equatable {
     let currentMode: KatalogMode
     let homeFeatures: [ModeFeature]
     let breweryFeatures: [ModeFeature]
-    let canWrite: Bool
 
-    init(
-        currentMode: KatalogMode,
-        homeFeatures: [ModeFeature],
-        breweryFeatures: [ModeFeature],
-        canWrite: Bool
-    ) {
+    init(model: ModeSeparationModel) {
+        currentMode = model.currentMode
+        homeFeatures = model.homeFeatures
+        breweryFeatures = model.breweryFeatures
+    }
+
+    init(currentMode: KatalogMode, homeFeatures: [ModeFeature], breweryFeatures: [ModeFeature]) {
         self.currentMode = currentMode
         self.homeFeatures = homeFeatures
         self.breweryFeatures = breweryFeatures
-        self.canWrite = canWrite
-    }
-
-    init(model: ModeSeparationModel, canWrite: Bool) {
-        self.init(
-            currentMode: model.currentMode,
-            homeFeatures: model.homeFeatures,
-            breweryFeatures: model.breweryFeatures,
-            canWrite: canWrite
-        )
     }
 
     var isEmpty: Bool {
@@ -38,19 +28,12 @@ struct ModeSeparationSnapshot: Sendable, Equatable {
     }
 }
 
-struct ModeSeparationUpdate: Sendable, Equatable {
-    let mode: KatalogMode
-    let enabledFeatureIDs: [String]
-}
-
-/// Server seam for E58. The concrete adapter maps these calls to the generated
-/// client operations `meta_modules_get` and `settings_update`.
+/// Server seam for E58. The concrete adapter maps this call to the generated
+/// client operation `meta_modules_get` (`GET /v1/meta?workspace_id=`). The API has
+/// no operation that changes the mode, so the screen is read-only.
 protocol ModeSeparationService: Sendable {
     /// `meta_modules_get`
     func modules() async throws -> ModeSeparationSnapshot
-
-    /// `settings_update`
-    func update(_ request: ModeSeparationUpdate) async throws -> ModeSeparationSnapshot
 }
 
 /// Fixed service used by previews and snapshots. It returns the same value for
@@ -61,18 +44,12 @@ struct StaticModeSeparationService: ModeSeparationService {
     func modules() async throws -> ModeSeparationSnapshot {
         snapshot
     }
-
-    func update(_ request: ModeSeparationUpdate) async throws -> ModeSeparationSnapshot {
-        snapshot
-    }
 }
 
 @MainActor
 @Observable
 final class ModeSeparationStore {
     private(set) var phase: DeliveryScreenState<ModeSeparationSnapshot>
-    private(set) var isSaving = false
-    private(set) var saveRequestID: String?
 
     @ObservationIgnored private let service: any ModeSeparationService
     @ObservationIgnored private var generation = 0
@@ -92,10 +69,6 @@ final class ModeSeparationStore {
         return nil
     }
 
-    var canWrite: Bool {
-        snapshot?.canWrite ?? false
-    }
-
     func load() async {
         generation += 1
         let current = generation
@@ -113,30 +86,6 @@ final class ModeSeparationStore {
             }
             phase = .failed(requestID: Self.requestID(from: error))
         }
-    }
-
-    func save() async {
-        guard let snapshot, snapshot.canWrite, !isSaving else { return }
-        isSaving = true
-        saveRequestID = nil
-        let enabledFeatureIDs = snapshot.homeFeatures.compactMap { feature -> String? in
-            if case .on = feature.access {
-                return feature.id
-            }
-            return nil
-        }
-        do {
-            let updated = try await service.update(
-                ModeSeparationUpdate(
-                    mode: snapshot.currentMode,
-                    enabledFeatureIDs: enabledFeatureIDs
-                )
-            )
-            phase = updated.isEmpty ? .empty : .ready(updated)
-        } catch {
-            saveRequestID = Self.requestID(from: error)
-        }
-        isSaving = false
     }
 
     private static func requestID(from error: any Error) -> String? {

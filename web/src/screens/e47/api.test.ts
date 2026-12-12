@@ -90,4 +90,12 @@ describe('scaleRecipeVersion', () => {
 
     await expect(scaleRecipeVersion(workspaceId, versionId, scaleBody)).resolves.toBe(scaled);
   });
+
+  it('rejects when the request fails', async () => {
+    const error = new Error('scale failed');
+    apiFetchMock.mockRejectedValue(error);
+
+    await expect(scaleRecipeVersion(workspaceId, versionId, scaleBody)).rejects.toBe(error);
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+  });
 });

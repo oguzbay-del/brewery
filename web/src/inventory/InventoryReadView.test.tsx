@@ -16,6 +16,7 @@ const labels: InventoryLabels = {
   error: 'Error',
   unavailable: 'Unavailable',
   denied: 'Access denied',
+  notFound: 'Not found',
   retry: 'Retry',
   all: 'All',
   unknown: 'Unknown',
@@ -47,7 +48,7 @@ const labels: InventoryLabels = {
   selectIngredient: 'Select ingredient',
   yes: 'Yes',
   no: 'No',
-  detailFields: { alpha_pct: 'Alpha acid' },
+  detailFields: { alpha_pct: 'Alpha acid', is_liquid: 'Liquid' },
 };
 
 const ingredient: api.Ingredient = {
@@ -124,6 +125,26 @@ describe('InventoryReadView', () => {
     expect(screen.getByText('5.5')).toBeInTheDocument();
     expect(screen.queryByText('99')).not.toBeInTheDocument();
     expect(screen.queryByText('12')).not.toBeInTheDocument();
+  });
+
+  it('shows the detail fields of the selected ingredient', async () => {
+    vi.mocked(api.getIngredient).mockResolvedValue({
+      ...ingredient,
+      manufacturer: 'Yakima Chief',
+      notes: 'Citrus',
+      detail: { alpha_pct: 5.5, is_liquid: false } as unknown as api.Ingredient['detail'],
+    });
+    render(<InventoryReadView workspaceId="workspace-a" canRead labels={labels} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Select ingredient: Cascade' }));
+    const detail = await screen.findByRole('region', { name: 'Ingredient detail' });
+    expect(await within(detail).findByText('Yakima Chief')).toBeInTheDocument();
+    expect(within(detail).getByText('Manufacturer')).toBeInTheDocument();
+    expect(within(detail).getByText('Citrus')).toBeInTheDocument();
+    expect(within(detail).getByText('Alpha acid')).toBeInTheDocument();
+    expect(within(detail).getByText('5.5')).toBeInTheDocument();
+    expect(within(detail).getByText('Liquid')).toBeInTheDocument();
+    expect(within(detail).getByText('No')).toBeInTheDocument();
+    expect(within(detail).queryByText('12')).not.toBeInTheDocument();
   });
 
   it('submits filters and follows the lot cursor', async () => {
@@ -271,6 +292,20 @@ describe('InventoryReadView', () => {
     expect(within(section).getByText(/— Unknown/)).toBeInTheDocument();
     expect(within(section).queryByText('__proto__')).not.toBeInTheDocument();
     expect(within(section).queryByText('future-source')).not.toBeInTheDocument();
+  });
+
+  it('shows the not found state for a missing ingredient and retries', async () => {
+    vi.mocked(api.getIngredient).mockRejectedValueOnce(new ApiError(404, null));
+    render(<InventoryReadView workspaceId="workspace-a" canRead labels={labels} />);
+    const section = screen.getByRole('region', { name: 'Ingredients' });
+    fireEvent.click(
+      await within(section).findByRole('button', { name: 'Select ingredient: Cascade' }),
+    );
+    const detail = await within(section).findByRole('region', { name: 'Ingredient detail' });
+    expect(await within(detail).findByText('Not found')).toBeInTheDocument();
+    expect(within(detail).queryByText('US')).not.toBeInTheDocument();
+    fireEvent.click(within(detail).getByRole('button', { name: 'Retry' }));
+    expect(await within(detail).findByText('US')).toBeInTheDocument();
   });
 
   it('retries all failed requests and distinguishes forbidden responses', async () => {

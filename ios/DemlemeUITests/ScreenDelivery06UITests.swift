@@ -1,4 +1,5 @@
 @testable import Demleme
+import UIKit
 import XCTest
 
 final class ScreenDelivery06UITests: XCTestCase {
@@ -21,45 +22,53 @@ final class ScreenDelivery06UITests: XCTestCase {
         )
     }
 
+    /// E56 visual check. Run it on an 11 inch iPad and a 13 inch iPad
+    /// destination (the workflow picks the size per run). It captures the
+    /// portrait and landscape layouts. It skips on iPhone.
     @MainActor
-    func testE58ScreenshotPortrait() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "E58 iPad screenshot check")
+    func testE56LayoutEditorScreenshotsOnIPad() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad visual check")
         let app = XCUIApplication()
         app.launch()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
+
+        let orientations: [(UIDeviceOrientation, String)] = [
+            (.portrait, "portrait"),
+            (.landscapeLeft, "landscape"),
+        ]
+        let device = XCUIDevice.shared
+        for (orientation, name) in orientations {
+            device.orientation = orientation
+            let window = app.windows.firstMatch
+            XCTAssertTrue(window.waitForExistence(timeout: 5))
+            let attachment = XCTAttachment(screenshot: window.screenshot())
+            attachment.name = "e56-\(name)-\(UIDevice.current.model)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        device.orientation = .portrait
+    }
+
+    @MainActor
+    func testE53ScreenshotsAcrossOrientationsOnIPad() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad screenshot check")
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
+
+        let orientations: [(name: String, orientation: UIDeviceOrientation)] = [
+            ("portrait", .portrait),
+            ("landscape", .landscapeLeft),
+        ]
+        for entry in orientations {
+            XCUIDevice.shared.orientation = entry.orientation
+            XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
+            let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            attachment.name = "E53-\(entry.name)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+
         XCUIDevice.shared.orientation = .portrait
-        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(
-            app.otherElements["screen.e58"].waitForExistence(timeout: 5)
-                || app.windows.firstMatch.exists,
-            "E58 screen or a host window must be visible"
-        )
-        attachE58Screenshot(app: app, orientation: "portrait")
-    }
-
-    @MainActor
-    func testE58ScreenshotLandscape() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "E58 iPad screenshot check")
-        let app = XCUIApplication()
-        app.launch()
-        XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(
-            app.otherElements["screen.e58"].waitForExistence(timeout: 5)
-                || app.windows.firstMatch.exists,
-            "E58 screen or a host window must be visible"
-        )
-        attachE58Screenshot(app: app, orientation: "landscape")
-    }
-
-    @MainActor
-    private func attachE58Screenshot(app: XCUIApplication, orientation: String) {
-        let screen = app.otherElements["screen.e58"]
-        let element: XCUIElement = screen.exists ? screen : app.windows.firstMatch
-        let attachment = XCTAttachment(screenshot: element.screenshot())
-        // The device name separates the 11-inch and 13-inch runs.
-        attachment.name = "E58-\(UIDevice.current.name)-\(orientation)"
-        attachment.lifetime = .keepAlways
-        add(attachment)
-        XCTAssertTrue(element.exists)
     }
 }

@@ -217,6 +217,29 @@ struct SupportStoreTests {
         #expect(calls == 0)
     }
 
+    @Test func createFailureKeepsTheSelectedRequestAndReportsTheFailure() async {
+        let detail = SupportTestData.detail()
+        let service = StubSupportService(requests: [detail])
+        await service.setErrors(
+            create: APIError.problem(
+                code: "forbidden",
+                status: 403,
+                requestId: "req-create",
+                title: nil
+            )
+        )
+        let store = SupportStore(service: service)
+        await store.load()
+
+        let saved = await store.create(SupportTestData.draft)
+
+        #expect(!saved)
+        #expect(store.actionFailure == .forbidden(requestID: "req-create"))
+        #expect(store.phase == .ready([detail.request]))
+        #expect(store.detail == detail)
+        #expect(!store.isSaving)
+    }
+
     @Test func titleAndBodyLimitsMatchTheContract() {
         let valid = NewSupportRequest(
             topic: "other",
@@ -315,6 +338,28 @@ struct SupportStoreTests {
 
         #expect(store.detail?.request.status == "resolved")
         #expect(store.requests(matching: "").first?.status == "resolved")
+    }
+
+    @Test func resolveFailureKeepsTheSelectedRequestAndReportsTheFailure() async {
+        let detail = SupportTestData.detail(status: "answered")
+        let service = StubSupportService(requests: [detail])
+        await service.setErrors(
+            resolve: APIError.problem(
+                code: "forbidden",
+                status: 403,
+                requestId: "req-resolve",
+                title: nil
+            )
+        )
+        let store = SupportStore(service: service)
+        await store.load()
+
+        await store.resolve()
+
+        #expect(store.actionFailure == .forbidden(requestID: "req-resolve"))
+        #expect(store.detail == detail)
+        #expect(store.requests(matching: "").first?.status == "answered")
+        #expect(!store.isSaving)
     }
 
     @Test func searchMatchesLongLocalizedTitlesAndRequestNumbers() async {
