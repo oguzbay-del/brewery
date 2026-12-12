@@ -45,8 +45,8 @@ struct IPadE18CompareView: View {
     private var emptyState: some View {
         StateView(
             kind: .empty,
-            title: UiText.text("compare.empty.title"),
-            message: UiText.text("compare.empty.message"),
+            title: UiText.text("compare.empty_title"),
+            message: UiText.text("compare.empty_message"),
             actionTitle: UiText.text("compare.retry"),
             action: retry
         )
@@ -55,8 +55,8 @@ struct IPadE18CompareView: View {
     private var errorState: some View {
         StateView(
             kind: .error,
-            title: UiText.text("compare.error.title"),
-            message: UiText.text("compare.error.message"),
+            title: UiText.text("compare.error_title"),
+            message: UiText.text("compare.error_message"),
             actionTitle: UiText.text("compare.retry"),
             action: retry
         )
