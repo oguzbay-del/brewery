@@ -23,10 +23,27 @@ struct OperatorScreenModel: Sendable, Equatable {
     let operatorName: String
     let alerts: [OperatorAlert]
     let tanks: [OperatorTank]
+    let canWrite: Bool
+
+    init(
+        operatorName: String,
+        alerts: [OperatorAlert],
+        tanks: [OperatorTank],
+        canWrite: Bool = true
+    ) {
+        self.operatorName = operatorName
+        self.alerts = alerts
+        self.tanks = tanks
+        self.canWrite = canWrite
+    }
+
+    var isEmpty: Bool {
+        alerts.isEmpty && tanks.isEmpty
+    }
 }
 
 struct OperatorView: View {
-    let model: OperatorScreenModel
+    let state: DeliveryScreenState<OperatorScreenModel>
     let copy: Copy
     let acknowledge: (OperatorAlert) -> Void
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -38,25 +55,59 @@ struct OperatorView: View {
         let acknowledged = DeliveryText(key: "operator.acknowledged", fallback: "Acknowledged")
         let tanks = DeliveryText(key: "operator.tanks", fallback: "Production")
         let priorityLabel = DeliveryText(key: "operator.priority", fallback: "Priority")
+        let loading = DeliveryText(key: "operator.loading", fallback: "Loading")
+        let empty = DeliveryText(key: "operator.empty", fallback: "No production board")
+        let failure = DeliveryText(key: "operator.failure", fallback: "Could not load the production board")
+    }
+
+    init(
+        model: OperatorScreenModel,
+        copy: Copy = .init(),
+        acknowledge: @escaping (OperatorAlert) -> Void
+    ) {
+        self.state = .ready(model)
+        self.copy = copy
+        self.acknowledge = acknowledge
+    }
+
+    init(
+        state: DeliveryScreenState<OperatorScreenModel>,
+        copy: Copy = .init(),
+        acknowledge: @escaping (OperatorAlert) -> Void
+    ) {
+        self.state = state
+        self.copy = copy
+        self.acknowledge = acknowledge
     }
 
     var body: some View {
         DeliveryScreen(title: copy.title, accessibilityID: "screen.e55") {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DemlemeMetric.space5) {
-                    Text(model.operatorName)
-                        .font(.headline)
-                        .foregroundStyle(DemlemeColor.hpInk2)
-                    alertList
-                    tankGrid
-                }
+            DeliveryStateView(
+                state: state,
+                loading: copy.loading,
+                empty: copy.empty,
+                failure: copy.failure
+            ) { model in
+                boardContent(model)
             }
-            .scrollIndicators(.visible)
         }
         .background(DemlemeColor.hpBg)
     }
 
-    private var alertList: some View {
+    private func boardContent(_ model: OperatorScreenModel) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space5) {
+                Text(model.operatorName)
+                    .font(.headline)
+                    .foregroundStyle(DemlemeColor.hpInk2)
+                alertList(model: model)
+                tankGrid(model: model)
+            }
+        }
+        .scrollIndicators(.visible)
+    }
+
+    private func alertList(model: OperatorScreenModel) -> some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
             Text(copy.alerts.localized())
                 .font(.headline)
@@ -88,6 +139,7 @@ struct OperatorView: View {
                         Button(copy.acknowledge.localized()) { acknowledge(alert) }
                             .buttonStyle(.gristoraSecondary)
                             .accessibilityIdentifier("e55.acknowledge.\(alert.id)")
+                            .disabled(!model.canWrite)
                     }
                 }
                 .padding(DemlemeMetric.space3)
@@ -100,7 +152,7 @@ struct OperatorView: View {
         }
     }
 
-    private var tankGrid: some View {
+    private func tankGrid(model: OperatorScreenModel) -> some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
             Text(copy.tanks.localized())
                 .font(.headline)
@@ -117,6 +169,29 @@ struct OperatorView: View {
                     OperatorTankCard(tank: tank, priorityLabel: copy.priorityLabel.localized())
                 }
             }
+        }
+    }
+}
+
+struct OperatorScreen: View {
+    let store: OperatorStore
+    let copy: OperatorView.Copy
+
+    init(store: OperatorStore, copy: OperatorView.Copy = .init()) {
+        self.store = store
+        self.copy = copy
+    }
+
+    var body: some View {
+        OperatorView(
+            state: store.phase,
+            copy: copy,
+            acknowledge: { alert in
+                Task { await store.acknowledge(alert) }
+            }
+        )
+        .task {
+            await store.load()
         }
     }
 }

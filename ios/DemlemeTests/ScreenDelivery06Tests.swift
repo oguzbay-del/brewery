@@ -99,7 +99,6 @@ struct DeliveryFeatureModelTests {
     }
 }
 
-@MainActor
 private final class StubTodayLayoutService: TodayLayoutService {
     private let loadResult: Result<TodayLayoutScreenModel, any Error>
     private let updateResult: Result<TodayLayoutScreenModel, any Error>
