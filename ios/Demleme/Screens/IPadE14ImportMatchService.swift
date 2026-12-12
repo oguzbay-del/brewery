@@ -1,5 +1,6 @@
 import CoreFoundation
 import Foundation
+import OpenAPIRuntime
 
 /// One import job on the E14 iPad screen.
 struct ImportMatchJob: Equatable, Sendable {
@@ -35,7 +36,7 @@ enum IPadE14ImportMatchServiceError: Error, Equatable, Sendable {
 protocol IPadE14ImportMatchService: Sendable {
     /// Start a new import job. Calls the `import_create` operation.
     /// The upload entry point calls this method.
-    func createImport() async throws -> ImportMatchSnapshot
+    func createImport(file: Data) async throws -> ImportMatchSnapshot
     /// Read one import job and its match rows. Calls the `import_get` operation.
     func loadImport(id: String) async throws -> ImportMatchSnapshot
     /// Apply the confirmed matches. Calls the `import_apply` operation.
@@ -51,11 +52,14 @@ struct LiveIPadE14ImportMatchService: IPadE14ImportMatchService {
         self.workspace = workspace ?? WorkspaceResolver(api: api)
     }
 
-    func createImport() async throws -> ImportMatchSnapshot {
+    func createImport(file: Data) async throws -> ImportMatchSnapshot {
         let workspaceID = try await requireWorkspace()
         let data = try await capture {
             let output = try await api.client.import_create(
-                .init(path: .init(workspace_id: workspaceID))
+                .init(
+                    path: .init(workspace_id: workspaceID),
+                    body: .application_octet_hyphen_stream(HTTPBody(file))
+                )
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
@@ -77,7 +81,7 @@ struct LiveIPadE14ImportMatchService: IPadE14ImportMatchService {
         let workspaceID = try await requireWorkspace()
         let data = try await capture {
             let output = try await api.client.import_apply(
-                .init(path: .init(workspace_id: workspaceID, id: id))
+                .init(path: .init(workspace_id: workspaceID, id: id), body: .json(.init()))
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }

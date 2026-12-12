@@ -104,7 +104,7 @@ private enum FakeOutcome: Sendable {
 private struct FakeImportMatchService: IPadE14ImportMatchService {
     let outcome: FakeOutcome
 
-    func createImport() async throws -> ImportMatchSnapshot {
+    func createImport(file: Data) async throws -> ImportMatchSnapshot {
         try snapshot()
     }
 
