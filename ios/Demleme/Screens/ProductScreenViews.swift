@@ -4,7 +4,7 @@ struct ProductScreenDependencies {
     let recipeVersionID: String
     let batchStart: any BatchStartService
     let recipeScale: any RecipeScaleService
-    let calculation: any RecipeCalculationService
+    let calculationExplanation: any RecipeCalculationExplanationService
 }
 
 struct IPadProductScreensView: View {
@@ -73,7 +73,7 @@ struct IPadProductScreensView: View {
             case .calculationResult:
                 HowCalculatedScreen(
                     recipeVersionID: dependencies.recipeVersionID,
-                    service: dependencies.calculation
+                    service: dependencies.calculationExplanation
                 )
             case let .blocked(blocker):
                 ProductScreenBlockedView(reference: reference, blocker: blocker)
@@ -278,9 +278,9 @@ struct ScaleResultView: View {
 
 struct HowCalculatedScreen: View {
     let recipeVersionID: String
-    let service: any RecipeCalculationService
+    let service: any RecipeCalculationExplanationService
 
-    @State private var store = ProductScreenStore<CalculationResult>()
+    @State private var store = ProductScreenStore<CalculationExplanation>()
 
     var body: some View {
         ScrollView {
@@ -289,7 +289,7 @@ struct HowCalculatedScreen: View {
                 phaseContent
             }
             .padding(DemlemeMetric.space4)
-            .frame(maxWidth: DemlemeMetric.contentMax)
+            .frame(maxWidth: DemlemeMetric.contentMax, alignment: .leading)
         }
         .navigationTitle(ProductScreenCopy.title(.e51))
         .background(DemlemeColor.bg)
@@ -299,7 +299,7 @@ struct HowCalculatedScreen: View {
 
     private func load() async {
         let id = recipeVersionID
-        await store.run { try await service.calculate(recipeVersionID: id) }
+        await store.run { try await service.explain(recipeVersionID: id) }
     }
 
     @ViewBuilder
@@ -307,8 +307,8 @@ struct HowCalculatedScreen: View {
         switch store.phase {
         case .idle, .loading:
             ProgressView(ProductScreenCopy.loading())
-        case let .ready(result):
-            CalculationResultView(result: result)
+        case let .ready(explanation):
+            CalculationExplanationView(explanation: explanation)
                 .accessibilityIdentifier("screen.e51.ready")
         case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
@@ -432,67 +432,3 @@ struct ProductScreenFailureView<Value: Equatable>: View {
         }
     }
 }
-
-#if DEBUG
-private enum ProductScreenPreviewData {
-    static var dependencies: ProductScreenDependencies {
-        .init(
-            recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d",
-            batchStart: FixtureBatchStartService(
-                result: .init(
-                    id: "0192f1c0-7a3b-7000-8000-00000000000e",
-                    code: "B-0002",
-                    name: "Pale Ale",
-                    stage: "planned",
-                    targetVolumeL: 20
-                )
-            ),
-            recipeScale: FixtureRecipeScaleService(
-                result: .init(
-                    batchVolumeL: 40,
-                    boilVolumeL: 50,
-                    factor: 2,
-                    lines: [
-                        .init(
-                            id: "fermentables-0",
-                            group: "fermentables",
-                            name: "Pale Malt",
-                            amount: 9,
-                            unit: "kg"
-                        ),
-                    ],
-                    engineSummary: calculation
-                )
-            ),
-            calculation: FixtureRecipeCalculationService(result: calculation)
-        )
-    }
-
-    private static var calculation: CalculationResult {
-        .init(
-            og: 1.052,
-            fg: 1.012,
-            abvPercent: 5.2,
-            ibu: 40,
-            colorSRM: 6,
-            engineVersion: "1.0.0",
-            source: "engine"
-        )
-    }
-}
-
-#Preview("IPAD-05 · light") {
-    IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
-        .preferredColorScheme(.light)
-}
-
-#Preview("IPAD-05 · dark") {
-    IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
-        .preferredColorScheme(.dark)
-}
-
-#Preview("IPAD-05 · accessibility") {
-    IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
-        .dynamicTypeSize(.accessibility5)
-}
-#endif

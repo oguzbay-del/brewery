@@ -52,6 +52,9 @@ private actor ProductScreenTransport: ClientTransport {
         if path.contains("/scale") {
             return (response, HTTPBody(scaleOverride ?? scaleJSON))
         }
+        if path.contains("/calculation-explanation") {
+            return (response, HTTPBody(explanationJSON))
+        }
         if path.contains("/calculate") {
             return (response, HTTPBody(calculationJSON))
         }
@@ -96,6 +99,21 @@ private actor ProductScreenTransport: ClientTransport {
         """
         {"og_sg":1.052,"fg_sg":1.012,"abv_pct":5.2,"ibu":40.0,\
         "color_srm":6.0,"engine_version":"1.0.0","source":"engine"}
+        """
+    }
+
+    private var explanationJSON: String {
+        """
+        {"og_sg":1.052,"fg_sg":1.012,"abv_pct":5.2,"ibu":40.0,\
+        "color_srm":6.0,"engine_version":"1.0.0","source":"engine",\
+        "steps":[\
+        {"key":"og","title":"Original gravity","value":1.052,"unit":"SG",\
+        "formula":"og_from_fermentables@1.0.0",\
+        "note":"Computed from the fermentables."},\
+        {"key":"ibu","title":"Bitterness","value":40,"unit":"IBU",\
+        "formula":"ibu_tinseth@1.0.0",\
+        "note":"Computed from the hop schedule."}\
+        ]}
         """
     }
 }
@@ -196,5 +214,30 @@ struct ProductScreenServiceTests {
         #expect(result.ibu == 40)
         #expect(result.engineVersion == "1.0.0")
         #expect(result.source == "engine")
+    }
+
+    @Test func calculationExplanationUsesExplanationEndpointAndKeepsSteps() async throws {
+        let transport = ProductScreenTransport()
+        let service = LiveRecipeCalculationExplanationService(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        let result = try await service.explain(
+            recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d"
+        )
+
+        #expect(result.summary.og == 1.052)
+        #expect(result.summary.ibu == 40)
+        #expect(result.summary.engineVersion == "1.0.0")
+        #expect(result.summary.source == "engine")
+        #expect(result.steps.map(\.title) == ["Original gravity", "Bitterness"])
+        #expect(result.steps.map(\.formulaReference) == [
+            "og_from_fermentables@1.0.0",
+            "ibu_tinseth@1.0.0",
+        ])
+        #expect(result.steps.map(\.unit) == ["SG", "IBU"])
+
+        let records = await transport.records
+        let request = try #require(records.last)
+        #expect(request.path.hasSuffix("/calculation-explanation"))
     }
 }

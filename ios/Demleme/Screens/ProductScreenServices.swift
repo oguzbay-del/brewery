@@ -66,6 +66,20 @@ struct CalculationResult: Equatable, Sendable {
     let source: String?
 }
 
+struct CalculationExplanation: Equatable, Sendable {
+    let summary: CalculationResult
+    let steps: [CalculationExplanationStep]
+}
+
+struct CalculationExplanationStep: Equatable, Identifiable, Sendable {
+    let id: String
+    let title: String
+    let value: Double?
+    let unit: String?
+    let formulaReference: String?
+    let note: String?
+}
+
 protocol BatchStartService: Sendable {
     func start(_ request: BatchStartRequest) async throws -> BatchStartResult
 }
@@ -76,6 +90,10 @@ protocol RecipeScaleService: Sendable {
 
 protocol RecipeCalculationService: Sendable {
     func calculate(recipeVersionID: String) async throws -> CalculationResult
+}
+
+protocol RecipeCalculationExplanationService: Sendable {
+    func explain(recipeVersionID: String) async throws -> CalculationExplanation
 }
 
 enum ProductScreenServiceError: Error, Equatable, Sendable {
@@ -185,6 +203,32 @@ struct LiveRecipeCalculationService: RecipeCalculationService {
     }
 }
 
+struct LiveRecipeCalculationExplanationService: RecipeCalculationExplanationService {
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+        self.api = api
+        self.workspace = workspace ?? WorkspaceResolver(api: api)
+    }
+
+    func explain(recipeVersionID: String) async throws -> CalculationExplanation {
+        guard let workspaceID = try await workspace.workspaceID() else {
+            throw ProductScreenServiceError.noWorkspace
+        }
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.recipe_version_calculation_explanation(
+                .init(path: .init(workspace_id: workspaceID, id: recipeVersionID))
+            )
+        }
+        guard case .ok = output, let data = capture.data else {
+            throw ProductScreenServiceError.unreadableResponse
+        }
+        return try decode(CalculationExplanationDTO.self, from: data).result
+    }
+}
+
 private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -226,6 +270,49 @@ private struct CalculationDTO: Decodable {
             engineVersion: engineVersion,
             source: source
         )
+    }
+}
+
+private struct CalculationExplanationDTO: Decodable {
+    let ogSg: Double?
+    let fgSg: Double?
+    let abvPct: Double?
+    let ibu: Double?
+    let colorSrm: Double?
+    let engineVersion: String?
+    let source: String?
+    let steps: [Step]?
+
+    struct Step: Decodable {
+        let key: String?
+        let title: String?
+        let value: Double?
+        let unit: String?
+        let formula: String?
+        let note: String?
+    }
+
+    var result: CalculationExplanation {
+        let summary = CalculationResult(
+            og: ogSg,
+            fg: fgSg,
+            abvPercent: abvPct,
+            ibu: ibu,
+            colorSRM: colorSrm,
+            engineVersion: engineVersion,
+            source: source
+        )
+        let items = (steps ?? []).enumerated().map { index, step in
+            CalculationExplanationStep(
+                id: step.key ?? "step-\(index)",
+                title: step.title ?? step.formula ?? step.key ?? "step \(index + 1)",
+                value: step.value,
+                unit: step.unit,
+                formulaReference: step.formula,
+                note: step.note
+            )
+        }
+        return CalculationExplanation(summary: summary, steps: items)
     }
 }
 
@@ -319,6 +406,14 @@ struct FixtureRecipeCalculationService: RecipeCalculationService {
     let result: CalculationResult
 
     func calculate(recipeVersionID _: String) async throws -> CalculationResult {
+        result
+    }
+}
+
+struct FixtureCalculationExplanationService: RecipeCalculationExplanationService {
+    let result: CalculationExplanation
+
+    func explain(recipeVersionID _: String) async throws -> CalculationExplanation {
         result
     }
 }
