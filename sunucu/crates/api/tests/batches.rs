@@ -239,7 +239,7 @@ async fn today_returns_404_for_missing_workspace(pool: PgPool) {
     for path in ["/today", "/today?date=2027-01-10"] {
         let response = get(&w, path).await;
         assert_eq!(response.status, StatusCode::NOT_FOUND, "{}", response.body);
-        assert_eq!(response.body["errors"][0]["code"], "not_found");
+        assert_eq!(response.body["code"], "not_found");
     }
 }
 
