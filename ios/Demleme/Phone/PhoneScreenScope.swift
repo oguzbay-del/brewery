@@ -47,29 +47,14 @@ struct PhoneScreenDefinition: Sendable, Equatable {
 }
 
 enum PhoneScreenScope {
-    /// One table holds the definition of each screen key.
-    /// The table replaces a switch with one case for each key.
-    /// The table keeps `definition(for:)` below the limit of the
-    /// `cyclomatic_complexity` rule. Add one entry here for each new key.
-    private static let definitions: [PhoneScreenKey: PhoneScreenDefinition] = [
-        .e12: PhoneScreenDefinitions.e12,
-        .e13: PhoneScreenDefinitions.e13,
-        .e15: PhoneScreenDefinitions.e15,
-        .e16: PhoneScreenDefinitions.e16,
-        .e17: PhoneScreenDefinitions.e17,
-        .e19: PhoneScreenDefinitions.e19,
-        .e20: PhoneScreenDefinitions.e20,
-        .e22: PhoneScreenDefinitions.e22,
-        .e24: PhoneScreenDefinitions.e24,
-        .e25: PhoneScreenDefinitions.e25,
-        .e38: PhoneScreenDefinitions.e38
-    ]
-
     static func definition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
-        guard let definition = definitions[screen] else {
-            preconditionFailure("No screen definition for screen \(screen.rawValue)")
+        if let definition = firstGroupDefinition(for: screen) {
+            return definition
         }
-        return definition
+        if let definition = secondGroupDefinition(for: screen) {
+            return definition
+        }
+        preconditionFailure("No screen definition for screen \(screen.rawValue)")
     }
 
     static func mode(for screen: PhoneScreenKey) -> PhoneScreenMode {
@@ -96,6 +81,46 @@ enum PhoneScreenScope {
     /// A screen that is out of the iPhone scope has no adapter.
     static func hasAdapter(for screen: PhoneScreenKey) -> Bool {
         screen != .e24 && mode(for: screen) != .outOfScope
+    }
+
+    /// The screen table is split into two groups. Two small switches keep the
+    /// complexity of each lookup below the limit of the `cyclomatic_complexity`
+    /// rule. Add a new key to one of the two groups.
+    private static func firstGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition? {
+        switch screen {
+        case .e12:
+            return PhoneScreenDefinitions.e12
+        case .e13:
+            return PhoneScreenDefinitions.e13
+        case .e15:
+            return PhoneScreenDefinitions.e15
+        case .e16:
+            return PhoneScreenDefinitions.e16
+        case .e17:
+            return PhoneScreenDefinitions.e17
+        default:
+            return nil
+        }
+    }
+
+    /// The second group holds the keys of the first group plus `.e38`.
+    private static func secondGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition? {
+        switch screen {
+        case .e19:
+            return PhoneScreenDefinitions.e19
+        case .e20:
+            return PhoneScreenDefinitions.e20
+        case .e22:
+            return PhoneScreenDefinitions.e22
+        case .e24:
+            return PhoneScreenDefinitions.e24
+        case .e25:
+            return PhoneScreenDefinitions.e25
+        case .e38:
+            return PhoneScreenDefinitions.e38
+        default:
+            return nil
+        }
     }
 }
 
