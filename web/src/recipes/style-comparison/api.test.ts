@@ -69,6 +69,36 @@ it('rejects a recipe without a calculation summary', async () => {
   );
 });
 
+it('rejects a page response with an invalid item', async () => {
+  vi.mocked(apiFetch).mockResolvedValue({ items: [{ id: 1 }], next_cursor: null });
+  await expect(listStyleGuides('ws', new AbortController().signal)).rejects.toThrow(
+    'Invalid page response',
+  );
+});
+
+it('rejects a page response with an invalid cursor', async () => {
+  vi.mocked(apiFetch).mockResolvedValue({ items: [], next_cursor: 7 });
+  await expect(listStyleGuides('ws', new AbortController().signal)).rejects.toThrow(
+    'Invalid page response',
+  );
+});
+
+it('rejects an invalid style response', async () => {
+  vi.mocked(apiFetch).mockResolvedValue({ id: 'style/1', name: 'Pale' });
+  await expect(getStyle('ws', 'style/1', new AbortController().signal)).rejects.toThrow(
+    'Invalid style response',
+  );
+});
+
+it('rejects a calculation summary with a non-numeric value', async () => {
+  vi.mocked(apiFetch).mockResolvedValue({
+    calc_summary: { og_sg: '1.052', fg_sg: 1.012, ibu: 38, color_srm: 7, abv_pct: 5.4 },
+  });
+  await expect(getRecipeStyleValues('ws', 'version', new AbortController().signal)).rejects.toThrow(
+    'Invalid recipe calculation summary',
+  );
+});
+
 it('classifies only authentication and authorization errors as access errors', () => {
   expect(isAccessError(new ApiError(401, null))).toBe(true);
   expect(isAccessError(new ApiError(403, null))).toBe(true);

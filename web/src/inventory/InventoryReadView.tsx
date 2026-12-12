@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState, type FormEvent } from 'react';
+import { Fragment, useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/errors';
 import { Callout, StateView } from '../kit';
 import {
@@ -30,6 +30,7 @@ export interface InventoryLabels {
   error: string;
   unavailable: string;
   denied: string;
+  notFound?: string;
   retry: string;
   all: string;
   unknown: string;
@@ -100,7 +101,10 @@ export interface InventoryReadViewProps {
 }
 
 type LoadState<T> =
-  { key: string; status: 'ready'; data: T } | { key: string; status: 'error' | 'denied' };
+  | { key: string; status: 'ready'; data: T }
+  | { key: string; status: 'error' | 'denied' | 'not_found' };
+
+type ResultStatus = 'loading' | 'error' | 'empty' | 'denied' | 'not_found';
 
 function useRead<T>(key: string, load: (signal: AbortSignal) => Promise<T>) {
   const [state, setState] = useState<LoadState<T> | null>(null);
@@ -116,7 +120,12 @@ function useRead<T>(key: string, load: (signal: AbortSignal) => Promise<T>) {
         if (!controller.signal.aborted) {
           setState({
             key: requestKey,
-            status: error instanceof ApiError && error.status === 403 ? 'denied' : 'error',
+            status:
+              error instanceof ApiError && error.status === 403
+                ? 'denied'
+                : error instanceof ApiError && error.status === 404
+                  ? 'not_found'
+                  : 'error',
           });
         }
       },
@@ -134,14 +143,15 @@ function ResultState({
   labels,
   retry,
 }: {
-  state: 'loading' | 'error' | 'empty' | 'denied';
+  state: ResultStatus;
   labels: InventoryLabels;
   retry?: () => void;
 }) {
+  const title = state === 'not_found' ? (labels.notFound ?? labels.unknown) : labels[state];
   return (
     <StateView
-      kind={state === 'denied' ? 'error' : state}
-      title={labels[state]}
+      kind={state === 'denied' ? 'error' : state === 'not_found' ? 'empty' : state}
+      title={title}
       action={
         retry && (
           <button type="button" onClick={retry}>
@@ -342,7 +352,7 @@ function IngredientDetail({
   );
   const { result, retry } = useRead<Ingredient>(ingredientId, load);
   return (
-    <section aria-label={labels.ingredientDetail}>
+    <section className="inventory-detail" aria-label={labels.ingredientDetail}>
       <h3>{labels.ingredientDetail}</h3>
       {!result ? (
         <ResultState state="loading" labels={labels} />
@@ -386,10 +396,10 @@ function IngredientDetail({
             )
               return null;
             return (
-              <div key={field}>
+              <Fragment key={field}>
                 <dt>{label}</dt>
                 <dd>{typeof value === 'boolean' ? (value ? labels.yes : labels.no) : value}</dd>
-              </div>
+              </Fragment>
             );
           })}
         </dl>

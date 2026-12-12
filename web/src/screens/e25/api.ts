@@ -3,6 +3,7 @@ import { apiFetch } from '../../api/client';
 
 export type YeastHarvest = components['schemas']['YeastHarvest'];
 export type YeastHarvestPage = components['schemas']['Page_YeastHarvest'];
+export type NewYeastHarvest = components['schemas']['NewYeastHarvest'];
 
 type YeastHarvestListQuery = NonNullable<operations['yeast_harvest_list']['parameters']['query']>;
 
@@ -15,6 +16,10 @@ type YeastHarvestListQuery = NonNullable<operations['yeast_harvest_list']['param
 export type YeastHarvestListOptions = Omit<YeastHarvestListQuery, 'workspace' | 'workspace_id'> & {
   signal?: AbortSignal;
 };
+
+export interface CreateYeastHarvestOptions {
+  signal?: AbortSignal;
+}
 
 /**
  * Reads one page of yeast harvests for a workspace.
@@ -39,4 +44,23 @@ export function listYeastHarvests(
   const query = params.toString();
   const path = `/v1/workspaces/${encodeURIComponent(workspaceId)}/yeast-harvests`;
   return apiFetch(query === '' ? path : `${path}?${query}`, { signal });
+}
+
+/**
+ * Records one yeast harvest of a batch (`yeast_harvest_create`).
+ * The server calculates the generation and keeps the viability value.
+ * The function sends the body unchanged and returns the record of the server.
+ */
+export function createYeastHarvest(
+  workspaceId: string,
+  batchId: string,
+  body: NewYeastHarvest,
+  options: CreateYeastHarvestOptions = {},
+): Promise<YeastHarvest> {
+  const path = `/v1/workspaces/${encodeURIComponent(workspaceId)}/batches/${encodeURIComponent(batchId)}/yeast-harvests`;
+  return apiFetch(path, {
+    method: 'POST',
+    body: JSON.stringify(body),
+    signal: options.signal,
+  });
 }

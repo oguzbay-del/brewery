@@ -6,6 +6,7 @@ export type ContainerList = components['schemas']['ContainerList'];
 export type ContainerDetail = components['schemas']['ContainerDetail'];
 export type ContainerEvent = components['schemas']['ContainerEvent'];
 export type PackageType = components['schemas']['PackageType'];
+export type ScanResolution = components['schemas']['ScanResolution'];
 export type PaperSize = 'a4' | 'letter';
 
 export const CONTAINER_STATUSES = [
@@ -46,6 +47,17 @@ export function listPackageTypes(
   signal?: AbortSignal,
 ): Promise<{ items: PackageType[] }> {
   return apiFetch(`${base(workspaceId)}/package-types`, { signal });
+}
+
+/**
+ * `scan_resolve`: the target of a scanned QR code (a container, a vessel or a stock lot).
+ * The server decides the actions that the caller may do on the target.
+ */
+export function scanResolve(workspaceId: string, code: string): Promise<ScanResolution> {
+  return apiFetch<ScanResolution>(`${base(workspaceId)}/scan/resolve`, {
+    method: 'POST',
+    body: { code },
+  });
 }
 
 export function createContainers(
