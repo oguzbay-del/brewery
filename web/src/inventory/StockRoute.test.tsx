@@ -1,76 +1,67 @@
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { WorkspaceProvider } from '../workspace/WorkspaceProvider';
+import { listShoppingItems } from './shoppingListApi';
 import { StockRoute } from './StockRoute';
 
-interface ShoppingListProps {
-  workspaceId: string;
-  canRead: boolean;
-  labels: Record<string, string>;
+vi.mock('./shoppingListApi', () => ({
+  listShoppingItems: vi.fn(),
+  updateShoppingItem: vi.fn(),
+}));
+
+function renderRoute() {
+  return render(
+    <WorkspaceProvider>
+      <StockRoute />
+    </WorkspaceProvider>,
+  );
 }
 
-const mocks = vi.hoisted(() => {
-  const workspace: { status: 'loading' | 'ready'; workspaceId: string } = {
-    status: 'loading',
-    workspaceId: 'ws-1',
-  };
-
-  return {
-    workspace,
-    shoppingList: vi.fn(),
-    translate: vi.fn((key: string) => key),
-  };
-});
-
-vi.mock('../workspace/useWorkspace', () => ({
-  useWorkspace: () => mocks.workspace,
-}));
-
-vi.mock('../i18n/useText', () => ({
-  useTranslate: () => mocks.translate,
-}));
-
-vi.mock('./ShoppingList', async () => {
-  const React = await import('react');
-
-  return {
-    ShoppingList: (props: ShoppingListProps) => {
-      mocks.shoppingList(props);
-
-      return React.createElement('div', {
-        role: 'list',
-        'aria-label': props.labels.title,
-      });
-    },
-  };
-});
+function sessionResponse(workspaceId: string) {
+  return new Response(JSON.stringify({ workspaces: [{ id: workspaceId }] }), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
 
 beforeEach(() => {
-  mocks.workspace.status = 'loading';
-  mocks.workspace.workspaceId = 'ws-1';
-  mocks.shoppingList.mockClear();
-  mocks.translate.mockClear();
+  window.localStorage.setItem('demleme.locale', 'en');
+  window.sessionStorage.clear();
+  vi.resetAllMocks();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  window.localStorage.clear();
+  window.sessionStorage.clear();
 });
 
 describe('StockRoute', () => {
-  it('StockRoute renders the shopping list for a ready workspace', () => {
-    mocks.workspace.status = 'ready';
-    mocks.workspace.workspaceId = 'ws-42';
+  it('StockRoute renders the shopping list for a ready workspace', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(sessionResponse('ws-42'))));
+    vi.mocked(listShoppingItems).mockResolvedValue({ items: [], next_cursor: null });
 
-    render(<StockRoute />);
+    renderRoute();
 
-    expect(screen.getByRole('list', { name: 'ui.shopping.title' })).toBeTruthy();
-    expect(mocks.shoppingList).toHaveBeenCalledWith({
-      workspaceId: 'ws-42',
-      canRead: true,
-      labels: expect.objectContaining({ title: 'ui.shopping.title' }),
-    });
+    expect(
+      await screen.findByRole('region', { name: 'Shopping list' }),
+    ).toBeInTheDocument();
+    expect(await screen.findByText('The shopping list is empty.')).toBeInTheDocument();
+    expect(listShoppingItems).toHaveBeenCalledWith(
+      'ws-42',
+      undefined,
+      expect.any(AbortSignal),
+    );
   });
 
   it('StockRoute makes no call before the workspace is ready', () => {
-    render(<StockRoute />);
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
 
-    expect(screen.getByRole('status').textContent).toBe('ui.shopping.loading');
-    expect(mocks.shoppingList).not.toHaveBeenCalled();
-    expect(screen.queryByRole('list')).toBeNull();
+    renderRoute();
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading shopping list…');
+    expect(listShoppingItems).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: 'Shopping list' })).not.toBeInTheDocument();
   });
 });
