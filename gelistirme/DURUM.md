@@ -34,6 +34,7 @@ Update this section after each important merge and each stage change. The live t
 
 **Recent log:**
 
+- 2026-12-12 (Claude): #885 (contract writer) stopped with "A target or its parent is a symlink." The cause was `ios/Demleme/API/openapi.json` in Hedef Dosyalar; it is a symlink. Claude removed that line, the gate passes, and `/kod` started the agent again (to be verified: run result). Dispatch target raised to 100 DeepSeek tasks and 100 Kaptan tasks per turn (owner, 2026-12-12; `gelistirme/dongu/README.md` 11 and 12). Three Sonnet subagents triage the blocked records: 20 PRs, issues from #1500 up, older issues. 197 items carry `status:blocked` (177 issues, 20 PRs); most wait for #885.
 - 2026-12-12 (Claude, PR review): PR #1458 (E35, subscription details) is merged as `48ed912d` (Refs #1303). The ContentView loader waits for #803, which reserves `ios/Demleme/App`. PR #1468 (E46) reached the 3-round limit. It has `loop:needs-owner`: one test compile error is open (a mutating call inside `#expect`).
 - 2026-12-12 (Claude): PR #1468 (E46, quick batch start) is merged as `53a82c94` (Refs #1313). The test compile error and the conflict with #1464 are fixed. `PhoneE01E11CompactView` is not yet used by the app.
 - 2026-12-12 (Claude, triage): 82 open DeepSeek PRs. 11 green PRs have review comments with changes. #1439, #1445, #1446 and #1460 are closed. About 50 iOS PRs fail because their base is older than #1487 and #1464. They need a rebase onto `main`.
