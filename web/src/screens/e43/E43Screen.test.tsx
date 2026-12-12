@@ -15,6 +15,7 @@ const text: E43Text = {
   noteLabel: 'T-note',
   noteErrorMessage: 'T-note-error',
   saveAction: 'T-save',
+  resolveAction: 'T-resolve',
   loadingTitle: 'T-loading',
   emptyTitle: 'T-empty',
   errorTitle: 'T-error',
@@ -31,6 +32,7 @@ const records: DeviationRecord[] = [
     statusLabel: 'Open',
     statusTone: 'warning',
     date: '2026-12-01',
+    canResolve: true,
   },
 ];
 
@@ -87,5 +89,46 @@ describe('E43Screen', () => {
   it('shows the submit error', () => {
     render(<E43Screen text={text} records={records} submitError="T-submit-error" />);
     expect(screen.getByText('T-submit-error')).toBeTruthy();
+  });
+
+  it('requests the status change of one record', () => {
+    const onResolveDeviation = vi.fn();
+    render(
+      <E43Screen
+        text={text}
+        records={records}
+        batchId="batch-1"
+        onResolveDeviation={onResolveDeviation}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'T-resolve' }));
+    expect(onResolveDeviation).toHaveBeenCalledTimes(1);
+    expect(onResolveDeviation).toHaveBeenCalledWith(records[0]);
+  });
+
+  it('hides the status action without write access', () => {
+    const onResolveDeviation = vi.fn();
+    render(
+      <E43Screen
+        text={text}
+        records={records}
+        canWrite={false}
+        onResolveDeviation={onResolveDeviation}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'T-resolve' })).toBeNull();
+  });
+
+  it('hides the status action when the server does not allow it', () => {
+    const onResolveDeviation = vi.fn();
+    const locked: DeviationRecord[] = [{ ...records[0]!, canResolve: false }];
+    render(<E43Screen text={text} records={locked} onResolveDeviation={onResolveDeviation} />);
+    expect(screen.queryByRole('button', { name: 'T-resolve' })).toBeNull();
+  });
+
+  it('keeps the batch id of the route', () => {
+    const { container } = render(<E43Screen text={text} records={records} batchId="batch-1" />);
+    const section = container.querySelector('section[data-screen="E43"]');
+    expect(section?.getAttribute('data-batch-id')).toBe('batch-1');
   });
 });

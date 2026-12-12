@@ -1,5 +1,6 @@
 import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch } from '../../api/client';
+import { ApiError } from '../../api/errors';
 
 export type SupportRequest = components['schemas']['SupportRequest'];
 export type SupportRequestList = components['schemas']['Page_SupportRequest'];
@@ -66,4 +67,62 @@ export function addSupportMessage(
     body,
     idempotencyKey,
   });
+}
+
+export type SupportFailureKind = 'permission' | 'error';
+
+export interface SupportFailure {
+  kind: SupportFailureKind;
+  status: { title: string; description: string };
+}
+
+const SUPPORT_FAILURE_STATES: Record<number, SupportFailure | undefined> = {
+  403: {
+    kind: 'permission',
+    status: {
+      title: 'Support access is not allowed',
+      description: 'Your role does not allow this support action.',
+    },
+  },
+  409: {
+    kind: 'error',
+    status: {
+      title: 'The support request is in a conflicting state',
+      description: 'The request changed. Reload it and try the action again.',
+    },
+  },
+  429: {
+    kind: 'error',
+    status: {
+      title: 'Too many support requests',
+      description: 'Wait a moment before you try the support action again.',
+    },
+  },
+};
+
+const SUPPORT_FAILURE_FALLBACK: SupportFailure = {
+  kind: 'error',
+  status: {
+    title: 'The support action failed',
+    description: 'Try the support action again.',
+  },
+};
+
+/**
+ * Maps the HTTP answer of a support call to a visible screen state. The server
+ * owns every support rule; the client only shows the answer.
+ */
+export function supportFailureForStatus(status: number | undefined): SupportFailure {
+  if (status !== undefined) {
+    const mapped = SUPPORT_FAILURE_STATES[status];
+    if (mapped !== undefined) {
+      return mapped;
+    }
+  }
+  return SUPPORT_FAILURE_FALLBACK;
+}
+
+/** Maps an error from a support call to a visible screen state. */
+export function supportFailure(error: unknown): SupportFailure {
+  return supportFailureForStatus(error instanceof ApiError ? error.status : undefined);
 }

@@ -73,8 +73,9 @@ afterEach(() => {
 });
 
 describe('SearchScreen', () => {
-  it('debounces, groups results, supports keyboard selection, and keeps focus visible', async () => {
-    const items = [hit('recipe', 0), hit('batch', 1), hit('ingredient', 2), hit('stock', 3)];
+  it('shows the server order and supports keyboard selection with visible focus', async () => {
+    // Types are interleaved on purpose: the web app must not reorder them.
+    const items = [hit('stock', 3), hit('recipe', 0), hit('batch', 1), hit('ingredient', 2)];
     api.searchWorkspace.mockResolvedValue({ items });
     const onSelect = vi.fn();
     render(<SearchScreen workspaceId="ws" labels={labels} onSelect={onSelect} />);
@@ -85,17 +86,29 @@ describe('SearchScreen', () => {
     await finishDebounce();
 
     expect(api.searchWorkspace).toHaveBeenCalledWith('ws', 'citra', 'all', expect.any(AbortSignal));
-    for (const name of Object.values(labels.categories)) {
-      expect(screen.getByRole('region', { name })).toBeInTheDocument();
-    }
+
+    // The rendered list is the server order.
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'item 4 subtitle 4',
+      'item 1 subtitle 1',
+      'item 2 subtitle 2',
+      'item 3 subtitle 3',
+    ]);
 
     input.focus();
     fireEvent.keyDown(input, { key: 'ArrowDown' });
-    const first = screen.getByRole('button', { name: 'item 1 subtitle 1' });
+    const first = screen.getByRole('button', { name: 'item 4 subtitle 4' });
     expect(first).toHaveFocus();
     fireEvent.keyDown(first, { key: 'ArrowDown' });
-    const second = screen.getByRole('button', { name: 'item 2 subtitle 2' });
+    const second = screen.getByRole('button', { name: 'item 1 subtitle 1' });
     expect(second).toHaveFocus();
+    fireEvent.keyDown(second, { key: 'ArrowUp' });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: 'ArrowUp' });
+    expect(input).toHaveFocus();
+
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(first, { key: 'ArrowDown' });
     fireEvent.keyDown(second, { key: 'Enter' });
     expect(onSelect).toHaveBeenCalledWith(items[1]);
     fireEvent.keyDown(second, { key: 'Escape' });

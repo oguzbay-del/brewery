@@ -51,6 +51,12 @@ async fn style_fit_compares_stored_metrics_and_checks_recipe_access(pool: PgPool
         "abv_pct": 6.4, "ibu": 40, "color_srm": 7
     });
     let draft_id = Uuid::parse_str(draft).unwrap();
+    sqlx::query("UPDATE recipe_versions SET style_id = $1 WHERE id = $2")
+        .bind(style)
+        .bind(draft_id)
+        .execute(&pool)
+        .await
+        .unwrap();
     sqlx::query("UPDATE recipe_versions SET calc_summary = $2 WHERE id = $1")
         .bind(draft_id)
         .bind(stored)
@@ -101,6 +107,23 @@ async fn style_fit_compares_stored_metrics_and_checks_recipe_access(pool: PgPool
         published.body["calc_summary"]["og_sg"]
     );
 
+    let other_style = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO styles (id, guide_id, name, og_min_sg, og_max_sg,
+                            fg_min_sg, fg_max_sg, abv_min_pct, abv_max_pct,
+                            ibu_min, ibu_max, srm_min)
+         VALUES ($1, $2, 'Other style', 1.050, 1.070, 1.010, 1.018, 4, 6, 25, 40, 5)",
+    )
+    .bind(other_style)
+    .bind(guide)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let undeclared_style = format!("/recipes/{recipe_id}/style-fit?style_id={other_style}");
+    assert_eq!(
+        get(&w, &undeclared_style).await.status,
+        StatusCode::NOT_FOUND
+    );
     let missing_style = format!("/recipes/{recipe_id}/style-fit?style_id={}", Uuid::now_v7());
     assert_eq!(get(&w, &missing_style).await.status, StatusCode::NOT_FOUND);
     w.auth.add(w.other, w.ws, &[]);

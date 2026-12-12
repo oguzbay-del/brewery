@@ -10,6 +10,10 @@ struct PhoneDeliveryView: View {
 
     @State private var values: [String: String]
     @State private var query: String
+    @State private var scanning = false
+
+    /// The form value that a scanned barcode fills on E31.
+    private static let lotCodeField = "lot_code"
 
     init(
         route: PhoneDeliveryRoute,
@@ -31,6 +35,17 @@ struct PhoneDeliveryView: View {
             )
         )
         _query = State(initialValue: request.query)
+    }
+
+    /// A screen accepts a query only when its read operations contain `search`.
+    static func supportsSearch(_ screen: PhoneDeliveryScreen) -> Bool {
+        screen.readOperations.contains("search")
+    }
+
+    /// The server applies the permission check. The device only sends the typed text.
+    static func searchQuery(for screen: PhoneDeliveryScreen, typed: String) -> String {
+        guard supportsSearch(screen) else { return "" }
+        return typed.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     var body: some View {
@@ -72,14 +87,7 @@ struct PhoneDeliveryView: View {
             }
         } else {
             List {
-                if let searchPlaceholder = text.searchPlaceholder {
-                    TextField(searchPlaceholder, text: $query)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .submitLabel(.search)
-                        .onSubmit { Task { await reload() } }
-                        .accessibilityIdentifier("phone.\(screenID).search")
-                }
+                searchField
 
                 if snapshot.isEmpty {
                     PhoneStateView(
@@ -105,6 +113,31 @@ struct PhoneDeliveryView: View {
             .listStyle(.insetGrouped)
             .refreshable { await reload() }
         }
+    }
+
+    /// Global search field. Only a search screen shows it.
+    @ViewBuilder
+    private var searchField: some View {
+        if Self.supportsSearch(route.screen) {
+            TextField(
+                text.searchPlaceholder ?? "",
+                text: $query,
+                prompt: text.searchPlaceholder.map { Text(verbatim: $0) }
+            )
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(.search)
+            .onSubmit { Task { await reload() } }
+            .accessibilityLabel(searchFieldLabel)
+            .accessibilityIdentifier("phone.\(screenID).search")
+        }
+    }
+
+    private var searchFieldLabel: Text {
+        if let placeholder = text.searchPlaceholder {
+            return Text(verbatim: placeholder)
+        }
+        return Text(verbatim: text.title)
     }
 
     private func rowView(_ row: PhoneDeliveryRow) -> some View {
@@ -135,7 +168,8 @@ struct PhoneDeliveryView: View {
     private var actionForm: some View {
         if hasAction {
             Section {
-                ForEach(fields) { field in
+                barcodeField
+                ForEach(actionFields) { field in
                     TextField(
                         field.label,
                         text: Binding(
@@ -163,7 +197,63 @@ struct PhoneDeliveryView: View {
         }
     }
 
+    /// Barcode input for the E31 short action. Other screens show no barcode row.
+    ///
+    /// The scan only fills the form value. The server receives the quantity through
+    /// `stock_receive`; the device never changes the stock.
+    @ViewBuilder
+    private var barcodeField: some View {
+        if route.screen == .e31 {
+            TextField(
+                UiText.text("scan.code_label"),
+                text: Binding(
+                    get: { values[Self.lotCodeField] ?? "" },
+                    set: { values[Self.lotCodeField] = $0 }
+                ),
+                prompt: Text(UiText.text("scan.code_placeholder"))
+            )
+            .textInputAutocapitalization(.characters)
+            .autocorrectionDisabled()
+            .submitLabel(.done)
+            .accessibilityIdentifier("phone.\(screenID).barcode")
+            scanner
+        }
+    }
+
+    @ViewBuilder
+    private var scanner: some View {
+        if DataScannerView.isAvailable {
+            if scanning {
+                DataScannerView { code in
+                    scanning = false
+                    values[Self.lotCodeField] = code.trimmingCharacters(in: .whitespacesAndNewlines)
+                }
+                .frame(height: 220)
+                .clipShape(RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd))
+                .accessibilityIdentifier("phone.\(screenID).camera_view")
+                Button(UiText.text("scan.camera_close")) { scanning = false }
+                    .accessibilityIdentifier("phone.\(screenID).camera_close")
+            } else {
+                Button(UiText.text("scan.camera")) { scanning = true }
+                    .accessibilityIdentifier("phone.\(screenID).camera")
+            }
+        } else {
+            Text(UiText.text("scan.camera_unavailable"))
+                .font(.footnote)
+                .foregroundStyle(DemlemeColor.label2)
+                .accessibilityIdentifier("phone.\(screenID).camera_unavailable")
+        }
+    }
+
+    /// E31 enters the lot code in the barcode row above, so drop a duplicate field.
+    private var actionFields: [PhoneDeliveryField] {
+        guard route.screen == .e31 else { return fields }
+        return fields.filter { $0.id != Self.lotCodeField }
+    }
+
     private var hasAction: Bool {
+        // A read-only screen such as E27 never shows a write control.
+        guard route.screen.mode != .readOnly else { return false }
         guard let operation else { return false }
         return PhoneDeliveryActionPolicy.permits(operation: operation, for: route.screen)
             && text.actionTitle != nil
@@ -181,7 +271,7 @@ struct PhoneDeliveryView: View {
 
     private func reload() async {
         var next = request
-        next.query = query
+        next.query = Self.searchQuery(for: route.screen, typed: query)
         await store.load(route: route, request: next)
     }
 }

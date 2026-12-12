@@ -8,6 +8,9 @@
 name: deepseek-agent
 
 on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['tools/kaptan/**', '.github/workflows/deepseek-agent.yml']
   issues:
     types: [labeled]
   issue_comment:
@@ -19,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       issue:
-        description: "Issue number to start. Empty: pick up ready issues now."
+        description: "Issue number to start. Use kaptan-pilot for one Qwen smoke test. Empty: pick up ready issues now."
         required: false
         type: string
 
@@ -30,11 +33,7 @@ permissions:
   # Needed to dispatch the CI workflows on the agent branch (GITHUB_TOKEN events do not start pull_request runs).
   actions: write
 
-# One run for each issue. A queued run waits for the running run (no cancel).
-# An event that cannot start work gets its own group, so it cannot replace a queued run.
-concurrency:
-  group: deepseek-${{ github.event.issue.number || inputs.issue }}-${{ ((github.event_name == 'issues' && github.event.label.name != 'ai-code') || (github.event_name == 'issue_comment' && !startsWith(github.event.comment.body, '/kod'))) && github.run_id || 'work' }}
-  cancel-in-progress: false
+# Preflight serializes live file reservations. Coding uses the canonical issue lock.
 
 env:
   GH_TOKEN: ${{ github.token }}
@@ -49,11 +48,12 @@ env:
 
 jobs:
   pickup:
-    name: Pick up ready DeepSeek issues
+    name: Pick up ready coding issues
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.issue == '')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      contents: write
       actions: write
       # Blocking an invalid issue writes labels and one comment.
       issues: write
@@ -65,7 +65,7 @@ jobs:
           fetch-depth: 1
           ref: ${{ github.event.repository.default_branch }}
 
-      - name: Dispatch the agent for ready issues (oldest first, at most 5 per run)
+      - name: Dispatch the agent for ready issues (both providers, oldest first, at most 5 per run)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -73,12 +73,15 @@ jobs:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          if gh api "repos/$GH_REPO/issues/$LOOP_CONTROL_ISSUE" --jq '.labels[].name' | grep -qx 'loop:pause'; then
+          stop_labels="$(gh api "repos/$GH_REPO/issues/$LOOP_CONTROL_ISSUE" --jq '.labels[].name')"
+          if printf '%s\n' "$stop_labels" | grep -qx 'loop:pause'; then
             echo "::notice::Issue #$LOOP_CONTROL_ISSUE has the label loop:pause. No pickup."
             exit 0
           fi
-          gh api --paginate "repos/$GH_REPO/issues?labels=assigned-deepseek,status:ready&state=open&per_page=100&sort=created&direction=asc" \
-            --jq '.[] | select(.pull_request | not) | select([.labels[].name] | (index("loop:pause") | not) and (index("loop:needs-owner") | not)) | .number' \
+          python3 -I tools/kaptan/reconcile.py
+          gh label create assigned-kaptan --color 0e8a16 --description "Task owner: Kaptan Qwen" 2>/dev/null || true
+          gh api --paginate "repos/$GH_REPO/issues?labels=status:ready&state=open&per_page=100&sort=created&direction=asc" \
+            --jq '.[] | select(.pull_request | not) | select([.labels[].name | select(startswith("assigned-"))] | length == 1) | select([.labels[].name] | (index("assigned-deepseek") != null or index("assigned-kaptan") != null)) | select([.labels[].name] | (index("loop:pause") | not) and (index("loop:needs-owner") | not)) | .number' \
             | head -n 30 > "$RUNNER_TEMP/ready.txt"
           if [[ ! -s "$RUNNER_TEMP/ready.txt" ]]; then
             echo "No ready DeepSeek issue."
@@ -118,11 +121,23 @@ jobs:
               | gh api -X POST "repos/$GH_REPO/actions/workflows/deepseek-agent.yml/dispatches" --input -
           done < "$RUNNER_TEMP/ready.txt"
 
-  deepseek:
-    name: Aider with DeepSeek
+  resolve:
+    name: Resolve and reserve the coding task
+    permissions:
+      contents: write
+      pull-requests: read
+      issues: write
+      actions: read
+    outputs:
+      go: ${{ steps.pre.outputs.go }}
+      n: ${{ steps.pre.outputs.n }}
+      branch: ${{ steps.pre.outputs.branch }}
+      actor: ${{ steps.pre.outputs.actor }}
+      expected_sha: ${{ steps.pre.outputs.expected_sha }}
+      body_sha: ${{ steps.pre.outputs.body_sha }}
     # The bot itself never starts a run. Non-matching events are skipped here.
     if: >-
-      (github.event_name == 'workflow_dispatch' && inputs.issue != '') ||
+      (github.event_name == 'workflow_dispatch' && inputs.issue != '' && inputs.issue != 'kaptan-pilot' && inputs.issue != 'kaptan-aider-pilot' && inputs.issue != 'kaptan-diff-pilot') ||
       (
         github.actor != 'github-actions[bot]' &&
         (
@@ -133,6 +148,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Load trusted preflight from the default branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
       - name: Preflight (pause, owner label, permission)
         id: pre
         shell: bash
@@ -141,6 +161,8 @@ jobs:
           ACTOR: ${{ github.actor }}
           ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue }}
           IS_PR: ${{ github.event.issue.pull_request != null }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
           skip() {
@@ -150,22 +172,15 @@ jobs:
           }
 
           # 1. The whole loop is paused.
-          if gh issue view "$LOOP_CONTROL_ISSUE" --json labels --jq '.labels[].name' | grep -qx 'loop:pause'; then
+          stop_labels="$(gh issue view "$LOOP_CONTROL_ISSUE" --json labels --jq '.labels[].name')"
+          if printf '%s\n' "$stop_labels" | grep -qx 'loop:pause'; then
             skip "Issue #$LOOP_CONTROL_ISSUE has the label loop:pause."
           fi
 
           # 2. The item has a pause or owner label.
-          if gh issue view "$ISSUE_NUMBER" --json labels --jq '.labels[].name' | grep -Eqx 'loop:pause|loop:needs-owner'; then
+          stop_labels="$(gh issue view "$ISSUE_NUMBER" --json labels --jq '.labels[].name')"
+          if printf '%s\n' "$stop_labels" | grep -Eqx 'loop:pause|loop:needs-owner'; then
             skip "Issue or PR #$ISSUE_NUMBER has the label loop:pause or loop:needs-owner."
-          fi
-
-          # 2b. A dispatched run needs the ready label. It takes the issue as in progress first,
-          # so an overlapping pickup tick cannot start the same issue again.
-          if [[ "$EVENT" == "workflow_dispatch" ]]; then
-            if ! gh issue view "$ISSUE_NUMBER" --json labels --jq '.labels[].name' | grep -qx 'status:ready'; then
-              skip "Issue #$ISSUE_NUMBER has no status:ready label."
-            fi
-            gh issue edit "$ISSUE_NUMBER" --remove-label status:ready --add-label status:in-progress
           fi
 
           # 3. The commenter must have write permission.
@@ -181,36 +196,113 @@ jobs:
           n="$ISSUE_NUMBER"
           if [[ "$IS_PR" == "true" ]]; then
             read -r head_ref cross < <(gh pr view "$ISSUE_NUMBER" --json headRefName,isCrossRepository --jq '[.headRefName, .isCrossRepository] | @tsv')
-            if [[ "$cross" != "false" || ! "$head_ref" =~ ^deepseek/issue-([0-9]+)$ ]]; then
-              skip "The PR head branch is not deepseek/issue-<N> in this repository."
+            if [[ "$cross" != "false" || ! "$head_ref" =~ ^(deepseek|kaptan)/issue-([0-9]+)$ ]]; then
+              skip "The PR head branch is not an allowed coding branch in this repository."
             fi
-            n="${BASH_REMATCH[1]}"
+            n="${BASH_REMATCH[2]}"
           fi
-          if gh issue view "$n" --json labels --jq '.labels[].name' | grep -Eqx 'loop:pause|loop:needs-owner'; then
+          stop_labels="$(gh issue view "$n" --json labels --jq '.labels[].name')"
+          if printf '%s\n' "$stop_labels" | grep -Eqx 'loop:pause|loop:needs-owner'; then
             skip "Issue #$n has the label loop:pause or loop:needs-owner."
           fi
+
+
+          # The live source owner chooses the provider. Never fall back to another key.
+          owner="$(gh issue view "$n" --json labels --jq '[.labels[].name | select(startswith("assigned-"))] | if length == 1 then .[0] else "" end')"
+          case "$owner" in
+            assigned-deepseek) writer=deepseek ;;
+            assigned-kaptan) writer=kaptan ;;
+            *) skip "The source issue has no single supported coding owner." ;;
+          esac
+          branch="$writer/issue-$n"
+          if [[ "$IS_PR" == "true" && "$head_ref" != "$branch" ]]; then
+            skip "The PR branch does not match the live owner."
+          fi
+          if [[ "$EVENT" == "workflow_dispatch" ]] && ! gh issue view "$n" --json labels --jq '.labels[].name' | grep -qx 'status:ready'; then
+            skip "The source issue is not ready."
+          fi
+          expected_sha="$(python3 -I tools/kaptan/leases.py --head "$branch")"
+          export TASK_HEAD="$expected_sha"
+          export TASK_NUMBER="$n" TASK_BRANCH="$branch" TASK_ACTOR="$writer" TASK_IS_FIX="$IS_PR"
+          # Both providers use this same trusted live file and claim check.
+          python3 -I tools/kaptan/live_guard.py > "$RUNNER_TEMP/coding-preflight.json"
+          if [[ "$(jq -r .allowed "$RUNNER_TEMP/coding-preflight.json")" != "true" ]]; then
+            skip "$(jq -r .reason "$RUNNER_TEMP/coding-preflight.json")"
+          fi
+          # Bind the lease to the exact issue body and branch state.
+          body_sha="$(jq -r .body_sha "$RUNNER_TEMP/coding-preflight.json")"
+          if [[ "$IS_PR" == "true" ]]; then
+            head_sha="$(gh pr view "$ISSUE_NUMBER" --json headRefOid --jq .headRefOid)"
+            base="$(gh pr view "$ISSUE_NUMBER" --json baseRefName --jq .baseRefName)"
+            if [[ "$base" != "$DEFAULT_BRANCH" || "$head_sha" != "$expected_sha" || "$COMMENT_BODY" != *"ref=${head_sha:0:7}"* ]]; then
+              skip "The repair request does not match the current PR head and base."
+            fi
+          fi
+          jq --argjson run "$GITHUB_RUN_ID" --argjson issue "$n" --arg body "$body_sha" --arg branch "$branch" --arg head "$expected_sha" \
+            '{run_id:$run,issue:$issue,paths:.lease_paths,body_sha:$body,branch:$branch,expected_head:$head}' \
+            "$RUNNER_TEMP/coding-preflight.json" > "$RUNNER_TEMP/coding-lease.json"
+          # GitHub Contents expected-SHA update serializes issue AND directory leases.
+          # No Actions pending-job queue is used as a durable reservation store.
+          if ! python3 -I tools/kaptan/leases.py --acquire < "$RUNNER_TEMP/coding-lease.json"; then
+            skip "Another task reserved this issue or its directories. No inference started."
+          fi
+          {
+            echo "<!-- loop:v2 actor=$writer kind=claim ref=none round=1 -->"
+            echo "<!-- coding-lease:v1 run=$GITHUB_RUN_ID issue=$n -->"
+            echo "Single writer: $writer. Branch: $branch. Exact task body and directories are reserved."
+            echo "Run: $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
+          } | gh issue comment "$n" --body-file -
+          gh issue edit "$n" --remove-label status:ready --remove-label status:review --remove-label status:blocked --add-label status:in-progress
 
           # Owner decision 2026-11-29: no repository-level daily run cap.
           {
             echo "go=true"
             echo "n=$n"
-            echo "branch=deepseek/issue-$n"
+            echo "branch=$branch"
+            echo "actor=$writer"
+            echo "expected_sha=$expected_sha"
+            echo "body_sha=$body_sha"
           } >> "$GITHUB_OUTPUT"
 
+
+  deepseek:
+    name: Coding worker (${{ needs.resolve.outputs.actor }})
+    needs: resolve
+    if: needs.resolve.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: coding-task-${{ github.repository }}-${{ needs.resolve.outputs.n }}
+      cancel-in-progress: false
+    env:
+      AGENT_ACTOR: ${{ needs.resolve.outputs.actor }}
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: core.hooksPath
+      GIT_CONFIG_VALUE_0: /dev/null
+      GIT_OPTIONAL_LOCKS: '0'
+      DEEPSEEK_MODEL: ${{ needs.resolve.outputs.actor == 'kaptan' && 'Qwen/Qwen3.8-27B-FP8' || 'deepseek-flash' }}
+      DEEPSEEK_BASE_URL: ${{ needs.resolve.outputs.actor == 'kaptan' && 'https://kaptan.isnet.net.tr/api/v1/inference/v1' || 'https://api.deepseek.com' }}
+    steps:
       - name: Check out repository
-        if: steps.pre.outputs.go == 'true'
+        if: needs.resolve.outputs.go == 'true'
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Select the branch
-        if: steps.pre.outputs.go == 'true'
+        if: needs.resolve.outputs.go == 'true'
         shell: bash
         env:
-          BRANCH: ${{ steps.pre.outputs.branch }}
+          BRANCH: ${{ needs.resolve.outputs.branch }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
+          # Git authentication exists only in this trusted step, not in repository files.
+          export GIT_CONFIG_COUNT=2
+          export GIT_CONFIG_KEY_1=http.https://github.com/.extraheader
+          git_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          export GIT_CONFIG_VALUE_1="AUTHORIZATION: basic $git_auth"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # Use the existing agent branch when it exists. Otherwise start from the default branch.
@@ -221,21 +313,44 @@ jobs:
             git checkout -B "$BRANCH" "origin/$DEFAULT_BRANCH"
           fi
 
+      - name: Verify the reserved branch head
+        env:
+          EXPECTED_SHA: ${{ needs.resolve.outputs.expected_sha }}
+          BRANCH: ${{ needs.resolve.outputs.branch }}
+        run: |
+          set -euo pipefail
+          git show "origin/${{ github.event.repository.default_branch }}:tools/kaptan/leases.py" > "$RUNNER_TEMP/coding-head.py"
+          current="$(python3 -I "$RUNNER_TEMP/coding-head.py" --head "$BRANCH")"
+          current="${current:-0000000000000000000000000000000000000000}"
+          if [[ "$current" != "$EXPECTED_SHA" ]]; then
+            echo "::error::The coding branch changed after reservation. No inference started."
+            exit 1
+          fi
+          if [[ "$EXPECTED_SHA" != "0000000000000000000000000000000000000000" && "$(git rev-parse HEAD)" != "$EXPECTED_SHA" ]]; then
+            echo "::error::Checkout does not match the reserved head."
+            exit 1
+          fi
+
       - name: Load the gate from the default branch and resolve the class C approval
-        if: steps.pre.outputs.go == 'true'
+        if: needs.resolve.outputs.go == 'true'
         id: trust
         shell: bash
         env:
-          N: ${{ steps.pre.outputs.n }}
+          N: ${{ needs.resolve.outputs.n }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          EXPECTED_BODY_SHA: ${{ needs.resolve.outputs.body_sha }}
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/deepseek"
           trusted="$RUNNER_TEMP/trusted"
           mkdir -p "$work" "$trusted"
+          chmod 700 "$work" "$trusted"
           # The agent branch can hold old commits. Run the gate and its list from the default branch.
           git show "origin/$DEFAULT_BRANCH:.github/scripts/deepseek-gate.py" > "$trusted/deepseek-gate.py"
           git show "origin/$DEFAULT_BRANCH:.github/korumali-yollar.txt" > "$trusted/korumali-yollar.txt"
+          git show "origin/$DEFAULT_BRANCH:tools/kaptan/full_diff_gate.py" > "$trusted/full_diff_gate.py"
+          git show "origin/$DEFAULT_BRANCH:tools/kaptan/leases.py" > "$trusted/leases.py"
+          git show "origin/$DEFAULT_BRANCH:tools/kaptan/edit.py" > "$trusted/kaptan-edit.py"
           {
             echo "dir=$trusted"
             echo "work=$work"
@@ -243,8 +358,19 @@ jobs:
 
           # Read the issue one time. The approval, the prompt and the gate all use this copy.
           # The issue text is data, not an instruction to the runner. It goes to files only.
-          gh issue view "$N" --json title,body --jq '"# " + .title + "\n\n" + (.body // "")' > "$work/issue.md"
-          gh issue view "$N" --json body --jq '.body // ""' > "$work/issue-body.md"
+          gh issue view "$N" --json title,body > "$work/issue.json"
+          export CODING_WORK="$work"
+          python3 -I - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          work = Path(os.environ["CODING_WORK"])
+          issue = json.loads((work / "issue.json").read_text())
+          body = issue.get("body") or ""
+          if hashlib.sha256(body.encode()).hexdigest() != os.environ["EXPECTED_BODY_SHA"]:
+              raise SystemExit("Issue body changed after reservation. No inference started.")
+          (work / "issue-body.md").write_text(body)
+          (work / "issue.md").write_text("# " + issue["title"] + "\n\n" + body)
+          PY
           gh api "repos/$GH_REPO/issues/$N/comments" --paginate \
             --jq '.[] | {login: .user.login, body: .body, created_at: .created_at, updated_at: .updated_at}' > "$work/comments.jsonl"
 
@@ -272,24 +398,24 @@ jobs:
           echo "Approval: class C = $class_c, dependency files = $deps."
 
       - name: Set up pinned Python
-        if: steps.pre.outputs.go == 'true'
+        if: needs.resolve.outputs.go == 'true'
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
 
       - name: Install Aider
-        if: steps.pre.outputs.go == 'true'
+        if: needs.resolve.outputs.go == 'true' && needs.resolve.outputs.actor == 'deepseek'
         shell: bash
         run: |
           set -euo pipefail
           python -m pip install --disable-pip-version-check --no-input "aider-chat==${AIDER_VERSION}"
 
       - name: Build the task prompt and the target list
-        if: steps.pre.outputs.go == 'true'
+        if: needs.resolve.outputs.go == 'true'
         id: task
         shell: bash
         env:
-          N: ${{ steps.pre.outputs.n }}
+          N: ${{ needs.resolve.outputs.n }}
           EVENT: ${{ github.event_name }}
           COMMENT_BODY: ${{ github.event.comment.body }}
           WORK_DIR: ${{ steps.trust.outputs.work }}
@@ -338,33 +464,89 @@ jobs:
             fi
           } > "$work/prompt.md"
 
-      - name: Run Aider with DeepSeek
-        if: steps.pre.outputs.go == 'true'
-        shell: bash
+      - name: Verify the complete existing branch before inference
         env:
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
           WORK: ${{ steps.task.outputs.work }}
+          TRUSTED: ${{ steps.trust.outputs.dir }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          FLAGS: ${{ steps.trust.outputs.flags }}
+        run: |
+          set +e
+          export DS_PROTECTED_LIST="$TRUSTED/korumali-yollar.txt"
+          # shellcheck disable=SC2086
+          python3 -I "$TRUSTED/full_diff_gate.py" "$WORK/issue-body.md" --trusted "$TRUSTED" --default-branch "$DEFAULT_BRANCH" $FLAGS > "$WORK/pre-model-paths.txt" 2> "$WORK/reason.txt"
+          status=$?
+          if (( status != 0 && status != 3 )); then exit 1; fi
+          : > "$WORK/reason.txt"
+
+      - name: Reserve the provider attempt
+        env:
+          N: ${{ needs.resolve.outputs.n }}
+          WORK: ${{ steps.task.outputs.work }}
+          EXPECTED_SHA: ${{ needs.resolve.outputs.expected_sha }}
+          EXPECTED_BODY_SHA: ${{ needs.resolve.outputs.body_sha }}
         run: |
           set -euo pipefail
-          # Never print the key. Check only that it exists.
-          if [[ -z "${DEEPSEEK_API_KEY:-}" ]]; then
-            echo "The repository secret DEEPSEEK_API_KEY is not set." > "$WORK/reason.txt"
-            echo "::error::The repository secret DEEPSEEK_API_KEY is not set."
+          for item in "$LOOP_CONTROL_ISSUE" "$N"; do
+            stop_labels="$(gh issue view "$item" --json labels --jq '.labels[].name')"
+            if printf '%s\n' "$stop_labels" | grep -Eqx 'loop:pause|loop:needs-owner'; then
+              echo "Stopped before inference." > "$WORK/reason.txt"
+              exit 1
+            fi
+          done
+          # Reserve the attempt before the provider process starts.
+          gh issue comment "$N" --body "<!-- loop:v2 actor=$AGENT_ACTOR kind=dispatch ref=${EXPECTED_SHA:0:7} round=1 -->
+          <!-- coding-attempt:v1 actor=$AGENT_ACTOR head=$EXPECTED_SHA body=$EXPECTED_BODY_SHA -->
+          Reserved one bounded coding session. This marker is not proof of a billed API call."
+
+      - name: Run the selected coding provider
+        if: needs.resolve.outputs.go == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ""
+          DEEPSEEK_API_KEY: ${{ needs.resolve.outputs.actor == 'deepseek' && secrets.DEEPSEEK_API_KEY || '' }}
+          KAPTAN_API_KEY: ${{ needs.resolve.outputs.actor == 'kaptan' && secrets.KAPTAN_API_KEY || '' }}
+          WORK: ${{ steps.task.outputs.work }}
+          N: ${{ needs.resolve.outputs.n }}
+          EXPECTED_SHA: ${{ needs.resolve.outputs.expected_sha }}
+          EXPECTED_BODY_SHA: ${{ needs.resolve.outputs.body_sha }}
+          TRUSTED: ${{ steps.trust.outputs.dir }}
+        run: |
+          set -euo pipefail
+          # Select only the matching credential. A missing Kaptan key cannot use DeepSeek.
+          if [[ "$AGENT_ACTOR" == "kaptan" ]]; then
+            provider_key="${KAPTAN_API_KEY:-}"
+          else
+            provider_key="${DEEPSEEK_API_KEY:-}"
+          fi
+          if [[ -z "$provider_key" ]]; then
+            echo "The selected provider secret is not set." > "$WORK/reason.txt"
+            echo "::error::The selected provider secret is not set."
             exit 1
           fi
-          # Aider reaches the OpenAI-compatible endpoint of DeepSeek through litellm.
-          # Aider and litellm compatibility with this model name: to be verified.
           export OPENAI_API_BASE="$DEEPSEEK_BASE_URL"
-          export OPENAI_API_KEY="$DEEPSEEK_API_KEY"
+          export OPENAI_API_KEY="$provider_key"
+          unset GH_TOKEN DEEPSEEK_API_KEY KAPTAN_API_KEY
+          # The editor can read Git metadata but cannot alter hooks or credential configuration.
+          cp .git/config "$RUNNER_TEMP/coding-git-config"
           # Aider writes a cache directory (.aider.tags.cache.*) in the repository root.
           # Keep it out of git status, so the gate does not count it as a change.
           printf '.aider*\n' >> "$(git rev-parse --git-path info/exclude)"
           mapfile -t files < "$WORK/targets.txt"
+          model_flags=()
+          if [[ "$AGENT_ACTOR" == "kaptan" ]]; then
+            printf '%s\n' '- name: openai/Qwen/Qwen3.8-27B-FP8' '  edit_format: diff' '  weak_model_name: openai/Qwen/Qwen3.8-27B-FP8' '  extra_params:' '    max_tokens: 8192' > "$WORK/model-settings.yml"
+            model_flags=(--model-settings-file "$WORK/model-settings.yml")
+          fi
 
+          chmod -R a-w .git
+          trap 'chmod -R u+w .git; cp --remove-destination "$RUNNER_TEMP/coding-git-config" .git/config' EXIT
           run_aider() {
             # History files stay outside the repository, so they cannot enter the commit.
             timeout 15m aider \
               --model "openai/$DEEPSEEK_MODEL" \
+              --weak-model "openai/$DEEPSEEK_MODEL" \
+              "${model_flags[@]}" \
               --no-show-model-warnings \
               --yes-always \
               --no-auto-commits \
@@ -382,28 +564,31 @@ jobs:
               "${files[@]}" > "$WORK/aider.log" 2>&1
           }
 
-          if ! run_aider; then
-            # The API limit returns HTTP 429. Retry one time after 60 seconds.
-            if grep -Eq '(^|[^0-9])429([^0-9]|$)|RateLimitError' "$WORK/aider.log"; then
-              echo "::notice::HTTP 429 from the API. One retry after 60 seconds."
-              sleep 60
-              git checkout -- . 2>/dev/null || true
-              run_aider || { tail -n 20 "$WORK/aider.log" > "$WORK/reason.txt"; echo "::error::Aider failed after the retry."; tail -n 40 "$WORK/aider.log"; exit 1; }
-            else
-              tail -n 20 "$WORK/aider.log" > "$WORK/reason.txt"
-              echo "::error::Aider failed. See the step log."
-              tail -n 40 "$WORK/aider.log"
+          if [[ "$AGENT_ACTOR" == "kaptan" ]]; then
+            # One direct bounded diff request. No Aider or provider fallback.
+            export KAPTAN_API_KEY="$provider_key"
+            unset OPENAI_API_KEY
+            editor=(python3 -I "$TRUSTED/kaptan-edit.py" --repo "$GITHUB_WORKSPACE" --prompt-file "$WORK/prompt.md")
+            for file in "${files[@]}"; do editor+=(--target "$file"); done
+            if ! "${editor[@]}" > "$WORK/provider-metadata.json"; then
+              echo "Kaptan direct patch failed. No automatic retry." > "$WORK/reason.txt"
               exit 1
             fi
+            cat "$WORK/provider-metadata.json"
+          elif ! run_aider; then
+            # A provider failure is not a reason to spend on another provider.
+            echo "The selected coding provider failed. No automatic retry. See the run." > "$WORK/reason.txt"
+            echo "::error::The coding provider failed. No raw model output is published."
+            exit 1
           fi
 
       - name: Gate (approval, class C paths, dependencies, files outside the list)
-        if: steps.pre.outputs.go == 'true'
+        if: needs.resolve.outputs.go == 'true'
         id: gate
         shell: bash
         env:
           WORK: ${{ steps.task.outputs.work }}
-          BRANCH: ${{ steps.pre.outputs.branch }}
+          BRANCH: ${{ needs.resolve.outputs.branch }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           TRUSTED: ${{ steps.trust.outputs.dir }}
           FLAGS: ${{ steps.trust.outputs.flags }}
@@ -432,13 +617,14 @@ jobs:
               echo "changed=false" >> "$GITHUB_OUTPUT"
               echo "open_pr=false" >> "$GITHUB_OUTPUT"
               echo "::notice::A pull request is already open for $BRANCH. Nothing to do."
+              gh issue edit "${{ needs.resolve.outputs.n }}" --remove-label status:in-progress --add-label status:review
               exit 0
             fi
             # No change is a failure of the task. Report the end of the Aider log on the issue.
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            { echo "Aider made no change. End of the Aider log:"; tail -n 30 "$WORK/aider.log"; } > "$WORK/reason.txt"
+            echo "The model made no allowed change. No automatic retry." > "$WORK/reason.txt"
             echo "::error title=No change::Aider made no change."
-            tail -n 30 "$WORK/aider.log"
+            # Raw model output is kept out of logs and issue comments.
             exit 1
           fi
           if (( status != 0 )); then
@@ -458,38 +644,126 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
-      - name: Format and lint web files
+      - name: Format and lint web files in an isolated copy
         if: steps.gate.outputs.web == 'true'
         shell: bash
         env:
+          GH_TOKEN: ""
           WORK: ${{ steps.task.outputs.work }}
           TRUSTED: ${{ steps.trust.outputs.dir }}
           FLAGS: ${{ steps.trust.outputs.flags }}
         run: |
           set -euo pipefail
-          # npm ci installs the locked dependencies. It adds no new dependency.
-          cd web
-          npm ci --no-audit --no-fund
-          grep '^web/' "$WORK/changed.txt" | sed 's#^web/##' | while IFS= read -r file; do
-            [[ -f "$file" ]] && npx prettier --write "$file"
-          done
-          if ! npm run lint > "$WORK/lint.log" 2>&1; then
-            { echo "npm run lint failed:"; tail -n 20 "$WORK/lint.log"; } > "$WORK/reason.txt"
-            tail -n 40 "$WORK/lint.log"
+          lint_work="/tmp/gristora-lint-$GITHUB_RUN_ID"
+          cleanup() {
+            sudo pkill -KILL -u gristora-lint 2>/dev/null || true
+          }
+          sudo mkdir -p "$lint_work"
+          sudo useradd --system --create-home --home-dir "$lint_work/home" gristora-lint
+          sudo mkdir -p "$lint_work/repo"
+          sudo cp -a "$GITHUB_WORKSPACE/." "$lint_work/repo"
+          sudo rm -rf "$lint_work/repo/.git"
+          sudo cp "$WORK/changed.txt" "$lint_work/changed.txt"
+          sudo chown -R gristora-lint "$lint_work"
+          trap cleanup EXIT
+          # The tool process has a separate UID, empty environment and no Git metadata.
+          # shellcheck disable=SC2016
+          if ! sudo -u gristora-lint env -i PATH="$PATH" HOME="$lint_work/home" \
+            LINT_WORK="$lint_work" bash --noprofile --norc -euo pipefail -c '
+              cd "$LINT_WORK/repo/web"
+              npm ci --no-audit --no-fund > "$LINT_WORK/install.log" 2>&1
+              grep "^web/" "$LINT_WORK/changed.txt" | sed "s#^web/##" | while IFS= read -r file; do
+                [[ -f "$file" ]] && npx prettier --write "$file"
+              done
+              npm run lint > "$LINT_WORK/lint.log" 2>&1
+            '; then
+            echo "Web format or lint failed in the isolated process. Check the web CI." > "$WORK/reason.txt"
             exit 1
           fi
-          cd ..
-          # The formatter changes only the listed files. Check the gate again.
+          cleanup
+          trap - EXIT
+          # Copy back only validated regular target files after all tool processes stop.
+          export LINT_WORK="$lint_work"
+          python3 -I - <<'PY'
+          import os, shutil
+          from pathlib import Path
+          source_root = Path(os.environ["LINT_WORK"]) / "repo"
+          target_root = Path(os.environ["GITHUB_WORKSPACE"])
+          paths = (Path(os.environ["WORK"]) / "changed.txt").read_text().splitlines()
+          for name in paths:
+              if not name.startswith("web/"):
+                  continue
+              for root in (source_root, target_root):
+                  cursor = root
+                  for part in Path(name).parts:
+                      cursor = cursor / part
+                      if cursor.is_symlink():
+                          raise SystemExit("Formatter target symlink refused.")
+                  if not cursor.resolve().is_relative_to(root.resolve()):
+                      raise SystemExit("Formatter target escaped the workspace.")
+              source, target = source_root / name, target_root / name
+              if not target.exists() and not source.exists():
+                  continue
+              if not source.is_file():
+                  raise SystemExit("Formatter target is not a regular file.")
+              shutil.copyfile(source, target)
+          PY
           export DS_PROTECTED_LIST="$TRUSTED/korumali-yollar.txt"
           # shellcheck disable=SC2086
           python3 -I "$TRUSTED/deepseek-gate.py" check "$WORK/issue-body.md" $FLAGS > /dev/null 2> "$WORK/reason.txt"
+
+      - name: Validate the full branch and recheck reservation
+        if: steps.gate.outputs.changed == 'true' || steps.gate.outputs.open_pr == 'true'
+        env:
+          N: ${{ needs.resolve.outputs.n }}
+          BRANCH: ${{ needs.resolve.outputs.branch }}
+          EXPECTED_SHA: ${{ needs.resolve.outputs.expected_sha }}
+          EXPECTED_BODY_SHA: ${{ needs.resolve.outputs.body_sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          WORK: ${{ steps.task.outputs.work }}
+          TRUSTED: ${{ steps.trust.outputs.dir }}
+          FLAGS: ${{ steps.trust.outputs.flags }}
+          TASK_PR: ${{ github.event.issue.pull_request != null && github.event.issue.number || '' }}
+        run: |
+          set -euo pipefail
+          owner="$(gh issue view "$N" --json labels --jq '[.labels[].name | select(startswith("assigned-"))] | if length == 1 then .[0] else "" end')"
+          if [[ "$owner" != "assigned-$AGENT_ACTOR" ]]; then
+            echo "Task ownership changed before push." > "$WORK/reason.txt"
+            exit 1
+          fi
+          current="$(python3 -I "$TRUSTED/leases.py" --head "$BRANCH")"
+          current="${current:-0000000000000000000000000000000000000000}"
+          if [[ "$current" != "$EXPECTED_SHA" ]]; then
+            echo "The branch changed before push." > "$WORK/reason.txt"
+            exit 1
+          fi
+          gh issue view "$N" --json body > "$WORK/current-body.json"
+          export CODING_WORK="$WORK"
+          python3 -I - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          body = json.loads((Path(os.environ["CODING_WORK"]) / "current-body.json").read_text()).get("body") or ""
+          if hashlib.sha256(body.encode()).hexdigest() != os.environ["EXPECTED_BODY_SHA"]:
+              raise SystemExit("Issue body changed before push.")
+          PY
+          for item in "$LOOP_CONTROL_ISSUE" "$N" "$TASK_PR"; do
+            [[ -n "$item" ]] || continue
+            stop_labels="$(gh issue view "$item" --json labels --jq '.labels[].name')"
+            if printf '%s\n' "$stop_labels" | grep -Eqx 'loop:pause|loop:needs-owner'; then
+              echo "A stop label was added before push." > "$WORK/reason.txt"
+              exit 1
+            fi
+          done
+          export DS_PROTECTED_LIST="$TRUSTED/korumali-yollar.txt"
+          # shellcheck disable=SC2086
+          python3 -I "$TRUSTED/full_diff_gate.py" "$WORK/issue-body.md" --trusted "$TRUSTED" --default-branch "$DEFAULT_BRANCH" $FLAGS > "$WORK/full-branch-paths.txt" 2> "$WORK/reason.txt"
 
       - name: Commit, push and open or update the pull request
         if: steps.gate.outputs.changed == 'true' || steps.gate.outputs.open_pr == 'true'
         shell: bash
         env:
-          N: ${{ steps.pre.outputs.n }}
-          BRANCH: ${{ steps.pre.outputs.branch }}
+          N: ${{ needs.resolve.outputs.n }}
+          BRANCH: ${{ needs.resolve.outputs.branch }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           WORK: ${{ steps.task.outputs.work }}
           OPEN_PR_ONLY: ${{ steps.gate.outputs.open_pr }}
@@ -497,8 +771,16 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          # Push only a deepseek/ branch. Never push the default branch.
-          if [[ ! "$BRANCH" =~ ^deepseek/issue-[0-9]+$ ]]; then
+          # Restore the trusted configuration after any repository-controlled tools.
+          [[ -d .git && ! -L .git ]] || { echo "Git metadata was replaced." > "$WORK/reason.txt"; exit 1; }
+          cp --remove-destination "$RUNNER_TEMP/coding-git-config" .git/config
+          # Git authentication exists only in this trusted step, not in repository files.
+          export GIT_CONFIG_COUNT=2
+          export GIT_CONFIG_KEY_1=http.https://github.com/.extraheader
+          git_auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          export GIT_CONFIG_VALUE_1="AUTHORIZATION: basic $git_auth"
+          # Push only a provider branch. Never push the default branch.
+          if [[ ! "$BRANCH" =~ ^(deepseek|kaptan)/issue-[0-9]+$ ]]; then
             echo "Branch name is not allowed." > "$WORK/reason.txt"
             exit 1
           fi
@@ -507,12 +789,12 @@ jobs:
           # Add only the paths that passed the gate.
           if [[ "${OPEN_PR_ONLY:-false}" != "true" ]]; then
             tr '\n' '\0' < "$WORK/changed.txt" | xargs -0 git add --
-            git commit -q -m "DS-$N: $title
+            git commit -q -m "${AGENT_ACTOR^^}-$N: $title
 
-          Written by Aider with $DEEPSEEK_MODEL. Closes #$N.
+          Written by Aider with $DEEPSEEK_MODEL. Refs #$N.
 
           Co-Authored-By: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>"
-            git push origin "HEAD:refs/heads/$BRANCH"
+            git push "https://github.com/$GH_REPO.git" "HEAD:refs/heads/$BRANCH"
           fi
 
           # The class comes from the real diff of the whole pull request (not from the approval).
@@ -522,10 +804,11 @@ jobs:
           pr_class="$(python3 -I "$RUNNER_TEMP/trusted/deepseek-gate.py" diff-class "$WORK/pr-files.txt")"
 
           {
-            echo "<!-- loop:v2 actor=deepseek kind=fix-done ref=$(git rev-parse --short=7 HEAD) round=1 -->"
-            echo "Closes #$N"
+            echo "<!-- loop:v2 actor=$AGENT_ACTOR kind=fix-done ref=$(git rev-parse --short=7 HEAD) round=1 -->"
+            echo "Refs #$N"
             echo
-            echo "Agent: Aider with \`$DEEPSEEK_MODEL\` ([run]($RUN_URL))."
+            echo "Author: $AGENT_ACTOR. Agent: Aider with \`$DEEPSEEK_MODEL\` ([run]($RUN_URL))."
+            echo "Review required from another actor at this head. No self-approval or automatic merge."
             echo
             echo "Files changed:"
             while IFS= read -r changed_file; do echo "- \`$changed_file\`"; done < "$WORK/changed.txt"
@@ -542,7 +825,7 @@ jobs:
 
           existing="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')"
           if [[ -z "$existing" ]]; then
-            pr_url="$(gh pr create --base "$DEFAULT_BRANCH" --head "$BRANCH" --title "DS-$N: $title" --body-file "$WORK/pr-body.md")"
+            pr_url="$(gh pr create --base "$DEFAULT_BRANCH" --head "$BRANCH" --title "${AGENT_ACTOR^^}-$N: $title" --body-file "$WORK/pr-body.md")"
             echo "Opened $pr_url"
           else
             gh pr comment "$existing" --body-file "$WORK/pr-body.md"
@@ -550,14 +833,14 @@ jobs:
           fi
 
           # Labels. Create the label when it does not exist. One owner and one status only.
-          gh label create assigned-deepseek --color 1d76db --description "Task owner: DeepSeek agent" 2>/dev/null || true
+          gh label create "assigned-$AGENT_ACTOR" --color 1d76db --description "Coding task owner" 2>/dev/null || true
           gh label create status:review --color fbca04 2>/dev/null || true
-          for label in assigned-claude assigned-chatgpt status:ready status:in-progress status:blocked; do
+          for label in status:ready status:in-progress status:blocked; do
             gh issue edit "$N" --remove-label "$label" 2>/dev/null || true
           done
-          gh issue edit "$N" --add-label assigned-deepseek,status:review
+          gh issue edit "$N" --add-label "assigned-$AGENT_ACTOR,status:review"
           pr_number="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
-          gh pr edit "$pr_number" --add-label assigned-deepseek,status:review || true
+          gh pr edit "$pr_number" --add-label "assigned-$AGENT_ACTOR,status:review" || true
           # class:c follows the diff: add it for a class C diff, remove a stale one otherwise.
           if [[ "$pr_class" == "class-c" ]]; then
             gh label create class:c --color 5319e7 --description "Class C change: Claude or owner review" 2>/dev/null || true
@@ -582,10 +865,10 @@ jobs:
 
       - name: Report failure on the issue
         # A failure of any step after the preflight: comment, set status:blocked only.
-        if: failure() && steps.pre.outputs.go == 'true'
+        if: failure() && needs.resolve.outputs.go == 'true'
         shell: bash
         env:
-          N: ${{ steps.pre.outputs.n }}
+          N: ${{ needs.resolve.outputs.n }}
           WORK: ${{ steps.task.outputs.work }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -593,8 +876,8 @@ jobs:
           fence="$(printf '\140\140\140')"
           reason_file="${WORK:-$RUNNER_TEMP/deepseek}/reason.txt"
           {
-            echo "<!-- loop:v2 actor=deepseek kind=escalate ref=none round=1 -->"
-            echo "The DeepSeek agent stopped. No PR was opened. [Run log]($RUN_URL)"
+            echo "<!-- loop:v2 actor=$AGENT_ACTOR kind=escalate ref=none round=1 -->"
+            echo "The $AGENT_ACTOR coding worker stopped. Check the branch and PR. [Run log]($RUN_URL)"
             echo
             echo "Reason:"
             echo "$fence"
@@ -609,3 +892,321 @@ jobs:
             gh issue edit "$N" --remove-label "$label" 2>/dev/null || true
           done
           gh issue edit "$N" --add-label status:blocked || true
+
+  kaptan-pilot:
+    name: Kaptan Qwen single-request smoke test
+    if: github.event_name == 'workflow_dispatch' && inputs.issue == 'kaptan-pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - name: Check stop labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for item in 344 1488; do
+            labels="$(gh api "repos/$GH_REPO/issues/$item" --jq '.labels[].name')"
+            if printf '%s\n' "$labels" | grep -Eqx 'loop:pause|loop:needs-owner'; then
+              echo "::error::Pilot stopped by an issue label."
+              exit 1
+            fi
+          done
+
+      - name: Check out the fixed pilot helper
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: 46f12e2019457162b3d200e6d3317d0e0aa1c2d4
+          persist-credentials: false
+
+      - name: Prepare an isolated fixture
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/kaptan-smoke"
+          printf 'def add(a, b):\n    return a - b\n' > "$RUNNER_TEMP/kaptan-smoke/example.py"
+          cat > "$RUNNER_TEMP/kaptan-prompt.txt" <<'PROMPT'
+          Smoke test only. Fix the addition bug in example.py.
+          Only example.py may change. Keep the function signature.
+          Return only a minimal unified git diff with valid hunk counts.
+          Do not add Markdown fences, imports, tests or explanations.
+          Current file:
+          def add(a, b):
+              return a - b
+          PROMPT
+
+      - name: Make one Kaptan request
+        env:
+          KAPTAN_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
+          # Override the inherited token. The helper does not need GitHub access.
+          GH_TOKEN: ""
+        run: |
+          set -euo pipefail
+          python3 -I tools/kaptan/pilot.py \
+            < "$RUNNER_TEMP/kaptan-prompt.txt" \
+            > "$RUNNER_TEMP/kaptan-proposal.patch" \
+            2> "$RUNNER_TEMP/kaptan-usage.json"
+
+      - name: Validate the patch and test the fixture without credentials
+        env:
+          GH_TOKEN: ""
+        run: |
+          set -euo pipefail
+          python3 -I - <<'PY'
+          import ast
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import subprocess
+          temporary = Path(os.environ["RUNNER_TEMP"])
+          fixture = temporary / "kaptan-smoke"
+          patch = temporary / "kaptan-proposal.patch"
+          def git(*args):
+              return subprocess.run(
+                  ["git", *args], cwd=fixture, check=True,
+                  capture_output=True, text=True
+              ).stdout
+          git("init", "-q")
+          rows = git("apply", "--numstat", str(patch)).strip().splitlines()
+          if len(rows) != 1:
+              raise SystemExit("Patch must change exactly one fixture file.")
+          columns = rows[0].split("\t")
+          if len(columns) != 3 or columns[2] != "example.py" or not all(x.isdigit() for x in columns[:2]):
+              raise SystemExit("Patch target is outside the fixture.")
+          git("apply", "--check", str(patch))
+          git("apply", str(patch))
+          source = fixture / "example.py"
+          if source.is_symlink() or not source.is_file():
+              raise SystemExit("Fixture must remain a regular file.")
+          tree = ast.parse(source.read_text())
+          expected = ast.parse("def add(a, b):\n    return a + b\n")
+          if ast.dump(tree) != ast.dump(expected):
+              raise SystemExit("Generated fixture has unexpected syntax. Nothing executed.")
+          namespace = {}
+          exec(compile(tree, "example.py", "exec"), {"__builtins__": {}}, namespace)
+          for a, b, result in [(2, 3, 5), (-2, 3, 1), (0, 0, 0)]:
+              if namespace["add"](a, b) != result:
+                  raise SystemExit("Fixture assertion failed.")
+          metadata = json.loads((temporary / "kaptan-usage.json").read_text())
+          result = {
+              "model": metadata["model"],
+              "usage": metadata["usage"],
+              "assertions_passed": 3,
+              "patch_sha256": hashlib.sha256(patch.read_bytes()).hexdigest(),
+              "helper_checkout": "46f12e2019457162b3d200e6d3317d0e0aa1c2d4"
+          }
+          print(json.dumps(result))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("Kaptan Qwen smoke test passed. One provider request. Three fixture assertions passed.\n\n")
+              summary.write("Numeric usage and patch digest: " + json.dumps(result) + "\n")
+          PY
+
+      - name: Report failure without provider data
+        if: failure()
+        run: |
+          echo "::error::Kaptan pilot failed. No automatic retry. No repository patch was applied."
+          python3 -I - <<'PY'
+          import os
+          from pathlib import Path
+          import re
+          path = Path(os.environ["RUNNER_TEMP"]) / "kaptan-usage.json"
+          if path.exists():
+              value = path.read_text().strip()
+              allowed = {
+                  "KAPTAN_API_KEY is not set.",
+                  "Provider connection failed. No retry.",
+                  "Provider redirect refused.",
+                  "Provider response exceeded the byte limit.",
+                  "Provider output was incomplete or refused.",
+                  "Provider did not return a git diff.",
+                  "Provider output contained the credential.",
+                  "Provider returned an invalid completion."
+              }
+              if value in allowed or re.fullmatch(r"Provider HTTP error [0-9]{3}\. No retry\.", value):
+                  print(value)
+          PY
+
+  kaptan-aider-pilot:
+    name: Kaptan Aider coding compatibility
+    if: github.event_name == 'workflow_dispatch' && inputs.issue == 'kaptan-aider-pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - name: Check stop labels
+        run: |
+          set -euo pipefail
+          for item in 344 1488; do
+            stop_labels="$(gh api "repos/$GH_REPO/issues/$item" --jq '.labels[].name')"
+            if printf '%s\n' "$stop_labels" | grep -Eqx 'loop:pause|loop:needs-owner'; then
+              echo "::error::Pilot stopped."
+              exit 1
+            fi
+          done
+
+      - name: Set up pinned Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Install the existing pinned coding tool
+        run: python -m pip install --disable-pip-version-check --no-input "aider-chat==${AIDER_VERSION}"
+
+      - name: Prepare fixture and model settings
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/kaptan-aider-fixture"
+          cd "$RUNNER_TEMP/kaptan-aider-fixture"
+          git init -q
+          git config user.email "pilot@example.invalid"
+          git config user.name "Coding pilot"
+          printf 'def add(a, b):\n    return a - b\n' > example.py
+          git add example.py
+          git commit -qm "Fixture"
+          printf '%s\n' 'Fix only the arithmetic bug in example.py. Keep its exact signature. Do not add imports, annotations, docstrings or any other file. Change return a - b to return a + b. Do not run commands.' > "$RUNNER_TEMP/kaptan-aider-prompt.txt"
+          printf '%s\n' '- name: openai/Qwen/Qwen3.8-27B-FP8' '  edit_format: diff' '  weak_model_name: openai/Qwen/Qwen3.8-27B-FP8' '  extra_params:' '    max_tokens: 8192' > "$RUNNER_TEMP/kaptan-aider-model.yml"
+
+      - name: Run one bounded coding session
+        env:
+          KAPTAN_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
+          GH_TOKEN: ""
+        run: |
+          set -euo pipefail
+          [[ -n "${KAPTAN_API_KEY:-}" ]] || { echo "::error::Kaptan key is missing."; exit 1; }
+          export OPENAI_API_BASE="https://kaptan.isnet.net.tr/api/v1/inference/v1"
+          export OPENAI_API_KEY="$KAPTAN_API_KEY"
+          cd "$RUNNER_TEMP/kaptan-aider-fixture"
+          export GIT_OPTIONAL_LOCKS=0
+          chmod -R a-w .git
+          trap 'chmod -R u+w .git' EXIT
+          timeout 180s aider \
+            --model openai/Qwen/Qwen3.8-27B-FP8 \
+            --weak-model openai/Qwen/Qwen3.8-27B-FP8 \
+            --model-settings-file "$RUNNER_TEMP/kaptan-aider-model.yml" \
+            --map-tokens 0 --yes-always --no-auto-commits --no-auto-lint \
+            --no-suggest-shell-commands --no-detect-urls --no-check-update \
+            --no-analytics --no-pretty --no-show-model-warnings \
+            --chat-history-file "$RUNNER_TEMP/kaptan-aider-chat" \
+            --input-history-file "$RUNNER_TEMP/kaptan-aider-input" \
+            --llm-history-file "$RUNNER_TEMP/kaptan-aider-history" \
+            --message-file "$RUNNER_TEMP/kaptan-aider-prompt.txt" \
+            example.py > "$RUNNER_TEMP/kaptan-aider.log" 2>&1
+
+      - name: Validate generated code without provider credentials
+        env:
+          GH_TOKEN: ""
+        run: |
+          python3 -I - <<'PY'
+          import ast, os
+          from pathlib import Path
+          source = Path(os.environ["RUNNER_TEMP"]) / "kaptan-aider-fixture" / "example.py"
+          if source.is_symlink():
+              raise SystemExit("Symlink refused.")
+          tree = ast.parse(source.read_text())
+          if ast.dump(tree) != ast.dump(ast.parse("def add(a, b):\n    return a + b\n")):
+              raise SystemExit("Generated code differs from the safe fixture.")
+          namespace = {}
+          exec(compile(tree, "example.py", "exec"), {"__builtins__": {}}, namespace)
+          for a, b, total in [(2, 3, 5), (-2, 3, 1), (0, 0, 0)]:
+              if namespace["add"](a, b) != total:
+                  raise SystemExit("Assertion failed.")
+          print("Pinned Aider + Kaptan Qwen coding succeeded. Three assertions passed.")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as output:
+              output.write("Pinned Aider + Kaptan Qwen coding succeeded. Three fixture assertions passed. No repository code was changed.\n")
+          PY
+
+      - name: Report failure safely
+        if: failure()
+        run: echo "::error::Kaptan Aider pilot failed. No raw model output or automatic retry."
+
+  kaptan-diff-pilot:
+    name: Kaptan direct diff compatibility
+    if: github.event_name == 'workflow_dispatch' && inputs.issue == 'kaptan-diff-pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - name: Check pause before the isolated direct diff pilot
+        shell: bash
+        run: |
+          set -euo pipefail
+          for item in "$LOOP_CONTROL_ISSUE" 1488; do
+            labels="$(gh api "repos/$GH_REPO/issues/$item" --jq '.labels[].name')"
+            if printf '%s\n' "$labels" | grep -Eqx 'loop:pause|loop:needs-owner'; then
+              echo "::error::Direct diff pilot stopped."
+              exit 1
+            fi
+          done
+
+      - name: Load the reviewed adapter from this exact workflow commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Prepare an isolated owner tuple fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/kaptan-diff-fixture"
+          mkdir "$fixture"
+          git -C "$fixture" init -q
+          git -C "$fixture" config user.name "Coding pilot"
+          git -C "$fixture" config user.email "pilot@example.invalid"
+          printf 'OWNERS = ("deepseek",)\n' > "$fixture/example.py"
+          git -C "$fixture" add example.py
+          git -C "$fixture" commit -qm "Fixture"
+          printf '%s\n' 'Change only example.py. Add "kaptan" as the second string in the OWNERS tuple. Preserve "deepseek". Return only one complete unified git diff with a/ and b/ paths. No explanation, imports, functions or other edits.' > "$RUNNER_TEMP/kaptan-diff-task.md"
+
+      - name: Make one bounded direct coding request
+        shell: bash
+        env:
+          GH_TOKEN: ""
+          KAPTAN_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
+        run: |
+          set -euo pipefail
+          fixture="$RUNNER_TEMP/kaptan-diff-fixture"
+          chmod -R a-w "$fixture/.git"
+          trap 'chmod -R u+w "$fixture/.git"' EXIT
+          python3 -I tools/kaptan/edit.py --repo "$fixture" --prompt-file "$RUNNER_TEMP/kaptan-diff-task.md" --target example.py > "$RUNNER_TEMP/kaptan-diff-metadata.json"
+
+      - name: Verify the exact fixture and numeric usage without credentials
+        env:
+          GH_TOKEN: ""
+        run: |
+          python3 -I - <<'PY'
+          import ast, json, os
+          from pathlib import Path
+          root = Path(os.environ["RUNNER_TEMP"])
+          source = root / "kaptan-diff-fixture" / "example.py"
+          if source.is_symlink() or ast.dump(ast.parse(source.read_text())) != ast.dump(ast.parse('OWNERS = ("deepseek", "kaptan")\n')):
+              raise SystemExit("Generated fixture differs from the expected safe code.")
+          metadata = json.loads((root / "kaptan-diff-metadata.json").read_text())
+          print(json.dumps(metadata, sort_keys=True))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as output:
+              output.write("Direct Kaptan diff applied and exact owner tuple verified. No repository code changed.\n")
+          PY
+
+  coding-control-tests:
+    name: Coding queue control tests
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["kaptan-aider-pilot","kaptan-diff-pilot"]'), inputs.issue))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ""
+    steps:
+      - name: Check out control tests
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Run deterministic queue, lease, recovery and diff tests
+        run: python3 -m unittest discover -s tools/kaptan/tests -v
+

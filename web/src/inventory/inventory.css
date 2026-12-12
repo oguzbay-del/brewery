@@ -46,3 +46,40 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+.inventory-detail {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.inventory-detail h3 {
+  margin: 0;
+}
+
+.inventory-detail dl {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.inventory-detail dt {
+  font-weight: 600;
+}
+
+.inventory-detail dd {
+  margin: 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 28rem) {
+  .inventory-detail dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inventory-detail dd {
+    margin-block-end: var(--space-1);
+  }
+}
