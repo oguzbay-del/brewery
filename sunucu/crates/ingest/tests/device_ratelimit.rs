@@ -255,10 +255,11 @@ async fn limits_work_over_real_redis(base: PgPool) {
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn malformed_and_oversize_bodies_store_no_device_events(base: PgPool) {
-    let limiter =
-        DeviceLimiter::with_store_and_clock(config(100, 100), Arc::new(Memory::default()), || {
-            1_800_000_010
-        });
+    let limiter = DeviceLimiter::with_store_and_clock(
+        Arc::new(Memory::default()),
+        config(100, 100),
+        Arc::new(|| 1_800_000_010),
+    );
     let w = world(&base, limiter).await;
     let key = w.device().await;
     for (body, expected) in [
