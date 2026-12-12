@@ -5,6 +5,21 @@ struct ProductScreenDependencies {
     let batchStart: any BatchStartService
     let recipeScale: any RecipeScaleService
     let calculation: any RecipeCalculationService
+    let scanResolve: (any ScanResolveService)?
+
+    init(
+        recipeVersionID: String,
+        batchStart: any BatchStartService,
+        recipeScale: any RecipeScaleService,
+        calculation: any RecipeCalculationService,
+        scanResolve: (any ScanResolveService)? = nil
+    ) {
+        self.recipeVersionID = recipeVersionID
+        self.batchStart = batchStart
+        self.recipeScale = recipeScale
+        self.calculation = calculation
+        self.scanResolve = scanResolve
+    }
 }
 
 struct IPadProductScreensView: View {
@@ -56,7 +71,9 @@ struct IPadProductScreensView: View {
     @ViewBuilder
     private func detail(_ key: ProductScreenKey) -> some View {
         let reference = ProductScreenReference.reference(for: key)
-        if key.rawValue.lowercased() == "e43" {
+        if Self.isLabelInformation(key), let service = dependencies.scanResolve {
+            LabelInformationScreen(key: key, service: service)
+        } else if key.rawValue.lowercased() == "e43" {
             QualityDeviationScreen(reference: reference)
         } else {
             switch reference.route {
@@ -79,6 +96,11 @@ struct IPadProductScreensView: View {
                 ProductScreenBlockedView(reference: reference, blocker: blocker)
             }
         }
+    }
+
+    /// E44 has no route case until #849 lands. Bind on the screen key.
+    private static func isLabelInformation(_ key: ProductScreenKey) -> Bool {
+        key.rawValue.caseInsensitiveCompare("e44") == .orderedSame
     }
 }
 
@@ -347,54 +369,6 @@ struct CalculationResultView: View {
     }
 }
 
-struct ProductScreenBlockedView: View {
-    let reference: ProductScreenReference
-    let blocker: ProductScreenBlocker
-
-    var body: some View {
-        ContentUnavailableView(
-            ProductScreenCopy.blockedTitle(),
-            systemImage: "lock.shield",
-            description: Text(ProductScreenCopy.blockedMessage(blocker))
-        )
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle(ProductScreenCopy.title(reference.key))
-        .background(DemlemeColor.bg)
-        .accessibilityIdentifier("screen.\(reference.key.rawValue).blocked")
-    }
-}
-
-/// E43 quality deviation view. The record lifecycle endpoint is missing, so this
-/// screen shows the unavailable state only. It has no create, update or close action.
-struct QualityDeviationScreen: View {
-    let reference: ProductScreenReference
-
-    @State private var store = ProductScreenStore<String>()
-
-    var body: some View {
-        content
-            .navigationTitle(ProductScreenCopy.title(reference.key))
-            .background(DemlemeColor.bg)
-            .onAppear { store.markUnavailable() }
-            .accessibilityIdentifier("screen.e43")
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        switch store.phase {
-        case .unavailable:
-            ContentUnavailableView(
-                ProductScreenCopy.blockedTitle(),
-                systemImage: "lock.shield"
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        default:
-            ProgressView(ProductScreenCopy.loading())
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-}
-
 struct ProductScreenFailureView<Value: Equatable>: View {
     let phase: ProductScreenPhase<Value>
     let retry: () -> Void
@@ -464,7 +438,15 @@ private enum ProductScreenPreviewData {
                     engineSummary: calculation
                 )
             ),
-            calculation: FixtureRecipeCalculationService(result: calculation)
+            calculation: FixtureRecipeCalculationService(result: calculation),
+            scanResolve: FixtureScanResolveService(
+                target: .init(
+                    kind: "batch",
+                    code: "B-0002",
+                    name: "Pale Ale",
+                    stage: "planned"
+                )
+            )
         )
     }
 

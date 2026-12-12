@@ -39,6 +39,39 @@ struct ProductScreenStoreTests {
         #expect(store.phase == .failed(requestID: "req-503"))
     }
 
+    @Test func runProvidesReadyScanTarget() async {
+        let store = ProductScreenStore<ScanTarget>()
+        await store.run {
+            ScanTarget(kind: "batch", code: "B-0002", name: "Pale Ale", stage: "planned")
+        }
+        #expect(
+            store.phase
+                == .ready(ScanTarget(kind: "batch", code: "B-0002", name: "Pale Ale", stage: "planned"))
+        )
+    }
+
+    @Test func runReplacesThePreviousScanTarget() async {
+        let store = ProductScreenStore<ScanTarget>()
+        await store.run {
+            ScanTarget(kind: "batch", code: "B-0001", name: nil, stage: nil)
+        }
+        await store.run {
+            ScanTarget(kind: "batch", code: "B-0002", name: "Pale Ale", stage: "planned")
+        }
+        #expect(
+            store.phase
+                == .ready(ScanTarget(kind: "batch", code: "B-0002", name: "Pale Ale", stage: "planned"))
+        )
+    }
+
+    @Test func runMapsScanTargetNotFound() async {
+        let store = ProductScreenStore<ScanTarget>()
+        await store.run {
+            throw APIError.problem(code: "not_found", status: 404, requestId: nil, title: nil)
+        }
+        #expect(store.phase == .notFound)
+    }
+
     @Test func markUnavailableSetsUnavailablePhase() {
         let store = ProductScreenStore<String>()
         store.markUnavailable()

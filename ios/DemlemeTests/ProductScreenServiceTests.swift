@@ -55,6 +55,9 @@ private actor ProductScreenTransport: ClientTransport {
         if path.contains("/calculate") {
             return (response, HTTPBody(calculationJSON))
         }
+        if path.contains("/scans/") {
+            return (response, HTTPBody(scanJSON))
+        }
         throw ProductScreenServiceError.unreadableResponse
     }
 
@@ -78,6 +81,12 @@ private actor ProductScreenTransport: ClientTransport {
         "recipe_version_id":"0192f1c0-7a3b-7000-8000-00000000000d",\
         "recipe_version_number":1,"stage":"planned","started_at":null,\
         "target_volume_l":20.0,"updated_at":"2026-11-20T10:00:00Z","version":1}
+        """
+    }
+
+    private var scanJSON: String {
+        """
+        {"kind":"batch","code":"B-0002","name":"Pale Ale","stage":"planned"}
         """
     }
 
@@ -196,5 +205,22 @@ struct ProductScreenServiceTests {
         #expect(result.ibu == 40)
         #expect(result.engineVersion == "1.0.0")
         #expect(result.source == "engine")
+    }
+
+    @Test func scanResolveShowsTargetFieldsOnly() async throws {
+        let transport = ProductScreenTransport()
+        let service = LiveScanResolveService(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        let target = try await service.resolve(code: "B-0002")
+
+        #expect(target.kind == "batch")
+        #expect(target.code == "B-0002")
+        #expect(target.name == "Pale Ale")
+        #expect(target.stage == "planned")
+        let records = await transport.records
+        let resolve = try #require(records.last)
+        #expect(resolve.path.contains("/scans/B-0002"))
+        #expect(records.allSatisfy { !$0.path.contains("/labels") })
     }
 }

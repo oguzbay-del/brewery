@@ -66,6 +66,15 @@ struct CalculationResult: Equatable, Sendable {
     let source: String?
 }
 
+/// Target data from scan resolve. The label information view shows these
+/// fields only. Legal label metadata is not part of this value.
+struct ScanTarget: Equatable, Sendable {
+    let kind: String
+    let code: String
+    let name: String?
+    let stage: String?
+}
+
 protocol BatchStartService: Sendable {
     func start(_ request: BatchStartRequest) async throws -> BatchStartResult
 }
@@ -76,6 +85,10 @@ protocol RecipeScaleService: Sendable {
 
 protocol RecipeCalculationService: Sendable {
     func calculate(recipeVersionID: String) async throws -> CalculationResult
+}
+
+protocol ScanResolveService: Sendable {
+    func resolve(code: String) async throws -> ScanTarget
 }
 
 enum ProductScreenServiceError: Error, Equatable, Sendable {
@@ -185,6 +198,32 @@ struct LiveRecipeCalculationService: RecipeCalculationService {
     }
 }
 
+struct LiveScanResolveService: ScanResolveService {
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+        self.api = api
+        self.workspace = workspace ?? WorkspaceResolver(api: api)
+    }
+
+    func resolve(code: String) async throws -> ScanTarget {
+        guard let workspaceID = try await workspace.workspaceID() else {
+            throw ProductScreenServiceError.noWorkspace
+        }
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.scan_resolve(
+                .init(path: .init(workspace_id: workspaceID, code: code))
+            )
+        }
+        guard case .ok = output, let data = capture.data else {
+            throw ProductScreenServiceError.unreadableResponse
+        }
+        return try decode(ScanResolveDTO.self, from: data).target
+    }
+}
+
 private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase
@@ -226,6 +265,17 @@ private struct CalculationDTO: Decodable {
             engineVersion: engineVersion,
             source: source
         )
+    }
+}
+
+private struct ScanResolveDTO: Decodable {
+    let kind: String
+    let code: String
+    let name: String?
+    let stage: String?
+
+    var target: ScanTarget {
+        .init(kind: kind, code: code, name: name, stage: stage)
     }
 }
 
@@ -320,6 +370,14 @@ struct FixtureRecipeCalculationService: RecipeCalculationService {
 
     func calculate(recipeVersionID _: String) async throws -> CalculationResult {
         result
+    }
+}
+
+struct FixtureScanResolveService: ScanResolveService {
+    let target: ScanTarget
+
+    func resolve(code _: String) async throws -> ScanTarget {
+        target
     }
 }
 #endif
