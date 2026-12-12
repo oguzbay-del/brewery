@@ -255,7 +255,9 @@ struct IPadE38StyleGuideView: View {
             }
         }
     }
+}
 
+private extension IPadE38StyleGuideView {
     private var pickerTitleKey: String {
         store.pendingSide == .left ? E38Key.firstGuide : E38Key.secondGuide
     }
