@@ -73,6 +73,31 @@ private actor StubAccountAccessService: AccountAccessService {
     }
 }
 
+private actor StubAccountSessionService: AccountSessionService {
+    var sessions: [AccountSessionSummary] = []
+    var revokedIDs: [UUID] = []
+    var failure: (any Error)?
+
+    func setSessions(_ value: [AccountSessionSummary]) {
+        sessions = value
+    }
+
+    func setFailure(_ value: (any Error)?) {
+        failure = value
+    }
+
+    func listSessions() async throws -> [AccountSessionSummary] {
+        if let failure { throw failure }
+        return sessions
+    }
+
+    func revokeSession(id: UUID) async throws {
+        if let failure { throw failure }
+        revokedIDs.append(id)
+        sessions.removeAll { $0.id == id }
+    }
+}
+
 @MainActor
 struct AccountAccessStoreTests {
     @Test func validEmailStartsTheContractRequest() async {
@@ -138,5 +163,32 @@ struct AccountAccessStoreTests {
         await store.loadMethods()
 
         #expect(store.failure == .forbidden(requestID: "req-step-up"))
+    }
+
+    @Test func signOutRevokesTheSessionAndMarksSignedOut() async {
+        let service = StubAccountAccessService()
+        let sessionService = StubAccountSessionService()
+        let currentID = UUID()
+        await sessionService.setSessions([
+            AccountSessionSummary(
+                id: currentID,
+                deviceName: "iPhone",
+                lastSeenAt: Date(),
+                isCurrent: true
+            ),
+        ])
+        let store = AccountAccessStore(service: service, sessionService: sessionService)
+
+        await store.loadSessions()
+        #expect(store.sessions.count == 1)
+        #expect(!store.isSignedOut)
+
+        let signedOut = await store.signOut(store.sessions[0])
+        let revoked = await sessionService.revokedIDs
+
+        #expect(signedOut)
+        #expect(store.isSignedOut)
+        #expect(store.sessions.isEmpty)
+        #expect(revoked == [currentID])
     }
 }
