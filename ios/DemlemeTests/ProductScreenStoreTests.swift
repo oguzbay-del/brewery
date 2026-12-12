@@ -39,6 +39,11 @@ struct ProductScreenStoreTests {
         #expect(store.phase == .failed(requestID: "req-503"))
     }
 
+    @Test func dailyTankRoundStartsUnavailableWithoutRequest() {
+        let store = ProductScreenStore<String>(phase: .unavailable)
+        #expect(store.phase == .unavailable)
+    }
+
     @Test func runKeepsServerScaleValues() async {
         // The server already scaled the recipe (factor 2). The store must keep the
         // server amounts as-is and must not multiply them again on the client.
