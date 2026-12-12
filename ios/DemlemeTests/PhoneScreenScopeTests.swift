@@ -131,6 +131,39 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.allows(.completeCIPStep, for: .e22))
     }
 
+    @Test func e15BatchSummaryAllowsOnlyTastingNoteAndCalibration() {
+        let tasting = PhoneCompactAction(
+            id: "taste",
+            title: "Taste",
+            systemImage: nil,
+            capability: .addTastingNote
+        )
+        let calibration = PhoneCompactAction(
+            id: "calibration",
+            title: "Calibration",
+            systemImage: nil,
+            capability: .acceptCalibration
+        )
+        let cip = PhoneCompactAction(
+            id: "cip",
+            title: "CIP",
+            systemImage: nil,
+            capability: .completeCIPStep
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e15,
+            title: "Batch summary",
+            sections: [],
+            actions: [tasting, calibration, cip]
+        )
+
+        #expect(PhoneScreenScope.mode(for: .e15) == .shortActions)
+        #expect(PhoneScreenScope.allows(.addTastingNote, for: .e15))
+        #expect(PhoneScreenScope.allows(.acceptCalibration, for: .e15))
+        #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e15))
+        #expect(presentation.permittedActions == [tasting, calibration])
+    }
+
     @Test func managementAndIpadActionsStayOutOfPhoneScope() {
         #expect(!PhoneScreenScope.allows(.approveRelease, for: .e20))
         #expect(!PhoneScreenScope.allows(.recordPackaging, for: .e22))
@@ -141,6 +174,16 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.mode(for: .e16) == .full)
         #expect(PhoneScreenScope.allows(.runTool, for: .e16))
         #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e16))
+    }
+
+    @Test func cipCompletionIsLimitedToE22() {
+        for screen in PhoneScreenKey.allCases {
+            if screen == .e22 {
+                #expect(PhoneScreenScope.allows(.completeCIPStep, for: screen))
+            } else {
+                #expect(!PhoneScreenScope.allows(.completeCIPStep, for: screen))
+            }
+        }
     }
 
     @Test func fieldScanKeepsExistingOwner() {
@@ -154,5 +197,25 @@ struct PhoneScreenScopeTests {
             #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
         }
+    }
+
+    @Test func yeastManagementIsReadOnlyOnPhone() {
+        #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
+
+        let harvest = PhoneCompactAction(
+            id: "harvest",
+            title: "Harvest",
+            systemImage: nil,
+            capability: .completeCIPStep
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e25,
+            title: "Yeast",
+            sections: [],
+            actions: [harvest]
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e25))
     }
 }
