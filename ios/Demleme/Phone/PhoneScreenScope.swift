@@ -12,6 +12,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e24 = "E24"
     case e25 = "E25"
     case e39 = "E39"
+    case e42 = "E42"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -49,17 +50,34 @@ struct PhoneScreenDefinition: Sendable, Equatable {
 enum PhoneScreenScope {
     static func definition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
         switch screen {
+        case .e12, .e13, .e15, .e16, .e17:
+            firstGroupDefinition(for: screen)
+        case .e19, .e20, .e22, .e24, .e25:
+            secondGroupDefinition(for: screen)
+        case .e39:
+            PhoneScreenDefinitions.e39
+        case .e42:
+            PhoneScreenDefinitions.e42
+        }
+    }
+
+    private static func firstGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
+        switch screen {
         case .e12: PhoneScreenDefinitions.e12
         case .e13: PhoneScreenDefinitions.e13
         case .e15: PhoneScreenDefinitions.e15
         case .e16: PhoneScreenDefinitions.e16
-        case .e17: PhoneScreenDefinitions.e17
+        default: PhoneScreenDefinitions.e17
+        }
+    }
+
+    private static func secondGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
+        switch screen {
         case .e19: PhoneScreenDefinitions.e19
         case .e20: PhoneScreenDefinitions.e20
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
-        case .e25: PhoneScreenDefinitions.e25
-        case .e39: PhoneScreenDefinitions.e39
+        default: PhoneScreenDefinitions.e25
         }
     }
 
@@ -84,7 +102,7 @@ enum PhoneScreenScope {
 
     /// E24 remains owned by issue #391. This adapter does not replace `ScanView` or
     /// `BatchScanView`, and those views stay the navigation owners for field scans.
-    /// An out-of-scope key has no adapter.
+    /// Out-of-scope keys have no iPhone screen and no adapter.
     static func hasAdapter(for screen: PhoneScreenKey) -> Bool {
         guard mode(for: screen) != .outOfScope else { return false }
         return screen != .e24
@@ -174,11 +192,18 @@ private enum PhoneScreenDefinitions {
         apiDependency: .missing("yeast generation read")
     )
 
-    /// E39 is out of iPhone scope. Tank transfer, split and merge stay on iPad and web.
-    /// The iPhone needs no server operation for this key.
+    /// Tank transfer, split and merge stay on iPad and web.
     static let e39 = PhoneScreenDefinition(
         screen: .e39,
         conceptPanel: "pane-mv",
+        mode: .outOfScope,
+        apiDependency: .documented([])
+    )
+
+    /// The plan lists the audit log for iPad and web only.
+    static let e42 = PhoneScreenDefinition(
+        screen: .e42,
+        conceptPanel: "pane-au",
         mode: .outOfScope,
         apiDependency: .documented([])
     )

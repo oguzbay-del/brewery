@@ -44,6 +44,52 @@ async fn fake_paddle() -> (String, Seen) {
     (base, seen)
 }
 
+/// Serves a test router on a free local port and returns its base address.
+async fn serve(router: Router) -> String {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let base = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        axum::serve(listener, router).await.unwrap();
+    });
+    base
+}
+
+/// A fake Paddle API that fails checkout with HTTP 500.
+async fn fake_paddle_error() -> String {
+    serve(Router::new().route(
+        "/transactions",
+        post(|| async { (StatusCode::INTERNAL_SERVER_ERROR, "paddle error") }),
+    ))
+    .await
+}
+
+/// A fake Paddle API that answers checkout with HTTP 200 and a plain text body.
+async fn fake_paddle_text() -> String {
+    serve(Router::new().route(
+        "/transactions",
+        post(|| async { (StatusCode::OK, "not json") }),
+    ))
+    .await
+}
+
+/// A fake Paddle API that answers checkout with JSON but no checkout address.
+async fn fake_paddle_without_url() -> String {
+    serve(Router::new().route(
+        "/transactions",
+        post(|| async { Json(json!({"data": {}})) }),
+    ))
+    .await
+}
+
+/// A fake Paddle API that fails the customer portal with HTTP 500.
+async fn fake_paddle_portal_error() -> String {
+    serve(Router::new().route(
+        "/customers/{id}/portal-sessions",
+        post(|| async { (StatusCode::INTERNAL_SERVER_ERROR, "paddle error") }),
+    ))
+    .await
+}
+
 struct World {
     pool: PgPool,
     app: Router,
@@ -72,6 +118,24 @@ async fn world(pool: PgPool, configured: bool, permissions: &[&str]) -> World {
     }
 }
 
+async fn world_with_base(pool: PgPool, base: &str, permissions: &[&str]) -> World {
+    let (ws, user) = (Uuid::now_v7(), Uuid::now_v7());
+    insert_workspace(&pool, ws).await;
+    insert_user(&pool, user).await;
+    let auth = Arc::new(FakeAuth::default());
+    auth.add(user, ws, permissions);
+    let state = state_with(&pool, Redis::disabled(), auth, config("postgres://unused"))
+        .await
+        .with_paddle(PaddleApi::new(base, "key", "pri_home", "pri_business"));
+    World {
+        app: api::build(state, Router::new()),
+        pool,
+        ws,
+        user,
+        seen: Arc::default(),
+    }
+}
+
 async fn add_subscription(w: &World, source: &str, customer: Option<&str>) {
     sqlx::query(
         "INSERT INTO subscriptions (id, workspace_id, source, external_id, product_key, status,
@@ -86,6 +150,14 @@ async fn add_subscription(w: &World, source: &str, customer: Option<&str>) {
     .execute(&w.pool)
     .await
     .unwrap();
+}
+
+async fn subscription_count(w: &World) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM subscriptions WHERE workspace_id = $1")
+        .bind(w.ws)
+        .fetch_one(&w.pool)
+        .await
+        .unwrap()
 }
 
 async fn post_json(w: &World, path: &str, body: &Value) -> support::Reply {
@@ -303,4 +375,106 @@ async fn portal_refuses_when_the_app_store_is_live(pool: PgPool) {
     let r = post_json(&w, "/v1/billing/portal", &json!({"workspace_id": w.ws})).await;
     assert_eq!(r.status, StatusCode::CONFLICT);
     assert_eq!(r.body["errors"][0]["code"], "other_source_active");
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn checkout_fails_closed_when_paddle_returns_an_error(pool: PgPool) {
+    let base = fake_paddle_error().await;
+    let w = world_with_base(pool, &base, &["billing.manage"]).await;
+    let r = post_json(
+        &w,
+        "/v1/billing/checkout",
+        &json!({"workspace_id": w.ws, "plan": "home"}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(r.body["code"], "billing_unavailable");
+    assert_eq!(subscription_count(&w).await, 0);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn checkout_fails_closed_when_paddle_answers_no_json(pool: PgPool) {
+    let base = fake_paddle_text().await;
+    let w = world_with_base(pool, &base, &["billing.manage"]).await;
+    let r = post_json(
+        &w,
+        "/v1/billing/checkout",
+        &json!({"workspace_id": w.ws, "plan": "home"}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(r.body["code"], "billing_unavailable");
+    assert_eq!(subscription_count(&w).await, 0);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn checkout_fails_closed_when_paddle_answer_has_no_url(pool: PgPool) {
+    let base = fake_paddle_without_url().await;
+    let w = world_with_base(pool, &base, &["billing.manage"]).await;
+    let r = post_json(
+        &w,
+        "/v1/billing/checkout",
+        &json!({"workspace_id": w.ws, "plan": "home"}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(r.body["code"], "billing_unavailable");
+    assert_eq!(subscription_count(&w).await, 0);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn portal_fails_closed_when_paddle_is_unreachable(pool: PgPool) {
+    let w = world_with_base(pool, "http://127.0.0.1:1", &["billing.manage"]).await;
+    add_subscription(&w, "web", Some("ctm_1")).await;
+    let before_rows = sqlx::query_scalar::<_, Value>(
+        "SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY s.id), '[]'::jsonb)
+         FROM subscriptions s WHERE workspace_id = $1",
+    )
+    .bind(w.ws)
+    .fetch_one(&w.pool)
+    .await
+    .unwrap();
+    let before_count = subscription_count(&w).await;
+    let r = post_json(&w, "/v1/billing/portal", &json!({"workspace_id": w.ws})).await;
+    assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(r.body["code"], "billing_unavailable");
+    assert_eq!(subscription_count(&w).await, before_count);
+    let after_rows = sqlx::query_scalar::<_, Value>(
+        "SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY s.id), '[]'::jsonb)
+         FROM subscriptions s WHERE workspace_id = $1",
+    )
+    .bind(w.ws)
+    .fetch_one(&w.pool)
+    .await
+    .unwrap();
+    assert_eq!(after_rows, before_rows);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn portal_fails_closed_when_paddle_returns_an_error(pool: PgPool) {
+    let base = fake_paddle_portal_error().await;
+    let w = world_with_base(pool, &base, &["billing.manage"]).await;
+    add_subscription(&w, "web", Some("ctm_1")).await;
+    let before_rows = sqlx::query_scalar::<_, Value>(
+        "SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY s.id), '[]'::jsonb)
+         FROM subscriptions s WHERE workspace_id = $1",
+    )
+    .bind(w.ws)
+    .fetch_one(&w.pool)
+    .await
+    .unwrap();
+    let before_count = subscription_count(&w).await;
+    let r = post_json(&w, "/v1/billing/portal", &json!({"workspace_id": w.ws})).await;
+    assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(r.body["code"], "billing_unavailable");
+    assert_eq!(subscription_count(&w).await, before_count);
+    let after_rows = sqlx::query_scalar::<_, Value>(
+        "SELECT coalesce(jsonb_agg(to_jsonb(s) ORDER BY s.id), '[]'::jsonb)
+         FROM subscriptions s WHERE workspace_id = $1",
+    )
+    .bind(w.ws)
+    .fetch_one(&w.pool)
+    .await
+    .unwrap();
+    assert_eq!(after_rows, before_rows);
 }
