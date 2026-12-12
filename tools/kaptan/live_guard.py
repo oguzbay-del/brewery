@@ -182,8 +182,17 @@ def issue_reservations(issues):
         if type(count) is not int or count < 0:
             raise ValueError("Invalid issue comment count")
         claimed = has_claim(number) if count else False
-        if in_progress or claimed:
-            reservations.extend(str(Path(path).parent) for path in active_paths(issue))
+        if not (in_progress or claimed):
+            continue
+        # Task issues and claimed issues keep the strict template check (fail closed).
+        # Other in-progress issues, such as review specs, reserve only a declared scope.
+        task = "assigned-deepseek" in labels or "assigned-kaptan" in labels
+        if task or claimed:
+            paths = active_paths(issue)
+        else:
+            declaration = declared_scope(issue)
+            paths = declaration["paths"] if declaration else []
+        reservations.extend(str(Path(path).parent) for path in paths)
     return reservations
 
 

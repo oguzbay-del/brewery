@@ -192,11 +192,70 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
+    @Test func tankMovementStaysOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e39)
+
+        #expect(definition.screen == .e39)
+        #expect(definition.conceptPanel == "pane-mv")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e39) == .outOfScope)
+        #expect(definition.apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e39))
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e39))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e39))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e39))
+    }
+
+    @Test func sharedDeviceUserSwitchStaysOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e40)
+
+        #expect(definition.screen == .e40)
+        #expect(definition.conceptPanel == "pane-us")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e40) == .outOfScope)
+        #expect(definition.apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e40))
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e40))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e40))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e40))
+    }
+
+    @Test func qualityDeviationStaysOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e43)
+
+        #expect(definition.screen == .e43)
+        #expect(definition.conceptPanel == "pane-dvx")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e43) == .outOfScope)
+        #expect(definition.apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e43))
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e43))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e43))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e43))
+    }
+
+    @Test func auditLogStaysOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e42)
+
+        #expect(definition.screen == .e42)
+        #expect(definition.conceptPanel == "pane-au")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e42) == .outOfScope)
+        #expect(definition.apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e42))
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e42))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e42))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e42))
+    }
+
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
         }
+        let outOfScope = PhoneScreenKey.allCases.filter {
+            PhoneScreenScope.mode(for: $0) == .outOfScope
+        }
+        #expect(outOfScope == [.e39, .e40, .e42, .e43])
     }
 
     @Test func yeastManagementIsReadOnlyOnPhone() {
@@ -217,5 +276,128 @@ struct PhoneScreenScopeTests {
 
         #expect(presentation.permittedActions.isEmpty)
         #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e25))
+    }
+}
+
+extension PhoneScreenScopeTests {
+    @Test func quickBatchScreenIsShortActionsWithOneDocumentedOperation() {
+        #expect(PhoneScreenScope.mode(for: .e46) == .shortActions)
+        #expect(PhoneScreenScope.definition(for: .e46).conceptPanel == "pane-pb")
+        #expect(
+            PhoneScreenScope.definition(for: .e46).apiDependency ==
+                .documented(["batch_create"])
+        )
+    }
+
+    @Test func quickBatchAllowsOnlyBatchStart() {
+        #expect(PhoneScreenScope.allows(.startBatch, for: .e46))
+        #expect(!PhoneScreenScope.allows(.addTastingNote, for: .e46))
+        #expect(!PhoneScreenScope.allows(.completeTodayTask, for: .e46))
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e46))
+        #expect(!PhoneScreenScope.allows(.recordPackaging, for: .e46))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e46))
+
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e15))
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e16))
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e19))
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e22))
+    }
+
+    @Test func quickBatchStartIsFilteredByTheScreenScope() {
+        let start = PhoneCompactAction(
+            id: "start",
+            title: "Start batch",
+            systemImage: nil,
+            capability: .startBatch
+        )
+
+        let quickBatch = PhoneCompactPresentation(
+            screen: .e46,
+            title: "Quick batch",
+            sections: [],
+            actions: [start]
+        )
+        #expect(quickBatch.permittedActions == [start])
+
+        let readOnly = PhoneCompactPresentation(
+            screen: .e12,
+            title: "Water",
+            sections: [],
+            actions: [start]
+        )
+        #expect(readOnly.permittedActions.isEmpty)
+    }
+
+    @Test func quickBatchHasAnAdapter() {
+        #expect(PhoneScreenScope.hasAdapter(for: .e46))
+    }
+
+    @Test func quickBatchSubmitStatePreventsDoubleStart() {
+        var state = PhoneQuickBatchSubmitState()
+
+        #expect(state.canStart)
+        #expect(!state.isSubmitting)
+
+        let started = state.begin()
+        #expect(started)
+        #expect(state.isSubmitting)
+        #expect(!state.canStart)
+        let startedAgain = state.begin()
+        #expect(!startedAgain)
+
+        state.succeed()
+        #expect(!state.isSubmitting)
+        #expect(!state.hasFailed)
+        #expect(state.canStart)
+    }
+
+    @Test func quickBatchSubmitStateRecordsFailure() {
+        var state = PhoneQuickBatchSubmitState()
+        let started = state.begin()
+        #expect(started)
+
+        state.fail()
+        #expect(!state.isSubmitting)
+        #expect(state.hasFailed)
+        #expect(state.canStart)
+    }
+
+    @Test func quickBatchSelectionKeepsCurrentThenFallsBackToFirst() {
+        let start = PhoneCompactAction(
+            id: "start",
+            title: "Start batch",
+            systemImage: nil,
+            capability: .startBatch
+        )
+        let presentation = PhoneQuickBatchPresentation(
+            screen: .e46,
+            title: "Quick batch",
+            recipePickerLabel: "Recipe version",
+            emptyMessage: "No recipe version is available.",
+            submittingMessage: "Starting the batch.",
+            errorMessage: "The batch did not start.",
+            recipes: [
+                PhoneQuickBatchRecipeOption(id: "rv-1", title: "Pale ale v3"),
+                PhoneQuickBatchRecipeOption(id: "rv-2", title: "Wheat v1"),
+            ],
+            startAction: start
+        )
+
+        #expect(presentation.resolvedSelection(current: "rv-2") == "rv-2")
+        #expect(presentation.resolvedSelection(current: "") == "rv-1")
+        #expect(presentation.resolvedSelection(current: "missing") == "rv-1")
+
+        let empty = PhoneQuickBatchPresentation(
+            screen: .e46,
+            title: "Quick batch",
+            recipePickerLabel: "Recipe version",
+            emptyMessage: "No recipe version is available.",
+            submittingMessage: "Starting the batch.",
+            errorMessage: "The batch did not start.",
+            recipes: [],
+            startAction: start
+        )
+        #expect(empty.resolvedSelection(current: "") == "")
+        #expect(empty.resolvedSelection(current: "rv-1") == "")
     }
 }
