@@ -66,10 +66,14 @@ describe('E39Screen', () => {
   });
 
   it('shows the blocked notice and disables submit when API is unavailable', () => {
-    setup({ apiAvailable: false });
+    const onSubmit = vi.fn();
+    setup({ apiAvailable: false, onSubmit });
     expect(screen.getByText('T-blocked')).toBeTruthy();
+    expect(screen.getByText('T-blocked-desc')).toBeTruthy();
     const button = screen.getByRole('button', { name: 'T-submit' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
+    fireEvent.click(button);
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it('does not submit an incomplete form', () => {
