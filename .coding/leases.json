@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "body_sha": "ebc6a9bd8e61b826224cc335459a94b3dce264ac000000000000000000000000",
+    "branch": "deepseek/issue-1309",
+    "expected_head": "ebc6a9bd8e61b826224cc335459a94b3dce264ac",
+    "issue": 1309,
+    "paths": [
+      "ios/Demleme/Phone/PhoneScreenScope.swift",
+      "ios/DemlemeTests/PhoneScreenScopeTests.swift"
+    ],
+    "run_id": null
+  }
+]
