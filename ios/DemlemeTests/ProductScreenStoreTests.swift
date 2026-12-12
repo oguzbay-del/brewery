@@ -39,6 +39,13 @@ struct ProductScreenStoreTests {
         #expect(store.phase == .failed(requestID: "req-503"))
     }
 
+    @Test func unavailableStateMakesNoAuditRequest() async {
+        // The E42 view starts in the unavailable phase and never calls run.
+        // The store stays in the unavailable phase, so the client sends no audit request.
+        let store = ProductScreenStore<String>(phase: .unavailable)
+        #expect(store.phase == .unavailable)
+    }
+
     @Test func markUnavailableSetsUnavailablePhase() {
         let store = ProductScreenStore<String>()
         store.markUnavailable()

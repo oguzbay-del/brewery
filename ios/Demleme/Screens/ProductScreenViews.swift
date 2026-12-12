@@ -58,6 +58,8 @@ struct IPadProductScreensView: View {
         let reference = ProductScreenReference.reference(for: key)
         if key.rawValue.lowercased() == "e43" {
             QualityDeviationScreen(reference: reference)
+        } else if key == .e42 {
+            AuditRecordScreen()
         } else {
             switch reference.route {
             case .batchStart:
@@ -420,7 +422,7 @@ struct ProductScreenFailureView<Value: Equatable>: View {
         switch phase {
         case .signInRequired: ProductScreenCopy.signIn()
         case .permissionDenied: ProductScreenCopy.permission()
-        case .notFound: ProductScreenCopy.notFound()
+        case .notFound, .unavailable: ProductScreenCopy.notFound()
         case let .failed(requestID):
             if let requestID {
                 "\(ProductScreenCopy.loadError()) · \(requestID)"
