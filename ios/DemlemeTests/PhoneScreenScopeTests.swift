@@ -206,6 +206,20 @@ struct PhoneScreenScopeTests {
         #expect(!PhoneScreenScope.allows(.editToday, for: .e39))
     }
 
+    @Test func sharedDeviceUserSwitchStaysOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e40)
+
+        #expect(definition.screen == .e40)
+        #expect(definition.conceptPanel == "pane-us")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e40) == .outOfScope)
+        #expect(definition.apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e40))
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e40))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e40))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e40))
+    }
+
     @Test func auditLogStaysOutOfPhoneScope() {
         let definition = PhoneScreenScope.definition(for: .e42)
 
@@ -227,7 +241,7 @@ struct PhoneScreenScopeTests {
         let outOfScope = PhoneScreenKey.allCases.filter {
             PhoneScreenScope.mode(for: $0) == .outOfScope
         }
-        #expect(outOfScope == [.e39, .e42])
+        #expect(outOfScope == [.e39, .e40, .e42])
     }
 
     @Test func yeastManagementIsReadOnlyOnPhone() {
