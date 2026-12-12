@@ -5,6 +5,7 @@ export type StockLot = components['schemas']['StockLot'];
 export type RecallContainer = components['schemas']['RecallContainer'];
 export type StockLotPage = components['schemas']['Page_StockLot'];
 export type RecallContainerPage = components['schemas']['Page_RecallContainer'];
+export type LotTrace = components['schemas']['LotTrace'];
 
 function base(workspaceId: string): string {
   return `/v1/workspaces/${encodeURIComponent(workspaceId)}`;
@@ -22,4 +23,8 @@ export function listRecallContainers(
   return apiFetch(
     `${base(workspaceId)}/recall/lots/${encodeURIComponent(lotId)}/containers?limit=200`,
   );
+}
+
+export function getLotTrace(workspaceId: string, lotId: string): Promise<LotTrace> {
+  return apiFetch(`${base(workspaceId)}/stock/lots/${encodeURIComponent(lotId)}/trace`);
 }
