@@ -47,6 +47,17 @@ class ContextTests(unittest.TestCase):
         self.sources.reverse()
         self.assertEqual(original, (self.task, self.sources, self.plan))
 
+    def test_kaptan_owner_requires_matching_single_assignment(self):
+        self.task["owner"] = "kaptan"
+        self.task["labels"] = ["assigned-kaptan", "status:ready"]
+        self.assertEqual(self.build()["task"]["owner"], "kaptan")
+        self.task["labels"] = ["assigned-chatgpt", "status:ready"]
+        with self.assertRaises(module.ContextError):
+            self.build()
+        self.task["labels"] = ["assigned-kaptan", "assigned-chatgpt", "status:ready"]
+        with self.assertRaises(module.ContextError):
+            self.build()
+
     def test_mandatory_rules_survive_zero_budget(self):
         self.sources.append(self.source("issue", "optional", "task"))
         packet, source_text = self.build_result(token_budget=0)
@@ -366,3 +377,4 @@ class ContextTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
