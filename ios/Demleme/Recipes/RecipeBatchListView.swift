@@ -90,6 +90,14 @@ struct RecipeBatchListView: View {
             Toggle(labels.favorites, isOn: $request.recipes.favorite)
                 .frame(minHeight: Self.controlMinHeight)
                 .padding(.horizontal, DemlemeMetric.space4)
+            if store.filtersFailed {
+                Callout(
+                    tone: .error, title: labels.error,
+                    action: CalloutAction(title: labels.retry) { Task { await store.retryFilters() } }
+                )
+                .padding(.horizontal, DemlemeMetric.space4)
+                .accessibilityIdentifier("recipe_batch_list.filters_retry")
+            }
             if !store.folders.isEmpty {
                 filterPicker(labels.folder, options: store.folders, selection: $request.recipes.folderID)
             }

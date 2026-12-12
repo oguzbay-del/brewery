@@ -35,7 +35,8 @@ final class RecipeBatchListStore {
     private var generation = 0
     private var request: RecipeBatchListRequest?
     private var usedCursors: Set<String> = []
-    private var filtersLoaded = false
+    private var foldersLoaded = false
+    private var tagsLoaded = false
     private var filtersLoading = false
     private(set) var phase: Phase = .idle
     private(set) var rows: [RecipeBatchListRow] = []
@@ -44,6 +45,8 @@ final class RecipeBatchListStore {
     private(set) var pageFailed = false
     private(set) var folders: [RecipeBatchFilterOption] = []
     private(set) var tags: [RecipeBatchFilterOption] = []
+    /// True when the last filter load failed for the folders, the tags, or both.
+    private(set) var filtersFailed = false
 
     init(service: any RecipeBatchListService, workspaceID: String) {
         self.service = service
@@ -52,23 +55,42 @@ final class RecipeBatchListStore {
 
     /// Load the folder and tag options for the filter.
     ///
-    /// The server values are used as they are. When the load fails, the option
-    /// lists stay empty and the list still works with search only. A second call
-    /// does nothing after a successful load.
+    /// The two loads are independent. When one fails, the other result stays and
+    /// `filtersFailed` is true. The list still works with search only. A second
+    /// call loads only the part that is not loaded yet, so it is also the retry.
     func loadFilters() async {
-        guard !filtersLoaded, !filtersLoading, !Task.isCancelled else { return }
+        guard !(foldersLoaded && tagsLoaded), !filtersLoading, !Task.isCancelled else { return }
         filtersLoading = true
         defer { filtersLoading = false }
-        do {
-            let loadedFolders = try await service.folders(workspaceID: workspaceID)
-            let loadedTags = try await service.tags(workspaceID: workspaceID)
-            guard !Task.isCancelled else { return }
-            folders = loadedFolders
-            tags = loadedTags
-            filtersLoaded = true
-        } catch {
-            // Keep empty options. The list still works with search only.
+        var failed = false
+        if !foldersLoaded {
+            do {
+                let loaded = try await service.folders(workspaceID: workspaceID)
+                guard !Task.isCancelled else { return }
+                folders = loaded
+                foldersLoaded = true
+            } catch {
+                failed = true
+            }
         }
+        if !tagsLoaded {
+            do {
+                let loaded = try await service.tags(workspaceID: workspaceID)
+                guard !Task.isCancelled else { return }
+                tags = loaded
+                tagsLoaded = true
+            } catch {
+                failed = true
+            }
+        }
+        guard !Task.isCancelled else { return }
+        filtersFailed = failed
+    }
+
+    /// Retry the filter parts that failed. The loaded parts and the current
+    /// selections stay as they are.
+    func retryFilters() async {
+        await loadFilters()
     }
 
     func load(_ request: RecipeBatchListRequest) async {

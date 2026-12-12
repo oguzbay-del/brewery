@@ -9,6 +9,8 @@ private actor FakeRecipeBatchListService: RecipeBatchListService {
     var foldersResult: [RecipeBatchFilterOption] = []
     var tagsResult: [RecipeBatchFilterOption] = []
     var fail = false
+    var failFolders = false
+    var failTags = false
     var delay: Duration?
     private(set) var workspaces: [String] = []
     private(set) var recipeFilters: [RecipeListFilters] = []
@@ -34,6 +36,11 @@ private actor FakeRecipeBatchListService: RecipeBatchListService {
         self.delay = delay
     }
 
+    func setFilterFailures(folders: Bool, tags: Bool) {
+        failFolders = folders
+        failTags = tags
+    }
+
     func recipes(workspaceID: String, filters: RecipeListFilters, cursor: String?) async throws
         -> RecipeBatchPage<RecipeListItem> {
         workspaces.append(workspaceID)
@@ -55,13 +62,13 @@ private actor FakeRecipeBatchListService: RecipeBatchListService {
 
     func folders(workspaceID: String) async throws -> [RecipeBatchFilterOption] {
         filterWorkspaces.append(workspaceID)
-        if fail { throw APIError.unexpected(status: 500) }
+        if fail || failFolders { throw APIError.unexpected(status: 500) }
         return foldersResult
     }
 
     func tags(workspaceID: String) async throws -> [RecipeBatchFilterOption] {
         filterWorkspaces.append(workspaceID)
-        if fail { throw APIError.unexpected(status: 500) }
+        if fail || failTags { throw APIError.unexpected(status: 500) }
         return tagsResult
     }
 }
@@ -278,5 +285,52 @@ struct RecipeBatchListTests {
         let filters = await service.recipeFilters
         #expect(filters.first?.folderID == "folder-1")
         #expect(filters.first?.tagID == "tag-1")
+    }
+
+    @Test func folderSuccessTagFailureKeepsFolders() async {
+        let service = FakeRecipeBatchListService()
+        let folder = RecipeBatchFilterOption(id: "f1", label: "IPAs")
+        await service.configure(folders: [folder], tags: [RecipeBatchFilterOption(id: "t1", label: "Citrus")])
+        await service.setFilterFailures(folders: false, tags: true)
+        let store = RecipeBatchListStore(service: service, workspaceID: "w")
+        await store.loadFilters()
+        #expect(store.folders == [folder])
+        #expect(store.tags.isEmpty)
+        #expect(store.filtersFailed)
+    }
+
+    @Test func tagSuccessFolderFailureKeepsTags() async {
+        let service = FakeRecipeBatchListService()
+        let tag = RecipeBatchFilterOption(id: "t1", label: "Citrus")
+        await service.configure(folders: [RecipeBatchFilterOption(id: "f1", label: "IPAs")], tags: [tag])
+        await service.setFilterFailures(folders: true, tags: false)
+        let store = RecipeBatchListStore(service: service, workspaceID: "w")
+        await store.loadFilters()
+        #expect(store.folders.isEmpty)
+        #expect(store.tags == [tag])
+        #expect(store.filtersFailed)
+    }
+
+    @Test func retryLoadsFailedPartAndKeepsSelections() async {
+        let service = FakeRecipeBatchListService()
+        let folder = RecipeBatchFilterOption(id: "f1", label: "IPAs")
+        let tag = RecipeBatchFilterOption(id: "t1", label: "Citrus")
+        await service.configure(
+            pages: ["first": .init(items: [recipe], nextCursor: nil)], folders: [folder], tags: [tag]
+        )
+        await service.setFilterFailures(folders: false, tags: true)
+        let store = RecipeBatchListStore(service: service, workspaceID: "w")
+        var request = RecipeBatchListRequest()
+        request.recipes.folderID = "f1"
+        await store.load(request)
+        await store.loadFilters()
+        #expect(store.filtersFailed)
+        await service.setFilterFailures(folders: false, tags: false)
+        await store.retryFilters()
+        #expect(!store.filtersFailed)
+        #expect(store.folders == [folder])
+        #expect(store.tags == [tag])
+        #expect(store.rows == [.recipe(recipe)])
+        #expect(await service.recipeFilters.last?.folderID == "f1")
     }
 }
