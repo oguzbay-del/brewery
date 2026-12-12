@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 
@@ -142,7 +142,10 @@ describe('EquipmentScreen', () => {
     render(<EquipmentScreen workspaceId="ws-1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Create with wizard' }));
     fireEvent.click(screen.getByRole('button', { name: 'Create equipment' }));
-    expect(await screen.findByText('Wizard house')).toBeInTheDocument();
+    const notice = await screen.findByRole('status');
+    expect(within(notice).getByText('Wizard house')).toBeInTheDocument();
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByText('Wizard house')).toBeInTheDocument();
   });
 
   it('does not keep the old workspace list when the workspace changes', async () => {
