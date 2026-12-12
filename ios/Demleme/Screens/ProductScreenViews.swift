@@ -58,6 +58,8 @@ struct IPadProductScreensView: View {
         let reference = ProductScreenReference.reference(for: key)
         if key.rawValue.lowercased() == "e43" {
             QualityDeviationScreen(reference: reference)
+        } else if key == .e48 {
+            AccountSummaryScreen(key: key, service: AccountSummaryScreen.defaultService)
         } else {
             switch reference.route {
             case .batchStart:
