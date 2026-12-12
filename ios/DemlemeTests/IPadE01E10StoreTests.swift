@@ -100,6 +100,20 @@ struct IPadE01E10MetadataTests {
         }
     }
 
+    @Test func boilScheduleKeepsTimelinePanelAndRecipeAPIs() {
+        #expect(IPadScreenKey.e03.panelID == "pane-tl")
+        #expect(IPadScreenKey.e03.mode == .home)
+        #expect(IPadScreenKey.e03.apiNames == ["recipe_list", "recipe_get"])
+        #expect(IPadScreenKey.e03.hasDetail(for: "record-1"))
+        #expect(!IPadScreenKey.e03.hasDetail(for: ""))
+        #expect(IPadScreenKey.e03.implementationGap == IPadText.gap("boil_schedule_endpoint"))
+    }
+
+    @Test func boilScheduleSectionUsesCatalogText() {
+        #expect(IPadText.section(.boilSchedule, locale: .tr) == "Kaynatma programı")
+        #expect(IPadText.section(.boilSchedule, locale: .en) == "Boil schedule")
+    }
+
     @Test func firstLaunchUsesOnlySessionAndEquipmentAPIs() {
         #expect(IPadScreenKey.e10.apiNames == ["me_session_get", "equipment_list"])
         #expect(IPadScreenKey.e10.panelID == "pane-ob")
@@ -277,6 +291,57 @@ struct IPadE01E10StoreTests {
         await store.open(record: overviewRecord)
         await store.open(record: detail.sections[0].records[0])
         #expect(store.phase == .detail(detail, recordID: overviewRecord.id, title: overviewRecord.title))
+    }
+
+    @Test func boilScheduleLoadsRecipeOverview() async {
+        let store = IPadE01E10Store(service: StubIPadE01E10Service())
+        await store.load(.e03)
+        #expect(store.screen == .e03)
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
+
+    @Test func boilScheduleEmptyOverviewUsesEmptyState() async {
+        let snapshot = IPadScreenSnapshot(
+            sections: [IPadScreenSection(title: "Recipes", records: [])]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(overview: snapshot))
+        await store.load(.e03)
+        #expect(store.phase == .empty)
+    }
+
+    @Test func boilScheduleOpensRecipeDetailAndReturns() async {
+        let detail = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: "Boil schedule",
+                    records: [
+                        IPadScreenRecord(
+                            id: "record-1",
+                            title: "Pale ale",
+                            summary: nil,
+                            fields: []
+                        )
+                    ]
+                )
+            ]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(detail: detail))
+        await store.load(.e03)
+        let record = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
+        #expect(store.canOpen(record: record))
+        await store.open(record: record)
+        #expect(store.phase == .detail(detail, recordID: record.id, title: record.title))
+        store.closeDetail()
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
+
+    @Test func boilScheduleFailureUsesRetryState() async {
+        let error = APIError.problem(code: "server_error", status: 500, requestId: "req-e03", title: nil)
+        let store = IPadE01E10Store(
+            service: StubIPadE01E10Service(overviewFailure: .api(error))
+        )
+        await store.load(.e03)
+        #expect(store.phase == .failed(.request(requestID: "req-e03")))
     }
 
     @Test func firstLaunchWithoutEquipmentPublishesReadySnapshot() async {

@@ -175,6 +175,7 @@ enum IPadText {
     enum Section: Hashable, Sendable {
         case account
         case batches
+        case boilSchedule
         case brewDayPackage
         case documents
         case equipment
@@ -299,6 +300,7 @@ enum IPadText {
         let values: [Section: (tr: String, en: String)] = [
             .account: ("Hesap", "Account"),
             .batches: ("Partiler", "Batches"),
+            .boilSchedule: ("Kaynatma programı", "Boil schedule"),
             .brewDayPackage: ("Demleme günü paketi", "Brew-day package"),
             .documents: ("Taranan belgeler", "Scanned documents"),
             .equipment: ("Ekipman", "Equipment"),

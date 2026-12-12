@@ -129,15 +129,17 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
     func detail(_ screen: IPadScreenKey, recordID: String) async throws -> IPadScreenSnapshot {
         let workspaceID = try await requireWorkspace()
         switch screen {
-        case .e02, .e03:
-            let data = try await capture {
-                let output = try await api.client.recipe_get(
-                    .init(path: .init(workspace_id: workspaceID, id: recordID))
-                )
-                guard case .ok = output else { throw APIError.unexpected(status: 0) }
-            }
+        case .e02:
+            let data = try await loadRecipe(workspaceID: workspaceID, recordID: recordID)
             return IPadScreenSnapshot(
                 sections: [try decodeSection(data, title: IPadText.state("details"))]
+            )
+        case .e03:
+            // The server has no separate boil-step view for E03 (see the E03 gap
+            // text). E03 shows the recipe record from recipe_get in the timeline pane.
+            let data = try await loadRecipe(workspaceID: workspaceID, recordID: recordID)
+            return IPadScreenSnapshot(
+                sections: [try decodeSection(data, title: IPadText.section(.boilSchedule))]
             )
         case .e04:
             return try await brewDayDetail(workspaceID: workspaceID, recordID: recordID)
@@ -237,6 +239,15 @@ private extension LiveIPadE01E10Service {
             call: .equipment,
             title: IPadText.section(.equipment)
         )
+    }
+
+    private func loadRecipe(workspaceID: String, recordID: String) async throws -> Data {
+        try await capture {
+            let output = try await api.client.recipe_get(
+                .init(path: .init(workspace_id: workspaceID, id: recordID))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        }
     }
 
     private func loadSettings(_ workspaceID: String) async throws -> IPadScreenSection {
@@ -441,50 +452,5 @@ private extension LiveIPadE01E10Service {
             if let records = object[key] as? [[String: Any]] { return records }
         }
         return nil
-    }
-}
-
-private extension IPadScreenRecord {
-    static let titleKeys = ["name", "client_name", "title", "code", "label", "ingredient_name"]
-    static let summaryKeys = ["stage", "status", "kind", "type", "method", "mode"]
-    static let visibleFieldKeys = [
-        "id", "stage", "status", "kind", "type", "method", "mode", "region", "code",
-        "recipe_id", "batch_id", "ingredient_name", "lot_code", "quantity", "unit",
-        "measured_at", "value", "source", "version", "content_version", "updated_at",
-        "created_at", "checked", "read_only", "enabled", "color_unit", "gravity_unit",
-    ]
-
-    init?(_ object: [String: Any]) {
-        let id = Self.scalar(object["id"]) ?? Self.uuid()
-        let title = Self.first(object, keys: Self.titleKeys) ?? id
-        let summary = Self.first(object, keys: Self.summaryKeys)
-        let fields = Self.visibleFieldKeys.compactMap { key -> IPadRecordField? in
-            guard let raw = object[key] else { return nil }
-            guard let value = Self.scalar(raw) else { return nil }
-            return IPadRecordField(label: IPadText.fieldLabel(key), value: value)
-        }
-        self.init(id: id, title: title, summary: summary, fields: fields)
-    }
-
-    private static func first(_ object: [String: Any], keys: [String]) -> String? {
-        for key in keys {
-            if let value = scalar(object[key]) { return value }
-        }
-        return nil
-    }
-
-    private static func scalar(_ value: Any?) -> String? {
-        switch value {
-        case let value as String: value
-        case let value as NSNumber where CFGetTypeID(value) == CFBooleanGetTypeID():
-            IPadText.boolean(value.boolValue)
-        case let value as NSNumber:
-            NumberFormatter.localizedString(from: value, number: .decimal)
-        default: nil
-        }
-    }
-
-    private static func uuid() -> String {
-        UUID().uuidString
     }
 }
