@@ -167,6 +167,29 @@ describe('StyleComparison', () => {
     expect(getRecipeStyleValues).toHaveBeenCalledWith('ws', 'v1', expect.any(AbortSignal));
   });
 
+  it('lists every guide and compares the first two by default', async () => {
+    render(<StyleComparison workspaceId="ws" recipeVersionId="v1" labels={labels} />);
+    await screen.findByRole('table');
+    expect(screen.getAllByRole('option', { name: 'Guide A 2021' })).toHaveLength(2);
+    expect(screen.getAllByRole('option', { name: 'Guide B 2024' })).toHaveLength(2);
+    expect(screen.getAllByRole('option', { name: 'Choose a guide' })).toHaveLength(2);
+    expect((screen.getByLabelText('First guide') as HTMLSelectElement).value).toBe('g1');
+    expect((screen.getByLabelText('Second guide') as HTMLSelectElement).value).toBe('g2');
+    expect(screen.getByRole('columnheader', { name: 'A1 · Pale A' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'B1 · Pale B' })).toBeInTheDocument();
+    expect(listStyleGuides).toHaveBeenCalledWith('ws', expect.any(AbortSignal));
+  });
+
+  it('shows the loading state until the guide list arrives', async () => {
+    const pending = deferred<StyleGuide[]>();
+    vi.mocked(listStyleGuides).mockReturnValue(pending.promise);
+    render(<StyleComparison workspaceId="ws" recipeVersionId="v1" labels={labels} />);
+    expect(screen.getByText('Loading')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    await act(async () => pending.resolve(guides));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+
   it('uses host recipe values without reading the version', async () => {
     render(
       <StyleComparison
@@ -189,6 +212,14 @@ describe('StyleComparison', () => {
     );
     fireEvent.change(screen.getByLabelText('First style'), { target: { value: 's1' } });
     expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+
+  it('compares the first guide with itself when only one guide exists', async () => {
+    vi.mocked(listStyleGuides).mockResolvedValue([guides[0]!]);
+    render(<StyleComparison workspaceId="ws" recipeVersionId="v1" labels={labels} />);
+    await screen.findByRole('table');
+    expect((screen.getByLabelText('Second guide') as HTMLSelectElement).value).toBe('g1');
+    expect(screen.getAllByRole('columnheader', { name: 'A1 · Pale A' })).toHaveLength(2);
   });
 
   it('aborts a stale detail request and does not restore it', async () => {
@@ -229,6 +260,38 @@ describe('StyleComparison', () => {
     expect(await screen.findByText('Access denied')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+
+  it('shows a request error and retries the guide list', async () => {
+    vi.mocked(listStyleGuides)
+      .mockRejectedValueOnce(new ApiError(500, null))
+      .mockResolvedValueOnce(guides);
+    render(<StyleComparison workspaceId="ws" recipeVersionId="v1" labels={labels} />);
+    expect(await screen.findByText('Request failed')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+
+  it('shows a request error and retries the style list', async () => {
+    let failGuide = true;
+    vi.mocked(listGuideStyles).mockImplementation(async (_workspace, guideId) => {
+      if (guideId === 'g1' && failGuide) {
+        failGuide = false;
+        throw new ApiError(500, null);
+      }
+      return styles[guideId] ?? [];
+    });
+    render(<StyleComparison workspaceId="ws" recipeVersionId="v1" labels={labels} />);
+    expect(await screen.findByText('Request failed')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('table')).toBeInTheDocument();
+  });
+
+  it('shows the empty state when no guide exists', async () => {
+    vi.mocked(listStyleGuides).mockResolvedValue([]);
+    render(<StyleComparison workspaceId="ws" recipeVersionId="v1" labels={labels} />);
+    expect(await screen.findByText('No guides')).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('shows the empty state when no guide styles exist', async () => {

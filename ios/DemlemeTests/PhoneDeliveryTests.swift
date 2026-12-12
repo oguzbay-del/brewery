@@ -42,6 +42,12 @@ struct PhoneDeliveryScopeTests {
         }
     }
 
+    @Test("E27 read-only list has no write operations")
+    func e27ReadOnlyListHasNoWriteOperations() {
+        #expect(PhoneDeliveryScreen.e27.mode == .readOnly)
+        #expect(PhoneDeliveryScreen.e27.writeOperations.isEmpty)
+    }
+
     @Test("Routes expose documented operation IDs")
     func operationIDsMatchDocumentedContracts() {
         #expect(PhoneDeliveryScreen.e27.readOperations == ["fermentation_profiles_list"])
@@ -56,6 +62,40 @@ struct PhoneDeliveryScopeTests {
         #expect(PhoneDeliveryScreen.e34.readOperations.isEmpty)
     }
 
+    @Test("E31 short action writes only stock receive")
+    func e31WritesOnlyStockReceive() {
+        // The exact set, not a subset: the short action has one write operation.
+        #expect(PhoneDeliveryScreen.e31.writeOperations == ["stock_receive"])
+        #expect(PhoneDeliveryScreen.e31.readOperations.contains("stock_lot_list"))
+        #expect(PhoneDeliveryScreen.e31.mode == .shortAction)
+        #expect(PhoneDeliveryActionPolicy.permits(operation: "stock_receive", for: .e31))
+    }
+
+    @Test("E31 exposes no stock move, adjust or delete action")
+    func e31HasNoStockEditingActions() {
+        let forbidden = [
+            "stock_adjust",
+            "stock_move",
+            "stock_delete",
+            "stock_lot_adjust",
+            "stock_lot_move",
+            "stock_lot_delete",
+            "stock_count_adjust",
+        ]
+        let writes = Set(PhoneDeliveryScreen.e31.writeOperations)
+        for operation in forbidden {
+            #expect(!writes.contains(operation))
+        }
+        // A count on the phone is a receive, not a correction of the server value.
+        #expect(writes.count == 1)
+    }
+
+    @Test("E30 device pairing writes only through device_create")
+    func devicePairingWritesOnlyThroughDeviceCreate() {
+        #expect(PhoneDeliveryScreen.e30.writeOperations == ["device_create"])
+        #expect(PhoneDeliveryScreen.e30.readOperations == ["device_list"])
+    }
+
     @Test("The four-question wizard advances and returns")
     func wizardMovesWithinFourSteps() {
         var state = PhoneEquipmentWizardState()
@@ -66,6 +106,30 @@ struct PhoneDeliveryScopeTests {
         #expect(state.step == 3)
         state.moveBack()
         #expect(state.step == 2)
+    }
+}
+
+@MainActor
+struct PhoneSearchRouteTests {
+    @Test("E36 is a full-mode screen with only the search operation")
+    func e36UsesOnlySearch() {
+        #expect(PhoneDeliveryScreen.e36.mode == .full)
+        #expect(PhoneDeliveryScreen.e36.readOperations == ["search"])
+        #expect(PhoneDeliveryScreen.e36.writeOperations.isEmpty)
+    }
+
+    @Test("Only a search screen sends the typed query")
+    func onlySearchScreensSendTheTypedQuery() {
+        #expect(PhoneDeliveryView.supportsSearch(.e36))
+        #expect(!PhoneDeliveryView.supportsSearch(.e27))
+        #expect(PhoneDeliveryView.searchQuery(for: .e36, typed: "cider") == "cider")
+        #expect(PhoneDeliveryView.searchQuery(for: .e27, typed: "cider") == "")
+    }
+
+    @Test("The sent search query has no leading or trailing space")
+    func searchQueryIsTrimmed() {
+        #expect(PhoneDeliveryView.searchQuery(for: .e36, typed: "  cider \n") == "cider")
+        #expect(PhoneDeliveryView.searchQuery(for: .e36, typed: "   ") == "")
     }
 }
 
