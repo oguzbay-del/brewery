@@ -5,8 +5,12 @@ struct IPadE01E10View: View {
     @SceneStorage("ipad.e01e10.screen") private var screenRaw = IPadScreenKey.e01.rawValue
     @SceneStorage("ipad.e01e10.inspector") private var showInspector = false
 
-    init(service: any IPadE01E10Service) {
+    init(initialScreen: IPadScreenKey = .e01, service: any IPadE01E10Service) {
         _store = State(initialValue: IPadE01E10Store(service: service))
+        _screenRaw = SceneStorage(
+            wrappedValue: initialScreen.rawValue,
+            "ipad.e01e10.screen"
+        )
     }
 
     private var selectedScreen: IPadScreenKey {
@@ -122,6 +126,15 @@ struct IPadE01E10View: View {
                         .font(.largeTitle.bold())
                         .foregroundStyle(DemlemeColor.label)
                         .accessibilityIdentifier("ipad.package.detail_title")
+                }
+
+                if selectedScreen == .e10 {
+                    Callout(
+                        tone: .info,
+                        title: IPadText.state("first_launch_title"),
+                        message: IPadText.state("first_launch_message")
+                    )
+                    .accessibilityIdentifier("ipad.e10.first_launch")
                 }
 
                 ForEach(snapshot.sections) { section in
