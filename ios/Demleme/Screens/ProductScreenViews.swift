@@ -5,7 +5,7 @@ struct ProductScreenDependencies {
     let batchStart: any BatchStartService
     let recipeScale: any RecipeScaleService
     let calculation: any RecipeCalculationService
-    var lotTraceability: (any LotTraceabilityService)? = nil
+    var lotTraceability: (any LotTraceabilityService)?
 }
 
 struct IPadProductScreensView: View {
