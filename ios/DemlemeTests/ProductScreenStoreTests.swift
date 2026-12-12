@@ -1,6 +1,20 @@
 @testable import Demleme
 import Testing
 
+private struct StubLotTraceabilityService: LotTraceabilityService {
+    let result: LotTraceabilityResult
+
+    func trace(lotID _: String) async throws -> LotTraceabilityResult {
+        result
+    }
+}
+
+private struct ForbiddenLotTraceabilityService: LotTraceabilityService {
+    func trace(lotID _: String) async throws -> LotTraceabilityResult {
+        throw APIError.problem(code: "forbidden", status: 403, requestId: "req-403", title: nil)
+    }
+}
+
 @MainActor
 struct ProductScreenStoreTests {
     @Test func runProvidesLoadingThenReady() async {
@@ -37,6 +51,36 @@ struct ProductScreenStoreTests {
             throw APIError.problem(code: "unavailable", status: 503, requestId: "req-503", title: nil)
         }
         #expect(store.phase == .failed(requestID: "req-503"))
+    }
+
+    @Test func runTraceabilityProvidesReady() async {
+        let result = LotTraceabilityResult(
+            movements: [
+                LotMovement(
+                    id: "mv-1",
+                    kind: "intake",
+                    quantity: 25,
+                    unit: "kg",
+                    occurredAt: nil,
+                    note: nil
+                ),
+            ],
+            containers: [
+                LotContainer(id: "ct-1", code: "KEG-001", status: "filled", location: nil),
+            ]
+        )
+        let store = ProductScreenStore<LotTraceabilityResult>()
+        await store.runTraceability(
+            service: StubLotTraceabilityService(result: result),
+            lotID: "lot-1"
+        )
+        #expect(store.phase == .ready(result))
+    }
+
+    @Test func runTraceabilityMapsForbidden() async {
+        let store = ProductScreenStore<LotTraceabilityResult>()
+        await store.runTraceability(service: ForbiddenLotTraceabilityService(), lotID: "lot-1")
+        #expect(store.phase == .permissionDenied)
     }
 
     @Test func markUnavailableSetsUnavailablePhase() {
