@@ -1,26 +1,7 @@
 import { resolveLocale } from '../i18n/catalog';
 import type { BrewDayLabels } from './brew-day/BrewDayScreen';
 
-export interface BatchText {
-  title: string;
-  loading: string;
-  error: string;
-  empty: string;
-  retry: string;
-  loadMore: string;
-  search: string;
-  stage: string;
-  allStages: string;
-  summary: string;
-  close: string;
-  planned: string;
-  brewing: string;
-  fermenting: string;
-  conditioning: string;
-  packaging: string;
-  completed: string;
-  cancelled: string;
-  volume: string;
+export interface BatchComparisonLabels {
   plannedVolume: string;
   actualVolume: string;
   stepsDone: string;
@@ -30,6 +11,31 @@ export interface BatchText {
   actualColumn: string;
   notRecorded: string;
   noStepData: string;
+}
+
+export interface BatchSummaryLabels extends BatchComparisonLabels {
+  summary: string;
+  close: string;
+}
+
+export interface BatchText extends BatchSummaryLabels {
+  title: string;
+  loading: string;
+  error: string;
+  empty: string;
+  retry: string;
+  loadMore: string;
+  search: string;
+  stage: string;
+  allStages: string;
+  planned: string;
+  brewing: string;
+  fermenting: string;
+  conditioning: string;
+  packaging: string;
+  completed: string;
+  cancelled: string;
+  volume: string;
   openBrewDay: string;
   backToSummary: string;
   batchName: string;

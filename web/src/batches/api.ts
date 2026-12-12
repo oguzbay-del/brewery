@@ -10,6 +10,9 @@ export type BatchSummaryData = {
   difference?: Record<string, unknown>;
   ingredients?: unknown[];
   steps?: { done: number; total: number; items: unknown[] };
+  batchstep_list?: unknown[];
+  batchactual_list?: unknown[];
+  batchactuals?: unknown[];
   stage_events?: unknown[];
 };
 
@@ -60,6 +63,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+function asArray(value: unknown): unknown[] {
+  return Array.isArray(value) ? value : [];
+}
+
 function firstNumber(row: Record<string, unknown>, keys: string[]): number | null {
   for (const key of keys) {
     const value = row[key];
@@ -80,25 +87,40 @@ function firstString(row: Record<string, unknown>, keys: string[]): string | nul
   return null;
 }
 
-export function toBatchStepActuals(summary: BatchSummaryData): BatchStepActual[] {
-  const items = summary.steps?.items ?? [];
-  return items.map((item, index) => {
+function stepRows(summary: BatchSummaryData): unknown[] {
+  const list = asArray(summary.batchstep_list);
+  return list.length > 0 ? list : asArray(summary.steps?.items);
+}
+
+function actualRows(summary: BatchSummaryData): unknown[] {
+  const list = asArray(summary.batchactual_list);
+  return list.length > 0 ? list : asArray(summary.batchactuals);
+}
+
+function actualSecondsByStep(rows: unknown[]): Map<string, number | null> {
+  const actuals = new Map<string, number | null>();
+  for (const item of rows) {
     const row = isRecord(item) ? item : {};
+    const id = firstString(row, ['batchstep_id', 'step_id', 'id']);
+    if (id === null) {
+      continue;
+    }
+    actuals.set(id, firstNumber(row, ['actual_seconds']));
+  }
+  return actuals;
+}
+
+export function toBatchStepActuals(summary: BatchSummaryData): BatchStepActual[] {
+  const actuals = actualSecondsByStep(actualRows(summary));
+  return stepRows(summary).map((item, index) => {
+    const row = isRecord(item) ? item : {};
+    const id = firstString(row, ['batchstep_id', 'id']) ?? String(index);
+    const ownActual = firstNumber(row, ['actual_seconds']);
     return {
-      id: firstString(row, ['id', 'batchstep_id']) ?? String(index),
-      name: firstString(row, ['name', 'label', 'batchstep_name']) ?? `#${index + 1}`,
-      planned: firstNumber(row, [
-        'planned',
-        'batchstep_planned',
-        'batchstep_value',
-        'batchstep_amount',
-      ]),
-      actual: firstNumber(row, [
-        'actual',
-        'batchactual_actual',
-        'batchactual_value',
-        'batchactual_amount',
-      ]),
+      id,
+      name: firstString(row, ['name', 'batchstep_name', 'label']) ?? `#${index + 1}`,
+      planned: firstNumber(row, ['planned_seconds']),
+      actual: actuals.has(id) ? (actuals.get(id) ?? null) : ownActual,
     };
   });
 }

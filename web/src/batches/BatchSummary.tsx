@@ -1,9 +1,9 @@
 import { toBatchStepActuals, type BatchSummaryData } from './api';
-import type { BatchText } from './text';
+import type { BatchSummaryLabels } from './text';
 
 interface Props {
   summary: BatchSummaryData;
-  strings: BatchText;
+  strings: BatchSummaryLabels;
   onClose: () => void;
 }
 
