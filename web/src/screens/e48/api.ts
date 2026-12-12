@@ -7,7 +7,7 @@ export type AccountDeletionView = components['schemas']['AccountDeletionView'];
 type CeremonyStart = components['schemas']['CeremonyStart'];
 
 export function getAccountDeletion(signal?: AbortSignal): Promise<AccountDeletionView | null> {
-  return apiFetch('/v1/me/deletion', { signal });
+  return apiFetch('/v1/me/deletion', { method: 'GET', signal });
 }
 
 // The server requires an Idempotency-Key on this POST (428 without it). The key is kept

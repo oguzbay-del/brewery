@@ -89,7 +89,18 @@ export default function EquipmentScreen({ workspaceId }: EquipmentScreenProps) {
               onCreated={(equipment) => {
                 setWizardOpen(false);
                 setCreated(equipment);
-                load();
+                setState((prev) =>
+                  prev.workspaceId === workspaceId && prev.kind === 'ready'
+                    ? {
+                        workspaceId,
+                        kind: 'ready',
+                        items: [
+                          equipment,
+                          ...prev.items.filter((item) => item.id !== equipment.id),
+                        ],
+                      }
+                    : prev,
+                );
               }}
               onCancel={() => setWizardOpen(false)}
               onForbidden={onForbidden}

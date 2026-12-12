@@ -43,7 +43,7 @@ afterEach(() => {
 });
 
 describe('E12Route', () => {
-  it('sends the selected profile, salts and acids and shows the server results', async () => {
+  it('sends the selected profile and the salts and shows the server results', async () => {
     api.calculateWater.mockResolvedValue({
       water_ph: 7.4,
       mash_ph: { estimated_ph: 5.41 },
@@ -59,6 +59,51 @@ describe('E12Route', () => {
     const body = api.calculateWater.mock.calls[0]?.[1];
     expect(body?.waters[0]?.ions.calcium_ppm).toBe(50);
     expect(body?.salts).toEqual([{ salt: 'gypsum', amount_g: 3, usage: 'mash' }]);
+    // No acid volume was entered, so the request has no acid dose.
+    expect(body?.mash_ph?.acids).toEqual([]);
+  });
+
+  it('sends the acid volume and the acid concentration', async () => {
+    api.calculateWater.mockResolvedValue({ mash_ph: { estimated_ph: 5.4 } });
+    render(<E12Route workspaceId="w1" context={context} />);
+    const volume = await screen.findByLabelText(
+      new RegExp(`${text.acid.lactic}, ${text.volume}`, 'i'),
+    );
+    fireEvent.change(volume, { target: { value: '2.5' } });
+    fireEvent.blur(volume);
+    fireEvent.click(screen.getByRole('button', { name: text.calculate }));
+    await screen.findByText('5.4');
+    const body = api.calculateWater.mock.calls[0]?.[1];
+    expect(body?.mash_ph?.acids).toEqual([
+      { acid: 'lactic', volume_ml: 2.5, concentration_pct: 88 },
+    ]);
+  });
+
+  it('uses the acid concentration that the user enters', async () => {
+    api.calculateWater.mockResolvedValue({ mash_ph: { estimated_ph: 5.4 } });
+    render(<E12Route workspaceId="w1" context={context} />);
+    const volume = await screen.findByLabelText(
+      new RegExp(`${text.acid.lactic}, ${text.volume}`, 'i'),
+    );
+    fireEvent.change(volume, { target: { value: '2' } });
+    fireEvent.blur(volume);
+    const concentration = screen.getByLabelText(
+      new RegExp(`${text.acid.lactic}, ${text.concentration}`, 'i'),
+    );
+    fireEvent.change(concentration, { target: { value: '80' } });
+    fireEvent.blur(concentration);
+    fireEvent.click(screen.getByRole('button', { name: text.calculate }));
+    await screen.findByText('5.4');
+    const body = api.calculateWater.mock.calls[0]?.[1];
+    expect(body?.mash_ph?.acids).toEqual([{ acid: 'lactic', volume_ml: 2, concentration_pct: 80 }]);
+  });
+
+  it('shows the profile match of the last calculation', async () => {
+    api.calculateWater.mockResolvedValue({ water_ph: 7.4, mash_ph: { estimated_ph: 5.41 } });
+    render(<E12Route workspaceId="w1" context={context} />);
+    fireEvent.click(await screen.findByRole('button', { name: text.calculate }));
+    expect(await screen.findByRole('heading', { name: text.matchLabel })).toBeInTheDocument();
+    expect(screen.getByText('Tap', { selector: 'strong' })).toBeInTheDocument();
   });
 
   it('shows a calculation error', async () => {
@@ -66,6 +111,7 @@ describe('E12Route', () => {
     render(<E12Route workspaceId="w1" context={context} />);
     fireEvent.click(await screen.findByRole('button', { name: text.calculate }));
     expect(await screen.findByText(text.calcErrorTitle)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: text.matchLabel })).toBeNull();
   });
 
   it('shows a permission message when the calculation is forbidden', async () => {

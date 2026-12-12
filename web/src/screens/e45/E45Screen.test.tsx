@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { E45Screen, type E45TankRow, type E45Text } from './index';
+import { E45Screen, type E45TankTourRow, type E45Text } from './index';
 
 const text: E45Text = {
   title: 'T-title',
@@ -8,43 +8,62 @@ const text: E45Text = {
   tableLabel: 'T-table',
   printLabel: 'T-print',
   columns: {
-    tank: 'C-tank',
+    vessel: 'C-vessel',
     batch: 'C-batch',
-    stage: 'C-stage',
-    temperature: 'C-temp',
-    gravity: 'C-gravity',
-    pressure: 'C-pressure',
-    note: 'C-note',
+    daysInVessel: 'C-days',
+    lastMeasurement: 'C-measurement',
+    status: 'C-status',
+    alerts: 'C-alerts',
   },
   loadingTitle: 'T-loading',
   emptyTitle: 'T-empty',
+  emptyDescription: 'T-empty-desc',
   errorTitle: 'T-error',
+  errorDescription: 'T-error-desc',
   retryLabel: 'T-retry',
   permissionTitle: 'T-denied',
 };
 
-const rows: E45TankRow[] = [
+const rows: E45TankTourRow[] = [
   {
-    id: '1',
-    tank: 'FV-1',
-    batch: 'B-10',
-    stage: 'S-ferm',
-    temperature: '18.5',
-    gravity: '1.012',
-    pressure: '0.2',
-    note: 'N-ok',
+    id: 'vessel-1',
+    vesselName: 'FV-1',
+    status: 'fermenting',
+    batchName: 'Pale ale',
+    daysInVessel: 4,
+    lastMeasurement: {
+      kind: 'gravity',
+      value: 1.02,
+      unit: 'SG',
+      at: '2027-01-10T07:30:00Z',
+    },
+    alerts: [{ code: 'stale_measurement', severity: 'warning' }],
   },
 ];
 
 afterEach(cleanup);
 
 describe('E45Screen', () => {
-  it('renders rows and summaries from props', () => {
+  it('renders tank round rows and summaries from props', () => {
     render(<E45Screen text={text} rows={rows} summaries={[{ label: 'S-open', value: '3' }]} />);
     expect(screen.getByRole('heading', { name: 'T-title' })).toBeTruthy();
     expect(screen.getByRole('grid', { name: 'T-table' })).toBeTruthy();
     expect(screen.getByText('FV-1')).toBeTruthy();
+    expect(screen.getByText('Pale ale')).toBeTruthy();
+    expect(screen.getByText('4')).toBeTruthy();
+    expect(screen.getByText('1.02 SG (gravity)')).toBeTruthy();
+    expect(screen.getByText('fermenting')).toBeTruthy();
+    expect(screen.getByText('warning: stale_measurement')).toBeTruthy();
     expect(screen.getByText('S-open')).toBeTruthy();
+  });
+
+  it('renders a dash when a row has no measurement or alert', () => {
+    const empty: E45TankTourRow[] = [
+      { id: 'vessel-2', vesselName: 'FV-2', status: 'clean', batchName: 'B-2', daysInVessel: 1 },
+    ];
+    render(<E45Screen text={text} rows={empty} />);
+    expect(screen.getByText('FV-2')).toBeTruthy();
+    expect(screen.getAllByText('-')).toHaveLength(2);
   });
 
   it('calls onPrint', () => {
@@ -57,6 +76,7 @@ describe('E45Screen', () => {
   it('shows empty state', () => {
     render(<E45Screen text={text} rows={[]} />);
     expect(screen.getByText('T-empty')).toBeTruthy();
+    expect(screen.getByText('T-empty-desc')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'T-print' })).toBeNull();
   });
 

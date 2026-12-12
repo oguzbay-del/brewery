@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 struct InvitationAcceptText: Sendable {
@@ -10,6 +11,10 @@ struct InvitationAcceptText: Sendable {
     let role: String
     let retry: String
     let failure: @Sendable (AccountAccessFailure) -> SupportFailureText
+
+    // Shared-device PIN step text. Catalog binding is tracked in #849.
+    var pinLabel: String = ""
+    var pinHint: String = ""
 }
 
 /// E64 pane-dk. Invitation metadata, signed-in authentication, shared-device PIN
@@ -19,42 +24,211 @@ struct InvitationAcceptView: View {
     let token: String
     let text: InvitationAcceptText
 
+    @State private var pin = ""
+
+    private var trimmedToken: String {
+        token.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     var body: some View {
+        ScrollView {
+            VStack(spacing: DemlemeMetric.space4) {
+                card
+            }
+            .frame(maxWidth: .infinity)
+            .padding(DemlemeMetric.space5)
+        }
+        .background(DemlemeColor.bg)
+        .navigationTitle(text.title)
+        .accessibilityIdentifier("screen.e64")
+    }
+
+    private var card: some View {
         VStack(spacing: DemlemeMetric.space4) {
             Text(text.prompt)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(DemlemeColor.label2)
-            if let acceptance = store.acceptance {
-                Callout(tone: .success, title: text.accepted)
-                    .accessibilityIdentifier("invitation.accepted")
-                GroupBox {
-                    LabeledContent(text.workspace, value: acceptance.workspaceID.uuidString)
-                    LabeledContent(text.member, value: acceptance.memberID.uuidString)
-                    LabeledContent(text.role, value: acceptance.roleID.uuidString)
-                }
-            } else if let failure = store.failure {
-                let value = text.failure(failure)
-                Callout(
-                    tone: .error,
-                    title: value.title,
-                    message: value.message,
-                    action: CalloutAction(title: text.retry) {
-                        Task { await store.accept(token: token) }
-                    }
-                )
-                .accessibilityIdentifier("invitation.error")
-            } else {
-                Button(text.accept) {
-                    Task { await store.accept(token: token) }
-                }
-                .buttonStyle(.gristoraPrimary)
-                .disabled(store.isAccepting || token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .accessibilityIdentifier("invitation.accept")
-            }
+                .frame(maxWidth: .infinity)
+
+            content
         }
         .padding(DemlemeMetric.space5)
         .frame(maxWidth: 560)
-        .navigationTitle(text.title)
-        .accessibilityIdentifier("screen.e64")
+        .background(
+            DemlemeColor.card,
+            in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
+        )
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let acceptance = store.acceptance {
+            acceptedContent(acceptance)
+        } else if let failure = store.failure {
+            failureContent(failure)
+        } else {
+            acceptButton
+        }
+    }
+
+    private func acceptedContent(_ acceptance: InvitationAcceptance) -> some View {
+        VStack(spacing: DemlemeMetric.space4) {
+            Callout(tone: .success, title: text.accepted)
+                .accessibilityIdentifier("invitation.accepted")
+            GroupBox {
+                LabeledContent(text.workspace, value: acceptance.workspaceID.uuidString)
+                LabeledContent(text.member, value: acceptance.memberID.uuidString)
+                LabeledContent(text.role, value: acceptance.roleID.uuidString)
+            }
+            pinStep
+        }
+    }
+
+    private func failureContent(_ failure: AccountAccessFailure) -> some View {
+        let value = text.failure(failure)
+        return Callout(
+            tone: .error,
+            title: value.title,
+            message: value.message,
+            action: CalloutAction(title: text.retry) {
+                Task { await store.accept(token: trimmedToken) }
+            }
+        )
+        .accessibilityIdentifier("invitation.error")
+    }
+
+    private var acceptButton: some View {
+        Button(text.accept) {
+            Task { await store.accept(token: trimmedToken) }
+        }
+        .buttonStyle(.gristoraPrimary)
+        .disabled(store.isAccepting || trimmedToken.isEmpty)
+        .accessibilityIdentifier("invitation.accept")
+    }
+
+    // Shared-device PIN step. This field is view state only: the view must not
+    // call shareddevices_switch or shareddevices_pinset.
+    private var pinStep: some View {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
+            if !text.pinLabel.isEmpty {
+                Text(text.pinLabel)
+                    .font(.headline)
+                    .foregroundStyle(DemlemeColor.label)
+            }
+            SecureField(text.pinLabel, text: $pin)
+                .textContentType(.password)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .padding(DemlemeMetric.space3)
+                .background(
+                    DemlemeColor.fill,
+                    in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
+                )
+                .accessibilityIdentifier("invitation.pin")
+            if !text.pinHint.isEmpty {
+                Text(text.pinHint)
+                    .font(.footnote)
+                    .foregroundStyle(DemlemeColor.label2)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
+
+#if DEBUG
+private struct PreviewInvitationService: InvitationService {
+    let shouldFail: Bool
+
+    func accept(token _: String) async throws -> InvitationAcceptance {
+        if shouldFail {
+            throw InvitationServiceError.unreadableResponse
+        }
+        return InvitationAcceptance(
+            workspaceID: UUID(),
+            memberID: UUID(),
+            roleID: UUID(),
+            scopeKind: nil,
+            scopeID: nil
+        )
+    }
+}
+
+private struct InvitationPreview: View {
+    @State private var store: InvitationStore
+    let text: InvitationAcceptText
+    let autoAccept: Bool
+
+    init(text: InvitationAcceptText, autoAccept: Bool) {
+        self.text = text
+        self.autoAccept = autoAccept
+        let service = PreviewInvitationService(shouldFail: false)
+        _store = State(initialValue: InvitationStore(service: service))
+    }
+
+    var body: some View {
+        NavigationStack {
+            InvitationAcceptView(store: store, token: "preview-token", text: text)
+        }
+        .task {
+            if autoAccept {
+                _ = await store.accept(token: "preview-token")
+            }
+        }
+    }
+}
+
+extension InvitationAcceptText {
+    // Preview-only text. The failure closure is never called by these previews.
+    static let previewTR = InvitationAcceptText(
+        title: "Daveti Kabul Et",
+        prompt: "Bu çalışma alanına katılmak için daveti kabul edin.",
+        accept: "Daveti Kabul Et",
+        accepted: "Davet kabul edildi",
+        workspace: "Çalışma alanı",
+        member: "Üye",
+        role: "Rol",
+        retry: "Yeniden dene",
+        failure: { _ in fatalError("Preview only.") },
+        pinLabel: "Ortak cihaz PIN'i",
+        pinHint: "Cihazı paylaşan kişiler için 4 haneli PIN girin."
+    )
+
+    static let previewEN = InvitationAcceptText(
+        title: "Accept Invitation",
+        prompt: "Accept the invitation to join this workspace.",
+        accept: "Accept Invitation",
+        accepted: "Invitation accepted",
+        workspace: "Workspace",
+        member: "Member",
+        role: "Role",
+        retry: "Retry",
+        failure: { _ in fatalError("Preview only.") },
+        pinLabel: "Shared device PIN",
+        pinHint: "Enter a 4-digit PIN for people who share this device."
+    )
+}
+
+#Preview("Light TR idle") {
+    InvitationPreview(text: .previewTR, autoAccept: false)
+        .preferredColorScheme(.light)
+        .environment(\.locale, Locale(identifier: "tr"))
+}
+
+#Preview("Dark EN accepted") {
+    InvitationPreview(text: .previewEN, autoAccept: true)
+        .preferredColorScheme(.dark)
+        .environment(\.locale, Locale(identifier: "en"))
+}
+
+#Preview("Largest type idle") {
+    InvitationPreview(text: .previewTR, autoAccept: false)
+        .preferredColorScheme(.light)
+        .environment(\.dynamicTypeSize, .accessibility5)
+}
+
+#Preview("Largest type accepted") {
+    InvitationPreview(text: .previewTR, autoAccept: true)
+        .preferredColorScheme(.dark)
+        .environment(\.dynamicTypeSize, .accessibility5)
+}
+#endif

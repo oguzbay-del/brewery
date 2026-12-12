@@ -9,6 +9,8 @@ struct InvitationAcceptance: Sendable, Equatable {
 }
 
 protocol InvitationService: Sendable {
+    /// Accepts an invitation token. The server decides whether the token is
+    /// valid or expired. The client must not compare it with the device clock.
     func accept(token: String) async throws -> InvitationAcceptance
 }
 

@@ -241,3 +241,63 @@ After recording these results, the regenerated tracked files
 `manifest.json`) were reverted with `git checkout -- marketing-site/public/
 images/photos/` and not committed. `dist/`, `node_modules/` and
 `social-card.png` are gitignored and were not committed either.
+
+## Source and candidate visual inspection — 12 December 2026
+
+This check used main `f6f29e70bea7b7be343b925cea618d50cdd3dbc9`.
+The original archive and the 30 November team source were available. The
+reviewer opened the original carboy image, the original team image, both
+tracked 896 px JPEGs, and the corrected fermentation JPEG as actual images.
+This is a visual inspection of those images; it is not a browser or production
+acceptance result.
+
+The tracked fermentation image cuts through the airlock at its top edge. The
+corrected candidate contains the complete cap and airlock with visible space
+above the cap. The lower body is cropped, as expected from the 3:2 geometry.
+The team source already places the front brewer in front of part of the rear
+brewer's face. The tracked crop retains both heads within its edges. That
+occlusion comes from the source composition and cannot be removed by shifting
+the crop. Keep the team focal value unchanged.
+
+The actual optimizer generated the candidate into a temporary directory. Its
+`optimize_photos(source_dir, output_dir)` function accepts the output directory
+explicitly, so this command does not write tracked public assets:
+
+```bash
+python3 - <<'PY'
+import importlib.util
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('photos', 'scripts/optimize-photos.py')
+photos = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(photos)
+photos.optimize_photos(Path('../fotograflar-ham'), Path('/tmp/gristora-498-candidates'))
+PY
+```
+
+The run used Pillow 13.0.0 with AVIF support. Its manifest recorded fermentation
+crop `[0, 98, 896, 695]` and team crop `[0, 68, 1024, 750]`. Inspection of all
+12 files confirmed JPEG, WebP and AVIF at 640x426 and 896x597 for each key.
+The visually inspected fermentation 896 px JPEG had SHA-256
+`8e18d7cec3e0fb5e0426e4a57e19622112fa8484c79398797277bea0245b179b`.
+Re-encoding with another Pillow version can change the file hash; the source
+hashes and crop geometry remain the reproducible inputs.
+
+Current scoped checks: `python3 scripts/test_photo_crops.py` passed 12 tests;
+`python3 scripts/test_optimize_photos.py` passed 11 tests. Both ran in an
+isolated worktree; `git status --short` stayed empty before this report edit.
+
+The tracked delivery is still stale. This issue excludes generated public
+images and manifest edits, so this record does not replace those files or
+close #498. The asset delivery owner must publish the corrected generated
+outputs in its permitted scope, then verify the real page framing.
+
+The full site checks ran in `/tmp/ajan12-marketing/marketing-site`, a copy of
+this worktree's marketing files with `fotograflar-ham` linked read-only by use
+to the original source directory. `npm install --no-package-lock
+--ignore-scripts` restored 276 packages in the scratch copy. `npm run check`
+reported 75 files with zero errors, warnings or hints. `npm run build` used
+the declared Pillow 12.3.0 optimizer, rendered the social card and built all
+55 pages. `npm run validate:site` passed 5259 checks with zero failures.
+The build regenerated images only in that temporary copy. The scratch
+`node_modules` directory was removed after the checks to free disk space.
+The worktree has no generated asset changes.

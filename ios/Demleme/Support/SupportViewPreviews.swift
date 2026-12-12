@@ -107,7 +107,7 @@ private enum SupportViewPreview {
     }
 }
 
-#Preview("E63 iPad light TR") {
+#Preview("E63 iPad split light TR") {
     let detail = SupportViewPreview.detail
     SupportView(
         store: SupportStore(
@@ -118,7 +118,29 @@ private enum SupportViewPreview {
     .preferredColorScheme(.light)
 }
 
-#Preview("E63 iPad dark EN") {
+#Preview("E63 iPad split light EN") {
+    let detail = SupportViewPreview.detail
+    SupportView(
+        store: SupportStore(
+            service: FixtureSupportService(requests: [detail])
+        ),
+        text: .preview(locale: .en)
+    )
+    .preferredColorScheme(.light)
+}
+
+#Preview("E63 iPad split dark TR") {
+    let detail = SupportViewPreview.detail
+    SupportView(
+        store: SupportStore(
+            service: FixtureSupportService(requests: [detail])
+        ),
+        text: .preview(locale: .tr)
+    )
+    .preferredColorScheme(.dark)
+}
+
+#Preview("E63 iPad split dark EN") {
     let detail = SupportViewPreview.detail
     SupportView(
         store: SupportStore(
@@ -129,7 +151,17 @@ private enum SupportViewPreview {
     .preferredColorScheme(.dark)
 }
 
-#Preview("E63 Dynamic Type") {
+#Preview("E63 iPad split empty") {
+    SupportView(
+        store: SupportStore(
+            service: FixtureSupportService(requests: [])
+        ),
+        text: .preview(locale: .en)
+    )
+    .preferredColorScheme(.light)
+}
+
+#Preview("E63 iPad split Dynamic Type (accessibility5)") {
     let detail = SupportViewPreview.detail
     SupportView(
         store: SupportStore(
@@ -137,6 +169,6 @@ private enum SupportViewPreview {
         ),
         text: .preview(locale: .en)
     )
-    .environment(\.dynamicTypeSize, .accessibility3)
+    .environment(\.dynamicTypeSize, .accessibility5)
 }
 #endif
