@@ -183,6 +183,27 @@ describe('StockReceiving', () => {
     expect(onSaved).toHaveBeenCalledWith(result);
   });
 
+  it('shows an empty state when the workspace has no stock lots', async () => {
+    api.listStockLots.mockResolvedValueOnce([]);
+    show();
+
+    expect(await screen.findByText('No stock lots')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Record count' })).not.toBeInTheDocument();
+  });
+
+  it('shows an empty state when no ingredients are available', async () => {
+    show({ ingredients: [] });
+
+    expect(await screen.findByText('No ingredients available')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Receive stock' })).toBeDisabled();
+  });
+
+  it('shows the server quantity for the selected lot without deriving it', async () => {
+    show();
+
+    expect(await screen.findByText('Server quantity: 2 kg')).toBeInTheDocument();
+  });
+
   it('blocks duplicate submits and reuses the same receipt intent on retry', async () => {
     let reject!: (error: Error) => void;
     api.receiveStock

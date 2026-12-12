@@ -138,7 +138,7 @@ def _task(task, now):
     _fail(_positive(number) and task["task_id"] == f"issue-{number}", "task_id")
     _fail(isinstance(task["class"], str) and task["class"] in {"A", "B", "C"}, "class_invalid")
     _fail(isinstance(task["owner"], str) and task["owner"] in
-          {"claude", "chatgpt", "codex", "copilot", "deepseek"}, "owner_invalid")
+          {"claude", "chatgpt", "codex", "copilot", "deepseek", "kaptan"}, "owner_invalid")
     labels = task["labels"]
     _fail(_strings(labels, ordered=True), "labels_invalid")
     _fail([x for x in labels if x.startswith("assigned-")] ==
@@ -261,3 +261,4 @@ def build_context(task, sources, *, rules_commit, current_main, now,
               "token_budget": token_budget, "truncated": truncated,
               "blueprint": deepcopy(blueprint)}
     return ContextResult(packet, source_text)
+

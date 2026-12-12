@@ -78,10 +78,8 @@ export default function SearchScreen({ workspaceId, labels, onSelect }: SearchSc
   }, [category, key, text, tooLong, workspaceId]);
 
   const current = previousKey === key && state?.key === key ? state : null;
-  const items =
-    current?.kind === 'ready'
-      ? searchTypes.flatMap((type) => current.items.filter((item) => item.type === type))
-      : [];
+  // Show the server order. The web app does not sort or rank the results.
+  const items = current?.kind === 'ready' ? current.items : [];
   const resultId = `${id}-results`;
 
   function focusResult(index: number) {
@@ -164,56 +162,43 @@ export default function SearchScreen({ workspaceId, labels, onSelect }: SearchSc
             (items.length === 0 ? (
               <StateView kind="empty" title={labels.empty} />
             ) : (
-              <div id={resultId} className="workspace-search__groups">
-                {searchTypes.map((type) => {
-                  const groupedItems = items.filter((item) => item.type === type);
-                  return groupedItems.length ? (
-                    <section key={type} aria-label={labels.categories[type]}>
-                      <h2>{labels.categories[type]}</h2>
-                      <ul>
-                        {groupedItems.map((item) => {
-                          const index = items.indexOf(item);
-                          return (
-                            <li key={`${item.type}-${item.id}`}>
-                              <button
-                                ref={(node) => {
-                                  resultButtons.current[index] = node;
-                                }}
-                                type="button"
-                                onClick={() => onSelect(item)}
-                                onKeyDown={(event) => {
-                                  if (event.key === 'ArrowDown') {
-                                    event.preventDefault();
-                                    focusResult(index + 1);
-                                  } else if (event.key === 'ArrowUp') {
-                                    event.preventDefault();
-                                    if (index === 0) input.current?.focus();
-                                    else focusResult(index - 1);
-                                  } else if (event.key === 'Escape') {
-                                    event.preventDefault();
-                                    input.current?.focus();
-                                  } else if (event.key === 'Enter' || event.key === ' ') {
-                                    event.preventDefault();
-                                    onSelect(item);
-                                  }
-                                }}
-                              >
-                                <span>{item.title}</span>
-                                {item.subtitle && (
-                                  <>
-                                    {' '}
-                                    <span>{item.subtitle}</span>
-                                  </>
-                                )}
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    </section>
-                  ) : null;
-                })}
-              </div>
+              <ul id={resultId} className="workspace-search__groups">
+                {items.map((item, index) => (
+                  <li key={`${item.type}-${item.id}`}>
+                    <button
+                      ref={(node) => {
+                        resultButtons.current[index] = node;
+                      }}
+                      type="button"
+                      onClick={() => onSelect(item)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'ArrowDown') {
+                          event.preventDefault();
+                          focusResult(index + 1);
+                        } else if (event.key === 'ArrowUp') {
+                          event.preventDefault();
+                          if (index === 0) input.current?.focus();
+                          else focusResult(index - 1);
+                        } else if (event.key === 'Escape') {
+                          event.preventDefault();
+                          input.current?.focus();
+                        } else if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          onSelect(item);
+                        }
+                      }}
+                    >
+                      <span>{item.title}</span>
+                      {item.subtitle && (
+                        <>
+                          {' '}
+                          <span>{item.subtitle}</span>
+                        </>
+                      )}
+                    </button>
+                  </li>
+                ))}
+              </ul>
             ))}
         </>
       )}

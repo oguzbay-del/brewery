@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import { Button } from '../../kit';
 import { ApiError } from '../../api/errors';
 import { E50Screen, type E50ScreenState, type E50TraceRow } from './E50Screen';
-import { findStockLots, listRecallContainers, type RecallContainer, type StockLot } from './api';
+import { findStockLots, getLotTrace, type RecallContainer, type StockLot } from './api';
 import { e50Text, type E50Text } from './text';
 
 export interface E50RouteProps {
@@ -48,8 +48,8 @@ export function E50Route({ workspaceId }: E50RouteProps) {
         .then(async (lots) => {
           const lot = lots.items.find((item) => item.lot_code === code);
           if (!lot) return { kind: 'notFound' } as const;
-          const containers = await listRecallContainers(workspaceId, lot.id);
-          return { kind: 'ready', lot, containers: containers.items } as const;
+          const trace = await getLotTrace(workspaceId, lot.id);
+          return { kind: 'ready', lot, containers: trace.containers.items } as const;
         })
         .then((next) => {
           if (current === requestId.current) setLoad(next);

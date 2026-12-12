@@ -16,6 +16,15 @@ import AlertRulesScreen from './AlertRulesScreen';
 import { ApiError } from '../api/errors';
 import type { AlertRule } from './api';
 
+function editButton(index: number): HTMLElement {
+  const buttons = screen.getAllByRole('button', { name: 'Edit' });
+  const button = buttons.find((_, position) => position === index);
+  if (!button) {
+    throw new Error(`The test needs an edit button at index ${index}.`);
+  }
+  return button;
+}
+
 beforeEach(() => {
   api.listAlertRules.mockReset();
   api.createAlertRule.mockReset();
@@ -276,6 +285,117 @@ describe('AlertRulesScreen', () => {
     await waitFor(() => expect(api.updateAlertRule).toHaveBeenCalled());
   });
 
+  it('shows the values of the rule in the edit form', async () => {
+    api.listAlertRules.mockResolvedValue([
+      {
+        id: 'r-1',
+        name: 'Too warm',
+        condition: {
+          schema_version: 1,
+          measurement: 'gravity',
+          op: 'gte',
+          value: 1.06,
+          cooldown_min: 30,
+        },
+        priority: 1,
+        enabled: true,
+        version: 4,
+      },
+    ]);
+
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+
+    expect(screen.getByRole('form', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveValue('Too warm');
+    expect(screen.getByLabelText('Measurement')).toHaveValue('gravity');
+    expect(screen.getByLabelText('Value')).toHaveValue(1.06);
+  });
+
+  it('shows the new values after a successful edit', async () => {
+    const original = {
+      id: 'r-1',
+      name: 'Too warm',
+      condition: {},
+      priority: 1,
+      enabled: true,
+      version: 2,
+    };
+    const updated = {
+      id: 'r-1',
+      name: 'Too hot',
+      condition: {},
+      priority: 2,
+      enabled: true,
+      version: 3,
+    };
+    api.listAlertRules.mockResolvedValueOnce([original]).mockResolvedValueOnce([updated]);
+    api.updateAlertRule.mockResolvedValue(updated);
+
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Too hot' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByText('Too hot')).toBeInTheDocument();
+    expect(screen.queryByText('Too warm')).not.toBeInTheDocument();
+    expect(screen.queryByRole('form')).not.toBeInTheDocument();
+    expect(api.updateAlertRule).toHaveBeenCalledWith(
+      'ws-1',
+      'r-1',
+      expect.objectContaining({ name: 'Too hot' }),
+      2,
+    );
+  });
+
+  it('shows the values of the rule that the user selects', async () => {
+    api.listAlertRules.mockResolvedValue([
+      { id: 'r-1', name: 'Too warm', condition: {}, priority: 1, enabled: true, version: 2 },
+      { id: 'r-2', name: 'Too cold', condition: {}, priority: 3, enabled: true, version: 2 },
+    ]);
+
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+    await screen.findAllByRole('button', { name: 'Edit' });
+
+    fireEvent.click(editButton(0));
+    expect(screen.getByLabelText('Name')).toHaveValue('Too warm');
+    fireEvent.click(editButton(1));
+    expect(screen.getByLabelText('Name')).toHaveValue('Too cold');
+  });
+
+  it('keeps the edit form open when the rule version is stale', async () => {
+    const { StaleVersionError } = await import('../api/errors');
+    api.listAlertRules.mockResolvedValue([
+      { id: 'r-1', name: 'Too warm', condition: {}, priority: 1, enabled: true, version: 2 },
+    ]);
+    api.updateAlertRule.mockRejectedValue(new StaleVersionError(412, null));
+
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Too hot' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(
+      await screen.findByText('Changed by someone else. Reload the rules.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Edit' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveValue('Too hot');
+  });
+
+  it('keeps the edit form open when the update fails', async () => {
+    api.listAlertRules.mockResolvedValue([
+      { id: 'r-1', name: 'Too warm', condition: {}, priority: 1, enabled: true, version: 2 },
+    ]);
+    api.updateAlertRule.mockRejectedValue(new ApiError(403, null));
+
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Alert rules could not be loaded.');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
   it('removes a rule after confirmation', async () => {
     const rule = {
       id: 'r-1',
@@ -323,6 +443,41 @@ describe('AlertRulesScreen', () => {
     expect(
       await screen.findByText('Changed by someone else. Reload the rules.'),
     ).toBeInTheDocument();
+  });
+
+  it('shows an accessible error when the remove request fails', async () => {
+    api.listAlertRules.mockResolvedValue([
+      { id: 'r-1', name: 'Too warm', condition: {}, priority: 1, enabled: true, version: 2 },
+    ]);
+    api.deleteAlertRule.mockRejectedValue(new ApiError(500, null));
+
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Alert rules could not be loaded.');
+    expect(screen.queryByText('Too warm')).not.toBeInTheDocument();
+  });
+
+  it('disables the remove button while the delete request is pending', async () => {
+    api.listAlertRules.mockResolvedValue([
+      { id: 'r-1', name: 'Too warm', condition: {}, priority: 1, enabled: true, version: 2 },
+    ]);
+    let finish!: () => void;
+    api.deleteAlertRule.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+
+    expect(api.deleteAlertRule).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Remove' })).toBeDisabled();
+
+    await act(async () => {
+      finish();
+    });
   });
 
   it('validates required fields', async () => {

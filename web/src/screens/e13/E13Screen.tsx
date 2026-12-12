@@ -64,25 +64,33 @@ export function E13Screen(props: E13ScreenProps) {
             <h2>{props.mash.title}</h2>
             <SelectField {...props.mash.profile} />
             {props.mash.sparge && <SelectField {...props.mash.sparge} />}
-            <DataTable
-              aria-label={props.mash.title}
-              rows={props.mash.steps}
-              columns={[
-                { id: 'name', header: props.mash.columns.name, render: (step) => step.name },
-                { id: 'method', header: props.mash.columns.method, render: (step) => step.method },
-                {
-                  id: 'temperature',
-                  header: props.mash.columns.temperature,
-                  render: (step) => step.temperature,
-                },
-                {
-                  id: 'duration',
-                  header: props.mash.columns.duration,
-                  render: (step) => step.duration,
-                },
-                { id: 'water', header: props.mash.columns.water, render: (step) => step.water },
-              ]}
-            />
+            {props.mash.steps.length === 0 ? (
+              <p className="e13-mash-empty">No mash steps yet.</p>
+            ) : (
+              <DataTable
+                aria-label={props.mash.title}
+                rows={props.mash.steps}
+                columns={[
+                  { id: 'name', header: props.mash.columns.name, render: (step) => step.name },
+                  {
+                    id: 'method',
+                    header: props.mash.columns.method,
+                    render: (step) => step.method,
+                  },
+                  {
+                    id: 'temperature',
+                    header: props.mash.columns.temperature,
+                    render: (step) => step.temperature,
+                  },
+                  {
+                    id: 'duration',
+                    header: props.mash.columns.duration,
+                    render: (step) => step.duration,
+                  },
+                  { id: 'water', header: props.mash.columns.water, render: (step) => step.water },
+                ]}
+              />
+            )}
             {props.mash.temperatureProfile?.map((metric) => (
               <SummaryCard key={metric.label} {...metric} />
             ))}
