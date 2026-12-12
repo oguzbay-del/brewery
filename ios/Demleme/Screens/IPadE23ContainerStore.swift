@@ -1,0 +1,166 @@
+import Foundation
+import Observation
+
+enum KegAccess: Equatable, Sendable {
+    case allowed
+    case signInRequired
+    case permissionDenied
+}
+
+enum KegActionFailure: Equatable, Sendable {
+    case signInRequired
+    case permissionDenied
+    case failed(requestID: String?)
+}
+
+@MainActor
+@Observable
+final class IPadE23ContainerStore {
+    private let service: any KegService
+
+    private(set) var state: DeliveryScreenState<[KegSummary]> = .loading
+    private(set) var detailState: DeliveryScreenState<KegDetail> = .loading
+    private(set) var access: KegAccess = .allowed
+    private(set) var actionError: KegActionFailure?
+    private(set) var isBusy = false
+    private(set) var lastLabel: KegLabel?
+
+    init(service: any KegService) {
+        self.service = service
+    }
+
+    func load() async {
+        state = .loading
+        access = .allowed
+        do {
+            let kegs = try await service.list()
+            state = kegs.isEmpty ? .empty : .ready(kegs)
+        } catch {
+            applyListError(error)
+        }
+    }
+
+    func loadDetail(id: String) async {
+        detailState = .loading
+        actionError = nil
+        do {
+            detailState = .ready(try await service.get(id: id))
+        } catch {
+            applyDetailError(error)
+        }
+    }
+
+    @discardableResult
+    func create(code: String, name: String, capacityL: Double?) async -> Bool {
+        isBusy = true
+        actionError = nil
+        defer { isBusy = false }
+        do {
+            _ = try await service.create(
+                .init(code: code.isEmpty ? nil : code, name: name, capacityL: capacityL)
+            )
+            await load()
+            return true
+        } catch {
+            applyActionError(error)
+            return false
+        }
+    }
+
+    @discardableResult
+    func fill(id: String, batchID: String, volumeL: Double?, note: String?) async -> Bool {
+        isBusy = true
+        actionError = nil
+        defer { isBusy = false }
+        do {
+            let detail = try await service.fill(
+                id: id,
+                request: .init(batchID: batchID, volumeL: volumeL, note: note)
+            )
+            detailState = .ready(detail)
+            await load()
+            return true
+        } catch {
+            applyActionError(error)
+            return false
+        }
+    }
+
+    @discardableResult
+    func retire(id: String) async -> Bool {
+        isBusy = true
+        actionError = nil
+        defer { isBusy = false }
+        do {
+            let detail = try await service.retire(id: id)
+            detailState = .ready(detail)
+            await load()
+            return true
+        } catch {
+            applyActionError(error)
+            return false
+        }
+    }
+
+    @discardableResult
+    func printLabel(id: String) async -> Bool {
+        isBusy = true
+        actionError = nil
+        lastLabel = nil
+        defer { isBusy = false }
+        do {
+            lastLabel = try await service.printLabel(id: id)
+            return true
+        } catch {
+            applyActionError(error)
+            return false
+        }
+    }
+
+    private func applyListError(_ error: any Error) {
+        _ = applyAccess(error)
+        state = .failed(requestID: APIError.unwrap(error)?.requestId)
+    }
+
+    private func applyDetailError(_ error: any Error) {
+        _ = applyAccess(error)
+        detailState = .failed(requestID: APIError.unwrap(error)?.requestId)
+    }
+
+    private func applyActionError(_ error: any Error) {
+        guard let apiError = APIError.unwrap(error) else {
+            actionError = .failed(requestID: nil)
+            return
+        }
+        switch Self.access(for: apiError.status) {
+        case .signInRequired:
+            access = .signInRequired
+            actionError = .signInRequired
+        case .permissionDenied:
+            access = .permissionDenied
+            actionError = .permissionDenied
+        case .allowed:
+            actionError = .failed(requestID: apiError.requestId)
+        }
+    }
+
+    private func applyAccess(_ error: any Error) -> Bool {
+        guard let apiError = APIError.unwrap(error) else {
+            return false
+        }
+        let mapped = Self.access(for: apiError.status)
+        guard mapped != .allowed else {
+            return false
+        }
+        access = mapped
+        return true
+    }
+
+    static func access(for status: Int) -> KegAccess {
+        switch status {
+        case 401: .signInRequired
+        case 403: .permissionDenied
+        default: .allowed
+        }
+    }
+}
