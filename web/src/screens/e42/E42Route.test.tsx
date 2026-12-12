@@ -1,0 +1,94 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { ApiError } from '../../api/errors';
+import { E42Route } from './E42Route';
+import { auditText } from './text';
+
+const api = vi.hoisted(() => ({ getAuditEntries: vi.fn() }));
+vi.mock('./api', async (original) => ({
+  ...(await original<typeof import('./api')>()),
+  getAuditEntries: api.getAuditEntries,
+}));
+const entry = {
+  id: 'entry-1',
+  occurred_at: '2026-12-12T10:00:00Z',
+  actor: { id: 'actor-1', display_name: 'Ada' },
+  action: 'recipe.approve',
+  resource_type: 'recipe',
+  resource_id: 'recipe-1',
+  summary: 'Recipe approved',
+  request_id: 'request-1',
+};
+
+beforeEach(() => api.getAuditEntries.mockReset());
+afterEach(cleanup);
+
+it.each(['tr', 'en'] as const)('requires a workspace and loads %s text', async (locale) => {
+  api.getAuditEntries.mockResolvedValue({ items: [] });
+  const text = auditText(locale);
+  const { rerender } = render(<E42Route workspaceId={null} locale={locale} />);
+  expect(screen.getByText(text.workspace)).toBeInTheDocument();
+  expect(api.getAuditEntries).not.toHaveBeenCalled();
+  rerender(<E42Route workspaceId="ws-1" locale={locale} />);
+  await screen.findByText(text.empty.title);
+  expect(screen.getByRole('heading', { name: text.title })).toBeInTheDocument();
+});
+
+it('applies server filters explicitly and resets the cursor when filters change', async () => {
+  api.getAuditEntries.mockResolvedValue({ items: [entry], next_cursor: 'next-page' });
+  render(<E42Route workspaceId="ws-1" locale="en" />);
+  await screen.findByText('Ada');
+  expect(screen.getByText('Recipe approved')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+  await waitFor(() =>
+    expect(api.getAuditEntries).toHaveBeenLastCalledWith(
+      'ws-1',
+      { cursor: 'next-page' },
+      expect.any(AbortSignal),
+    ),
+  );
+  await screen.findByText('Ada');
+  fireEvent.change(screen.getByRole('textbox', { name: 'Actor ID' }), {
+    target: { value: '  actor-2  ' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Apply filters' }));
+  await waitFor(() =>
+    expect(api.getAuditEntries).toHaveBeenLastCalledWith(
+      'ws-1',
+      { actor_id: 'actor-2', action: undefined },
+      expect.any(AbortSignal),
+    ),
+  );
+});
+
+it('shows permission failures without retry and allows failed filters to be cleared', async () => {
+  api.getAuditEntries.mockRejectedValueOnce(
+    new ApiError(403, { code: 'forbidden', status: 403 } as never),
+  );
+  const { rerender } = render(<E42Route workspaceId="ws-1" locale="en" />);
+  await screen.findByText(auditText('en').permission.title);
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  api.getAuditEntries.mockRejectedValueOnce(new Error('HTTP 400'));
+  rerender(<E42Route workspaceId="ws-2" locale="en" />);
+  await screen.findByText(auditText('en').error.title);
+  api.getAuditEntries.mockResolvedValue({ items: [] });
+  fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+  await screen.findByText(auditText('en').empty.title);
+});
+
+it('aborts and ignores a previous workspace response', async () => {
+  let resolve!: (page: { items: (typeof entry)[] }) => void;
+  api.getAuditEntries.mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = done;
+    }),
+  );
+  api.getAuditEntries.mockResolvedValue({ items: [] });
+  const { rerender } = render(<E42Route workspaceId="ws-1" locale="en" />);
+  const signal = api.getAuditEntries.mock.calls[0]![2] as AbortSignal;
+  rerender(<E42Route workspaceId="ws-2" locale="en" />);
+  expect(signal.aborted).toBe(true);
+  await screen.findByText(auditText('en').empty.title);
+  resolve({ items: [entry] });
+  await waitFor(() => expect(screen.queryByText('Ada')).not.toBeInTheDocument());
+});
