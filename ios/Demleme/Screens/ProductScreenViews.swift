@@ -59,6 +59,8 @@ struct IPadProductScreensView: View {
         let reference = ProductScreenReference.reference(for: key)
         if key == .e50, let service = dependencies.lotTraceability {
             LotTraceabilityScreen(service: service)
+        } else if key.rawValue.lowercased() == "e43" {
+            QualityDeviationScreen(reference: reference)
         } else {
             switch reference.route {
             case .batchStart:
@@ -98,16 +100,20 @@ struct BatchStartScreen: View {
             Section {
                 LabeledContent(ProductScreenCopy.text("batch.name")) {
                     TextField(ProductScreenCopy.text("batch.name"), text: $name)
+                        .accessibilityIdentifier("screen.e46.name")
                 }
                 LabeledContent(ProductScreenCopy.text("batch.volume")) {
                     TextField(ProductScreenCopy.text("batch.volume"), text: $targetVolume)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("screen.e46.volume")
                 }
                 LabeledContent(ProductScreenCopy.text("batch.equipment")) {
                     TextField(ProductScreenCopy.text("batch.equipment"), text: $equipmentID)
+                        .accessibilityIdentifier("screen.e46.equipment")
                 }
                 TextField(ProductScreenCopy.text("batch.notes"), text: $notes, axis: .vertical)
+                    .accessibilityIdentifier("screen.e46.notes")
             }
             Section {
                 Button(ProductScreenCopy.text("batch.create")) {
@@ -115,11 +121,14 @@ struct BatchStartScreen: View {
                 }
                 .buttonStyle(.gristoraPrimary)
                 .disabled(parsedTargetVolume == nil || store.phase == .loading)
+                .accessibilityIdentifier("screen.e46.create")
             }
             phaseContent
         }
         .navigationTitle(ProductScreenCopy.title(.e46))
         .accessibilityIdentifier("screen.e46")
+        .frame(maxWidth: DemlemeMetric.contentMax)
+        .frame(maxWidth: .infinity)
     }
 
     private var parsedTargetVolume: Double? {
@@ -152,7 +161,7 @@ struct BatchStartScreen: View {
         case let .ready(result):
             Callout(tone: .success, title: "\(result.code) · \(result.name)")
                 .accessibilityIdentifier("screen.e46.ready")
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await create() }
             }
@@ -219,7 +228,7 @@ struct RecipeScaleScreen: View {
             ProgressView(ProductScreenCopy.loading())
         case let .ready(result):
             ScaleResultView(result: result)
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await preview() }
             }
@@ -304,7 +313,7 @@ struct HowCalculatedScreen: View {
         case let .ready(result):
             CalculationResultView(result: result)
                 .accessibilityIdentifier("screen.e51.ready")
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await load() }
             }
@@ -341,88 +350,6 @@ struct CalculationResultView: View {
     }
 }
 
-struct LotTraceabilityScreen: View {
-    let service: any LotTraceabilityService
-
-    @State private var store = ProductScreenStore<LotTraceabilityResult>()
-    @State private var lotID = ""
-
-    var body: some View {
-        Form {
-            Section {
-                LabeledContent(ProductScreenCopy.text("lot.id")) {
-                    TextField(ProductScreenCopy.text("lot.id"), text: $lotID)
-                        .multilineTextAlignment(.trailing)
-                }
-            }
-            Section {
-                Button(ProductScreenCopy.text("lot.load")) {
-                    Task { await load() }
-                }
-                .buttonStyle(.gristoraPrimary)
-                .disabled(trimmedLotID.isEmpty || store.phase == .loading)
-            }
-            phaseContent
-        }
-        .navigationTitle(ProductScreenCopy.text("screen.e50.title"))
-        .accessibilityIdentifier("screen.e50")
-    }
-
-    private var trimmedLotID: String {
-        lotID.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func load() async {
-        let id = trimmedLotID
-        guard !id.isEmpty else { return }
-        await store.runTraceability(service: service, lotID: id)
-    }
-
-    @ViewBuilder
-    private var phaseContent: some View {
-        switch store.phase {
-        case .idle:
-            EmptyView()
-        case .loading:
-            ProgressView(ProductScreenCopy.loading())
-        case let .ready(result):
-            Section {
-                if result.movements.isEmpty {
-                    Text(ProductScreenCopy.text("lot.movements.empty"))
-                        .foregroundStyle(DemlemeColor.label2)
-                } else {
-                    ForEach(result.movements) { movement in
-                        LabeledContent(movement.kind) {
-                            Text("\(UiText.number(movement.quantity)) \(movement.unit)")
-                                .monospacedDigit()
-                        }
-                    }
-                }
-            } header: {
-                Text(ProductScreenCopy.text("lot.movements.title"))
-            }
-            Section {
-                if result.containers.isEmpty {
-                    Text(ProductScreenCopy.text("lot.containers.empty"))
-                        .foregroundStyle(DemlemeColor.label2)
-                } else {
-                    ForEach(result.containers) { container in
-                        LabeledContent(container.code) {
-                            Text(container.status)
-                        }
-                    }
-                }
-            } header: {
-                Text(ProductScreenCopy.text("lot.containers.title"))
-            }
-        case .signInRequired, .permissionDenied, .notFound, .failed:
-            ProductScreenFailureView(phase: store.phase) {
-                Task { await load() }
-            }
-        }
-    }
-}
-
 struct ProductScreenBlockedView: View {
     let reference: ProductScreenReference
     let blocker: ProductScreenBlocker
@@ -437,6 +364,37 @@ struct ProductScreenBlockedView: View {
         .navigationTitle(ProductScreenCopy.title(reference.key))
         .background(DemlemeColor.bg)
         .accessibilityIdentifier("screen.\(reference.key.rawValue).blocked")
+    }
+}
+
+/// E43 quality deviation view. The record lifecycle endpoint is missing, so this
+/// screen shows the unavailable state only. It has no create, update or close action.
+struct QualityDeviationScreen: View {
+    let reference: ProductScreenReference
+
+    @State private var store = ProductScreenStore<String>()
+
+    var body: some View {
+        content
+            .navigationTitle(ProductScreenCopy.title(reference.key))
+            .background(DemlemeColor.bg)
+            .onAppear { store.markUnavailable() }
+            .accessibilityIdentifier("screen.e43")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch store.phase {
+        case .unavailable:
+            ContentUnavailableView(
+                ProductScreenCopy.blockedTitle(),
+                systemImage: "lock.shield"
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        default:
+            ProgressView(ProductScreenCopy.loading())
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 }
 
@@ -472,133 +430,8 @@ struct ProductScreenFailureView<Value: Equatable>: View {
             } else {
                 ProductScreenCopy.loadError()
             }
-        case .idle, .loading, .ready:
+        case .idle, .loading, .ready, .unavailable:
             ""
         }
     }
 }
-
-#if DEBUG
-private enum ProductScreenPreviewData {
-    static var dependencies: ProductScreenDependencies {
-        .init(
-            recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d",
-            batchStart: FixtureBatchStartService(
-                result: .init(
-                    id: "0192f1c0-7a3b-7000-8000-00000000000e",
-                    code: "B-0002",
-                    name: "Pale Ale",
-                    stage: "planned",
-                    targetVolumeL: 20
-                )
-            ),
-            recipeScale: FixtureRecipeScaleService(
-                result: .init(
-                    batchVolumeL: 40,
-                    boilVolumeL: 50,
-                    factor: 2,
-                    lines: [
-                        .init(
-                            id: "fermentables-0",
-                            group: "fermentables",
-                            name: "Pale Malt",
-                            amount: 9,
-                            unit: "kg"
-                        ),
-                    ],
-                    engineSummary: calculation
-                )
-            ),
-            calculation: FixtureRecipeCalculationService(result: calculation),
-            lotTraceability: FixtureLotTraceabilityService(
-                result: .init(
-                    movements: [
-                        .init(
-                            id: "mv-1",
-                            kind: "intake",
-                            quantity: 25,
-                            unit: "kg",
-                            occurredAt: nil,
-                            note: nil
-                        ),
-                    ],
-                    containers: [
-                        .init(id: "ct-1", code: "KEG-001", status: "filled", location: nil),
-                    ]
-                )
-            )
-        )
-    }
-
-    private static var calculation: CalculationResult {
-        .init(
-            og: 1.052,
-            fg: 1.012,
-            abvPercent: 5.2,
-            ibu: 40,
-            colorSRM: 6,
-            engineVersion: "1.0.0",
-            source: "engine"
-        )
-    }
-}
-
-#Preview("IPAD-05 · light") {
-    IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
-        .preferredColorScheme(.light)
-}
-
-#Preview("IPAD-05 · dark") {
-    IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
-        .preferredColorScheme(.dark)
-}
-
-#Preview("IPAD-05 · accessibility") {
-    IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
-        .dynamicTypeSize(.accessibility5)
-}
-
-#Preview("E50 · light") {
-    NavigationStack {
-        LotTraceabilityScreen(
-            service: FixtureLotTraceabilityService(
-                result: .init(
-                    movements: [
-                        .init(
-                            id: "mv-1",
-                            kind: "intake",
-                            quantity: 25,
-                            unit: "kg",
-                            occurredAt: nil,
-                            note: nil
-                        ),
-                        .init(
-                            id: "mv-2",
-                            kind: "transfer",
-                            quantity: 10,
-                            unit: "kg",
-                            occurredAt: nil,
-                            note: nil
-                        ),
-                    ],
-                    containers: [
-                        .init(id: "ct-1", code: "KEG-001", status: "filled", location: nil),
-                    ]
-                )
-            )
-        )
-    }
-    .preferredColorScheme(.light)
-}
-
-#Preview("E50 · dark") {
-    NavigationStack {
-        LotTraceabilityScreen(
-            service: FixtureLotTraceabilityService(
-                result: .init(movements: [], containers: [])
-            )
-        )
-    }
-    .preferredColorScheme(.dark)
-}
-#endif

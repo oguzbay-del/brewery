@@ -82,4 +82,10 @@ struct ProductScreenStoreTests {
         await store.runTraceability(service: ForbiddenLotTraceabilityService(), lotID: "lot-1")
         #expect(store.phase == .permissionDenied)
     }
+
+    @Test func markUnavailableSetsUnavailablePhase() {
+        let store = ProductScreenStore<String>()
+        store.markUnavailable()
+        #expect(store.phase == .unavailable)
+    }
 }
