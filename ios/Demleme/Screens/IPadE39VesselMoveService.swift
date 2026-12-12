@@ -19,22 +19,6 @@ struct IPadE39VesselOccupancy: Identifiable, Equatable, Sendable {
     let capacity: String?
     let fillPercent: String?
     let status: String?
-
-    init(
-        id: String,
-        name: String,
-        occupied: String?,
-        capacity: String?,
-        fillPercent: String?,
-        status: String?
-    ) {
-        self.id = id
-        self.name = name
-        self.occupied = occupied
-        self.capacity = capacity
-        self.fillPercent = fillPercent
-        self.status = status
-    }
 }
 
 struct IPadE39VesselMoveSnapshot: Equatable, Sendable {
