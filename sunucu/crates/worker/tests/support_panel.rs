@@ -295,7 +295,11 @@ async fn the_worker_applies_corrections_and_the_api_cannot_write_entitlements(ba
     assert_eq!(status, "active");
     assert_eq!(plan.as_deref(), Some("home"));
     // A second run does nothing: the correction is not pending.
-    assert!(reverify(&worker, &s, id, &store).await.contains("is applied"));
+    assert!(
+        reverify(&worker, &s, id, &store)
+            .await
+            .contains("is applied")
+    );
 
     // A state older than `last_verified_at` does not change the row: the correction ends applied.
     let id = correction(
@@ -321,7 +325,10 @@ async fn the_worker_applies_corrections_and_the_api_cannot_write_entitlements(ba
             .starts_with("no change applied")
     );
     assert_eq!(correction_status(&base, id).await, "applied");
-    assert_eq!(correction_result(&base, id).await, "no change applied: the store state is older, or another subscription is live");
+    assert_eq!(
+        correction_result(&base, id).await,
+        "no change applied: the store state is older, or another subscription is live"
+    );
     assert_eq!(audit_rows(&base, id).await, 1);
 
     // A store error ends the correction as failed, with the error text and an audit row.
