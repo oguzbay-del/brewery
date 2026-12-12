@@ -1,0 +1,211 @@
+import Foundation
+
+struct DeviceSummary: Equatable, Identifiable, Sendable {
+    let id: String
+    let kind: String
+    let name: String
+    let createdAt: String
+    let lastDataAt: String?
+}
+
+struct DevicePairingRequest: Sendable {
+    let kind: String
+    let name: String
+}
+
+protocol DeviceListService: Sendable {
+    func list() async throws -> [DeviceSummary]
+}
+
+protocol DeviceCreateService: Sendable {
+    func create(_ request: DevicePairingRequest) async throws -> DeviceSummary
+}
+
+protocol DeviceGetService: Sendable {
+    func get(deviceID: String) async throws -> DeviceSummary
+}
+
+protocol DeviceDeleteService: Sendable {
+    func delete(deviceID: String) async throws
+}
+
+struct LiveDeviceListService: DeviceListService {
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+        self.api = api
+        self.workspace = workspace ?? WorkspaceResolver(api: api)
+    }
+
+    func list() async throws -> [DeviceSummary] {
+        guard let workspaceID = try await workspace.workspaceID() else {
+            throw ProductScreenServiceError.noWorkspace
+        }
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.device_list(
+                .init(
+                    path: .init(workspace_id: workspaceID),
+                    query: .init()
+                )
+            )
+        }
+        guard case .ok = output, let data = capture.data else {
+            throw ProductScreenServiceError.unreadableResponse
+        }
+        return try decodeDevicePage(from: data).items.map(\.summary)
+    }
+}
+
+struct LiveDeviceCreateService: DeviceCreateService {
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+        self.api = api
+        self.workspace = workspace ?? WorkspaceResolver(api: api)
+    }
+
+    func create(_ request: DevicePairingRequest) async throws -> DeviceSummary {
+        guard let workspaceID = try await workspace.workspaceID() else {
+            throw ProductScreenServiceError.noWorkspace
+        }
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.device_create(
+                .init(
+                    path: .init(workspace_id: workspaceID),
+                    body: .json(
+                        .init(
+                            kind: request.kind,
+                            name: request.name,
+                            batch_id: nil,
+                            calibration: nil
+                        )
+                    )
+                )
+            )
+        }
+        guard case .created = output, let data = capture.data else {
+            throw ProductScreenServiceError.unreadableResponse
+        }
+        return try decodeDevice(from: data).summary
+    }
+}
+
+struct LiveDeviceGetService: DeviceGetService {
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+        self.api = api
+        self.workspace = workspace ?? WorkspaceResolver(api: api)
+    }
+
+    func get(deviceID: String) async throws -> DeviceSummary {
+        guard let workspaceID = try await workspace.workspaceID() else {
+            throw ProductScreenServiceError.noWorkspace
+        }
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.device_get(
+                .init(
+                    path: .init(workspace_id: workspaceID, id: deviceID),
+                    headers: .init()
+                )
+            )
+        }
+        guard case .ok = output, let data = capture.data else {
+            throw ProductScreenServiceError.unreadableResponse
+        }
+        return try decodeDevice(from: data).summary
+    }
+}
+
+struct LiveDeviceDeleteService: DeviceDeleteService {
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+        self.api = api
+        self.workspace = workspace ?? WorkspaceResolver(api: api)
+    }
+
+    func delete(deviceID: String) async throws {
+        guard let workspaceID = try await workspace.workspaceID() else {
+            throw ProductScreenServiceError.noWorkspace
+        }
+        _ = try await api.client.device_delete(
+            .init(path: .init(workspace_id: workspaceID, id: deviceID))
+        )
+    }
+}
+
+private struct DeviceDTO: Decodable {
+    let id: String
+    let kind: String
+    let name: String
+    let createdAt: String
+    let lastDataAt: String?
+
+    var summary: DeviceSummary {
+        DeviceSummary(
+            id: id,
+            kind: kind,
+            name: name,
+            createdAt: createdAt,
+            lastDataAt: lastDataAt
+        )
+    }
+}
+
+private struct DevicePageDTO: Decodable {
+    let items: [DeviceDTO]
+}
+
+private func decodeDevicePage(from data: Data) throws -> DevicePageDTO {
+    try decodeDevicePayload(DevicePageDTO.self, from: data)
+}
+
+private func decodeDevice(from data: Data) throws -> DeviceDTO {
+    try decodeDevicePayload(DeviceDTO.self, from: data)
+}
+
+private func decodeDevicePayload<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+    let decoder = JSONDecoder()
+    decoder.keyDecodingStrategy = .convertFromSnakeCase
+    do {
+        return try decoder.decode(type, from: data)
+    } catch {
+        throw ProductScreenServiceError.unreadableResponse
+    }
+}
+
+#if DEBUG
+struct FixtureDeviceListService: DeviceListService {
+    let devices: [DeviceSummary]
+
+    func list() async throws -> [DeviceSummary] {
+        devices
+    }
+}
+
+struct FixtureFailingDeviceListService: DeviceListService {
+    func list() async throws -> [DeviceSummary] {
+        throw ProductScreenServiceError.unreadableResponse
+    }
+}
+
+struct FixtureDeviceCreateService: DeviceCreateService {
+    let device: DeviceSummary
+
+    func create(_: DevicePairingRequest) async throws -> DeviceSummary {
+        device
+    }
+}
+
+struct FixtureDeviceDeleteService: DeviceDeleteService {
+    func delete(deviceID _: String) async throws {}
+}
+#endif
