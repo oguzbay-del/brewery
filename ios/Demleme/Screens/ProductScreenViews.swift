@@ -56,24 +56,28 @@ struct IPadProductScreensView: View {
     @ViewBuilder
     private func detail(_ key: ProductScreenKey) -> some View {
         let reference = ProductScreenReference.reference(for: key)
-        switch reference.route {
-        case .batchStart:
-            BatchStartScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.batchStart
-            )
-        case .recipeScale:
-            RecipeScaleScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.recipeScale
-            )
-        case .calculationResult:
-            HowCalculatedScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.calculationExplanation
-            )
-        case let .blocked(blocker):
-            ProductScreenBlockedView(reference: reference, blocker: blocker)
+        if key.rawValue.lowercased() == "e43" {
+            QualityDeviationScreen(reference: reference)
+        } else {
+            switch reference.route {
+            case .batchStart:
+                BatchStartScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.batchStart
+                )
+            case .recipeScale:
+                RecipeScaleScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.recipeScale
+                )
+            case .calculationResult:
+                HowCalculatedScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.calculationExplanation
+                )
+            case let .blocked(blocker):
+                ProductScreenBlockedView(reference: reference, blocker: blocker)
+            }
         }
     }
 }
@@ -93,16 +97,20 @@ struct BatchStartScreen: View {
             Section {
                 LabeledContent(ProductScreenCopy.text("batch.name")) {
                     TextField(ProductScreenCopy.text("batch.name"), text: $name)
+                        .accessibilityIdentifier("screen.e46.name")
                 }
                 LabeledContent(ProductScreenCopy.text("batch.volume")) {
                     TextField(ProductScreenCopy.text("batch.volume"), text: $targetVolume)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("screen.e46.volume")
                 }
                 LabeledContent(ProductScreenCopy.text("batch.equipment")) {
                     TextField(ProductScreenCopy.text("batch.equipment"), text: $equipmentID)
+                        .accessibilityIdentifier("screen.e46.equipment")
                 }
                 TextField(ProductScreenCopy.text("batch.notes"), text: $notes, axis: .vertical)
+                    .accessibilityIdentifier("screen.e46.notes")
             }
             Section {
                 Button(ProductScreenCopy.text("batch.create")) {
@@ -110,11 +118,14 @@ struct BatchStartScreen: View {
                 }
                 .buttonStyle(.gristoraPrimary)
                 .disabled(parsedTargetVolume == nil || store.phase == .loading)
+                .accessibilityIdentifier("screen.e46.create")
             }
             phaseContent
         }
         .navigationTitle(ProductScreenCopy.title(.e46))
         .accessibilityIdentifier("screen.e46")
+        .frame(maxWidth: DemlemeMetric.contentMax)
+        .frame(maxWidth: .infinity)
     }
 
     private var parsedTargetVolume: Double? {
@@ -147,7 +158,7 @@ struct BatchStartScreen: View {
         case let .ready(result):
             Callout(tone: .success, title: "\(result.code) · \(result.name)")
                 .accessibilityIdentifier("screen.e46.ready")
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await create() }
             }
@@ -214,7 +225,7 @@ struct RecipeScaleScreen: View {
             ProgressView(ProductScreenCopy.loading())
         case let .ready(result):
             ScaleResultView(result: result)
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await preview() }
             }
@@ -299,78 +310,11 @@ struct HowCalculatedScreen: View {
         case let .ready(explanation):
             CalculationExplanationView(explanation: explanation)
                 .accessibilityIdentifier("screen.e51.ready")
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await load() }
             }
         }
-    }
-}
-
-struct CalculationExplanationView: View {
-    let explanation: CalculationExplanation
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-            CalculationResultView(result: explanation.summary)
-            if !explanation.steps.isEmpty {
-                CalculationExplanationStepsView(steps: explanation.steps)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-struct CalculationExplanationStepsView: View {
-    let steps: [CalculationExplanationStep]
-
-    var body: some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
-                ForEach(steps) { step in
-                    stepRow(step)
-                    if step.id != steps.last?.id {
-                        Divider()
-                    }
-                }
-            }
-        }
-    }
-
-    private func stepRow(_ step: CalculationExplanationStep) -> some View {
-        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(step.title)
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                if let value = step.value {
-                    Text(valueWithUnit(value, unit: step.unit))
-                        .monospacedDigit()
-                }
-            }
-            if let formula = step.formulaReference, !formula.isEmpty {
-                Text(formula)
-                    .font(.footnote)
-                    .foregroundStyle(DemlemeColor.label2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let note = step.note, !note.isEmpty {
-                Text(note)
-                    .font(.footnote)
-                    .foregroundStyle(DemlemeColor.label2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func valueWithUnit(_ value: Double, unit: String?) -> String {
-        let number = UiText.number(value)
-        if let unit, !unit.isEmpty {
-            return "\(number) \(unit)"
-        }
-        return number
     }
 }
 
@@ -420,6 +364,37 @@ struct ProductScreenBlockedView: View {
     }
 }
 
+/// E43 quality deviation view. The record lifecycle endpoint is missing, so this
+/// screen shows the unavailable state only. It has no create, update or close action.
+struct QualityDeviationScreen: View {
+    let reference: ProductScreenReference
+
+    @State private var store = ProductScreenStore<String>()
+
+    var body: some View {
+        content
+            .navigationTitle(ProductScreenCopy.title(reference.key))
+            .background(DemlemeColor.bg)
+            .onAppear { store.markUnavailable() }
+            .accessibilityIdentifier("screen.e43")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch store.phase {
+        case .unavailable:
+            ContentUnavailableView(
+                ProductScreenCopy.blockedTitle(),
+                systemImage: "lock.shield"
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        default:
+            ProgressView(ProductScreenCopy.loading())
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
 struct ProductScreenFailureView<Value: Equatable>: View {
     let phase: ProductScreenPhase<Value>
     let retry: () -> Void
@@ -452,98 +427,8 @@ struct ProductScreenFailureView<Value: Equatable>: View {
             } else {
                 ProductScreenCopy.loadError()
             }
-        case .idle, .loading, .ready:
+        case .idle, .loading, .ready, .unavailable:
             ""
         }
     }
 }
-
-#if DEBUG
-private enum ProductScreenPreviewData {
-    static var dependencies: ProductScreenDependencies {
-        .init(
-            recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d",
-            batchStart: FixtureBatchStartService(
-                result: .init(
-                    id: "0192f1c0-7a3b-7000-8000-00000000000e",
-                    code: "B-0002",
-                    name: "Pale Ale",
-                    stage: "planned",
-                    targetVolumeL: 20
-                )
-            ),
-            recipeScale: FixtureRecipeScaleService(
-                result: .init(
-                    batchVolumeL: 40,
-                    boilVolumeL: 50,
-                    factor: 2,
-                    lines: [
-                        .init(
-                            id: "fermentables-0",
-                            group: "fermentables",
-                            name: "Pale Malt",
-                            amount: 9,
-                            unit: "kg"
-                        ),
-                    ],
-                    engineSummary: calculation
-                )
-            ),
-            calculationExplanation: FixtureRecipeCalculationExplanationService(
-                result: explanation
-            )
-        )
-    }
-
-    private static var calculation: CalculationResult {
-        .init(
-            og: 1.052,
-            fg: 1.012,
-            abvPercent: 5.2,
-            ibu: 40,
-            colorSRM: 6,
-            engineVersion: "1.0.0",
-            source: "engine"
-        )
-    }
-
-    private static var explanation: CalculationExplanation {
-        .init(
-            summary: calculation,
-            steps: [
-                .init(
-                    id: "og",
-                    title: "Original gravity",
-                    value: 1.052,
-                    unit: "SG",
-                    formulaReference: "og_from_fermentables@1.0.0",
-                    note: "Computed from the fermentables."
-                ),
-                .init(
-                    id: "ibu",
-                    title: "Bitterness",
-                    value: 40,
-                    unit: "IBU",
-                    formulaReference: "ibu_tinseth@1.0.0",
-                    note: "Computed from the hop schedule."
-                ),
-            ]
-        )
-    }
-}
-
-#Preview("IPAD-05 · light") {
-    IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
-        .preferredColorScheme(.light)
-}
-
-#Preview("IPAD-05 · dark") {
-    IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
-        .preferredColorScheme(.dark)
-}
-
-#Preview("IPAD-05 · accessibility") {
-    IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
-        .dynamicTypeSize(.accessibility5)
-}
-#endif
