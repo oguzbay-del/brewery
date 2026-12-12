@@ -14,6 +14,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e39 = "E39"
     case e40 = "E40"
     case e42 = "E42"
+    case e43 = "E43"
     case e46 = "E46"
 }
 
@@ -63,6 +64,8 @@ enum PhoneScreenScope {
             PhoneScreenDefinitions.e40
         case .e42:
             PhoneScreenDefinitions.e42
+        case .e43:
+            PhoneScreenDefinitions.e43
         }
     }
 
@@ -83,12 +86,20 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
+        case .e39, .e40, .e42, .e43, .e46:
+            thirdGroupDefinition(for: screen)
+        case .e12, .e13, .e15, .e16, .e17:
+            firstGroupDefinition(for: screen)
+        }
+    }
+
+    private static func thirdGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
+        switch screen {
         case .e39: PhoneScreenDefinitions.e39
         case .e40: PhoneScreenDefinitions.e40
         case .e42: PhoneScreenDefinitions.e42
-        case .e46: PhoneScreenDefinitions.e46
-        case .e12, .e13, .e15, .e16, .e17:
-            firstGroupDefinition(for: screen)
+        case .e43: PhoneScreenDefinitions.e43
+        default: PhoneScreenDefinitions.e46
         }
     }
 
@@ -225,6 +236,14 @@ private enum PhoneScreenDefinitions {
     static let e42 = PhoneScreenDefinition(
         screen: .e42,
         conceptPanel: "pane-au",
+        mode: .outOfScope,
+        apiDependency: .documented([])
+    )
+
+    /// Quality deviations stay on iPad and web.
+    static let e43 = PhoneScreenDefinition(
+        screen: .e43,
+        conceptPanel: "pane-dvx",
         mode: .outOfScope,
         apiDependency: .documented([])
     )
