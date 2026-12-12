@@ -6,8 +6,11 @@
 //! extensions. The bundle id, the environment and the product list come from the same settings as
 //! the webhook (`APPLE_BUNDLE_ID`, `APPLE_ENVIRONMENT`, `APPLE_PRODUCT_IDS`). The product plan
 //! comes from `APPLE_PRODUCT_PLANS`.
+//!
+//! The module also has the store client of a re-verification ([`StoreClient`]): the worker reads
+//! the current state of a subscription, then it writes the state through the normal apply path.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, future::Future, pin::Pin};
 
 use chrono::{DateTime, Utc};
 use serde_json::Value;
@@ -176,6 +179,89 @@ pub fn parse_transaction(
         customer_id: None,
         occurred_at,
     })
+}
+
+/// What a store client must read: the current state of one subscription.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReverifyRequest {
+    /// `subscriptions.workspace_id` (the `appAccountToken` of an App Store transaction).
+    pub workspace_id: Uuid,
+    /// `subscriptions.source` (`app_store` or `paddle`).
+    pub source: String,
+    /// `subscriptions.external_id` (the original transaction id at the store).
+    pub external_id: String,
+}
+
+/// Why a store client did not give the state of the subscription.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum StoreError {
+    /// The transaction did not verify.
+    #[error(transparent)]
+    Sync(#[from] SyncError),
+    /// The store answered with an error, or the call failed.
+    #[error("store call failed: {0}")]
+    Call(String),
+}
+
+/// The answer of a store client: the current state of the subscription, or a store error.
+pub type StoreResult = Result<SubscriptionUpdate, StoreError>;
+
+/// A boxed future of a store client call.
+pub type StoreFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// A client of a store protocol. The App Store adapter is [`AppleStoreClient`]; a test gives a
+/// fake client. A store error is a value, not a panic: the worker records it in the correction.
+pub trait StoreClient: Send + Sync {
+    /// Reads the current state of the subscription from the store.
+    fn reverify<'a>(&'a self, request: &'a ReverifyRequest) -> StoreFuture<'a, StoreResult>;
+}
+
+/// Reads a signed `StoreKit` 2 transaction for a subscription (the App Store Server API).
+pub trait SignedTransactionSource: Send + Sync {
+    /// Returns the signed transaction of the subscription with `external_id`.
+    fn signed_transaction<'a>(
+        &'a self,
+        external_id: &'a str,
+    ) -> StoreFuture<'a, Result<String, StoreError>>;
+}
+
+/// The App Store adapter of [`StoreClient`]. It reads the signed transaction from the source, then
+/// it verifies the transaction with [`parse_transaction`].
+#[derive(Debug)]
+pub struct AppleStoreClient<S> {
+    /// Settings of the transaction sync.
+    pub settings: AppleSyncSettings,
+    /// Source of the signed transaction.
+    pub source: S,
+}
+
+impl<S> AppleStoreClient<S> {
+    /// The adapter with the settings and the source.
+    #[must_use]
+    pub fn new(settings: AppleSyncSettings, source: S) -> Self {
+        Self { settings, source }
+    }
+}
+
+impl<S: SignedTransactionSource> StoreClient for AppleStoreClient<S> {
+    fn reverify<'a>(&'a self, request: &'a ReverifyRequest) -> StoreFuture<'a, StoreResult> {
+        Box::pin(async move {
+            if request.source != Source::AppStore.subscription_source() {
+                return Err(StoreError::Call(format!(
+                    "the App Store client cannot read source {:?}",
+                    request.source
+                )));
+            }
+            let signed = self.source.signed_transaction(&request.external_id).await?;
+            let now_unix = Utc::now().timestamp();
+            Ok(parse_transaction(
+                &self.settings,
+                &signed,
+                now_unix,
+                request.workspace_id,
+            )?)
+        })
+    }
 }
 
 #[cfg(test)]
