@@ -246,7 +246,17 @@ private extension LiveIPadE01E10Service {
         else {
             throw IPadE01E10ServiceError.unreadableResponse
         }
-        return try section(title: IPadText.section(.settings), objects: [settings])
+        guard let record = IPadScreenRecord(
+            settings,
+            recordID: workspaceID,
+            displayTitle: IPadText.section(.settings)
+        ) else {
+            throw IPadE01E10ServiceError.unreadableResponse
+        }
+        return IPadScreenSection(
+            title: IPadText.section(.settings),
+            records: [record]
+        )
     }
 
     private func brewDayDetail(
@@ -425,7 +435,7 @@ private extension LiveIPadE01E10Service {
         title: String,
         objects: [[String: Any]]
     ) throws -> IPadScreenSection {
-        let records = objects.compactMap(IPadScreenRecord.init)
+        let records = objects.compactMap { IPadScreenRecord($0) }
         return IPadScreenSection(title: title, records: records)
     }
 
@@ -441,50 +451,5 @@ private extension LiveIPadE01E10Service {
             if let records = object[key] as? [[String: Any]] { return records }
         }
         return nil
-    }
-}
-
-private extension IPadScreenRecord {
-    static let titleKeys = ["name", "client_name", "title", "code", "label", "ingredient_name"]
-    static let summaryKeys = ["stage", "status", "kind", "type", "method", "mode"]
-    static let visibleFieldKeys = [
-        "id", "stage", "status", "kind", "type", "method", "mode", "region", "code",
-        "recipe_id", "batch_id", "ingredient_name", "lot_code", "quantity", "unit",
-        "measured_at", "value", "source", "version", "content_version", "updated_at",
-        "created_at", "checked", "read_only", "enabled", "color_unit", "gravity_unit",
-    ]
-
-    init?(_ object: [String: Any]) {
-        let id = Self.scalar(object["id"]) ?? Self.uuid()
-        let title = Self.first(object, keys: Self.titleKeys) ?? id
-        let summary = Self.first(object, keys: Self.summaryKeys)
-        let fields = Self.visibleFieldKeys.compactMap { key -> IPadRecordField? in
-            guard let raw = object[key] else { return nil }
-            guard let value = Self.scalar(raw) else { return nil }
-            return IPadRecordField(label: IPadText.fieldLabel(key), value: value)
-        }
-        self.init(id: id, title: title, summary: summary, fields: fields)
-    }
-
-    private static func first(_ object: [String: Any], keys: [String]) -> String? {
-        for key in keys {
-            if let value = scalar(object[key]) { return value }
-        }
-        return nil
-    }
-
-    private static func scalar(_ value: Any?) -> String? {
-        switch value {
-        case let value as String: value
-        case let value as NSNumber where CFGetTypeID(value) == CFBooleanGetTypeID():
-            IPadText.boolean(value.boolValue)
-        case let value as NSNumber:
-            NumberFormatter.localizedString(from: value, number: .decimal)
-        default: nil
-        }
-    }
-
-    private static func uuid() -> String {
-        UUID().uuidString
     }
 }

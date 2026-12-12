@@ -223,6 +223,25 @@ struct IPadE01E10ServiceTests {
         )
     }
 
+    @Test func settingsOverviewUsesStableIdentityAndSettingsAPIs() async throws {
+        let transport = ScreenPackageTransport()
+        let service = LiveIPadE01E10Service(
+            api: APIClient(
+                serverURL: URL(string: "https://api.example.test")!,
+                transport: transport
+            )
+        )
+        let first = try await service.overview(.e08)
+        let second = try await service.overview(.e08)
+        #expect(!first.isEmpty)
+        #expect(first == second)
+        #expect(first.sections[0].records.first?.id == "0192f1c0-7a3b-7000-8000-00000000000c")
+        #expect(first.sections[0].records.first?.title == IPadText.section(.settings))
+        #expect(first.sections[1].records.first?.title == "core")
+        let operations = Set(await transport.operations).subtracting(["me_session_get"])
+        #expect(operations == Set(["settings_get", "meta_modules_get"]))
+    }
+
     @Test func firstLaunchShowsAccountWorkspaceAndEquipment() async throws {
         let transport = ScreenPackageTransport()
         let service = LiveIPadE01E10Service(

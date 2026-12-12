@@ -251,6 +251,47 @@ struct IPadE01E10StoreTests {
         #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
     }
 
+    @Test func settingsScreenPublishesReadySnapshot() async {
+        let snapshot = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: IPadText.section(.settings),
+                    records: [
+                        IPadScreenRecord(
+                            id: "settings-record",
+                            title: IPadText.section(.settings),
+                            summary: nil,
+                            fields: [
+                                IPadRecordField(
+                                    label: IPadText.fieldLabel("color_unit"),
+                                    value: "srm"
+                                ),
+                                IPadRecordField(
+                                    label: IPadText.fieldLabel("gravity_unit"),
+                                    value: "sg"
+                                ),
+                            ]
+                        )
+                    ]
+                )
+            ]
+        )
+        let store = IPadE01E10Store(
+            service: StubIPadE01E10Service(overview: snapshot)
+        )
+        await store.load(.e08)
+        #expect(store.screen == .e08)
+        #expect(store.phase == .ready(snapshot))
+    }
+
+    @Test func settingsScreenHasNoDetail() async {
+        let store = IPadE01E10Store(service: StubIPadE01E10Service())
+        await store.load(.e08)
+        let record = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
+        await store.open(record: record)
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
+
     @Test func wizardRecordsDoNotOpenADetail() async {
         let store = IPadE01E10Store(service: StubIPadE01E10Service())
         await store.load(.e01)
@@ -258,6 +299,11 @@ struct IPadE01E10StoreTests {
         #expect(store.canOpen(record: record) == false)
         await store.open(record: record)
         #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
+
+    @Test func settingsScreenUsesHomeModeAndPanel() {
+        #expect(IPadScreenKey.e08.mode == .home)
+        #expect(IPadScreenKey.e08.panelID == "pane-st")
     }
 
     @Test func detailRowsCannotOpenAnotherDetail() async {
