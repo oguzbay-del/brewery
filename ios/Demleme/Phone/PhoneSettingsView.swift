@@ -37,6 +37,8 @@ enum PhoneAppearance: String, CaseIterable, Identifiable {
 struct PhoneSettingsView: View {
     @AppStorage("phone.appearance") private var appearanceValue = PhoneAppearance.system.rawValue
     @State private var subscription: PhoneSubscriptionState = .loading
+    /// The number of the newest load. An older load does not replace the result of a newer load.
+    @State private var loadToken = 0
 
     private let loadSubscription: PhoneSubscriptionLoad
 
@@ -72,13 +74,16 @@ struct PhoneSettingsView: View {
     }
 
     /// Reads the subscription details from the loader. The server decides the access level.
+    ///
+    /// The load token stops a race: when a reload starts during the `.task` load, only the
+    /// newest load writes the state. A stale result cannot replace a newer result.
     private func loadSubscriptionState() async {
+        loadToken += 1
+        let token = loadToken
         subscription = .loading
-        do {
-            subscription = .loaded(try await loadSubscription())
-        } catch {
-            subscription = .failed
-        }
+        let next = await PhoneSubscriptionState.resolve(loadSubscription)
+        guard token == loadToken else { return }
+        subscription = next
     }
 }
 

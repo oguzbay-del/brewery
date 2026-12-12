@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// The subscription details of a workspace, as `subscription_get` returns them.
@@ -37,13 +38,36 @@ enum PhoneSubscriptionState: Equatable {
     case failed
 }
 
+extension PhoneSubscriptionState {
+    /// The state after one load of `perform`. It returns `.failed` when the load throws.
+    static func resolve(_ perform: PhoneSubscriptionLoad) async -> PhoneSubscriptionState {
+        do {
+            return .loaded(try await perform())
+        } catch {
+            return .failed
+        }
+    }
+}
+
 /// Reads the subscription details. The app shell passes a live loader.
 typealias PhoneSubscriptionLoad = @Sendable () async throws -> PhoneSubscriptionSummary
 
 enum PhoneSubscriptionError: Error, Equatable {
     /// The screen was opened without a loader.
     case notConfigured
-    /// The server answered with a status code that the contract does not declare.
+    /// The server sent `401`.
+    case unauthorized
+    /// The server sent `404`.
+    case notFound
+    /// The server sent `426`. The client must upgrade.
+    case upgradeRequired
+    /// The server sent `429`.
+    case tooManyRequests
+    /// The server sent `500`.
+    case serverError
+    /// The server sent `503`.
+    case serviceUnavailable
+    /// The server sent a status code that the contract does not declare.
     case unexpectedStatus(Int)
 }
 
@@ -232,6 +256,16 @@ struct PhoneSubscriptionSection: View {
     }
 }
 
+/// One answer of `subscription_get`, before it becomes a load result.
+enum PhoneSubscriptionOutcome: Equatable, Sendable {
+    /// The server sent the subscription state (`200`).
+    case summary(PhoneSubscriptionSummary)
+    /// The server sent a declared error status.
+    case declaredError(PhoneSubscriptionError)
+    /// The server sent a status that the contract does not declare.
+    case undocumented(Int)
+}
+
 /// Loaders for the subscription section.
 enum PhoneSubscriptionLoader {
     /// A loader that reports that the app shell did not configure one.
@@ -243,15 +277,52 @@ enum PhoneSubscriptionLoader {
     ///
     /// The server decides the access level. This function only copies the values.
     static func server(workspaceID: String, client: Client) -> PhoneSubscriptionLoad {
+        server(perform: {
+            let output = try await client.subscription_get(path: .init(ws: workspaceID))
+            return try outcome(of: output)
+        })
+    }
+
+    /// Turns one answer of `subscription_get` into a load. A test uses this seam.
+    static func server(
+        perform: @escaping @Sendable () async throws -> PhoneSubscriptionOutcome
+    ) -> PhoneSubscriptionLoad {
         {
-            let output = try await client.subscriptionGet(path: .init(ws: workspaceID))
-            switch output {
-            case .ok(let response):
-                let state = try response.body.json
-                return PhoneSubscriptionSummary(state)
-            case .undocumented(let statusCode, _):
+            switch try await perform() {
+            case .summary(let summary):
+                return summary
+            case .declaredError(let error):
+                throw error
+            case .undocumented(let statusCode):
                 throw PhoneSubscriptionError.unexpectedStatus(statusCode)
             }
+        }
+    }
+
+    /// Maps every declared response of `subscription_get` to an outcome.
+    ///
+    /// The declared responses are `200`, `401`, `404`, `426`, `429`, `500` and `503`.
+    /// Any other status is `.undocumented`.
+    static func outcome(
+        of output: Operations.subscription_get.Output
+    ) throws -> PhoneSubscriptionOutcome {
+        switch output {
+        case .ok(let response):
+            return .summary(PhoneSubscriptionSummary(try response.body.json))
+        case .unauthorized:
+            return .declaredError(.unauthorized)
+        case .notFound:
+            return .declaredError(.notFound)
+        case .upgradeRequired:
+            return .declaredError(.upgradeRequired)
+        case .tooManyRequests:
+            return .declaredError(.tooManyRequests)
+        case .internalServerError:
+            return .declaredError(.serverError)
+        case .serviceUnavailable:
+            return .declaredError(.serviceUnavailable)
+        case .undocumented(let statusCode, _):
+            return .undocumented(statusCode)
         }
     }
 }
@@ -261,16 +332,16 @@ extension PhoneSubscriptionSummary {
     init(_ state: Components.Schemas.SubscriptionState) {
         self.init(
             access: state.access.rawValue,
-            accessSource: state.accessSource.rawValue,
-            planKey: state.planKey,
-            trialEndsAt: state.trialEndsAt,
-            validUntil: state.validUntil,
+            accessSource: state.access_source.rawValue,
+            planKey: state.plan_key,
+            trialEndsAt: state.trial_ends_at,
+            validUntil: state.valid_until,
             subscriptions: state.subscriptions.map { (entry: Components.Schemas.SubscriptionView) in
                 PhoneSubscriptionEntry(
                     source: entry.source,
-                    productKey: entry.productKey,
+                    productKey: entry.product_key,
                     status: entry.status,
-                    periodEndsAt: entry.periodEndsAt
+                    periodEndsAt: entry.period_ends_at
                 )
             }
         )
