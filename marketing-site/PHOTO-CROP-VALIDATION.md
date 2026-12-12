@@ -290,3 +290,14 @@ The tracked delivery is still stale. This issue excludes generated public
 images and manifest edits, so this record does not replace those files or
 close #498. The asset delivery owner must publish the corrected generated
 outputs in its permitted scope, then verify the real page framing.
+
+The full site checks ran in `/tmp/ajan12-marketing/marketing-site`, a copy of
+this worktree's marketing files with `fotograflar-ham` linked read-only by use
+to the original source directory. `npm install --no-package-lock
+--ignore-scripts` restored 276 packages in the scratch copy. `npm run check`
+reported 75 files with zero errors, warnings or hints. `npm run build` used
+the declared Pillow 12.3.0 optimizer, rendered the social card and built all
+55 pages. `npm run validate:site` passed 5259 checks with zero failures.
+The build regenerated images only in that temporary copy. The scratch
+`node_modules` directory was removed after the checks to free disk space.
+The worktree has no generated asset changes.
