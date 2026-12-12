@@ -71,4 +71,10 @@ struct ProductScreenStoreTests {
         }
         #expect(store.phase == .notFound)
     }
+
+    @Test func markUnavailableSetsUnavailablePhase() {
+        let store = ProductScreenStore<String>()
+        store.markUnavailable()
+        #expect(store.phase == .unavailable)
+    }
 }

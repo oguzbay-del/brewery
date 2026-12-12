@@ -70,10 +70,12 @@ struct IPadProductScreensView: View {
 
     @ViewBuilder
     private func detail(_ key: ProductScreenKey) -> some View {
+        let reference = ProductScreenReference.reference(for: key)
         if Self.isLabelInformation(key), let service = dependencies.scanResolve {
             LabelInformationScreen(key: key, service: service)
+        } else if key.rawValue.lowercased() == "e43" {
+            QualityDeviationScreen(reference: reference)
         } else {
-            let reference = ProductScreenReference.reference(for: key)
             switch reference.route {
             case .batchStart:
                 BatchStartScreen(
@@ -102,82 +104,6 @@ struct IPadProductScreensView: View {
     }
 }
 
-struct LabelInformationScreen: View {
-    let key: ProductScreenKey
-    let service: any ScanResolveService
-
-    @State private var store = ProductScreenStore<ScanTarget>()
-    @State private var code = ""
-
-    var body: some View {
-        Form {
-            Section {
-                LabeledContent(ProductScreenCopy.text("label.code")) {
-                    TextField(ProductScreenCopy.text("label.code"), text: $code)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                        .onSubmit { Task { await resolve() } }
-                }
-            }
-            Section {
-                Button(ProductScreenCopy.text("label.resolve")) {
-                    Task { await resolve() }
-                }
-                .buttonStyle(.gristoraPrimary)
-                .disabled(trimmedCode.isEmpty || store.phase == .loading)
-            }
-            phaseContent
-        }
-        .navigationTitle(ProductScreenCopy.title(key))
-        .accessibilityIdentifier("screen.e44")
-    }
-
-    private var trimmedCode: String {
-        code.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func resolve() async {
-        let code = trimmedCode
-        guard !code.isEmpty else { return }
-        await store.run { try await service.resolve(code: code) }
-    }
-
-    @ViewBuilder
-    private var phaseContent: some View {
-        switch store.phase {
-        case .idle:
-            Callout(
-                tone: .info,
-                title: ProductScreenCopy.text("label.target_only_title"),
-                message: ProductScreenCopy.text("label.target_only_message")
-            )
-        case .loading:
-            ProgressView(ProductScreenCopy.loading())
-        case let .ready(target):
-            targetSection(target)
-        case .signInRequired, .permissionDenied, .notFound, .failed:
-            ProductScreenFailureView(phase: store.phase) {
-                Task { await resolve() }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func targetSection(_ target: ScanTarget) -> some View {
-        Section(ProductScreenCopy.text("label.target")) {
-            LabeledContent(ProductScreenCopy.text("label.target_kind"), value: target.kind)
-            LabeledContent(ProductScreenCopy.text("label.target_code"), value: target.code)
-            if let name = target.name {
-                LabeledContent(ProductScreenCopy.text("label.target_name"), value: name)
-            }
-            if let stage = target.stage {
-                LabeledContent(ProductScreenCopy.text("label.target_stage"), value: stage)
-            }
-        }
-        .accessibilityIdentifier("screen.e44.ready")
-    }
-}
-
 struct BatchStartScreen: View {
     let recipeVersionID: String
     let service: any BatchStartService
@@ -193,16 +119,20 @@ struct BatchStartScreen: View {
             Section {
                 LabeledContent(ProductScreenCopy.text("batch.name")) {
                     TextField(ProductScreenCopy.text("batch.name"), text: $name)
+                        .accessibilityIdentifier("screen.e46.name")
                 }
                 LabeledContent(ProductScreenCopy.text("batch.volume")) {
                     TextField(ProductScreenCopy.text("batch.volume"), text: $targetVolume)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("screen.e46.volume")
                 }
                 LabeledContent(ProductScreenCopy.text("batch.equipment")) {
                     TextField(ProductScreenCopy.text("batch.equipment"), text: $equipmentID)
+                        .accessibilityIdentifier("screen.e46.equipment")
                 }
                 TextField(ProductScreenCopy.text("batch.notes"), text: $notes, axis: .vertical)
+                    .accessibilityIdentifier("screen.e46.notes")
             }
             Section {
                 Button(ProductScreenCopy.text("batch.create")) {
@@ -210,11 +140,14 @@ struct BatchStartScreen: View {
                 }
                 .buttonStyle(.gristoraPrimary)
                 .disabled(parsedTargetVolume == nil || store.phase == .loading)
+                .accessibilityIdentifier("screen.e46.create")
             }
             phaseContent
         }
         .navigationTitle(ProductScreenCopy.title(.e46))
         .accessibilityIdentifier("screen.e46")
+        .frame(maxWidth: DemlemeMetric.contentMax)
+        .frame(maxWidth: .infinity)
     }
 
     private var parsedTargetVolume: Double? {
@@ -247,7 +180,7 @@ struct BatchStartScreen: View {
         case let .ready(result):
             Callout(tone: .success, title: "\(result.code) · \(result.name)")
                 .accessibilityIdentifier("screen.e46.ready")
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await create() }
             }
@@ -314,7 +247,7 @@ struct RecipeScaleScreen: View {
             ProgressView(ProductScreenCopy.loading())
         case let .ready(result):
             ScaleResultView(result: result)
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await preview() }
             }
@@ -399,7 +332,7 @@ struct HowCalculatedScreen: View {
         case let .ready(result):
             CalculationResultView(result: result)
                 .accessibilityIdentifier("screen.e51.ready")
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await load() }
             }
@@ -436,23 +369,6 @@ struct CalculationResultView: View {
     }
 }
 
-struct ProductScreenBlockedView: View {
-    let reference: ProductScreenReference
-    let blocker: ProductScreenBlocker
-
-    var body: some View {
-        ContentUnavailableView(
-            ProductScreenCopy.blockedTitle(),
-            systemImage: "lock.shield",
-            description: Text(ProductScreenCopy.blockedMessage(blocker))
-        )
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle(ProductScreenCopy.title(reference.key))
-        .background(DemlemeColor.bg)
-        .accessibilityIdentifier("screen.\(reference.key.rawValue).blocked")
-    }
-}
-
 struct ProductScreenFailureView<Value: Equatable>: View {
     let phase: ProductScreenPhase<Value>
     let retry: () -> Void
@@ -485,7 +401,7 @@ struct ProductScreenFailureView<Value: Equatable>: View {
             } else {
                 ProductScreenCopy.loadError()
             }
-        case .idle, .loading, .ready:
+        case .idle, .loading, .ready, .unavailable:
             ""
         }
     }
