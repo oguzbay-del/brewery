@@ -221,6 +221,14 @@ class LiveClaimTests(unittest.TestCase):
             self.assertEqual(self.module.issue_reservations([issue]), [])
             paths.assert_not_called()
 
+    def test_claimed_issue_of_another_actor_without_template_does_not_block_queue(self):
+        issue = {"number": 997, "comments": 2, "body": "no template",
+                 "labels": [{"name": "status:in-progress"}, {"name": "assigned-chatgpt"}]}
+        with patch.object(self.module, "has_claim", return_value=True), patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "targets", side_effect=ValueError("template")):
+            self.assertEqual(self.module.issue_reservations([issue]), [])
+        with patch.object(self.module, "has_claim", return_value=True), patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "targets", return_value=["sunucu/crates/api/src/a.rs"]):
+            self.assertEqual(self.module.issue_reservations([issue]), ["sunucu/crates/api/src"])
+
     def test_task_issue_with_bad_template_still_fails_closed(self):
         issue = {"number": 9, "comments": 0, "body": "bad",
                  "labels": [{"name": "status:in-progress"}, {"name": "assigned-deepseek"}]}

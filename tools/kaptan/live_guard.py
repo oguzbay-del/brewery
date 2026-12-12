@@ -187,11 +187,23 @@ def issue_reservations(issues):
         # Task issues and claimed issues keep the strict template check (fail closed).
         # Other in-progress issues, such as review specs, reserve only a declared scope.
         task = "assigned-deepseek" in labels or "assigned-kaptan" in labels
-        if task or claimed:
+        # Owner decision 2026-12-12: an issue owned by another actor (ChatGPT, Codex, Claude,
+        # Copilot) may have no task template. Its open PR files are reserved in pr_reservations.
+        # An unknown owner keeps the strict check (fail closed).
+        other_actor = any(l.startswith("assigned-") and l not in ("assigned-deepseek", "assigned-kaptan") for l in labels)
+        if task or (claimed and not other_actor):
             paths = active_paths(issue)
         else:
             declaration = declared_scope(issue)
-            paths = declaration["paths"] if declaration else []
+            if declaration:
+                paths = declaration["paths"]
+            elif claimed:
+                try:
+                    paths = targets(issue["body"])
+                except ValueError:
+                    paths = []
+            else:
+                paths = []
         reservations.extend(str(Path(path).parent) for path in paths)
     return reservations
 
