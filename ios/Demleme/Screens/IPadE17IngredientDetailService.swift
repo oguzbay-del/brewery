@@ -1,5 +1,6 @@
 import CoreFoundation
 import Foundation
+import OpenAPIRuntime
 
 // MARK: - Model
 
@@ -28,8 +29,8 @@ struct IPadE17Ingredient: Identifiable, Hashable, Sendable {
     /// The kind of the ingredient, from the server `kind` or `type` value.
     let subtitle: String?
     let fields: [IPadE17IngredientField]
-    /// The server object, as the server sent it. The update sends this object
-    /// back with the new name. Thus the screen does not make a value.
+    /// The server object, as the server sent it. The update reads the record
+    /// `version` from it for the `If-Match` header.
     let raw: Data
 
     /// An ingredient without a name and without a value is empty.
@@ -111,12 +112,15 @@ struct LiveIPadE17IngredientDetailService: IPadE17IngredientDetailService {
 
     func update(_ ingredient: IPadE17Ingredient, name: String) async throws -> IPadE17Ingredient {
         let workspaceID = try await requireWorkspace()
-        let body = try IPadE17IngredientResponse.updateBody(from: ingredient, name: name)
+        let ifMatch = try IPadE17IngredientResponse.ifMatch(for: ingredient)
         let data = try await capture {
             let output = try await api.client.ingredient_update(
                 .init(
                     path: .init(workspace_id: workspaceID, id: ingredient.id),
-                    body: body
+                    headers: .init(If_hyphen_Match: ifMatch),
+                    body: .application_merge_hyphen_patch_plus_json(
+                        .init(detail: OpenAPIObjectContainer(), name: name)
+                    )
                 )
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
@@ -154,7 +158,7 @@ enum IPadE17IngredientResponse {
     private static let subtitleKeys = ["kind", "type", "category"]
     private static let unitKeys = ["unit", "unit_code"]
     private static let hiddenKeys: Set<String> = [
-        "id", "workspace_id", "ingredient_id", "created_at", "updated_at",
+        "id", "workspace_id", "ingredient_id", "created_at", "updated_at", "version",
     ]
 
     /// Field order in the screen. A key that is not in the list comes after the
@@ -189,40 +193,17 @@ enum IPadE17IngredientResponse {
         )
     }
 
-    /// The update sends the server object with the new name. The server
-    /// validates the name and each other value.
-    static func updateBody(
-        from ingredient: IPadE17Ingredient,
-        name: String
-    ) throws -> Operations.ingredient_update.Input.Body {
+    /// The `If-Match` value of an update: the record version as a strong entity
+    /// tag, for example `"3"`. The server rejects an old version with 412.
+    static func ifMatch(for ingredient: IPadE17Ingredient) throws -> String {
         guard let object = try JSONSerialization.jsonObject(with: ingredient.raw) as? [String: Any] else {
             throw IPadE17IngredientDetailServiceError.unreadableResponse
         }
-        let nested = object["ingredient"] as? [String: Any]
-        var entity = nested ?? object
-        entity[nameKey(in: entity)] = name
-        var payload = object
-        if nested == nil {
-            payload = entity
-        } else {
-            payload["ingredient"] = entity
-        }
-        guard let data = try? JSONSerialization.data(withJSONObject: payload) else {
+        let entity = (object["ingredient"] as? [String: Any]) ?? object
+        guard let version = entity["version"] as? NSNumber else {
             throw IPadE17IngredientDetailServiceError.unreadableResponse
         }
-        do {
-            return try JSONDecoder().decode(Operations.ingredient_update.Input.Body.self, from: data)
-        } catch {
-            throw IPadE17IngredientDetailServiceError.unreadableResponse
-        }
-    }
-
-    /// The key that holds the name in the server object.
-    private static func nameKey(in entity: [String: Any]) -> String {
-        for key in nameKeys where entity[key] is String {
-            return key
-        }
-        return "name"
+        return "\"\(version.int64Value)\""
     }
 
     private static func field(
