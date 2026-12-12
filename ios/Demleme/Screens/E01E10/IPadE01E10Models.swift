@@ -354,6 +354,11 @@ enum IPadText {
             "checked": ("İşaretli", "Checked"),
             "read_only": ("Salt okunur", "Read only"),
             "enabled": ("Açık", "Enabled"),
+            "form_type": ("Form türü", "Form type"),
+            "content_type": ("İçerik türü", "Content type"),
+            "size_bytes": ("Boyut (bayt)", "Size (bytes)"),
+            "sha256": ("SHA-256", "SHA-256"),
+            "legal_hold": ("Yasal saklama", "Legal hold"),
         ]
         guard let value = values[key] else {
             return key.replacingOccurrences(of: "_", with: " ").capitalized
