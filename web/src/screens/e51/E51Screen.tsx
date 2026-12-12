@@ -17,13 +17,60 @@ interface Contribution {
   value: string;
 }
 
+export interface CalculationFormula {
+  id: string;
+  version: string;
+  doc_ref?: string | null;
+}
+
+export interface CalculationInput {
+  name: string;
+  value: number;
+  unit: string;
+  origin: string;
+}
+
+export interface CalculationContribution {
+  ref: string;
+  value: number;
+}
+
+export interface CalculationStep {
+  label: string;
+  value: number;
+  unit: string;
+  contributions: CalculationContribution[];
+}
+
+export interface CalculationMetric {
+  metric: string;
+  value: number;
+  unit: string;
+  formula: CalculationFormula;
+  inputs: CalculationInput[];
+  steps: CalculationStep[];
+  warnings: string[];
+}
+
+export interface CalculationExplanation {
+  engine_version: string;
+  schema_version: number;
+  source: string;
+  metrics: CalculationMetric[];
+}
+
+type CalculationInputRow = CalculationInput & { id: string };
+
+type CalculationContributionRow = CalculationContribution & { id: string };
+
 export type E51ScreenProps = {
   title: string;
   description?: string;
 } & (
   | {
       kind: 'ready';
-      metric: SummaryCardProps;
+      calculation?: CalculationExplanation;
+      metric?: SummaryCardProps;
       breakdown?: {
         title: string;
         labels: { ingredient: string; basis: string; value: string };
@@ -33,10 +80,100 @@ export type E51ScreenProps = {
       breakdownUnavailable?: string;
       settings?: { label: string; detail: string; onPress: () => void };
       comparisons?: SummaryCardProps[];
-      done: { label: string; onPress: () => void };
+      done?: { label: string; onPress: () => void };
     }
   | { kind: 'loading' | 'empty' | 'error' | 'permission'; status: Omit<StateViewProps, 'kind'> }
 );
+
+function inputRows(metric: CalculationMetric): CalculationInputRow[] {
+  return metric.inputs.map((input, index) => ({
+    ...input,
+    id: `${metric.metric}-input-${index}`,
+  }));
+}
+
+function contributionRows(step: CalculationStep): CalculationContributionRow[] {
+  return step.contributions.map((contribution, index) => ({
+    ...contribution,
+    id: `${step.label}-contribution-${index}`,
+  }));
+}
+
+function CalculationView({ calculation }: { calculation: CalculationExplanation }) {
+  return (
+    <section className="e51-panel">
+      <p className="e51-calculation-meta">
+        {`${calculation.source} · schema v${calculation.schema_version} · engine ${calculation.engine_version}`}
+      </p>
+      {calculation.metrics.map((metric) => {
+        const rows = inputRows(metric);
+        return (
+          <div key={metric.metric} className="e51-metric">
+            <h2>
+              {metric.metric} = {metric.value} {metric.unit}
+            </h2>
+            <p className="e51-formula">
+              {metric.formula.doc_ref
+                ? `${metric.formula.id} v${metric.formula.version} (${metric.formula.doc_ref})`
+                : `${metric.formula.id} v${metric.formula.version}`}
+            </p>
+            {rows.length > 0 && (
+              <DataTable
+                aria-label={`${metric.metric} inputs`}
+                rows={rows}
+                columns={[
+                  { id: 'name', header: 'Input', render: (row) => row.name },
+                  { id: 'origin', header: 'Origin', render: (row) => row.origin },
+                  {
+                    id: 'value',
+                    header: 'Value',
+                    render: (row) => `${row.value} ${row.unit}`,
+                    numeric: true,
+                  },
+                ]}
+              />
+            )}
+            {metric.steps.map((step) => {
+              const stepRows = contributionRows(step);
+              return (
+                <div key={step.label} className="e51-step">
+                  <h3>
+                    {step.label}: {step.value} {step.unit}
+                  </h3>
+                  {stepRows.length > 0 && (
+                    <DataTable
+                      aria-label={`${step.label} contributions`}
+                      rows={stepRows}
+                      columns={[
+                        { id: 'ref', header: 'Reference', render: (row) => row.ref },
+                        {
+                          id: 'value',
+                          header: 'Value',
+                          render: (row) => row.value,
+                          numeric: true,
+                        },
+                      ]}
+                    />
+                  )}
+                </div>
+              );
+            })}
+            {metric.warnings.length > 0 && (
+              <div className="e51-warnings">
+                <h3>Warnings</h3>
+                <ul>
+                  {metric.warnings.map((warning) => (
+                    <li key={warning}>{warning}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
 
 export function E51Screen(props: E51ScreenProps) {
   const titleId = useId();
@@ -50,8 +187,10 @@ export function E51Screen(props: E51ScreenProps) {
       </header>
       {props.kind === 'ready' ? (
         <>
-          <SummaryCard {...props.metric} />
-          {props.breakdown ? (
+          {props.metric && <SummaryCard {...props.metric} />}
+          {props.calculation ? (
+            <CalculationView calculation={props.calculation} />
+          ) : props.breakdown ? (
             <section className="e51-panel">
               <h2>{props.breakdown.title}</h2>
               <DataTable
@@ -93,7 +232,7 @@ export function E51Screen(props: E51ScreenProps) {
                 </Button>
               </div>
             )}
-            <Button onPress={props.done.onPress}>{props.done.label}</Button>
+            {props.done && <Button onPress={props.done.onPress}>{props.done.label}</Button>}
           </div>
         </>
       ) : (
