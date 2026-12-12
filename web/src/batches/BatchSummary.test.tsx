@@ -3,38 +3,34 @@ import { describe, expect, it, vi } from 'vitest';
 
 import BatchSummary from './BatchSummary';
 import type { BatchSummaryData } from './api';
-import type { BatchSummaryLabels } from './text';
+import type { BatchSummaryBaseLabels } from './text';
 
-const text: BatchSummaryLabels = {
+const text: BatchSummaryBaseLabels = {
   summary: 'Brew summary',
   close: 'Close',
   plannedVolume: 'Planned volume',
   actualVolume: 'Actual volume',
   stepsDone: 'Steps done',
-  planVersusActual: 'Plan versus actual',
-  stepColumn: 'Step',
-  plannedColumn: 'Planned',
-  actualColumn: 'Actual',
-  notRecorded: 'Not recorded',
-  noStepData: 'No step data.',
 };
 
 const data = {
   plan: { volume_l: 20 },
   actual: { volume_l: 18 },
-  steps: { done: 3, total: 5 },
-} as unknown as BatchSummaryData;
+  steps: { done: 3, total: 5, items: [] },
+} as BatchSummaryData;
 
 const dataWithSteps = {
   plan: { volume_l: 20 },
   actual: { volume_l: 18 },
-  steps: { done: 1, total: 2 },
-  batchstep_list: [
-    { id: 's1', name: 'Mash', planned_seconds: 3600 },
-    { id: 's2', name: 'Boil', planned_seconds: 1800 },
-  ],
-  batchactual_list: [{ batchstep_id: 's1', actual_seconds: 3300 }],
-} as unknown as BatchSummaryData;
+  steps: {
+    done: 1,
+    total: 2,
+    items: [
+      { id: 's1', name: 'Mash', planned_seconds: 3600, actual_seconds: 3300 },
+      { id: 's2', name: 'Boil', planned_seconds: 1800 },
+    ],
+  },
+} as BatchSummaryData;
 
 function renderSummary(onClose: () => void = vi.fn()) {
   render(<BatchSummary summary={data} strings={text} onClose={onClose} />);
@@ -64,7 +60,7 @@ describe('BatchSummary', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('shows planned and actual seconds for each step', () => {
+  it('shows planned and actual seconds from the live step rows', () => {
     render(<BatchSummary summary={dataWithSteps} strings={text} onClose={vi.fn()} />);
 
     expect(screen.getByText('Mash')).toBeTruthy();
@@ -74,9 +70,9 @@ describe('BatchSummary', () => {
     expect(screen.getByText('1800')).toBeTruthy();
   });
 
-  it('shows a not-recorded marker when a step has no actual row', () => {
+  it('shows a not-recorded marker when actual_seconds is absent', () => {
     render(<BatchSummary summary={dataWithSteps} strings={text} onClose={vi.fn()} />);
 
-    expect(screen.getAllByText(text.notRecorded)).toHaveLength(1);
+    expect(screen.getAllByText('Not recorded')).toHaveLength(1);
   });
 });

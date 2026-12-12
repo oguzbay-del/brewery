@@ -3,16 +3,21 @@ import { apiFetch } from '../api/client';
 
 export type Batch = components['schemas']['Batch'];
 export type BatchPage = { items: Batch[]; next_cursor: string | null };
+
+interface BatchSummaryStep {
+  id?: string;
+  name?: string;
+  planned_seconds?: number;
+  actual_seconds?: number;
+}
+
 export type BatchSummaryData = {
   batch?: { id: string; code: string };
   plan?: Record<string, unknown>;
   actual?: Record<string, unknown>;
   difference?: Record<string, unknown>;
   ingredients?: unknown[];
-  steps?: { done: number; total: number; items: unknown[] };
-  batchstep_list?: unknown[];
-  batchactual_list?: unknown[];
-  batchactuals?: unknown[];
+  steps?: { done: number; total: number; items: BatchSummaryStep[] };
   stage_events?: unknown[];
 };
 
@@ -59,68 +64,16 @@ export interface BatchStepActual {
   actual: number | null;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function asArray(value: unknown): unknown[] {
-  return Array.isArray(value) ? value : [];
-}
-
-function firstNumber(row: Record<string, unknown>, keys: string[]): number | null {
-  for (const key of keys) {
-    const value = row[key];
-    if (typeof value === 'number' && Number.isFinite(value)) {
-      return value;
-    }
-  }
-  return null;
-}
-
-function firstString(row: Record<string, unknown>, keys: string[]): string | null {
-  for (const key of keys) {
-    const value = row[key];
-    if (typeof value === 'string' && value.length > 0) {
-      return value;
-    }
-  }
-  return null;
-}
-
-function stepRows(summary: BatchSummaryData): unknown[] {
-  const list = asArray(summary.batchstep_list);
-  return list.length > 0 ? list : asArray(summary.steps?.items);
-}
-
-function actualRows(summary: BatchSummaryData): unknown[] {
-  const list = asArray(summary.batchactual_list);
-  return list.length > 0 ? list : asArray(summary.batchactuals);
-}
-
-function actualSecondsByStep(rows: unknown[]): Map<string, number | null> {
-  const actuals = new Map<string, number | null>();
-  for (const item of rows) {
-    const row = isRecord(item) ? item : {};
-    const id = firstString(row, ['batchstep_id', 'step_id', 'id']);
-    if (id === null) {
-      continue;
-    }
-    actuals.set(id, firstNumber(row, ['actual_seconds']));
-  }
-  return actuals;
+function finiteNumber(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
 export function toBatchStepActuals(summary: BatchSummaryData): BatchStepActual[] {
-  const actuals = actualSecondsByStep(actualRows(summary));
-  return stepRows(summary).map((item, index) => {
-    const row = isRecord(item) ? item : {};
-    const id = firstString(row, ['batchstep_id', 'id']) ?? String(index);
-    const ownActual = firstNumber(row, ['actual_seconds']);
-    return {
-      id,
-      name: firstString(row, ['name', 'batchstep_name', 'label']) ?? `#${index + 1}`,
-      planned: firstNumber(row, ['planned_seconds']),
-      actual: actuals.has(id) ? (actuals.get(id) ?? null) : ownActual,
-    };
-  });
+  return (summary.steps?.items ?? []).map((step, index) => ({
+    id: typeof step.id === 'string' && step.id.length > 0 ? step.id : String(index),
+    name:
+      typeof step.name === 'string' && step.name.length > 0 ? step.name : `#${index + 1}`,
+    planned: finiteNumber(step.planned_seconds),
+    actual: finiteNumber(step.actual_seconds),
+  }));
 }
