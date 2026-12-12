@@ -56,6 +56,22 @@ struct PhoneE01E11CompactView: View {
     let presentation: PhoneE01E11Presentation
     let mode: PhoneE01E11Mode
     let perform: (PhoneE01E11Action) -> Void
+    let quickBatch: PhoneQuickBatchPresentation?
+    let startQuickBatch: ((String) async throws -> Void)?
+
+    init(
+        presentation: PhoneE01E11Presentation,
+        mode: PhoneE01E11Mode,
+        perform: @escaping (PhoneE01E11Action) -> Void,
+        quickBatch: PhoneQuickBatchPresentation? = nil,
+        startQuickBatch: ((String) async throws -> Void)? = nil
+    ) {
+        self.presentation = presentation
+        self.mode = mode
+        self.perform = perform
+        self.quickBatch = quickBatch
+        self.startQuickBatch = startQuickBatch
+    }
 
     private var rootID: String { "phone.\(presentation.screen.rawValue)" }
 
@@ -97,6 +113,23 @@ struct PhoneE01E11CompactView: View {
                     }
                 }
             }
+
+            if presentation.screen == .e01, let quickBatch {
+                Section {
+                    NavigationLink {
+                        PhoneQuickBatchView(
+                            presentation: quickBatch,
+                            start: { recipeVersionID in
+                                guard let startQuickBatch else { return }
+                                try await startQuickBatch(recipeVersionID)
+                            }
+                        )
+                    } label: {
+                        Text(quickBatch.title)
+                    }
+                    .accessibilityIdentifier("\(rootID).quickbatch")
+                }
+            }
         }
         .listStyle(.insetGrouped)
         .navigationTitle(presentation.title)
@@ -121,7 +154,25 @@ struct PhoneE01E11CompactView: View {
                 ]
             ),
             mode: .home,
-            perform: { _ in }
+            perform: { _ in },
+            quickBatch: PhoneQuickBatchPresentation(
+                screen: .e46,
+                title: "Quick batch",
+                recipePickerLabel: "Recipe version",
+                emptyMessage: "No recipe version is available.",
+                submittingMessage: "Starting the batch.",
+                errorMessage: "The batch did not start.",
+                recipes: [
+                    PhoneQuickBatchRecipeOption(id: "rv-1", title: "Pale ale v3"),
+                ],
+                startAction: PhoneCompactAction(
+                    id: "start",
+                    title: "Start batch",
+                    systemImage: "play.fill",
+                    capability: .startBatch
+                )
+            ),
+            startQuickBatch: { _ in }
         )
     }
 }

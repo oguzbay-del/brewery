@@ -137,10 +137,22 @@ class LiveClaimTests(unittest.TestCase):
             paths = self.module.pr_reservations([other], False)
             self.assertIn("ios/Demleme/Screens", paths)
 
-    def test_ambiguous_pr_source_fails_closed(self):
-        with patch.object(self.module, "declared_scope", return_value=None):
+    def test_pr_without_file_list_fails_closed(self):
+        with patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "pages", return_value=[]):
             with self.assertRaises(ValueError):
                 self.module.pr_reservations([self.pr(11, "feature/unknown")], False)
+
+    def test_pr_without_scope_reserves_changed_folders(self):
+        files = [{"filename": "sunucu/crates/worker/tests/export.rs"}, {"filename": "web/src/a/b.ts"}]
+        with patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "pages", return_value=files):
+            paths = self.module.pr_reservations([self.pr(11, "codex/unknown")], False)
+        self.assertEqual(paths, ["sunucu/crates/worker/tests", "web/src/a"])
+
+    def test_pr_without_scope_rejects_invalid_path(self):
+        files = [{"filename": "../etc/passwd"}]
+        with patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "pages", return_value=files):
+            with self.assertRaises(ValueError):
+                self.module.pr_reservations([self.pr(11, "codex/unknown")], False)
 
     def declaration(self, item, mode, paths, **extra):
         data = {"repository": "owner/repo", "number": item["number"],
@@ -198,6 +210,29 @@ class LiveClaimTests(unittest.TestCase):
     def test_unknown_claimed_issue_scope_fails_closed(self):
         issue = {"number": 8, "comments": 1, "labels": [{"name": "status:ready"}], "body": "unknown"}
         with patch.object(self.module, "has_claim", return_value=True), patch.object(self.module, "active_paths", side_effect=ValueError("unknown scope")):
+            with self.assertRaises(ValueError):
+                self.module.issue_reservations([issue])
+
+    def test_untemplated_non_task_in_progress_issue_does_not_block_queue(self):
+        # A review spec without the task template must not stop the whole queue.
+        issue = {"number": 1500, "comments": 0, "body": "spec without template",
+                 "labels": [{"name": "status:in-progress"}, {"name": "assigned-claude"}]}
+        with patch.object(self.module, "has_claim", return_value=False), patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "active_paths", side_effect=ValueError("template")) as paths:
+            self.assertEqual(self.module.issue_reservations([issue]), [])
+            paths.assert_not_called()
+
+    def test_claimed_issue_of_another_actor_without_template_does_not_block_queue(self):
+        issue = {"number": 997, "comments": 2, "body": "no template",
+                 "labels": [{"name": "status:in-progress"}, {"name": "assigned-chatgpt"}]}
+        with patch.object(self.module, "has_claim", return_value=True), patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "targets", side_effect=ValueError("template")):
+            self.assertEqual(self.module.issue_reservations([issue]), [])
+        with patch.object(self.module, "has_claim", return_value=True), patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "targets", return_value=["sunucu/crates/api/src/a.rs"]):
+            self.assertEqual(self.module.issue_reservations([issue]), ["sunucu/crates/api/src"])
+
+    def test_task_issue_with_bad_template_still_fails_closed(self):
+        issue = {"number": 9, "comments": 0, "body": "bad",
+                 "labels": [{"name": "status:in-progress"}, {"name": "assigned-deepseek"}]}
+        with patch.object(self.module, "has_claim", return_value=False), patch.object(self.module, "active_paths", side_effect=ValueError("template")):
             with self.assertRaises(ValueError):
                 self.module.issue_reservations([issue])
 
