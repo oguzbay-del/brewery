@@ -279,10 +279,12 @@ extension PhoneScreenScopeTests {
         #expect(state.canStart)
         #expect(!state.isSubmitting)
 
-        #expect(state.begin())
+        let started = state.begin()
+        #expect(started)
         #expect(state.isSubmitting)
         #expect(!state.canStart)
-        #expect(!state.begin())
+        let startedAgain = state.begin()
+        #expect(!startedAgain)
 
         state.succeed()
         #expect(!state.isSubmitting)
@@ -292,7 +294,8 @@ extension PhoneScreenScopeTests {
 
     @Test func quickBatchSubmitStateRecordsFailure() {
         var state = PhoneQuickBatchSubmitState()
-        #expect(state.begin())
+        let started = state.begin()
+        #expect(started)
 
         state.fail()
         #expect(!state.isSubmitting)
