@@ -6,7 +6,7 @@
 //! - iSpindel "Generic HTTP" (POST, JSON). Source: iSpindel firmware `Ubidots`/`genericHTTP`
 //!   code, github.com/universam1/iSpindel (`name`, `ID`, `token`, `angle`, `temperature`,
 //!   `temp_units`, `battery`, `gravity`, `interval`, `RSSI`). `gravity` is degrees Plato in the
-//!   default firmware; a custom formula may give SG.
+//!   default firmware; a custom formula may give SG. `battery` is a voltage.
 //! - RAPT Pill webhook (POST, JSON). Source: `KegLand` RAPT portal documentation for
 //!   "Webhooks" (`device_id`, `device_name`, `temperature` in Celsius, `gravity` in points such as
 //!   `1050.5`, `battery` in percent, `rssi`, `created_date`).
@@ -18,6 +18,9 @@
 //! Devices send no usable clock, so the server takes the receive time. Values outside the ranges
 //! of [`check_ranges`] reject the whole body: a sensor that reports a nonsense value is not
 //! trusted for the other values either.
+//!
+//! Measurement kinds: `sg`, `temp_c`, `aux_temp_c`, `ext_temp_c`, `ph`, `pressure_bar`,
+//! `battery_v` (volts), `battery_pct` (percent), `signal_dbm`, `bpm`.
 
 use serde_json::{Map, Value};
 
@@ -107,10 +110,14 @@ pub fn range(kind: &str) -> Option<(f64, f64)> {
     match kind {
         "sg" => Some((0.980, 1.200)),
         "temp_c" => Some((-10.0, 100.0)),
+        "aux_temp_c" => Some((-10.0, 100.0)),
+        "ext_temp_c" => Some((-10.0, 100.0)),
         "ph" => Some((0.0, 14.0)),
         "pressure_bar" => Some((0.0, 10.0)),
         "battery_v" => Some((0.0, 6.0)),
+        "battery_pct" => Some((0.0, 100.0)),
         "signal_dbm" => Some((-130.0, 0.0)),
+        "bpm" => Some((0.0, 300.0)),
         _ => None,
     }
 }
@@ -204,7 +211,10 @@ fn rapt(obj: &Map<String, Value>, unit: Option<GravityUnit>) -> Result<Collected
         };
         out.push(("gravity", "sg", sg));
     }
-    // `battery` is a percentage in RAPT; `measurements` has no kind for it yet (TODO).
+    // `battery` is a percentage in RAPT, not a voltage.
+    if let Some((_, b)) = field(obj, &["battery"])? {
+        out.push(("battery", "battery_pct", b));
+    }
     if let Some((_, r)) = field(obj, &["rssi", "RSSI"])? {
         out.push(("rssi", "signal_dbm", r));
     }
@@ -215,6 +225,20 @@ fn brewfather(obj: &Map<String, Value>) -> Result<Collected, ParseError> {
     let mut out = Collected::new();
     if let Some((_, t)) = field(obj, &["temp"])? {
         out.push(("temp", "temp_c", to_celsius(t, text(obj, "temp_unit")?)?));
+    }
+    if let Some((_, t)) = field(obj, &["aux_temp"])? {
+        out.push((
+            "aux_temp",
+            "aux_temp_c",
+            to_celsius(t, text(obj, "temp_unit")?)?,
+        ));
+    }
+    if let Some((_, t)) = field(obj, &["ext_temp"])? {
+        out.push((
+            "ext_temp",
+            "ext_temp_c",
+            to_celsius(t, text(obj, "temp_unit")?)?,
+        ));
     }
     if let Some((_, g)) = field(obj, &["gravity"])? {
         let sg = match text(obj, "gravity_unit")?
@@ -245,7 +269,9 @@ fn brewfather(obj: &Map<String, Value>) -> Result<Collected, ParseError> {
     if let Some((_, b)) = field(obj, &["battery"])? {
         out.push(("battery", "battery_v", b));
     }
-    // `aux_temp`, `ext_temp` and `bpm` have no measurement kind yet (TODO).
+    if let Some((_, b)) = field(obj, &["bpm"])? {
+        out.push(("bpm", "bpm", b));
+    }
     Ok(out)
 }
 
@@ -340,7 +366,29 @@ mod tests {
             br#"{"device_id":"a","temperature":19.5,"gravity":1048.5,"battery":88,"rssi":-60}"#;
         let r = parse(Format::Rapt, body, None).unwrap();
         assert!((r[1].value - 1.0485).abs() < 1e-9);
-        assert_eq!(r.len(), 3);
+        assert_eq!(r.len(), 4);
+    }
+
+    #[test]
+    fn rapt_battery_is_a_percent() {
+        let body = br#"{"temperature":19.5,"gravity":1048.5,"battery":88,"rssi":-60}"#;
+        let r = parse(Format::Rapt, body, None).unwrap();
+        let k = kinds(&r);
+        assert_eq!(k[2], ("battery_pct", 88.0));
+        let r = parse(Format::Rapt, br#"{"battery":0}"#, None).unwrap();
+        assert_eq!(r[0].kind, "battery_pct");
+        assert_eq!(r[0].value, 0.0);
+    }
+
+    #[test]
+    fn rapt_battery_above_100_percent_is_rejected() {
+        assert_eq!(
+            parse(Format::Rapt, br#"{"battery":101}"#, None),
+            Err(ParseError::Rejected(vec![Issue {
+                field: "battery",
+                code: "out_of_range"
+            }]))
+        );
     }
 
     #[test]
@@ -357,6 +405,28 @@ mod tests {
         )
         .unwrap();
         assert!((p[0].value - 1.048).abs() < 1e-3);
+    }
+
+    #[test]
+    fn brewfather_aux_external_and_bpm() {
+        let body = br#"{"temp":68,"temp_unit":"F","aux_temp":68,"ext_temp":50,"bpm":60}"#;
+        let r = parse(Format::Brewfather, body, None).unwrap();
+        let k = kinds(&r);
+        assert_eq!(k.len(), 4);
+        assert_eq!(k[0].0, "temp_c");
+        assert!((k[0].1 - 20.0).abs() < 1e-9);
+        assert_eq!(k[1].0, "aux_temp_c");
+        assert!((k[1].1 - 20.0).abs() < 1e-9);
+        assert_eq!(k[2].0, "ext_temp_c");
+        assert!((k[2].1 - 10.0).abs() < 1e-9);
+        assert_eq!(k[3], ("bpm", 60.0));
+    }
+
+    #[test]
+    fn brewfather_aux_external_in_celsius() {
+        let body = br#"{"aux_temp":18.5,"ext_temp":4.0}"#;
+        let r = parse(Format::Brewfather, body, None).unwrap();
+        assert_eq!(kinds(&r), vec![("aux_temp_c", 18.5), ("ext_temp_c", 4.0)]);
     }
 
     #[test]
@@ -385,6 +455,22 @@ mod tests {
             parse(Format::Rapt, br#"{"rssi":10}"#, None),
             Err(ParseError::Rejected(_))
         ));
+        assert!(matches!(
+            parse(Format::Brewfather, br#"{"aux_temp":250}"#, None),
+            Err(ParseError::Rejected(_))
+        ));
+        assert!(matches!(
+            parse(Format::Brewfather, br#"{"ext_temp":-40}"#, None),
+            Err(ParseError::Rejected(_))
+        ));
+        assert!(matches!(
+            parse(Format::Brewfather, br#"{"bpm":1000}"#, None),
+            Err(ParseError::Rejected(_))
+        ));
+        assert!(matches!(
+            parse(Format::Rapt, br#"{"battery":150}"#, None),
+            Err(ParseError::Rejected(_))
+        ));
     }
 
     #[test]
@@ -397,6 +483,10 @@ mod tests {
         }
         assert!(matches!(
             parse(Format::Brewfather, br#"{"temp":1,"temp_unit":"X"}"#, None),
+            Err(ParseError::Malformed(_))
+        ));
+        assert!(matches!(
+            parse(Format::Brewfather, br#"{"aux_temp":1,"temp_unit":"X"}"#, None),
             Err(ParseError::Malformed(_))
         ));
     }
