@@ -72,9 +72,32 @@ jobs:
             -destination "platform=iOS Simulator,name=$SIM_NAME" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO
-      - name: iPad visual and accessibility tests (report mode)
-        # Report mode (UIQ-11): a failure does not block. Screenshots are in the result bundle.
-        continue-on-error: true
+
+  ipad-visual:
+    name: iPad visual report (report mode)
+    # Report mode (UIQ-12, gelistirme/uiq/README.md 7.3): the job is not a required check.
+    # A difference from a baseline is an attachment in the result bundle, not a failure.
+    runs-on: macos-15
+    timeout-minutes: 60
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+      - name: Select Xcode 26 or later
+        run: |
+          set -euo pipefail
+          xcode=""
+          for d in /Applications/Xcode_2[6-9]*.app; do
+            if [ -d "$d" ]; then xcode="$d"; fi
+          done
+          test -n "$xcode" || { echo "::error::no Xcode 26 or later on this runner"; exit 1; }
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+      - name: iPad visual and accessibility tests
         working-directory: ios
         run: |
           set -uo pipefail

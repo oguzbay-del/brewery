@@ -22,13 +22,7 @@
   color: var(--text-2);
 }
 
-.e19-summary {
-  display: grid;
-  gap: var(--space-3);
-  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
-}
-
-.e19-list-section {
+.e19-section {
   display: grid;
   gap: var(--space-3);
 }
@@ -41,6 +35,22 @@
   list-style: none;
 }
 
+.e19-brew-day {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+}
+
+.e19-brew-day strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.e19-active-batch,
 .e19-step {
   display: flex;
   flex-wrap: wrap;

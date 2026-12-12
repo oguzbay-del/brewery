@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
-const api = vi.hoisted(() => ({ findStockLots: vi.fn(), listRecallContainers: vi.fn() }));
+const api = vi.hoisted(() => ({ findStockLots: vi.fn(), getLotTrace: vi.fn() }));
 vi.mock('./api', () => api);
 
 import { E50Route } from './E50Route';
@@ -18,6 +18,16 @@ const container = {
   status: 'filled',
   filled_at: '2026-11-26',
 };
+
+function trace(containers: unknown[] = [container]) {
+  return {
+    lot,
+    movements: [],
+    batches: [],
+    containers: { items: containers },
+    generated_at: '2026-11-26T10:00:00Z',
+  };
+}
 
 function search(code: string): void {
   const input = screen.getByLabelText(text.search);
@@ -39,12 +49,12 @@ describe('E50Route', () => {
 
   it('shows the containers of the lot that matches the code', async () => {
     api.findStockLots.mockResolvedValue({ items: [{ id: 'x', lot_code: 'LOT-10' }, lot] });
-    api.listRecallContainers.mockResolvedValue({ items: [container] });
+    api.getLotTrace.mockResolvedValue(trace());
     render(<E50Route workspaceId="w" />);
     search('LOT-1');
     expect(await screen.findByText('K-001 · Keg 30 L')).toBeInTheDocument();
     expect(screen.getByText('30 L')).toBeInTheDocument();
-    expect(api.listRecallContainers).toHaveBeenCalledWith('w', 'l1');
+    expect(api.getLotTrace).toHaveBeenCalledWith('w', 'l1');
   });
 
   it('shows a not-found state when no lot has the code', async () => {
@@ -52,12 +62,12 @@ describe('E50Route', () => {
     render(<E50Route workspaceId="w" />);
     search('LOT-1');
     expect(await screen.findByText(text.notFoundTitle)).toBeInTheDocument();
-    expect(api.listRecallContainers).not.toHaveBeenCalled();
+    expect(api.getLotTrace).not.toHaveBeenCalled();
   });
 
   it('shows an empty table when no container holds the lot', async () => {
     api.findStockLots.mockResolvedValue({ items: [lot] });
-    api.listRecallContainers.mockResolvedValue({ items: [] });
+    api.getLotTrace.mockResolvedValue(trace([]));
     render(<E50Route workspaceId="w" />);
     search('LOT-1');
     expect(await screen.findByText(text.emptyTitle)).toBeInTheDocument();
@@ -69,7 +79,7 @@ describe('E50Route', () => {
     search('LOT-1');
     expect(await screen.findByText(text.errorTitle)).toBeInTheDocument();
     api.findStockLots.mockResolvedValue({ items: [lot] });
-    api.listRecallContainers.mockResolvedValue({ items: [container] });
+    api.getLotTrace.mockResolvedValue(trace());
     fireEvent.click(screen.getByRole('button', { name: text.retry }));
     expect(await screen.findByText('K-001 · Keg 30 L')).toBeInTheDocument();
   });

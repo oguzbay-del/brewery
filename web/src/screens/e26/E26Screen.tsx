@@ -1,7 +1,9 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Button, DataTable, SelectField, StateView, SummaryCard } from '../../kit';
 import type { DataTableColumn, SelectFieldOption } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
+import { createReportRun, getReportRun, listReportDefinitions } from './api';
+import type { ReportDefinition, ReportRun } from './api';
 import './E26Screen.css';
 
 export interface E26Metric {
@@ -59,6 +61,12 @@ export interface E26ScreenProps {
   onOpenReport?: (id: string) => void;
   onGenerateRegulatory?: () => void;
   onRetry?: () => void;
+  /**
+   * Workspace of the screen.
+   * When it is set, the screen reads the report definitions from the server and
+   * the regulatory action starts a report run on the server.
+   */
+  workspaceId?: string;
 }
 
 export function E26Screen({
@@ -72,10 +80,59 @@ export function E26Screen({
   onOpenReport,
   onGenerateRegulatory,
   onRetry,
+  workspaceId,
 }: E26ScreenProps) {
   const dashId = useId();
   const reportsId = useId();
   const regId = useId();
+  const [definitions, setDefinitions] = useState<ReportDefinition[]>([]);
+  const [run, setRun] = useState<ReportRun | null>(null);
+  const [runPending, setRunPending] = useState(false);
+  const [runFailed, setRunFailed] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (workspaceId !== undefined && workspaceId !== '') {
+      listReportDefinitions(workspaceId, { signal: controller.signal })
+        .then((page) => {
+          setDefinitions(page.items);
+        })
+        .catch(() => {
+          setDefinitions([]);
+        });
+    }
+    return () => {
+      controller.abort();
+    };
+  }, [workspaceId]);
+
+  async function handleRunReport() {
+    onGenerateRegulatory?.();
+    if (workspaceId === undefined || workspaceId === '' || runPending) {
+      return;
+    }
+    const definition = definitions.find((item) => item.kind === 'regulatory') ?? definitions[0];
+    const format = definition?.formats[0];
+    if (definition === undefined || format === undefined) {
+      setRunFailed(true);
+      return;
+    }
+    setRunPending(true);
+    setRunFailed(false);
+    try {
+      const created = await createReportRun(workspaceId, {
+        definition_id: definition.id,
+        parameters: {},
+        format,
+      });
+      setRun(await getReportRun(workspaceId, created.id));
+    } catch {
+      setRun(null);
+      setRunFailed(true);
+    } finally {
+      setRunPending(false);
+    }
+  }
 
   const columns: DataTableColumn<E26Report>[] = [
     { id: 'name', header: text.columnName, isRowHeader: true, render: (r) => r.name },
@@ -162,8 +219,24 @@ export function E26Screen({
           </h2>
           <p className="e26-regulatory-text">{text.regulatoryDescription}</p>
           <div>
-            <Button onPress={onGenerateRegulatory}>{text.regulatoryAction}</Button>
+            <Button
+              onPress={() => {
+                void handleRunReport();
+              }}
+            >
+              {text.regulatoryAction}
+            </Button>
           </div>
+          {run !== null && (
+            <p className="e26-regulatory-text" role="status">
+              {run.status}
+            </p>
+          )}
+          {runFailed && (
+            <p className="e26-regulatory-text" role="alert">
+              {text.errorDescription}
+            </p>
+          )}
         </section>
       </>
     );

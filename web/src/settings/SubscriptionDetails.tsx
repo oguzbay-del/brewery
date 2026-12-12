@@ -1,3 +1,12 @@
+/**
+ * Subscription and payment details panel. Screen E35, concept pane-sub.
+ *
+ * The parent owns the data and the requests. The parent calls GET /v1/billing.
+ * When the user selects an action, the parent calls POST /v1/billing/checkout
+ * or POST /v1/billing/portal. The parent opens the link from the server
+ * response. This component builds no payment URL and handles no card data.
+ */
+
 import { useId } from 'react';
 
 import './SubscriptionDetails.css';
@@ -42,9 +51,9 @@ export interface SubscriptionDetailsLabels {
   portal: string;
   /** Status text that shows while an action is pending. */
   pending: string;
-  /** Notice text for the billing_unavailable case. */
+  /** Notice text for the billing_unavailable case. The parent sets it on a 503. */
   billingUnavailable: string;
-  /** Notice text for the already_subscribed case. */
+  /** Notice text for the already_subscribed case. The parent sets it on a 409. */
   alreadySubscribed: string;
   /** Notice text for the App Store source. */
   appStoreNotice: string;
@@ -92,9 +101,17 @@ export interface SubscriptionDetailsProps {
   billingUnavailable?: boolean;
   /** Show the already_subscribed notice and hide checkout. Default false. */
   alreadySubscribed?: boolean;
-  /** Checkout handler. The checkout control shows only when this handler exists. */
+  /**
+   * Checkout handler. The checkout control shows only when this handler exists.
+   * The parent sends POST /v1/billing/checkout and opens the link from the
+   * response. The component builds no payment URL.
+   */
   onCheckout?: () => void;
-  /** Portal handler. The portal control shows only when this handler exists. */
+  /**
+   * Portal handler. The portal control shows only when this handler exists.
+   * The parent sends POST /v1/billing/portal and opens the link from the
+   * response. The component builds no payment URL.
+   */
   onPortal?: () => void;
   /** Retry handler for the error state. */
   onRetry?: () => void;

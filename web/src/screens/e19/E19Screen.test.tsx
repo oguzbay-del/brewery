@@ -6,10 +6,9 @@ const text: E19ScreenText = {
   title: 't-title',
   description: 't-desc',
   dateLabel: 't-date',
-  summaryTotalLabel: 't-total',
-  summaryRunningLabel: 't-running',
-  summaryPendingLabel: 't-pending',
-  listHeading: 't-list',
+  brewDaysHeading: 't-brew',
+  activeBatchesHeading: 't-batch',
+  dueStepsHeading: 't-step',
   openStepLabel: 't-open',
   retryLabel: 't-retry',
   loadingTitle: 't-loading',
@@ -26,51 +25,43 @@ const base: E19ScreenProps = {
   state: 'ready',
   text,
   dateValue: 'd-value',
-  steps: [
+  brewDays: [{ id: 'b1', dateLabel: 'Mon 1', summaryLabel: '2 batches' }],
+  activeBatches: [{ id: 'a1', code: 'B-1', name: 'Pale', stageLabel: 'Fermenting' }],
+  dueSteps: [
     {
       id: 's1',
       batchCode: 'B-1',
       batchName: 'Pale',
-      stageLabel: 'st',
-      kindLabel: 'kd',
+      stageLabel: 'Sacc',
+      kindLabel: 'Mash',
       name: 'Mash in',
       status: 'running',
       statusLabel: 'lbl-run',
       timeLabel: 'tm',
     },
-    {
-      id: 's2',
-      batchCode: 'B-2',
-      batchName: 'Stout',
-      stageLabel: 'st',
-      kindLabel: 'kd',
-      name: 'Boil',
-      status: 'pending',
-      statusLabel: 'lbl-pend',
-    },
   ],
-  totalValue: '2',
-  runningValue: '1',
-  pendingValue: '1',
 };
 
 afterEach(cleanup);
 
 describe('E19Screen', () => {
-  it('renders summary and steps', () => {
+  it('renders brew days, active batches and due steps', () => {
     render(<E19Screen {...base} />);
     expect(screen.getByRole('heading', { level: 1, name: 't-title' })).toBeTruthy();
+    expect(screen.getByText('t-brew')).toBeTruthy();
+    expect(screen.getByText('t-batch')).toBeTruthy();
+    expect(screen.getByText('t-step')).toBeTruthy();
+    expect(screen.getByText('Mon 1')).toBeTruthy();
+    expect(screen.getByText('2 batches')).toBeTruthy();
     expect(screen.getByText('Mash in')).toBeTruthy();
-    expect(screen.getByText('Boil')).toBeTruthy();
     expect(screen.getByText('lbl-run')).toBeTruthy();
-    expect(screen.getByText('t-total')).toBeTruthy();
   });
 
   it('calls onOpenStep', () => {
     const onOpenStep = vi.fn();
     render(<E19Screen {...base} onOpenStep={onOpenStep} />);
-    fireEvent.click(screen.getAllByText('t-open')[0]!);
-    expect(onOpenStep).toHaveBeenCalledWith(base.steps[0]);
+    fireEvent.click(screen.getByText('t-open'));
+    expect(onOpenStep).toHaveBeenCalledWith(base.dueSteps[0]);
   });
 
   it('renders loading', () => {
@@ -79,9 +70,10 @@ describe('E19Screen', () => {
     expect(screen.queryByText('Mash in')).toBeNull();
   });
 
-  it('renders empty', () => {
-    render(<E19Screen {...base} steps={[]} />);
+  it('renders empty when all groups are empty', () => {
+    render(<E19Screen {...base} brewDays={[]} activeBatches={[]} dueSteps={[]} />);
     expect(screen.getByText('t-empty')).toBeTruthy();
+    expect(screen.queryByText('Mash in')).toBeNull();
   });
 
   it('renders error with retry', () => {

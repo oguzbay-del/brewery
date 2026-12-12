@@ -53,6 +53,18 @@ const rows: YeastCultureRow[] = [
   },
 ];
 
+const createdRow: YeastCultureRow = {
+  id: 'c',
+  name: 'Ale C',
+  strain: 'US-05',
+  generation: 3,
+  maxGeneration: 6,
+  harvestedAt: '2026-11-05',
+  viabilityLabel: '90%',
+  statusLabel: 'Ready',
+  statusTone: 'success',
+};
+
 afterEach(cleanup);
 
 describe('E25Screen', () => {
@@ -99,5 +111,48 @@ describe('E25Screen', () => {
     render(<E25Screen text={text} rows={rows} canHarvest={false} />);
     const button = screen.getByRole('button', { name: 'Harvest: Ale A' });
     expect((button as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('creates a harvest and shows the new row in the list', async () => {
+    const createHarvest = vi.fn(async () => createdRow);
+    render(<E25Screen text={text} rows={rows} createHarvest={createHarvest} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Harvest: Ale A' }));
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: ' ok ' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Harvest: Ale A' }).at(-1)!);
+
+    expect(await screen.findByText('Ale C')).toBeTruthy();
+    expect(createHarvest).toHaveBeenCalledWith({ cultureId: 'a', note: 'ok' });
+    expect(screen.queryByLabelText('Note')).toBeNull();
+  });
+
+  it('shows an error and keeps the form when the create fails', async () => {
+    const createHarvest = vi.fn(() => Promise.reject(new Error('HTTP 422 (validation_failed)')));
+    render(
+      <E25Screen
+        text={{ ...text, harvestErrorTitle: 'E-title', harvestErrorDescription: 'E-desc' }}
+        rows={rows}
+        createHarvest={createHarvest}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Harvest: Ale A' }));
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'ok' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Harvest: Ale A' }).at(-1)!);
+
+    expect(await screen.findByText('E-title')).toBeTruthy();
+    expect(screen.getByText('E-desc')).toBeTruthy();
+    expect(screen.getByLabelText('Note')).toBeTruthy();
+    expect(screen.queryByText('Ale C')).toBeNull();
+  });
+
+  it('does not create a harvest at the generation limit', () => {
+    const createHarvest = vi.fn(async () => createdRow);
+    render(<E25Screen text={text} rows={rows} createHarvest={createHarvest} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Harvest: Lager B' }));
+    const submit = screen.getAllByRole('button', { name: 'Harvest: Lager B' }).at(-1)!;
+    expect((submit as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(submit);
+    expect(createHarvest).not.toHaveBeenCalled();
   });
 });
