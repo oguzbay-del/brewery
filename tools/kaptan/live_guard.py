@@ -214,7 +214,18 @@ def pr_reservations(prs, is_fix):
         if not match:
             declaration = declared_scope(pr, is_pr=True)
             if not declaration or declaration["mode"] != "writer":
-                raise ValueError("PR source issue is ambiguous")
+                # Owner decision 2026-12-12: a PR from another actor without a writer scope
+                # reserves the folders of its changed files. It no longer stops all pickup.
+                # No verifiable file list still fails closed.
+                files = pages("pulls/" + str(number) + "/files")
+                if not files:
+                    raise ValueError("PR source issue is ambiguous")
+                for item in files:
+                    path = item["filename"]
+                    if not guard.valid_path(path) or "/" not in path:
+                        raise ValueError("PR source issue is ambiguous")
+                    reservations.append(str(Path(path).parent))
+                continue
         source_number = int(match.group(1)) if match else declaration["source_issue"]
         source = api("issues/" + str(source_number))
         if source["number"] != source_number or "pull_request" in source or source["state"] != "open":

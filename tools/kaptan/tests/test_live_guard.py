@@ -137,10 +137,22 @@ class LiveClaimTests(unittest.TestCase):
             paths = self.module.pr_reservations([other], False)
             self.assertIn("ios/Demleme/Screens", paths)
 
-    def test_ambiguous_pr_source_fails_closed(self):
-        with patch.object(self.module, "declared_scope", return_value=None):
+    def test_pr_without_file_list_fails_closed(self):
+        with patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "pages", return_value=[]):
             with self.assertRaises(ValueError):
                 self.module.pr_reservations([self.pr(11, "feature/unknown")], False)
+
+    def test_pr_without_scope_reserves_changed_folders(self):
+        files = [{"filename": "sunucu/crates/worker/tests/export.rs"}, {"filename": "web/src/a/b.ts"}]
+        with patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "pages", return_value=files):
+            paths = self.module.pr_reservations([self.pr(11, "codex/unknown")], False)
+        self.assertEqual(paths, ["sunucu/crates/worker/tests", "web/src/a"])
+
+    def test_pr_without_scope_rejects_invalid_path(self):
+        files = [{"filename": "../etc/passwd"}]
+        with patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "pages", return_value=files):
+            with self.assertRaises(ValueError):
+                self.module.pr_reservations([self.pr(11, "codex/unknown")], False)
 
     def declaration(self, item, mode, paths, **extra):
         data = {"repository": "owner/repo", "number": item["number"],
