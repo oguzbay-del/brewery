@@ -6,6 +6,25 @@ struct BatchStartRequest: Sendable {
     let targetVolumeL: Double?
     let equipmentID: String?
     let notes: String?
+
+    /// Make a request.
+    ///
+    /// Only `recipeVersionID` is required. The server computes all values. Set
+    /// `name`, `targetVolumeL` and `equipmentID` only when a value exists. A nil
+    /// field is not sent.
+    init(
+        recipeVersionID: String,
+        name: String? = nil,
+        targetVolumeL: Double? = nil,
+        equipmentID: String? = nil,
+        notes: String? = nil
+    ) {
+        self.recipeVersionID = recipeVersionID
+        self.name = name
+        self.targetVolumeL = targetVolumeL
+        self.equipmentID = equipmentID
+        self.notes = notes
+    }
 }
 
 struct BatchStartResult: Equatable, Sendable {

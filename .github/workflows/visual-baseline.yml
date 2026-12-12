@@ -1,0 +1,101 @@
+name: visual-baseline
+
+# Manual job that makes the first visual baselines (UIQ-12, gelistirme/uiq/README.md 7.1 and 7.2).
+# It never commits. Claude reviews the images in the artifact and commits them (class C).
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web-baseline:
+    name: web baseline (webkit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps webkit
+      - name: Make baselines
+        # Only this manual job uses --update-snapshots. A normal run never does.
+        env:
+          UIQ_ROUTE_REPORT: "1"
+          UIQ_VISUAL_COMPARE: "1"
+        run: >
+          npx playwright test --project=visual-webkit --update-snapshots --trace off
+          gallery-screenshots route-screenshots
+      - name: Upload web baselines
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-baselines
+          path: web/e2e/visual/**/*-snapshots
+          retention-days: 14
+          if-no-files-found: error
+
+  ipad-baseline:
+    name: iPad baseline
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Select Xcode 26 or later
+        run: |
+          set -euo pipefail
+          xcode=""
+          for d in /Applications/Xcode_2[6-9]*.app; do
+            if [ -d "$d" ]; then xcode="$d"; fi
+          done
+          test -n "$xcode" || { echo "::error::no Xcode 26 or later on this runner"; exit 1; }
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Run iPad visual tests and export screenshots
+        working-directory: ios
+        run: |
+          set -uo pipefail
+          for size in 11-inch 13-inch; do
+            name=$(xcrun simctl list devices available "iPad Pro" | grep -oE "iPad Pro ${size}[^(]*\\([^)]*\\)" | sort -V | tail -n 1)
+            [ -n "$name" ] || { echo "::warning::no iPad Pro $size simulator"; continue; }
+            echo "Using simulator: $name"
+            xcodebuild test \
+              -project Demleme.xcodeproj \
+              -scheme Demleme \
+              -skipPackagePluginValidation \
+              -only-testing:DemlemeUITests/IPadVisualUITests \
+              -destination "platform=iOS Simulator,name=$name" \
+              -resultBundlePath "ipad-$size.xcresult" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO || echo "::warning::iPad tests failed on $name"
+            xcrun xcresulttool export attachments --path "ipad-$size.xcresult" --output-path "ipad-baselines/$size" \
+              || echo "::warning::attachment export failed for $size"
+          done
+      - name: Upload iPad baselines
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ipad-baselines
+          path: |
+            ios/ipad-baselines
+            ios/ipad-*.xcresult
+          retention-days: 14
+          if-no-files-found: error
