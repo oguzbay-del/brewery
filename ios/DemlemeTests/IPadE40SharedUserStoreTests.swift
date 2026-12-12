@@ -1,5 +1,5 @@
-import XCTest
 @testable import Demleme
+import XCTest
 
 @MainActor
 final class IPadE40SharedUserStoreTests: XCTestCase {
