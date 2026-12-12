@@ -82,38 +82,6 @@ struct IPadProductScreensView: View {
     }
 }
 
-struct DailyTankRoundScreen: View {
-    @State private var store = ProductScreenStore<String>(phase: .unavailable)
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-                phaseContent
-            }
-            .padding(DemlemeMetric.space4)
-            .frame(maxWidth: DemlemeMetric.contentMax)
-        }
-        .navigationTitle("Daily tank round")
-        .background(DemlemeColor.bg)
-        .accessibilityIdentifier("screen.e45")
-    }
-
-    @ViewBuilder
-    private var phaseContent: some View {
-        switch store.phase {
-        case .unavailable:
-            Callout(
-                tone: .info,
-                title: "Daily tank round",
-                message: "The tank route is not available"
-            )
-            .accessibilityIdentifier("screen.e45.unavailable")
-        default:
-            ProgressView()
-        }
-    }
-}
-
 struct BatchStartScreen: View {
     let recipeVersionID: String
     let service: any BatchStartService
@@ -510,12 +478,6 @@ private enum ProductScreenPreviewData {
             engineVersion: "1.0.0",
             source: "engine"
         )
-    }
-}
-
-#Preview("E45 · unavailable") {
-    NavigationStack {
-        DailyTankRoundScreen()
     }
 }
 
