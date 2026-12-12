@@ -15,9 +15,7 @@ export type BatchSummaryBaseLabels = Pick<
   'summary' | 'close' | 'plannedVolume' | 'actualVolume' | 'stepsDone'
 >;
 
-export interface BatchSummaryLabels
-  extends BatchSummaryBaseLabels,
-    BatchComparisonLabels {}
+export interface BatchSummaryLabels extends BatchSummaryBaseLabels, BatchComparisonLabels {}
 
 export interface BatchText {
   title: string;
