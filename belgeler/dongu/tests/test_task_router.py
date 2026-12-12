@@ -90,6 +90,38 @@ class RouterTests(unittest.TestCase):
         t = task(8, cls="C", paths=[".github/workflows/x.yml"], approval=approval())
         self.assertEqual(router.route([t], quota())[0]["dispatch_reason"], "hard_path")
 
+    def test_kaptan_peer_routes_with_own_slots_and_same_hard_path_denial(self):
+        q = {"paused": False, "owner_slots": {"deepseek": 0, "kaptan": 1}}
+        t = task(81, owner="kaptan")
+        self.assertEqual(assigned(router.route([t], q)), [81])
+        out = router.route([task(82, owner="kaptan"), task(83, owner="kaptan")], q)
+        self.assertEqual(assigned(out), [82])
+        self.assertEqual(by_issue(out)[83]["dispatch_reason"], "capacity")
+        hard = task(84, owner="kaptan", paths=[".github/workflows/x.yml"],
+                    cls="C", approval=approval())
+        self.assertEqual(router.route([hard], q)[0]["dispatch_reason"], "hard_path")
+
+    def test_kaptan_owner_conflict_pause_and_overlap(self):
+        t = task(85, owner="kaptan")
+        t["owner"] = "deepseek"
+        self.assertEqual(router.route([t], {"paused": False,
+                         "owner_slots": {"deepseek": 1, "kaptan": 1}})[0]["dispatch_reason"],
+                         "owner_mismatch")
+        t = task(86, owner="kaptan")
+        t["labels"] = sorted(t["labels"] + ["assigned-deepseek"])
+        self.assertEqual(router.route([t], {"paused": False,
+                         "owner_slots": {"kaptan": 1}})[0]["dispatch_reason"],
+                         "multiple_owners")
+        t = task(87, owner="kaptan")
+        t["labels"] = sorted(t["labels"] + ["loop:pause"])
+        self.assertEqual(router.route([t], {"paused": False,
+                         "owner_slots": {"kaptan": 1}})[0]["dispatch_reason"], "paused")
+        out = router.route([task(88, owner="kaptan", paths=["docs/shared/"]),
+                            task(89, owner="kaptan", paths=["docs/shared/a.md"])],
+                           {"paused": False, "owner_slots": {"kaptan": 2}})
+        self.assertEqual(assigned(out), [88])
+        self.assertEqual(by_issue(out)[89]["dispatch_reason"], "path_conflict")
+
     def test_duplicate_owners(self):
         t = task(9)
         t["labels"] = sorted(t["labels"] + ["assigned-chatgpt"])
@@ -236,3 +268,4 @@ class RouterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
