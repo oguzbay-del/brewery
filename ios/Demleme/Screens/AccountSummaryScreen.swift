@@ -30,7 +30,7 @@ struct AccountSummaryScreen: View {
             ProgressView(ProductScreenCopy.loading())
         case let .ready(summary):
             summarySections(summary)
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await load() }
             }
