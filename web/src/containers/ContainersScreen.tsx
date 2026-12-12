@@ -12,15 +12,25 @@ import {
   listPackageTypes,
   printLabels,
   retireContainer,
+  scanResolve,
   type Container,
   type ContainerDetail,
   type ContainerList,
   type PackageType,
   type PaperSize,
 } from './api';
+import { scanTexts } from './scanTexts';
 import './containers.css';
 
 const MODULE_ID = 'production';
+
+type ScanState =
+  | { status: 'loading' }
+  | { status: 'empty' }
+  | { status: 'not_found' }
+  | { status: 'other' }
+  | { status: 'error' }
+  | { status: 'found'; container: Container };
 
 function isForbidden(error: unknown): boolean {
   return error instanceof ApiError && error.status === 403 && error.code === 'forbidden';
@@ -344,6 +354,8 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
   const a4 = useText('ui.containers.paper_a4');
   const letter = useText('ui.containers.paper_letter');
   const paperId = useId();
+  const scanCodeId = useId();
+  const texts = scanTexts();
 
   const [filter, setFilter] = useState<string | null>(null);
   const [page, setPage] = useState<
@@ -358,7 +370,11 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
   const [paper, setPaper] = useState<PaperSize>('a4');
   const [printMessage, setPrintMessage] = useState<string | null>(null);
   const [manageDenied, setManageDenied] = useState(false);
+  const [scanCode, setScanCode] = useState('');
+  const [scan, setScan] = useState<ScanState | null>(null);
+  const [scanPrintError, setScanPrintError] = useState(false);
   const generation = useRef(0);
+  const scanGeneration = useRef(0);
 
   const key = `${workspaceId}|${filter ?? ''}|${reload}`;
 
@@ -392,6 +408,47 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
     generation.current += 1;
     setReload((value) => value + 1);
   };
+
+  const runScan = (): void => {
+    scanGeneration.current += 1;
+    const requestGeneration = scanGeneration.current;
+    const code = scanCode.trim();
+    if (!code) {
+      setScanPrintError(false);
+      setScan({ status: 'empty' });
+      return;
+    }
+    setScanPrintError(false);
+    setScan({ status: 'loading' });
+    scanResolve(workspaceId, code).then(
+      (resolution) => {
+        if (requestGeneration !== scanGeneration.current) return;
+        if (resolution.kind === 'container' && resolution.container) {
+          setScan({ status: 'found', container: resolution.container });
+        } else {
+          setScan({ status: 'other' });
+        }
+      },
+      (cause: unknown) => {
+        if (requestGeneration !== scanGeneration.current) return;
+        const notFound = cause instanceof ApiError && cause.status === 404;
+        setScan({ status: notFound ? 'not_found' : 'error' });
+      },
+    );
+  };
+
+  const printScanned = (container: Container): void => {
+    setScanPrintError(false);
+    printLabels(workspaceId, [container.id], paper).then(
+      (blob) => downloadBlob(blob, 'label.pdf'),
+      (cause: unknown) => {
+        if (isForbidden(cause)) permissions.onForbidden();
+        else setScanPrintError(true);
+      },
+    );
+  };
+
+  const scanned = scan?.status === 'found' ? scan.container : null;
 
   const current = page?.key === key ? page : null;
   if (!current && !page) return <p role="status">{loading}</p>;
@@ -452,6 +509,59 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
     <div className="containers">
       {!current && <p role="status">{loading}</p>}
       {current?.state === 'error' && <p role="alert">{failed}</p>}
+
+      <section className="containers__scan" aria-labelledby="containers-scan-heading">
+        <h2 id="containers-scan-heading">{texts.title}</h2>
+        <div className="containers__form">
+          <label htmlFor={scanCodeId}>{texts.codeLabel}</label>
+          <input
+            id={scanCodeId}
+            value={scanCode}
+            autoComplete="off"
+            onChange={(event) => setScanCode(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                runScan();
+              }
+            }}
+          />
+          <button type="button" onClick={runScan}>
+            {texts.submit}
+          </button>
+        </div>
+        <div aria-live="polite">
+          {scan?.status === 'loading' && <p>{texts.loading}</p>}
+          {scan?.status === 'empty' && <p>{texts.empty}</p>}
+          {scan?.status === 'not_found' && <p>{texts.notFound}</p>}
+          {scan?.status === 'other' && <p>{texts.otherKind}</p>}
+          {scan?.status === 'error' && <p role="alert">{texts.error}</p>}
+        </div>
+        {scanned && (
+          <section className="containers__scan-card" aria-labelledby="containers-scan-card-heading">
+            <h3 id="containers-scan-card-heading">{texts.resultTitle}</h3>
+            <dl className="containers__facts">
+              <dt>{serialLabel}</dt>
+              <dd className="containers__mono">{scanned.serial_number}</dd>
+              <dt>{typeLabel}</dt>
+              <dd>{scanned.package_type_name}</dd>
+              <dt>{statusLabel}</dt>
+              <dd>
+                <StatusBadge status={scanned.status} />
+              </dd>
+              <dt>{paperLabel}</dt>
+              <dd>{paper === 'letter' ? letter : a4}</dd>
+            </dl>
+            {!manageDenied && (
+              <ModuleWriteButton moduleId={MODULE_ID} onClick={() => printScanned(scanned)}>
+                {texts.print}
+              </ModuleWriteButton>
+            )}
+            {scanPrintError && <p role="alert">{printFailed}</p>}
+          </section>
+        )}
+      </section>
+
       {counts && (
         <section aria-labelledby="containers-counts-heading">
           <h2 id="containers-counts-heading" className="containers__visually-hidden">
