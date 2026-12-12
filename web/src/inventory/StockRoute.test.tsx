@@ -50,17 +50,9 @@ describe('StockRoute', () => {
 
     renderRoute();
 
-    expect(
-      await screen.findByRole('region', { name: 'Shopping list' }),
-    ).toBeInTheDocument();
-    expect(
-      await screen.findByText('The shopping list is empty.'),
-    ).toBeInTheDocument();
-    expect(listShoppingItems).toHaveBeenCalledWith(
-      'ws-42',
-      undefined,
-      expect.any(AbortSignal),
-    );
+    expect(await screen.findByRole('region', { name: 'Shopping list' })).toBeInTheDocument();
+    expect(await screen.findByText('The shopping list is empty.')).toBeInTheDocument();
+    expect(listShoppingItems).toHaveBeenCalledWith('ws-42', undefined, expect.any(AbortSignal));
   });
 
   it('StockRoute makes no call before the workspace is ready', () => {
@@ -71,12 +63,8 @@ describe('StockRoute', () => {
 
     renderRoute();
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Loading shopping list…',
-    );
+    expect(screen.getByRole('status')).toHaveTextContent('Loading shopping list…');
     expect(listShoppingItems).not.toHaveBeenCalled();
-    expect(
-      screen.queryByRole('region', { name: 'Shopping list' }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Shopping list' })).not.toBeInTheDocument();
   });
 });
