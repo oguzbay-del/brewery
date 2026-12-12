@@ -1,5 +1,5 @@
-import XCTest
 @testable import Demleme
+import XCTest
 
 private enum Fixtures {
     static let lots = IPadScreenSection(

@@ -205,7 +205,9 @@ struct IPadE31ReceivingView: View {
             .disabled(store.isSubmitting)
         }
     }
+}
 
+private extension IPadE31ReceivingView {
     @ViewBuilder
     private func sheetContent(_ which: Sheet) -> some View {
         switch which {
