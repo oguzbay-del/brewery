@@ -20,6 +20,7 @@ use storage::{
 #[derive(Default)]
 struct MemoryStore {
     objects: Mutex<HashMap<String, Vec<u8>>>,
+    fail_writes: Mutex<bool>,
 }
 
 impl MemoryStore {
@@ -60,6 +61,9 @@ impl ObjectStore for MemoryStore {
         body: Vec<u8>,
     ) -> BoxFuture<'a, StorageResult<()>> {
         Box::pin(async move {
+            if *self.fail_writes.lock().unwrap() {
+                return Err(StorageError::Config("injected export write failure".into()));
+            }
             self.objects.lock().unwrap().insert(key.to_owned(), body);
             Ok(())
         })
@@ -703,4 +707,56 @@ async fn expired_files_are_deleted(base: PgPool) {
     assert_eq!(worker::export::expire(&pool, &store).await.unwrap(), 1);
     assert!(store.get_bytes(&key).is_none());
     assert_eq!(status(&base, job).await, ("expired".to_owned(), None));
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn object_write_failure_marks_export_failed_and_new_request_succeeds(base: PgPool) {
+    let s = seed(&base).await;
+    let pool = worker_pool(&base).await;
+    let store = MemoryStore::default();
+    let foreign_key = format!("{}/exports/keep", Uuid::now_v7());
+    store.insert_bytes(&foreign_key, b"another workspace's bytes");
+    *store.fail_writes.lock().unwrap() = true;
+    let failed = queue(
+        &base,
+        &s,
+        "recipe",
+        Some(s.recipe),
+        "beerjson",
+        serde_json::json!({}),
+    )
+    .await;
+    worker::export::run_pending(&pool, &store).await.unwrap();
+    assert_eq!(status(&base, failed).await, ("failed".to_owned(), None));
+    let error: Option<String> = sqlx::query_scalar("SELECT error FROM export_jobs WHERE id = $1")
+        .bind(failed)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert!(error.unwrap().contains("injected export write failure"));
+    assert_eq!(store.objects.lock().unwrap().len(), 1);
+
+    *store.fail_writes.lock().unwrap() = false;
+    let retry = queue(
+        &base,
+        &s,
+        "recipe",
+        Some(s.recipe),
+        "beerjson",
+        serde_json::json!({}),
+    )
+    .await;
+    assert_ne!(retry, failed);
+    worker::export::run_pending(&pool, &store).await.unwrap();
+    let (state, key) = status(&base, retry).await;
+    assert_eq!(state, "done");
+    let key = key.unwrap();
+    assert!(key.starts_with(&format!("{}/", s.ws)));
+    assert!(store.get_bytes(&key).is_some_and(|bytes| !bytes.is_empty()));
+    assert_eq!(status(&base, failed).await, ("failed".to_owned(), None));
+    assert_eq!(
+        store.get_bytes(&foreign_key).unwrap(),
+        b"another workspace's bytes"
+    );
+    assert_eq!(worker::export::run_pending(&pool, &store).await.unwrap(), 0);
 }

@@ -7,6 +7,9 @@ struct IPadE01E10UITestFixtureService: IPadE01E10Service {
         if screen == .e05 {
             return Self.papers
         }
+        if screen == .e10 {
+            return Self.firstLaunchSnapshot
+        }
         return Self.placeholder(for: screen)
     }
 
@@ -144,6 +147,58 @@ struct IPadE01E10UITestFixtureService: IPadE01E10Service {
                     label: IPadText.fieldLabel("legal_hold"),
                     value: IPadText.boolean(legalHold)
                 ),
+            ]
+        )
+    }
+
+    /// E10 fixture: account, workspace (mode and region) and equipment.
+    private static var firstLaunchSnapshot: IPadScreenSnapshot {
+        let account = IPadScreenRecord(
+            id: "fixture-e10-account",
+            title: IPadText.state("account"),
+            summary: IPadText.state("signed_in"),
+            fields: [
+                IPadRecordField(
+                    label: IPadText.fieldLabel("display_name"),
+                    value: IPadText.state("fixture")
+                ),
+                IPadRecordField(
+                    label: IPadText.fieldLabel("contact_email"),
+                    value: IPadText.state("fixture")
+                ),
+            ]
+        )
+        let workspace = IPadScreenRecord(
+            id: "fixture-e10-workspace",
+            title: IPadText.section(.workspaces),
+            summary: IPadProductMode.home.title(locale: .device),
+            fields: [
+                IPadRecordField(
+                    label: IPadText.fieldLabel("mode"),
+                    value: IPadProductMode.home.title(locale: .device)
+                ),
+                IPadRecordField(
+                    label: IPadText.fieldLabel("region"),
+                    value: IPadText.state("fixture")
+                ),
+            ]
+        )
+        let equipment = IPadScreenRecord(
+            id: "fixture-e10-equipment",
+            title: IPadText.state("fixture"),
+            summary: nil,
+            fields: [
+                IPadRecordField(
+                    label: IPadText.fieldLabel("kind"),
+                    value: IPadText.state("fixture")
+                )
+            ]
+        )
+        return IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(title: IPadText.section(.account), records: [account]),
+                IPadScreenSection(title: IPadText.section(.workspaces), records: [workspace]),
+                IPadScreenSection(title: IPadText.section(.equipment), records: [equipment]),
             ]
         )
     }

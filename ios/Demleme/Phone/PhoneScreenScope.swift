@@ -13,6 +13,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e25 = "E25"
     case e39 = "E39"
     case e40 = "E40"
+    case e41 = "E41"
     case e42 = "E42"
     case e43 = "E43"
     case e46 = "E46"
@@ -62,6 +63,8 @@ enum PhoneScreenScope {
             PhoneScreenDefinitions.e39
         case .e40:
             PhoneScreenDefinitions.e40
+        case .e41:
+            PhoneScreenDefinitions.e41
         case .e42:
             PhoneScreenDefinitions.e42
         case .e43:
@@ -86,7 +89,7 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
-        case .e39, .e40, .e42, .e43, .e46:
+        case .e39, .e40, .e41, .e42, .e43, .e46:
             thirdGroupDefinition(for: screen)
         case .e12, .e13, .e15, .e16, .e17:
             firstGroupDefinition(for: screen)
@@ -97,6 +100,7 @@ enum PhoneScreenScope {
         switch screen {
         case .e39: PhoneScreenDefinitions.e39
         case .e40: PhoneScreenDefinitions.e40
+        case .e41: PhoneScreenDefinitions.e41
         case .e42: PhoneScreenDefinitions.e42
         case .e43: PhoneScreenDefinitions.e43
         default: PhoneScreenDefinitions.e46
@@ -227,6 +231,14 @@ private enum PhoneScreenDefinitions {
     /// Shared-device user switching stays on iPad and web.
     static let e40 = PhoneScreenDefinition(
         screen: .e40,
+        conceptPanel: "pane-us",
+        mode: .outOfScope,
+        apiDependency: .documented([])
+    )
+
+    /// User invitation and roles stay on iPad and web.
+    static let e41 = PhoneScreenDefinition(
+        screen: .e41,
         conceptPanel: "pane-us",
         mode: .outOfScope,
         apiDependency: .documented([])

@@ -231,6 +231,19 @@ async fn today_returns_200_with_recipe_view_and_403_without_it(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn today_returns_404_for_missing_workspace(pool: PgPool) {
+    let mut w = world(&pool).await;
+    w.ws = Uuid::now_v7();
+    w.auth.add(w.admin, w.ws, &["recipe.view"]);
+
+    for path in ["/today", "/today?date=2027-01-10"] {
+        let response = get(&w, path).await;
+        assert_eq!(response.status, StatusCode::NOT_FOUND, "{}", response.body);
+        assert_eq!(response.body["code"], "not_found");
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn today_is_empty_on_a_day_without_work(pool: PgPool) {
     let w = world(&pool).await;
     today_member(&w, w.admin).await;
