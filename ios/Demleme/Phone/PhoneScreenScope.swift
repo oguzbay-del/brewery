@@ -11,6 +11,13 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e22 = "E22"
     case e24 = "E24"
     case e25 = "E25"
+    case e39 = "E39"
+    case e40 = "E40"
+    case e41 = "E41"
+    case e42 = "E42"
+    case e43 = "E43"
+    case e46 = "E46"
+    case e52 = "E52"
     case e59 = "E59"
 }
 
@@ -37,6 +44,7 @@ enum PhoneActionCapability: Sendable, Equatable {
     case approveRelease
     case recordPackaging
     case editToday
+    case startBatch
 }
 
 struct PhoneScreenDefinition: Sendable, Equatable {
@@ -49,17 +57,57 @@ struct PhoneScreenDefinition: Sendable, Equatable {
 enum PhoneScreenScope {
     static func definition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
         switch screen {
+        case .e12, .e13, .e15, .e16, .e17:
+            firstGroupDefinition(for: screen)
+        case .e19, .e20, .e22, .e24, .e25, .e46, .e52, .e59:
+            secondGroupDefinition(for: screen)
+        case .e39:
+            PhoneScreenDefinitions.e39
+        case .e40:
+            PhoneScreenDefinitions.e40
+        case .e41:
+            PhoneScreenDefinitions.e41
+        case .e42:
+            PhoneScreenDefinitions.e42
+        case .e43:
+            PhoneScreenDefinitions.e43
+        }
+    }
+
+    private static func firstGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
+        switch screen {
         case .e12: PhoneScreenDefinitions.e12
         case .e13: PhoneScreenDefinitions.e13
         case .e15: PhoneScreenDefinitions.e15
         case .e16: PhoneScreenDefinitions.e16
-        case .e17: PhoneScreenDefinitions.e17
+        default: PhoneScreenDefinitions.e17
+        }
+    }
+
+    private static func secondGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
+        switch screen {
         case .e19: PhoneScreenDefinitions.e19
         case .e20: PhoneScreenDefinitions.e20
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
-        case .e59: PhoneScreenDefinitions.e59
+        case .e39, .e40, .e41, .e42, .e43, .e46, .e52, .e59:
+            thirdGroupDefinition(for: screen)
+        case .e12, .e13, .e15, .e16, .e17:
+            firstGroupDefinition(for: screen)
+        }
+    }
+
+    private static func thirdGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
+        switch screen {
+        case .e39: PhoneScreenDefinitions.e39
+        case .e40: PhoneScreenDefinitions.e40
+        case .e41: PhoneScreenDefinitions.e41
+        case .e42: PhoneScreenDefinitions.e42
+        case .e43: PhoneScreenDefinitions.e43
+        case .e46: PhoneScreenDefinitions.e46
+        case .e52: PhoneScreenDefinitions.e52
+        default: PhoneScreenDefinitions.e59
         }
     }
 
@@ -77,6 +125,8 @@ enum PhoneScreenScope {
             action == .completeTodayTask
         case .e22:
             action == .completeCIPStep
+        case .e46:
+            action == .startBatch
         default:
             false
         }
@@ -84,9 +134,10 @@ enum PhoneScreenScope {
 
     /// E24 remains owned by issue #391. This adapter does not replace `ScanView` or
     /// `BatchScanView`, and those views stay the navigation owners for field scans.
-    /// A key that is out of iPhone scope has no adapter and no screen.
+    /// Out-of-scope keys have no iPhone screen and no adapter.
     static func hasAdapter(for screen: PhoneScreenKey) -> Bool {
-        screen != .e24 && mode(for: screen) != .outOfScope
+        guard mode(for: screen) != .outOfScope else { return false }
+        return screen != .e24
     }
 }
 
@@ -173,6 +224,54 @@ private enum PhoneScreenDefinitions {
         apiDependency: .missing("yeast generation read")
     )
 
+    /// Tank transfer, split and merge stay on iPad and web.
+    static let e39 = PhoneScreenDefinition(
+        screen: .e39,
+        conceptPanel: "pane-mv",
+        mode: .outOfScope,
+        apiDependency: .documented([])
+    )
+
+    /// Shared-device user switching stays on iPad and web.
+    static let e40 = PhoneScreenDefinition(
+        screen: .e40,
+        conceptPanel: "pane-us",
+        mode: .outOfScope,
+        apiDependency: .documented([])
+    )
+
+    /// User invitation and roles stay on iPad and web.
+    static let e41 = PhoneScreenDefinition(
+        screen: .e41,
+        conceptPanel: "pane-us",
+        mode: .outOfScope,
+        apiDependency: .documented([])
+    )
+
+    /// The plan lists the audit log for iPad and web only.
+    static let e42 = PhoneScreenDefinition(
+        screen: .e42,
+        conceptPanel: "pane-au",
+        mode: .outOfScope,
+        apiDependency: .documented([])
+    )
+
+    /// Quality deviations stay on iPad and web.
+    static let e43 = PhoneScreenDefinition(
+        screen: .e43,
+        conceptPanel: "pane-dvx",
+        mode: .outOfScope,
+        apiDependency: .documented([])
+    )
+
+    /// E52 (own ingredient) is an iPad and web screen. The iPhone shows no screen for it.
+    static let e52 = PhoneScreenDefinition(
+        screen: .e52,
+        conceptPanel: "pane-ci",
+        mode: .outOfScope,
+        apiDependency: .missing("own ingredient")
+    )
+
     /// E59 (containers and equipment settings) is out of iPhone scope. The plan lists
     /// the work for iPad and web only, so there is no iPhone API dependency.
     static let e59 = PhoneScreenDefinition(
@@ -180,6 +279,13 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-kp",
         mode: .outOfScope,
         apiDependency: .missing("iPhone scope excluded; iPad and web only")
+    )
+
+    static let e46 = PhoneScreenDefinition(
+        screen: .e46,
+        conceptPanel: "pane-pb",
+        mode: .shortActions,
+        apiDependency: .documented(["batch_create"])
     )
 }
 
