@@ -40,7 +40,7 @@ struct IPadE33RecipeKindView: View {
             ForEach(snapshot.sections, id: \.title) { section in
                 Section {
                     ForEach(section.records, id: \.id) { record in
-                        Button(Text(record.title)) {
+                        Button(record.title) {
                             Task { await store.open(record: record) }
                         }
                         .buttonStyle(.plain)
@@ -83,7 +83,7 @@ struct IPadE33RecipeKindView: View {
         .navigationTitle(Text(title))
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button(Text(IPadText.state("close"))) {
+                Button(IPadText.state("close")) {
                     store.closeDetail()
                 }
             }
@@ -96,7 +96,7 @@ struct IPadE33RecipeKindView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if showsRetry {
-                Button(Text(IPadText.state("retry"))) {
+                Button(IPadText.state("retry")) {
                     Task { await store.reload() }
                 }
             }
