@@ -13,6 +13,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e25 = "E25"
     case e39 = "E39"
     case e42 = "E42"
+    case e46 = "E46"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -38,6 +39,7 @@ enum PhoneActionCapability: Sendable, Equatable {
     case approveRelease
     case recordPackaging
     case editToday
+    case startBatch
 }
 
 struct PhoneScreenDefinition: Sendable, Equatable {
@@ -52,7 +54,7 @@ enum PhoneScreenScope {
         switch screen {
         case .e12, .e13, .e15, .e16, .e17:
             firstGroupDefinition(for: screen)
-        case .e19, .e20, .e22, .e24, .e25:
+        case .e19, .e20, .e22, .e24, .e25, .e46:
             secondGroupDefinition(for: screen)
         case .e39:
             PhoneScreenDefinitions.e39
@@ -77,7 +79,11 @@ enum PhoneScreenScope {
         case .e20: PhoneScreenDefinitions.e20
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
-        default: PhoneScreenDefinitions.e25
+        case .e25: PhoneScreenDefinitions.e25
+        case .e42: PhoneScreenDefinitions.e42
+        case .e46: PhoneScreenDefinitions.e46
+        case .e12, .e13, .e15, .e16, .e17:
+            firstGroupDefinition(for: screen)
         }
     }
 
@@ -95,6 +101,8 @@ enum PhoneScreenScope {
             action == .completeTodayTask
         case .e22:
             action == .completeCIPStep
+        case .e46:
+            action == .startBatch
         default:
             false
         }
@@ -206,6 +214,13 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-au",
         mode: .outOfScope,
         apiDependency: .documented([])
+    )
+
+    static let e46 = PhoneScreenDefinition(
+        screen: .e46,
+        conceptPanel: "pane-pb",
+        mode: .shortActions,
+        apiDependency: .documented(["batch_create"])
     )
 }
 

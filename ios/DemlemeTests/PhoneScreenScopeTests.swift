@@ -250,3 +250,126 @@ struct PhoneScreenScopeTests {
         #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e25))
     }
 }
+
+extension PhoneScreenScopeTests {
+    @Test func quickBatchScreenIsShortActionsWithOneDocumentedOperation() {
+        #expect(PhoneScreenScope.mode(for: .e46) == .shortActions)
+        #expect(PhoneScreenScope.definition(for: .e46).conceptPanel == "pane-pb")
+        #expect(
+            PhoneScreenScope.definition(for: .e46).apiDependency ==
+                .documented(["batch_create"])
+        )
+    }
+
+    @Test func quickBatchAllowsOnlyBatchStart() {
+        #expect(PhoneScreenScope.allows(.startBatch, for: .e46))
+        #expect(!PhoneScreenScope.allows(.addTastingNote, for: .e46))
+        #expect(!PhoneScreenScope.allows(.completeTodayTask, for: .e46))
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e46))
+        #expect(!PhoneScreenScope.allows(.recordPackaging, for: .e46))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e46))
+
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e15))
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e16))
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e19))
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e22))
+    }
+
+    @Test func quickBatchStartIsFilteredByTheScreenScope() {
+        let start = PhoneCompactAction(
+            id: "start",
+            title: "Start batch",
+            systemImage: nil,
+            capability: .startBatch
+        )
+
+        let quickBatch = PhoneCompactPresentation(
+            screen: .e46,
+            title: "Quick batch",
+            sections: [],
+            actions: [start]
+        )
+        #expect(quickBatch.permittedActions == [start])
+
+        let readOnly = PhoneCompactPresentation(
+            screen: .e12,
+            title: "Water",
+            sections: [],
+            actions: [start]
+        )
+        #expect(readOnly.permittedActions.isEmpty)
+    }
+
+    @Test func quickBatchHasAnAdapter() {
+        #expect(PhoneScreenScope.hasAdapter(for: .e46))
+    }
+
+    @Test func quickBatchSubmitStatePreventsDoubleStart() {
+        var state = PhoneQuickBatchSubmitState()
+
+        #expect(state.canStart)
+        #expect(!state.isSubmitting)
+
+        let started = state.begin()
+        #expect(started)
+        #expect(state.isSubmitting)
+        #expect(!state.canStart)
+        let startedAgain = state.begin()
+        #expect(!startedAgain)
+
+        state.succeed()
+        #expect(!state.isSubmitting)
+        #expect(!state.hasFailed)
+        #expect(state.canStart)
+    }
+
+    @Test func quickBatchSubmitStateRecordsFailure() {
+        var state = PhoneQuickBatchSubmitState()
+        let started = state.begin()
+        #expect(started)
+
+        state.fail()
+        #expect(!state.isSubmitting)
+        #expect(state.hasFailed)
+        #expect(state.canStart)
+    }
+
+    @Test func quickBatchSelectionKeepsCurrentThenFallsBackToFirst() {
+        let start = PhoneCompactAction(
+            id: "start",
+            title: "Start batch",
+            systemImage: nil,
+            capability: .startBatch
+        )
+        let presentation = PhoneQuickBatchPresentation(
+            screen: .e46,
+            title: "Quick batch",
+            recipePickerLabel: "Recipe version",
+            emptyMessage: "No recipe version is available.",
+            submittingMessage: "Starting the batch.",
+            errorMessage: "The batch did not start.",
+            recipes: [
+                PhoneQuickBatchRecipeOption(id: "rv-1", title: "Pale ale v3"),
+                PhoneQuickBatchRecipeOption(id: "rv-2", title: "Wheat v1"),
+            ],
+            startAction: start
+        )
+
+        #expect(presentation.resolvedSelection(current: "rv-2") == "rv-2")
+        #expect(presentation.resolvedSelection(current: "") == "rv-1")
+        #expect(presentation.resolvedSelection(current: "missing") == "rv-1")
+
+        let empty = PhoneQuickBatchPresentation(
+            screen: .e46,
+            title: "Quick batch",
+            recipePickerLabel: "Recipe version",
+            emptyMessage: "No recipe version is available.",
+            submittingMessage: "Starting the batch.",
+            errorMessage: "The batch did not start.",
+            recipes: [],
+            startAction: start
+        )
+        #expect(empty.resolvedSelection(current: "") == "")
+        #expect(empty.resolvedSelection(current: "rv-1") == "")
+    }
+}
