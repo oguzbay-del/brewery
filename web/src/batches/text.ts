@@ -24,6 +24,12 @@ export interface BatchText {
   plannedVolume: string;
   actualVolume: string;
   stepsDone: string;
+  planVersusActual: string;
+  stepColumn: string;
+  plannedColumn: string;
+  actualColumn: string;
+  notRecorded: string;
+  noStepData: string;
   openBrewDay: string;
   backToSummary: string;
   batchName: string;
@@ -53,6 +59,12 @@ const en: BatchText = {
   plannedVolume: 'Planned volume',
   actualVolume: 'Actual volume',
   stepsDone: 'Steps done',
+  planVersusActual: 'Plan versus actual',
+  stepColumn: 'Step',
+  plannedColumn: 'Planned',
+  actualColumn: 'Actual',
+  notRecorded: 'Not recorded',
+  noStepData: 'No step data.',
   openBrewDay: 'Open brew day',
   backToSummary: 'Back to summary',
   batchName: 'Batch',
@@ -106,6 +118,12 @@ const tr: BatchText = {
   plannedVolume: 'Planlanan hacim',
   actualVolume: 'Gercek hacim',
   stepsDone: 'Tamamlanan adim',
+  planVersusActual: 'Plan ve gerçekleşen',
+  stepColumn: 'Adım',
+  plannedColumn: 'Planlanan',
+  actualColumn: 'Gerçekleşen',
+  notRecorded: 'Kayıt yok',
+  noStepData: 'Adım verisi yok.',
   openBrewDay: 'Demleme gününü aç',
   backToSummary: 'Parti özetine dön',
   batchName: 'Parti',

@@ -48,3 +48,57 @@ export function getBatchSummary(
     signal,
   });
 }
+
+export interface BatchStepActual {
+  id: string;
+  name: string;
+  planned: number | null;
+  actual: number | null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function firstNumber(row: Record<string, unknown>, keys: string[]): number | null {
+  for (const key of keys) {
+    const value = row[key];
+    if (typeof value === 'number' && Number.isFinite(value)) {
+      return value;
+    }
+  }
+  return null;
+}
+
+function firstString(row: Record<string, unknown>, keys: string[]): string | null {
+  for (const key of keys) {
+    const value = row[key];
+    if (typeof value === 'string' && value.length > 0) {
+      return value;
+    }
+  }
+  return null;
+}
+
+export function toBatchStepActuals(summary: BatchSummaryData): BatchStepActual[] {
+  const items = summary.steps?.items ?? [];
+  return items.map((item, index) => {
+    const row = isRecord(item) ? item : {};
+    return {
+      id: firstString(row, ['id', 'batchstep_id']) ?? String(index),
+      name: firstString(row, ['name', 'label', 'batchstep_name']) ?? `#${index + 1}`,
+      planned: firstNumber(row, [
+        'planned',
+        'batchstep_planned',
+        'batchstep_value',
+        'batchstep_amount',
+      ]),
+      actual: firstNumber(row, [
+        'actual',
+        'batchactual_actual',
+        'batchactual_value',
+        'batchactual_amount',
+      ]),
+    };
+  });
+}
