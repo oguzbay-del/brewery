@@ -1,6 +1,21 @@
 import Foundation
 import Observation
 
+extension DeliveryScreenState: Equatable where Value: Equatable {
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        switch (lhs, rhs) {
+        case (.loading, .loading), (.empty, .empty):
+            true
+        case let (.failed(left), .failed(right)):
+            left == right
+        case let (.ready(left), .ready(right)):
+            left == right
+        default:
+            false
+        }
+    }
+}
+
 enum DeviceScreenPhase: Equatable, Sendable {
     case content(DeliveryScreenState<[DeviceSummary]>)
     case permission
