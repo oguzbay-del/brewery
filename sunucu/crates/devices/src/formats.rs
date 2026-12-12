@@ -486,7 +486,11 @@ mod tests {
             Err(ParseError::Malformed(_))
         ));
         assert!(matches!(
-            parse(Format::Brewfather, br#"{"aux_temp":1,"temp_unit":"X"}"#, None),
+            parse(
+                Format::Brewfather,
+                br#"{"aux_temp":1,"temp_unit":"X"}"#,
+                None
+            ),
             Err(ParseError::Malformed(_))
         ));
     }
