@@ -45,6 +45,17 @@ const detail = {
   ],
 };
 
+const scanResult = {
+  kind: 'container',
+  id: kegId,
+  scan_code_id: '0192f1c0-7a3b-7000-8000-000000000001',
+  label: 'KEG-0001',
+  actions: ['view', 'change_status'],
+  container,
+  lot: null,
+  vessel: null,
+};
+
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -56,6 +67,7 @@ interface ApiOptions {
   production?: { enabled: boolean; read_only: boolean };
   labels?: () => Response;
   containers?: () => Response | Promise<Response>;
+  scan?: () => Response | Promise<Response>;
 }
 
 function stubApi(options: ApiOptions = {}) {
@@ -74,6 +86,9 @@ function stubApi(options: ApiOptions = {}) {
           new Response('%PDF-1.4', { headers: { 'Content-Type': 'application/pdf' } }),
       );
     }
+    if (url.includes('/scan/resolve')) {
+      return Promise.resolve(options.scan?.() ?? json(scanResult));
+    }
     if (url.includes('/package-types')) {
       return Promise.resolve(json({ items: [] }));
     }
@@ -85,6 +100,10 @@ function stubApi(options: ApiOptions = {}) {
   });
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
+}
+
+function findScanRequest(fetchMock: ReturnType<typeof stubApi>) {
+  return fetchMock.mock.calls.find(([url]) => String(url).includes('/scan/resolve'));
 }
 
 beforeEach(() => {
@@ -311,5 +330,145 @@ describe('containers screen', () => {
     const print = await screen.findByRole('button', { name: 'Print labels' });
     await waitFor(() => expect(print).toHaveAttribute('aria-disabled', 'true'));
     expect(screen.getAllByText(/Read only: the Production module/).length).toBeGreaterThan(0);
+  });
+
+  it('opens the container card for a scanned code', async () => {
+    const fetchMock = stubApi();
+    render(<App />);
+    const input = await screen.findByLabelText('Serial number or QR code');
+    fireEvent.change(input, { target: { value: ' KEG-0001 ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+
+    const card = await screen.findByRole('region', { name: 'Scanned item' });
+    expect(within(card).getByText('KEG-0001')).toBeInTheDocument();
+    expect(within(card).getByText('Keg 30 L')).toBeInTheDocument();
+
+    const call = findScanRequest(fetchMock);
+    expect(call).toBeDefined();
+    expect(String(call?.[0])).toContain(`/v1/workspaces/${workspaceId}/scan/resolve`);
+    expect(call?.[1]?.method).toBe('POST');
+    expect(JSON.parse(String(call?.[1]?.body))).toEqual({ code: 'KEG-0001' });
+  });
+
+  it('looks up the code when the user presses Enter', async () => {
+    const fetchMock = stubApi();
+    render(<App />);
+    const input = await screen.findByLabelText('Serial number or QR code');
+    fireEvent.change(input, { target: { value: 'KEG-0001' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(await screen.findByRole('region', { name: 'Scanned item' })).toBeInTheDocument();
+    expect(findScanRequest(fetchMock)).toBeDefined();
+  });
+
+  it('sends no request for an empty code', async () => {
+    const fetchMock = stubApi();
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Look up' }));
+
+    expect(await screen.findByText('Enter a code.')).toBeInTheDocument();
+    expect(findScanRequest(fetchMock)).toBeUndefined();
+  });
+
+  it('ignores a pending scan response after an empty submit', async () => {
+    let resolveScan!: (response: Response) => void;
+    stubApi({
+      scan: () =>
+        new Promise<Response>((resolve) => {
+          resolveScan = resolve;
+        }),
+    });
+    render(<App />);
+    const input = await screen.findByLabelText('Serial number or QR code');
+    fireEvent.change(input, { target: { value: 'KEG-0001' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+    expect(await screen.findByText('Looking up the code')).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+    expect(await screen.findByText('Enter a code.')).toBeInTheDocument();
+
+    resolveScan(json(scanResult));
+
+    await waitFor(() => {
+      expect(screen.getByText('Enter a code.')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Scanned item' })).toBeNull();
+    });
+  });
+
+  it('reports a code that matches no record', async () => {
+    stubApi({
+      scan: () =>
+        json(
+          { code: 'not_found', status: 404, title: 'Not found', type: '/errors/not_found' },
+          404,
+        ),
+    });
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('Serial number or QR code'), {
+      target: { value: 'NOPE' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+
+    expect(await screen.findByText('No item matches this code.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Scanned item' })).toBeNull();
+  });
+
+  it('reports a code that points to a vessel or a stock lot', async () => {
+    stubApi({
+      scan: () =>
+        json({
+          ...scanResult,
+          kind: 'vessel',
+          id: '55555555-5555-4555-8555-555555555555',
+          label: 'FV-1',
+          container: null,
+          vessel: { id: '55555555-5555-4555-8555-555555555555', name: 'FV-1' },
+        }),
+    });
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('Serial number or QR code'), {
+      target: { value: 'FV-1' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+
+    expect(
+      await screen.findByText('The code points to a vessel or a stock lot.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Scanned item' })).toBeNull();
+  });
+
+  it('reports a failed lookup', async () => {
+    stubApi({ scan: () => json({ code: 'internal', status: 500, title: 'x', type: 'x' }, 500) });
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('Serial number or QR code'), {
+      target: { value: 'KEG-0001' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+
+    expect(await screen.findByText('The lookup failed.')).toBeInTheDocument();
+  });
+
+  it('prints one label for the scanned container', async () => {
+    const fetchMock = stubApi();
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} }),
+    );
+    render(<App />);
+    fireEvent.change(await screen.findByLabelText('Serial number or QR code'), {
+      target: { value: 'KEG-0001' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Look up' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Print label' }));
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([url]) => String(url).includes('/labels'));
+      expect(call).toBeDefined();
+      expect(String(call?.[0])).toContain('paper=a4');
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+        targets: [{ kind: 'container', id: kegId }],
+      });
+    });
   });
 });

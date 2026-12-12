@@ -1,3 +1,8 @@
+/**
+ * Start batch (E46). The form sends `batch_create`
+ * (`POST /v1/workspaces/{workspace_id}/batches`) and adds nothing to the request
+ * body: the server calculates the batch quantities.
+ */
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/errors';
 import { Callout, StateView } from '../../kit';

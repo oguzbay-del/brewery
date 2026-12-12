@@ -1,4 +1,5 @@
 @testable import Demleme
+import Foundation
 import SwiftUI
 import Testing
 
@@ -98,164 +99,265 @@ struct DeliveryFeatureModelTests {
     }
 }
 
-// MARK: - E54 calibration state mapping
-
-private let lossSuggestion = CalibrationSuggestion(
-    id: "loss",
-    title: DeliveryText(key: "calibration.loss", fallback: "Trub and dead-volume loss"),
-    summary: "The server found a consistent difference in the last three batches.",
-    currentValue: "1.0 L",
-    suggestedValue: "1.4 L",
-    effects: []
-)
-
-private let lossMetric = CalibrationMetric(
-    id: "loss",
-    title: DeliveryText(key: "calibration.loss", fallback: "Trub and dead-volume loss"),
-    currentValue: "1.0 L",
-    observations: ["1.1", "1.4", "1.3"],
-    status: DeliveryText(key: "calibration.suggested", fallback: "Suggestion ready"),
-    included: true
-)
-
-private func calibrationSnapshot(
-    metrics: [CalibrationMetric] = [lossMetric],
-    suggestions: [CalibrationSuggestion] = [lossSuggestion],
-    access: CalibrationAccess = .readWrite
-) -> CalibrationSnapshot {
-    CalibrationSnapshot(
-        equipmentName: "30 L all-in-one",
-        metrics: metrics,
-        suggestions: suggestions,
-        access: access
-    )
-}
-
-private actor CalibrationStubService: CalibrationServicing {
-    private let result: Result<CalibrationSnapshot, CalibrationServiceError>
-    private let applyResult: Result<CalibrationSnapshot, CalibrationServiceError>?
-    private(set) var appliedIDs: [String] = []
-    private(set) var loadedEquipmentIDs: [String] = []
+@MainActor
+private final class StubTodayLayoutService: TodayLayoutService {
+    private let loadResult: Result<TodayLayoutScreenModel, any Error>
+    private let updateResult: Result<TodayLayoutScreenModel, any Error>
+    private(set) var updateCalls = 0
 
     init(
-        result: Result<CalibrationSnapshot, CalibrationServiceError>,
-        applyResult: Result<CalibrationSnapshot, CalibrationServiceError>? = nil
+        model: TodayLayoutScreenModel = .empty,
+        loadResult: Result<TodayLayoutScreenModel, any Error>? = nil,
+        updateResult: Result<TodayLayoutScreenModel, any Error>? = nil
     ) {
-        self.result = result
-        self.applyResult = applyResult
+        let success = Result<TodayLayoutScreenModel, any Error>.success(model)
+        self.loadResult = loadResult ?? success
+        self.updateResult = updateResult ?? success
     }
 
-    func snapshot(equipmentID: String) async throws -> CalibrationSnapshot {
-        loadedEquipmentIDs.append(equipmentID)
-        return try result.get()
+    func load() async throws -> TodayLayoutScreenModel {
+        try loadResult.get()
     }
 
-    func apply(
-        suggestion: CalibrationSuggestion,
-        equipmentID: String
-    ) async throws -> CalibrationSnapshot {
-        appliedIDs.append(suggestion.id)
-        if let applyResult {
-            return try applyResult.get()
-        }
-        return try result.get()
+    func create(_ model: TodayLayoutScreenModel) async throws -> TodayLayoutScreenModel {
+        try loadResult.get()
+    }
+
+    func update(_ model: TodayLayoutScreenModel) async throws -> TodayLayoutScreenModel {
+        updateCalls += 1
+        return try updateResult.get()
     }
 }
 
 @MainActor
-struct CalibrationStoreTests {
-    @Test func readyPhaseShowsTheServerSuggestions() async {
-        let service = CalibrationStubService(result: .success(calibrationSnapshot()))
-        let store = CalibrationStore(equipmentID: "eq-1", service: service)
-        await store.load()
-        guard case let .ready(snapshot) = store.phase else {
-            Issue.record("the store must show the ready phase")
-            return
-        }
-        #expect(snapshot.suggestions.map(\.id) == ["loss"])
-        #expect(snapshot.model.equipmentName == "30 L all-in-one")
-        #expect(store.canWrite)
-        let loaded = await service.loadedEquipmentIDs
-        #expect(loaded == ["eq-1"])
-    }
-
-    @Test func emptySnapshotShowsTheEmptyPhase() async {
-        let service = CalibrationStubService(
-            result: .success(calibrationSnapshot(metrics: [], suggestions: []))
+struct TodayLayoutStoreTests {
+    @Test func loadingKeepsServerCardOrderAndSavedViews() async {
+        let model = TodayLayoutScreenModel(
+            cards: [
+                TodayDashboardCard(id: "mash", enabled: true, title: "Mash", detail: "Step 1"),
+                TodayDashboardCard(id: "boil", enabled: false, title: "Boil", detail: "Step 2"),
+                TodayDashboardCard(id: "ferment", enabled: true, title: "Ferment", detail: "Step 3"),
+            ],
+            availableCards: [],
+            savedViews: [
+                TodaySavedView(id: "all", title: "All", selected: false),
+                TodaySavedView(id: "mine", title: "Mine", selected: true),
+            ]
         )
-        let store = CalibrationStore(equipmentID: "eq-1", service: service)
+        let store = TodayLayoutStore(service: StubTodayLayoutService(model: model))
+
         await store.load()
-        guard case .empty = store.phase else {
-            Issue.record("an empty snapshot must show the empty phase")
+
+        guard case let .ready(loaded) = store.state else {
+            Issue.record("Expected a ready state, got \(store.state)")
+            return
+        }
+        #expect(loaded.cards.map(\.id) == ["mash", "boil", "ferment"])
+        #expect(loaded.savedViews.map(\.id) == ["all", "mine"])
+        #expect(loaded.savedViews.first(where: \.selected)?.id == "mine")
+    }
+
+    @Test func emptyServerModelMapsToEmptyState() async {
+        let store = TodayLayoutStore(service: StubTodayLayoutService(model: .empty))
+
+        await store.load()
+
+        guard case .empty = store.state else {
+            Issue.record("Expected an empty state, got \(store.state)")
             return
         }
     }
 
-    @Test func failedPhaseKeepsTheServerRequestID() async {
-        let service = CalibrationStubService(result: .failure(.request(requestID: "req-42")))
-        let store = CalibrationStore(equipmentID: "eq-1", service: service)
+    @Test func failedStateCarriesRequestID() async {
+        let error = TodayLayoutStoreError.request(requestID: "req-42")
+        let store = TodayLayoutStore(
+            service: StubTodayLayoutService(loadResult: .failure(error))
+        )
+
         await store.load()
-        guard case let .failed(requestID) = store.phase else {
-            Issue.record("a server problem must show the failed phase")
+
+        guard case let .failed(requestID) = store.state else {
+            Issue.record("Expected a failed state, got \(store.state)")
             return
         }
         #expect(requestID == "req-42")
-        #expect(!store.canWrite)
     }
 
-    @Test func permissionProblemShowsTheFailedPhaseWithoutRequestID() async {
-        let service = CalibrationStubService(result: .failure(.forbidden))
-        let store = CalibrationStore(equipmentID: "eq-1", service: service)
-        await store.load()
-        guard case let .failed(requestID) = store.phase else {
-            Issue.record("a forbidden request must show the failed phase")
+    @Test func saveMapsTheServerResponseAndSavedView() async {
+        let response = TodayLayoutScreenModel(
+            cards: [TodayDashboardCard(id: "cold", enabled: true, title: "Cold", detail: "")],
+            availableCards: [],
+            savedViews: [TodaySavedView(id: "mine", title: "Mine", selected: true)]
+        )
+        let stub = StubTodayLayoutService(model: .empty, updateResult: .success(response))
+        let store = TodayLayoutStore(service: stub)
+
+        await store.save(.empty)
+
+        #expect(stub.updateCalls == 1)
+        #expect(store.savedViewID == "mine")
+        guard case let .ready(saved) = store.state else {
+            Issue.record("Expected a ready state, got \(store.state)")
             return
         }
-        #expect(requestID == nil)
-        #expect(!store.canWrite)
+        #expect(saved.cards.map(\.id) == ["cold"])
     }
 
-    @Test func applySendsTheSuggestionToTheServer() async {
-        let service = CalibrationStubService(
-            result: .success(calibrationSnapshot()),
-            applyResult: .success(calibrationSnapshot(metrics: [], suggestions: []))
-        )
-        let store = CalibrationStore(equipmentID: "eq-1", service: service)
-        await store.load()
-        await store.apply(lossSuggestion)
-        let applied = await service.appliedIDs
-        #expect(applied == ["loss"])
-        guard case .empty = store.phase else {
-            Issue.record("the applied suggestion must disappear")
-            return
-        }
+    @Test func saveDoesNothingWhenTheUserCannotWrite() async {
+        let stub = StubTodayLayoutService(model: .empty)
+        let store = TodayLayoutStore(service: stub, canWrite: false)
+
+        await store.save(.empty)
+
+        #expect(stub.updateCalls == 0)
+        #expect(store.savedViewID == nil)
+    }
+}
+
+// MARK: - E53 water report save
+
+actor WaterReportMockService: WaterReportServing {
+    private(set) var createCount = 0
+    private(set) var updateCount = 0
+    private let snapshot: WaterProfileSnapshot
+    private let failure: (any Error)?
+
+    init(snapshot: WaterProfileSnapshot, failure: (any Error)? = nil) {
+        self.snapshot = snapshot
+        self.failure = failure
     }
 
-    @Test func applyIsBlockedWhenTheServerGivesReadOnlyAccess() async {
-        let service = CalibrationStubService(
-            result: .success(calibrationSnapshot(access: .readOnly)),
-            applyResult: .success(calibrationSnapshot(suggestions: []))
-        )
-        let store = CalibrationStore(equipmentID: "eq-1", service: service)
-        await store.load()
-        #expect(!store.canWrite)
-        await store.apply(lossSuggestion)
-        let applied = await service.appliedIDs
-        #expect(applied.isEmpty)
+    func create(_ input: WaterProfileInput) async throws -> WaterProfileSnapshot {
+        createCount += 1
+        if let failure { throw failure }
+        return snapshot
     }
 
-    @Test func ignoreRemovesTheSuggestionWithoutAServerCall() async {
-        let service = CalibrationStubService(
-            result: .success(calibrationSnapshot(metrics: [], suggestions: [lossSuggestion]))
+    func update(id: String, input: WaterProfileInput) async throws -> WaterProfileSnapshot {
+        updateCount += 1
+        if let failure { throw failure }
+        return snapshot
+    }
+
+    func counts() -> (create: Int, update: Int) {
+        (createCount, updateCount)
+    }
+}
+
+@MainActor
+struct WaterReportStoreTests {
+    private let snapshot = WaterProfileSnapshot(
+        id: "profile-1",
+        name: "Istanbul supply",
+        reportDate: "2026-09",
+        ions: [WaterIonValue(id: "ca", amount: 38, unit: "mg/L")],
+        serverAnalysis: "Server ion-balance result: consistent",
+        reminder: "6 months",
+        documentLabel: "report.pdf"
+    )
+
+    private func makeDraft() -> WaterReportDraft {
+        WaterReportDraft(
+            profileName: "Istanbul supply",
+            ions: [
+                DeliveryEditableField(
+                    id: "ca",
+                    label: DeliveryText(key: "water.calcium_ppm", fallback: "Calcium"),
+                    value: "38",
+                    unit: "mg/L"
+                )
+            ],
+            reportDate: "2026-09",
+            documentLabel: "report.pdf",
+            serverAnalysis: nil,
+            reminder: nil
         )
-        let store = CalibrationStore(equipmentID: "eq-1", service: service)
-        await store.load()
-        store.ignore(lossSuggestion)
-        guard case .empty = store.phase else {
-            Issue.record("the ignored suggestion must disappear")
-            return
-        }
-        let applied = await service.appliedIDs
-        #expect(applied.isEmpty)
+    }
+
+    private func isReady(
+        _ state: DeliveryScreenState<WaterProfileSnapshot>,
+        equals expected: WaterProfileSnapshot
+    ) -> Bool {
+        if case let .ready(value) = state { return value == expected }
+        return false
+    }
+
+    private func isEmpty(_ state: DeliveryScreenState<WaterProfileSnapshot>) -> Bool {
+        if case .empty = state { return true }
+        return false
+    }
+
+    private func didFail(_ state: DeliveryScreenState<WaterProfileSnapshot>) -> Bool {
+        if case .failed = state { return true }
+        return false
+    }
+
+    private func failedRequestID(_ state: DeliveryScreenState<WaterProfileSnapshot>) -> String? {
+        if case let .failed(requestID) = state { return requestID }
+        return nil
+    }
+
+    @Test func saveCreatesWhenNoProfileExists() async {
+        let service = WaterReportMockService(snapshot: snapshot)
+        let store = WaterReportStore(draft: makeDraft(), canWrite: true, service: service)
+        await store.save()
+        #expect(isReady(store.state, equals: snapshot))
+        let counts = await service.counts()
+        #expect(counts.create == 1)
+        #expect(counts.update == 0)
+    }
+
+    @Test func secondSaveUpdatesTheCreatedProfile() async {
+        let service = WaterReportMockService(snapshot: snapshot)
+        let store = WaterReportStore(draft: makeDraft(), canWrite: true, service: service)
+        await store.save()
+        await store.save()
+        #expect(isReady(store.state, equals: snapshot))
+        let counts = await service.counts()
+        #expect(counts.create == 1)
+        #expect(counts.update == 1)
+    }
+
+    @Test func failureWithoutRequestIDMapsToFailed() async {
+        let service = WaterReportMockService(
+            snapshot: snapshot,
+            failure: URLError(.notConnectedToInternet)
+        )
+        let store = WaterReportStore(draft: makeDraft(), canWrite: true, service: service)
+        await store.save()
+        #expect(didFail(store.state))
+        #expect(failedRequestID(store.state) == nil)
+    }
+
+    @Test func readOnlyStoreDoesNotSave() async {
+        let service = WaterReportMockService(snapshot: snapshot)
+        let store = WaterReportStore(draft: makeDraft(), canWrite: false, service: service)
+        await store.save()
+        #expect(isEmpty(store.state))
+        let counts = await service.counts()
+        #expect(counts.create == 0)
+        #expect(counts.update == 0)
+    }
+
+    @Test func invalidIonValueFailsWithoutCallingTheService() async {
+        var draft = makeDraft()
+        draft.ions = [
+            DeliveryEditableField(
+                id: "ca",
+                label: DeliveryText(key: "water.calcium_ppm", fallback: "Calcium"),
+                value: "not a number"
+            )
+        ]
+        let service = WaterReportMockService(snapshot: snapshot)
+        let store = WaterReportStore(draft: draft, canWrite: true, service: service)
+        await store.save()
+        #expect(didFail(store.state))
+        #expect(failedRequestID(store.state) == nil)
+        let counts = await service.counts()
+        #expect(counts.create == 0)
+    }
+
+    @Test func requestIDIsNilForANonAPIError() {
+        #expect(WaterReportStore.requestID(from: URLError(.badServerResponse)) == nil)
     }
 }

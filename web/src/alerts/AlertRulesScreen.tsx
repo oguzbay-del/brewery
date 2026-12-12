@@ -17,6 +17,7 @@ function AlertRulesScreenForWorkspace({ workspaceId }: AlertRulesScreenProps) {
   const [reload, setReload] = useState(0);
   const [formRule, setFormRule] = useState<AlertRule | null | false>(false);
   const [stale, setStale] = useState(false);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -32,13 +33,22 @@ function AlertRulesScreenForWorkspace({ workspaceId }: AlertRulesScreenProps) {
   }, [workspaceId, reload]);
 
   async function remove(rule: AlertRule) {
+    if (removingId !== null) return;
     if (!window.confirm(strings.confirmRemove)) return;
+    setRemovingId(rule.id);
     try {
       await deleteAlertRule(workspaceId, rule.id, rule.version);
+      setState((current) =>
+        current.kind === 'ready'
+          ? { kind: 'ready', items: current.items.filter((item) => item.id !== rule.id) }
+          : current,
+      );
       setReload((value) => value + 1);
     } catch (caught) {
       if (caught instanceof StaleVersionError) setStale(true);
       else setState({ kind: 'error' });
+    } finally {
+      setRemovingId(null);
     }
   }
 
@@ -64,6 +74,7 @@ function AlertRulesScreenForWorkspace({ workspaceId }: AlertRulesScreenProps) {
       )}
       {formRule !== false && (
         <AlertRuleForm
+          key={formRule?.id ?? 'new'}
           workspaceId={workspaceId}
           strings={strings}
           rule={formRule}
@@ -89,7 +100,11 @@ function AlertRulesScreenForWorkspace({ workspaceId }: AlertRulesScreenProps) {
                 <button type="button" onClick={() => setFormRule(rule)}>
                   {strings.edit}
                 </button>
-                <button type="button" onClick={() => void remove(rule)}>
+                <button
+                  type="button"
+                  onClick={() => void remove(rule)}
+                  disabled={removingId === rule.id}
+                >
                   {strings.remove}
                 </button>
               </li>
