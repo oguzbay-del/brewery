@@ -195,11 +195,12 @@ describe('InvitationScreen', () => {
   });
 
   it('rejects an invalid email before calling the API', async () => {
-    show();
+    const { container } = show();
     fireEvent.change(await screen.findByLabelText(labels.email), {
       target: { value: 'not-an-email' },
     });
-    fireEvent.click(screen.getByRole('button', { name: labels.send }));
+    // jsdom blocks a click submit on an invalid type=email input, so submit the form directly.
+    fireEvent.submit(container.querySelector('form')!);
     expect(await screen.findByText(labels.invalidEmail)).toBeInTheDocument();
     expect(createInvitation).not.toHaveBeenCalled();
   });
