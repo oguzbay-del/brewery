@@ -39,15 +39,23 @@ afterEach(() => {
 
 describe('StockRoute', () => {
   it('StockRoute renders the shopping list for a ready workspace', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(sessionResponse('ws-42'))));
-    vi.mocked(listShoppingItems).mockResolvedValue({ items: [], next_cursor: null });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(sessionResponse('ws-42'))),
+    );
+    vi.mocked(listShoppingItems).mockResolvedValue({
+      items: [],
+      next_cursor: null,
+    });
 
     renderRoute();
 
     expect(
       await screen.findByRole('region', { name: 'Shopping list' }),
     ).toBeInTheDocument();
-    expect(await screen.findByText('The shopping list is empty.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('The shopping list is empty.'),
+    ).toBeInTheDocument();
     expect(listShoppingItems).toHaveBeenCalledWith(
       'ws-42',
       undefined,
@@ -56,12 +64,19 @@ describe('StockRoute', () => {
   });
 
   it('StockRoute makes no call before the workspace is ready', () => {
-    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => new Promise<Response>(() => {})),
+    );
 
     renderRoute();
 
-    expect(screen.getByRole('status')).toHaveTextContent('Loading shopping list…');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Loading shopping list…',
+    );
     expect(listShoppingItems).not.toHaveBeenCalled();
-    expect(screen.queryByRole('region', { name: 'Shopping list' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('region', { name: 'Shopping list' }),
+    ).not.toBeInTheDocument();
   });
 });
