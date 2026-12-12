@@ -50,17 +50,31 @@ struct PhoneScreenDefinition: Sendable, Equatable {
 enum PhoneScreenScope {
     static func definition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
         switch screen {
+        case .e12, .e13, .e15, .e16, .e17:
+            firstGroupDefinition(for: screen)
+        case .e19, .e20, .e22, .e24, .e25, .e46:
+            secondGroupDefinition(for: screen)
+        }
+    }
+
+    private static func firstGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
+        switch screen {
         case .e12: PhoneScreenDefinitions.e12
         case .e13: PhoneScreenDefinitions.e13
         case .e15: PhoneScreenDefinitions.e15
         case .e16: PhoneScreenDefinitions.e16
-        case .e17: PhoneScreenDefinitions.e17
+        default: PhoneScreenDefinitions.e17
+        }
+    }
+
+    private static func secondGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
+        switch screen {
         case .e19: PhoneScreenDefinitions.e19
         case .e20: PhoneScreenDefinitions.e20
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
-        case .e46: PhoneScreenDefinitions.e46
+        default: PhoneScreenDefinitions.e46
         }
     }
 
