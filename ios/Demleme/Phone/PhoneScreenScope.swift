@@ -74,7 +74,9 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
-        default: PhoneScreenDefinitions.e46
+        case .e46: PhoneScreenDefinitions.e46
+        case .e12, .e13, .e15, .e16, .e17:
+            firstGroupDefinition(for: screen)
         }
     }
 

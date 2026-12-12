@@ -20,8 +20,55 @@ struct PhoneQuickBatchPresentation: Sendable, Equatable {
     let title: String
     let recipePickerLabel: String
     let emptyMessage: String
+    let submittingMessage: String
+    let errorMessage: String
     let recipes: [PhoneQuickBatchRecipeOption]
     let startAction: PhoneCompactAction
+}
+
+extension PhoneQuickBatchPresentation {
+    /// The recipe version ID that the picker selects.
+    ///
+    /// The form keeps `current` when it is still in the list. When the list changes
+    /// and `current` is absent, the form selects the first recipe. An empty list
+    /// selects nothing.
+    func resolvedSelection(current: String) -> String {
+        if recipes.contains(where: { $0.id == current }) {
+            return current
+        }
+        return recipes.first?.id ?? ""
+    }
+}
+
+/// Submission state for the quick batch form.
+///
+/// The state prevents a second `batch_create` call while the first call is in flight.
+struct PhoneQuickBatchSubmitState: Sendable, Equatable {
+    private(set) var isSubmitting: Bool = false
+    private(set) var hasFailed: Bool = false
+
+    /// A start is permitted only when no call is in flight.
+    var canStart: Bool { !isSubmitting }
+
+    /// Start a submission. Return `false` when a call is already in flight.
+    @discardableResult
+    mutating func begin() -> Bool {
+        guard !isSubmitting else { return false }
+        isSubmitting = true
+        hasFailed = false
+        return true
+    }
+
+    /// End a submission that returned no error.
+    mutating func succeed() {
+        isSubmitting = false
+    }
+
+    /// End a submission that returned an error.
+    mutating func fail() {
+        isSubmitting = false
+        hasFailed = true
+    }
 }
 
 /// Compact phone adapter for E46.
@@ -31,11 +78,15 @@ struct PhoneQuickBatchPresentation: Sendable, Equatable {
 /// `batch_create`, and the server computes all values.
 struct PhoneQuickBatchView: View {
     let presentation: PhoneQuickBatchPresentation
-    let start: (String) -> Void
+    let start: (String) async throws -> Void
 
     @State private var selectedRecipeId: String
+    @State private var submission = PhoneQuickBatchSubmitState()
 
-    init(presentation: PhoneQuickBatchPresentation, start: @escaping (String) -> Void) {
+    init(
+        presentation: PhoneQuickBatchPresentation,
+        start: @escaping (String) async throws -> Void
+    ) {
         self.presentation = presentation
         self.start = start
         _selectedRecipeId = State(initialValue: presentation.recipes.first?.id ?? "")
@@ -48,7 +99,7 @@ struct PhoneQuickBatchView: View {
     }
 
     private var canStart: Bool {
-        isStartPermitted && !selectedRecipeId.isEmpty
+        isStartPermitted && !selectedRecipeId.isEmpty && submission.canStart
     }
 
     var body: some View {
@@ -75,7 +126,7 @@ struct PhoneQuickBatchView: View {
             if isStartPermitted {
                 Section {
                     Button {
-                        start(selectedRecipeId)
+                        submit()
                     } label: {
                         Text(presentation.startAction.title)
                             .multilineTextAlignment(.center)
@@ -86,12 +137,45 @@ struct PhoneQuickBatchView: View {
                     .controlSize(.large)
                     .disabled(!canStart)
                     .accessibilityIdentifier("\(rootID).start")
+
+                    if submission.isSubmitting {
+                        HStack(spacing: 8) {
+                            ProgressView()
+                            Text(presentation.submittingMessage)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityIdentifier("\(rootID).submitting")
+                    }
+
+                    if submission.hasFailed {
+                        Text(presentation.errorMessage)
+                            .foregroundStyle(.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("\(rootID).error")
+                    }
                 }
             }
         }
         .listStyle(.insetGrouped)
         .navigationTitle(presentation.title)
         .accessibilityIdentifier(rootID)
+        .onChange(of: presentation.recipes) { _, _ in
+            selectedRecipeId = presentation.resolvedSelection(current: selectedRecipeId)
+        }
+    }
+
+    private func submit() {
+        guard canStart else { return }
+        guard submission.begin() else { return }
+        let recipeVersionId = selectedRecipeId
+        Task { @MainActor in
+            do {
+                try await start(recipeVersionId)
+                submission.succeed()
+            } catch {
+                submission.fail()
+            }
+        }
     }
 }
 
@@ -104,6 +188,8 @@ struct PhoneQuickBatchView: View {
                 title: "Quick batch",
                 recipePickerLabel: "Recipe version",
                 emptyMessage: "No recipe version is available.",
+                submittingMessage: "Starting the batch.",
+                errorMessage: "The batch did not start. Try again.",
                 recipes: [
                     PhoneQuickBatchRecipeOption(id: "rv-1", title: "Pale ale v3"),
                     PhoneQuickBatchRecipeOption(id: "rv-2", title: "Wheat v1"),
