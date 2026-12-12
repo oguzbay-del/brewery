@@ -252,3 +252,45 @@ async fn limits_work_over_real_redis(base: PgPool) {
     let retry: u64 = retry.unwrap().parse().unwrap();
     assert!((1..=60).contains(&retry));
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn malformed_and_oversize_bodies_store_no_device_events(base: PgPool) {
+    let limiter = DeviceLimiter::with_store_and_clock(
+        Arc::new(Memory::default()),
+        config(100, 100),
+        Arc::new(|| 1_800_000_010),
+    );
+    let w = world(&base, limiter).await;
+    let key = w.device().await;
+    for (body, expected) in [
+        ("{\"gravity\":".to_owned(), StatusCode::BAD_REQUEST),
+        ("[".to_owned(), StatusCode::BAD_REQUEST),
+        (" ".repeat(8 * 1024 + 1), StatusCode::PAYLOAD_TOO_LARGE),
+    ] {
+        let response = w
+            .app
+            .clone()
+            .oneshot(
+                Request::post(format!("/v1/ingest/{key}"))
+                    .header("content-type", "application/json")
+                    .body(Body::from(body))
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), expected);
+        let stored: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM external_events WHERE source = 'device'")
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        assert_eq!(stored, 0, "rejected input must not reach the outbox");
+        let pending: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM outbox WHERE topic = 'device.reading_received'",
+        )
+        .fetch_one(&base)
+        .await
+        .unwrap();
+        assert_eq!(pending, 0);
+    }
+}
