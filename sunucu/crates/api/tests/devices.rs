@@ -501,3 +501,71 @@ async fn device_endpoints_check_permission_and_input(pool: PgPool) {
     .await;
     assert_eq!(r.status, StatusCode::NOT_FOUND);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn device_key_ignores_foreign_workspace_and_batch_fields(pool: PgPool) {
+    let owner = world(&pool).await;
+    let foreign = world(&pool).await;
+    let s = stack(&owner).await;
+    let (_, owner_version) = published_recipe(&owner, ipa()).await;
+    let own_batch = post(
+        &owner,
+        "/batches",
+        json!({"recipe_version_id": owner_version}),
+    )
+    .await;
+    assert_eq!(own_batch.status, StatusCode::CREATED, "{}", own_batch.body);
+    let (_, foreign_version) = published_recipe(&foreign, ipa()).await;
+    let foreign_batch = post(
+        &foreign,
+        "/batches",
+        json!({"recipe_version_id": foreign_version}),
+    )
+    .await;
+    assert_eq!(
+        foreign_batch.status,
+        StatusCode::CREATED,
+        "{}",
+        foreign_batch.body
+    );
+    let created = call_as(
+        &owner,
+        owner.admin,
+        "POST",
+        "/devices",
+        Some(
+            json!({"kind": "ispindel", "name": "Scoped sensor", "batch_id": own_batch.body["id"]}),
+        ),
+        &[],
+    )
+    .await;
+    assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
+    let device = created.body["id"].as_str().unwrap();
+    let key = created.body["ingest_key"].as_str().unwrap();
+    let mut reading: Value = serde_json::from_str(ISPINDEL).unwrap();
+    reading["workspace_id"] = json!(foreign.ws);
+    reading["batch_id"] = foreign_batch.body["id"].clone();
+    let (status, body) = s
+        .send(&format!("/v1/ingest/{key}"), &reading.to_string())
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    wait_for_measurements(&s, &pool, device, 4).await;
+    let scopes: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "SELECT workspace_id, batch_id FROM measurements WHERE device_id = $1::uuid",
+    )
+    .bind(device)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    let owner_batch: Uuid = own_batch.body["id"].as_str().unwrap().parse().unwrap();
+    assert_eq!(scopes.len(), 4);
+    assert!(scopes.iter().all(|scope| *scope == (owner.ws, owner_batch)));
+    let foreign_count: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM measurements WHERE workspace_id = $1")
+            .bind(foreign.ws)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(foreign_count, 0);
+    s.finish().await;
+}
