@@ -39,6 +39,32 @@ struct ProductScreenStoreTests {
         #expect(store.phase == .failed(requestID: "req-503"))
     }
 
+    @Test func runKeepsServerScaleValues() async {
+        // The server already scaled the recipe (factor 2). The store must keep the
+        // server amounts as-is and must not multiply them again on the client.
+        let store = ProductScreenStore<RecipeScaleResult>()
+        let result = RecipeScaleResult(
+            batchVolumeL: 40,
+            boilVolumeL: 50,
+            factor: 2,
+            lines: [
+                ScaledLine(
+                    id: "hops-0",
+                    group: "hops",
+                    name: "Cascade",
+                    amount: 0.06,
+                    unit: "kg"
+                ),
+            ],
+            engineSummary: nil
+        )
+        await store.run { result }
+        #expect(store.phase == .ready(result))
+        if case let .ready(value) = store.phase {
+            #expect(value.lines.first?.amount == 0.06)
+        }
+    }
+
     @Test func markUnavailableSetsUnavailablePhase() {
         let store = ProductScreenStore<String>()
         store.markUnavailable()
