@@ -192,6 +192,35 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
+    @Test func allCandidatesHaveAStableMode() {
+        for screen in PhoneScreenKey.allCases {
+            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+            #expect(PhoneScreenScope.definition(for: screen).screen == screen)
+        }
+    }
+
+    @Test func yeastManagementIsReadOnlyOnPhone() {
+        #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
+
+        let harvest = PhoneCompactAction(
+            id: "harvest",
+            title: "Harvest",
+            systemImage: nil,
+            capability: .completeCIPStep
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e25,
+            title: "Yeast",
+            sections: [],
+            actions: [harvest]
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e25))
+    }
+}
+
+extension PhoneScreenScopeTests {
     @Test func quickBatchScreenIsShortActionsWithOneDocumentedOperation() {
         #expect(PhoneScreenScope.mode(for: .e46) == .shortActions)
         #expect(PhoneScreenScope.definition(for: .e46).conceptPanel == "pane-pb")
@@ -242,33 +271,6 @@ struct PhoneScreenScopeTests {
 
     @Test func quickBatchHasAnAdapter() {
         #expect(PhoneScreenScope.hasAdapter(for: .e46))
-    }
-
-    @Test func allCandidatesHaveAStableMode() {
-        for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
-            #expect(PhoneScreenScope.definition(for: screen).screen == screen)
-        }
-    }
-
-    @Test func yeastManagementIsReadOnlyOnPhone() {
-        #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
-
-        let harvest = PhoneCompactAction(
-            id: "harvest",
-            title: "Harvest",
-            systemImage: nil,
-            capability: .completeCIPStep
-        )
-        let presentation = PhoneCompactPresentation(
-            screen: .e25,
-            title: "Yeast",
-            sections: [],
-            actions: [harvest]
-        )
-
-        #expect(presentation.permittedActions.isEmpty)
-        #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e25))
     }
 
     @Test func quickBatchSubmitStatePreventsDoubleStart() {
