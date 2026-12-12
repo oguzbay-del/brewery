@@ -192,6 +192,20 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
+    @Test func tankMovementStaysOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e39)
+
+        #expect(definition.screen == .e39)
+        #expect(definition.conceptPanel == "pane-mv")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e39) == .outOfScope)
+        #expect(definition.apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e39))
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e39))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e39))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e39))
+    }
+
     @Test func auditLogStaysOutOfPhoneScope() {
         let definition = PhoneScreenScope.definition(for: .e42)
 
@@ -210,9 +224,10 @@ struct PhoneScreenScopeTests {
         for screen in PhoneScreenKey.allCases {
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
         }
-        for screen in PhoneScreenKey.allCases where screen != .e42 {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
+        let outOfScope = PhoneScreenKey.allCases.filter {
+            PhoneScreenScope.mode(for: $0) == .outOfScope
         }
+        #expect(outOfScope == [.e39, .e42])
     }
 
     @Test func yeastManagementIsReadOnlyOnPhone() {
