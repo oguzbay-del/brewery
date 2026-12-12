@@ -30,6 +30,11 @@ final class ProductScreenStore<Value: Equatable & Sendable> {
         }
     }
 
+    /// Mark the screen as unavailable because the server endpoint is missing.
+    func markUnavailable() {
+        phase = .unavailable
+    }
+
     private static func phase(for error: any Error) -> ProductScreenPhase<Value> {
         guard let apiError = APIError.unwrap(error) else {
             return .failed(requestID: nil)

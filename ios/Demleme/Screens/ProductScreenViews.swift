@@ -56,26 +56,30 @@ struct IPadProductScreensView: View {
     @ViewBuilder
     private func detail(_ key: ProductScreenKey) -> some View {
         let reference = ProductScreenReference.reference(for: key)
-        switch reference.route {
-        case .batchStart:
-            BatchStartScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.batchStart
-            )
-        case .recipeScale:
-            RecipeScaleScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.recipeScale
-            )
-        case .calculationResult:
-            HowCalculatedScreen(
-                recipeVersionID: dependencies.recipeVersionID,
-                service: dependencies.calculation
-            )
-        case .auditRecord:
+        if key.rawValue.lowercased() == "e43" {
+            QualityDeviationScreen(reference: reference)
+        } else if key == .e42 {
             AuditRecordScreen()
-        case let .blocked(blocker):
-            ProductScreenBlockedView(reference: reference, blocker: blocker)
+        } else {
+            switch reference.route {
+            case .batchStart:
+                BatchStartScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.batchStart
+                )
+            case .recipeScale:
+                RecipeScaleScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.recipeScale
+                )
+            case .calculationResult:
+                HowCalculatedScreen(
+                    recipeVersionID: dependencies.recipeVersionID,
+                    service: dependencies.calculation
+                )
+            case let .blocked(blocker):
+                ProductScreenBlockedView(reference: reference, blocker: blocker)
+            }
         }
     }
 }
@@ -95,16 +99,20 @@ struct BatchStartScreen: View {
             Section {
                 LabeledContent(ProductScreenCopy.text("batch.name")) {
                     TextField(ProductScreenCopy.text("batch.name"), text: $name)
+                        .accessibilityIdentifier("screen.e46.name")
                 }
                 LabeledContent(ProductScreenCopy.text("batch.volume")) {
                     TextField(ProductScreenCopy.text("batch.volume"), text: $targetVolume)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("screen.e46.volume")
                 }
                 LabeledContent(ProductScreenCopy.text("batch.equipment")) {
                     TextField(ProductScreenCopy.text("batch.equipment"), text: $equipmentID)
+                        .accessibilityIdentifier("screen.e46.equipment")
                 }
                 TextField(ProductScreenCopy.text("batch.notes"), text: $notes, axis: .vertical)
+                    .accessibilityIdentifier("screen.e46.notes")
             }
             Section {
                 Button(ProductScreenCopy.text("batch.create")) {
@@ -112,11 +120,14 @@ struct BatchStartScreen: View {
                 }
                 .buttonStyle(.gristoraPrimary)
                 .disabled(parsedTargetVolume == nil || store.phase == .loading)
+                .accessibilityIdentifier("screen.e46.create")
             }
             phaseContent
         }
         .navigationTitle(ProductScreenCopy.title(.e46))
         .accessibilityIdentifier("screen.e46")
+        .frame(maxWidth: DemlemeMetric.contentMax)
+        .frame(maxWidth: .infinity)
     }
 
     private var parsedTargetVolume: Double? {
@@ -153,39 +164,6 @@ struct BatchStartScreen: View {
             ProductScreenFailureView(phase: store.phase) {
                 Task { await create() }
             }
-        }
-    }
-}
-
-struct AuditRecordScreen: View {
-    // The audit route is not bound. The view starts in the unavailable phase
-    // and never calls run, so no audit request is sent.
-    @State private var store = ProductScreenStore<String>(phase: .unavailable)
-
-    var body: some View {
-        phaseContent
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .navigationTitle(ProductScreenCopy.title(.e42))
-            .background(DemlemeColor.bg)
-            .accessibilityIdentifier("screen.e42")
-    }
-
-    @ViewBuilder
-    private var phaseContent: some View {
-        switch store.phase {
-        case .unavailable:
-            ContentUnavailableView(
-                ProductScreenCopy.blockedTitle(),
-                systemImage: "clock.badge.questionmark",
-                description: Text(ProductScreenCopy.notFound())
-            )
-            .accessibilityIdentifier("screen.e42.unavailable")
-        case .idle, .loading:
-            ProgressView(ProductScreenCopy.loading())
-        case .ready:
-            EmptyView()
-        case .signInRequired, .permissionDenied, .notFound, .failed:
-            ProductScreenFailureView(phase: store.phase) {}
         }
     }
 }
@@ -388,6 +366,37 @@ struct ProductScreenBlockedView: View {
     }
 }
 
+/// E43 quality deviation view. The record lifecycle endpoint is missing, so this
+/// screen shows the unavailable state only. It has no create, update or close action.
+struct QualityDeviationScreen: View {
+    let reference: ProductScreenReference
+
+    @State private var store = ProductScreenStore<String>()
+
+    var body: some View {
+        content
+            .navigationTitle(ProductScreenCopy.title(reference.key))
+            .background(DemlemeColor.bg)
+            .onAppear { store.markUnavailable() }
+            .accessibilityIdentifier("screen.e43")
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch store.phase {
+        case .unavailable:
+            ContentUnavailableView(
+                ProductScreenCopy.blockedTitle(),
+                systemImage: "lock.shield"
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        default:
+            ProgressView(ProductScreenCopy.loading())
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
 struct ProductScreenFailureView<Value: Equatable>: View {
     let phase: ProductScreenPhase<Value>
     let retry: () -> Void
@@ -413,15 +422,14 @@ struct ProductScreenFailureView<Value: Equatable>: View {
         switch phase {
         case .signInRequired: ProductScreenCopy.signIn()
         case .permissionDenied: ProductScreenCopy.permission()
-        case .notFound: ProductScreenCopy.notFound()
-        case .unavailable: ProductScreenCopy.notFound()
+        case .notFound, .unavailable: ProductScreenCopy.notFound()
         case let .failed(requestID):
             if let requestID {
                 "\(ProductScreenCopy.loadError()) · \(requestID)"
             } else {
                 ProductScreenCopy.loadError()
             }
-        case .idle, .loading, .ready:
+        case .idle, .loading, .ready, .unavailable:
             ""
         }
     }
@@ -488,19 +496,5 @@ private enum ProductScreenPreviewData {
 #Preview("IPAD-05 · accessibility") {
     IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
         .dynamicTypeSize(.accessibility5)
-}
-
-#Preview("E42 · audit record unavailable · light") {
-    NavigationStack {
-        AuditRecordScreen()
-    }
-    .preferredColorScheme(.light)
-}
-
-#Preview("E42 · audit record unavailable · dark") {
-    NavigationStack {
-        AuditRecordScreen()
-    }
-    .preferredColorScheme(.dark)
 }
 #endif
