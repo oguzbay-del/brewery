@@ -271,4 +271,36 @@ struct IPadE01E10StoreTests {
         await store.open(record: detail.sections[0].records[0])
         #expect(store.phase == .detail(detail, recordID: overviewRecord.id, title: overviewRecord.title))
     }
+
+    @Test func fermentationLoadPublishesReadySnapshot() async {
+        let store = IPadE01E10Store(service: StubIPadE01E10Service())
+        await store.load(.e06)
+        #expect(store.screen == .e06)
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
+
+    @Test func fermentationRecordDetailReturnsToOverview() async {
+        let detail = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: IPadText.section(.measurements),
+                    records: [
+                        IPadScreenRecord(
+                            id: "measurement-1",
+                            title: IPadText.state("fixture"),
+                            summary: nil,
+                            fields: []
+                        )
+                    ]
+                )
+            ]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(detail: detail))
+        await store.load(.e06)
+        let record = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
+        await store.open(record: record)
+        #expect(store.phase == .detail(detail, recordID: record.id, title: record.title))
+        store.closeDetail()
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
 }

@@ -177,6 +177,7 @@ enum IPadText {
         case brewDayPackage
         case documents
         case equipment
+        case fermentation
         case measurements
         case modules
         case recipes
@@ -292,6 +293,7 @@ enum IPadText {
             .brewDayPackage: ("Demleme günü paketi", "Brew-day package"),
             .documents: ("Taranan belgeler", "Scanned documents"),
             .equipment: ("Ekipman", "Equipment"),
+            .fermentation: ("Fermantasyon", "Fermentation"),
             .measurements: ("Ölçümler", "Measurements"),
             .modules: ("Modüller", "Modules"),
             .recipes: ("Tarifler", "Recipes"),

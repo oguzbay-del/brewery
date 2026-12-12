@@ -36,8 +36,22 @@ import SwiftUI
         .frame(minWidth: 834, minHeight: 1194)
 }
 
+#Preview("iPad 11 inch · Light · E06 Fermentation") {
+    IPadE01E10View(initialScreen: .e06, service: IPadE01E10UITestFixtureService())
+        .preferredColorScheme(.light)
+        .environment(\.sizeCategory, .medium)
+        .frame(minWidth: 834, minHeight: 1194)
+}
+
 #Preview("E02 · iPad 11 inch · Dark") {
     IPadE01E10View(initialScreen: .e02, service: IPadE01E10UITestFixtureService())
+        .preferredColorScheme(.dark)
+        .environment(\.sizeCategory, .medium)
+        .frame(minWidth: 834, minHeight: 1194)
+}
+
+#Preview("iPad 11 inch · Dark · E06 Fermentation") {
+    IPadE01E10View(initialScreen: .e06, service: IPadE01E10UITestFixtureService())
         .preferredColorScheme(.dark)
         .environment(\.sizeCategory, .medium)
         .frame(minWidth: 834, minHeight: 1194)
@@ -50,8 +64,22 @@ import SwiftUI
         .frame(minWidth: 1024, minHeight: 1366)
 }
 
+#Preview("iPad 13 inch · Light · E06 Fermentation") {
+    IPadE01E10View(initialScreen: .e06, service: IPadE01E10UITestFixtureService())
+        .preferredColorScheme(.light)
+        .environment(\.sizeCategory, .medium)
+        .frame(minWidth: 1024, minHeight: 1366)
+}
+
 #Preview("E02 · iPad 13 inch · Dark") {
     IPadE01E10View(initialScreen: .e02, service: IPadE01E10UITestFixtureService())
+        .preferredColorScheme(.dark)
+        .environment(\.sizeCategory, .medium)
+        .frame(minWidth: 1024, minHeight: 1366)
+}
+
+#Preview("iPad 13 inch · Dark · E06 Fermentation") {
+    IPadE01E10View(initialScreen: .e06, service: IPadE01E10UITestFixtureService())
         .preferredColorScheme(.dark)
         .environment(\.sizeCategory, .medium)
         .frame(minWidth: 1024, minHeight: 1366)

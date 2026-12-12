@@ -60,13 +60,23 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
                     )
                 ]
             )
-        case .e04, .e06:
+        case .e04:
             return IPadScreenSnapshot(
                 sections: [
                     try await loadPage(
                         workspaceID: workspaceID,
                         call: .batches,
                         title: IPadText.section(.batches)
+                    )
+                ]
+            )
+        case .e06:
+            return IPadScreenSnapshot(
+                sections: [
+                    try await loadPage(
+                        workspaceID: workspaceID,
+                        call: .batches,
+                        title: IPadText.section(.fermentation)
                     )
                 ]
             )
