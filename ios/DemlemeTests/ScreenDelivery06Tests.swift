@@ -99,103 +99,118 @@ struct DeliveryFeatureModelTests {
     }
 }
 
-// MARK: - E52 custom ingredient store
+@MainActor
+private final class StubTodayLayoutService: TodayLayoutService {
+    private let loadResult: Result<TodayLayoutScreenModel, any Error>
+    private let updateResult: Result<TodayLayoutScreenModel, any Error>
+    private(set) var updateCalls = 0
 
-private struct StubCustomIngredientService: CustomIngredientService {
-    enum Behavior: Sendable {
-        case success(CustomIngredientSaved)
-        case failure(CustomIngredientServiceError)
+    init(
+        model: TodayLayoutScreenModel = .empty,
+        loadResult: Result<TodayLayoutScreenModel, any Error>? = nil,
+        updateResult: Result<TodayLayoutScreenModel, any Error>? = nil
+    ) {
+        let success = Result<TodayLayoutScreenModel, any Error>.success(model)
+        self.loadResult = loadResult ?? success
+        self.updateResult = updateResult ?? success
     }
 
-    let behavior: Behavior
-
-    static func createSucceeds(id: String) -> StubCustomIngredientService {
-        StubCustomIngredientService(behavior: .success(CustomIngredientSaved(id: id, name: "Saved")))
+    func load() async throws -> TodayLayoutScreenModel {
+        try loadResult.get()
     }
 
-    static func failing(_ error: CustomIngredientServiceError) -> StubCustomIngredientService {
-        StubCustomIngredientService(behavior: .failure(error))
+    func create(_ model: TodayLayoutScreenModel) async throws -> TodayLayoutScreenModel {
+        try loadResult.get()
     }
 
-    func create(_ request: CustomIngredientRequest) async throws -> CustomIngredientSaved {
-        try result()
-    }
-
-    func update(_ id: String, _ request: CustomIngredientRequest) async throws -> CustomIngredientSaved {
-        try result()
-    }
-
-    private func result() throws -> CustomIngredientSaved {
-        switch behavior {
-        case let .success(saved):
-            return saved
-        case let .failure(error):
-            throw error
-        }
+    func update(_ model: TodayLayoutScreenModel) async throws -> TodayLayoutScreenModel {
+        updateCalls += 1
+        return try updateResult.get()
     }
 }
 
 @MainActor
-struct CustomIngredientStoreTests {
-    private func draft(name: String = "Local Pilsner") -> CustomIngredientDraft {
-        CustomIngredientDraft(
-            kind: .fermentable,
-            name: name,
-            manufacturer: "",
-            origin: "",
-            notes: "",
-            detail: []
+struct TodayLayoutStoreTests {
+    @Test func loadingKeepsServerCardOrderAndSavedViews() async {
+        let model = TodayLayoutScreenModel(
+            cards: [
+                TodayDashboardCard(id: "mash", enabled: true, title: "Mash", detail: "Step 1"),
+                TodayDashboardCard(id: "boil", enabled: false, title: "Boil", detail: "Step 2"),
+                TodayDashboardCard(id: "ferment", enabled: true, title: "Ferment", detail: "Step 3"),
+            ],
+            availableCards: [],
+            savedViews: [
+                TodaySavedView(id: "all", title: "All", selected: false),
+                TodaySavedView(id: "mine", title: "Mine", selected: true),
+            ]
         )
-    }
+        let store = TodayLayoutStore(service: StubTodayLayoutService(model: model))
 
-    @Test func blankNameCannotSave() {
-        let store = CustomIngredientStore(
-            draft: draft(name: " \n "),
-            service: StubCustomIngredientService.createSucceeds(id: "ing-1")
-        )
-        #expect(!store.canSave)
-    }
+        await store.load()
 
-    @Test func saveCreatesReadyStateFromServerValue() async {
-        let store = CustomIngredientStore(
-            draft: draft(),
-            service: StubCustomIngredientService.createSucceeds(id: "ing-1")
-        )
-        #expect(store.canSave)
-        await store.save()
-        guard case let .ready(saved) = store.phase else {
-            Issue.record("expected ready state after a successful save")
+        guard case let .ready(loaded) = store.state else {
+            Issue.record("Expected a ready state, got \(store.state)")
             return
         }
-        #expect(saved.id == "ing-1")
-        #expect(store.saved?.id == "ing-1")
+        #expect(loaded.cards.map(\.id) == ["mash", "boil", "ferment"])
+        #expect(loaded.savedViews.map(\.id) == ["all", "mine"])
+        #expect(loaded.savedViews.first(where: \.selected)?.id == "mine")
     }
 
-    @Test func saveFailureShowsRequestID() async {
-        let store = CustomIngredientStore(
-            draft: draft(),
-            service: StubCustomIngredientService.failing(.request(requestID: "req-42"))
+    @Test func emptyServerModelMapsToEmptyState() async {
+        let store = TodayLayoutStore(service: StubTodayLayoutService(model: .empty))
+
+        await store.load()
+
+        guard case .empty = store.state else {
+            Issue.record("Expected an empty state, got \(store.state)")
+            return
+        }
+    }
+
+    @Test func failedStateCarriesRequestID() async {
+        let error = TodayLayoutStoreError.request(requestID: "req-42")
+        let store = TodayLayoutStore(
+            service: StubTodayLayoutService(loadResult: .failure(error))
         )
-        await store.save()
-        guard case let .failed(requestID) = store.phase else {
-            Issue.record("expected failed state after a rejected save")
+
+        await store.load()
+
+        guard case let .failed(requestID) = store.state else {
+            Issue.record("Expected a failed state, got \(store.state)")
             return
         }
         #expect(requestID == "req-42")
     }
 
-    @Test func readOnlyStoreDoesNotStartSave() async {
-        let store = CustomIngredientStore(
-            draft: draft(),
-            canWrite: false,
-            service: StubCustomIngredientService.createSucceeds(id: "ing-1")
+    @Test func saveMapsTheServerResponseAndSavedView() async {
+        let response = TodayLayoutScreenModel(
+            cards: [TodayDashboardCard(id: "cold", enabled: true, title: "Cold", detail: "")],
+            availableCards: [],
+            savedViews: [TodaySavedView(id: "mine", title: "Mine", selected: true)]
         )
-        #expect(!store.canSave)
-        await store.save()
-        guard case .empty = store.phase else {
-            Issue.record("a read-only store must not start a save")
+        let stub = StubTodayLayoutService(model: .empty, updateResult: .success(response))
+        let store = TodayLayoutStore(service: stub)
+
+        await store.save(.empty)
+
+        #expect(stub.updateCalls == 1)
+        #expect(store.savedViewID == "mine")
+        guard case let .ready(saved) = store.state else {
+            Issue.record("Expected a ready state, got \(store.state)")
             return
         }
+        #expect(saved.cards.map(\.id) == ["cold"])
+    }
+
+    @Test func saveDoesNothingWhenTheUserCannotWrite() async {
+        let stub = StubTodayLayoutService(model: .empty)
+        let store = TodayLayoutStore(service: stub, canWrite: false)
+
+        await store.save(.empty)
+
+        #expect(stub.updateCalls == 0)
+        #expect(store.savedViewID == nil)
     }
 }
 

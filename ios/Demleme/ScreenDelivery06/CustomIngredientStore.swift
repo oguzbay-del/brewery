@@ -114,9 +114,6 @@ final class CustomIngredientStore {
            case let .request(requestID) = serviceError {
             return requestID
         }
-        if case let APIError.problem(_, _, requestID, _) = error {
-            return requestID
-        }
-        return nil
+        return APIError.unwrap(error)?.requestId
     }
 }

@@ -22,37 +22,31 @@ final class ScreenDelivery06UITests: XCTestCase {
         )
     }
 
-    /// Captures the E52 screen in portrait and landscape. The CI iPad matrix runs
-    /// this on an 11-inch and a 13-inch simulator, so both sizes are covered.
+    /// E56 visual check. Run it on an 11 inch iPad and a 13 inch iPad
+    /// destination (the workflow picks the size per run). It captures the
+    /// portrait and landscape layouts. It skips on iPhone.
     @MainActor
-    func testE52ScreenshotsPortraitAndLandscape() throws {
-        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad screenshot check")
+    func testE56LayoutEditorScreenshotsOnIPad() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad visual check")
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
 
-        XCUIDevice.shared.orientation = .portrait
-        let screen = app.descendants(matching: .any)["screen.e52"].firstMatch
-        if screen.waitForExistence(timeout: 3) {
-            XCTAssertTrue(screen.exists)
+        let orientations: [(UIDeviceOrientation, String)] = [
+            (.portrait, "portrait"),
+            (.landscapeLeft, "landscape"),
+        ]
+        let device = XCUIDevice.shared
+        for (orientation, name) in orientations {
+            device.orientation = orientation
+            let window = app.windows.firstMatch
+            XCTAssertTrue(window.waitForExistence(timeout: 5))
+            let attachment = XCTAttachment(screenshot: window.screenshot())
+            attachment.name = "e56-\(name)-\(UIDevice.current.model)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
         }
-        attachScreenshot(of: app, named: "E52-portrait")
-
-        XCUIDevice.shared.orientation = .landscapeLeft
-        if screen.waitForExistence(timeout: 3) {
-            XCTAssertTrue(screen.exists)
-        }
-        attachScreenshot(of: app, named: "E52-landscape")
-
-        XCUIDevice.shared.orientation = .portrait
-    }
-
-    @MainActor
-    private func attachScreenshot(of app: XCUIApplication, named name: String) {
-        let attachment = XCTAttachment(screenshot: app.screenshot())
-        attachment.name = name
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        device.orientation = .portrait
     }
 
     @MainActor

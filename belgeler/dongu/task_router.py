@@ -53,7 +53,7 @@ import re
 DEFAULT_MAX_NEW = 33
 CLASSES = frozenset({"A", "B", "C"})
 OWNER_LABELS = {"assigned-" + o: o for o in
-                ("claude", "chatgpt", "deepseek", "codex", "copilot")}
+                ("claude", "chatgpt", "deepseek", "kaptan", "codex", "copilot")}
 STATUSES = frozenset({"status:ready", "status:in-progress", "status:review"})
 BACKLOG_REASONS = frozenset({"ci_fix", "review_ready", "merge_ready"})
 ACTIVE_STATES = frozenset({"dispatched", "running"})
@@ -191,7 +191,7 @@ def _screen(task):
         lane = "backlog"
     else:
         return owner, None, "read_error"
-    if owner == "deepseek" and any(_hard(p) for p in task["path_set"]):
+    if owner in {"deepseek", "kaptan"} and any(_hard(p) for p in task["path_set"]):
         return owner, lane, "hard_path"
     return owner, lane, _approval_reason(task)
 
@@ -294,3 +294,4 @@ def _assign(pending, quota, locks, decisions):
         if task["issue_number"] not in taken:
             decisions.append(_decision(task, "skipped", "capacity", owner, lane))
     return chosen
+
