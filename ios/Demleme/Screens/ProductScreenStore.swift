@@ -17,6 +17,8 @@ enum ProductScreenPhase<Value: Equatable>: Equatable {
 final class ProductScreenStore<Value: Equatable & Sendable> {
     private(set) var phase: ProductScreenPhase<Value>
 
+    /// Create a store. E45 (daily tank round) starts in `.unavailable` because
+    /// the tank-tour route is not bound. The store makes no request in that case.
     init(phase: ProductScreenPhase<Value> = .idle) {
         self.phase = phase
     }
