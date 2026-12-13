@@ -58,10 +58,10 @@ struct LiveIPadE14ImportMatchService: IPadE14ImportMatchService {
             let output = try await api.client.import_create(
                 .init(
                     path: .init(workspace_id: workspaceID),
-                    body: .application_octet_hyphen_stream(HTTPBody(file))
+                    body: .binary(HTTPBody(file))
                 )
             )
-            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
         return try Self.decode(data)
     }
@@ -83,7 +83,7 @@ struct LiveIPadE14ImportMatchService: IPadE14ImportMatchService {
             let output = try await api.client.import_apply(
                 .init(path: .init(workspace_id: workspaceID, id: id), body: .json(.init()))
             )
-            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
         return try Self.decode(data)
     }
