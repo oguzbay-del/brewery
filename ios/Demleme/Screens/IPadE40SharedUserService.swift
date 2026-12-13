@@ -19,18 +19,22 @@ protocol IPadE40SharedUserService: Sendable {
 
 struct LiveIPadE40SharedUserService: IPadE40SharedUserService {
     let api: APIClient
-    let workspace: WorkspaceResolver
+    let deviceID: String
+    let deviceKey: String
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, deviceID: String, deviceKey: String) {
         self.api = api
-        self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.deviceID = deviceID
+        self.deviceKey = deviceKey
     }
 
     func members() async throws -> [IPadE40SharedUser] {
-        let workspaceID = try await requireWorkspace()
         let data = try await capture {
             let output = try await api.client.shareddevices_members(
-                .init(path: .init(workspace_id: workspaceID))
+                .init(
+                    path: .init(id: deviceID),
+                    headers: .init(X_hyphen_Device_hyphen_Key: deviceKey)
+                )
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
@@ -38,15 +42,16 @@ struct LiveIPadE40SharedUserService: IPadE40SharedUserService {
     }
 
     func switchUser(memberID: String, pin: String) async throws {
-        let workspaceID = try await requireWorkspace()
         do {
             try await perform {
-                _ = try await api.client.shareddevices_switch(
+                let output = try await api.client.shareddevices_switch(
                     .init(
-                        path: .init(workspace_id: workspaceID),
-                        body: .init(member_id: memberID, pin: pin)
+                        path: .init(id: deviceID),
+                        headers: .init(X_hyphen_Device_hyphen_Key: deviceKey),
+                        body: .json(.init(member_id: memberID, pin: pin))
                     )
                 )
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
             }
         } catch {
             if let apiError = APIError.unwrap(error),
@@ -59,13 +64,6 @@ struct LiveIPadE40SharedUserService: IPadE40SharedUserService {
 }
 
 private extension LiveIPadE40SharedUserService {
-    private func requireWorkspace() async throws -> String {
-        guard let workspaceID = try await workspace.workspaceID() else {
-            throw IPadE40SharedUserServiceError.noWorkspace
-        }
-        return workspaceID
-    }
-
     private func decodeMembers(_ data: Data) throws -> [IPadE40SharedUser] {
         let object = try JSONSerialization.jsonObject(with: data)
         let records: [[String: Any]]
