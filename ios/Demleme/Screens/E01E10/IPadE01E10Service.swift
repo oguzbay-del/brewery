@@ -63,7 +63,7 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
                     try await loadPage(
                         workspaceID: workspaceID,
                         call: .batches,
-                        title: IPadText.section(.batches)
+                        title: batchSectionTitle(screen)
                     )
                 ]
             )
@@ -172,6 +172,10 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
 }
 
 private extension LiveIPadE01E10Service {
+    private func batchSectionTitle(_ screen: IPadScreenKey) -> String {
+        screen == .e06 ? IPadText.section(.fermentation) : IPadText.section(.batches)
+    }
+
     private func requireWorkspace() async throws -> String {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw IPadE01E10ServiceError.noWorkspace
