@@ -259,4 +259,10 @@ struct ProductScreenServiceTests {
             try await service.explain(recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d")
         }
     }
+
+    @Test func accountSummaryPlaceholderReturnsDisplayOnlyValues() async throws {
+        let summary = try await PlaceholderAccountSummaryService().load()
+        #expect(summary.signInMethods.isEmpty)
+        #expect(summary.passkeyCount == 0)
+    }
 }

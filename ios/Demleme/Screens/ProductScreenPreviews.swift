@@ -9,7 +9,7 @@ private enum ProductScreenPreviewData {
             recipeVersionID: recipeVersionID,
             batchStart: FixtureBatchStartService(result: batchStartResult),
             recipeScale: FixtureRecipeScaleService(result: scaleResult),
-            calculation: FixtureRecipeCalculationService(result: calculation)
+            calculationExplanation: FixtureCalculationExplanationService(result: explanation)
         )
     }
 
@@ -42,6 +42,13 @@ private enum ProductScreenPreviewData {
             ),
         ],
         engineSummary: calculation
+    )
+
+    static let explanation = CalculationExplanation(
+        engineVersion: "1.0.0",
+        schemaVersion: 1,
+        source: "engine",
+        metrics: []
     )
 
     static let calculation = CalculationResult(

@@ -51,7 +51,7 @@ jobs:
     name: Pick up ready coding issues
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.issue == '')
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
       actions: write
@@ -65,7 +65,7 @@ jobs:
           fetch-depth: 1
           ref: ${{ github.event.repository.default_branch }}
 
-      - name: Dispatch the agent for ready issues (both providers, oldest first, at most 25 per run)
+      - name: Dispatch the agent for ready issues (both providers, oldest first, at most 8 per run, spaced)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -90,8 +90,8 @@ jobs:
           export DS_PROTECTED_LIST="$GITHUB_WORKSPACE/.github/korumali-yollar.txt"
           dispatched=0
           while read -r n; do
-            # At most 25 dispatches (owner decision, 2026-12-12) per run. Invalid issues do not count, so they cannot use up the slots.
-            if (( dispatched >= 25 )); then break; fi
+            # At most 8 dispatches per run, 20 s apart. 25 parallel guard runs used up the API rate limit (2026-12-13). Invalid issues do not count, so they cannot use up the slots.
+            if (( dispatched >= 8 )); then break; fi
             body="$RUNNER_TEMP/body-$n.md"
             gh api "repos/$GH_REPO/issues/$n" --jq .body > "$body"
             # Template check (ai-code.md, Hedef Dosyalar). An invalid issue leaves the queue once:
@@ -119,6 +119,7 @@ jobs:
             dispatched=$((dispatched + 1))
             jq -n --arg issue "$n" --arg ref "$DEFAULT_BRANCH" '{ref: $ref, inputs: {issue: $issue}}' \
               | gh api -X POST "repos/$GH_REPO/actions/workflows/deepseek-agent.yml/dispatches" --input -
+            sleep 20
           done < "$RUNNER_TEMP/ready.txt"
 
   resolve:

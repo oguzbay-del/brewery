@@ -127,6 +127,35 @@ enum ProductScreenServiceError: Error, Equatable, Sendable {
     case unreadableResponse
 }
 
+/// E48 account summary values. Account identity and deletion are a protected
+/// owner area, so this type carries display data only.
+struct AccountSummary: Equatable, Sendable {
+    let displayName: String
+    let workspaceName: String
+    let mode: String
+    let region: String
+    let signInMethods: [String]
+    let passkeyCount: Int
+}
+
+protocol AccountSummaryService: Sendable {
+    func load() async throws -> AccountSummary
+}
+
+/// Display-only account summary. It performs no account mutation.
+struct PlaceholderAccountSummaryService: AccountSummaryService {
+    func load() async throws -> AccountSummary {
+        AccountSummary(
+            displayName: "—",
+            workspaceName: "—",
+            mode: "—",
+            region: "—",
+            signInMethods: [],
+            passkeyCount: 0
+        )
+    }
+}
+
 struct LiveBatchStartService: BatchStartService {
     let api: APIClient
     let workspace: WorkspaceResolver
@@ -455,37 +484,3 @@ private struct ScalePreviewDTO: Decodable {
         )
     }
 }
-
-#if DEBUG
-struct FixtureBatchStartService: BatchStartService {
-    let result: BatchStartResult
-
-    func start(_: BatchStartRequest) async throws -> BatchStartResult {
-        result
-    }
-}
-
-struct FixtureRecipeScaleService: RecipeScaleService {
-    let result: RecipeScaleResult
-
-    func preview(_: ScalePreviewRequest) async throws -> RecipeScaleResult {
-        result
-    }
-}
-
-struct FixtureRecipeCalculationService: RecipeCalculationService {
-    let result: CalculationResult
-
-    func calculate(recipeVersionID _: String) async throws -> CalculationResult {
-        result
-    }
-}
-
-struct FixtureCalculationExplanationService: RecipeCalculationExplanationService {
-    let result: CalculationExplanation
-
-    func explain(recipeVersionID _: String) async throws -> CalculationExplanation {
-        result
-    }
-}
-#endif
