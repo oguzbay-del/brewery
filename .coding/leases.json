@@ -1,1 +1,1 @@
-[{"body_sha": "ce2c95dda7c6e1db8c0504e31fb71bb9a1ea4881f18d97f295f1d89a44625701", "branch": "deepseek/issue-1154", "expected_head": "0000000000000000000000000000000000000000", "issue": 1154, "paths": ["sozlesme/openapi"], "run_id": 49127844764}]
+[{"body_sha": "bf0e2e5494d561553dcd8b7aced290fcadcc7fd50b1001d3fdf11a7dc7ea3e38", "branch": "deepseek/issue-1603", "expected_head": "0000000000000000000000000000000000000000", "issue": 1603, "paths": ["sozlesme/openapi", "sunucu/crates/api/src", "sunucu/crates/api/tests", "sunucu/migrations"], "run_id": 49148239812}]
