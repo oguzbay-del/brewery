@@ -7,6 +7,9 @@
 //! - The consumer framework records `(consumer, event id)` in `processed_events`.
 //! - `external_events.processed_at` marks the event as applied.
 //! - A change that is older than `subscriptions.last_verified_at` is skipped (store order).
+//!
+//! The worker also runs [`ReverifyHandler`] (`subscription.reverify_requested`): a staff member
+//! asked for a new read of the store, and the handler writes the answer through [`apply`].
 
 use chrono::{DateTime, Utc};
 use db::outbox::{Entity, NewOutboxEvent, enqueue};
@@ -18,6 +21,7 @@ use uuid::Uuid;
 use crate::{
     CHANGED_TOPIC, NOTIFICATION_ENTITY, NOTIFICATION_TOPIC, PAID_FEATURE, PlanKey,
     SubscriptionUpdate, UPDATE_SCHEMA_VERSION, UpdateKind,
+    apple_sync::{ReverifyRequest, StoreClient},
 };
 
 /// Result of [`store`].
@@ -408,4 +412,156 @@ pub async fn apply(
     .await
     .map_err(|e| HandlerError::Retry(e.to_string()))?;
     Ok(true)
+}
+
+/// Outbox topic of a staff request for a store re-verification
+/// (`support::panel::REVERIFY_TOPIC`).
+pub const REVERIFY_TOPIC: &str = "subscription.reverify_requested";
+
+/// The consumer of [`REVERIFY_TOPIC`] events: it reads the state of each subscription of the
+/// workspace from the store and writes the answer through [`apply`]. It ends the correction with
+/// `support::panel::finish_reverification`.
+#[derive(Clone)]
+pub struct ReverifyHandler {
+    store: std::sync::Arc<dyn StoreClient>,
+}
+
+impl ReverifyHandler {
+    /// A consumer with the store client.
+    #[must_use]
+    pub fn new(store: std::sync::Arc<dyn StoreClient>) -> Self {
+        Self { store }
+    }
+}
+
+impl std::fmt::Debug for ReverifyHandler {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ReverifyHandler").finish_non_exhaustive()
+    }
+}
+
+impl Handler for ReverifyHandler {
+    fn handle<'a>(
+        &'a self,
+        event: &'a Event,
+        tx: &'a mut PgConnection,
+    ) -> BoxFuture<'a, Result<(), HandlerError>> {
+        Box::pin(async move {
+            if event.topic != REVERIFY_TOPIC {
+                return Ok(());
+            }
+            let Some(workspace_id) = event.workspace_id else {
+                return Err(HandlerError::Permanent("event has no workspace".to_owned()));
+            };
+            let id = event
+                .body
+                .pointer("/entity/id")
+                .and_then(Value::as_str)
+                .and_then(|s| Uuid::parse_str(s).ok())
+                .ok_or_else(|| HandlerError::Permanent("event has no correction".to_owned()))?;
+            reverify(tx, workspace_id, id, self.store.as_ref()).await?;
+            Ok(())
+        })
+    }
+}
+
+/// Reads the current state of each subscription of the workspace from the store, applies it
+/// through [`apply`], and ends the correction. It returns the result text. A store error ends the
+/// correction with the state `failed`.
+///
+/// # Errors
+/// [`HandlerError::Permanent`] for an unknown correction or a correction of another kind;
+/// [`HandlerError::Retry`] for a database error.
+pub async fn reverify(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    correction_id: Uuid,
+    store: &dyn StoreClient,
+) -> Result<String, HandlerError> {
+    db::set_actor_kind(tx, db::ActorKind::System)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    db::set_workspace_id(tx, workspace_id)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    let row: Option<(String, String)> =
+        sqlx::query_as("SELECT kind, status FROM support_corrections WHERE id = $1")
+            .bind(correction_id)
+            .fetch_optional(&mut *tx)
+            .await
+            .map_err(dberr)?;
+    let Some((kind, status)) = row else {
+        return Err(HandlerError::Permanent(format!(
+            "correction {correction_id} not found"
+        )));
+    };
+    if kind != "subscription_reverify" {
+        return Ok(format!(
+            "correction {correction_id} is not a store re-verification"
+        ));
+    }
+    if status != "pending" {
+        return Ok(format!("correction {correction_id} is {status}"));
+    }
+    let targets: Vec<(String, String)> = sqlx::query_as(
+        "SELECT source, external_id FROM subscriptions
+         WHERE workspace_id = $1 AND deleted_at IS NULL
+         ORDER BY last_verified_at DESC NULLS LAST, id",
+    )
+    .bind(workspace_id)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    if targets.is_empty() {
+        let result = "no subscription to re-verify".to_owned();
+        finish(tx, workspace_id, correction_id, false, &result).await?;
+        return Ok(result);
+    }
+
+    let mut changed = 0_usize;
+    for (source, external_id) in targets {
+        let request = ReverifyRequest {
+            workspace_id,
+            source: source.clone(),
+            external_id: external_id.clone(),
+        };
+        let update = match store.reverify(&request).await {
+            Ok(update) => update,
+            Err(e) => {
+                let result = format!("store error for {source}/{external_id}: {e}");
+                finish(tx, workspace_id, correction_id, false, &result).await?;
+                return Ok(result);
+            }
+        };
+        if update.workspace_id != Some(workspace_id) {
+            let result =
+                format!("the store gave the state of another workspace for {source}/{external_id}");
+            finish(tx, workspace_id, correction_id, false, &result).await?;
+            return Ok(result);
+        }
+        if apply(tx, &update).await? {
+            changed += 1;
+        }
+    }
+    let result = match changed {
+        0 => "no change applied: the store state is older, or another subscription is live"
+            .to_owned(),
+        1 => "1 subscription re-verified".to_owned(),
+        n => format!("{n} subscriptions re-verified"),
+    };
+    finish(tx, workspace_id, correction_id, true, &result).await?;
+    Ok(result)
+}
+
+async fn finish(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    correction_id: Uuid,
+    applied: bool,
+    result: &str,
+) -> Result<(), HandlerError> {
+    support::panel::finish_reverification(tx, workspace_id, correction_id, applied, result)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    Ok(())
 }
