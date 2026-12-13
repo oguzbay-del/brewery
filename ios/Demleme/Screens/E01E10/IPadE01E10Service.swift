@@ -149,7 +149,7 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
                 guard case .ok = output else { throw APIError.unexpected(status: 0) }
             }
             return IPadScreenSnapshot(
-                sections: [try decodeSection(data, title: IPadText.state("details"))]
+                sections: [try decodeSection(data, title: IPadText.section(.documents))]
             )
         case .e06:
             let data = try await capture {

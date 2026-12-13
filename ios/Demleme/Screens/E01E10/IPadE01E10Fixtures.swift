@@ -4,9 +4,26 @@ import Foundation
 /// Explicit non-production data for previews and geometry UI tests.
 struct IPadE01E10UITestFixtureService: IPadE01E10Service {
     func overview(_ screen: IPadScreenKey) async throws -> IPadScreenSnapshot {
+        if screen == .e05 {
+            return Self.papers
+        }
         if screen == .e10 {
             return Self.firstLaunchSnapshot
         }
+        return Self.placeholder(for: screen)
+    }
+
+    func detail(
+        _ screen: IPadScreenKey,
+        recordID: String
+    ) async throws -> IPadScreenSnapshot {
+        if screen == .e05 {
+            return Self.paperDetail(recordID: recordID)
+        }
+        return Self.placeholderDetail(for: screen, recordID: recordID)
+    }
+
+    private static func placeholder(for screen: IPadScreenKey) -> IPadScreenSnapshot {
         let records = [
             IPadScreenRecord(
                 id: "fixture-\(screen.rawValue)-1",
@@ -37,10 +54,10 @@ struct IPadE01E10UITestFixtureService: IPadE01E10Service {
         )
     }
 
-    func detail(
-        _ screen: IPadScreenKey,
+    private static func placeholderDetail(
+        for screen: IPadScreenKey,
         recordID: String
-    ) async throws -> IPadScreenSnapshot {
+    ) -> IPadScreenSnapshot {
         IPadScreenSnapshot(
             sections: [
                 IPadScreenSection(
@@ -54,6 +71,82 @@ struct IPadE01E10UITestFixtureService: IPadE01E10Service {
                         )
                     ]
                 )
+            ]
+        )
+    }
+
+    /// The E05 paper records: one brew log, one transfer, one correction.
+    private static var papers: IPadScreenSnapshot {
+        IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: IPadText.section(.documents),
+                    records: [
+                        paper(
+                            id: "fixture-e05-1",
+                            form: "brew_log",
+                            contentType: "application/pdf",
+                            size: "1024",
+                            legalHold: false
+                        ),
+                        paper(
+                            id: "fixture-e05-2",
+                            form: "transfer",
+                            contentType: "image/jpeg",
+                            size: "2048",
+                            legalHold: false
+                        ),
+                        paper(
+                            id: "fixture-e05-3",
+                            form: "correction",
+                            contentType: "application/pdf",
+                            size: "512",
+                            legalHold: true
+                        ),
+                    ]
+                )
+            ]
+        )
+    }
+
+    private static func paperDetail(recordID: String) -> IPadScreenSnapshot {
+        IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: IPadText.section(.documents),
+                    records: [
+                        paper(
+                            id: recordID,
+                            form: "brew_log",
+                            contentType: "application/pdf",
+                            size: "1024",
+                            legalHold: false
+                        )
+                    ]
+                )
+            ]
+        )
+    }
+
+    private static func paper(
+        id: String,
+        form: String,
+        contentType: String,
+        size: String,
+        legalHold: Bool
+    ) -> IPadScreenRecord {
+        IPadScreenRecord(
+            id: id,
+            title: form,
+            summary: IPadText.state("fixture"),
+            fields: [
+                IPadRecordField(label: IPadText.fieldLabel("form_type"), value: form),
+                IPadRecordField(label: IPadText.fieldLabel("content_type"), value: contentType),
+                IPadRecordField(label: IPadText.fieldLabel("size_bytes"), value: size),
+                IPadRecordField(
+                    label: IPadText.fieldLabel("legal_hold"),
+                    value: IPadText.boolean(legalHold)
+                ),
             ]
         )
     }
