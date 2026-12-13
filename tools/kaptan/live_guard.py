@@ -285,6 +285,9 @@ def dependency_refs(line):
     """
     if re.search(r"(?i)route and catalog binding via", line):
         line = re.sub(r"(?i)via\s+#[0-9]+", "", line)
+    # The contract writer epic never closes. Reservations keep one writer per file.
+    line = re.sub(r"(?i)contract change via\s+#[0-9]+", "", line)
+    line = re.sub(r"(?i)#[0-9]+\s+\(contract writer\)", "", line)
     return re.findall(r"#([0-9]+)", line)
 
 
