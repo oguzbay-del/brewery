@@ -5,26 +5,41 @@ struct CalculationExplanationView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-            CalculationResultView(result: explanation.summary)
-            if !explanation.steps.isEmpty {
-                CalculationExplanationStepsView(steps: explanation.steps)
+            VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
+                LabeledContent(ProductScreenCopy.text("result.engine"), value: explanation.engineVersion)
+                LabeledContent(ProductScreenCopy.text("result.source"), value: explanation.source)
+                LabeledContent("Schema", value: String(explanation.schemaVersion))
+            }
+            ForEach(explanation.metrics) { metric in
+                CalculationExplanationMetricView(metric: metric)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
-struct CalculationExplanationStepsView: View {
-    let steps: [CalculationExplanationStep]
+struct CalculationExplanationMetricView: View {
+    let metric: CalculationExplanationMetric
 
     var body: some View {
         GroupBox {
             VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
-                ForEach(steps) { step in
+                HStack(alignment: .firstTextBaseline) {
+                    Text(metric.id.uppercased())
+                        .font(.headline)
+                    Spacer()
+                    Text(valueWithUnit(metric.value, unit: metric.unit))
+                        .monospacedDigit()
+                }
+                note(metric.formula)
+                ForEach(metric.inputs) { input in
+                    row(input.name, valueWithUnit(input.value, unit: input.unit), detail: input.origin)
+                }
+                ForEach(metric.steps) { step in
                     stepRow(step)
-                    if step.id != steps.last?.id {
-                        Divider()
-                    }
+                }
+                ForEach(metric.warnings, id: \.self) { warning in
+                    note(warning)
                 }
             }
         }
@@ -32,37 +47,37 @@ struct CalculationExplanationStepsView: View {
 
     private func stepRow(_ step: CalculationExplanationStep) -> some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(step.title)
-                    .font(.headline)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                if let value = step.value {
-                    Text(valueWithUnit(value, unit: step.unit))
-                        .monospacedDigit()
-                }
-            }
-            if let formula = step.formulaReference, !formula.isEmpty {
-                Text(formula)
-                    .font(.footnote)
-                    .foregroundStyle(DemlemeColor.label2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            if let note = step.note, !note.isEmpty {
-                Text(note)
-                    .font(.footnote)
-                    .foregroundStyle(DemlemeColor.label2)
-                    .fixedSize(horizontal: false, vertical: true)
+            row(step.label, valueWithUnit(step.value, unit: step.unit), detail: nil)
+            ForEach(step.contributions) { part in
+                note("\(part.ref): \(UiText.number(part.value))")
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func valueWithUnit(_ value: Double, unit: String?) -> String {
-        let number = UiText.number(value)
-        if let unit, !unit.isEmpty {
-            return "\(number) \(unit)"
+    private func row(_ title: String, _ value: String, detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Text(value)
+                    .monospacedDigit()
+            }
+            if let detail, !detail.isEmpty {
+                note(detail)
+            }
         }
-        return number
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text)
+            .font(.footnote)
+            .foregroundStyle(DemlemeColor.label2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func valueWithUnit(_ value: Double, unit: String) -> String {
+        let number = UiText.number(value)
+        return unit.isEmpty ? number : "\(number) \(unit)"
     }
 }

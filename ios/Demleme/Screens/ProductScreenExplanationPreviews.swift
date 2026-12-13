@@ -51,23 +51,29 @@ private enum ProductScreenPreviewData {
 
     private static var explanation: CalculationExplanation {
         .init(
-            summary: calculation,
-            steps: [
+            engineVersion: "1.0.0",
+            schemaVersion: 1,
+            source: "engine",
+            metrics: [
                 .init(
                     id: "og",
-                    title: "Original gravity",
                     value: 1.052,
                     unit: "SG",
-                    formulaReference: "og_from_fermentables@1.0.0",
-                    note: "Computed from the fermentables."
-                ),
-                .init(
-                    id: "ibu",
-                    title: "Bitterness",
-                    value: 40,
-                    unit: "IBU",
-                    formulaReference: "ibu_tinseth@1.0.0",
-                    note: "Computed from the hop schedule."
+                    formula: "og_from_fermentables@1.0.0",
+                    docRef: nil,
+                    inputs: [
+                        .init(id: "0-batch_volume", name: "batch_volume", value: 20, unit: "L", origin: "recipe"),
+                    ],
+                    steps: [
+                        .init(
+                            id: "0-extract",
+                            label: "Extract",
+                            value: 9.1,
+                            unit: "kg",
+                            contributions: [.init(id: "0-line-1", ref: "line-1", value: 9.1)]
+                        ),
+                    ],
+                    warnings: []
                 ),
             ]
         )
