@@ -4,7 +4,7 @@ import HTTPTypes
 import OpenAPIRuntime
 import Testing
 
-private actor ScreenPackageTransport: ClientTransport {
+actor ScreenPackageTransport: ClientTransport {
     private let workspaceID = "0192f1c0-7a3b-7000-8000-00000000000c"
     private let hasWorkspace: Bool
     private(set) var paths: [String] = []

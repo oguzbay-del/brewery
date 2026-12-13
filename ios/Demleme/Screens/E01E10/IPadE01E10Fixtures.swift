@@ -13,6 +13,9 @@ struct IPadE01E10UITestFixtureService: IPadE01E10Service {
         if screen == .e10 {
             return Self.firstLaunchSnapshot
         }
+        if screen == .e03 {
+            return Self.boilScheduleRecipes
+        }
         return Self.placeholder(for: screen)
     }
 
