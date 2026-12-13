@@ -223,35 +223,20 @@ struct LiveLotTraceabilityService: LotTraceabilityService {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw ProductScreenServiceError.noWorkspace
         }
-        let movements = try await movements(workspaceID: workspaceID, lotID: lotID)
-        let containers = try await containers(workspaceID: workspaceID, lotID: lotID)
-        return LotTraceabilityResult(movements: movements, containers: containers)
-    }
-
-    private func movements(workspaceID: String, lotID: String) async throws -> [LotMovement] {
         let capture = APIResponseCapture()
         let output = try await APIClient.capturing(capture) {
-            try await api.client.stock_lot_movements(
-                .init(path: .init(workspace_id: workspaceID, id: lotID))
-            )
-        }
-        guard case .ok = output, let data = capture.data else {
-            throw ProductScreenServiceError.unreadableResponse
-        }
-        return try decode(LotMovementsDTO.self, from: data).items.map(\.result)
-    }
-
-    private func containers(workspaceID: String, lotID: String) async throws -> [LotContainer] {
-        let capture = APIResponseCapture()
-        let output = try await APIClient.capturing(capture) {
-            try await api.client.recall_lot_containers(
+            try await api.client.lot_trace_get(
                 .init(path: .init(workspace_id: workspaceID, lot_id: lotID))
             )
         }
         guard case .ok = output, let data = capture.data else {
             throw ProductScreenServiceError.unreadableResponse
         }
-        return try decode(RecallContainersDTO.self, from: data).items.map(\.result)
+        let trace = try decode(LotTraceDTO.self, from: data)
+        return LotTraceabilityResult(
+            movements: trace.movements.map(\.result),
+            containers: trace.containers.items.map(\.result)
+        )
     }
 }
 
@@ -368,48 +353,42 @@ private struct ScalePreviewDTO: Decodable {
     }
 }
 
-private struct LotMovementsDTO: Decodable {
-    struct Item: Decodable {
+private struct LotTraceDTO: Decodable {
+    struct Movement: Decodable {
         let id: String
-        let kind: String?
-        let quantity: Double?
-        let unit: String?
-        let occurredAt: String?
-        let note: String?
+        let kind: String
+        let quantity: Double
+        let occurredAt: String
+        let reason: String?
 
         var result: LotMovement {
             .init(
                 id: id,
-                kind: kind ?? "movement",
-                quantity: quantity ?? 0,
-                unit: unit ?? "",
+                kind: kind,
+                quantity: quantity,
+                unit: "",
                 occurredAt: occurredAt,
-                note: note
+                note: reason
             )
         }
     }
 
-    let items: [Item]
-}
-
-private struct RecallContainersDTO: Decodable {
-    struct Item: Decodable {
+    struct Container: Decodable {
         let id: String
-        let code: String?
-        let status: String?
-        let location: String?
+        let serialNumber: String
+        let status: String
 
         var result: LotContainer {
-            .init(
-                id: id,
-                code: code ?? id,
-                status: status ?? "unknown",
-                location: location
-            )
+            .init(id: id, code: serialNumber, status: status, location: nil)
         }
     }
 
-    let items: [Item]
+    struct ContainerPage: Decodable {
+        let items: [Container]
+    }
+
+    let movements: [Movement]
+    let containers: ContainerPage
 }
 
 #if DEBUG

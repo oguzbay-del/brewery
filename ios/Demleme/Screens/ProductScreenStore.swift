@@ -15,7 +15,13 @@ enum ProductScreenPhase<Value: Equatable>: Equatable {
 @MainActor
 @Observable
 final class ProductScreenStore<Value: Equatable & Sendable> {
-    private(set) var phase: ProductScreenPhase<Value> = .idle
+    private(set) var phase: ProductScreenPhase<Value>
+
+    /// Create a store. E45 (daily tank round) starts in `.unavailable` because
+    /// the tank-tour route is not bound. The store makes no request in that case.
+    init(phase: ProductScreenPhase<Value> = .idle) {
+        self.phase = phase
+    }
 
     func run(_ operation: @Sendable () async throws -> Value) async {
         phase = .loading

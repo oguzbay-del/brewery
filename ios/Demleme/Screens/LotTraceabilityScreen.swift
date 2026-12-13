@@ -74,7 +74,7 @@ struct LotTraceabilityScreen: View {
             } header: {
                 Text(ProductScreenCopy.text("lot.containers.title"))
             }
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .failed, .unavailable:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await load() }
             }
