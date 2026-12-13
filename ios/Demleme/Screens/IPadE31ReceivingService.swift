@@ -241,9 +241,7 @@ private extension LiveIPadE31ReceivingService {
         case let value as String:
             value
         case let value as NSNumber where CFGetTypeID(value) == CFBooleanGetTypeID():
-            value.boolValue
-                ? UiText.text("inventory.yes")
-                : UiText.text("inventory.no")
+            UiText.text(value.boolValue ? "inventory.yes" : "inventory.no")
         case let value as NSNumber:
             value.stringValue
         default:
