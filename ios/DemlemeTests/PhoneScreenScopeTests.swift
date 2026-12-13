@@ -199,7 +199,7 @@ struct PhoneScreenScopeTests {
         let outOfScope = PhoneScreenKey.allCases.filter {
             PhoneScreenScope.mode(for: $0) == .outOfScope
         }
-        #expect(outOfScope == [.e39, .e40, .e41, .e42, .e43, .e52, .e53, .e58])
+        #expect(outOfScope == [.e39, .e40, .e41, .e42, .e43, .e52, .e53, .e56, .e58])
     }
 
     @Test func yeastManagementIsReadOnlyOnPhone() {
