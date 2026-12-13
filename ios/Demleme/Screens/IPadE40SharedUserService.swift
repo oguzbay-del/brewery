@@ -22,12 +22,6 @@ struct LiveIPadE40SharedUserService: IPadE40SharedUserService {
     let deviceID: String
     let deviceKey: String
 
-    init(api: APIClient, deviceID: String, deviceKey: String) {
-        self.api = api
-        self.deviceID = deviceID
-        self.deviceKey = deviceKey
-    }
-
     func members() async throws -> [IPadE40SharedUser] {
         let data = try await capture {
             let output = try await api.client.shareddevices_members(
