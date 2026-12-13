@@ -65,7 +65,7 @@ jobs:
           fetch-depth: 1
           ref: ${{ github.event.repository.default_branch }}
 
-      - name: Dispatch the agent for ready issues (both providers, oldest first, at most 5 per run)
+      - name: Dispatch the agent for ready issues (both providers, oldest first, at most 25 per run)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -82,7 +82,7 @@ jobs:
           gh label create assigned-kaptan --color 0e8a16 --description "Task owner: Kaptan Qwen" 2>/dev/null || true
           gh api --paginate "repos/$GH_REPO/issues?labels=status:ready&state=open&per_page=100&sort=created&direction=asc" \
             --jq '.[] | select(.pull_request | not) | select([.labels[].name | select(startswith("assigned-"))] | length == 1) | select([.labels[].name] | (index("assigned-deepseek") != null or index("assigned-kaptan") != null)) | select([.labels[].name] | (index("loop:pause") | not) and (index("loop:needs-owner") | not)) | .number' \
-            | head -n 30 > "$RUNNER_TEMP/ready.txt"
+            | head -n 60 > "$RUNNER_TEMP/ready.txt"
           if [[ ! -s "$RUNNER_TEMP/ready.txt" ]]; then
             echo "No ready DeepSeek issue."
             exit 0
@@ -90,8 +90,8 @@ jobs:
           export DS_PROTECTED_LIST="$GITHUB_WORKSPACE/.github/korumali-yollar.txt"
           dispatched=0
           while read -r n; do
-            # At most 5 dispatches per run. Invalid issues do not count, so they cannot use up the slots.
-            if (( dispatched >= 5 )); then break; fi
+            # At most 25 dispatches (owner decision, 2026-12-12) per run. Invalid issues do not count, so they cannot use up the slots.
+            if (( dispatched >= 25 )); then break; fi
             body="$RUNNER_TEMP/body-$n.md"
             gh api "repos/$GH_REPO/issues/$n" --jq .body > "$body"
             # Template check (ai-code.md, Hedef Dosyalar). An invalid issue leaves the queue once:
