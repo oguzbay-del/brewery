@@ -5,7 +5,9 @@
 //!   most), or two different staff members open an emergency grant ([`approve_emergency`]).
 //! - Every operation writes a `support_actions` row and an audit row ([`record_action`]).
 //! - Only `app_worker` writes `subscriptions` and `entitlements`. Staff ask for a correction with
-//!   a reason ([`request_correction`]); [`CorrectionHandler`] applies it in the worker.
+//!   a reason ([`request_correction`]); [`CorrectionHandler`] applies it in the worker. A
+//!   `subscription_reverify` correction waits for the store: the consumer of
+//!   [`REVERIFY_TOPIC`] ends it with [`finish_reverification`].
 
 use db::{
     ActorKind, AuditEvent, NewAuditEntry,
@@ -175,8 +177,72 @@ pub async fn request_correction(
     Ok(id)
 }
 
+/// Ends a `subscription_reverify` correction with the answer of the store. `applied` gives the
+/// state `applied`; `false` gives the state `failed`. The function writes the result text and an
+/// audit row. Call it in the context of the workspace, in a read-write transaction.
+///
+/// Returns `false` when the correction is not pending.
+///
+/// # Errors
+/// Database errors.
+pub async fn finish_reverification(
+    conn: &mut PgConnection,
+    workspace_id: Uuid,
+    id: Uuid,
+    applied: bool,
+    result: &str,
+) -> Result<bool> {
+    let row: Option<(Uuid, String)> =
+        sqlx::query_as("SELECT staff_id, reason FROM support_corrections WHERE id = $1 FOR UPDATE")
+            .bind(id)
+            .fetch_optional(&mut *conn)
+            .await?;
+    let Some((staff, reason)) = row else {
+        return Ok(false);
+    };
+    let status = if applied { "applied" } else { "failed" };
+    let changed = sqlx::query(
+        "UPDATE support_corrections
+         SET status = $2, result = $3,
+             applied_at = CASE WHEN $2 = 'applied' THEN now() ELSE applied_at END
+         WHERE id = $1 AND status = 'pending'",
+    )
+    .bind(id)
+    .bind(status)
+    .bind(result)
+    .execute(&mut *conn)
+    .await?
+    .rows_affected();
+    if changed == 0 {
+        return Ok(false);
+    }
+    db::append_audit(
+        conn,
+        workspace_id,
+        &NewAuditEntry {
+            actor_kind: ActorKind::Support,
+            actor_id: Some(staff),
+            event: AuditEvent::SubscriptionManualAdjust,
+            record_kind: "support_correction".to_owned(),
+            record_id: Some(id),
+            previous_value: None,
+            new_value: Some(json!({
+                "kind": "subscription_reverify",
+                "status": status,
+                "result": result,
+            })),
+            reason: Some(reason),
+        },
+    )
+    .await?;
+    Ok(true)
+}
+
 /// Applies one correction (role `app_worker`). Call it in the context of the workspace. Returns
 /// the text of the result, or `None` when the correction is not pending or waits for a person.
+///
+/// A `subscription_reverify` correction stays `pending` here: the consumer of [`REVERIFY_TOPIC`]
+/// reads the store and ends it with [`finish_reverification`].
 ///
 /// # Errors
 /// Database errors.
@@ -199,7 +265,7 @@ pub async fn apply_correction(
     if status != "pending" {
         return Ok(None);
     }
-    let (result, event) = match kind.as_str() {
+    let (result, event, done) = match kind.as_str() {
         "entitlement_grant" => {
             let until = params
                 .get("valid_until")
@@ -227,6 +293,7 @@ pub async fn apply_correction(
                     "entitlement",
                     Some(entitlement),
                 )),
+                true,
             )
         }
         "entitlement_revoke" => {
@@ -245,22 +312,43 @@ pub async fn apply_correction(
             (
                 format!("{n} entitlements ended"),
                 Some((AuditEvent::EntitlementManualAdjust, "entitlement", None)),
+                true,
             )
         }
         "subscription_reverify" => {
+            // The consumer of the topic reads the store for each subscription of the workspace.
+            let targets: Vec<(String, String)> = sqlx::query_as(
+                "SELECT source, external_id FROM subscriptions
+                 WHERE workspace_id = $1 AND deleted_at IS NULL
+                 ORDER BY last_verified_at DESC NULLS LAST, id",
+            )
+            .bind(workspace_id)
+            .fetch_all(&mut *conn)
+            .await?;
+            if targets.is_empty() {
+                // There is no subscription to read at the store: the correction ends here.
+                let result = "no subscription to re-verify";
+                finish_reverification(conn, workspace_id, id, false, result).await?;
+                return Ok(Some(result.to_owned()));
+            }
             enqueue(
                 conn,
                 &NewOutboxEvent {
                     topic: REVERIFY_TOPIC.to_owned(),
                     workspace_id: Some(workspace_id),
-                    entity: None,
-                    data: Some(json!({"correction_id": id})),
+                    entity: Some(Entity {
+                        kind: CORRECTION_ENTITY.to_owned(),
+                        id,
+                        version: 1,
+                    }),
+                    data: None,
                 },
             )
             .await?;
             (
                 "re-verification queued".to_owned(),
                 Some((AuditEvent::SubscriptionManualAdjust, "subscription", None)),
+                false,
             )
         }
         "deletion_request" => {
@@ -273,6 +361,7 @@ pub async fn apply_correction(
                     "account_deletion_request",
                     Some(request.id),
                 )),
+                true,
             )
         }
         _ => return Ok(None),
@@ -294,16 +383,24 @@ pub async fn apply_correction(
         )
         .await?;
     }
-    sqlx::query(
-        "UPDATE support_corrections
-         SET status = 'applied', result = $2, applied_at = now(),
-             params = CASE WHEN kind = 'deletion_request' THEN params - 'user_id' ELSE params END
-         WHERE id = $1",
-    )
-    .bind(id)
-    .bind(&result)
-    .execute(&mut *conn)
-    .await?;
+    if done {
+        sqlx::query(
+            "UPDATE support_corrections
+             SET status = 'applied', result = $2, applied_at = now(),
+                 params = CASE WHEN kind = 'deletion_request' THEN params - 'user_id' ELSE params END
+             WHERE id = $1",
+        )
+        .bind(id)
+        .bind(&result)
+        .execute(&mut *conn)
+        .await?;
+    } else {
+        sqlx::query("UPDATE support_corrections SET result = $2 WHERE id = $1")
+            .bind(id)
+            .bind(&result)
+            .execute(&mut *conn)
+            .await?;
+    }
     Ok(Some(result))
 }
 

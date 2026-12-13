@@ -13,9 +13,12 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e25 = "E25"
     case e39 = "E39"
     case e40 = "E40"
+    case e41 = "E41"
     case e42 = "E42"
     case e43 = "E43"
     case e46 = "E46"
+    case e52 = "E52"
+    case e53 = "E53"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -56,12 +59,14 @@ enum PhoneScreenScope {
         switch screen {
         case .e12, .e13, .e15, .e16, .e17:
             firstGroupDefinition(for: screen)
-        case .e19, .e20, .e22, .e24, .e25, .e46:
+        case .e19, .e20, .e22, .e24, .e25, .e46, .e52, .e53:
             secondGroupDefinition(for: screen)
         case .e39:
             PhoneScreenDefinitions.e39
         case .e40:
             PhoneScreenDefinitions.e40
+        case .e41:
+            PhoneScreenDefinitions.e41
         case .e42:
             PhoneScreenDefinitions.e42
         case .e43:
@@ -86,7 +91,7 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
-        case .e39, .e40, .e42, .e43, .e46:
+        case .e39, .e40, .e41, .e42, .e43, .e46, .e52, .e53:
             thirdGroupDefinition(for: screen)
         case .e12, .e13, .e15, .e16, .e17:
             firstGroupDefinition(for: screen)
@@ -97,9 +102,12 @@ enum PhoneScreenScope {
         switch screen {
         case .e39: PhoneScreenDefinitions.e39
         case .e40: PhoneScreenDefinitions.e40
+        case .e41: PhoneScreenDefinitions.e41
         case .e42: PhoneScreenDefinitions.e42
         case .e43: PhoneScreenDefinitions.e43
-        default: PhoneScreenDefinitions.e46
+        case .e46: PhoneScreenDefinitions.e46
+        case .e52: PhoneScreenDefinitions.e52
+        default: PhoneScreenDefinitions.e53
         }
     }
 
@@ -232,6 +240,14 @@ private enum PhoneScreenDefinitions {
         apiDependency: .documented([])
     )
 
+    /// User invitation and roles stay on iPad and web.
+    static let e41 = PhoneScreenDefinition(
+        screen: .e41,
+        conceptPanel: "pane-us",
+        mode: .outOfScope,
+        apiDependency: .documented([])
+    )
+
     /// The plan lists the audit log for iPad and web only.
     static let e42 = PhoneScreenDefinition(
         screen: .e42,
@@ -244,6 +260,23 @@ private enum PhoneScreenDefinitions {
     static let e43 = PhoneScreenDefinition(
         screen: .e43,
         conceptPanel: "pane-dvx",
+        mode: .outOfScope,
+        apiDependency: .documented([])
+    )
+
+    /// E52 (own ingredient) is an iPad and web screen. The iPhone shows no screen for it.
+    static let e52 = PhoneScreenDefinition(
+        screen: .e52,
+        conceptPanel: "pane-ci",
+        mode: .outOfScope,
+        apiDependency: .missing("own ingredient")
+    )
+
+    /// E53 is the water report. The plan gives it to iPad and web only, so iPhone
+    /// needs no server operation for this key.
+    static let e53 = PhoneScreenDefinition(
+        screen: .e53,
+        conceptPanel: "pane-wr",
         mode: .outOfScope,
         apiDependency: .documented([])
     )
