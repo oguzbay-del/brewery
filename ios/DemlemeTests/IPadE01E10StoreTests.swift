@@ -100,18 +100,13 @@ struct IPadE01E10MetadataTests {
         }
     }
 
-    @Test func boilScheduleKeepsTimelinePanelAndRecipeAPIs() {
-        #expect(IPadScreenKey.e03.panelID == "pane-tl")
-        #expect(IPadScreenKey.e03.mode == .home)
-        #expect(IPadScreenKey.e03.apiNames == ["recipe_list", "recipe_get"])
-        #expect(IPadScreenKey.e03.hasDetail(for: "record-1"))
-        #expect(!IPadScreenKey.e03.hasDetail(for: ""))
-        #expect(IPadScreenKey.e03.implementationGap == IPadText.gap("boil_schedule_endpoint"))
-    }
-
-    @Test func boilScheduleSectionUsesCatalogText() {
-        #expect(IPadText.section(.boilSchedule, locale: .tr) == "Kaynatma programı")
-        #expect(IPadText.section(.boilSchedule, locale: .en) == "Boil schedule")
+    @Test func paperScreenUsesOnlyScannedDocumentOperations() {
+        let screen = IPadScreenKey.e05
+        #expect(screen.panelID == "pane-pp")
+        #expect(screen.mode == .home)
+        #expect(screen.apiNames == ["scanned_document_list", "scanned_document_get"])
+        #expect(screen.hasDetail(for: "record-1"))
+        #expect(!screen.hasDetail(for: ""))
     }
 
     @Test func firstLaunchUsesOnlySessionAndEquipmentAPIs() {
@@ -293,31 +288,40 @@ struct IPadE01E10StoreTests {
         #expect(store.phase == .detail(detail, recordID: overviewRecord.id, title: overviewRecord.title))
     }
 
-    @Test func boilScheduleLoadsRecipeOverview() async {
+    @Test func paperScreenLoadsScannedDocumentList() async {
         let store = IPadE01E10Store(service: StubIPadE01E10Service())
-        await store.load(.e03)
-        #expect(store.screen == .e03)
+        await store.load(.e05)
+        #expect(store.screen == .e05)
         #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
     }
 
-    @Test func boilScheduleEmptyOverviewUsesEmptyState() async {
-        let snapshot = IPadScreenSnapshot(
-            sections: [IPadScreenSection(title: "Recipes", records: [])]
+    @Test func paperScreenWithoutDocumentsUsesEmptyState() async {
+        let empty = IPadScreenSnapshot(
+            sections: [IPadScreenSection(title: IPadText.section(.documents), records: [])]
         )
-        let store = IPadE01E10Store(service: StubIPadE01E10Service(overview: snapshot))
-        await store.load(.e03)
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(overview: empty))
+        await store.load(.e05)
         #expect(store.phase == .empty)
     }
 
-    @Test func boilScheduleOpensRecipeDetailAndReturns() async {
-        let detail = IPadScreenSnapshot(
+    @Test func paperScreenForbiddenUsesPermissionState() async {
+        let error = APIError.problem(code: "forbidden", status: 403, requestId: "req-403", title: nil)
+        let store = IPadE01E10Store(
+            service: StubIPadE01E10Service(overviewFailure: .api(error))
+        )
+        await store.load(.e05)
+        #expect(store.phase == .permission(.forbidden))
+    }
+
+    @Test func paperDetailReturnsToDocumentList() async {
+        let papers = IPadScreenSnapshot(
             sections: [
                 IPadScreenSection(
-                    title: "Boil schedule",
+                    title: IPadText.section(.documents),
                     records: [
                         IPadScreenRecord(
                             id: "record-1",
-                            title: "Pale ale",
+                            title: "brew_log",
                             summary: nil,
                             fields: []
                         )
@@ -325,23 +329,13 @@ struct IPadE01E10StoreTests {
                 )
             ]
         )
-        let store = IPadE01E10Store(service: StubIPadE01E10Service(detail: detail))
-        await store.load(.e03)
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(detail: papers))
+        await store.load(.e05)
         let record = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
-        #expect(store.canOpen(record: record))
         await store.open(record: record)
-        #expect(store.phase == .detail(detail, recordID: record.id, title: record.title))
+        #expect(store.phase == .detail(papers, recordID: record.id, title: record.title))
         store.closeDetail()
         #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
-    }
-
-    @Test func boilScheduleFailureUsesRetryState() async {
-        let error = APIError.problem(code: "server_error", status: 500, requestId: "req-e03", title: nil)
-        let store = IPadE01E10Store(
-            service: StubIPadE01E10Service(overviewFailure: .api(error))
-        )
-        await store.load(.e03)
-        #expect(store.phase == .failed(.request(requestID: "req-e03")))
     }
 
     @Test func firstLaunchWithoutEquipmentPublishesReadySnapshot() async {
