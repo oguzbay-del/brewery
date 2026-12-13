@@ -20,6 +20,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e52 = "E52"
     case e53 = "E53"
     case e56 = "E56"
+    case e58 = "E58"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -60,7 +61,7 @@ enum PhoneScreenScope {
         switch screen {
         case .e12, .e13, .e15, .e16, .e17:
             firstGroupDefinition(for: screen)
-        case .e19, .e20, .e22, .e24, .e25, .e46, .e52, .e53, .e56:
+        case .e19, .e20, .e22, .e24, .e25, .e46, .e52, .e53, .e56, .e58:
             secondGroupDefinition(for: screen)
         case .e39:
             PhoneScreenDefinitions.e39
@@ -92,7 +93,7 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
-        case .e39, .e40, .e41, .e42, .e43, .e46, .e52, .e53, .e56:
+        case .e39, .e40, .e41, .e42, .e43, .e46, .e52, .e53, .e56, .e58:
             thirdGroupDefinition(for: screen)
         case .e12, .e13, .e15, .e16, .e17:
             firstGroupDefinition(for: screen)
@@ -109,7 +110,8 @@ enum PhoneScreenScope {
         case .e46: PhoneScreenDefinitions.e46
         case .e52: PhoneScreenDefinitions.e52
         case .e53: PhoneScreenDefinitions.e53
-        default: PhoneScreenDefinitions.e56
+        case .e56: PhoneScreenDefinitions.e56
+        default: PhoneScreenDefinitions.e58
         }
     }
 
@@ -288,6 +290,15 @@ private enum PhoneScreenDefinitions {
     static let e56 = PhoneScreenDefinition(
         screen: .e56,
         conceptPanel: "pane-dz",
+        mode: .outOfScope,
+        apiDependency: .documented([])
+    )
+
+    /// E58 is out of iPhone scope. The plan gives it to iPad and web only.
+    /// No iPhone operation is required, so the documented set is empty.
+    static let e58 = PhoneScreenDefinition(
+        screen: .e58,
+        conceptPanel: "pane-md",
         mode: .outOfScope,
         apiDependency: .documented([])
     )

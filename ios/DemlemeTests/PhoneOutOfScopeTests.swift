@@ -138,4 +138,17 @@ struct PhoneOutOfScopeTests {
         )
         #expect(presentation.permittedActions.isEmpty)
     }
+
+    @Test func e58StaysOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e58)
+
+        #expect(definition.screen == .e58)
+        #expect(definition.conceptPanel == "pane-md")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e58) == .outOfScope)
+        #expect(definition.apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e58))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e58))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e58))
+    }
 }
