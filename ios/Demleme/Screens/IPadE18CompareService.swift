@@ -52,10 +52,10 @@ struct LiveIPadE18CompareService: IPadE18CompareService {
         let data = try await capture {
             let output = try await api.client.recipe_version_compare(
                 .init(
-                    path: .init(workspace_id: workspaceID),
-                    query: .init(
-                        from_version_id: fromVersionID,
-                        to_version_id: toVersionID
+                    path: .init(
+                        workspace_id: workspaceID,
+                        id: fromVersionID,
+                        other_id: toVersionID
                     )
                 )
             )
