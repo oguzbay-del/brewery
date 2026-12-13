@@ -76,19 +76,16 @@ struct LiveIPadE41InvitationService: IPadE41InvitationService {
         let key = UUID().uuidString
         let data = try await capture {
             // The API requires an idempotency key on this operation.
-            let output = try await api.client.invitations_create(
-                .init(
-                    path: .init(workspace_id: workspaceID),
-                    headers: .init(Idempotency_hyphen_Key: key),
-                    body: .json(.init(email: email, role_id: roleID))
+            let output = try await APIClient.withHeaders(idempotencyKey: key) {
+                try await api.client.invitations_create(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: key),
+                        body: .json(.init(email: email, role_id: roleID))
+                    )
                 )
-            )
-            switch output {
-            case .created, .ok:
-                break
-            default:
-                throw APIError.unexpected(status: 0)
             }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
         return try decodeCreated(data)
     }
