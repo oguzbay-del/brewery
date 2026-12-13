@@ -76,15 +76,15 @@ final class IPadE31ReceivingStore {
     }
 
     func receive(_ draft: ReceivingDraft) async {
-        await submit { try await service.receive(draft) }
+        await submit { try await self.service.receive(draft) }
     }
 
     func updateLot(_ draft: LotUpdateDraft) async {
-        await submit { try await service.updateLot(draft) }
+        await submit { try await self.service.updateLot(draft) }
     }
 
     func move(_ draft: StockMoveDraft) async {
-        await submit { try await service.move(draft) }
+        await submit { try await self.service.move(draft) }
     }
 
     /// Runs one write operation and then reads the lists again. The new

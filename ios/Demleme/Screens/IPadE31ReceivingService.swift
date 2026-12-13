@@ -105,18 +105,21 @@ struct LiveIPadE31ReceivingService: IPadE31ReceivingService {
         let data = try await capture {
             let body = Components.Schemas.Receipt(
                 ingredient_id: draft.ingredientID,
-                quantity: draft.quantity,
                 lot_code: draft.lotCode.isEmpty ? nil : draft.lotCode,
+                quantity: draft.quantity,
                 unit: draft.unit.isEmpty ? nil : draft.unit
             )
-            let output = try await api.client.stock_receive(
-                .init(
-                    path: .init(workspace_id: workspaceID),
-                    headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
-                    body: .json(body)
+            let key = UUID().uuidString
+            let output = try await APIClient.withHeaders(idempotencyKey: key) {
+                try await api.client.stock_receive(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: key),
+                        body: .json(body)
+                    )
                 )
-            )
-            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
         return try decodeSection(data, title: IPadE31Section.lots)
     }
@@ -131,7 +134,7 @@ struct LiveIPadE31ReceivingService: IPadE31ReceivingService {
                 .init(
                     path: .init(workspace_id: workspaceID, id: draft.lotID),
                     headers: .init(If_hyphen_Match: "*"),
-                    body: .json(body)
+                    body: .application_merge_hyphen_patch_plus_json(body)
                 )
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
@@ -143,18 +146,21 @@ struct LiveIPadE31ReceivingService: IPadE31ReceivingService {
         let workspaceID = try await requireWorkspace()
         let data = try await capture {
             let body = Components.Schemas.MoveBody(
-                kind: "count",
                 counted_quantity: draft.countedQuantity,
+                kind: "count",
                 reason: draft.reason.isEmpty ? nil : draft.reason
             )
-            let output = try await api.client.stock_move(
-                .init(
-                    path: .init(workspace_id: workspaceID, id: draft.lotID),
-                    headers: .init(Idempotency_hyphen_Key: UUID().uuidString),
-                    body: .json(body)
+            let key = UUID().uuidString
+            let output = try await APIClient.withHeaders(idempotencyKey: key) {
+                try await api.client.stock_move(
+                    .init(
+                        path: .init(workspace_id: workspaceID, id: draft.lotID),
+                        headers: .init(Idempotency_hyphen_Key: key),
+                        body: .json(body)
+                    )
                 )
-            )
-            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
         return try decodeSection(data, title: IPadE31Section.lots)
     }
