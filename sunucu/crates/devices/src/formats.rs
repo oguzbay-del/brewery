@@ -109,9 +109,7 @@ fn malformed(text: impl Into<String>) -> ParseError {
 pub fn range(kind: &str) -> Option<(f64, f64)> {
     match kind {
         "sg" => Some((0.980, 1.200)),
-        "temp_c" => Some((-10.0, 100.0)),
-        "aux_temp_c" => Some((-10.0, 100.0)),
-        "ext_temp_c" => Some((-10.0, 100.0)),
+        "temp_c" | "aux_temp_c" | "ext_temp_c" => Some((-10.0, 100.0)),
         "ph" => Some((0.0, 14.0)),
         "pressure_bar" => Some((0.0, 10.0)),
         "battery_v" => Some((0.0, 6.0)),
@@ -377,7 +375,7 @@ mod tests {
         assert_eq!(k[2], ("battery_pct", 88.0));
         let r = parse(Format::Rapt, br#"{"battery":0}"#, None).unwrap();
         assert_eq!(r[0].kind, "battery_pct");
-        assert_eq!(r[0].value, 0.0);
+        assert!(r[0].value.abs() < f64::EPSILON);
     }
 
     #[test]
