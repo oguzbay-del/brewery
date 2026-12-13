@@ -236,6 +236,13 @@ class LiveClaimTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.module.issue_reservations([issue])
 
+    def test_binding_dependency_skips_coordinator(self):
+        line = "Bağımlılık: route and catalog binding via #849 after PR #1070 and #1071 are merged."
+        self.assertEqual(self.module.dependency_refs(line), ["1070", "1071"])
+
+    def test_contract_dependency_keeps_writer(self):
+        line = "Bağımlılık: contract change via #885; single writer."
+        self.assertEqual(self.module.dependency_refs(line), ["885"])
 
 if __name__ == "__main__":
     unittest.main()
