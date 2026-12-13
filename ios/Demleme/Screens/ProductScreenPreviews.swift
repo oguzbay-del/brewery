@@ -9,7 +9,10 @@ private enum ProductScreenPreviewData {
             recipeVersionID: recipeVersionID,
             batchStart: FixtureBatchStartService(result: batchStartResult),
             recipeScale: FixtureRecipeScaleService(result: scaleResult),
-            calculation: FixtureRecipeCalculationService(result: calculation)
+            calculation: FixtureRecipeCalculationService(result: calculation),
+            scanResolve: FixtureScanResolveService(
+                target: .init(kind: "container", code: "KEG-0001", name: "Keg 30 L", stage: "clean")
+            )
         )
     }
 
