@@ -4,11 +4,17 @@ import Foundation
 /// Explicit non-production data for previews and geometry UI tests.
 struct IPadE01E10UITestFixtureService: IPadE01E10Service {
     func overview(_ screen: IPadScreenKey) async throws -> IPadScreenSnapshot {
+        if screen == .e09 {
+            return Self.productionBoard
+        }
         if screen == .e05 {
             return Self.papers
         }
         if screen == .e10 {
             return Self.firstLaunchSnapshot
+        }
+        if screen == .e03 {
+            return Self.boilScheduleRecipes
         }
         return Self.placeholder(for: screen)
     }

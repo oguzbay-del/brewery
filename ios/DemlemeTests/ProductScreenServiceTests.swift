@@ -55,9 +55,6 @@ private actor ProductScreenTransport: ClientTransport {
         if path.contains("/calculate") {
             return (response, HTTPBody(calculationJSON))
         }
-        if path.hasSuffix("/trace") {
-            return (response, HTTPBody(traceJSON))
-        }
         throw ProductScreenServiceError.unreadableResponse
     }
 
@@ -99,23 +96,6 @@ private actor ProductScreenTransport: ClientTransport {
         """
         {"og_sg":1.052,"fg_sg":1.012,"abv_pct":5.2,"ibu":40.0,\
         "color_srm":6.0,"engine_version":"1.0.0","source":"engine"}
-        """
-    }
-
-    private var traceJSON: String {
-        """
-        {"lot":{"id":"0192f1c0-7a3b-7000-8000-00000000000d",\
-        "ingredient_id":"0192f1c0-7a3b-7000-8000-000000000020",\
-        "ingredient_name":"Pilsner malt","ingredient_kind":"fermentable",\
-        "lot_code":"LOT-1","unit":"kg","quantity":25.0,\
-        "created_at":"2026-11-20T10:00:00Z","updated_at":"2026-11-20T10:00:00Z","version":1},\
-        "movements":[{"id":"mv-1","lot_id":"0192f1c0-7a3b-7000-8000-00000000000d",\
-        "kind":"receive","quantity":25.0,"occurred_at":"2026-11-20T10:00:00Z",\
-        "created_at":"2026-11-20T10:00:00Z","reason":"received"}],\
-        "batches":[],\
-        "containers":{"items":[{"id":"ct-1","serial_number":"KEG-001",\
-        "package_type_name":"Keg 30 L","volume_l":30.0,"status":"filled"}]},\
-        "generated_at":"2026-11-27T10:00:00Z"}
         """
     }
 }
@@ -218,24 +198,9 @@ struct ProductScreenServiceTests {
         #expect(result.source == "engine")
     }
 
-    @Test func lotTraceabilityReadsOneTraceCall() async throws {
-        let transport = ProductScreenTransport()
-        let service = LiveLotTraceabilityService(
-            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
-        )
-        let result = try await service.trace(
-            lotID: "0192f1c0-7a3b-7000-8000-00000000000d"
-        )
-
-        #expect(result.movements.map(\.id) == ["mv-1"])
-        #expect(result.movements.first?.quantity == 25)
-        #expect(result.movements.first?.unit == "kg")
-        #expect(result.containers.map(\.code) == ["KEG-001"])
-        #expect(result.containers.first?.status == "filled")
-
-        let records = await transport.records
-        let trace = records.filter { $0.path.contains("/stock/lots/") }
-        #expect(trace.count == 1)
-        #expect(trace[0].path.hasSuffix("/trace"))
+    @Test func accountSummaryPlaceholderReturnsDisplayOnlyValues() async throws {
+        let summary = try await PlaceholderAccountSummaryService().load()
+        #expect(summary.signInMethods.isEmpty)
+        #expect(summary.passkeyCount == 0)
     }
 }

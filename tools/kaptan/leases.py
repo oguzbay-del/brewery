@@ -1,4 +1,6 @@
 """Atomic GitHub-backed task reservations. Never expire an unknown run."""
+import random
+import time
 import base64
 import json
 import os
@@ -178,7 +180,10 @@ class GitHub:
         candidate = normalize(candidate)
         required_entry = normalize(required_entry) if required_entry is not None else None
         self.ensure_branch()
-        for _ in range(5):
+        for attempt in range(12):
+            if attempt:
+                # Many parallel runs write the same registry. A short random wait spreads the retries.
+                time.sleep(random.uniform(0.5, 2.5))
             state, sha = self.read_registry()
             done = self.completed(state)
             if required_entry is not None and (required_entry not in [normalize(x) for x in state]
