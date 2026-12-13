@@ -49,7 +49,7 @@ struct LiveIPadE36SearchService: IPadE36SearchService {
         }
         let data = try await capture {
             let output = try await api.client.search(
-                .init(query: .init(workspace_id: workspaceID, q: trimmed))
+                .init(path: .init(workspace_id: workspaceID), query: .init(q: trimmed))
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
