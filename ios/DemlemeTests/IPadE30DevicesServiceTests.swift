@@ -17,6 +17,16 @@ private enum DeviceFixtures {
     "last_data_at":"2026-11-21T09:00:00Z","version":3}
     """
 
+    static let deviceWithKey = """
+    {"id":"\(deviceID)","kind":"ispindel","name":"Bar A iSpindel",\
+    "batch_id":null,"calibration":null,\
+    "created_at":"2026-11-20T10:00:00Z",\
+    "updated_at":"2026-11-21T09:00:00Z",\
+    "ingest_key_rotated_at":"2026-11-20T10:00:00Z",\
+    "last_data_at":null,"version":1,\
+    "ingest_key":"test-key","ingest_path":"/v1/ingest/test","ingest_url":null}
+    """
+
     static let deviceList = """
     {"items":[\(device)],"next_cursor":null}
     """
@@ -93,7 +103,7 @@ private actor DeviceTransport: ClientTransport {
         if method == "POST" {
             var created = HTTPResponse(status: .created)
             created.headerFields[.contentType] = "application/json"
-            return (created, HTTPBody(DeviceFixtures.device))
+            return (created, HTTPBody(DeviceFixtures.deviceWithKey))
         }
 
         if path.hasSuffix("/devices") {
