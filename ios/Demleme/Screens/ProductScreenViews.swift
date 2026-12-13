@@ -75,6 +75,8 @@ struct IPadProductScreensView: View {
             LabelInformationScreen(key: key, service: service)
         } else if key.rawValue.lowercased() == "e43" {
             QualityDeviationScreen(reference: reference)
+        } else if key == .e48 {
+            AccountSummaryScreen(key: key, service: AccountSummaryScreen.defaultService)
         } else {
             switch reference.route {
             case .batchStart:

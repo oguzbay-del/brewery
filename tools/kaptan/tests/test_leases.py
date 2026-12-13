@@ -3,8 +3,10 @@ import base64
 import json
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import leases
 from leases import APIError, GitHub, choose_acquisition
 
 
@@ -140,13 +142,15 @@ class LeaseTests(unittest.TestCase):
         self.assertEqual(fake.puts, 1)
 
     def test_cas_retries_bounded(self):
-        fake = FakeGitHub([], {}, conflicts=4)
-        fake.acquire(lease())
-        self.assertEqual(fake.puts, 5)
-        fake = FakeGitHub([], {}, conflicts=5)
-        with self.assertRaises(ValueError):
+        with patch.object(leases.time, "sleep") as sleeper:
+            fake = FakeGitHub([], {}, conflicts=11)
             fake.acquire(lease())
-        self.assertEqual(fake.puts, 5)
+            self.assertEqual(fake.puts, 12)
+            self.assertEqual(sleeper.call_count, 11)
+            fake = FakeGitHub([], {}, conflicts=12)
+            with self.assertRaises(ValueError):
+                fake.acquire(lease())
+            self.assertEqual(fake.puts, 12)
 
 
 if __name__ == "__main__":

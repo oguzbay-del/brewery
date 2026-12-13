@@ -112,4 +112,43 @@ struct PhoneOutOfScopeTests {
         #expect(!PhoneScreenScope.allows(.runTool, for: .e53))
         #expect(!PhoneScreenScope.allows(.addTastingNote, for: .e53))
     }
+
+    @Test func todayLayoutEditStaysOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e56)
+
+        #expect(definition.screen == .e56)
+        #expect(definition.conceptPanel == "pane-dz")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e56) == .outOfScope)
+        #expect(definition.apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e56))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e56))
+
+        let edit = PhoneCompactAction(
+            id: "edit",
+            title: "Edit",
+            systemImage: nil,
+            capability: .editToday
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e56,
+            title: "Today layout",
+            sections: [],
+            actions: [edit]
+        )
+        #expect(presentation.permittedActions.isEmpty)
+    }
+
+    @Test func e58StaysOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e58)
+
+        #expect(definition.screen == .e58)
+        #expect(definition.conceptPanel == "pane-md")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e58) == .outOfScope)
+        #expect(definition.apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e58))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e58))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e58))
+    }
 }
