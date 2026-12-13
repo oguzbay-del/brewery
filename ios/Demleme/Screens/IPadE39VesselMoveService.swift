@@ -54,19 +54,25 @@ struct LiveIPadE39VesselMoveService: IPadE39VesselMoveService {
 
     func transfer(_ request: IPadE39VesselMoveRequest) async throws -> IPadE39VesselMoveSnapshot {
         let workspaceID = try await requireWorkspace()
+        let idempotencyKey = UUID().uuidString
         let data = try await capture {
-            let output = try await api.client.vessels_transfer(
-                .init(
-                    path: .init(workspace_id: workspaceID, id: request.fromVesselID),
-                    body: .json(
-                        .init(
-                            to_vessel_id: request.toVesselID,
-                            volume_l: request.amountL
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await api.client.vessels_transfer(
+                    .init(
+                        path: .init(workspace_id: workspaceID, id: request.fromVesselID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                        body: .json(
+                            .init(
+                                kind: .transfer,
+                                occurred_at: Date(),
+                                target_vessel_id: request.toVesselID,
+                                volume_l: request.amountL
+                            )
                         )
                     )
                 )
-            )
-            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
         return try decodeSnapshot(data)
     }
@@ -109,7 +115,7 @@ private extension LiveIPadE39VesselMoveService {
             records = array
         }
 
-        for key in ["from_vessel", "to_vessel", "source_vessel", "target_vessel"] {
+        for key in ["from_vessel", "to_vessel", "source_vessel", "target_vessel", "source", "target"] {
             if let vessel = object[key] as? [String: Any] {
                 records.append(vessel)
             }

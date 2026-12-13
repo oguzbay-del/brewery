@@ -42,7 +42,7 @@ struct IPadE39VesselMoveView: View {
         case let .success(snapshot):
             success(snapshot)
         case let .permission(failure), let .failed(failure):
-            failure(failure)
+            failureView(failure)
         }
     }
 
@@ -127,7 +127,7 @@ struct IPadE39VesselMoveView: View {
     }
 
     @ViewBuilder
-    private func failure(_ failure: IPadScreenFailure) -> some View {
+    private func failureView(_ failure: IPadScreenFailure) -> some View {
         Text(failureText(failure))
             .fixedSize(horizontal: false, vertical: true)
 
