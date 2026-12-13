@@ -214,7 +214,7 @@ struct LiveScanResolveService: ScanResolveService {
         let capture = APIResponseCapture()
         let output = try await APIClient.capturing(capture) {
             try await api.client.scan_resolve(
-                .init(path: .init(workspace_id: workspaceID, code: code))
+                .init(path: .init(workspace_id: workspaceID), body: .json(.init(code: code)))
             )
         }
         guard case .ok = output, let data = capture.data else {
@@ -269,13 +269,17 @@ private struct CalculationDTO: Decodable {
 }
 
 private struct ScanResolveDTO: Decodable {
+    struct Container: Decodable {
+        let packageTypeName: String?
+        let status: String?
+    }
+
     let kind: String
-    let code: String
-    let name: String?
-    let stage: String?
+    let label: String
+    let container: Container?
 
     var target: ScanTarget {
-        .init(kind: kind, code: code, name: name, stage: stage)
+        .init(kind: kind, code: label, name: container?.packageTypeName, stage: container?.status)
     }
 }
 

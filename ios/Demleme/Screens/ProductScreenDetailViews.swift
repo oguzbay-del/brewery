@@ -10,15 +10,15 @@ struct LabelInformationScreen: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent(ProductScreenCopy.text("label.code")) {
-                    TextField(ProductScreenCopy.text("label.code"), text: $code)
+                LabeledContent(LabelInformationCopy.text("label.code")) {
+                    TextField(LabelInformationCopy.text("label.code"), text: $code)
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
                         .onSubmit { Task { await resolve() } }
                 }
             }
             Section {
-                Button(ProductScreenCopy.text("label.resolve")) {
+                Button(LabelInformationCopy.text("label.resolve")) {
                     Task { await resolve() }
                 }
                 .buttonStyle(.gristoraPrimary)
@@ -46,14 +46,14 @@ struct LabelInformationScreen: View {
         case .idle:
             Callout(
                 tone: .info,
-                title: ProductScreenCopy.text("label.target_only_title"),
-                message: ProductScreenCopy.text("label.target_only_message")
+                title: LabelInformationCopy.text("label.target_only_title"),
+                message: LabelInformationCopy.text("label.target_only_message")
             )
         case .loading:
             ProgressView(ProductScreenCopy.loading())
         case let .ready(target):
             targetSection(target)
-        case .signInRequired, .permissionDenied, .notFound, .failed:
+        case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
                 Task { await resolve() }
             }
@@ -62,64 +62,16 @@ struct LabelInformationScreen: View {
 
     @ViewBuilder
     private func targetSection(_ target: ScanTarget) -> some View {
-        Section(ProductScreenCopy.text("label.target")) {
-            LabeledContent(ProductScreenCopy.text("label.target_kind"), value: target.kind)
-            LabeledContent(ProductScreenCopy.text("label.target_code"), value: target.code)
+        Section(LabelInformationCopy.text("label.target")) {
+            LabeledContent(LabelInformationCopy.text("label.target_kind"), value: target.kind)
+            LabeledContent(LabelInformationCopy.text("label.target_code"), value: target.code)
             if let name = target.name {
-                LabeledContent(ProductScreenCopy.text("label.target_name"), value: name)
+                LabeledContent(LabelInformationCopy.text("label.target_name"), value: name)
             }
             if let stage = target.stage {
-                LabeledContent(ProductScreenCopy.text("label.target_stage"), value: stage)
+                LabeledContent(LabelInformationCopy.text("label.target_stage"), value: stage)
             }
         }
         .accessibilityIdentifier("screen.e44.ready")
-    }
-}
-
-struct ProductScreenBlockedView: View {
-    let reference: ProductScreenReference
-    let blocker: ProductScreenBlocker
-
-    var body: some View {
-        ContentUnavailableView(
-            ProductScreenCopy.blockedTitle(),
-            systemImage: "lock.shield",
-            description: Text(ProductScreenCopy.blockedMessage(blocker))
-        )
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle(ProductScreenCopy.title(reference.key))
-        .background(DemlemeColor.bg)
-        .accessibilityIdentifier("screen.\(reference.key.rawValue).blocked")
-    }
-}
-
-/// E43 quality deviation view. The record lifecycle endpoint is missing, so this
-/// screen shows the unavailable state only. It has no create, update or close action.
-struct QualityDeviationScreen: View {
-    let reference: ProductScreenReference
-
-    @State private var store = ProductScreenStore<String>()
-
-    var body: some View {
-        content
-            .navigationTitle(ProductScreenCopy.title(reference.key))
-            .background(DemlemeColor.bg)
-            .onAppear { store.markUnavailable() }
-            .accessibilityIdentifier("screen.e43")
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        switch store.phase {
-        case .unavailable:
-            ContentUnavailableView(
-                ProductScreenCopy.blockedTitle(),
-                systemImage: "lock.shield"
-            )
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        default:
-            ProgressView(ProductScreenCopy.loading())
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
     }
 }

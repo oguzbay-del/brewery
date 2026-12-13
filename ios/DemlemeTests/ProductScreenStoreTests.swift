@@ -39,37 +39,35 @@ struct ProductScreenStoreTests {
         #expect(store.phase == .failed(requestID: "req-503"))
     }
 
-    @Test func runProvidesReadyScanTarget() async {
-        let store = ProductScreenStore<ScanTarget>()
-        await store.run {
-            ScanTarget(kind: "batch", code: "B-0002", name: "Pale Ale", stage: "planned")
-        }
-        #expect(
-            store.phase
-                == .ready(ScanTarget(kind: "batch", code: "B-0002", name: "Pale Ale", stage: "planned"))
-        )
+    @Test func dailyTankRoundStartsUnavailableWithoutRequest() {
+        let store = ProductScreenStore<String>(phase: .unavailable)
+        #expect(store.phase == .unavailable)
     }
 
-    @Test func runReplacesThePreviousScanTarget() async {
-        let store = ProductScreenStore<ScanTarget>()
-        await store.run {
-            ScanTarget(kind: "batch", code: "B-0001", name: nil, stage: nil)
-        }
-        await store.run {
-            ScanTarget(kind: "batch", code: "B-0002", name: "Pale Ale", stage: "planned")
-        }
-        #expect(
-            store.phase
-                == .ready(ScanTarget(kind: "batch", code: "B-0002", name: "Pale Ale", stage: "planned"))
+    @Test func runKeepsServerScaleValues() async {
+        // The server already scaled the recipe (factor 2). The store must keep the
+        // server amounts as-is and must not multiply them again on the client.
+        let store = ProductScreenStore<RecipeScaleResult>()
+        let result = RecipeScaleResult(
+            batchVolumeL: 40,
+            boilVolumeL: 50,
+            factor: 2,
+            lines: [
+                ScaledLine(
+                    id: "hops-0",
+                    group: "hops",
+                    name: "Cascade",
+                    amount: 0.06,
+                    unit: "kg"
+                ),
+            ],
+            engineSummary: nil
         )
-    }
-
-    @Test func runMapsScanTargetNotFound() async {
-        let store = ProductScreenStore<ScanTarget>()
-        await store.run {
-            throw APIError.problem(code: "not_found", status: 404, requestId: nil, title: nil)
+        await store.run { result }
+        #expect(store.phase == .ready(result))
+        if case let .ready(value) = store.phase {
+            #expect(value.lines.first?.amount == 0.06)
         }
-        #expect(store.phase == .notFound)
     }
 
     @Test func markUnavailableSetsUnavailablePhase() {

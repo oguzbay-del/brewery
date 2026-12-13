@@ -55,7 +55,7 @@ private actor ProductScreenTransport: ClientTransport {
         if path.contains("/calculate") {
             return (response, HTTPBody(calculationJSON))
         }
-        if path.contains("/scans/") {
+        if path.contains("/scan/resolve") {
             return (response, HTTPBody(scanJSON))
         }
         throw ProductScreenServiceError.unreadableResponse
@@ -86,7 +86,8 @@ private actor ProductScreenTransport: ClientTransport {
 
     private var scanJSON: String {
         """
-        {"kind":"batch","code":"B-0002","name":"Pale Ale","stage":"planned"}
+        {"kind":"container","id":"c1","scan_code_id":"s1","label":"B-0002","actions":[],\
+        "container":{"package_type_name":"Pale Ale","status":"planned"}}
         """
     }
 
@@ -214,13 +215,13 @@ struct ProductScreenServiceTests {
         )
         let target = try await service.resolve(code: "B-0002")
 
-        #expect(target.kind == "batch")
+        #expect(target.kind == "container")
         #expect(target.code == "B-0002")
         #expect(target.name == "Pale Ale")
         #expect(target.stage == "planned")
         let records = await transport.records
         let resolve = try #require(records.last)
-        #expect(resolve.path.contains("/scans/B-0002"))
+        #expect(resolve.path.contains("/scan/resolve"))
         #expect(records.allSatisfy { !$0.path.contains("/labels") })
     }
 }
