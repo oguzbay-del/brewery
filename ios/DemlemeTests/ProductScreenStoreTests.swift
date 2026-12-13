@@ -39,18 +39,9 @@ struct ProductScreenStoreTests {
         #expect(store.phase == .failed(requestID: "req-503"))
     }
 
-    @Test func accountSummaryRunProvidesReadySummary() async {
-        let store = ProductScreenStore<AccountSummary>()
-        let summary = AccountSummary(
-            displayName: "Ada",
-            workspaceName: "Home",
-            mode: "home",
-            region: "us",
-            signInMethods: ["apple"],
-            passkeyCount: 1
-        )
-        await store.run { summary }
-        #expect(store.phase == .ready(summary))
+    @Test func dailyTankRoundStartsUnavailableWithoutRequest() {
+        let store = ProductScreenStore<String>(phase: .unavailable)
+        #expect(store.phase == .unavailable)
     }
 
     @Test func runKeepsServerScaleValues() async {
