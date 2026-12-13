@@ -55,11 +55,8 @@ private actor ProductScreenTransport: ClientTransport {
         if path.contains("/calculate") {
             return (response, HTTPBody(calculationJSON))
         }
-        if path.contains("/movements") {
-            return (response, HTTPBody(movementsJSON))
-        }
-        if path.contains("/containers") {
-            return (response, HTTPBody(containersJSON))
+        if path.hasSuffix("/trace") {
+            return (response, HTTPBody(traceJSON))
         }
         throw ProductScreenServiceError.unreadableResponse
     }
@@ -105,17 +102,20 @@ private actor ProductScreenTransport: ClientTransport {
         """
     }
 
-    private var movementsJSON: String {
+    private var traceJSON: String {
         """
-        {"items":[{"id":"mv-1","kind":"intake","quantity":25.0,"unit":"kg",\
-        "occurred_at":"2026-11-20T10:00:00Z","note":"received"}]}
-        """
-    }
-
-    private var containersJSON: String {
-        """
-        {"items":[{"id":"ct-1","code":"KEG-001","status":"filled",\
-        "location":"Cold room"}]}
+        {"lot":{"id":"0192f1c0-7a3b-7000-8000-00000000000d",\
+        "ingredient_id":"0192f1c0-7a3b-7000-8000-000000000020",\
+        "ingredient_name":"Pilsner malt","ingredient_kind":"fermentable",\
+        "lot_code":"LOT-1","unit":"kg","quantity":25.0,\
+        "created_at":"2026-11-20T10:00:00Z","updated_at":"2026-11-20T10:00:00Z","version":1},\
+        "movements":[{"id":"mv-1","lot_id":"0192f1c0-7a3b-7000-8000-00000000000d",\
+        "kind":"receive","quantity":25.0,"occurred_at":"2026-11-20T10:00:00Z",\
+        "created_at":"2026-11-20T10:00:00Z","reason":"received"}],\
+        "batches":[],\
+        "containers":{"items":[{"id":"ct-1","serial_number":"KEG-001",\
+        "package_type_name":"Keg 30 L","volume_l":30.0,"status":"filled"}]},\
+        "generated_at":"2026-11-27T10:00:00Z"}
         """
     }
 }
@@ -218,7 +218,7 @@ struct ProductScreenServiceTests {
         #expect(result.source == "engine")
     }
 
-    @Test func lotTraceabilityReadsMovementsThenContainers() async throws {
+    @Test func lotTraceabilityReadsOneTraceCall() async throws {
         let transport = ProductScreenTransport()
         let service = LiveLotTraceabilityService(
             api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
@@ -234,11 +234,8 @@ struct ProductScreenServiceTests {
         #expect(result.containers.first?.status == "filled")
 
         let records = await transport.records
-        let trace = records.filter {
-            $0.path.contains("/stock/lots/") || $0.path.contains("/recall/lots/")
-        }
-        #expect(trace.count == 2)
-        #expect(trace[0].path.hasSuffix("/movements"))
-        #expect(trace[1].path.hasSuffix("/containers"))
+        let trace = records.filter { $0.path.contains("/stock/lots/") }
+        #expect(trace.count == 1)
+        #expect(trace[0].path.hasSuffix("/trace"))
     }
 }

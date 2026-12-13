@@ -234,7 +234,7 @@ struct LiveLotTraceabilityService: LotTraceabilityService {
         }
         let trace = try decode(LotTraceDTO.self, from: data)
         return LotTraceabilityResult(
-            movements: trace.movements.map(\.result),
+            movements: trace.movements.map { $0.result(unit: trace.lot.unit) },
             containers: trace.containers.items.map(\.result)
         )
     }
@@ -361,12 +361,12 @@ private struct LotTraceDTO: Decodable {
         let occurredAt: String
         let reason: String?
 
-        var result: LotMovement {
+        func result(unit: String) -> LotMovement {
             .init(
                 id: id,
                 kind: kind,
                 quantity: quantity,
-                unit: "",
+                unit: unit,
                 occurredAt: occurredAt,
                 note: reason
             )
@@ -387,6 +387,11 @@ private struct LotTraceDTO: Decodable {
         let items: [Container]
     }
 
+    struct Lot: Decodable {
+        let unit: String
+    }
+
+    let lot: Lot
     let movements: [Movement]
     let containers: ContainerPage
 }
