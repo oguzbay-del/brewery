@@ -89,7 +89,7 @@ final class IPadE38StyleGuideStoreTests: XCTestCase {
         service.styleFitResult = .success(fit(styleID: "ipa", key: "og", status: .within))
         let store = IPadE38StyleGuideStore(service: service, recipeID: "recipe-1")
 
-        await pickLeft(store: store)
+        await pickLeft(store: store, service: service)
 
         XCTAssertEqual(store.left?.selection.guideID, "bjcp")
         XCTAssertEqual(store.left?.selection.styleID, "ipa")
@@ -103,6 +103,9 @@ final class IPadE38StyleGuideStoreTests: XCTestCase {
 
     func testSelectStyleLoadsFitIntoRightColumn() async {
         let service = StubIPadE38StyleGuideService()
+        service.styleGuideResult = .success(
+            IPadStyleGuideDetail(id: "ba", title: "BA 2024", styles: [])
+        )
         service.styleFitResult = .success(fit(styleID: "asa", key: "og", status: .above))
         let store = IPadE38StyleGuideStore(service: service, recipeID: "recipe-1")
 
@@ -122,7 +125,7 @@ final class IPadE38StyleGuideStoreTests: XCTestCase {
         service.styleFitResult = .failure(IPadE38StyleGuideServiceError.unreadableResponse)
         let store = IPadE38StyleGuideStore(service: service, recipeID: "recipe-1")
 
-        await pickLeft(store: store)
+        await pickLeft(store: store, service: service)
 
         XCTAssertEqual(service.styleFitCallCount, 1)
         XCTAssertNil(store.left)
@@ -145,7 +148,7 @@ final class IPadE38StyleGuideStoreTests: XCTestCase {
         service.styleFitResult = .success(fit(styleID: "ipa", key: "og", status: .within))
         let store = IPadE38StyleGuideStore(service: service, recipeID: "recipe-1")
 
-        await pickLeft(store: store)
+        await pickLeft(store: store, service: service)
         XCTAssertNotNil(store.left)
 
         store.clear(side: .left)
@@ -179,7 +182,10 @@ private extension IPadE38StyleGuideStoreTests {
         )
     }
 
-    func pickLeft(store: IPadE38StyleGuideStore) async {
+    func pickLeft(store: IPadE38StyleGuideStore, service: StubIPadE38StyleGuideService) async {
+        service.styleGuideResult = .success(
+            IPadStyleGuideDetail(id: "bjcp", title: "BJCP 2021", styles: [])
+        )
         await store.beginPick(side: .left)
         await store.openGuide(summary(id: "bjcp", title: "BJCP 2021"))
         await store.selectStyle(IPadStyleSummary(id: "ipa", title: "IPA", category: "Pale Ale"))
