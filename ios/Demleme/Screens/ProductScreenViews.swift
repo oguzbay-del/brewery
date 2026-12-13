@@ -60,6 +60,8 @@ struct IPadProductScreensView: View {
             QualityDeviationScreen(reference: reference)
         } else if key == .e42 {
             AuditRecordScreen()
+        } else if key == .e48 {
+            AccountSummaryScreen(key: key, service: AccountSummaryScreen.defaultService)
         } else {
             switch reference.route {
             case .batchStart:
