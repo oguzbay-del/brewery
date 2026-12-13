@@ -218,7 +218,7 @@ struct LiveRecipeCalculationExplanationService: RecipeCalculationExplanationServ
         }
         let capture = APIResponseCapture()
         let output = try await APIClient.capturing(capture) {
-            try await api.client.recipe_version_calculation_explanation(
+            try await api.client.recipe_version_calculation_explain(
                 .init(path: .init(workspace_id: workspaceID, id: recipeVersionID))
             )
         }
