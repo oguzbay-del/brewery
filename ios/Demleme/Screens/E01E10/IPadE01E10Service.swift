@@ -3,10 +3,6 @@ import Foundation
 
 protocol IPadE01E10Service: Sendable {
     func overview(_ screen: IPadScreenKey) async throws -> IPadScreenSnapshot
-    private func batchSectionTitle(_ screen: IPadScreenKey) -> String {
-        screen == .e06 ? IPadText.section(.fermentation) : IPadText.section(.batches)
-    }
-
     func detail(_ screen: IPadScreenKey, recordID: String) async throws -> IPadScreenSnapshot
 }
 
@@ -174,6 +170,10 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
 }
 
 private extension LiveIPadE01E10Service {
+    private func batchSectionTitle(_ screen: IPadScreenKey) -> String {
+        screen == .e06 ? IPadText.section(.fermentation) : IPadText.section(.batches)
+    }
+
     private func requireWorkspace() async throws -> String {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw IPadE01E10ServiceError.noWorkspace
