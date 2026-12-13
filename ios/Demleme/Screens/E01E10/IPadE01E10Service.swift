@@ -63,7 +63,7 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
                     try await loadPage(
                         workspaceID: workspaceID,
                         call: .batches,
-                        title: IPadText.section(.batches)
+                        title: batchSectionTitle(screen)
                     )
                 ]
             )
@@ -129,15 +129,17 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
     func detail(_ screen: IPadScreenKey, recordID: String) async throws -> IPadScreenSnapshot {
         let workspaceID = try await requireWorkspace()
         switch screen {
-        case .e02, .e03:
-            let data = try await capture {
-                let output = try await api.client.recipe_get(
-                    .init(path: .init(workspace_id: workspaceID, id: recordID))
-                )
-                guard case .ok = output else { throw APIError.unexpected(status: 0) }
-            }
+        case .e02:
+            let data = try await loadRecipe(workspaceID: workspaceID, recordID: recordID)
             return IPadScreenSnapshot(
                 sections: [try decodeSection(data, title: IPadText.state("details"))]
+            )
+        case .e03:
+            // The server has no separate boil-step view for E03 (see the E03 gap
+            // text). E03 shows the recipe record from recipe_get in the timeline pane.
+            let data = try await loadRecipe(workspaceID: workspaceID, recordID: recordID)
+            return IPadScreenSnapshot(
+                sections: [try decodeSection(data, title: IPadText.section(.boilSchedule))]
             )
         case .e04:
             return try await brewDayDetail(workspaceID: workspaceID, recordID: recordID)
@@ -170,6 +172,10 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
 }
 
 private extension LiveIPadE01E10Service {
+    private func batchSectionTitle(_ screen: IPadScreenKey) -> String {
+        screen == .e06 ? IPadText.section(.fermentation) : IPadText.section(.batches)
+    }
+
     private func requireWorkspace() async throws -> String {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw IPadE01E10ServiceError.noWorkspace
@@ -237,6 +243,15 @@ private extension LiveIPadE01E10Service {
             call: .equipment,
             title: IPadText.section(.equipment)
         )
+    }
+
+    private func loadRecipe(workspaceID: String, recordID: String) async throws -> Data {
+        try await capture {
+            let output = try await api.client.recipe_get(
+                .init(path: .init(workspace_id: workspaceID, id: recordID))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        }
     }
 
     private func loadSettings(_ workspaceID: String) async throws -> IPadScreenSection {

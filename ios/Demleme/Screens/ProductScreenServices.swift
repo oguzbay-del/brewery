@@ -83,6 +83,35 @@ enum ProductScreenServiceError: Error, Equatable, Sendable {
     case unreadableResponse
 }
 
+/// E48 account summary values. Account identity and deletion are a protected
+/// owner area, so this type carries display data only.
+struct AccountSummary: Equatable, Sendable {
+    let displayName: String
+    let workspaceName: String
+    let mode: String
+    let region: String
+    let signInMethods: [String]
+    let passkeyCount: Int
+}
+
+protocol AccountSummaryService: Sendable {
+    func load() async throws -> AccountSummary
+}
+
+/// Display-only account summary. It performs no account mutation.
+struct PlaceholderAccountSummaryService: AccountSummaryService {
+    func load() async throws -> AccountSummary {
+        AccountSummary(
+            displayName: "—",
+            workspaceName: "—",
+            mode: "—",
+            region: "—",
+            signInMethods: [],
+            passkeyCount: 0
+        )
+    }
+}
+
 struct LiveBatchStartService: BatchStartService {
     let api: APIClient
     let workspace: WorkspaceResolver
@@ -320,6 +349,14 @@ struct FixtureRecipeCalculationService: RecipeCalculationService {
 
     func calculate(recipeVersionID _: String) async throws -> CalculationResult {
         result
+    }
+}
+
+struct FixtureAccountSummaryService: AccountSummaryService {
+    let summary: AccountSummary
+
+    func load() async throws -> AccountSummary {
+        summary
     }
 }
 #endif

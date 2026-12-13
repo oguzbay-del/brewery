@@ -333,7 +333,9 @@ struct IPadE01E10StoreTests {
         await store.open(record: detail.sections[0].records[0])
         #expect(store.phase == .detail(detail, recordID: overviewRecord.id, title: overviewRecord.title))
     }
+}
 
+extension IPadE01E10StoreTests {
     @Test func paperScreenLoadsScannedDocumentList() async {
         let store = IPadE01E10Store(service: StubIPadE01E10Service())
         await store.load(.e05)
