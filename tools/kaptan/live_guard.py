@@ -277,6 +277,17 @@ def pr_reservations(prs, is_fix):
     return reservations
 
 
+def dependency_refs(line):
+    """Issue and PR numbers a dependency line waits for.
+
+    A route and catalog binding line names a coordinator issue after "via".
+    The coordinator never closes, so only the PRs after it must be merged.
+    """
+    if re.search(r"(?i)route and catalog binding via", line):
+        line = re.sub(r"(?i)via\s+#[0-9]+", "", line)
+    return re.findall(r"#([0-9]+)", line)
+
+
 def main():
     issue = api("issues/" + str(NUMBER))
     labels = [x["name"] for x in issue["labels"]]
@@ -287,7 +298,7 @@ def main():
     dependencies_done = True
     for line in (issue["body"] or "").splitlines():
         if re.search(r"(?i)depends on|dependency:|dependencies:|bağımlılık:", line):
-            for match in re.findall(r"#([0-9]+)", line):
+            for match in dependency_refs(line):
                 dependency = api("issues/" + match)
                 if dependency["state"] != "closed":
                     dependencies_done = False
