@@ -100,6 +100,19 @@ struct PhoneOutOfScopeTests {
         #expect(!PhoneScreenScope.allows(.editToday, for: .e52))
     }
 
+    @Test func waterReportStaysOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e53)
+
+        #expect(definition.screen == .e53)
+        #expect(definition.conceptPanel == "pane-wr")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e53) == .outOfScope)
+        #expect(definition.apiDependency == .documented([]))
+        #expect(!PhoneScreenScope.hasAdapter(for: .e53))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e53))
+        #expect(!PhoneScreenScope.allows(.addTastingNote, for: .e53))
+    }
+
     @Test func e58StaysOutOfPhoneScope() {
         let definition = PhoneScreenScope.definition(for: .e58)
 

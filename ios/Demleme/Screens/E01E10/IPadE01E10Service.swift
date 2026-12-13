@@ -149,7 +149,7 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
                 guard case .ok = output else { throw APIError.unexpected(status: 0) }
             }
             return IPadScreenSnapshot(
-                sections: [try decodeSection(data, title: IPadText.state("details"))]
+                sections: [try decodeSection(data, title: IPadText.section(.documents))]
             )
         case .e06:
             let data = try await capture {
@@ -452,6 +452,7 @@ private extension IPadScreenRecord {
         "recipe_id", "batch_id", "ingredient_name", "lot_code", "quantity", "unit",
         "measured_at", "value", "source", "version", "content_version", "updated_at",
         "created_at", "checked", "read_only", "enabled", "color_unit", "gravity_unit",
+        "form_type", "content_type", "size_bytes", "sha256", "legal_hold",
     ]
 
     init?(_ object: [String: Any]) {
