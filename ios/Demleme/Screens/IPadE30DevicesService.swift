@@ -78,10 +78,10 @@ struct LiveDeviceCreateService: DeviceCreateService {
                     path: .init(workspace_id: workspaceID),
                     body: .json(
                         .init(
-                            kind: request.kind,
-                            name: request.name,
                             batch_id: nil,
-                            calibration: nil
+                            calibration: nil,
+                            kind: request.kind,
+                            name: request.name
                         )
                     )
                 )
