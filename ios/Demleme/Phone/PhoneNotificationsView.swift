@@ -241,17 +241,17 @@ struct PhoneNotificationPreferencesText: Sendable {
 
     static var catalog: PhoneNotificationPreferencesText {
         PhoneNotificationPreferencesText(
-            title: UiText.text("notifications.preferences.title"),
-            push: UiText.text("notifications.preferences.push"),
-            email: UiText.text("notifications.preferences.email"),
-            dailySummary: UiText.text("notifications.preferences.daily_summary"),
-            summaryTime: UiText.text("notifications.preferences.summary_time"),
-            quietStart: UiText.text("notifications.preferences.quiet_start"),
-            quietEnd: UiText.text("notifications.preferences.quiet_end"),
-            quietHoursHint: UiText.text("notifications.preferences.quiet_hours_hint"),
-            save: UiText.text("notifications.preferences.save"),
-            saved: UiText.text("notifications.preferences.saved"),
-            errorTitle: UiText.text("notifications.preferences.error_title")
+            title: UiText.text("notifications.preferences_title"),
+            push: UiText.text("notifications.preferences_push"),
+            email: UiText.text("notifications.preferences_email"),
+            dailySummary: UiText.text("notifications.preferences_daily_summary"),
+            summaryTime: UiText.text("notifications.preferences_summary_time"),
+            quietStart: UiText.text("notifications.preferences_quiet_start"),
+            quietEnd: UiText.text("notifications.preferences_quiet_end"),
+            quietHoursHint: UiText.text("notifications.preferences_quiet_hours_hint"),
+            save: UiText.text("notifications.preferences_save"),
+            saved: UiText.text("notifications.preferences_saved"),
+            errorTitle: UiText.text("notifications.preferences_error_title")
         )
     }
 }

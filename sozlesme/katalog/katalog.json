@@ -2093,7 +2093,18 @@
         "batches.brew_day_package_created": "Demleme paketi {version}",
         "batches.brew_day_package_error": "Demleme paketi yüklenemedi.",
         "batches.brew_day_actual_start": "Gerçek başlangıç",
-        "batches.brew_day_actual_end": "Gerçek bitiş"
+        "batches.brew_day_actual_end": "Gerçek bitiş",
+        "notifications.preferences_title": "Bildirim ayarları",
+        "notifications.preferences_push": "Anlık bildirim",
+        "notifications.preferences_email": "E-posta",
+        "notifications.preferences_daily_summary": "Günlük özet",
+        "notifications.preferences_summary_time": "Özet saati",
+        "notifications.preferences_quiet_start": "Sessiz saat başlangıcı",
+        "notifications.preferences_quiet_end": "Sessiz saat bitişi",
+        "notifications.preferences_quiet_hours_hint": "Sessiz saatlerde anlık bildirim gönderilmez.",
+        "notifications.preferences_save": "Kaydet",
+        "notifications.preferences_saved": "Kaydedildi",
+        "notifications.preferences_error_title": "Ayarlar kaydedilemedi"
       }
     },
     "en": {
@@ -3264,7 +3275,18 @@
         "batches.brew_day_package_created": "Brew day package {version}",
         "batches.brew_day_package_error": "The brew day package could not be loaded.",
         "batches.brew_day_actual_start": "Actual start",
-        "batches.brew_day_actual_end": "Actual finish"
+        "batches.brew_day_actual_end": "Actual finish",
+        "notifications.preferences_title": "Notification settings",
+        "notifications.preferences_push": "Push notifications",
+        "notifications.preferences_email": "Email",
+        "notifications.preferences_daily_summary": "Daily summary",
+        "notifications.preferences_summary_time": "Summary time",
+        "notifications.preferences_quiet_start": "Quiet hours start",
+        "notifications.preferences_quiet_end": "Quiet hours end",
+        "notifications.preferences_quiet_hours_hint": "No push notifications are sent during quiet hours.",
+        "notifications.preferences_save": "Save",
+        "notifications.preferences_saved": "Saved",
+        "notifications.preferences_error_title": "Settings could not be saved"
       }
     }
   }
