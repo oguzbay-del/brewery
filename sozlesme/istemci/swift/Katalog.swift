@@ -1356,6 +1356,17 @@ public enum Katalog {
         "keg.action_sign_in": "Devam etmek için giriş yap.",
         "keg.action_permission": "Bu işlem için yetkin yok.",
         "keg.action_failed": "İşlem tamamlanamadı.",
+        "notifications.preferences_title": "Bildirim ayarları",
+        "notifications.preferences_push": "Anlık bildirim",
+        "notifications.preferences_email": "E-posta",
+        "notifications.preferences_daily_summary": "Günlük özet",
+        "notifications.preferences_summary_time": "Özet saati",
+        "notifications.preferences_quiet_start": "Sessiz saat başlangıcı",
+        "notifications.preferences_quiet_end": "Sessiz saat bitişi",
+        "notifications.preferences_quiet_hours_hint": "Sessiz saatlerde anlık bildirim gönderilmez.",
+        "notifications.preferences_save": "Kaydet",
+        "notifications.preferences_saved": "Kaydedildi",
+        "notifications.preferences_error_title": "Ayarlar kaydedilemedi",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -2427,6 +2438,17 @@ public enum Katalog {
         "keg.action_sign_in": "Sign in to continue.",
         "keg.action_permission": "You have no permission for this action.",
         "keg.action_failed": "The action could not be completed.",
+        "notifications.preferences_title": "Notification settings",
+        "notifications.preferences_push": "Push notifications",
+        "notifications.preferences_email": "Email",
+        "notifications.preferences_daily_summary": "Daily summary",
+        "notifications.preferences_summary_time": "Summary time",
+        "notifications.preferences_quiet_start": "Quiet hours start",
+        "notifications.preferences_quiet_end": "Quiet hours end",
+        "notifications.preferences_quiet_hours_hint": "No push notifications are sent during quiet hours.",
+        "notifications.preferences_save": "Save",
+        "notifications.preferences_saved": "Saved",
+        "notifications.preferences_error_title": "Settings could not be saved",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)
