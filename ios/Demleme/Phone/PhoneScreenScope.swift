@@ -21,6 +21,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e52 = "E52"
     case e53 = "E53"
     case e56 = "E56"
+    case e57 = "E57"
     case e58 = "E58"
     case e59 = "E59"
 }
@@ -63,7 +64,7 @@ enum PhoneScreenScope {
         switch screen {
         case .e12, .e13, .e15, .e16, .e17:
             firstGroupDefinition(for: screen)
-        case .e19, .e20, .e22, .e24, .e25, .e46, .e52, .e53, .e56, .e58, .e59:
+        case .e19, .e20, .e22, .e24, .e25, .e46, .e52, .e53, .e56, .e57, .e58, .e59:
             secondGroupDefinition(for: screen)
         case .e39:
             PhoneScreenDefinitions.e39
@@ -96,6 +97,7 @@ enum PhoneScreenScope {
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
         case .e45: PhoneScreenDefinitions.e45
+        case .e57: PhoneScreenDefinitions.e57
         case .e39, .e40, .e41, .e42, .e43, .e46, .e52, .e53, .e56, .e58, .e59:
             thirdGroupDefinition(for: screen)
         case .e12, .e13, .e15, .e16, .e17:
@@ -336,6 +338,18 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-pb",
         mode: .shortActions,
         apiDependency: .documented(["batch_create"])
+    )
+
+    /// E57: personal notification settings. The contract has read and write for
+    /// these preferences only; team-level rule settings stay on iPad and web.
+    static let e57 = PhoneScreenDefinition(
+        screen: .e57,
+        conceptPanel: "pane-nt",
+        mode: .shortActions,
+        apiDependency: .documented([
+            "notificationpreference_get",
+            "notificationpreference_put"
+        ])
     )
 }
 

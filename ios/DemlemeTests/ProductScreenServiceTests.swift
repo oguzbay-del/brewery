@@ -14,9 +14,11 @@ private actor ProductScreenTransport: ClientTransport {
     private(set) var records: [RequestRecord] = []
     private let workspaceID = "0192f1c0-7a3b-7000-8000-00000000000c"
     private let scaleOverride: String?
+    private let explanationOverride: String?
 
-    init(scaleOverride: String? = nil) {
+    init(scaleOverride: String? = nil, explanationOverride: String? = nil) {
         self.scaleOverride = scaleOverride
+        self.explanationOverride = explanationOverride
     }
 
     func send(
@@ -51,6 +53,9 @@ private actor ProductScreenTransport: ClientTransport {
         }
         if path.contains("/scale") {
             return (response, HTTPBody(scaleOverride ?? scaleJSON))
+        }
+        if path.contains("/calculation-explanation") {
+            return (response, HTTPBody(explanationOverride ?? explanationJSON))
         }
         if path.contains("/calculate") {
             return (response, HTTPBody(calculationJSON))
@@ -96,6 +101,22 @@ private actor ProductScreenTransport: ClientTransport {
         """
         {"og_sg":1.052,"fg_sg":1.012,"abv_pct":5.2,"ibu":40.0,\
         "color_srm":6.0,"engine_version":"1.0.0","source":"engine"}
+        """
+    }
+
+    private var explanationJSON: String {
+        """
+        {"engine_version":"1.0.0","schema_version":1,"source":"engine","metrics":[\
+        {"metric":"og","value":1.052,"unit":"SG",\
+        "formula":{"id":"og_from_fermentables","version":"1.0.0","doc_ref":null},\
+        "inputs":[{"name":"batch_volume","value":0.02,"unit":"m3","origin":"recipe"}],\
+        "steps":[{"label":"Extract","value":9.1,"unit":"kg",\
+        "contributions":[{"ref":"line-1","value":9.1}]}],\
+        "warnings":[]},\
+        {"metric":"ibu","value":40.0,"unit":"IBU",\
+        "formula":{"id":"ibu_tinseth","version":"1.0.0","doc_ref":"formuller/ibu"},\
+        "inputs":[],"steps":[],"warnings":["High alpha acid value."]}\
+        ]}
         """
     }
 }
@@ -196,6 +217,47 @@ struct ProductScreenServiceTests {
         #expect(result.ibu == 40)
         #expect(result.engineVersion == "1.0.0")
         #expect(result.source == "engine")
+    }
+
+    @Test func calculationExplanationDecodesMetricsStrictly() async throws {
+        let transport = ProductScreenTransport()
+        let service = LiveRecipeCalculationExplanationService(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        let result = try await service.explain(
+            recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d"
+        )
+
+        #expect(result.engineVersion == "1.0.0")
+        #expect(result.schemaVersion == 1)
+        #expect(result.source == "engine")
+        #expect(result.metrics.map(\.id) == ["og", "ibu"])
+        #expect(result.metrics.map(\.value) == [1.052, 40])
+        #expect(result.metrics.map(\.unit) == ["SG", "IBU"])
+        #expect(result.metrics.map(\.formula) == [
+            "og_from_fermentables@1.0.0",
+            "ibu_tinseth@1.0.0",
+        ])
+        #expect(result.metrics.map(\.docRef) == [nil, "formuller/ibu"])
+        #expect(result.metrics[0].inputs.map(\.origin) == ["recipe"])
+        #expect(result.metrics[0].steps.first?.contributions.first?.ref == "line-1")
+        #expect(result.metrics[1].warnings == ["High alpha acid value."])
+
+        let records = await transport.records
+        let request = try #require(records.last)
+        #expect(request.path.hasSuffix("/calculation-explanation"))
+    }
+
+    @Test func calculationExplanationRejectsMissingRequiredFields() async throws {
+        let transport = ProductScreenTransport(
+            explanationOverride: #"{"engine_version":"1.0.0","source":"engine","metrics":[]}"#
+        )
+        let service = LiveRecipeCalculationExplanationService(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        await #expect(throws: ProductScreenServiceError.unreadableResponse) {
+            try await service.explain(recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d")
+        }
     }
 
     @Test func accountSummaryPlaceholderReturnsDisplayOnlyValues() async throws {
