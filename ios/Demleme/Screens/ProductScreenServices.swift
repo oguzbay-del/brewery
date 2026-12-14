@@ -66,25 +66,13 @@ struct CalculationResult: Equatable, Sendable {
     let source: String?
 }
 
-struct LotMovement: Equatable, Identifiable, Sendable {
-    let id: String
+/// Target data from scan resolve. The label information view shows these
+/// fields only. Legal label metadata is not part of this value.
+struct ScanTarget: Equatable, Sendable {
     let kind: String
-    let quantity: Double
-    let unit: String
-    let occurredAt: String?
-    let note: String?
-}
-
-struct LotContainer: Equatable, Identifiable, Sendable {
-    let id: String
     let code: String
-    let status: String
-    let location: String?
-}
-
-struct LotTraceabilityResult: Equatable, Sendable {
-    let movements: [LotMovement]
-    let containers: [LotContainer]
+    let name: String?
+    let stage: String?
 }
 
 protocol BatchStartService: Sendable {
@@ -99,8 +87,8 @@ protocol RecipeCalculationService: Sendable {
     func calculate(recipeVersionID: String) async throws -> CalculationResult
 }
 
-protocol LotTraceabilityService: Sendable {
-    func trace(lotID: String) async throws -> LotTraceabilityResult
+protocol ScanResolveService: Sendable {
+    func resolve(code: String) async throws -> ScanTarget
 }
 
 enum ProductScreenServiceError: Error, Equatable, Sendable {
@@ -239,7 +227,7 @@ struct LiveRecipeCalculationService: RecipeCalculationService {
     }
 }
 
-struct LiveLotTraceabilityService: LotTraceabilityService {
+struct LiveScanResolveService: ScanResolveService {
     let api: APIClient
     let workspace: WorkspaceResolver
 
@@ -248,28 +236,24 @@ struct LiveLotTraceabilityService: LotTraceabilityService {
         self.workspace = workspace ?? WorkspaceResolver(api: api)
     }
 
-    func trace(lotID: String) async throws -> LotTraceabilityResult {
+    func resolve(code: String) async throws -> ScanTarget {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw ProductScreenServiceError.noWorkspace
         }
         let capture = APIResponseCapture()
         let output = try await APIClient.capturing(capture) {
-            try await api.client.lot_trace_get(
-                .init(path: .init(workspace_id: workspaceID, lot_id: lotID))
+            try await api.client.scan_resolve(
+                .init(path: .init(workspace_id: workspaceID), body: .json(.init(code: code)))
             )
         }
         guard case .ok = output, let data = capture.data else {
             throw ProductScreenServiceError.unreadableResponse
         }
-        let trace = try decode(LotTraceDTO.self, from: data)
-        return LotTraceabilityResult(
-            movements: trace.movements.map { $0.result(unit: trace.lot.unit) },
-            containers: trace.containers.items.map(\.result)
-        )
+        return try decode(ScanResolveDTO.self, from: data).target
     }
 }
 
-private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase
     do {
@@ -310,6 +294,21 @@ private struct CalculationDTO: Decodable {
             engineVersion: engineVersion,
             source: source
         )
+    }
+}
+
+private struct ScanResolveDTO: Decodable {
+    struct Container: Decodable {
+        let packageTypeName: String?
+        let status: String?
+    }
+
+    let kind: String
+    let label: String
+    let container: Container?
+
+    var target: ScanTarget {
+        .init(kind: kind, code: label, name: container?.packageTypeName, stage: container?.status)
     }
 }
 
@@ -382,49 +381,6 @@ private struct ScalePreviewDTO: Decodable {
     }
 }
 
-private struct LotTraceDTO: Decodable {
-    struct Movement: Decodable {
-        let id: String
-        let kind: String
-        let quantity: Double
-        let occurredAt: String
-        let reason: String?
-
-        func result(unit: String) -> LotMovement {
-            .init(
-                id: id,
-                kind: kind,
-                quantity: quantity,
-                unit: unit,
-                occurredAt: occurredAt,
-                note: reason
-            )
-        }
-    }
-
-    struct Container: Decodable {
-        let id: String
-        let serialNumber: String
-        let status: String
-
-        var result: LotContainer {
-            .init(id: id, code: serialNumber, status: status, location: nil)
-        }
-    }
-
-    struct ContainerPage: Decodable {
-        let items: [Container]
-    }
-
-    struct Lot: Decodable {
-        let unit: String
-    }
-
-    let lot: Lot
-    let movements: [Movement]
-    let containers: ContainerPage
-}
-
 #if DEBUG
 struct FixtureBatchStartService: BatchStartService {
     let result: BatchStartResult
@@ -450,11 +406,11 @@ struct FixtureRecipeCalculationService: RecipeCalculationService {
     }
 }
 
-struct FixtureLotTraceabilityService: LotTraceabilityService {
-    let result: LotTraceabilityResult
+struct FixtureScanResolveService: ScanResolveService {
+    let target: ScanTarget
 
-    func trace(lotID _: String) async throws -> LotTraceabilityResult {
-        result
+    func resolve(code _: String) async throws -> ScanTarget {
+        target
     }
 }
 
