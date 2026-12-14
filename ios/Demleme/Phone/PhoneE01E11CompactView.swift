@@ -25,6 +25,13 @@ struct PhoneE01E11Presentation: Equatable, Sendable {
     }
 }
 
+/// Action labels for the E07 stock and shopping presentation.
+struct PhoneE07ActionLabels: Equatable, Sendable {
+    let receive: String
+    let count: String
+    let toggle: String
+}
+
 extension PhoneE01E11Presentation {
     /// E07 on iPhone: the stock totals and the shopping list.
     ///
@@ -34,18 +41,16 @@ extension PhoneE01E11Presentation {
         title: String,
         stockTotals: [PhoneE01E11Field],
         shoppingItems: [PhoneE01E11Field],
-        receiveLabel: String,
-        countLabel: String,
-        toggleLabel: String
+        labels: PhoneE07ActionLabels
     ) -> PhoneE01E11Presentation {
         PhoneE01E11Presentation(
             screen: .e07,
             title: title,
             fields: stockTotals + shoppingItems,
             actions: [
-                PhoneE01E11ActionItem(action: .receiveStock, label: receiveLabel),
-                PhoneE01E11ActionItem(action: .countStock, label: countLabel),
-                PhoneE01E11ActionItem(action: .toggleShoppingItem, label: toggleLabel),
+                PhoneE01E11ActionItem(action: .receiveStock, label: labels.receive),
+                PhoneE01E11ActionItem(action: .countStock, label: labels.count),
+                PhoneE01E11ActionItem(action: .toggleShoppingItem, label: labels.toggle),
             ]
         )
     }
@@ -128,9 +133,11 @@ struct PhoneE01E11CompactView: View {
                     PhoneE01E11Field(id: "shopping.1", label: "Pale malt", value: "5 kg"),
                     PhoneE01E11Field(id: "shopping.2", label: "Cascade", value: "100 g"),
                 ],
-                receiveLabel: "Receive stock",
-                countLabel: "Count stock",
-                toggleLabel: "Toggle item"
+                labels: PhoneE07ActionLabels(
+                    receive: "Receive stock",
+                    count: "Count stock",
+                    toggle: "Toggle item"
+                )
             ),
             mode: .home,
             perform: { _ in }

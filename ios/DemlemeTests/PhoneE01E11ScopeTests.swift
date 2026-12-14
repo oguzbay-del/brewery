@@ -63,9 +63,11 @@ struct PhoneE01E11ScopeTests {
             shoppingItems: [
                 PhoneE01E11Field(id: "shopping.1", label: "Pale malt", value: "5 kg"),
             ],
-            receiveLabel: "Receive stock",
-            countLabel: "Count stock",
-            toggleLabel: "Toggle item"
+            labels: PhoneE07ActionLabels(
+                receive: "Receive stock",
+                count: "Count stock",
+                toggle: "Toggle item"
+            )
         )
 
         #expect(presentation.screen == .e07)
