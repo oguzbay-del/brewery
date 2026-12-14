@@ -43,8 +43,8 @@ enum IPadE20ApprovalServiceError: Error, Equatable, Sendable {
 struct LiveIPadE20ApprovalService: IPadE20ApprovalService {
     let api: APIClient
     let workspace: WorkspaceResolver
-    /// Recipes to read. The spec has no global approval-queue read, so the caller passes them.
-    // TODO: Replace this list with the global approval-queue read when the API adds it (#1009).
+    // NOTE: The spec has no global approval-queue read, so the caller passes the recipes to read.
+    // Replace this list with the global approval-queue read when the API adds it (#1009).
     let recipes: [IPadE20RecipeRef]
 
     init(api: APIClient, workspace: WorkspaceResolver? = nil, recipes: [IPadE20RecipeRef] = []) {
