@@ -283,7 +283,8 @@ struct IPadE28AlertRuleEditor: View {
     }
 
     private var canSave: Bool {
-        !isSaving && (1...10_080).contains(draft.cooldownMin) && !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let hasName = !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return !isSaving && (1...10_080).contains(draft.cooldownMin) && hasName
     }
 
     @MainActor

@@ -189,7 +189,12 @@ private struct AlertRuleDTO: Decodable {
         let measurement: String
         let op: String
         let value: Double
-        let cooldown_min: Int?
+        let cooldownMin: Int?
+
+        private enum CodingKeys: String, CodingKey {
+            case measurement, op, value
+            case cooldownMin = "cooldown_min"
+        }
     }
 
     let id: String
@@ -204,7 +209,7 @@ private struct AlertRuleDTO: Decodable {
             measurement: condition.measurement,
             op: condition.op,
             value: condition.value,
-            cooldownMin: condition.cooldown_min ?? AlertRuleChoices.defaultCooldownMin,
+            cooldownMin: condition.cooldownMin ?? AlertRuleChoices.defaultCooldownMin,
             enabled: enabled
         )
     }
