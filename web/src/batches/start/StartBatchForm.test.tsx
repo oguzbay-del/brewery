@@ -140,6 +140,24 @@ describe('StartBatchForm', () => {
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
   });
 
+  it('sends only the fields of the batch create operation and a UUID idempotency key', async () => {
+    api.createBatch.mockResolvedValue({ id: 'batch' });
+    show();
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'IPA' } });
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '2026-12-01' } });
+    fireEvent.change(screen.getByLabelText('Volume'), { target: { value: '20' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }));
+    await waitFor(() => expect(api.createBatch).toHaveBeenCalledTimes(1));
+    const [, body, key] = api.createBatch.mock.calls[0] ?? [];
+    expect(body && Object.keys(body).sort()).toEqual([
+      'name',
+      'planned_date',
+      'recipe_version_id',
+      'target_volume_l',
+    ]);
+    expect(key).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+
   it('submits required values and omits empty optional values', async () => {
     api.createBatch.mockResolvedValue({ id: 'batch' });
     show();

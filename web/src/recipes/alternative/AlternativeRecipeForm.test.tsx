@@ -46,33 +46,51 @@ function show(canWrite = true) {
   return onCreated;
 }
 
-function fill() {
+function fill(kind = 'cider') {
   fireEvent.change(screen.getByLabelText(labels.name), { target: { value: 'Dry cider' } });
-  fireEvent.change(screen.getByLabelText(labels.kind), { target: { value: 'cider' } });
+  fireEvent.change(screen.getByLabelText(labels.kind), { target: { value: kind } });
   fireEvent.change(screen.getByLabelText(labels.batchVolume), { target: { value: '20' } });
   fireEvent.change(screen.getByLabelText(labels.efficiency), { target: { value: '75' } });
   fireEvent.change(screen.getByLabelText(labels.targetGravity), { target: { value: '1.055' } });
 }
 
 describe('AlternativeRecipeForm', () => {
-  it('creates only a contract-backed alternative recipe draft', async () => {
-    const recipe = { id: 'recipe-1' };
-    createRecipe.mockResolvedValue(recipe);
-    const onCreated = show();
+  it.each(['mead', 'cider', 'seltzer'])(
+    'creates a %s recipe draft through the server',
+    async (kind) => {
+      const recipe = { id: 'recipe-1', name: 'Dry cider' };
+      createRecipe.mockResolvedValue(recipe);
+      const onCreated = show();
 
-    fill();
-    fireEvent.click(screen.getByRole('button', { name: labels.create }));
+      fill(kind);
+      fireEvent.click(screen.getByRole('button', { name: labels.create }));
 
-    expect(createRecipe).toHaveBeenCalledWith(
-      'workspace-1',
-      {
-        name: 'Dry cider',
-        version: { kind: 'cider', batch_volume_l: 20, efficiency_pct: 75, target_og_sg: 1.055 },
-      },
-      '0192f1c0-7a3b-7000-8000-000000000001',
-    );
-    expect(await screen.findByRole('region', { name: labels.title })).toBeInTheDocument();
-    expect(onCreated).toHaveBeenCalledWith(recipe);
+      expect(createRecipe).toHaveBeenCalledWith(
+        'workspace-1',
+        {
+          name: 'Dry cider',
+          version: {
+            kind,
+            batch_volume_l: 20,
+            efficiency_pct: 75,
+            target_og_sg: 1.055,
+          },
+        },
+        '0192f1c0-7a3b-7000-8000-000000000001',
+      );
+      expect(await screen.findByText(labels.created)).toBeInTheDocument();
+      expect(onCreated).toHaveBeenCalledWith(recipe);
+    },
+  );
+
+  it('offers only the documented recipe kinds', () => {
+    show();
+    const select = screen.getByLabelText(labels.kind) as HTMLSelectElement;
+    expect(Array.from(select.options, (option) => option.value)).toEqual([
+      'mead',
+      'cider',
+      'seltzer',
+    ]);
   });
 
   it('validates required client input without creating a request', () => {
@@ -94,6 +112,16 @@ describe('AlternativeRecipeForm', () => {
     fill();
     fireEvent.click(screen.getByRole('button', { name: labels.create }));
     expect(await screen.findByText(labels.denied)).toBeInTheDocument();
+  });
+
+  it('shows the error state when the server rejects the draft', async () => {
+    createRecipe.mockRejectedValue(new ApiError(500, null));
+    const onCreated = show();
+    fill('mead');
+    fireEvent.click(screen.getByRole('button', { name: labels.create }));
+
+    expect(await screen.findByText(labels.error)).toBeInTheDocument();
+    expect(onCreated).not.toHaveBeenCalled();
   });
 
   it('reports secure key generation failure without creating a recipe', () => {

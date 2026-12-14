@@ -18,6 +18,13 @@ const text = {
     errorTitle: 'The invitation could not be accepted.',
     forbiddenTitle: 'You do not have permission to accept this invitation.',
     retry: 'Try again',
+    pinLabel: 'PIN',
+    pinIntro: 'Set a six-digit PIN for the shared device.',
+    pinSave: 'Save PIN',
+    pinSaving: 'Saving PIN…',
+    pinSaved: 'The PIN is saved.',
+    pinError: 'The PIN could not be saved.',
+    pinInvalid: 'Enter six digits.',
   },
   tr: {
     title: 'Davet kabulü',
@@ -32,6 +39,13 @@ const text = {
     errorTitle: 'Davet kabul edilemedi.',
     forbiddenTitle: 'Bu daveti kabul etme yetkiniz yok.',
     retry: 'Tekrar dene',
+    pinLabel: 'PIN',
+    pinIntro: 'Paylaşılan cihaz için altı haneli bir PIN belirleyin.',
+    pinSave: 'PIN kaydet',
+    pinSaving: 'PIN kaydediliyor…',
+    pinSaved: 'PIN kaydedildi.',
+    pinError: 'PIN kaydedilemedi.',
+    pinInvalid: 'Altı hane girin.',
   },
 };
 

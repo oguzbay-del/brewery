@@ -34,7 +34,10 @@ struct SupportFailureText: Sendable, Equatable {
 }
 
 /// E63 pane-yd. The view owns no catalog or navigation rule; an app adapter supplies
-/// localized catalog text. The split list-detail composition adapts to iPad and iPhone.
+/// localized catalog text. The two-column split list-detail composition adapts to iPad
+/// and iPhone. On iPad the sidebar holds the request list and the detail pane shows the
+/// selected request. A fixed sidebar column width keeps both panes usable on an 11 inch
+/// and a 13 inch iPad in portrait and landscape.
 struct SupportView: View {
     let store: SupportStore
     let text: SupportScreenText
@@ -45,6 +48,7 @@ struct SupportView: View {
     var body: some View {
         NavigationSplitView {
             requestList
+                .navigationSplitViewColumnWidth(min: 280, ideal: 320, max: 360)
                 .navigationTitle(text.title)
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
