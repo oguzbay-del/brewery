@@ -66,6 +66,15 @@ struct CalculationResult: Equatable, Sendable {
     let source: String?
 }
 
+/// Target data from scan resolve. The label information view shows these
+/// fields only. Legal label metadata is not part of this value.
+struct ScanTarget: Equatable, Sendable {
+    let kind: String
+    let code: String
+    let name: String?
+    let stage: String?
+}
+
 protocol BatchStartService: Sendable {
     func start(_ request: BatchStartRequest) async throws -> BatchStartResult
 }
@@ -78,9 +87,42 @@ protocol RecipeCalculationService: Sendable {
     func calculate(recipeVersionID: String) async throws -> CalculationResult
 }
 
+protocol ScanResolveService: Sendable {
+    func resolve(code: String) async throws -> ScanTarget
+}
+
 enum ProductScreenServiceError: Error, Equatable, Sendable {
     case noWorkspace
     case unreadableResponse
+}
+
+/// E48 account summary values. Account identity and deletion are a protected
+/// owner area, so this type carries display data only.
+struct AccountSummary: Equatable, Sendable {
+    let displayName: String
+    let workspaceName: String
+    let mode: String
+    let region: String
+    let signInMethods: [String]
+    let passkeyCount: Int
+}
+
+protocol AccountSummaryService: Sendable {
+    func load() async throws -> AccountSummary
+}
+
+/// Display-only account summary. It performs no account mutation.
+struct PlaceholderAccountSummaryService: AccountSummaryService {
+    func load() async throws -> AccountSummary {
+        AccountSummary(
+            displayName: "—",
+            workspaceName: "—",
+            mode: "—",
+            region: "—",
+            signInMethods: [],
+            passkeyCount: 0
+        )
+    }
 }
 
 struct LiveBatchStartService: BatchStartService {
@@ -185,7 +227,33 @@ struct LiveRecipeCalculationService: RecipeCalculationService {
     }
 }
 
-private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+struct LiveScanResolveService: ScanResolveService {
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+        self.api = api
+        self.workspace = workspace ?? WorkspaceResolver(api: api)
+    }
+
+    func resolve(code: String) async throws -> ScanTarget {
+        guard let workspaceID = try await workspace.workspaceID() else {
+            throw ProductScreenServiceError.noWorkspace
+        }
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.scan_resolve(
+                .init(path: .init(workspace_id: workspaceID), body: .json(.init(code: code)))
+            )
+        }
+        guard case .ok = output, let data = capture.data else {
+            throw ProductScreenServiceError.unreadableResponse
+        }
+        return try decode(ScanResolveDTO.self, from: data).target
+    }
+}
+
+func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase
     do {
@@ -226,6 +294,21 @@ private struct CalculationDTO: Decodable {
             engineVersion: engineVersion,
             source: source
         )
+    }
+}
+
+private struct ScanResolveDTO: Decodable {
+    struct Container: Decodable {
+        let packageTypeName: String?
+        let status: String?
+    }
+
+    let kind: String
+    let label: String
+    let container: Container?
+
+    var target: ScanTarget {
+        .init(kind: kind, code: label, name: container?.packageTypeName, stage: container?.status)
     }
 }
 
@@ -320,6 +403,22 @@ struct FixtureRecipeCalculationService: RecipeCalculationService {
 
     func calculate(recipeVersionID _: String) async throws -> CalculationResult {
         result
+    }
+}
+
+struct FixtureScanResolveService: ScanResolveService {
+    let target: ScanTarget
+
+    func resolve(code _: String) async throws -> ScanTarget {
+        target
+    }
+}
+
+struct FixtureAccountSummaryService: AccountSummaryService {
+    let summary: AccountSummary
+
+    func load() async throws -> AccountSummary {
+        summary
     }
 }
 #endif

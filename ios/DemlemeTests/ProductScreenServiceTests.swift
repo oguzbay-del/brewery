@@ -197,4 +197,10 @@ struct ProductScreenServiceTests {
         #expect(result.engineVersion == "1.0.0")
         #expect(result.source == "engine")
     }
+
+    @Test func accountSummaryPlaceholderReturnsDisplayOnlyValues() async throws {
+        let summary = try await PlaceholderAccountSummaryService().load()
+        #expect(summary.signInMethods.isEmpty)
+        #expect(summary.passkeyCount == 0)
+    }
 }
