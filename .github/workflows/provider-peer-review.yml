@@ -1,0 +1,206 @@
+# Provider peer review (issue 1500). Manual only: no pull_request trigger, no schedule.
+# One COMMENT-only preliminary review of one PR head by the other provider. It never approves,
+# never requests changes, never merges, and never adds labels.
+# Secrets: KAPTAN_API_KEY and DEEPSEEK_API_KEY. Only the provider job reads one of them.
+# That job has no GitHub token (permissions: {}). Do not print a key. Do not write it in a file.
+name: provider-peer-review
+
+on:
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: "Pull request number."
+        required: true
+        type: string
+      expected_head:
+        description: "Full 40-character head SHA to review."
+        required: true
+        type: string
+
+permissions: {}
+
+# One run per PR at a time. A queued second run sees the reservation and stops.
+concurrency:
+  group: provider-peer-review-${{ inputs.pr_number }}
+  cancel-in-progress: false
+
+env:
+  GH_REPO: ${{ github.repository }}
+  LOOP_CONTROL_ISSUE: "344"
+
+jobs:
+  prepare:
+    name: Trusted checks and diff (no provider key)
+    # The helper code must come from main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      # Needed to read labels on the source issue and on issue 344.
+      issues: read
+    outputs:
+      reviewer: ${{ steps.check.outputs.reviewer }}
+    steps:
+      - name: Check out main (helper code only)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Validate and build review input
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]] || { echo "Invalid pr_number."; exit 1; }
+          [[ "$EXPECTED_HEAD" =~ ^[0-9a-f]{40}$ ]] || { echo "Invalid expected_head."; exit 1; }
+          w="$RUNNER_TEMP/work"; mkdir -p "$w/bundle"
+          gh api "repos/$REPO/pulls/$PR_NUMBER" > "$w/pr.json"
+          branch="$(jq -r '.head.ref' "$w/pr.json")"
+          [[ "$branch" =~ ^(deepseek|kaptan)/issue-([1-9][0-9]*)$ ]] || { echo "Ambiguous author."; exit 1; }
+          gh api "repos/$REPO/issues/${BASH_REMATCH[2]}" > "$w/issue.json"
+          gh api "repos/$REPO/issues/$LOOP_CONTROL_ISSUE" > "$w/control.json"
+          gh api --paginate --slurp "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" > "$w/comments.json"
+          gh api -H "Accept: application/vnd.github.diff" "repos/$REPO/pulls/$PR_NUMBER" > "$w/diff.txt"
+          python3 -I tools/kaptan/peer_review_run.py prepare --repo "$REPO" --head "$EXPECTED_HEAD" \
+            --pr "$w/pr.json" --issue "$w/issue.json" --control "$w/control.json" \
+            --comments "$w/comments.json" --diff "$w/diff.txt" --out "$w/bundle"
+          echo "reviewer=$(cat "$w/bundle/reviewer.txt")" >> "$GITHUB_OUTPUT"
+          # The provider job has no checkout. It gets the trusted code from main in the bundle.
+          cp tools/kaptan/peer_review.py tools/kaptan/review_transport.py \
+            tools/kaptan/peer_review_run.py "$w/bundle/"
+          echo "BUNDLE=$w/bundle" >> "$GITHUB_ENV"
+      - name: Upload review input
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: review-input
+          path: ${{ env.BUNDLE }}
+          retention-days: 3
+          if-no-files-found: error
+
+  reserve:
+    name: Reserve the attempt
+    needs: prepare
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # Writes one reservation comment.
+      pull-requests: write
+    steps:
+      - name: Check out main (helper code only)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Post the reservation comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          REVIEWER: ${{ needs.prepare.outputs.reviewer }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          w="$RUNNER_TEMP/work"; mkdir -p "$w"
+          gh api --paginate --slurp "repos/$REPO/issues/$PR_NUMBER/comments?per_page=100" > "$w/comments.json"
+          python3 -I tools/kaptan/peer_review_run.py check-reservation \
+            --comments "$w/comments.json" --head "$EXPECTED_HEAD" --provider "$REVIEWER"
+          printf '<!-- provider-review head=%s provider=%s state=reserved -->\n\nPeer review by agent %s is reserved for head %s. No automatic retry.\n\n_Generated by [Claude Code](https://claude.ai/code)_\n' \
+            "$EXPECTED_HEAD" "$REVIEWER" "$REVIEWER" "${EXPECTED_HEAD:0:12}" > "$w/reserve.md"
+          gh api "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@"$w/reserve.md" --jq '.id' > /dev/null
+          echo "Reservation posted."
+
+  review:
+    name: Provider call (provider key only, no GitHub token)
+    needs: [prepare, reserve]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # No GITHUB_TOKEN permissions. Do not set GH_TOKEN here. No checkout here.
+    permissions: {}
+    steps:
+      - name: Download review input
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: review-input
+          path: bundle
+      # One step per provider. Each step gets only its own key, so a missing key never falls back.
+      - name: Call Kaptan
+        if: needs.prepare.outputs.reviewer == 'kaptan'
+        env:
+          PROVIDER_API_KEY: ${{ secrets.KAPTAN_API_KEY }}
+        run: |
+          set -euo pipefail
+          # Log only numeric usage and the finding count. Never log the raw reply.
+          python3 -I bundle/peer_review_run.py call --dir bundle --provider kaptan
+      - name: Call DeepSeek
+        if: needs.prepare.outputs.reviewer == 'deepseek'
+        env:
+          PROVIDER_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          set -euo pipefail
+          python3 -I bundle/peer_review_run.py call --dir bundle --provider deepseek
+      - name: Upload result
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: review-result
+          path: bundle/result.json
+          retention-days: 3
+          if-no-files-found: error
+
+  publish:
+    name: Publish one COMMENT-only review
+    needs: [prepare, reserve, review]
+    # Runs after a reservation, also when the provider job failed, so a failure is recorded.
+    if: ${{ always() && needs.reserve.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - name: Check out main (helper code only)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Download review input
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: review-input
+          path: bundle
+      - name: Download result
+        if: ${{ needs.review.result == 'success' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: review-result
+          path: bundle
+      - name: Render and post the comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_HEAD: ${{ inputs.expected_head }}
+          REVIEWER: ${{ needs.prepare.outputs.reviewer }}
+          REVIEW_RESULT: ${{ needs.review.result }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/comment.md"
+          current="$(gh api "repos/$REPO/pulls/$PR_NUMBER" --jq '.head.sha')"
+          if [ "$current" != "$EXPECTED_HEAD" ]; then
+            python3 -I tools/kaptan/peer_review_run.py render --dir bundle --head "$EXPECTED_HEAD" \
+              --provider "$REVIEWER" --state stale --reason "The PR head changed before publish." --out "$out"
+          elif [ "$REVIEW_RESULT" != "success" ]; then
+            python3 -I tools/kaptan/peer_review_run.py render --dir bundle --head "$EXPECTED_HEAD" \
+              --provider "$REVIEWER" --state failed --reason "The provider job did not finish." --out "$out"
+          else
+            python3 -I tools/kaptan/peer_review_run.py render --dir bundle --head "$EXPECTED_HEAD" \
+              --provider "$REVIEWER" --state "done" --out "$out"
+          fi
+          gh api "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@"$out" --jq '.id' > /dev/null
+          echo "Comment posted."

@@ -68,13 +68,21 @@ describe('E42Screen', () => {
     expect(screen.getByText('S-empty')).toBeTruthy();
   });
 
-  it.each([
-    ['loading', 'S-loading'],
-    ['error', 'S-error'],
-    ['permission', 'S-permission'],
-  ] as const)('shows the %s state without the table', (state, title) => {
-    render(<E42Screen {...props({ state })} />);
-    expect(screen.getByText(title)).toBeTruthy();
+  it('shows the loading state without the table', () => {
+    render(<E42Screen {...props({ state: 'loading' })} />);
+    expect(screen.getByText('S-loading')).toBeTruthy();
+    expect(screen.queryByRole('grid')).toBeNull();
+  });
+
+  it('shows the error state without the table', () => {
+    render(<E42Screen {...props({ state: 'error' })} />);
+    expect(screen.getByText('S-error')).toBeTruthy();
+    expect(screen.queryByRole('grid')).toBeNull();
+  });
+
+  it('shows the permission state without the table', () => {
+    render(<E42Screen {...props({ state: 'permission' })} />);
+    expect(screen.getByText('S-permission')).toBeTruthy();
     expect(screen.queryByRole('grid')).toBeNull();
   });
 });
