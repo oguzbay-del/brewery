@@ -6,19 +6,22 @@ struct ProductScreenDependencies {
     let recipeScale: any RecipeScaleService
     let calculationExplanation: any RecipeCalculationExplanationService
     let scanResolve: (any ScanResolveService)?
+    var lotTraceability: (any LotTraceabilityService)?
 
     init(
         recipeVersionID: String,
         batchStart: any BatchStartService,
         recipeScale: any RecipeScaleService,
         calculationExplanation: any RecipeCalculationExplanationService,
-        scanResolve: (any ScanResolveService)? = nil
+        scanResolve: (any ScanResolveService)? = nil,
+        lotTraceability: (any LotTraceabilityService)? = nil
     ) {
         self.recipeVersionID = recipeVersionID
         self.batchStart = batchStart
         self.recipeScale = recipeScale
         self.calculationExplanation = calculationExplanation
         self.scanResolve = scanResolve
+        self.lotTraceability = lotTraceability
     }
 }
 
@@ -73,6 +76,8 @@ struct IPadProductScreensView: View {
         let reference = ProductScreenReference.reference(for: key)
         if Self.isLabelInformation(key), let service = dependencies.scanResolve {
             LabelInformationScreen(key: key, service: service)
+        } else if key == .e50, let service = dependencies.lotTraceability {
+            LotTraceabilityScreen(service: service)
         } else if key.rawValue.lowercased() == "e43" {
             QualityDeviationScreen(reference: reference)
         } else if key == .e48 {

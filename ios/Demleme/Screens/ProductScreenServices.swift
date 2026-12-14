@@ -253,7 +253,7 @@ struct LiveScanResolveService: ScanResolveService {
     }
 }
 
-private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase
     do {
