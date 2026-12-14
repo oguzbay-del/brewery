@@ -47,6 +47,7 @@ struct PhoneScreenDefinition: Sendable, Equatable {
 }
 
 enum PhoneScreenScope {
+    // swiftlint:disable:next cyclomatic_complexity
     static func definition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
         switch screen {
         case .e12: PhoneScreenDefinitions.e12
