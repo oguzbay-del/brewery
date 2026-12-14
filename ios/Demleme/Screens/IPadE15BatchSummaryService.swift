@@ -114,6 +114,20 @@ private extension LiveIPadE15BatchSummaryService {
     }
 }
 
+struct IPadE15BatchSummaryMetrics: Decodable, Sendable {
+    let ogSg: Double?
+    let fgSg: Double?
+    let abvPct: Double?
+    let volumeL: Double?
+
+    enum CodingKeys: String, CodingKey {
+        case ogSg = "og_sg"
+        case fgSg = "fg_sg"
+        case abvPct = "abv_pct"
+        case volumeL = "volume_l"
+    }
+}
+
 /// The `batch_summary` response. The OpenAPI schema of the response is an open object, so the
 /// generated type has no fields. This type has the documented keys: `batch`, `plan`, `actual`,
 /// `difference` and `steps`. A key that is missing or null stays empty. The client shows
@@ -124,29 +138,21 @@ struct IPadE15BatchSummaryResponse: Decodable, Sendable {
         let id: String?
     }
 
-    struct Metrics: Decodable, Sendable {
-        let ogSg: Double?
-        let fgSg: Double?
-        let abvPct: Double?
-        let volumeL: Double?
-
-        enum CodingKeys: String, CodingKey {
-            case ogSg = "og_sg"
-            case fgSg = "fg_sg"
-            case abvPct = "abv_pct"
-            case volumeL = "volume_l"
-        }
-    }
-
     struct Steps: Decodable, Sendable {
         let done: Int?
         let total: Int?
     }
 
+    private struct MetricRow {
+        let id: String
+        let unit: String
+        let path: KeyPath<IPadE15BatchSummaryMetrics, Double?>
+    }
+
     let batch: Batch?
-    let plan: Metrics?
-    let actual: Metrics?
-    let difference: Metrics?
+    let plan: IPadE15BatchSummaryMetrics?
+    let actual: IPadE15BatchSummaryMetrics?
+    let difference: IPadE15BatchSummaryMetrics?
     let steps: Steps?
 
     static func decode(_ data: Data, batchID: String) throws -> IPadE15BatchSummary {
@@ -157,13 +163,16 @@ struct IPadE15BatchSummaryResponse: Decodable, Sendable {
     }
 
     func summary(batchID: String) -> IPadE15BatchSummary {
-        let rows: [(String, String, KeyPath<Metrics, Double?>)] = [
-            ("og_sg", "sg", \.ogSg),
-            ("fg_sg", "sg", \.fgSg),
-            ("abv_pct", "pct", \.abvPct),
-            ("volume_l", "l", \.volumeL)
+        let rows: [MetricRow] = [
+            MetricRow(id: "og_sg", unit: "sg", path: \.ogSg),
+            MetricRow(id: "fg_sg", unit: "sg", path: \.fgSg),
+            MetricRow(id: "abv_pct", unit: "pct", path: \.abvPct),
+            MetricRow(id: "volume_l", unit: "l", path: \.volumeL)
         ]
-        let metrics = rows.compactMap { id, unit, path -> IPadE15Metric? in
+        let metrics = rows.compactMap { row -> IPadE15Metric? in
+            let id = row.id
+            let unit = row.unit
+            let path = row.path
             let planned = plan?[keyPath: path]
             let actualValue = actual?[keyPath: path]
             let differenceValue = difference?[keyPath: path]
