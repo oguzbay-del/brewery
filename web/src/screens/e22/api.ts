@@ -79,7 +79,7 @@ export function createCipRun(
       'content-type': 'application/json',
       'idempotency-key': idempotencyKey,
     },
-    body: JSON.stringify(body),
+    body,
     signal,
   });
 }
@@ -102,7 +102,7 @@ export function createPackagingRun(
       'content-type': 'application/json',
       'idempotency-key': idempotencyKey,
     },
-    body: JSON.stringify(body),
+    body,
     signal,
   });
 }

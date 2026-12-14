@@ -101,7 +101,7 @@ describe('createCipRun', () => {
     const request = firstRequest(captured);
     expect(request.url).toBe('/v1/workspaces/ws-1/cip-runs');
     expect(request.init?.method).toBe('POST');
-    expect(request.init?.body).toBe(JSON.stringify(body));
+    expect(request.init?.body).toBe(body);
     expect(headerOf(request.init, 'content-type')).toBe('application/json');
     expect(headerOf(request.init, 'idempotency-key')).toBe('key-1');
   });
@@ -136,7 +136,7 @@ describe('createPackagingRun', () => {
     const request = firstRequest(captured);
     expect(request.url).toBe('/v1/workspaces/ws-1/packaging-runs');
     expect(request.init?.method).toBe('POST');
-    expect(request.init?.body).toBe(JSON.stringify(body));
+    expect(request.init?.body).toBe(body);
     expect(headerOf(request.init, 'content-type')).toBe('application/json');
     expect(headerOf(request.init, 'idempotency-key')).toBe('key-2');
   });
