@@ -9,6 +9,7 @@ private actor QualityTransport: ClientTransport {
         let method: String
         let path: String
         let body: String
+        let idempotencyKey: String?
     }
 
     private(set) var records: [Record] = []
@@ -35,7 +36,8 @@ private actor QualityTransport: ClientTransport {
             Record(
                 method: request.method.rawValue,
                 path: path,
-                body: String(data: bodyData, encoding: .utf8) ?? ""
+                body: String(data: bodyData, encoding: .utf8) ?? "",
+                idempotencyKey: request.headerFields[HTTPField.Name("Idempotency-Key")!]
             )
         )
 
@@ -46,6 +48,14 @@ private actor QualityTransport: ClientTransport {
         }
         if qualityStatus != .ok {
             return (HTTPResponse(status: qualityStatus), HTTPBody(errorJSON))
+        }
+        if request.method == .put {
+            return (response, HTTPBody(resultJSON))
+        }
+        if request.method == .post {
+            var created = HTTPResponse(status: .created)
+            created.headerFields[.contentType] = "application/json"
+            return (created, HTTPBody(releaseJSON))
         }
         return (response, HTTPBody(overviewJSON))
     }
@@ -63,9 +73,27 @@ private actor QualityTransport: ClientTransport {
     private var overviewJSON: String {
         """
         {"batch_id":"0192f1c0-7a3b-7000-8000-00000000000e",\
-        "specification":[{"metric":"og","unit":"SG","minimum":1.048,"maximum":1.056,"target":1.052}],\
-        "results":[{"metric":"og","unit":"SG","value":1.05,"within_specification":true}],\
-        "release":{"state":"pending","released_by":null,"released_at":null,"notes":null}}
+        "limits":[{"parameter":"og","unit":"sg","min":1.048,"max":1.054}],\
+        "release":null,"release_state":"pending",\
+        "results":[\
+        {"deviation_id":null,"measured_at":"2026-12-01T09:00:00Z","method":null,"note":null,\
+        "parameter":"og","pass":true,"unit":"sg","value":1.05},\
+        {"deviation_id":"0192f1c0-7a3b-7000-8000-00000000000d","measured_at":"2026-12-02T09:00:00Z",\
+        "method":"hydrometer","note":null,"parameter":"og","pass":false,"unit":"sg","value":1.056}]}
+        """
+    }
+
+    private var resultJSON: String {
+        """
+        {"deviation_id":null,"measured_at":"2026-12-03T09:00:00Z","method":null,"note":null,\
+        "parameter":"og","pass":true,"unit":"sg","value":1.051}
+        """
+    }
+
+    private var releaseJSON: String {
+        """
+        {"decided_at":"2026-12-03T10:00:00Z","decided_by":"0192f1c0-7a3b-7000-8000-00000000000e",\
+        "decision":"released","reason":null}
         """
     }
 
@@ -90,10 +118,16 @@ struct IPadE21QualityServiceTests {
             batchID: "0192f1c0-7a3b-7000-8000-00000000000e"
         )
 
-        #expect(overview.specification.count == 1)
-        #expect(overview.results.first?.metric == "og")
-        #expect(overview.results.first?.withinSpecification == true)
-        #expect(overview.release?.state == "pending")
+        #expect(overview.limits.count == 1)
+        #expect(overview.limits.first?.minimum == 1.048)
+        #expect(overview.releaseState == "pending")
+        #expect(overview.release == nil)
+        // The newer result supersedes the older one of the same parameter.
+        #expect(overview.results.count == 1)
+        #expect(overview.results.first?.parameter == "og")
+        #expect(overview.results.first?.value == 1.056)
+        #expect(overview.results.first?.passed == false)
+        #expect(overview.hasFailedResult)
 
         let records = await transport.records
         let record = try #require(records.last)
@@ -101,28 +135,28 @@ struct IPadE21QualityServiceTests {
         #expect(record.path.contains("/quality"))
     }
 
-    @Test func saveResultsSendsPutWithMetricAndValue() async throws {
+    @Test func saveResultsSendsPutPerParameterWithValueUnitAndTime() async throws {
         let transport = QualityTransport()
         let service = makeService(transport)
         try await service.saveResults(
             batchID: "0192f1c0-7a3b-7000-8000-00000000000e",
-            results: [QualityResultInput(metric: "og", value: 1.051)]
+            results: [QualityResultInput(parameter: "og", value: 1.051, unit: "sg")]
         )
 
         let records = await transport.records
         let record = try #require(records.last)
         #expect(record.method == "PUT")
-        #expect(record.path.contains("/quality"))
+        #expect(record.path.hasSuffix("/quality/results/og"))
         let data = try #require(record.body.data(using: .utf8))
         let json = try #require(
             JSONSerialization.jsonObject(with: data) as? [String: Any]
         )
-        let results = try #require(json["results"] as? [[String: Any]])
-        #expect(results.first?["metric"] as? String == "og")
-        #expect((results.first?["value"] as? NSNumber)?.doubleValue == 1.051)
+        #expect((json["value"] as? NSNumber)?.doubleValue == 1.051)
+        #expect(json["unit"] as? String == "sg")
+        #expect(json["measured_at"] as? String != nil)
     }
 
-    @Test func releaseSendsPost() async throws {
+    @Test func releaseSendsPostWithDecisionAndIdempotencyKey() async throws {
         let transport = QualityTransport()
         let service = makeService(transport)
         try await service.release(
@@ -132,7 +166,13 @@ struct IPadE21QualityServiceTests {
         let records = await transport.records
         let record = try #require(records.last)
         #expect(record.method == "POST")
-        #expect(record.path.contains("/quality"))
+        #expect(record.path.hasSuffix("/quality/release"))
+        #expect(record.idempotencyKey?.isEmpty == false)
+        let data = try #require(record.body.data(using: .utf8))
+        let json = try #require(
+            JSONSerialization.jsonObject(with: data) as? [String: Any]
+        )
+        #expect(json["decision"] as? String == "released")
     }
 
     @MainActor

@@ -67,7 +67,7 @@ private struct QualityDetail: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                 releaseSummary
-                if !overview.specification.isEmpty {
+                if !overview.limits.isEmpty {
                     section(title: qualityText("e21.quality.specification.title")) {
                         DeliveryFieldGrid(fields: specificationFields)
                     }
@@ -111,24 +111,21 @@ private struct QualityDetail: View {
             Task { await store.release() }
         }
         .buttonStyle(.borderedProminent)
-        .disabled(overview.release?.state == "released")
+        .disabled(overview.releaseState == "released" || overview.hasFailedResult)
         .accessibilityIdentifier("e21.quality.release")
     }
 
     private var releaseStateText: String {
-        guard let release = overview.release else {
-            return qualityText("e21.quality.release.state.pending")
-        }
-        return qualityText("e21.quality.release.state.\(release.state)")
+        qualityText("e21.quality.release.state.\(overview.releaseState)")
     }
 
     private var specificationFields: [DeliveryLabelValue] {
-        overview.specification.map { metric in
+        overview.limits.map { limit in
             DeliveryLabelValue(
-                id: metric.metric,
-                label: DeliveryText(key: "e21.quality.metric.\(metric.metric)", fallback: ""),
-                value: specificationValue(metric),
-                unit: metric.unit
+                id: limit.parameter,
+                label: DeliveryText(key: "e21.quality.metric.\(limit.parameter)", fallback: ""),
+                value: limitValue(limit),
+                unit: limit.unit
             )
         }
     }
@@ -146,10 +143,8 @@ private struct QualityDetail: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func specificationValue(_ metric: QualityMetric) -> String {
-        let minimum = metric.minimum.map(formatDecimal)
-        let maximum = metric.maximum.map(formatDecimal)
-        switch (minimum, maximum) {
+    private func limitValue(_ limit: QualityLimit) -> String {
+        switch (limit.minimum.map(formatDecimal), limit.maximum.map(formatDecimal)) {
         case let (lower?, upper?):
             return "\(lower)–\(upper)"
         case let (lower?, nil):
@@ -157,25 +152,36 @@ private struct QualityDetail: View {
         case let (nil, upper?):
             return "≤ \(upper)"
         case (nil, nil):
-            return metric.target.map(formatDecimal) ?? "—"
+            return "—"
         }
     }
 
+    private var parameters: [(parameter: String, unit: String)] {
+        var seen = Set<String>()
+        let all = overview.limits.map { ($0.parameter, $0.unit) }
+            + overview.results.map { ($0.parameter, $0.unit) }
+        return all.filter { seen.insert($0.0).inserted }
+    }
+
     private func syncFields() {
-        resultFields = overview.results.map { result in
-            DeliveryEditableField(
-                id: result.metric,
-                label: DeliveryText(key: "e21.quality.metric.\(result.metric)", fallback: ""),
-                value: result.value.map(formatDecimal) ?? "",
-                unit: result.unit
+        resultFields = parameters.map { item in
+            let current = overview.results.first { $0.parameter == item.parameter }
+            return DeliveryEditableField(
+                id: item.parameter,
+                label: DeliveryText(key: "e21.quality.metric.\(item.parameter)", fallback: ""),
+                value: current.map { formatDecimal($0.value) } ?? "",
+                unit: item.unit
             )
         }
     }
 
+    /// Sends only values that the brewer changed or added. Each one supersedes the old result.
     private func inputs() -> [QualityResultInput] {
         resultFields.compactMap { field in
-            guard let value = parseDecimal(field.value) else { return nil }
-            return QualityResultInput(metric: field.id, value: value)
+            guard let value = parseDecimal(field.value), let unit = field.unit else { return nil }
+            let current = overview.results.first { $0.parameter == field.id }?.value
+            guard current != value else { return nil }
+            return QualityResultInput(parameter: field.id, value: value, unit: unit)
         }
     }
 }

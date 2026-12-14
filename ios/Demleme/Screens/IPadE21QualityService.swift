@@ -1,48 +1,57 @@
 import Foundation
 
-// E21 quality services. The server sends all quality values and pass/fail state.
-// The generated client maps these operations: batchquality_get, batchquality_result_put, batchquality_release.
+// E21 quality services. The server sends all quality values, limits and pass/fail state.
+// The client decodes only. The generated client maps these operations:
+// batchquality_get, batchquality_result_put (one PUT per parameter), batchquality_release.
 
-struct QualityMetric: Equatable, Identifiable, Sendable {
-    let metric: String
-    let unit: String?
+struct QualityLimit: Equatable, Identifiable, Sendable {
+    let parameter: String
+    let unit: String
     let minimum: Double?
     let maximum: Double?
-    let target: Double?
 
-    var id: String { metric }
+    var id: String { parameter }
 }
 
 struct QualityResult: Equatable, Identifiable, Sendable {
-    let metric: String
-    let unit: String?
-    let value: Double?
-    let withinSpecification: Bool?
+    let parameter: String
+    let unit: String
+    let value: Double
+    let measuredAt: String
+    let passed: Bool
+    let method: String?
+    let note: String?
 
-    var id: String { metric }
+    var id: String { parameter }
 }
 
 struct QualityRelease: Equatable, Sendable {
-    let state: String
-    let releasedBy: String?
-    let releasedAt: String?
-    let notes: String?
+    let decision: String
+    let decidedAt: String
+    let reason: String?
 }
 
 struct QualityOverview: Equatable, Sendable {
     let batchID: String
-    let specification: [QualityMetric]
+    let limits: [QualityLimit]
     let results: [QualityResult]
+    let releaseState: String
     let release: QualityRelease?
 
     var isEmpty: Bool {
-        specification.isEmpty && results.isEmpty
+        limits.isEmpty && results.isEmpty
+    }
+
+    /// A failed current result blocks release (owner decision). The server enforces it too.
+    var hasFailedResult: Bool {
+        results.contains { !$0.passed }
     }
 }
 
 struct QualityResultInput: Sendable {
-    let metric: String
+    let parameter: String
     let value: Double
+    let unit: String
 }
 
 protocol IPadE21QualityService: Sendable {
@@ -67,7 +76,7 @@ struct LiveIPadE21QualityService: IPadE21QualityService {
         let capture = APIResponseCapture()
         let output = try await APIClient.capturing(capture) {
             try await api.client.batchquality_get(
-                .init(path: .init(workspace_id: workspaceID, batch_id: batchID))
+                .init(path: .init(workspace_id: workspaceID, id: batchID))
             )
         }
         guard case .ok = output, let data = capture.data else {
@@ -80,27 +89,37 @@ struct LiveIPadE21QualityService: IPadE21QualityService {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw ProductScreenServiceError.noWorkspace
         }
-        _ = try await api.client.batchquality_result_put(
-            .init(
-                path: .init(workspace_id: workspaceID, batch_id: batchID),
-                body: .json(
-                    .init(
-                        results: results.map {
-                            .init(metric: $0.metric, value: $0.value)
-                        }
-                    )
+        // A new result supersedes the old one on the server; the server keeps the old one for audit.
+        for input in results {
+            let output = try await api.client.batchquality_result_put(
+                .init(
+                    path: .init(workspace_id: workspaceID, id: batchID, parameter: input.parameter),
+                    body: .json(.init(measured_at: Date(), unit: input.unit, value: input.value))
                 )
             )
-        )
+            guard case .ok = output else {
+                throw ProductScreenServiceError.unreadableResponse
+            }
+        }
     }
 
     func release(batchID: String) async throws {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw ProductScreenServiceError.noWorkspace
         }
-        _ = try await api.client.batchquality_release(
-            .init(path: .init(workspace_id: workspaceID, batch_id: batchID))
-        )
+        let idempotencyKey = UUID().uuidString.lowercased()
+        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+            try await api.client.batchquality_release(
+                .init(
+                    path: .init(workspace_id: workspaceID, id: batchID),
+                    headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                    body: .json(.init(decision: "released", reason: nil))
+                )
+            )
+        }
+        guard case .created = output else {
+            throw ProductScreenServiceError.unreadableResponse
+        }
     }
 }
 
@@ -115,61 +134,65 @@ private func decodeQuality<T: Decodable>(_ type: T.Type, from data: Data) throws
 }
 
 private struct QualityOverviewDTO: Decodable {
-    struct Specification: Decodable {
-        let metric: String
-        let unit: String?
-        let minimum: Double?
-        let maximum: Double?
-        let target: Double?
+    struct Limit: Decodable {
+        let parameter: String
+        let unit: String
+        let min: Double?
+        let max: Double?
     }
 
     struct Result: Decodable {
-        let metric: String
-        let unit: String?
-        let value: Double?
-        let withinSpecification: Bool?
+        let parameter: String
+        let unit: String
+        let value: Double
+        let measuredAt: String
+        let pass: Bool
+        let method: String?
+        let note: String?
     }
 
     struct Release: Decodable {
-        let state: String
-        let releasedBy: String?
-        let releasedAt: String?
-        let notes: String?
+        let decision: String
+        let decidedAt: String
+        let reason: String?
     }
 
-    let batchId: String?
-    let specification: [Specification]?
-    let results: [Result]?
+    let batchId: String
+    let limits: [Limit]
+    let results: [Result]
+    let releaseState: String
     let release: Release?
 
     var result: QualityOverview {
         QualityOverview(
-            batchID: batchId ?? "",
-            specification: (specification ?? []).map {
-                QualityMetric(
-                    metric: $0.metric,
-                    unit: $0.unit,
-                    minimum: $0.minimum,
-                    maximum: $0.maximum,
-                    target: $0.target
-                )
+            batchID: batchId,
+            limits: limits.map {
+                QualityLimit(parameter: $0.parameter, unit: $0.unit, minimum: $0.min, maximum: $0.max)
             },
-            results: (results ?? []).map {
+            results: latestResults.map {
                 QualityResult(
-                    metric: $0.metric,
+                    parameter: $0.parameter,
                     unit: $0.unit,
                     value: $0.value,
-                    withinSpecification: $0.withinSpecification
+                    measuredAt: $0.measuredAt,
+                    passed: $0.pass,
+                    method: $0.method,
+                    note: $0.note
                 )
             },
+            releaseState: releaseState,
             release: release.map {
-                QualityRelease(
-                    state: $0.state,
-                    releasedBy: $0.releasedBy,
-                    releasedAt: $0.releasedAt,
-                    notes: $0.notes
-                )
+                QualityRelease(decision: $0.decision, decidedAt: $0.decidedAt, reason: $0.reason)
             }
         )
+    }
+
+    /// A newer result supersedes an older one of the same parameter. ISO 8601 UTC strings sort by time.
+    private var latestResults: [Result] {
+        var latest: [String: Result] = [:]
+        for item in results where (latest[item.parameter]?.measuredAt ?? "") <= item.measuredAt {
+            latest[item.parameter] = item
+        }
+        return latest.values.sorted { $0.parameter < $1.parameter }
     }
 }
