@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 import tempfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 ROOT = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location("queue_guard", Path(__file__).with_name("queue_guard.py"))
@@ -19,9 +19,50 @@ NUMBER = int(os.environ["TASK_NUMBER"])
 BRANCH = os.environ["TASK_BRANCH"]
 ACTOR = os.environ["TASK_ACTOR"]
 READ_CONTEXT = {"item": NUMBER, "phase": "initial"}
+# Shared read snapshot. The pickup job builds it once. Workers read it to save API calls.
+SNAPSHOT_MAX_AGE = timedelta(minutes=15)
+SNAPSHOT = {"responses": None, "recording": False}
+
+
+def load_snapshot(path, now=None):
+    """Return the saved responses, or None when the file is absent, invalid, other repo or older than 15 minutes."""
+    if not path:
+        return None
+    try:
+        data = json.loads(Path(path).read_text())
+        created = datetime.fromisoformat(data["created_at"].replace("Z", "+00:00"))
+        responses = data["responses"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+    now = now or datetime.now(timezone.utc)
+    if (data.get("version") != 1 or data.get("repo") != REPO or not isinstance(responses, dict)
+            or created.tzinfo is None or created > now or now - created > SNAPSHOT_MAX_AGE):
+        return None
+    return responses
+
+
+def shareable(path):
+    """Only data that does not change during a dispatch burst is shared.
+
+    Workflow run status, the loop control issue and the own issue of the worker stay live.
+    """
+    if path.startswith(("actions/", "issues/344")):
+        return False
+    own = "issues/" + str(NUMBER)
+    return not (path == own or path.startswith((own + "/", own + "?")))
 
 
 def api(path):
+    cache = SNAPSHOT["responses"]
+    if cache is not None and path in cache and shareable(path):
+        return cache[path]
+    result = fetch(path)
+    if SNAPSHOT["recording"] and shareable(path):
+        SNAPSHOT["responses"][path] = result
+    return result
+
+
+def fetch(path):
     item = re.match(r"(?:issues|pulls)/([1-9][0-9]*)(?:/|\\?|$)", path)
     if item:
         READ_CONTEXT["item"] = int(item[1])
@@ -277,6 +318,27 @@ def pr_reservations(prs, is_fix):
     return reservations
 
 
+def build_snapshot(out_path):
+    """Run the shared reads once and save every response (pickup job).
+
+    A read error ends the pass early. The worker then reads the missing paths live.
+    """
+    SNAPSHOT["responses"] = {}
+    SNAPSHOT["recording"] = True
+    for step in (lambda: pr_reservations(pages("pulls?state=open"), False),
+                 lambda: issue_reservations(pages("issues?state=open"))):
+        try:
+            step()
+        except (ValueError, KeyError, TypeError):
+            pass
+    data = {"version": 1, "repo": REPO,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "responses": SNAPSHOT["responses"]}
+    Path(out_path).write_text(json.dumps(data))
+    print(json.dumps({"snapshot": out_path, "responses": len(data["responses"])}))
+    return 0
+
+
 def dependency_refs(line):
     """Issue and PR numbers a dependency line waits for.
 
@@ -292,6 +354,7 @@ def dependency_refs(line):
 
 
 def main():
+    SNAPSHOT["responses"] = load_snapshot(os.environ.get("GUARD_SNAPSHOT_FILE"))
     issue = api("issues/" + str(NUMBER))
     labels = [x["name"] for x in issue["labels"]]
     paths = targets(issue["body"])
@@ -335,6 +398,8 @@ def main():
 
 if __name__ == "__main__":
     try:
+        if len(sys.argv) == 3 and sys.argv[1] == "--build-snapshot":
+            sys.exit(build_snapshot(sys.argv[2]))
         sys.exit(main())
     except (ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         codes = {"github_rate_limited", "github_forbidden", "github_not_found", "github_read_failed"}

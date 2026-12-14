@@ -25,6 +25,10 @@ on:
         description: "Issue number to start. Use kaptan-pilot for one Qwen smoke test. Empty: pick up ready issues now."
         required: false
         type: string
+      snapshot_run:
+        description: "Run id of the pickup run that saved the guard snapshot artifact. Empty: the guard reads GitHub live."
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -65,12 +69,43 @@ jobs:
           fetch-depth: 1
           ref: ${{ github.event.repository.default_branch }}
 
+      - name: Build the shared guard snapshot once (open PRs, files, comments, permissions)
+        id: snapshot
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # One build serves all dispatched runs. Skip it when no issue is ready.
+          ready="$(gh api "repos/$GH_REPO/issues?labels=status:ready&state=open&per_page=1" --jq 'length')"
+          if [[ "$ready" == "0" ]]; then exit 0; fi
+          mkdir -p "$RUNNER_TEMP/snapshot"
+          # TASK_* values are dummies. The build does not select a task.
+          if TASK_NUMBER=0 TASK_BRANCH=none TASK_ACTOR=none \
+              python3 -I tools/kaptan/live_guard.py --build-snapshot "$RUNNER_TEMP/snapshot/guard-snapshot.json"; then
+            echo "built=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Snapshot build failed. Workers read GitHub live."
+          fi
+
+      - name: Save the guard snapshot for the dispatched runs
+        if: steps.snapshot.outputs.built == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: guard-snapshot-${{ github.run_id }}
+          path: ${{ runner.temp }}/snapshot/guard-snapshot.json
+          retention-days: 1
+          if-no-files-found: ignore
+
       - name: Dispatch the agent for ready issues (both providers, oldest first, at most 8 per run, spaced)
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SNAPSHOT_RUN: ${{ steps.snapshot.outputs.built == 'true' && github.run_id || '' }}
         run: |
           set -euo pipefail
           stop_labels="$(gh api "repos/$GH_REPO/issues/$LOOP_CONTROL_ISSUE" --jq '.labels[].name')"
@@ -117,7 +152,8 @@ jobs:
             fi
             echo "Dispatching the agent for issue #$n."
             dispatched=$((dispatched + 1))
-            jq -n --arg issue "$n" --arg ref "$DEFAULT_BRANCH" '{ref: $ref, inputs: {issue: $issue}}' \
+            jq -n --arg issue "$n" --arg ref "$DEFAULT_BRANCH" --arg snap "$SNAPSHOT_RUN" \
+              '{ref: $ref, inputs: ({issue: $issue} + (if $snap == "" then {} else {snapshot_run: $snap} end))}' \
               | gh api -X POST "repos/$GH_REPO/actions/workflows/deepseek-agent.yml/dispatches" --input -
             sleep 20
           done < "$RUNNER_TEMP/ready.txt"
@@ -154,6 +190,15 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
+      - name: Download the guard snapshot of the pickup run (optional)
+        if: github.event_name == 'workflow_dispatch' && inputs.snapshot_run != ''
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: guard-snapshot-${{ inputs.snapshot_run }}
+          path: ${{ runner.temp }}/guard-snapshot
+          run-id: ${{ inputs.snapshot_run }}
+          github-token: ${{ github.token }}
       - name: Preflight (pause, owner label, permission)
         id: pre
         shell: bash
@@ -225,6 +270,8 @@ jobs:
           expected_sha="$(python3 -I tools/kaptan/leases.py --head "$branch")"
           export TASK_HEAD="$expected_sha"
           export TASK_NUMBER="$n" TASK_BRANCH="$branch" TASK_ACTOR="$writer" TASK_IS_FIX="$IS_PR"
+          # The guard ignores a missing, invalid or older than 15 minutes snapshot and reads GitHub live.
+          export GUARD_SNAPSHOT_FILE="$RUNNER_TEMP/guard-snapshot/guard-snapshot.json"
           # Both providers use this same trusted live file and claim check.
           python3 -I tools/kaptan/live_guard.py > "$RUNNER_TEMP/coding-preflight.json"
           if [[ "$(jq -r .allowed "$RUNNER_TEMP/coding-preflight.json")" != "true" ]]; then

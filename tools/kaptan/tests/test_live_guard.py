@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 from datetime import datetime, timedelta, timezone
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -247,6 +248,101 @@ class LiveClaimTests(unittest.TestCase):
     def test_contract_writer_mention_keeps_api_dependency(self):
         line = "#885 (contract writer) until the contract is verified. API dependency: #1152 (preview)."
         self.assertEqual(self.module.dependency_refs(line), ["1152"])
+
+
+class SnapshotTests(unittest.TestCase):
+    def setUp(self):
+        path = Path(__file__).resolve().parents[1] / "live_guard.py"
+        spec = importlib.util.spec_from_file_location("test_live_guard_snapshot", path)
+        self.module = importlib.util.module_from_spec(spec)
+        with patch.dict(os.environ, {"GH_REPO": "owner/repo", "TASK_NUMBER": "7",
+                                     "TASK_BRANCH": "deepseek/issue-7", "TASK_ACTOR": "deepseek"}):
+            spec.loader.exec_module(self.module)
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.file = Path(self.tmp.name) / "snapshot.json"
+
+    def write(self, age_minutes, responses, repo="owner/repo"):
+        created = datetime.now(timezone.utc) - timedelta(minutes=age_minutes)
+        self.file.write_text(json.dumps({"version": 1, "repo": repo, "created_at": created.isoformat(),
+                                         "responses": responses}))
+
+    def live(self, payload):
+        calls = []
+
+        def fake_run(args, **kwargs):
+            calls.append(args[2])
+            return type("Result", (), {"returncode": 0, "stdout": json.dumps(payload), "stderr": ""})()
+        return calls, patch.object(self.module.subprocess, "run", side_effect=fake_run)
+
+    def use(self):
+        self.module.SNAPSHOT["responses"] = self.module.load_snapshot(str(self.file))
+
+    def test_fresh_snapshot_answers_without_github_call(self):
+        self.write(1, {"pulls/5/files?per_page=100&page=1": [{"filename": "a/b.txt"}]})
+        self.use()
+        calls, run = self.live([])
+        with run:
+            self.assertEqual(self.module.pages("pulls/5/files"), [{"filename": "a/b.txt"}])
+        self.assertEqual(calls, [])
+
+    def test_missing_path_falls_back_to_live_call(self):
+        self.write(1, {})
+        self.use()
+        calls, run = self.live([{"filename": "c/d.txt"}])
+        with run:
+            self.assertEqual(self.module.pages("pulls/6/files"), [{"filename": "c/d.txt"}])
+        self.assertEqual(len(calls), 1)
+
+    def test_stale_snapshot_is_ignored(self):
+        self.write(16, {"pulls/5/files?per_page=100&page=1": []})
+        self.assertIsNone(self.module.load_snapshot(str(self.file)))
+        self.use()
+        calls, run = self.live([{"filename": "live/x.txt"}])
+        with run:
+            self.assertEqual(self.module.pages("pulls/5/files"), [{"filename": "live/x.txt"}])
+        self.assertEqual(len(calls), 1)
+
+    def test_absent_invalid_other_repo_and_future_snapshot_are_ignored(self):
+        self.assertIsNone(self.module.load_snapshot(None))
+        self.assertIsNone(self.module.load_snapshot(str(self.file)))
+        self.file.write_text("not json")
+        self.assertIsNone(self.module.load_snapshot(str(self.file)))
+        self.write(1, {}, repo="other/repo")
+        self.assertIsNone(self.module.load_snapshot(str(self.file)))
+        self.write(-5, {})
+        self.assertIsNone(self.module.load_snapshot(str(self.file)))
+
+    def test_absent_snapshot_reads_live(self):
+        self.use()
+        calls, run = self.live({"id": 1})
+        with run:
+            self.assertEqual(self.module.api("issues/9"), {"id": 1})
+        self.assertEqual(calls, ["repos/owner/repo/issues/9"])
+
+    def test_run_status_own_issue_and_control_issue_stay_live(self):
+        cached = {p: "old" for p in ["actions/runs/50", "issues/7", "issues/7/comments?per_page=100&page=1",
+                                     "issues/344", "issues/9"]}
+        self.write(1, cached)
+        self.use()
+        calls, run = self.live("new")
+        with run:
+            for path in ["actions/runs/50", "issues/7", "issues/7/comments?per_page=100&page=1", "issues/344"]:
+                self.assertEqual(self.module.api(path), "new")
+            self.assertEqual(self.module.api("issues/9"), "old")
+        self.assertEqual(len(calls), 4)
+
+    def test_build_records_responses_for_workers(self):
+        def fake_api(path):
+            return [] if "?" in path else {}
+        with patch.object(self.module, "fetch", side_effect=fake_api) as fetch:
+            self.assertEqual(self.module.build_snapshot(str(self.file)), 0)
+        self.assertEqual(fetch.call_count, 2)
+        data = json.loads(self.file.read_text())
+        self.assertEqual(sorted(data["responses"]), ["issues?state=open&per_page=100&page=1",
+                                                      "pulls?state=open&per_page=100&page=1"])
+        self.assertIsNotNone(self.module.load_snapshot(str(self.file)))
+
 
 if __name__ == "__main__":
     unittest.main()
