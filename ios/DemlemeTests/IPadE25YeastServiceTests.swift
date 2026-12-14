@@ -36,7 +36,7 @@ private actor YeastTransport: ClientTransport {
             RequestRecord(
                 method: request.method.rawValue,
                 path: path,
-                body: String(decoding: bodyData, as: UTF8.self),
+                body: String(bytes: bodyData, encoding: .utf8) ?? "",
                 idempotencyKey: request.headerFields[HTTPField.Name("Idempotency-Key")!]
             )
         )
