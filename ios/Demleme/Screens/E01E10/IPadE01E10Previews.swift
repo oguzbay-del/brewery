@@ -111,6 +111,7 @@ import SwiftUI
         .preferredColorScheme(.dark)
         .environment(\.sizeCategory, .medium)
         .frame(minWidth: 1024, minHeight: 1366)
+}
 
 #Preview("iPad 11 inch · Light · E08") {
     IPadE01E10View(initialScreen: .e08, service: IPadE01E10SettingsFixtureService())
