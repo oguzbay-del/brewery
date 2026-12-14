@@ -3,7 +3,7 @@ import SwiftUI
 struct PhoneCompactScreen: View {
     let presentation: PhoneCompactPresentation
     let onAction: (PhoneCompactAction) -> Void
-    var e17Loader: PhoneE17IngredientLoading? = nil
+    var e17Loader: PhoneE17IngredientLoading?
 
     var body: some View {
         if presentation.screen == .e17, let e17Loader {
