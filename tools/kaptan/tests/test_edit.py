@@ -184,7 +184,7 @@ class EditTests(unittest.TestCase):
                  mock.patch.object(edit.urllib.request, "build_opener", return_value=opener), \
                  contextlib.redirect_stderr(stderr):
                 self.assertEqual(edit.main(), 1)
-            self.assertTrue(stderr.getvalue().strip(), f"empty stderr, expected {expected}, calls={opener.calls}")
+            self.assertTrue(stderr.getvalue().strip().startswith("{"), f"stderr not JSON: {stderr.getvalue()[-600:]!r}, expected {expected}")
             self.assertEqual(json.loads(stderr.getvalue()), expected)
             self.assertNotIn(secret, stderr.getvalue())
             self.assertEqual(opener.calls, 1)
