@@ -66,15 +66,21 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e01:
             // E01 is Home mode only. Business mode returns unavailable.
             return mode == .home ? .full : .unavailable
+        case .e03:
+            // Boil program of a recipe. This screen shows data only on iPhone in both modes.
+            // Recipe editing is iPad and web work.
+            return .readOnly
         case .e06:
             // E06 shows fermentation data and measurements as read-only on iPhone.
             // Measurement entry is on E04. The scope does not change with the mode.
             return .readOnly
-        case .e03, .e11:
+        case .e11:
             return .readOnly
         case .e04, .e05, .e07:
             return .shortActions
         case .e08:
+            // Personal settings are the same in Ev mode and İşletme mode.
+            // Workspace settings stay on iPad and web.
             return .personalSettings
         case .e09:
             return mode == .business ? .readOnly : .unavailable
@@ -88,10 +94,13 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e01:
             // Home mode: recipe wizard and start batch.
             [.startRecipeWizard, .startBatch]
+        case .e03:
+            // Read-only. Do not add a mutation action for the boil program.
+            []
         case .e06:
             // Read-only screen. Measurement entry is on E04.
             []
-        case .e03, .e09:
+        case .e09:
             []
         case .e04:
             [.completeStep, .recordMeasurement]
@@ -100,6 +109,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e07:
             [.receiveStock, .countStock, .toggleShoppingItem]
         case .e08:
+            // Notifications and appearance only. Workspace settings stay on iPad and web.
             [.changeAppearance, .manageNotifications]
         case .e10:
             [.signIn, .chooseModeAndRegion, .runEquipmentWizard, .acceptInvitation]
@@ -144,6 +154,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
                 "stock_totals",
             ]
         case .e08:
+            // The phone reads and updates the personal settings only. No new operation.
             ["settings_get", "settings_update"]
         case .e09:
             ["vessels_list", "batch_list", "batch_get"]
