@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../api/errors';
 import { listSharedDeviceMembers, switchSharedDeviceMember } from './sharedDeviceApi';
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -25,9 +26,30 @@ describe('sharedDeviceApi', () => {
       new Response(JSON.stringify({ member: { member_id: 'member-1', display_name: 'Sam' } })),
     );
     await switchSharedDeviceMember('device-1', 'device-key', 'member-1', '123456');
-    const [, init] = fetchMock.mock.calls[0]!;
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe('/v1/shared-devices/device-1/switch');
+    expect(url).not.toContain('device-key');
+    expect(url).not.toContain('123456');
     expect(init?.method).toBe('POST');
+    expect(new Headers(init?.headers).get('X-Device-Key')).toBe('device-key');
     expect(JSON.parse(init?.body as string)).toEqual({ member_id: 'member-1', pin: '123456' });
+  });
+
+  it('propagates a switch refusal as an ApiError', async () => {
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          code: 'forbidden',
+          status: 403,
+          title: 'Forbidden',
+          type: 'about:blank',
+        }),
+        { status: 403 },
+      ),
+    );
+    await expect(
+      switchSharedDeviceMember('device-1', 'device-key', 'member-1', '123456'),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 
   it('rejects an invalid member list instead of exposing partial records', async () => {

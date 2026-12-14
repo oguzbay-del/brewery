@@ -14,6 +14,14 @@ struct BatchListItem: Equatable, Identifiable, Sendable {
     let stage: String
 }
 
+/// A folder or tag option for the recipe list filter.
+///
+/// This is a server value. The app does not change it.
+struct RecipeBatchFilterOption: Equatable, Identifiable, Sendable {
+    let id: String
+    let label: String
+}
+
 struct RecipeBatchPage<Item: Equatable & Sendable>: Equatable, Sendable {
     let items: [Item]
     let nextCursor: String?
@@ -38,6 +46,10 @@ protocol RecipeBatchListService: Sendable {
         -> RecipeBatchPage<RecipeListItem>
     func batches(workspaceID: String, filters: BatchListFilters, cursor: String?) async throws
         -> RecipeBatchPage<BatchListItem>
+    /// Folder options for the recipe filter. The server returns them; the app does not filter.
+    func folders(workspaceID: String) async throws -> [RecipeBatchFilterOption]
+    /// Tag options for the recipe filter. The server returns them; the app does not filter.
+    func tags(workspaceID: String) async throws -> [RecipeBatchFilterOption]
 }
 
 struct LiveRecipeBatchListService: RecipeBatchListService {
@@ -91,5 +103,23 @@ struct LiveRecipeBatchListService: RecipeBatchListService {
             },
             nextCursor: page.next_cursor
         )
+    }
+
+    func folders(workspaceID: String) async throws -> [RecipeBatchFilterOption] {
+        let output = try await api.client.folder_list(
+            .init(path: .init(workspace_id: workspaceID))
+        )
+        guard case let .ok(ok) = output else { throw APIError.unexpected(status: 0) }
+        let page = try ok.body.json
+        return page.items.map { RecipeBatchFilterOption(id: $0.id, label: $0.name) }
+    }
+
+    func tags(workspaceID: String) async throws -> [RecipeBatchFilterOption] {
+        let output = try await api.client.tag_list(
+            .init(path: .init(workspace_id: workspaceID))
+        )
+        guard case let .ok(ok) = output else { throw APIError.unexpected(status: 0) }
+        let page = try ok.body.json
+        return page.items.map { RecipeBatchFilterOption(id: $0.id, label: $0.name) }
     }
 }

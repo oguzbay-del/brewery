@@ -67,7 +67,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E52 | Existing | `ingredient_create` | core; `ingredient.manage` | No | None in the endpoint contract. |
 | E53 | Existing | `scanned_document_*`, `water_profiles_*` | core; document and settings permissions | No | Frontend maps report fields into a water profile. |
 | E54 | Existing | `equipment_calibrate`, `equipment_history` | core; equipment permissions | No | "Learn from this batch" input semantics need product verification. |
-| E55 | Partial | Operations for E04, E09, E19, E49 | core, production | No | Composition is frontend-only; the E19 `today_get` aggregate has no route. |
+| E55 | Partial | Operations for E04, E09, E19, E49 | core, production | No | Composition is frontend-only; the E19 `today_get` aggregate is bound at `/v1/workspaces/{workspace_id}/today`. |
 | E56 | Partial | `settings_get`, `settings_update`, `user_settings_*` | core; settings permissions | Yes | No explicit saved-view or dashboard-layout schema. |
 | E57 | Partial | `notificationpreference_*`, `alertrule_*` | core; notification permissions | No | Shift and escalation fields are not explicit in the current contract. |
 | E58 | Existing | `meta_modules_get`, `settings_*` | core; public metadata, settings permission for writes | Yes | UI mode gating is client composition over module metadata. |
@@ -80,6 +80,6 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 
 ## Priority handoff
 
-For the refreshed rows, E19, E42 and E45 have contracts but no bound routes. E20 has bound routes that return 503. These are not runtime delivery evidence. E64 has a served acceptance route, while invitation preview and invitation-to-PIN behavior remain gaps. Do not implement from this index alone; use the domain task, its permissions, error and concurrency rules, and required review.
+For the refreshed rows, E42 and E45 have contracts but no bound routes. E19 has a bound route (`today_get`, `sunucu/crates/api/src/batches.rs`). E20 has bound routes that return 503. These are not runtime delivery evidence. E64 has a served acceptance route, while invitation preview and invitation-to-PIN behavior remain gaps. Do not implement from this index alone; use the domain task, its permissions, error and concurrency rules, and required review.
 
 E44 uses `scan_resolve` for label target metadata and `label_print` for label output. This is not evidence of full legal label metadata. Other rows and the 2026-12-01 claims about missing families need a separate audit against current main.
