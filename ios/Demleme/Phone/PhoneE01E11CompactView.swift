@@ -31,6 +31,30 @@ extension PhoneE01E11Presentation {
     static func productionBoard(title: String, rows: [PhoneE01E11Field]) -> Self {
         Self(screen: .e09, title: title, fields: rows, actions: [])
     }
+
+    /// Personal settings for E08 on the phone.
+    ///
+    /// The presentation has the notifications row, the appearance row and the two actions
+    /// of `PhoneE01E11Key.e08.allowedActions`. No workspace row is in it.
+    /// Workspace settings stay on iPad and web. The caller supplies the visible text
+    /// from the shared catalog.
+    static func personalSettings(
+        title: String,
+        notifications: PhoneE01E11Field,
+        appearance: PhoneE01E11Field,
+        notificationsActionLabel: String,
+        appearanceActionLabel: String
+    ) -> PhoneE01E11Presentation {
+        PhoneE01E11Presentation(
+            screen: .e08,
+            title: title,
+            fields: [notifications, appearance],
+            actions: [
+                PhoneE01E11ActionItem(action: .changeAppearance, label: appearanceActionLabel),
+                PhoneE01E11ActionItem(action: .manageNotifications, label: notificationsActionLabel),
+            ]
+        )
+    }
 }
 
 /// Compact phone adapter for shared E01-E11 feature presentations.
@@ -38,8 +62,34 @@ struct PhoneE01E11CompactView: View {
     let presentation: PhoneE01E11Presentation
     let mode: PhoneE01E11Mode
     let perform: (PhoneE01E11Action) -> Void
+    let quickBatch: PhoneQuickBatchPresentation?
+    let startQuickBatch: ((String) async throws -> Void)?
+
+    init(
+        presentation: PhoneE01E11Presentation,
+        mode: PhoneE01E11Mode,
+        perform: @escaping (PhoneE01E11Action) -> Void,
+        quickBatch: PhoneQuickBatchPresentation? = nil,
+        startQuickBatch: ((String) async throws -> Void)? = nil
+    ) {
+        self.presentation = presentation
+        self.mode = mode
+        self.perform = perform
+        self.quickBatch = quickBatch
+        self.startQuickBatch = startQuickBatch
+    }
 
     private var rootID: String { "phone.\(presentation.screen.rawValue)" }
+
+    /// Action rows that the list shows.
+    ///
+    /// A read-only screen (E03 boil program) shows no action row. The guard holds
+    /// even when the caller sends action items for that screen.
+    private var visibleActions: [PhoneE01E11ActionItem] {
+        let scope = presentation.screen.scope(in: mode)
+        guard scope != .unavailable, scope != .readOnly else { return [] }
+        return presentation.allowedActions(in: mode)
+    }
 
     var body: some View {
         List {
@@ -58,7 +108,7 @@ struct PhoneE01E11CompactView: View {
                 }
             }
 
-            let actions = presentation.allowedActions(in: mode)
+            let actions = visibleActions
             if !actions.isEmpty {
                 Section {
                     ForEach(actions) { item in
@@ -67,6 +117,23 @@ struct PhoneE01E11CompactView: View {
                         }
                         .accessibilityIdentifier("\(rootID).action.\(item.action.rawValue)")
                     }
+                }
+            }
+
+            if presentation.screen == .e01, let quickBatch {
+                Section {
+                    NavigationLink {
+                        PhoneQuickBatchView(
+                            presentation: quickBatch,
+                            start: { recipeVersionID in
+                                guard let startQuickBatch else { return }
+                                try await startQuickBatch(recipeVersionID)
+                            }
+                        )
+                    } label: {
+                        Text(quickBatch.title)
+                    }
+                    .accessibilityIdentifier("\(rootID).quickbatch")
                 }
             }
         }
@@ -93,7 +160,25 @@ struct PhoneE01E11CompactView: View {
                 ]
             ),
             mode: .home,
-            perform: { _ in }
+            perform: { _ in },
+            quickBatch: PhoneQuickBatchPresentation(
+                screen: .e46,
+                title: "Quick batch",
+                recipePickerLabel: "Recipe version",
+                emptyMessage: "No recipe version is available.",
+                submittingMessage: "Starting the batch.",
+                errorMessage: "The batch did not start.",
+                recipes: [
+                    PhoneQuickBatchRecipeOption(id: "rv-1", title: "Pale ale v3"),
+                ],
+                startAction: PhoneCompactAction(
+                    id: "start",
+                    title: "Start batch",
+                    systemImage: "play.fill",
+                    capability: .startBatch
+                )
+            ),
+            startQuickBatch: { _ in }
         )
     }
 }
@@ -159,5 +244,30 @@ struct PhoneE01E11CompactView: View {
             perform: { _ in }
         )
     }
+}
+
+#Preview("Phone E08 personal settings · EN") {
+    NavigationStack {
+        PhoneE01E11CompactView(
+            presentation: .personalSettings(
+                title: "Settings",
+                notifications: PhoneE01E11Field(
+                    id: "notifications",
+                    label: "Notifications",
+                    value: "On"
+                ),
+                appearance: PhoneE01E11Field(
+                    id: "appearance",
+                    label: "Appearance",
+                    value: "System"
+                ),
+                notificationsActionLabel: "Manage notifications",
+                appearanceActionLabel: "Change appearance"
+            ),
+            mode: .home,
+            perform: { _ in }
+        )
+    }
+    .accessibilityIdentifier("phone.e08.preview")
 }
 #endif

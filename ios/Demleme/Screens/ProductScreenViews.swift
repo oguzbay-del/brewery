@@ -5,6 +5,24 @@ struct ProductScreenDependencies {
     let batchStart: any BatchStartService
     let recipeScale: any RecipeScaleService
     let calculation: any RecipeCalculationService
+    let scanResolve: (any ScanResolveService)?
+    var lotTraceability: (any LotTraceabilityService)?
+
+    init(
+        recipeVersionID: String,
+        batchStart: any BatchStartService,
+        recipeScale: any RecipeScaleService,
+        calculation: any RecipeCalculationService,
+        scanResolve: (any ScanResolveService)? = nil,
+        lotTraceability: (any LotTraceabilityService)? = nil
+    ) {
+        self.recipeVersionID = recipeVersionID
+        self.batchStart = batchStart
+        self.recipeScale = recipeScale
+        self.calculation = calculation
+        self.scanResolve = scanResolve
+        self.lotTraceability = lotTraceability
+    }
 }
 
 struct IPadProductScreensView: View {
@@ -56,8 +74,14 @@ struct IPadProductScreensView: View {
     @ViewBuilder
     private func detail(_ key: ProductScreenKey) -> some View {
         let reference = ProductScreenReference.reference(for: key)
-        if key.rawValue.lowercased() == "e43" {
+        if Self.isLabelInformation(key), let service = dependencies.scanResolve {
+            LabelInformationScreen(key: key, service: service)
+        } else if key == .e50, let service = dependencies.lotTraceability {
+            LotTraceabilityScreen(service: service)
+        } else if key.rawValue.lowercased() == "e43" {
             QualityDeviationScreen(reference: reference)
+        } else if key == .e48 {
+            AccountSummaryScreen(key: key, service: AccountSummaryScreen.defaultService)
         } else {
             switch reference.route {
             case .batchStart:
@@ -79,6 +103,11 @@ struct IPadProductScreensView: View {
                 ProductScreenBlockedView(reference: reference, blocker: blocker)
             }
         }
+    }
+
+    /// E44 has no route case until #849 lands. Bind on the screen key.
+    private static func isLabelInformation(_ key: ProductScreenKey) -> Bool {
+        key.rawValue.caseInsensitiveCompare("e44") == .orderedSame
     }
 }
 
@@ -432,67 +461,3 @@ struct ProductScreenFailureView<Value: Equatable>: View {
         }
     }
 }
-
-#if DEBUG
-private enum ProductScreenPreviewData {
-    static var dependencies: ProductScreenDependencies {
-        .init(
-            recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d",
-            batchStart: FixtureBatchStartService(
-                result: .init(
-                    id: "0192f1c0-7a3b-7000-8000-00000000000e",
-                    code: "B-0002",
-                    name: "Pale Ale",
-                    stage: "planned",
-                    targetVolumeL: 20
-                )
-            ),
-            recipeScale: FixtureRecipeScaleService(
-                result: .init(
-                    batchVolumeL: 40,
-                    boilVolumeL: 50,
-                    factor: 2,
-                    lines: [
-                        .init(
-                            id: "fermentables-0",
-                            group: "fermentables",
-                            name: "Pale Malt",
-                            amount: 9,
-                            unit: "kg"
-                        ),
-                    ],
-                    engineSummary: calculation
-                )
-            ),
-            calculation: FixtureRecipeCalculationService(result: calculation)
-        )
-    }
-
-    private static var calculation: CalculationResult {
-        .init(
-            og: 1.052,
-            fg: 1.012,
-            abvPercent: 5.2,
-            ibu: 40,
-            colorSRM: 6,
-            engineVersion: "1.0.0",
-            source: "engine"
-        )
-    }
-}
-
-#Preview("IPAD-05 · light") {
-    IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
-        .preferredColorScheme(.light)
-}
-
-#Preview("IPAD-05 · dark") {
-    IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
-        .preferredColorScheme(.dark)
-}
-
-#Preview("IPAD-05 · accessibility") {
-    IPadProductScreensView(dependencies: ProductScreenPreviewData.dependencies)
-        .dynamicTypeSize(.accessibility5)
-}
-#endif
