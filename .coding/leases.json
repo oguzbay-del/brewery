@@ -1,1 +1,1 @@
-[{"body_sha": "38fe9fd98ed6ff80823341d9d03f4ee2c9c67fe128f1d86fd5da6ca2980dbc1b", "branch": "deepseek/issue-1575", "expected_head": "0000000000000000000000000000000000000000", "issue": 1575, "paths": ["sunucu/crates/support/tests"], "run_id": 49374388686}]
+[{"body_sha": "bd2626c32e8b56a77a8869c150c517c95933382dd7590e6ec04486f4fd8249d2", "branch": "deepseek/issue-1589", "expected_head": "0000000000000000000000000000000000000000", "issue": 1589, "paths": ["sunucu/crates/api/tests"], "run_id": 49384303802}]
