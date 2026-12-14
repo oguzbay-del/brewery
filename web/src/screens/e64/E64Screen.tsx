@@ -9,6 +9,18 @@ export interface E64ScreenState {
   action?: ReactNode;
 }
 
+export interface E64PinForm {
+  label: string;
+  description?: string;
+  value: string;
+  onChange: (value: string) => void;
+  submitLabel: string;
+  onSubmit: () => void;
+  isSaving?: boolean;
+  savedMessage?: string;
+  error?: string;
+}
+
 export interface E64ScreenProps {
   title: string;
   description?: string;
@@ -18,23 +30,19 @@ export interface E64ScreenProps {
   workspaceName: string;
   roleLabel: string;
   roleName: string;
-  /** Set for an expired invite. The accept action is hidden. */
+  /** Set for an expired or used invite. The accept action is hidden. */
   expired?: { title: string; body?: string; action?: ReactNode };
-  /** Set for a shared device. The PIN field is shown. */
-  pin?: {
-    label: string;
-    description?: string;
-    value: string;
-    onChange: (value: string) => void;
-    error?: string;
-  };
+  /** Set after the join. The accept action is hidden. */
+  accepted?: { title: string; body?: string };
+  /** Set on a shared device after the join. The PIN form is shown. */
+  pinForm?: E64PinForm;
   acceptLabel: string;
   onAccept: () => void;
   isAccepting?: boolean;
 }
 
 export function E64Screen(props: E64ScreenProps) {
-  const { state, expired, pin } = props;
+  const { state, expired, accepted, pinForm } = props;
 
   return (
     <div className="screen-e64">
@@ -59,6 +67,40 @@ export function E64Screen(props: E64ScreenProps) {
             <Callout tone="error" title={expired.title} action={expired.action}>
               {expired.body}
             </Callout>
+          ) : accepted ? (
+            <>
+              <Callout tone="success" title={accepted.title}>
+                {accepted.body}
+              </Callout>
+              {pinForm && (
+                <form
+                  className="screen-e64__form screen-e64__pin"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    pinForm.onSubmit();
+                  }}
+                >
+                  <h2>{pinForm.label}</h2>
+                  {pinForm.description && <p>{pinForm.description}</p>}
+                  <TextField
+                    label={pinForm.label}
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={pinForm.value}
+                    onChange={pinForm.onChange}
+                    isInvalid={Boolean(pinForm.error)}
+                  />
+                  {pinForm.error && <Callout tone="error" title={pinForm.error} />}
+                  {pinForm.savedMessage && <Callout tone="success" title={pinForm.savedMessage} />}
+                  <div>
+                    <Button type="submit" isDisabled={pinForm.isSaving}>
+                      {pinForm.submitLabel}
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </>
           ) : (
             <form
               className="screen-e64__form"
@@ -67,19 +109,6 @@ export function E64Screen(props: E64ScreenProps) {
                 props.onAccept();
               }}
             >
-              {pin && (
-                <TextField
-                  label={pin.label}
-                  description={pin.description}
-                  type="password"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={pin.value}
-                  onChange={pin.onChange}
-                  errorMessage={pin.error}
-                  isInvalid={Boolean(pin.error)}
-                />
-              )}
               <div>
                 <Button type="submit" isDisabled={props.isAccepting}>
                   {props.acceptLabel}
