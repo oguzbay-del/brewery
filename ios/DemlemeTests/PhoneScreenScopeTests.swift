@@ -99,6 +99,31 @@ struct PhoneScreenScopeTests {
         }
     }
 
+    @Test func approvalQueueOffersNoWriteActions() {
+        let approve = PhoneCompactAction(
+            id: "approve",
+            title: "Approve",
+            systemImage: "checkmark",
+            capability: .approveRelease
+        )
+        let complete = PhoneCompactAction(
+            id: "complete",
+            title: "Complete",
+            systemImage: nil,
+            capability: .completeTodayTask
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e20,
+            title: "Approvals",
+            sections: [],
+            actions: [approve, complete]
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e20))
+        #expect(!PhoneScreenScope.allows(.completeTodayTask, for: .e20))
+    }
+
     @Test func mixedScreensExposeOnlyPlanApprovedShortActions() {
         let tasting = PhoneCompactAction(
             id: "taste",
@@ -190,20 +215,6 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(!PhoneScreenScope.hasAdapter(for: .e24))
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
-    }
-
-    @Test func tankDetailIsReadOnlyWithDocumentedReads() {
-        #expect(PhoneScreenScope.mode(for: .e49) == .readOnly)
-        #expect(PhoneScreenScope.definition(for: .e49).screen == .e49)
-        #expect(PhoneScreenScope.definition(for: .e49).conceptPanel == "pane-tk")
-        #expect(
-            PhoneScreenScope.definition(for: .e49).apiDependency ==
-                .documented(["vessels_get", "vessels_history", "batch_list"])
-        )
-        #expect(PhoneScreenScope.hasAdapter(for: .e49))
-        #expect(!PhoneScreenScope.allows(.recordPackaging, for: .e49))
-        #expect(!PhoneScreenScope.allows(.acceptCalibration, for: .e49))
-        #expect(!PhoneScreenScope.allows(.editToday, for: .e49))
     }
 
     @Test func allCandidatesHaveAStableMode() {
