@@ -14,15 +14,13 @@ private actor AlertRulesTransport: ClientTransport {
 
     static let ruleID = "0192f1c0-7a3b-7000-8000-0000000000f1"
 
-    static let defaultList = """
-    {"rules":[{"id":"0192f1c0-7a3b-7000-8000-0000000000f1","name":"Boil gravity low",\
-    "metric":"og_sg","comparison":"below","threshold":1.04,"enabled":true}]}
-    """
-
     static let defaultRule = """
     {"id":"0192f1c0-7a3b-7000-8000-0000000000f1","name":"Boil gravity low",\
-    "metric":"og_sg","comparison":"below","threshold":1.04,"enabled":true}
+    "condition":{"schema_version":1,"measurement":"sg","op":"lt","value":1.04,\
+    "cooldown_min":60},"priority":2,"enabled":true,"version":1}
     """
+
+    static let defaultList = "[\(defaultRule)]"
 
     private(set) var records: [Record] = []
     private let workspaceID = "0192f1c0-7a3b-7000-8000-00000000000c"
@@ -58,7 +56,7 @@ private actor AlertRulesTransport: ClientTransport {
         if path.hasPrefix("/v1/me/session") {
             return (jsonResponse(), HTTPBody(sessionJSON))
         }
-        if path.contains("/alertrules") {
+        if path.contains("/alert-rules") {
             switch request.method {
             case .get:
                 return (jsonResponse(), HTTPBody(listJSON))
@@ -111,12 +109,12 @@ struct IPadE28AlertRulesServiceTests {
         let rules = try await service.list()
 
         #expect(rules.count == 1)
-        #expect(rules.first?.metric == "og_sg")
+        #expect(rules.first?.measurement == "sg")
 
         let records = await transport.records
         let request = try #require(records.last)
         #expect(request.method == "GET")
-        #expect(request.path.hasSuffix("/alertrules"))
+        #expect(request.path.hasSuffix("/alert-rules"))
     }
 
     @Test func createPostsRuleWithBody() async throws {
@@ -125,9 +123,10 @@ struct IPadE28AlertRulesServiceTests {
         let rule = try await service.create(
             AlertRuleDraft(
                 name: "Boil gravity low",
-                metric: "og_sg",
-                comparison: "below",
-                threshold: 1.04,
+                measurement: "sg",
+                op: "lt",
+                value: 1.04,
+                cooldownMin: 60,
                 enabled: true
             )
         )
@@ -137,15 +136,18 @@ struct IPadE28AlertRulesServiceTests {
         let records = await transport.records
         let request = try #require(records.last)
         #expect(request.method == "POST")
-        #expect(request.path.hasSuffix("/alertrules"))
+        #expect(request.path.hasSuffix("/alert-rules"))
         #expect(request.idempotencyKey != nil)
 
         let json = try bodyJSON(request.body)
         #expect(json["name"] as? String == "Boil gravity low")
         let condition = try conditionJSON(json)
-        #expect(condition["metric"] as? String == "og_sg")
-        #expect(condition["comparison"] as? String == "below")
-        #expect((condition["threshold"] as? NSNumber)?.doubleValue == 1.04)
+        #expect((condition["schema_version"] as? NSNumber)?.intValue == 1)
+        #expect(condition["measurement"] as? String == "sg")
+        #expect(condition["op"] as? String == "lt")
+        #expect((condition["value"] as? NSNumber)?.doubleValue == 1.04)
+        #expect((condition["cooldown_min"] as? NSNumber)?.intValue == 60)
+        #expect(condition["metric"] == nil)
     }
 
     @Test func updateUsesRuleIdentifier() async throws {
@@ -155,23 +157,28 @@ struct IPadE28AlertRulesServiceTests {
             id: ruleID,
             draft: AlertRuleDraft(
                 name: "Boil gravity low",
-                metric: "og_sg",
-                comparison: "below",
-                threshold: 1.04,
+                measurement: "sg",
+                op: "lt",
+                value: 1.04,
+                cooldownMin: 60,
                 enabled: false
             )
         )
 
         let records = await transport.records
         let request = try #require(records.last)
-        #expect(request.method == "PUT" || request.method == "PATCH")
-        #expect(request.path.hasSuffix("/alertrules/\(ruleID)"))
+        #expect(request.method == "PATCH")
+        #expect(request.idempotencyKey == nil)
+        #expect(request.path.hasSuffix("/alert-rules/\(ruleID)"))
 
         let json = try bodyJSON(request.body)
         let condition = try conditionJSON(json)
-        #expect(condition["metric"] as? String == "og_sg")
-        #expect(condition["comparison"] as? String == "below")
-        #expect((condition["threshold"] as? NSNumber)?.doubleValue == 1.04)
+        #expect((condition["schema_version"] as? NSNumber)?.intValue == 1)
+        #expect(condition["measurement"] as? String == "sg")
+        #expect(condition["op"] as? String == "lt")
+        #expect((condition["value"] as? NSNumber)?.doubleValue == 1.04)
+        #expect((condition["cooldown_min"] as? NSNumber)?.intValue == 60)
+        #expect(condition["metric"] == nil)
         #expect(json["enabled"] as? Bool == false)
     }
 
@@ -183,7 +190,7 @@ struct IPadE28AlertRulesServiceTests {
         let records = await transport.records
         let request = try #require(records.last)
         #expect(request.method == "DELETE")
-        #expect(request.path.hasSuffix("/alertrules/\(ruleID)"))
+        #expect(request.path.hasSuffix("/alert-rules/\(ruleID)"))
     }
 
     @Test func forbiddenMapsToPermission() {

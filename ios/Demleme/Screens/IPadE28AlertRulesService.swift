@@ -1,43 +1,73 @@
 import Foundation
+import OpenAPIRuntime
+
+/// Condition keys follow the server `Condition` (`schema_version` 1).
+enum AlertRuleChoices {
+    static let schemaVersion = 1
+    static let measurements = [
+        "sg", "temp_c", "ph", "pressure_bar", "volume_l", "abv_pct", "battery_v", "signal_dbm",
+    ]
+    static let operators = ["gt", "gte", "lt", "lte"]
+    static let defaultCooldownMin = 60
+}
 
 struct AlertRule: Equatable, Identifiable, Sendable {
     let id: String
     let name: String
-    let metric: String
-    let comparison: String
-    let threshold: Double
+    let measurement: String
+    let op: String
+    let value: Double
+    let cooldownMin: Int
     let enabled: Bool
 }
 
 struct AlertRuleDraft: Equatable, Sendable {
     var name: String
-    var metric: String
-    var comparison: String
-    var threshold: Double
+    var measurement: String
+    var op: String
+    var value: Double
+    var cooldownMin: Int
     var enabled: Bool
 
     init(
         name: String,
-        metric: String,
-        comparison: String,
-        threshold: Double,
+        measurement: String,
+        op: String,
+        value: Double,
+        cooldownMin: Int = AlertRuleChoices.defaultCooldownMin,
         enabled: Bool
     ) {
         self.name = name
-        self.metric = metric
-        self.comparison = comparison
-        self.threshold = threshold
+        self.measurement = measurement
+        self.op = op
+        self.value = value
+        self.cooldownMin = cooldownMin
         self.enabled = enabled
     }
 
     init(rule: AlertRule) {
         self.init(
             name: rule.name,
-            metric: rule.metric,
-            comparison: rule.comparison,
-            threshold: rule.threshold,
+            measurement: rule.measurement,
+            op: rule.op,
+            value: rule.value,
+            cooldownMin: rule.cooldownMin,
             enabled: rule.enabled
         )
+    }
+
+    /// The condition object of the request body. The keys are server field names.
+    var condition: OpenAPIObjectContainer {
+        var container = OpenAPIObjectContainer()
+        let values: [String: (any Sendable)?] = [
+            "schema_version": AlertRuleChoices.schemaVersion,
+            "measurement": measurement,
+            "op": op,
+            "value": value,
+            "cooldown_min": cooldownMin,
+        ]
+        container.value = values
+        return container
     }
 }
 
@@ -82,14 +112,7 @@ struct LiveAlertRulesService: AlertRulesService {
                         path: .init(workspace_id: workspaceID),
                         headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                         body: .json(
-                            .init(
-                                name: draft.name,
-                                condition: .init(
-                                    metric: draft.metric,
-                                    comparison: draft.comparison,
-                                    threshold: draft.threshold
-                                )
-                            )
+                            .init(name: draft.name, condition: draft.condition)
                         )
                     )
                 )
@@ -111,11 +134,7 @@ struct LiveAlertRulesService: AlertRulesService {
                     body: .json(
                         .init(
                             name: draft.name,
-                            condition: .init(
-                                metric: draft.metric,
-                                comparison: draft.comparison,
-                                threshold: draft.threshold
-                            ),
+                            condition: draft.condition,
                             enabled: draft.enabled
                         )
                     )
@@ -147,78 +166,45 @@ struct LiveAlertRulesService: AlertRulesService {
 }
 
 enum AlertRuleDecoding {
+    /// The list response is a bare array of `AlertRule`.
     static func decodeList(from data: Data) throws -> [AlertRule] {
-        let decoder = JSONDecoder()
-        if let wrapper = try? decoder.decode(AlertRuleListDTO.self, from: data) {
-            return wrapper.rules.map(\.result)
+        do {
+            return try JSONDecoder().decode([AlertRuleDTO].self, from: data).map(\.result)
+        } catch {
+            throw ProductScreenServiceError.unreadableResponse
         }
-        if let array = try? decoder.decode([AlertRuleDTO].self, from: data) {
-            return array.map(\.result)
-        }
-        throw ProductScreenServiceError.unreadableResponse
     }
 
     static func decodeRule(from data: Data) throws -> AlertRule {
-        let decoder = JSONDecoder()
-        if let rule = try? decoder.decode(AlertRuleDTO.self, from: data) {
-            return rule.result
+        do {
+            return try JSONDecoder().decode(AlertRuleDTO.self, from: data).result
+        } catch {
+            throw ProductScreenServiceError.unreadableResponse
         }
-        if let envelope = try? decoder.decode(AlertRuleEnvelopeDTO.self, from: data) {
-            return envelope.rule.result
-        }
-        throw ProductScreenServiceError.unreadableResponse
     }
-}
-
-private struct AlertRuleListDTO: Decodable {
-    let rules: [AlertRuleDTO]
-}
-
-private struct AlertRuleEnvelopeDTO: Decodable {
-    let rule: AlertRuleDTO
 }
 
 private struct AlertRuleDTO: Decodable {
+    struct Condition: Decodable {
+        let measurement: String
+        let op: String
+        let value: Double
+        let cooldown_min: Int?
+    }
+
     let id: String
     let name: String
-    let metric: String
-    let comparison: String
-    let threshold: Double
+    let condition: Condition
     let enabled: Bool
-
-    private enum CodingKeys: String, CodingKey {
-        case id
-        case name
-        case metric
-        case comparison
-        case threshold
-        case enabled
-        case isEnabled = "is_enabled"
-    }
-
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(String.self, forKey: .id)
-        name = try container.decode(String.self, forKey: .name)
-        metric = try container.decode(String.self, forKey: .metric)
-        comparison = try container.decode(String.self, forKey: .comparison)
-        threshold = try container.decode(Double.self, forKey: .threshold)
-        if let value = try container.decodeIfPresent(Bool.self, forKey: .enabled) {
-            enabled = value
-        } else if let value = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) {
-            enabled = value
-        } else {
-            enabled = true
-        }
-    }
 
     var result: AlertRule {
         AlertRule(
             id: id,
             name: name,
-            metric: metric,
-            comparison: comparison,
-            threshold: threshold,
+            measurement: condition.measurement,
+            op: condition.op,
+            value: condition.value,
+            cooldownMin: condition.cooldown_min ?? AlertRuleChoices.defaultCooldownMin,
             enabled: enabled
         )
     }
@@ -243,9 +229,10 @@ struct FixtureAlertRulesService: AlertRulesService {
         return AlertRule(
             id: UUID().uuidString,
             name: draft.name,
-            metric: draft.metric,
-            comparison: draft.comparison,
-            threshold: draft.threshold,
+            measurement: draft.measurement,
+            op: draft.op,
+            value: draft.value,
+            cooldownMin: draft.cooldownMin,
             enabled: draft.enabled
         )
     }
@@ -255,9 +242,10 @@ struct FixtureAlertRulesService: AlertRulesService {
         return AlertRule(
             id: id,
             name: draft.name,
-            metric: draft.metric,
-            comparison: draft.comparison,
-            threshold: draft.threshold,
+            measurement: draft.measurement,
+            op: draft.op,
+            value: draft.value,
+            cooldownMin: draft.cooldownMin,
             enabled: draft.enabled
         )
     }

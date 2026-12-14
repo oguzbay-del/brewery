@@ -30,9 +30,10 @@ private enum E28Text {
     static let editorCreate = DeliveryText(key: "e28.editor.create.title", fallback: "New alert rule")
     static let editorEdit = DeliveryText(key: "e28.editor.edit.title", fallback: "Edit alert rule")
     static let fieldName = DeliveryText(key: "e28.field.name", fallback: "Name")
-    static let fieldMetric = DeliveryText(key: "e28.field.metric", fallback: "Metric")
-    static let fieldComparison = DeliveryText(key: "e28.field.comparison", fallback: "Comparison")
-    static let fieldThreshold = DeliveryText(key: "e28.field.threshold", fallback: "Threshold")
+    static let fieldMeasurement = DeliveryText(key: "e28.field.measurement", fallback: "Measurement")
+    static let fieldOperator = DeliveryText(key: "e28.field.operator", fallback: "Comparison")
+    static let fieldValue = DeliveryText(key: "e28.field.value", fallback: "Value")
+    static let fieldCooldown = DeliveryText(key: "e28.field.cooldown", fallback: "Cooldown (min)")
     static let fieldEnabled = DeliveryText(key: "e28.field.enabled", fallback: "Enabled")
 }
 
@@ -52,9 +53,9 @@ enum E28EditorTarget: Identifiable {
         case .create:
             return AlertRuleDraft(
                 name: "",
-                metric: "",
-                comparison: "",
-                threshold: 0,
+                measurement: AlertRuleChoices.measurements[0],
+                op: AlertRuleChoices.operators[0],
+                value: 0,
                 enabled: true
             )
         case let .edit(rule):
@@ -212,7 +213,7 @@ struct IPadE28AlertRuleRow: View {
     }
 
     private var summary: String {
-        "\(rule.metric) \(rule.comparison) \(rule.threshold.formatted())"
+        "\(rule.measurement) \(rule.op) \(rule.value.formatted()) · \(rule.cooldownMin) min"
     }
 }
 
@@ -234,14 +235,24 @@ struct IPadE28AlertRuleEditor: View {
         NavigationStack {
             Form {
                 TextField(E28Text.fieldName.localized(), text: $draft.name)
-                TextField(E28Text.fieldMetric.localized(), text: $draft.metric)
-                TextField(E28Text.fieldComparison.localized(), text: $draft.comparison)
+                Picker(E28Text.fieldMeasurement.localized(), selection: $draft.measurement) {
+                    ForEach(measurementChoices, id: \.self) { Text($0).tag($0) }
+                }
+                Picker(E28Text.fieldOperator.localized(), selection: $draft.op) {
+                    ForEach(operatorChoices, id: \.self) { Text($0).tag($0) }
+                }
                 TextField(
-                    E28Text.fieldThreshold.localized(),
-                    value: $draft.threshold,
+                    E28Text.fieldValue.localized(),
+                    value: $draft.value,
                     format: .number
                 )
                 .keyboardType(.decimalPad)
+                TextField(
+                    E28Text.fieldCooldown.localized(),
+                    value: $draft.cooldownMin,
+                    format: .number
+                )
+                .keyboardType(.numberPad)
                 Toggle(E28Text.fieldEnabled.localized(), isOn: $draft.enabled)
             }
             .navigationTitle(target.editorTitle.localized())
@@ -259,8 +270,20 @@ struct IPadE28AlertRuleEditor: View {
         }
     }
 
+    private var measurementChoices: [String] {
+        AlertRuleChoices.measurements.contains(draft.measurement)
+            ? AlertRuleChoices.measurements
+            : [draft.measurement] + AlertRuleChoices.measurements
+    }
+
+    private var operatorChoices: [String] {
+        AlertRuleChoices.operators.contains(draft.op)
+            ? AlertRuleChoices.operators
+            : [draft.op] + AlertRuleChoices.operators
+    }
+
     private var canSave: Bool {
-        !isSaving && !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !isSaving && (1...10_080).contains(draft.cooldownMin) && !draft.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     @MainActor
@@ -287,17 +310,19 @@ struct IPadE28AlertRuleEditor: View {
             AlertRule(
                 id: "1",
                 name: "Boil gravity low",
-                metric: "og_sg",
-                comparison: "below",
-                threshold: 1.04,
+                measurement: "sg",
+                op: "lt",
+                value: 1.04,
+                cooldownMin: 60,
                 enabled: true
             ),
             AlertRule(
                 id: "2",
                 name: "Fermenter hot",
-                metric: "temperature_c",
-                comparison: "above",
-                threshold: 24,
+                measurement: "temp_c",
+                op: "gt",
+                value: 24,
+                cooldownMin: 120,
                 enabled: false
             ),
         ]))
