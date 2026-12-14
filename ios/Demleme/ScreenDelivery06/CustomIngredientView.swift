@@ -37,6 +37,12 @@ struct CustomIngredientView: View {
         let notes = DeliveryText(key: "ingredient.custom.notes", fallback: "Notes")
         let analysis = DeliveryText(key: "ingredient.custom.analysis", fallback: "Analysis from technical sheet")
         let save = DeliveryText(key: "ingredient.custom.save", fallback: "Save")
+        let saving = DeliveryText(key: "ingredient.custom.saving", fallback: "Saving")
+        let failed = DeliveryText(
+            key: "ingredient.custom.failed",
+            fallback: "The server could not save the ingredient."
+        )
+        let retry = DeliveryText(key: "ingredient.custom.retry", fallback: "Try again")
         let privateNote = DeliveryText(
             key: "ingredient.custom.private_note",
             fallback: "This ingredient is available only in this workspace."
@@ -98,7 +104,70 @@ struct CustomIngredientView: View {
     }
 }
 
+/// Store-driven E52 screen. It maps `DeliveryScreenState` to the form,
+/// a saving indicator, or a failure with the server `requestID`.
+struct CustomIngredientScreen: View {
+    @Bindable var store: CustomIngredientStore
+    let copy: CustomIngredientView.Copy
+
+    var body: some View {
+        switch store.phase {
+        case .loading:
+            DeliveryScreen(title: copy.title, accessibilityID: "screen.e52") {
+                ProgressView(copy.saving.localized())
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityIdentifier("e52.state.loading")
+            }
+        case let .failed(requestID):
+            DeliveryScreen(title: copy.title, accessibilityID: "screen.e52") {
+                failure(requestID: requestID)
+            }
+        case .empty, .ready:
+            CustomIngredientView(
+                draft: $store.draft,
+                canWrite: store.canWrite,
+                copy: copy,
+                save: { Task { await store.save() } }
+            )
+        }
+    }
+
+    private func failure(requestID: String?) -> some View {
+        VStack(spacing: DemlemeMetric.space2) {
+            Image(systemName: "exclamationmark.triangle")
+                .accessibilityHidden(true)
+            Text(copy.failed.localized())
+                .font(.headline)
+            if let requestID {
+                Text(requestID)
+                    .font(.caption)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("e52.requestID")
+            }
+            Button(copy.retry.localized()) {
+                Task { await store.save() }
+            }
+            .buttonStyle(.gristoraPrimary)
+            .disabled(!store.canWrite)
+            .accessibilityIdentifier("e52.retry")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("e52.state.failed")
+    }
+}
+
 #if DEBUG
+private struct PreviewCustomIngredientService: CustomIngredientService {
+    func create(_ request: CustomIngredientRequest) async throws -> CustomIngredientSaved {
+        CustomIngredientSaved(id: "preview", name: request.name)
+    }
+
+    func update(_ id: String, _ request: CustomIngredientRequest) async throws -> CustomIngredientSaved {
+        CustomIngredientSaved(id: id, name: request.name)
+    }
+}
+
 #Preview("E52 · light") {
     @Previewable @State var draft = CustomIngredientDraft(
         kind: .fermentable,
@@ -140,5 +209,24 @@ struct CustomIngredientView: View {
     }
     .preferredColorScheme(.dark)
     .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
+}
+
+#Preview("E52 screen · store") {
+    NavigationStack {
+        CustomIngredientScreen(
+            store: CustomIngredientStore(
+                draft: CustomIngredientDraft(
+                    kind: .fermentable,
+                    name: "Local Pilsner",
+                    manufacturer: "Region Malt",
+                    origin: "Örebro, Sweden",
+                    notes: "Private ingredient",
+                    detail: []
+                ),
+                service: PreviewCustomIngredientService()
+            ),
+            copy: .init()
+        )
+    }
 }
 #endif
