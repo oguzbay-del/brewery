@@ -81,12 +81,33 @@ final class IPadE20ApprovalStoreTests: XCTestCase {
     }
 
     @MainActor
+    func testRejectSendsTheReason() async {
+        let service = FakeApprovalService(versions: [Self.paleAle])
+        let store = IPadE20ApprovalStore(service: service)
+        await store.load()
+        await store.reject(Self.paleAle, reason: "  Too bitter ")
+        XCTAssertEqual(service.rejected, ["version-1"])
+        XCTAssertEqual(service.rejectReasons, ["Too bitter"])
+    }
+
+    @MainActor
+    func testRejectWithoutReasonSendsNothing() async {
+        let service = FakeApprovalService(versions: [Self.paleAle])
+        let store = IPadE20ApprovalStore(service: service)
+        await store.load()
+        await store.reject(Self.paleAle, reason: "   ")
+        XCTAssertEqual(service.rejected, [])
+        XCTAssertEqual(service.loadCount, 1)
+        XCTAssertNil(store.busyAction)
+    }
+
+    @MainActor
     func testAllActionsCallTheService() async {
         for action in IPadE20Action.allCases {
             let service = FakeApprovalService(versions: [Self.paleAle])
             let store = IPadE20ApprovalStore(service: service)
             await store.load()
-            await store.perform(action, on: Self.paleAle)
+            await store.perform(action, on: Self.paleAle, reason: "Too bitter")
             XCTAssertEqual(service.calls(for: action), ["version-1"], "\(action)")
             XCTAssertNil(store.actionFailure, "\(action)")
         }
@@ -101,6 +122,7 @@ private final class FakeApprovalService: @unchecked Sendable {
     private(set) var submitted: [String] = []
     private(set) var approved: [String] = []
     private(set) var rejected: [String] = []
+    private(set) var rejectReasons: [String] = []
     private(set) var released: [String] = []
 
     init(
@@ -150,11 +172,12 @@ extension FakeApprovalService: IPadE20ApprovalService {
         approved.append(versionID)
     }
 
-    func reject(versionID: String) async throws {
+    func reject(versionID: String, reason: String) async throws {
         if let actionFailure {
             throw actionFailure
         }
         rejected.append(versionID)
+        rejectReasons.append(reason)
     }
 
     func release(versionID: String) async throws {

@@ -9,6 +9,7 @@ struct IPadE20ApprovalView: View {
     private static let keyPrefix = "e20."
 
     @State private var store: IPadE20ApprovalStore
+    @State private var rejectReason = ""
 
     @MainActor
     init(service: any IPadE20ApprovalService) {
@@ -16,8 +17,8 @@ struct IPadE20ApprovalView: View {
     }
 
     @MainActor
-    init(api: APIClient) {
-        self.init(service: LiveIPadE20ApprovalService(api: api))
+    init(api: APIClient, recipes: [IPadE20RecipeRef] = []) {
+        self.init(service: LiveIPadE20ApprovalService(api: api, recipes: recipes))
     }
 
     var body: some View {
@@ -106,6 +107,9 @@ private extension IPadE20ApprovalView {
                 unit: "",
                 footnote: footnote(for: version)
             )
+            TextField(text("reject.reason", "Reason for rejection"), text: $rejectReason)
+                .textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("e20.rejectReason")
             actions(for: version)
         }
     }
@@ -114,7 +118,7 @@ private extension IPadE20ApprovalView {
         VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
             ForEach(IPadE20Action.allCases, id: \.self) { action in
                 Button {
-                    Task { await store.perform(action, on: version) }
+                    Task { await store.perform(action, on: version, reason: rejectReason) }
                 } label: {
                     HStack(spacing: DemlemeMetric.space2) {
                         if store.isBusy(action: action, version: version) {
@@ -127,10 +131,15 @@ private extension IPadE20ApprovalView {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.gristoraSecondary)
-                .disabled(store.isBusy)
+                .disabled(store.isBusy || isMissingReason(for: action))
                 .accessibilityIdentifier("e20.action.\(action.rawValue)")
             }
         }
+    }
+
+    /// Reject needs a reason. The server requires it.
+    func isMissingReason(for action: IPadE20Action) -> Bool {
+        action == .reject && rejectReason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     func footnote(for version: IPadE20PendingVersion) -> String {
@@ -214,6 +223,6 @@ private struct PreviewApprovalService: IPadE20ApprovalService {
 
     func submitReview(versionID: String) async throws {}
     func approve(versionID: String) async throws {}
-    func reject(versionID: String) async throws {}
+    func reject(versionID: String, reason: String) async throws {}
     func release(versionID: String) async throws {}
 }

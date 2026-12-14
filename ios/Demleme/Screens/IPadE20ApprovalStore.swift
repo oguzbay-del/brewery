@@ -99,8 +99,8 @@ final class IPadE20ApprovalStore {
         await perform(.approve, on: version)
     }
 
-    func reject(_ version: IPadE20PendingVersion) async {
-        await perform(.reject, on: version)
+    func reject(_ version: IPadE20PendingVersion, reason: String) async {
+        await perform(.reject, on: version, reason: reason)
     }
 
     func release(_ version: IPadE20PendingVersion) async {
@@ -108,13 +108,16 @@ final class IPadE20ApprovalStore {
     }
 
     /// Runs one review action. A failure keeps the list and shows a message.
-    func perform(_ action: IPadE20Action, on version: IPadE20PendingVersion) async {
+    /// Reject needs a reason. The server requires it, so an empty reason sends no request.
+    func perform(_ action: IPadE20Action, on version: IPadE20PendingVersion, reason: String = "") async {
         guard !isBusy else { return }
+        let reason = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        if action == .reject, reason.isEmpty { return }
         busyAction = action
         busyVersionID = version.id
         actionFailure = nil
         do {
-            try await call(action, versionID: version.id)
+            try await call(action, versionID: version.id, reason: reason)
         } catch {
             busyAction = nil
             busyVersionID = nil
@@ -127,14 +130,14 @@ final class IPadE20ApprovalStore {
         await load()
     }
 
-    private func call(_ action: IPadE20Action, versionID: String) async throws {
+    private func call(_ action: IPadE20Action, versionID: String, reason: String) async throws {
         switch action {
         case .submitReview:
             try await service.submitReview(versionID: versionID)
         case .approve:
             try await service.approve(versionID: versionID)
         case .reject:
-            try await service.reject(versionID: versionID)
+            try await service.reject(versionID: versionID, reason: reason)
         case .release:
             try await service.release(versionID: versionID)
         }

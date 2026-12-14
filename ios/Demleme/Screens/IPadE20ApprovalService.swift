@@ -19,11 +19,17 @@ enum IPadE20Action: String, CaseIterable, Equatable, Sendable {
     case release
 }
 
+/// A recipe whose versions the approval box reads.
+struct IPadE20RecipeRef: Equatable, Sendable {
+    let id: String
+    let name: String
+}
+
 protocol IPadE20ApprovalService: Sendable {
     func pendingVersions() async throws -> [IPadE20PendingVersion]
     func submitReview(versionID: String) async throws
     func approve(versionID: String) async throws
-    func reject(versionID: String) async throws
+    func reject(versionID: String, reason: String) async throws
     func release(versionID: String) async throws
 }
 
@@ -37,57 +43,79 @@ enum IPadE20ApprovalServiceError: Error, Equatable, Sendable {
 struct LiveIPadE20ApprovalService: IPadE20ApprovalService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    /// Recipes to read. The spec has no global approval-queue read, so the caller passes them.
+    // TODO: Replace this list with the global approval-queue read when the API adds it (#1009).
+    let recipes: [IPadE20RecipeRef]
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, recipes: [IPadE20RecipeRef] = []) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.recipes = recipes
     }
 
     func pendingVersions() async throws -> [IPadE20PendingVersion] {
         let workspaceID = try await requireWorkspace()
-        let data = try await read {
-            var query = Operations.recipe_version_list.Input.Query()
-            query.limit = 50
-            let output = try await api.client.recipe_version_list(
-                .init(path: .init(workspace_id: workspaceID), query: query)
-            )
-            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        var versions: [IPadE20PendingVersion] = []
+        for recipe in recipes {
+            let data = try await read {
+                let output = try await api.client.recipe_version_list(
+                    .init(path: .init(workspace_id: workspaceID, id: recipe.id))
+                )
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+            versions += try Self.decodePendingVersions(data, recipeName: recipe.name)
         }
-        return try Self.decodePendingVersions(data)
+        return versions
     }
 
     func submitReview(versionID: String) async throws {
         let workspaceID = try await requireWorkspace()
-        try await send {
+        try await write(versionID: versionID, workspaceID: workspaceID) { etag in
             _ = try await api.client.recipe_version_submit_review(
-                .init(path: .init(workspace_id: workspaceID, id: versionID))
+                .init(
+                    path: .init(workspace_id: workspaceID, id: versionID),
+                    headers: .init(If_hyphen_Match: etag),
+                    body: .json(.init())
+                )
             )
         }
     }
 
     func approve(versionID: String) async throws {
         let workspaceID = try await requireWorkspace()
-        try await send {
+        try await write(versionID: versionID, workspaceID: workspaceID) { etag in
             _ = try await api.client.recipe_version_approve(
-                .init(path: .init(workspace_id: workspaceID, id: versionID))
+                .init(
+                    path: .init(workspace_id: workspaceID, id: versionID),
+                    headers: .init(If_hyphen_Match: etag),
+                    body: .json(.init())
+                )
             )
         }
     }
 
-    func reject(versionID: String) async throws {
+    func reject(versionID: String, reason: String) async throws {
         let workspaceID = try await requireWorkspace()
-        try await send {
+        try await write(versionID: versionID, workspaceID: workspaceID) { etag in
             _ = try await api.client.recipe_version_reject(
-                .init(path: .init(workspace_id: workspaceID, id: versionID))
+                .init(
+                    path: .init(workspace_id: workspaceID, id: versionID),
+                    headers: .init(If_hyphen_Match: etag),
+                    body: .json(.init(reason: reason))
+                )
             )
         }
     }
 
     func release(versionID: String) async throws {
         let workspaceID = try await requireWorkspace()
-        try await send {
+        try await write(versionID: versionID, workspaceID: workspaceID) { etag in
             _ = try await api.client.recipe_version_release(
-                .init(path: .init(workspace_id: workspaceID, id: versionID))
+                .init(
+                    path: .init(workspace_id: workspaceID, id: versionID),
+                    headers: .init(If_hyphen_Match: etag),
+                    body: .json(.init())
+                )
             )
         }
     }
@@ -101,13 +129,32 @@ private extension LiveIPadE20ApprovalService {
         return workspaceID
     }
 
-    /// Runs one action call. The action does not need a response body.
+    /// Reads the current `ETag` of a version. A write needs it as `If-Match`.
+    private func currentETag(versionID: String, workspaceID: String) async throws -> String {
+        let capture = APIResponseCapture()
+        _ = try await APIClient.capturing(capture) {
+            try await api.client.recipe_version_get(
+                .init(path: .init(workspace_id: workspaceID, id: versionID))
+            )
+        }
+        guard let etag = capture.etag else {
+            throw IPadE20ApprovalServiceError.unreadableResponse
+        }
+        return etag
+    }
+
+    /// Runs one action with `If-Match` from the version `ETag` and a new `Idempotency-Key`.
     /// A 501 or 503 answer is not success: it becomes `routeNotReady`.
-    private func send(_ operation: @escaping @Sendable () async throws -> Void) async throws {
+    private func write(
+        versionID: String,
+        workspaceID: String,
+        _ operation: @escaping @Sendable (String) async throws -> Void
+    ) async throws {
         do {
-            let response = APIResponseCapture()
-            try await APIClient.capturing(response) {
-                try await operation()
+            let etag = try await currentETag(versionID: versionID, workspaceID: workspaceID)
+            let key = UUID().uuidString.lowercased()
+            try await APIClient.withHeaders(idempotencyKey: key, ifMatch: etag) {
+                try await operation(etag)
             }
         } catch {
             throw Self.serviceError(error)
@@ -142,7 +189,7 @@ private extension LiveIPadE20ApprovalService {
 }
 
 private extension LiveIPadE20ApprovalService {
-    private static func decodePendingVersions(_ data: Data) throws -> [IPadE20PendingVersion] {
+    private static func decodePendingVersions(_ data: Data, recipeName: String) throws -> [IPadE20PendingVersion] {
         let object = try JSONSerialization.jsonObject(with: data)
         let records: [[String: Any]]
         if let page = object as? [String: Any] {
@@ -155,7 +202,7 @@ private extension LiveIPadE20ApprovalService {
         } else {
             throw IPadE20ApprovalServiceError.unreadableResponse
         }
-        return records.compactMap { IPadE20PendingVersion(json: $0) }
+        return records.compactMap { IPadE20PendingVersion(json: $0, recipeName: recipeName) }
     }
 
     /// A page names its records with one of these keys.
@@ -170,16 +217,15 @@ private extension LiveIPadE20ApprovalService {
 }
 
 private extension IPadE20PendingVersion {
-    private static let nameKeys = ["recipe_name", "name", "title"]
     private static let versionKeys = ["version", "version_number", "content_version"]
     private static let statusKeys = ["review_status", "status", "stage"]
-    private static let dateKeys = ["updated_at", "reviewed_at", "created_at"]
+    private static let dateKeys = ["updated_at", "approved_at", "reviewed_at", "created_at"]
 
-    init?(json object: [String: Any]) {
+    init?(json object: [String: Any], recipeName: String) {
         guard let id = Self.text(object["id"]) else { return nil }
         self.init(
             id: id,
-            recipeName: Self.first(object, keys: Self.nameKeys) ?? id,
+            recipeName: recipeName,
             version: Self.first(object, keys: Self.versionKeys) ?? "",
             status: Self.first(object, keys: Self.statusKeys) ?? "",
             updatedAt: Self.first(object, keys: Self.dateKeys)
