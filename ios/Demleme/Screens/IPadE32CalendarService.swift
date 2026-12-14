@@ -1,20 +1,29 @@
 import CoreFoundation
 import Foundation
 
+/// Date range for the calendar list query, as ISO days (yyyy-MM-dd). Query only.
+struct IPadCalendarRange: Equatable, Sendable {
+    var from: String
+    var to: String
+}
+
 /// One backward planning request. The server owns all date math.
 struct IPadCalendarPlanRequest: Equatable, Sendable {
-    /// Target date as an ISO day (yyyy-MM-dd). The device does not shift it.
-    var targetDate: String
+    /// Recipe version that gives the durations (UUID string).
+    var recipeVersionID: String
+    /// Ready date as an ISO day (yyyy-MM-dd). The device does not shift it.
+    var readyDate: String
 }
 
 protocol IPadE32CalendarService: Sendable {
-    func loadCalendar() async throws -> IPadScreenSnapshot
+    func loadCalendar(range: IPadCalendarRange) async throws -> IPadScreenSnapshot
     func plan(_ request: IPadCalendarPlanRequest) async throws -> IPadScreenSnapshot
 }
 
 enum IPadE32CalendarServiceError: Error, Equatable, Sendable {
     case noWorkspace
     case unreadableResponse
+    case invalidRecipeVersion
 }
 
 struct LiveIPadE32CalendarService: IPadE32CalendarService {
@@ -26,13 +35,14 @@ struct LiveIPadE32CalendarService: IPadE32CalendarService {
         self.workspace = workspace ?? WorkspaceResolver(api: api)
     }
 
-    func loadCalendar() async throws -> IPadScreenSnapshot {
+    func loadCalendar(range: IPadCalendarRange) async throws -> IPadScreenSnapshot {
         let workspaceID = try await requireWorkspace()
         let data = try await capture {
-            var query = Operations.calendar_list.Input.Query()
-            query.limit = 200
             let output = try await api.client.calendar_list(
-                .init(path: .init(workspace_id: workspaceID), query: query)
+                .init(
+                    path: .init(workspace_id: workspaceID),
+                    query: .init(from: range.from, to: range.to)
+                )
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
@@ -42,12 +52,24 @@ struct LiveIPadE32CalendarService: IPadE32CalendarService {
 
     func plan(_ request: IPadCalendarPlanRequest) async throws -> IPadScreenSnapshot {
         let workspaceID = try await requireWorkspace()
+        guard let recipeVersionID = UUID(uuidString: request.recipeVersionID) else {
+            throw IPadE32CalendarServiceError.invalidRecipeVersion
+        }
+        let idempotencyKey = UUID().uuidString.lowercased()
         let data = try await capture {
-            var query = Operations.calendar_plan.Input.Query()
-            query.target_date = request.targetDate
-            let output = try await api.client.calendar_plan(
-                .init(path: .init(workspace_id: workspaceID), query: query)
-            )
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await api.client.calendar_plan(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        body: .json(
+                            .init(
+                                ready_date: request.readyDate,
+                                recipe_version_id: recipeVersionID.uuidString.lowercased()
+                            )
+                        )
+                    )
+                )
+            }
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
         let title = IPadText.state("plan")

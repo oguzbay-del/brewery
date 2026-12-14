@@ -234,6 +234,10 @@ enum IPadText {
             "records": ("Kayıt", "Records"),
             "details": ("Ayrıntılar", "Details"),
             "fixture": ("UI sınama kaydı", "UI test fixture"),
+            "calendar": ("Takvim", "Calendar"),
+            "plan": ("Planla", "Plan"),
+            "target_date": ("Hazır olma tarihi", "Ready date"),
+            "recipe_version_id": ("Tarif sürümü kimliği", "Recipe version ID"),
         ]
         let value = values[key]!
         return localized("ipad.e01e10.state.\(key)", tr: value.tr, en: value.en, locale: locale)

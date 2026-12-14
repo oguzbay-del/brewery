@@ -34,6 +34,17 @@ struct IPadE32CalendarView: View {
 
     @ViewBuilder
     private var planControls: some View {
+        TextField(
+            IPadText.state("recipe_version_id"),
+            text: Binding(
+                get: { store.recipeVersionID },
+                set: { store.setRecipeVersionID($0) }
+            )
+        )
+        .textFieldStyle(.roundedBorder)
+        .autocorrectionDisabled()
+        .textInputAutocapitalization(.never)
+        .frame(maxWidth: 360)
         DatePicker(
             selection: Binding(
                 get: { store.targetDate },
@@ -49,7 +60,7 @@ struct IPadE32CalendarView: View {
             Text(IPadText.state("plan"))
         }
         .buttonStyle(.borderedProminent)
-        .disabled(store.isLoading)
+        .disabled(!store.canPlan)
     }
 
     @ViewBuilder
