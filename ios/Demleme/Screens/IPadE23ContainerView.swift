@@ -44,16 +44,16 @@ struct IPadE23ContainerView: View {
         case .signInRequired:
             StateView(
                 kind: .permission,
-                title: UiText.text("keg.sign_in.title"),
-                message: UiText.text("keg.sign_in.message"),
+                title: UiText.text("keg.sign_in_title"),
+                message: UiText.text("keg.sign_in_message"),
                 actionTitle: UiText.text("keg.retry"),
                 action: { Task { await store.load() } }
             )
         case .permissionDenied:
             StateView(
                 kind: .permission,
-                title: UiText.text("keg.permission.title"),
-                message: UiText.text("keg.permission.message")
+                title: UiText.text("keg.permission_title"),
+                message: UiText.text("keg.permission_message")
             )
         case .allowed:
             listContent
@@ -68,13 +68,13 @@ struct IPadE23ContainerView: View {
         case .empty:
             StateView(
                 kind: .empty,
-                title: UiText.text("keg.empty.title"),
-                message: UiText.text("keg.empty.message")
+                title: UiText.text("keg.empty_title"),
+                message: UiText.text("keg.empty_message")
             )
         case let .failed(requestID):
             StateView(
                 kind: .error,
-                title: UiText.text("keg.error.title"),
+                title: UiText.text("keg.error_title"),
                 message: kegFailureMessage(requestID),
                 actionTitle: UiText.text("keg.retry"),
                 action: { Task { await store.load() } }
@@ -88,10 +88,10 @@ struct IPadE23ContainerView: View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
             HStack(spacing: DemlemeMetric.space2) {
                 Spacer()
-                Button(UiText.text("keg.scan.open")) { scanPresented = true }
+                Button(UiText.text("keg.scan_open")) { scanPresented = true }
                     .buttonStyle(.gristoraSecondary)
                     .accessibilityIdentifier("keg.scan.open")
-                Button(UiText.text("keg.create.open")) { createPresented = true }
+                Button(UiText.text("keg.create_open")) { createPresented = true }
                     .buttonStyle(.gristoraSecondary)
                     .accessibilityIdentifier("keg.create.open")
             }
@@ -136,11 +136,11 @@ private struct KegRow: View {
                     .foregroundStyle(DemlemeColor.label2)
             }
             Spacer()
-            Text(UiText.text("keg.status." + keg.status))
+            Text(UiText.text("keg.status_" + keg.status))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(DemlemeColor.label2)
             if let capacity = keg.capacityL {
-                Text("\(capacity.formatted()) \(UiText.text("keg.unit.liter"))")
+                Text("\(capacity.formatted()) \(UiText.text("keg.unit_liter"))")
                     .font(.caption)
                     .foregroundStyle(DemlemeColor.label2)
             }
@@ -171,22 +171,22 @@ private struct KegDetailSheet: View {
                     .frame(maxWidth: .infinity, alignment: .center)
             }
             .background(DemlemeColor.bg)
-            .navigationTitle(UiText.text("keg.detail.title"))
+            .navigationTitle(UiText.text("keg.detail_title"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(UiText.text("keg.detail.close")) { dismiss() }
+                    Button(UiText.text("keg.detail_close")) { dismiss() }
                 }
             }
             .task(id: kegID) { await store.loadDetail(id: kegID) }
             .confirmationDialog(
-                UiText.text("keg.detail.retire.confirm"),
+                UiText.text("keg.detail_retire_confirm"),
                 isPresented: $confirmRetire,
                 titleVisibility: .visible
             ) {
-                Button(UiText.text("keg.detail.retire"), role: .destructive) {
+                Button(UiText.text("keg.detail_retire"), role: .destructive) {
                     Task { await store.retire(id: kegID) }
                 }
-                Button(UiText.text("keg.scan.cancel"), role: .cancel) {}
+                Button(UiText.text("keg.scan_cancel"), role: .cancel) {}
             }
         }
     }
@@ -197,14 +197,14 @@ private struct KegDetailSheet: View {
         case .signInRequired:
             StateView(
                 kind: .permission,
-                title: UiText.text("keg.sign_in.title"),
-                message: UiText.text("keg.sign_in.message")
+                title: UiText.text("keg.sign_in_title"),
+                message: UiText.text("keg.sign_in_message")
             )
         case .permissionDenied:
             StateView(
                 kind: .permission,
-                title: UiText.text("keg.permission.title"),
-                message: UiText.text("keg.permission.message")
+                title: UiText.text("keg.permission_title"),
+                message: UiText.text("keg.permission_message")
             )
         case .allowed:
             detailContent
@@ -219,13 +219,13 @@ private struct KegDetailSheet: View {
         case .empty:
             StateView(
                 kind: .empty,
-                title: UiText.text("keg.empty.title"),
-                message: UiText.text("keg.empty.message")
+                title: UiText.text("keg.empty_title"),
+                message: UiText.text("keg.empty_message")
             )
         case let .failed(requestID):
             StateView(
                 kind: .error,
-                title: UiText.text("keg.error.title"),
+                title: UiText.text("keg.error_title"),
                 message: kegFailureMessage(requestID),
                 actionTitle: UiText.text("keg.retry"),
                 action: { Task { await store.loadDetail(id: kegID) } }
@@ -237,31 +237,31 @@ private struct KegDetailSheet: View {
 
     private func detailBody(_ detail: KegDetail) -> some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
-            KegDetailRow(label: UiText.text("keg.detail.code"), value: detail.code)
+            KegDetailRow(label: UiText.text("keg.detail_code"), value: detail.code)
             KegDetailRow(
-                label: UiText.text("keg.detail.status"),
-                value: UiText.text("keg.status." + detail.status)
+                label: UiText.text("keg.detail_status"),
+                value: UiText.text("keg.status_" + detail.status)
             )
             if let capacity = detail.capacityL {
                 KegDetailRow(
-                    label: UiText.text("keg.detail.capacity"),
-                    value: "\(capacity.formatted()) \(UiText.text("keg.unit.liter"))"
+                    label: UiText.text("keg.detail_capacity"),
+                    value: "\(capacity.formatted()) \(UiText.text("keg.unit_liter"))"
                 )
             }
             if let current = detail.currentVolumeL {
                 KegDetailRow(
-                    label: UiText.text("keg.detail.volume"),
-                    value: "\(current.formatted()) \(UiText.text("keg.unit.liter"))"
+                    label: UiText.text("keg.detail_volume"),
+                    value: "\(current.formatted()) \(UiText.text("keg.unit_liter"))"
                 )
             }
             if let batch = detail.batchCode ?? detail.batchID {
-                KegDetailRow(label: UiText.text("keg.detail.batch"), value: batch)
+                KegDetailRow(label: UiText.text("keg.detail_batch"), value: batch)
             }
             if let filled = detail.filledAt {
-                KegDetailRow(label: UiText.text("keg.detail.filled"), value: filled)
+                KegDetailRow(label: UiText.text("keg.detail_filled"), value: filled)
             }
             if let retired = detail.retiredAt {
-                KegDetailRow(label: UiText.text("keg.detail.retired"), value: retired)
+                KegDetailRow(label: UiText.text("keg.detail_retired"), value: retired)
             }
             Divider()
             fillSection
@@ -272,17 +272,17 @@ private struct KegDetailSheet: View {
 
     private var fillSection: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
-            Text(UiText.text("keg.detail.fill"))
+            Text(UiText.text("keg.detail_fill"))
                 .font(.headline)
                 .foregroundStyle(DemlemeColor.label)
-            TextField(UiText.text("keg.detail.fill.batch"), text: $batchID)
+            TextField(UiText.text("keg.detail_fill_batch"), text: $batchID)
                 .textFieldStyle(.roundedBorder)
                 .accessibilityIdentifier("keg.detail.fill.batch")
-            TextField(UiText.text("keg.detail.fill.volume"), text: $volume)
+            TextField(UiText.text("keg.detail_fill_volume"), text: $volume)
                 .textFieldStyle(.roundedBorder)
                 .keyboardType(.decimalPad)
                 .accessibilityIdentifier("keg.detail.fill.volume")
-            Button(UiText.text("keg.detail.fill.submit")) {
+            Button(UiText.text("keg.detail_fill_submit")) {
                 Task {
                     await store.fill(
                         id: kegID,
@@ -301,11 +301,11 @@ private struct KegDetailSheet: View {
     private var actionsSection: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
             HStack(spacing: DemlemeMetric.space2) {
-                Button(UiText.text("keg.detail.retire")) { confirmRetire = true }
+                Button(UiText.text("keg.detail_retire")) { confirmRetire = true }
                     .buttonStyle(.gristoraSecondary)
                     .disabled(store.isBusy)
                     .accessibilityIdentifier("keg.detail.retire")
-                Button(UiText.text("keg.detail.print")) {
+                Button(UiText.text("keg.detail_print")) {
                     Task { await store.printLabel(id: kegID) }
                 }
                 .buttonStyle(.gristoraSecondary)
@@ -313,7 +313,7 @@ private struct KegDetailSheet: View {
                 .accessibilityIdentifier("keg.detail.print")
             }
             if let label = store.lastLabel {
-                Text("\(UiText.text("keg.detail.print.done")) \(label.code)")
+                Text("\(UiText.text("keg.detail_print_done")) \(label.code)")
                     .font(.footnote)
                     .foregroundStyle(DemlemeColor.green)
                     .accessibilityIdentifier("keg.detail.print.done")
@@ -369,19 +369,19 @@ private struct KegScanSheet: View {
                     )
                     .accessibilityIdentifier("keg.scan.view")
                 } else {
-                    Text(UiText.text("keg.scan.unavailable"))
+                    Text(UiText.text("keg.scan_unavailable"))
                         .font(.footnote)
                         .foregroundStyle(DemlemeColor.label2)
                         .accessibilityIdentifier("keg.scan.unavailable")
                 }
-                TextField(UiText.text("keg.scan.placeholder"), text: $code)
+                TextField(UiText.text("keg.scan_placeholder"), text: $code)
                     .textFieldStyle(.roundedBorder)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .submitLabel(.go)
                     .onSubmit { onResolve(code) }
                     .accessibilityIdentifier("keg.scan.field")
-                Button(UiText.text("keg.scan.resolve")) { onResolve(code) }
+                Button(UiText.text("keg.scan_resolve")) { onResolve(code) }
                     .buttonStyle(.gristoraPrimary)
                     .disabled(code.isEmpty)
                     .accessibilityIdentifier("keg.scan.resolve")
@@ -389,10 +389,10 @@ private struct KegScanSheet: View {
             .padding(DemlemeMetric.space4)
             .frame(maxWidth: DemlemeMetric.contentMax, alignment: .leading)
             .frame(maxWidth: .infinity, alignment: .center)
-            .navigationTitle(UiText.text("keg.scan.title"))
+            .navigationTitle(UiText.text("keg.scan_title"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(UiText.text("keg.scan.cancel")) { dismiss() }
+                    Button(UiText.text("keg.scan_cancel")) { dismiss() }
                 }
             }
         }
@@ -409,24 +409,24 @@ private struct KegCreateSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                TextField(UiText.text("keg.create.code"), text: $code)
+                TextField(UiText.text("keg.create_code"), text: $code)
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
-                TextField(UiText.text("keg.create.name"), text: $name)
-                TextField(UiText.text("keg.create.capacity"), text: $capacity)
+                TextField(UiText.text("keg.create_name"), text: $name)
+                TextField(UiText.text("keg.create_capacity"), text: $capacity)
                     .keyboardType(.decimalPad)
                 if let failure = store.actionError {
                     Text(kegActionMessage(failure))
                         .foregroundStyle(DemlemeColor.red)
                 }
             }
-            .navigationTitle(UiText.text("keg.create.title"))
+            .navigationTitle(UiText.text("keg.create_title"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(UiText.text("keg.scan.cancel")) { dismiss() }
+                    Button(UiText.text("keg.scan_cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(UiText.text("keg.create.submit")) {
+                    Button(UiText.text("keg.create_submit")) {
                         Task {
                             let created = await store.create(
                                 code: code,
@@ -447,21 +447,21 @@ private struct KegCreateSheet: View {
 
 private func kegFailureMessage(_ requestID: String?) -> String {
     if let requestID {
-        return UiText.text("keg.error.message") + " " + requestID
+        return UiText.text("keg.error_message") + " " + requestID
     }
-    return UiText.text("keg.error.message")
+    return UiText.text("keg.error_message")
 }
 
 private func kegActionMessage(_ failure: KegActionFailure) -> String {
     switch failure {
     case .signInRequired:
-        return UiText.text("keg.action.sign_in")
+        return UiText.text("keg.action_sign_in")
     case .permissionDenied:
-        return UiText.text("keg.action.permission")
+        return UiText.text("keg.action_permission")
     case let .failed(requestID):
         if let requestID {
-            return UiText.text("keg.action.failed") + " " + requestID
+            return UiText.text("keg.action_failed") + " " + requestID
         }
-        return UiText.text("keg.action.failed")
+        return UiText.text("keg.action_failed")
     }
 }
