@@ -5,6 +5,8 @@ import {
   createSupportRequest,
   getSupportRequest,
   listSupportRequests,
+  supportFailure,
+  supportFailureForStatus,
 } from './api';
 
 function jsonResponse(body: unknown, init: ResponseInit = {}): Response {
@@ -100,5 +102,37 @@ describe('support api errors', () => {
     const promise = listSupportRequests('ws');
     await expect(promise).rejects.toBeInstanceOf(ApiError);
     await expect(promise).rejects.toMatchObject({ status: 422, code: 'validation_failed' });
+  });
+});
+
+describe('support failure state', () => {
+  it.each([
+    { status: 403, code: 'forbidden', kind: 'permission' },
+    { status: 409, code: 'conflict', kind: 'error' },
+    { status: 429, code: 'rate_limited', kind: 'error' },
+  ] as const)(
+    'maps a $status answer from a support call to a $kind state',
+    async ({ status, code, kind }) => {
+      const fetchMock = vi.fn().mockResolvedValue(problemResponse(status, code));
+      vi.stubGlobal('fetch', fetchMock);
+
+      const error: unknown = await getSupportRequest('ws', 'r1').then(
+        () => undefined,
+        (caught: unknown) => caught,
+      );
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect(error).toMatchObject({ status, code });
+
+      const state = supportFailure(error);
+      expect(state.kind).toBe(kind);
+      expect(state.status.title.length).toBeGreaterThan(0);
+      expect(state.status.description.length).toBeGreaterThan(0);
+    },
+  );
+
+  it('uses the internal error state when the answer has no known status', () => {
+    expect(supportFailureForStatus(undefined).kind).toBe('error');
+    expect(supportFailure(new Error('network')).kind).toBe('error');
   });
 });

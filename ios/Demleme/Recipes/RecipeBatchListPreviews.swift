@@ -18,6 +18,20 @@ private struct PreviewRecipeBatchListService: RecipeBatchListService {
             nextCursor: nil
         )
     }
+
+    func folders(workspaceID: String) async throws -> [RecipeBatchFilterOption] {
+        empty ? [] : [
+            .init(id: "folder-1", label: "IPAs"),
+            .init(id: "folder-2", label: "Stouts"),
+        ]
+    }
+
+    func tags(workspaceID: String) async throws -> [RecipeBatchFilterOption] {
+        empty ? [] : [
+            .init(id: "tag-1", label: "Citrus"),
+            .init(id: "tag-2", label: "Roast"),
+        ]
+    }
 }
 
 private let previewLabels = RecipeBatchListLabels(
@@ -27,9 +41,16 @@ private let previewLabels = RecipeBatchListLabels(
     stageNames: ["planned": "Planned"]
 )
 
+/// The store is main-actor isolated, so this helper is too. A #Preview body is
+/// already main-actor isolated, so the previews call this helper directly.
+@MainActor
+private func previewStore(empty: Bool = false) -> RecipeBatchListStore {
+    RecipeBatchListStore(service: PreviewRecipeBatchListService(empty: empty), workspaceID: "preview")
+}
+
 #Preview("Recipes") {
     RecipeBatchListView(
-        store: RecipeBatchListStore(service: PreviewRecipeBatchListService(empty: false), workspaceID: "preview"),
+        store: previewStore(),
         labels: previewLabels,
         onSelect: { _ in }
     )
@@ -37,9 +58,51 @@ private let previewLabels = RecipeBatchListLabels(
 
 #Preview("Empty") {
     RecipeBatchListView(
-        store: RecipeBatchListStore(service: PreviewRecipeBatchListService(empty: true), workspaceID: "preview"),
+        store: previewStore(empty: true),
         labels: previewLabels,
         onSelect: { _ in }
     )
+}
+
+// MARK: - iPad previews
+
+// iPad 11-inch portrait: 834 x 1194 points.
+#Preview("iPad 11-inch portrait") {
+    RecipeBatchListView(
+        store: previewStore(),
+        labels: previewLabels,
+        onSelect: { _ in }
+    )
+    .frame(width: 834, height: 1194)
+}
+
+// iPad 11-inch landscape: 1194 x 834 points.
+#Preview("iPad 11-inch landscape") {
+    RecipeBatchListView(
+        store: previewStore(),
+        labels: previewLabels,
+        onSelect: { _ in }
+    )
+    .frame(width: 1194, height: 834)
+}
+
+// iPad 13-inch portrait: 1024 x 1366 points.
+#Preview("iPad 13-inch portrait") {
+    RecipeBatchListView(
+        store: previewStore(),
+        labels: previewLabels,
+        onSelect: { _ in }
+    )
+    .frame(width: 1024, height: 1366)
+}
+
+// iPad 13-inch landscape: 1366 x 1024 points.
+#Preview("iPad 13-inch landscape") {
+    RecipeBatchListView(
+        store: previewStore(),
+        labels: previewLabels,
+        onSelect: { _ in }
+    )
+    .frame(width: 1366, height: 1024)
 }
 #endif
