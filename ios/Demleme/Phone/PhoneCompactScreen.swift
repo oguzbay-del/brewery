@@ -16,6 +16,8 @@ struct PhoneCompactScreen: View {
                 ),
                 onAction: onAction
             )
+        } else if presentation.screen == .e20 {
+            PhoneE20CompactView(presentation: presentation)
         } else if presentation.screen == .e25 {
             PhoneE25CompactView(presentation: presentation)
         } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {

@@ -12,9 +12,13 @@ extension IPadScreenRecord {
         "form_type", "content_type", "size_bytes", "sha256", "legal_hold",
     ]
 
-    init?(_ object: [String: Any]) {
-        let id = Self.scalar(object["id"]) ?? Self.uuid()
-        let title = Self.first(object, keys: Self.titleKeys) ?? id
+    init?(
+        _ object: [String: Any],
+        recordID: String? = nil,
+        displayTitle: String? = nil
+    ) {
+        let id = recordID ?? Self.scalar(object["id"]) ?? Self.uuid()
+        let title = displayTitle ?? Self.first(object, keys: Self.titleKeys) ?? id
         let summary = Self.first(object, keys: Self.summaryKeys)
         let fields = Self.visibleFieldKeys.compactMap { key -> IPadRecordField? in
             guard let raw = object[key] else { return nil }
