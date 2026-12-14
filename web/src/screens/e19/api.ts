@@ -6,7 +6,7 @@ export type OperatorToday = components['schemas']['OperatorToday'];
 /**
  * Reads the operator Today aggregate for one workspace.
  *
- * The function sends `GET /v1/workspaces/{workspace}/today`.
+ * The function sends `GET /v1/workspaces/{workspace}/today` (operationId `today_get`).
  * It adds the `date` query parameter only when `date` is given.
  * It returns the server response without a change.
  */
