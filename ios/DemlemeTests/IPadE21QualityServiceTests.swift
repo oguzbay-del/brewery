@@ -153,7 +153,7 @@ struct IPadE21QualityServiceTests {
         )
         #expect((json["value"] as? NSNumber)?.doubleValue == 1.051)
         #expect(json["unit"] as? String == "sg")
-        #expect(json["measured_at"] as? String != nil)
+        #expect(json["measured_at"] is String)
     }
 
     @Test func releaseSendsPostWithDecisionAndIdempotencyKey() async throws {
