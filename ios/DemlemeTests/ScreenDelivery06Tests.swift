@@ -1,4 +1,5 @@
 @testable import Demleme
+import Foundation
 import SwiftUI
 import Testing
 
@@ -95,5 +96,268 @@ struct DeliveryFeatureModelTests {
             .filter { $0.isOwnedByThisPackage && !$0.hasCommonIPhoneModel }
             .map(\.key)
         #expect(iPadOnly == ["E55", "E56"])
+    }
+}
+
+@MainActor
+private final class StubTodayLayoutService: TodayLayoutService {
+    private let loadResult: Result<TodayLayoutScreenModel, any Error>
+    private let updateResult: Result<TodayLayoutScreenModel, any Error>
+    private(set) var updateCalls = 0
+
+    init(
+        model: TodayLayoutScreenModel = .empty,
+        loadResult: Result<TodayLayoutScreenModel, any Error>? = nil,
+        updateResult: Result<TodayLayoutScreenModel, any Error>? = nil
+    ) {
+        let success = Result<TodayLayoutScreenModel, any Error>.success(model)
+        self.loadResult = loadResult ?? success
+        self.updateResult = updateResult ?? success
+    }
+
+    func load() async throws -> TodayLayoutScreenModel {
+        try loadResult.get()
+    }
+
+    func create(_ model: TodayLayoutScreenModel) async throws -> TodayLayoutScreenModel {
+        try loadResult.get()
+    }
+
+    func update(_ model: TodayLayoutScreenModel) async throws -> TodayLayoutScreenModel {
+        updateCalls += 1
+        return try updateResult.get()
+    }
+}
+
+@MainActor
+struct TodayLayoutStoreTests {
+    @Test func loadingKeepsServerCardOrderAndSavedViews() async {
+        let model = TodayLayoutScreenModel(
+            cards: [
+                TodayDashboardCard(id: "mash", enabled: true, title: "Mash", detail: "Step 1"),
+                TodayDashboardCard(id: "boil", enabled: false, title: "Boil", detail: "Step 2"),
+                TodayDashboardCard(id: "ferment", enabled: true, title: "Ferment", detail: "Step 3"),
+            ],
+            availableCards: [],
+            savedViews: [
+                TodaySavedView(id: "all", title: "All", selected: false),
+                TodaySavedView(id: "mine", title: "Mine", selected: true),
+            ]
+        )
+        let store = TodayLayoutStore(service: StubTodayLayoutService(model: model))
+
+        await store.load()
+
+        guard case let .ready(loaded) = store.state else {
+            Issue.record("Expected a ready state, got \(store.state)")
+            return
+        }
+        #expect(loaded.cards.map(\.id) == ["mash", "boil", "ferment"])
+        #expect(loaded.savedViews.map(\.id) == ["all", "mine"])
+        #expect(loaded.savedViews.first(where: \.selected)?.id == "mine")
+    }
+
+    @Test func emptyServerModelMapsToEmptyState() async {
+        let store = TodayLayoutStore(service: StubTodayLayoutService(model: .empty))
+
+        await store.load()
+
+        guard case .empty = store.state else {
+            Issue.record("Expected an empty state, got \(store.state)")
+            return
+        }
+    }
+
+    @Test func failedStateCarriesRequestID() async {
+        let error = TodayLayoutStoreError.request(requestID: "req-42")
+        let store = TodayLayoutStore(
+            service: StubTodayLayoutService(loadResult: .failure(error))
+        )
+
+        await store.load()
+
+        guard case let .failed(requestID) = store.state else {
+            Issue.record("Expected a failed state, got \(store.state)")
+            return
+        }
+        #expect(requestID == "req-42")
+    }
+
+    @Test func saveMapsTheServerResponseAndSavedView() async {
+        let response = TodayLayoutScreenModel(
+            cards: [TodayDashboardCard(id: "cold", enabled: true, title: "Cold", detail: "")],
+            availableCards: [],
+            savedViews: [TodaySavedView(id: "mine", title: "Mine", selected: true)]
+        )
+        let stub = StubTodayLayoutService(model: .empty, updateResult: .success(response))
+        let store = TodayLayoutStore(service: stub)
+
+        await store.save(.empty)
+
+        #expect(stub.updateCalls == 1)
+        #expect(store.savedViewID == "mine")
+        guard case let .ready(saved) = store.state else {
+            Issue.record("Expected a ready state, got \(store.state)")
+            return
+        }
+        #expect(saved.cards.map(\.id) == ["cold"])
+    }
+
+    @Test func saveDoesNothingWhenTheUserCannotWrite() async {
+        let stub = StubTodayLayoutService(model: .empty)
+        let store = TodayLayoutStore(service: stub, canWrite: false)
+
+        await store.save(.empty)
+
+        #expect(stub.updateCalls == 0)
+        #expect(store.savedViewID == nil)
+    }
+}
+
+// MARK: - E53 water report save
+
+actor WaterReportMockService: WaterReportServing {
+    private(set) var createCount = 0
+    private(set) var updateCount = 0
+    private let snapshot: WaterProfileSnapshot
+    private let failure: (any Error)?
+
+    init(snapshot: WaterProfileSnapshot, failure: (any Error)? = nil) {
+        self.snapshot = snapshot
+        self.failure = failure
+    }
+
+    func create(_ input: WaterProfileInput) async throws -> WaterProfileSnapshot {
+        createCount += 1
+        if let failure { throw failure }
+        return snapshot
+    }
+
+    func update(id: String, input: WaterProfileInput) async throws -> WaterProfileSnapshot {
+        updateCount += 1
+        if let failure { throw failure }
+        return snapshot
+    }
+
+    func counts() -> (create: Int, update: Int) {
+        (createCount, updateCount)
+    }
+}
+
+@MainActor
+struct WaterReportStoreTests {
+    private let snapshot = WaterProfileSnapshot(
+        id: "profile-1",
+        name: "Istanbul supply",
+        reportDate: "2026-09",
+        ions: [WaterIonValue(id: "ca", amount: 38, unit: "mg/L")],
+        serverAnalysis: "Server ion-balance result: consistent",
+        reminder: "6 months",
+        documentLabel: "report.pdf"
+    )
+
+    private func makeDraft() -> WaterReportDraft {
+        WaterReportDraft(
+            profileName: "Istanbul supply",
+            ions: [
+                DeliveryEditableField(
+                    id: "ca",
+                    label: DeliveryText(key: "water.calcium_ppm", fallback: "Calcium"),
+                    value: "38",
+                    unit: "mg/L"
+                )
+            ],
+            reportDate: "2026-09",
+            documentLabel: "report.pdf",
+            serverAnalysis: nil,
+            reminder: nil
+        )
+    }
+
+    private func isReady(
+        _ state: DeliveryScreenState<WaterProfileSnapshot>,
+        equals expected: WaterProfileSnapshot
+    ) -> Bool {
+        if case let .ready(value) = state { return value == expected }
+        return false
+    }
+
+    private func isEmpty(_ state: DeliveryScreenState<WaterProfileSnapshot>) -> Bool {
+        if case .empty = state { return true }
+        return false
+    }
+
+    private func didFail(_ state: DeliveryScreenState<WaterProfileSnapshot>) -> Bool {
+        if case .failed = state { return true }
+        return false
+    }
+
+    private func failedRequestID(_ state: DeliveryScreenState<WaterProfileSnapshot>) -> String? {
+        if case let .failed(requestID) = state { return requestID }
+        return nil
+    }
+
+    @Test func saveCreatesWhenNoProfileExists() async {
+        let service = WaterReportMockService(snapshot: snapshot)
+        let store = WaterReportStore(draft: makeDraft(), canWrite: true, service: service)
+        await store.save()
+        #expect(isReady(store.state, equals: snapshot))
+        let counts = await service.counts()
+        #expect(counts.create == 1)
+        #expect(counts.update == 0)
+    }
+
+    @Test func secondSaveUpdatesTheCreatedProfile() async {
+        let service = WaterReportMockService(snapshot: snapshot)
+        let store = WaterReportStore(draft: makeDraft(), canWrite: true, service: service)
+        await store.save()
+        await store.save()
+        #expect(isReady(store.state, equals: snapshot))
+        let counts = await service.counts()
+        #expect(counts.create == 1)
+        #expect(counts.update == 1)
+    }
+
+    @Test func failureWithoutRequestIDMapsToFailed() async {
+        let service = WaterReportMockService(
+            snapshot: snapshot,
+            failure: URLError(.notConnectedToInternet)
+        )
+        let store = WaterReportStore(draft: makeDraft(), canWrite: true, service: service)
+        await store.save()
+        #expect(didFail(store.state))
+        #expect(failedRequestID(store.state) == nil)
+    }
+
+    @Test func readOnlyStoreDoesNotSave() async {
+        let service = WaterReportMockService(snapshot: snapshot)
+        let store = WaterReportStore(draft: makeDraft(), canWrite: false, service: service)
+        await store.save()
+        #expect(isEmpty(store.state))
+        let counts = await service.counts()
+        #expect(counts.create == 0)
+        #expect(counts.update == 0)
+    }
+
+    @Test func invalidIonValueFailsWithoutCallingTheService() async {
+        var draft = makeDraft()
+        draft.ions = [
+            DeliveryEditableField(
+                id: "ca",
+                label: DeliveryText(key: "water.calcium_ppm", fallback: "Calcium"),
+                value: "not a number"
+            )
+        ]
+        let service = WaterReportMockService(snapshot: snapshot)
+        let store = WaterReportStore(draft: draft, canWrite: true, service: service)
+        await store.save()
+        #expect(didFail(store.state))
+        #expect(failedRequestID(store.state) == nil)
+        let counts = await service.counts()
+        #expect(counts.create == 0)
+    }
+
+    @Test func requestIDIsNilForANonAPIError() {
+        #expect(WaterReportStore.requestID(from: URLError(.badServerResponse)) == nil)
     }
 }

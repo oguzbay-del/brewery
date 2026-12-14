@@ -161,7 +161,9 @@ function InvitationScreenSession({
   }
 
   async function revoke(invitationId: string) {
+    if (!canWrite) return;
     setRevokeId(invitationId);
+    setSubmit('idle');
     setMessage('');
     try {
       await revokeInvitation(workspaceId, invitationId);
@@ -194,6 +196,10 @@ function InvitationScreenSession({
     <section className="access-screen" aria-labelledby={`${id}-title`}>
       <h1 id={`${id}-title`}>{labels.title}</h1>
       {!canWrite && <Callout tone="warning" title={labels.readOnly} />}
+      {submit === 'invalid' && <Callout tone="error" title={labels.invalidEmail} />}
+      {submit === 'denied' && <Callout tone="warning" title={labels.denied} />}
+      {submit === 'step-up' && <Callout tone="warning" title={labels.stepUp} />}
+      {submit === 'error' && <Callout tone="error" title={labels.error} />}
       {message && <p role="status">{message}</p>}
       {load.kind === 'loading' && <StateView kind="loading" title={labels.loading} />}
       {load.kind === 'error' && (
@@ -207,60 +213,60 @@ function InvitationScreenSession({
           }
         />
       )}
-      {load.kind === 'ready' && load.roles.length === 0 && (
-        <StateView kind="empty" title={labels.emptyRoles} />
-      )}
-      {load.kind === 'ready' && load.roles.length > 0 && (
+      {load.kind === 'ready' && (
         <>
-          <form onSubmit={send}>
-            <label htmlFor={`${id}-email`}>{labels.email}</label>
-            <input
-              id={`${id}-email`}
-              type="email"
-              autoComplete="email"
-              value={email}
-              disabled={!canWrite || submit === 'pending'}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-            <label htmlFor={`${id}-role`}>{labels.role}</label>
-            <select
-              id={`${id}-role`}
-              value={roleId}
-              disabled={!canWrite || submit === 'pending'}
-              onChange={(event) => setRoleId(event.target.value)}
-            >
-              {load.roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
-            {scopes.length > 0 && (
-              <>
-                <label htmlFor={`${id}-scope`}>{labels.scope}</label>
-                <select
-                  id={`${id}-scope`}
-                  value={scopeKey}
-                  disabled={!canWrite || submit === 'pending'}
-                  onChange={(event) => setScopeKey(event.target.value)}
-                >
-                  <option value="">{labels.workspaceScope}</option>
-                  {scopes.map((scope) => (
-                    <option key={`${scope.kind}:${scope.id}`} value={`${scope.kind}:${scope.id}`}>
-                      {scope.label}
-                    </option>
-                  ))}
-                </select>
-              </>
-            )}
-            {submit === 'invalid' && <Callout tone="error" title={labels.invalidEmail} />}
-            {submit === 'denied' && <Callout tone="warning" title={labels.denied} />}
-            {submit === 'step-up' && <Callout tone="warning" title={labels.stepUp} />}
-            {submit === 'error' && <Callout tone="error" title={labels.error} />}
-            <button type="submit" disabled={!canWrite || submit === 'pending'}>
-              {submit === 'pending' ? labels.sending : labels.send}
-            </button>
-          </form>
+          {load.roles.length === 0 ? (
+            <StateView kind="empty" title={labels.emptyRoles} />
+          ) : (
+            <form onSubmit={send}>
+              <label htmlFor={`${id}-email`}>{labels.email}</label>
+              <input
+                id={`${id}-email`}
+                type="email"
+                autoComplete="email"
+                value={email}
+                disabled={!canWrite || submit === 'pending'}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (submit === 'invalid') setSubmit('idle');
+                }}
+              />
+              <label htmlFor={`${id}-role`}>{labels.role}</label>
+              <select
+                id={`${id}-role`}
+                value={roleId}
+                disabled={!canWrite || submit === 'pending'}
+                onChange={(event) => setRoleId(event.target.value)}
+              >
+                {load.roles.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {role.name}
+                  </option>
+                ))}
+              </select>
+              {scopes.length > 0 && (
+                <>
+                  <label htmlFor={`${id}-scope`}>{labels.scope}</label>
+                  <select
+                    id={`${id}-scope`}
+                    value={scopeKey}
+                    disabled={!canWrite || submit === 'pending'}
+                    onChange={(event) => setScopeKey(event.target.value)}
+                  >
+                    <option value="">{labels.workspaceScope}</option>
+                    {scopes.map((scope) => (
+                      <option key={`${scope.kind}:${scope.id}`} value={`${scope.kind}:${scope.id}`}>
+                        {scope.label}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              )}
+              <button type="submit" disabled={!canWrite || submit === 'pending'}>
+                {submit === 'pending' ? labels.sending : labels.send}
+              </button>
+            </form>
+          )}
           <section aria-labelledby={`${id}-pending`}>
             <h2 id={`${id}-pending`}>{labels.pendingTitle}</h2>
             {load.invitations.length === 0 ? (
