@@ -33,6 +33,12 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K23 | #1002 rapor ucu | `export_create` kalır, rapor v1'de ayrı uç | cevap (13.12.2026) |
 | K24 | #995 sonuç yerine geçme | Yeni sonuç eskisini geçersiz kılar; eski sonuç denetim için kalır | cevap (13.12.2026) |
 | K25 | #998 başarısız CIP | Dolumu engeller, gerekçeyle geçilebilir uyarı | cevap (13.12.2026) |
+| K26 | GitHub API kotası (guard) | Guard anlık görüntüsü pickup'ta bir kez hesaplanır, işçilere artifact ile verilir (PR #1610) | cevap (14.12.2026) |
+| K27 | #1605 inceleme olayları | Yeni `recipe_review_events` tablosu | cevap (14.12.2026) |
+| K28 | #1607 kalite sonucu | `pass: bool` yerine `outcome` (pass/fail/unknown), sözleşme #885 üzerinden | cevap (14.12.2026) |
+| K29 | #1607 `fail` sonucu | Serbest bırakmayı engeller | cevap (14.12.2026) |
+| K30 | #1605 kendi onayı | HTTP 403 | cevap (14.12.2026) |
+| K31 | #1610 kırmızı test | Teşhis log'u eklendi; sebep Python 3.14 `ResourceWarning` satırıydı, test düzeltildi | cevap (14.12.2026) |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 
