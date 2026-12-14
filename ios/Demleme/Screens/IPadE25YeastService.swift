@@ -2,15 +2,20 @@ import Foundation
 
 struct IPadE25YeastHarvest: Identifiable, Equatable, Sendable {
     let id: String
-    let name: String
-    let harvestedAt: String?
-    let volumeL: Double?
+    let batchID: String
+    let generation: Int
+    let amountMl: Double
+    let harvestedAt: Date
+    let viabilityPct: Double?
     let notes: String?
 }
 
-struct YeastHarvestCreateRequest: Sendable {
-    let name: String
-    let volumeL: Double?
+struct YeastHarvestCreateRequest: Equatable, Sendable {
+    let batchID: String
+    let harvestedAt: Date
+    let amountMl: Double
+    let sourceGeneration: Int
+    let viabilityPct: Double?
     let notes: String?
 }
 
@@ -50,7 +55,7 @@ struct LiveYeastHarvestService: YeastHarvestService {
         guard case .ok = output, let data = capture.data else {
             throw IPadE25YeastError.unreadableResponse
         }
-        return try decodeYeast(YeastHarvestListDTO.self, from: data).harvests.map(\.model)
+        return try decodeYeast(YeastHarvestListDTO.self, from: data).items.map(\.model)
     }
 
     func create(_ request: YeastHarvestCreateRequest) async throws -> IPadE25YeastHarvest {
@@ -63,13 +68,14 @@ struct LiveYeastHarvestService: YeastHarvestService {
             try await APIClient.capturing(capture) {
                 try await api.client.yeast_harvest_create(
                     .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                        path: .init(workspace_id: workspaceID, batch_id: request.batchID),
                         body: .json(
                             .init(
-                                name: request.name,
-                                volume_l: request.volumeL,
-                                notes: request.notes
+                                amount_ml: request.amountMl,
+                                harvested_at: request.harvestedAt,
+                                notes: request.notes,
+                                source_generation: Int32(clamping: request.sourceGeneration),
+                                viability_pct: request.viabilityPct
                             )
                         )
                     )
@@ -86,6 +92,18 @@ struct LiveYeastHarvestService: YeastHarvestService {
 private func decodeYeast<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase
+    decoder.dateDecodingStrategy = .custom { decoder in
+        let text = try decoder.singleValueContainer().decode(String.self)
+        let plain = ISO8601DateFormatter()
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let date = plain.date(from: text) ?? fractional.date(from: text) else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: decoder.codingPath, debugDescription: "bad date")
+            )
+        }
+        return date
+    }
     do {
         return try decoder.decode(type, from: data)
     } catch {
@@ -94,22 +112,26 @@ private func decodeYeast<T: Decodable>(_ type: T.Type, from data: Data) throws -
 }
 
 private struct YeastHarvestListDTO: Decodable {
-    let harvests: [YeastHarvestDTO]
+    let items: [YeastHarvestDTO]
 }
 
 private struct YeastHarvestDTO: Decodable {
     let id: String
-    let name: String
-    let harvestedAt: String?
-    let volumeL: Double?
+    let batchId: String
+    let generation: Int
+    let amountMl: Double
+    let harvestedAt: Date
+    let viabilityPct: Double?
     let notes: String?
 
     var model: IPadE25YeastHarvest {
         IPadE25YeastHarvest(
             id: id,
-            name: name,
+            batchID: batchId,
+            generation: generation,
+            amountMl: amountMl,
             harvestedAt: harvestedAt,
-            volumeL: volumeL,
+            viabilityPct: viabilityPct,
             notes: notes
         )
     }
@@ -134,9 +156,11 @@ struct FixtureYeastHarvestService: YeastHarvestService {
         }
         return createResult ?? IPadE25YeastHarvest(
             id: "new",
-            name: request.name,
-            harvestedAt: nil,
-            volumeL: request.volumeL,
+            batchID: request.batchID,
+            generation: request.sourceGeneration + 1,
+            amountMl: request.amountMl,
+            harvestedAt: request.harvestedAt,
+            viabilityPct: request.viabilityPct,
             notes: request.notes
         )
     }

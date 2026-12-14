@@ -14,6 +14,7 @@ private actor YeastTransport: ClientTransport {
 
     private(set) var records: [RequestRecord] = []
     private let workspaceID = "0192f1c0-7a3b-7000-8000-0000000000c1"
+    private let batchID = "0192f1c0-7a3b-7000-8000-0000000000b1"
     private let statusOverride: HTTPResponse.Status?
 
     init(statusOverride: HTTPResponse.Status? = nil) {
@@ -73,15 +74,18 @@ private actor YeastTransport: ClientTransport {
 
     private var listJSON: String {
         """
-        {"harvests":[{"id":"0192f1c0-7a3b-7000-8000-00000000000f","name":"House strain",\
-        "harvested_at":"2026-11-20","volume_l":0.5,"notes":null}]}
+        {"items":[{"amount_ml":250.0,"batch_id":"\(batchID)","generation":2,\
+        "harvested_at":"2026-11-28T12:00:00Z","id":"0192f1c0-7a3b-7000-8000-00000000000f",\
+        "notes":null,"parent_harvest_id":null,"strain_id":null,"viability_pct":92.0}],\
+        "next_cursor":null}
         """
     }
 
     private var harvestJSON: String {
         """
-        {"id":"0192f1c0-7a3b-7000-8000-000000000010","name":"New harvest",\
-        "harvested_at":"2026-11-21","volume_l":1.0,"notes":"first pull"}
+        {"amount_ml":120.5,"batch_id":"\(batchID)","generation":3,\
+        "harvested_at":"2026-11-29T08:30:00Z","id":"0192f1c0-7a3b-7000-8000-000000000010",\
+        "notes":"first pull","parent_harvest_id":null,"strain_id":null,"viability_pct":null}
         """
     }
 
@@ -105,36 +109,48 @@ struct IPadE25YeastServiceTests {
         let harvests = try await service.list()
 
         #expect(harvests.count == 1)
-        #expect(harvests.first?.name == "House strain")
-        #expect(harvests.first?.volumeL == 0.5)
+        #expect(harvests.first?.amountMl == 250)
+        #expect(harvests.first?.generation == 2)
+        #expect(harvests.first?.viabilityPct == 92)
+        #expect(harvests.first?.batchID == "0192f1c0-7a3b-7000-8000-0000000000b1")
 
         let records = await transport.records
         let request = try #require(records.last)
         #expect(request.method == "GET")
-        #expect(request.path.contains("yeast"))
+        #expect(request.path.contains("/yeast-harvests"))
         #expect(request.idempotencyKey == nil)
     }
 
-    @Test func harvestCreateSendsBodyAndIdempotency() async throws {
+    @Test func harvestCreateSendsBatchPathBodyAndIdempotency() async throws {
         let transport = YeastTransport()
         let service = makeService(transport)
+        let batch = "0192f1c0-7a3b-7000-8000-0000000000b1"
         let harvest = try await service.create(
-            YeastHarvestCreateRequest(name: "New harvest", volumeL: 1.0, notes: "first pull")
+            YeastHarvestCreateRequest(
+                batchID: batch,
+                harvestedAt: Date(timeIntervalSince1970: 1_795_000_000),
+                amountMl: 120.5,
+                sourceGeneration: 2,
+                viabilityPct: nil,
+                notes: "first pull"
+            )
         )
 
-        #expect(harvest.name == "New harvest")
-        #expect(harvest.volumeL == 1.0)
+        #expect(harvest.amountMl == 120.5)
+        #expect(harvest.generation == 3)
+        #expect(harvest.notes == "first pull")
 
         let records = await transport.records
         let request = try #require(records.last)
         #expect(request.method == "POST")
-        #expect(request.path.contains("yeast"))
+        #expect(request.path.contains("/batches/\(batch)/yeast-harvests"))
         #expect(request.idempotencyKey != nil)
 
         let body = try #require(request.body.data(using: .utf8))
         let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
-        #expect(json["name"] as? String == "New harvest")
-        #expect((json["volume_l"] as? NSNumber)?.doubleValue == 1.0)
+        #expect((json["amount_ml"] as? NSNumber)?.doubleValue == 120.5)
+        #expect((json["source_generation"] as? NSNumber)?.intValue == 2)
+        #expect(json["harvested_at"] as? String != nil)
         #expect(json["notes"] as? String == "first pull")
     }
 
