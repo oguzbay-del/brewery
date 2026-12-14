@@ -107,7 +107,7 @@ struct LiveFermentationProfileService: FermentationProfileService {
         guard case .ok = output, let data = capture.data else {
             throw FermentationProfileServiceError.unreadableResponse
         }
-        return try decode(ProfileListDTO.self, from: data).items.map(\.summary)
+        return try decodeProfile(ProfileListDTO.self, from: data).items.map(\.summary)
     }
 
     func get(id: String) async throws -> FermentationProfileDetail {
@@ -121,7 +121,7 @@ struct LiveFermentationProfileService: FermentationProfileService {
         guard case .ok = output, let data = capture.data else {
             throw FermentationProfileServiceError.unreadableResponse
         }
-        return try decode(ProfileDetailDTO.self, from: data).detail
+        return try decodeProfile(ProfileDetailDTO.self, from: data).detail
     }
 
     func create(_ input: FermentationProfileCreateInput) async throws -> FermentationProfileDetail {
@@ -155,7 +155,7 @@ struct LiveFermentationProfileService: FermentationProfileService {
         guard case .created = output, let data = capture.data else {
             throw FermentationProfileServiceError.unreadableResponse
         }
-        return try decode(ProfileDetailDTO.self, from: data).detail
+        return try decodeProfile(ProfileDetailDTO.self, from: data).detail
     }
 
     func update(
@@ -193,7 +193,7 @@ struct LiveFermentationProfileService: FermentationProfileService {
         guard case .ok = output, let data = capture.data else {
             throw FermentationProfileServiceError.unreadableResponse
         }
-        return try decode(ProfileDetailDTO.self, from: data).detail
+        return try decodeProfile(ProfileDetailDTO.self, from: data).detail
     }
 
     func delete(id: String) async throws {
@@ -226,7 +226,7 @@ struct LiveFermentationProfileService: FermentationProfileService {
         guard case .ok = output, let data = capture.data else {
             throw FermentationProfileServiceError.unreadableResponse
         }
-        return try decode(VersionListDTO.self, from: data).items.map(\.version)
+        return try decodeProfile(VersionListDTO.self, from: data).items.map(\.model)
     }
 
     func restore(id: String, version: Int) async throws -> FermentationProfileDetail {
@@ -247,11 +247,11 @@ struct LiveFermentationProfileService: FermentationProfileService {
         guard case .ok = output, let data = capture.data else {
             throw FermentationProfileServiceError.unreadableResponse
         }
-        return try decode(ProfileDetailDTO.self, from: data).detail
+        return try decodeProfile(ProfileDetailDTO.self, from: data).detail
     }
 }
 
-private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
+private func decodeProfile<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
     let decoder = JSONDecoder()
     decoder.keyDecodingStrategy = .convertFromSnakeCase
     do {
@@ -329,7 +329,7 @@ private struct VersionDTO: Decodable {
     let createdAt: String?
     let note: String?
 
-    var version: FermentationProfileVersion {
+    var model: FermentationProfileVersion {
         FermentationProfileVersion(
             id: id,
             version: version,
