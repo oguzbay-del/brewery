@@ -21,6 +21,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e53 = "E53"
     case e56 = "E56"
     case e58 = "E58"
+    case e59 = "E59"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -61,7 +62,7 @@ enum PhoneScreenScope {
         switch screen {
         case .e12, .e13, .e15, .e16, .e17:
             firstGroupDefinition(for: screen)
-        case .e19, .e20, .e22, .e24, .e25, .e46, .e52, .e53, .e56, .e58:
+        case .e19, .e20, .e22, .e24, .e25, .e46, .e52, .e53, .e56, .e58, .e59:
             secondGroupDefinition(for: screen)
         case .e39:
             PhoneScreenDefinitions.e39
@@ -93,7 +94,7 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
-        case .e39, .e40, .e41, .e42, .e43, .e46, .e52, .e53, .e56, .e58:
+        case .e39, .e40, .e41, .e42, .e43, .e46, .e52, .e53, .e56, .e58, .e59:
             thirdGroupDefinition(for: screen)
         case .e12, .e13, .e15, .e16, .e17:
             firstGroupDefinition(for: screen)
@@ -111,7 +112,14 @@ enum PhoneScreenScope {
         case .e52: PhoneScreenDefinitions.e52
         case .e53: PhoneScreenDefinitions.e53
         case .e56: PhoneScreenDefinitions.e56
-        default: PhoneScreenDefinitions.e58
+        default: fourthGroupDefinition(for: screen)
+        }
+    }
+
+    private static func fourthGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
+        switch screen {
+        case .e58: PhoneScreenDefinitions.e58
+        default: PhoneScreenDefinitions.e59
         }
     }
 
@@ -301,6 +309,15 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-md",
         mode: .outOfScope,
         apiDependency: .documented([])
+    )
+
+    /// E59 (containers and equipment settings) is out of iPhone scope. The plan lists
+    /// the work for iPad and web only, so there is no iPhone API dependency.
+    static let e59 = PhoneScreenDefinition(
+        screen: .e59,
+        conceptPanel: "pane-kp",
+        mode: .outOfScope,
+        apiDependency: .missing("iPhone scope excluded; iPad and web only")
     )
 
     static let e46 = PhoneScreenDefinition(
