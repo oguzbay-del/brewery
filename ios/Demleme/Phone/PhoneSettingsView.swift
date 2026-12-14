@@ -34,6 +34,10 @@ enum PhoneAppearance: String, CaseIterable, Identifiable {
 ///
 /// The subscription section reads `subscription_get` and shows the values of the
 /// server. It has no purchase control: the purchase flow is a later task.
+///
+/// E57: the personal notification preferences (`notificationpreference_get` and
+/// `notificationpreference_put`) are shown here too. The two operations come from the
+/// app; without them the section stays hidden.
 struct PhoneSettingsView: View {
     @AppStorage("phone.appearance") private var appearanceValue = PhoneAppearance.system.rawValue
     @State private var subscription: PhoneSubscriptionState = .loading
@@ -41,9 +45,23 @@ struct PhoneSettingsView: View {
     @State private var loadToken = 0
 
     private let loadSubscription: PhoneSubscriptionLoad
+    private let loadNotificationPreferences:
+        (() async throws -> PhoneNotificationPreferences)?
+    private let saveNotificationPreferences:
+        ((PhoneNotificationPreferencesBody) async throws -> Void)?
+    private let errorText: (any Error) -> String
 
-    init(loadSubscription: @escaping PhoneSubscriptionLoad = PhoneSubscriptionLoader.unconfigured) {
+    init(
+        loadSubscription: @escaping PhoneSubscriptionLoad = PhoneSubscriptionLoader.unconfigured,
+        loadNotificationPreferences: (() async throws -> PhoneNotificationPreferences)? = nil,
+        saveNotificationPreferences:
+            ((PhoneNotificationPreferencesBody) async throws -> Void)? = nil,
+        errorText: @escaping (any Error) -> String = { $0.localizedDescription }
+    ) {
         self.loadSubscription = loadSubscription
+        self.loadNotificationPreferences = loadNotificationPreferences
+        self.saveNotificationPreferences = saveNotificationPreferences
+        self.errorText = errorText
     }
 
     private var darkMode: Binding<Bool> {
@@ -65,6 +83,15 @@ struct PhoneSettingsView: View {
                     PhoneSubscriptionSection(state: subscription) {
                         Task { await loadSubscriptionState() }
                     }
+                }
+
+                if let loadNotificationPreferences, let saveNotificationPreferences {
+                    PhoneNotificationPreferencesEditor(
+                        text: .catalog,
+                        errorText: errorText,
+                        load: loadNotificationPreferences,
+                        save: saveNotificationPreferences
+                    )
                 }
             }
             .navigationTitle(UiText.text("nav.settings"))
@@ -89,6 +116,9 @@ struct PhoneSettingsView: View {
 
 #if DEBUG
 #Preview {
-    PhoneSettingsView()
+    PhoneSettingsView(
+        loadNotificationPreferences: { .placeholder() },
+        saveNotificationPreferences: { _ in }
+    )
 }
 #endif

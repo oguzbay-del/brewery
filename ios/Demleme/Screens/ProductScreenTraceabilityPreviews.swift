@@ -31,7 +31,7 @@ private enum ProductScreenPreviewData {
                     engineSummary: calculation
                 )
             ),
-            calculation: FixtureRecipeCalculationService(result: calculation),
+            calculationExplanation: FixtureCalculationExplanationService(result: explanation),
             lotTraceability: FixtureLotTraceabilityService(
                 result: .init(
                     movements: [
@@ -62,6 +62,10 @@ private enum ProductScreenPreviewData {
             engineVersion: "1.0.0",
             source: "engine"
         )
+    }
+
+    private static var explanation: CalculationExplanation {
+        .init(engineVersion: "1.0.0", schemaVersion: 1, source: "engine", metrics: [])
     }
 }
 
