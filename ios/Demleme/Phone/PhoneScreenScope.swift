@@ -64,7 +64,7 @@ enum PhoneScreenScope {
         switch screen {
         case .e12, .e13, .e15, .e16, .e17:
             firstGroupDefinition(for: screen)
-        case .e19, .e20, .e22, .e24, .e25, .e46, .e52, .e53, .e56, .e57, .e58, .e59:
+        case .e19, .e20, .e22, .e24, .e25, .e45, .e46, .e52, .e53, .e56, .e57, .e58, .e59:
             secondGroupDefinition(for: screen)
         case .e39:
             PhoneScreenDefinitions.e39
