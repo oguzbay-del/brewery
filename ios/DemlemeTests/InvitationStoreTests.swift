@@ -62,4 +62,34 @@ struct InvitationStoreTests {
         #expect(!accepted)
         #expect(store.failure == .conflict(requestID: "req-invite"))
     }
+
+    @Test func acceptSuccessSetsAcceptanceAndClearsFailure() async {
+        let service = StubInvitationService()
+        let store = InvitationStore(service: service)
+
+        let accepted = await store.accept(token: "invitation-token")
+
+        #expect(accepted)
+        #expect(store.acceptance != nil)
+        #expect(store.failure == nil)
+        #expect(!store.isAccepting)
+    }
+
+    @Test func acceptFailureSetsFailureAndLeavesAcceptanceNil() async {
+        let service = StubInvitationService()
+        await service.setFailure(APIError.problem(
+            code: "not_found",
+            status: 404,
+            requestId: "req-fail",
+            title: nil
+        ))
+        let store = InvitationStore(service: service)
+
+        let accepted = await store.accept(token: "invitation-token")
+
+        #expect(!accepted)
+        #expect(store.acceptance == nil)
+        #expect(store.failure != nil)
+        #expect(!store.isAccepting)
+    }
 }
