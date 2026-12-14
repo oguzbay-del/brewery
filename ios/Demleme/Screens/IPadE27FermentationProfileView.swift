@@ -90,9 +90,9 @@ struct IPadE27FermentationProfileView: View {
 
     @MainActor
     private func load() async {
-        await listStore.run(isEmpty: { $0.isEmpty }) {
+        await listStore.run(isEmpty: { $0.isEmpty }, {
             try await service.list()
-        }
+        })
     }
 }
 
@@ -241,9 +241,9 @@ struct IPadE27FermentationProfileDetailView: View {
 
     @MainActor
     private func load() async {
-        await detailStore.run(isEmpty: { _ in false }) {
+        await detailStore.run(isEmpty: { _ in false }, {
             try await service.get(id: profileID)
-        }
+        })
         if case .ready(let detail) = detailStore.state {
             name = detail.name
         }
@@ -258,9 +258,9 @@ struct IPadE27FermentationProfileDetailView: View {
             steps: detail.steps.map { FermentationProfileStepInput(step: $0) },
             version: detail.version
         )
-        await detailStore.run(isEmpty: { _ in false }) {
+        await detailStore.run(isEmpty: { _ in false }, {
             try await service.update(id: profileID, input)
-        }
+        })
         if case .failed = detailStore.state {
             saveError = DeliveryText(
                 key: "e27.save.failed",
@@ -358,9 +358,9 @@ private struct IPadE27FermentationProfileHistoryView: View {
 
     @MainActor
     private func load() async {
-        await store.run(isEmpty: { $0.isEmpty }) {
+        await store.run(isEmpty: { $0.isEmpty }, {
             try await service.history(id: profileID)
-        }
+        })
     }
 
     @MainActor
