@@ -5,6 +5,21 @@ struct ProductScreenDependencies {
     let batchStart: any BatchStartService
     let recipeScale: any RecipeScaleService
     let calculation: any RecipeCalculationService
+    let scanResolve: (any ScanResolveService)?
+
+    init(
+        recipeVersionID: String,
+        batchStart: any BatchStartService,
+        recipeScale: any RecipeScaleService,
+        calculation: any RecipeCalculationService,
+        scanResolve: (any ScanResolveService)? = nil
+    ) {
+        self.recipeVersionID = recipeVersionID
+        self.batchStart = batchStart
+        self.recipeScale = recipeScale
+        self.calculation = calculation
+        self.scanResolve = scanResolve
+    }
 }
 
 struct IPadProductScreensView: View {
@@ -56,7 +71,9 @@ struct IPadProductScreensView: View {
     @ViewBuilder
     private func detail(_ key: ProductScreenKey) -> some View {
         let reference = ProductScreenReference.reference(for: key)
-        if key.rawValue.lowercased() == "e43" {
+        if Self.isLabelInformation(key), let service = dependencies.scanResolve {
+            LabelInformationScreen(key: key, service: service)
+        } else if key.rawValue.lowercased() == "e43" {
             QualityDeviationScreen(reference: reference)
         } else if key == .e42 {
             AuditRecordScreen()
@@ -83,6 +100,11 @@ struct IPadProductScreensView: View {
                 ProductScreenBlockedView(reference: reference, blocker: blocker)
             }
         }
+    }
+
+    /// E44 has no route case until #849 lands. Bind on the screen key.
+    private static func isLabelInformation(_ key: ProductScreenKey) -> Bool {
+        key.rawValue.caseInsensitiveCompare("e44") == .orderedSame
     }
 }
 

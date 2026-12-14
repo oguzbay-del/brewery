@@ -151,4 +151,29 @@ struct PhoneOutOfScopeTests {
         #expect(!PhoneScreenScope.allows(.editToday, for: .e58))
         #expect(!PhoneScreenScope.allows(.runTool, for: .e58))
     }
+
+    @Test func containersAndEquipmentSettingsStayOutOfPhoneScope() {
+        let definition = PhoneScreenScope.definition(for: .e59)
+
+        #expect(definition.screen == .e59)
+        #expect(definition.conceptPanel == "pane-kp")
+        #expect(definition.mode == .outOfScope)
+        #expect(PhoneScreenScope.mode(for: .e59) == .outOfScope)
+        #expect(!PhoneScreenScope.hasAdapter(for: .e59))
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e59))
+
+        let action = PhoneCompactAction(
+            id: "run",
+            title: "Run",
+            systemImage: nil,
+            capability: .runTool
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e59,
+            title: "Containers",
+            sections: [],
+            actions: [action]
+        )
+        #expect(presentation.permittedActions.isEmpty)
+    }
 }
