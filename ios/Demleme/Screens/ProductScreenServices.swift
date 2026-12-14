@@ -66,44 +66,13 @@ struct CalculationResult: Equatable, Sendable {
     let source: String?
 }
 
-struct CalculationExplanation: Equatable, Sendable {
-    let engineVersion: String
-    let schemaVersion: Int
-    let source: String
-    let metrics: [CalculationExplanationMetric]
-}
-
-struct CalculationExplanationMetric: Equatable, Identifiable, Sendable {
-    let id: String
-    let value: Double
-    let unit: String
-    let formula: String
-    let docRef: String?
-    let inputs: [CalculationExplanationInput]
-    let steps: [CalculationExplanationStep]
-    let warnings: [String]
-}
-
-struct CalculationExplanationInput: Equatable, Identifiable, Sendable {
-    let id: String
-    let name: String
-    let value: Double
-    let unit: String
-    let origin: String
-}
-
-struct CalculationExplanationStep: Equatable, Identifiable, Sendable {
-    let id: String
-    let label: String
-    let value: Double
-    let unit: String
-    let contributions: [CalculationExplanationContribution]
-}
-
-struct CalculationExplanationContribution: Equatable, Identifiable, Sendable {
-    let id: String
-    let ref: String
-    let value: Double
+/// Target data from scan resolve. The label information view shows these
+/// fields only. Legal label metadata is not part of this value.
+struct ScanTarget: Equatable, Sendable {
+    let kind: String
+    let code: String
+    let name: String?
+    let stage: String?
 }
 
 protocol BatchStartService: Sendable {
@@ -118,8 +87,8 @@ protocol RecipeCalculationService: Sendable {
     func calculate(recipeVersionID: String) async throws -> CalculationResult
 }
 
-protocol RecipeCalculationExplanationService: Sendable {
-    func explain(recipeVersionID: String) async throws -> CalculationExplanation
+protocol ScanResolveService: Sendable {
+    func resolve(code: String) async throws -> ScanTarget
 }
 
 enum ProductScreenServiceError: Error, Equatable, Sendable {
@@ -258,7 +227,7 @@ struct LiveRecipeCalculationService: RecipeCalculationService {
     }
 }
 
-struct LiveRecipeCalculationExplanationService: RecipeCalculationExplanationService {
+struct LiveScanResolveService: ScanResolveService {
     let api: APIClient
     let workspace: WorkspaceResolver
 
@@ -267,20 +236,20 @@ struct LiveRecipeCalculationExplanationService: RecipeCalculationExplanationServ
         self.workspace = workspace ?? WorkspaceResolver(api: api)
     }
 
-    func explain(recipeVersionID: String) async throws -> CalculationExplanation {
+    func resolve(code: String) async throws -> ScanTarget {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw ProductScreenServiceError.noWorkspace
         }
         let capture = APIResponseCapture()
         let output = try await APIClient.capturing(capture) {
-            try await api.client.recipe_version_calculation_explain(
-                .init(path: .init(workspace_id: workspaceID, id: recipeVersionID))
+            try await api.client.scan_resolve(
+                .init(path: .init(workspace_id: workspaceID), body: .json(.init(code: code)))
             )
         }
         guard case .ok = output, let data = capture.data else {
             throw ProductScreenServiceError.unreadableResponse
         }
-        return try decode(CalculationExplanationDTO.self, from: data).result
+        return try decode(ScanResolveDTO.self, from: data).target
     }
 }
 
@@ -328,91 +297,18 @@ private struct CalculationDTO: Decodable {
     }
 }
 
-private struct CalculationExplanationDTO: Decodable {
-    let engineVersion: String
-    let schemaVersion: Int
-    let source: String
-    let metrics: [Metric]
-
-    struct Metric: Decodable {
-        let metric: String
-        let value: Double
-        let unit: String
-        let formula: FormulaRef
-        let inputs: [Input]
-        let steps: [Step]
-        let warnings: [String]
+private struct ScanResolveDTO: Decodable {
+    struct Container: Decodable {
+        let packageTypeName: String?
+        let status: String?
     }
 
-    struct FormulaRef: Decodable {
-        let id: String
-        let version: String
-        let docRef: String?
-    }
+    let kind: String
+    let label: String
+    let container: Container?
 
-    struct Input: Decodable {
-        let name: String
-        let value: Double
-        let unit: String
-        let origin: String
-    }
-
-    struct Step: Decodable {
-        let label: String
-        let value: Double
-        let unit: String
-        let contributions: [Contribution]
-    }
-
-    struct Contribution: Decodable {
-        let ref: String
-        let value: Double
-    }
-
-    var result: CalculationExplanation {
-        CalculationExplanation(
-            engineVersion: engineVersion,
-            schemaVersion: schemaVersion,
-            source: source,
-            metrics: metrics.map(\.model)
-        )
-    }
-}
-
-private extension CalculationExplanationDTO.Metric {
-    var model: CalculationExplanationMetric {
-        CalculationExplanationMetric(
-            id: metric,
-            value: value,
-            unit: unit,
-            formula: "\(formula.id)@\(formula.version)",
-            docRef: formula.docRef,
-            inputs: inputs.enumerated().map { index, item in
-                CalculationExplanationInput(
-                    id: "\(index)-\(item.name)",
-                    name: item.name,
-                    value: item.value,
-                    unit: item.unit,
-                    origin: item.origin
-                )
-            },
-            steps: steps.enumerated().map { index, item in
-                CalculationExplanationStep(
-                    id: "\(index)-\(item.label)",
-                    label: item.label,
-                    value: item.value,
-                    unit: item.unit,
-                    contributions: item.contributions.enumerated().map { cIndex, part in
-                        CalculationExplanationContribution(
-                            id: "\(cIndex)-\(part.ref)",
-                            ref: part.ref,
-                            value: part.value
-                        )
-                    }
-                )
-            },
-            warnings: warnings
-        )
+    var target: ScanTarget {
+        .init(kind: kind, code: label, name: container?.packageTypeName, stage: container?.status)
     }
 }
 
@@ -484,3 +380,45 @@ private struct ScalePreviewDTO: Decodable {
         )
     }
 }
+
+#if DEBUG
+struct FixtureBatchStartService: BatchStartService {
+    let result: BatchStartResult
+
+    func start(_: BatchStartRequest) async throws -> BatchStartResult {
+        result
+    }
+}
+
+struct FixtureRecipeScaleService: RecipeScaleService {
+    let result: RecipeScaleResult
+
+    func preview(_: ScalePreviewRequest) async throws -> RecipeScaleResult {
+        result
+    }
+}
+
+struct FixtureRecipeCalculationService: RecipeCalculationService {
+    let result: CalculationResult
+
+    func calculate(recipeVersionID _: String) async throws -> CalculationResult {
+        result
+    }
+}
+
+struct FixtureScanResolveService: ScanResolveService {
+    let target: ScanTarget
+
+    func resolve(code _: String) async throws -> ScanTarget {
+        target
+    }
+}
+
+struct FixtureAccountSummaryService: AccountSummaryService {
+    let summary: AccountSummary
+
+    func load() async throws -> AccountSummary {
+        summary
+    }
+}
+#endif
