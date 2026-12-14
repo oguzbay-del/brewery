@@ -14,7 +14,8 @@ enum E15Text {
     case requestMessage
     case retry
     case plan
-    case tastingNote
+    case difference
+    case steps
     case noValue
 
     var key: String {
@@ -30,7 +31,8 @@ enum E15Text {
         case .requestMessage: "ipad.e15.error.request"
         case .retry: "ipad.e15.retry"
         case .plan: "ipad.e15.plan"
-        case .tastingNote: "ipad.e15.tasting_note"
+        case .difference: "ipad.e15.difference"
+        case .steps: "ipad.e15.steps"
         case .noValue: "ipad.e15.no_value"
         }
     }
@@ -40,7 +42,7 @@ enum E15Text {
         case .title: "Batch summary"
         case .loading: "Loading the batch summary"
         case .emptyTitle: "No summary for this batch"
-        case .emptyMessage: "The server sent no plan value and no actual value for this batch."
+        case .emptyMessage: "The server sent no plan value, no actual value and no step count for this batch."
         case .permissionTitle: "This batch is not open"
         case .permissionMessage: "Sign in with a workspace account and try again."
         case .errorTitle: "The summary did not load"
@@ -48,7 +50,8 @@ enum E15Text {
         case .requestMessage: "The request failed. Try again."
         case .retry: "Try again"
         case .plan: "Plan"
-        case .tastingNote: "Tasting note"
+        case .difference: "Difference"
+        case .steps: "Steps done"
         case .noValue: "—"
         }
     }
@@ -115,21 +118,25 @@ struct IPadE15BatchSummaryView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                 header(summary)
-                if !summary.lines.isEmpty {
-                    LazyVGrid(columns: columns, alignment: .leading, spacing: DemlemeMetric.space3) {
-                        ForEach(summary.lines) { line in
-                            SummaryCard(
-                                title: lineTitle(line),
-                                value: valueText(line),
-                                unit: unitText(line),
-                                footnote: footnote(line)
-                            )
-                            .accessibilityIdentifier("e15.line.\(line.id)")
-                        }
+                LazyVGrid(columns: columns, alignment: .leading, spacing: DemlemeMetric.space3) {
+                    ForEach(summary.metrics) { metric in
+                        SummaryCard(
+                            title: metricTitle(metric),
+                            value: valueText(metric),
+                            unit: UiText.unitSymbol(metric.unitCode),
+                            footnote: footnote(metric)
+                        )
+                        .accessibilityIdentifier("e15.metric.\(metric.id)")
                     }
-                }
-                if let note = summary.tastingNote {
-                    tastingNoteView(note)
+                    if let steps = summary.steps {
+                        SummaryCard(
+                            title: E15Text.steps.value,
+                            value: "\(steps.done) / \(steps.total)",
+                            unit: "",
+                            footnote: nil
+                        )
+                        .accessibilityIdentifier("e15.steps")
+                    }
                 }
             }
             .padding(DemlemeMetric.space4)
@@ -145,68 +152,35 @@ struct IPadE15BatchSummaryView: View {
                 .foregroundStyle(DemlemeColor.label)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            if let status = summary.status {
-                Text(statusText(status))
-                    .font(.subheadline)
-                    .foregroundStyle(DemlemeColor.label2)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func tastingNoteView(_ note: String) -> some View {
-        VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
-            Text(E15Text.tastingNote.value)
-                .font(.headline)
-                .foregroundStyle(DemlemeColor.tint)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(note)
-                .font(.body)
-                .foregroundStyle(DemlemeColor.label)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(DemlemeMetric.space4)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            DemlemeColor.card,
-            in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusLg, style: .continuous)
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("e15.tasting-note")
     }
 
     private var columns: [GridItem] {
         [GridItem(.adaptive(minimum: 260), spacing: DemlemeMetric.space3, alignment: .top)]
     }
 
-    private func lineTitle(_ line: IPadE15Line) -> String {
-        let fallback = line.label ?? line.kind
-        guard !line.kind.isEmpty else { return fallback }
-        return UiText.text("batch.line.\(line.kind)", fallback: fallback)
+    private func metricTitle(_ metric: IPadE15Metric) -> String {
+        UiText.text("batch.metric.\(metric.id)", fallback: metric.id)
     }
 
-    private func valueText(_ line: IPadE15Line) -> String {
-        guard let value = line.actual ?? line.planned else {
+    private func valueText(_ metric: IPadE15Metric) -> String {
+        guard let value = metric.actual ?? metric.planned else {
             return E15Text.noValue.value
         }
         return UiText.number(value)
     }
 
-    private func unitText(_ line: IPadE15Line) -> String {
-        guard let code = line.unitCode else { return "" }
-        return UiText.unitSymbol(code)
-    }
-
-    private func footnote(_ line: IPadE15Line) -> String? {
-        guard line.actual != nil, let planned = line.planned else { return nil }
-        let formatted = line.unitCode.map { UiText.quantity(planned, unitCode: $0) }
-            ?? UiText.number(planned)
-        return "\(E15Text.plan.value) \(formatted)"
-    }
-
-    private func statusText(_ status: String) -> String {
-        UiText.text("batch.status.\(status)", fallback: status)
+    /// Plan and difference are server values. The client only formats them.
+    private func footnote(_ metric: IPadE15Metric) -> String? {
+        var parts: [String] = []
+        if metric.actual != nil, let planned = metric.planned {
+            parts.append("\(E15Text.plan.value) \(UiText.quantity(planned, unitCode: metric.unitCode))")
+        }
+        if let difference = metric.difference {
+            parts.append("\(E15Text.difference.value) \(UiText.quantity(difference, unitCode: metric.unitCode))")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 }
 
@@ -221,12 +195,11 @@ private struct E15PreviewService: IPadE15BatchSummaryService {
         IPadE15BatchSummary(
             batchID: batchID,
             title: "Batch 24-07",
-            status: "fermenting",
-            lines: [
-                IPadE15Line(id: "og", kind: "og", label: nil, planned: 1.052, actual: 1.050, unitCode: "sg"),
-                IPadE15Line(id: "volume", kind: "volume", label: nil, planned: 20, actual: 19.5, unitCode: "l")
+            metrics: [
+                IPadE15Metric(id: "og_sg", planned: 1.055, actual: 1.057, difference: 0.002, unitCode: "sg"),
+                IPadE15Metric(id: "volume_l", planned: 20, actual: 19.5, difference: -0.5, unitCode: "l")
             ],
-            tastingNote: "Clean bitterness. Citrus in the aroma."
+            steps: IPadE15Steps(done: 1, total: 7)
         )
     }
 

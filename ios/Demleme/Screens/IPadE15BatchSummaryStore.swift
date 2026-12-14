@@ -63,19 +63,14 @@ final class IPadE15BatchSummaryStore {
         await load()
     }
 
-    /// Sends one actual value. The server returns the new summary, and the screen shows it.
-    func save(actual value: Double, for line: IPadE15Line) async {
+    /// Sends one actual amount. The server returns the new summary, and the screen shows it.
+    func save(_ input: IPadE15ActualInput) async {
         guard !isSaving else { return }
         isSaving = true
         defer { isSaving = false }
         generation += 1
         let current = generation
         do {
-            let input = IPadE15ActualInput(
-                lineKind: line.kind,
-                lineID: line.id,
-                value: value
-            )
             let summary = try await service.saveActual(input, batchID: batchID)
             try Task.checkCancellation()
             guard current == generation else { return }

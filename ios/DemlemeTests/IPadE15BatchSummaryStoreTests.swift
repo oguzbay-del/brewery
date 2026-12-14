@@ -17,9 +17,8 @@ final class IPadE15BatchSummaryStoreTests: XCTestCase {
         let summary = IPadE15BatchSummary(
             batchID: "b-1",
             title: "Batch 24-07",
-            status: nil,
-            lines: [],
-            tastingNote: nil
+            metrics: [],
+            steps: nil
         )
         let store = Self.makeStore(read: .summary(summary), write: .summary(summary))
 
@@ -49,9 +48,8 @@ final class IPadE15BatchSummaryStoreTests: XCTestCase {
         let loaded = IPadE15BatchSummary(
             batchID: "b-1",
             title: "Batch 24-07",
-            status: "fermenting",
-            lines: [],
-            tastingNote: nil
+            metrics: [],
+            steps: IPadE15Steps(done: 1, total: 7)
         )
         let updated = Self.sampleSummary()
         let store = Self.makeStore(read: .summary(loaded), write: .summary(updated))
@@ -59,7 +57,7 @@ final class IPadE15BatchSummaryStoreTests: XCTestCase {
         await store.load()
         XCTAssertEqual(store.phase, .ready(loaded))
 
-        await store.save(actual: 19.5, for: Self.sampleSummary().lines[1])
+        await store.save(Self.sampleInput())
 
         XCTAssertEqual(store.phase, .ready(updated))
         XCTAssertFalse(store.isSaving)
@@ -70,10 +68,46 @@ final class IPadE15BatchSummaryStoreTests: XCTestCase {
         let store = Self.makeStore(read: .summary(summary), write: .failure(.unreadableResponse))
 
         await store.load()
-        await store.save(actual: 19.5, for: summary.lines[1])
+        await store.save(Self.sampleInput())
 
         XCTAssertEqual(store.phase, .failed(.unavailable))
         XCTAssertFalse(store.isSaving)
+    }
+
+    func testResponseMapsServerValuesAsSent() throws {
+        let json = """
+        {"batch":{"code":"B-0001","id":"b-1"},
+         "plan":{"og_sg":1.055,"fg_sg":1.012,"abv_pct":5.6,"volume_l":20.0},
+         "actual":{"og_sg":1.057,"fg_sg":null,"abv_pct":null,"volume_l":19.5},
+         "difference":{"og_sg":0.002,"fg_sg":null,"abv_pct":null,"volume_l":-0.5},
+         "ingredients":[],"stage_events":[],
+         "steps":{"done":1,"items":[],"total":7}}
+        """
+        let summary = try IPadE15BatchSummaryResponse.decode(Data(json.utf8), batchID: "b-1")
+
+        XCTAssertEqual(summary.title, "B-0001")
+        XCTAssertEqual(summary.metrics.map(\.id), ["og_sg", "fg_sg", "abv_pct", "volume_l"])
+        XCTAssertEqual(
+            summary.metrics[0],
+            IPadE15Metric(id: "og_sg", planned: 1.055, actual: 1.057, difference: 0.002, unitCode: "sg")
+        )
+        XCTAssertNil(summary.metrics[1].actual)
+        XCTAssertEqual(summary.metrics[3].difference, -0.5)
+        XCTAssertEqual(summary.steps, IPadE15Steps(done: 1, total: 7))
+    }
+
+    func testResponseWithoutValuesIsEmpty() throws {
+        let json = #"{"batch":{"code":"B-0002","id":"b-2"},"plan":{},"steps":{"done":0,"total":0}}"#
+        let summary = try IPadE15BatchSummaryResponse.decode(Data(json.utf8), batchID: "b-2")
+
+        XCTAssertTrue(summary.isEmpty)
+        XCTAssertEqual(summary.title, "B-0002")
+    }
+
+    func testResponseThatIsNotAnObjectThrows() {
+        XCTAssertThrowsError(try IPadE15BatchSummaryResponse.decode(Data("[]".utf8), batchID: "b-1")) { error in
+            XCTAssertEqual(error as? IPadE15BatchSummaryServiceError, .unreadableResponse)
+        }
     }
 
     private static func makeStore(
@@ -86,16 +120,19 @@ final class IPadE15BatchSummaryStoreTests: XCTestCase {
         )
     }
 
+    private static func sampleInput() -> IPadE15ActualInput {
+        IPadE15ActualInput(lineKind: "fermentable", lineID: "l-1", amountKg: 4.6)
+    }
+
     private static func sampleSummary() -> IPadE15BatchSummary {
         IPadE15BatchSummary(
             batchID: "b-1",
-            title: "Batch 24-07",
-            status: "fermenting",
-            lines: [
-                IPadE15Line(id: "og", kind: "og", label: nil, planned: 1.052, actual: 1.050, unitCode: "sg"),
-                IPadE15Line(id: "volume", kind: "volume", label: nil, planned: 20, actual: 19.5, unitCode: "l")
+            title: "B-0001",
+            metrics: [
+                IPadE15Metric(id: "og_sg", planned: 1.055, actual: 1.057, difference: 0.002, unitCode: "sg"),
+                IPadE15Metric(id: "volume_l", planned: 20, actual: 19.5, difference: -0.5, unitCode: "l")
             ],
-            tastingNote: "Clean bitterness."
+            steps: IPadE15Steps(done: 1, total: 7)
         )
     }
 }
