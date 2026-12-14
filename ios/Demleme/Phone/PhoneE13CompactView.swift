@@ -203,22 +203,70 @@ struct LivePhoneE13Provider: PhoneE13DataProviding {
 
     func mashProfiles() async throws -> [PhoneE13Profile] {
         let api = try makeClient()
-        let profiles = try await api.client.mashProfilesList()
-        return profiles.map { profile in
-            PhoneE13Profile(id: profile.id, name: profile.name, note: nil)
+        let workspaceID = try await requiredWorkspaceID(api)
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.mash_profiles_list(
+                .init(path: .init(workspace_id: workspaceID), query: .init())
+            )
         }
+        guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        let page: PhoneE13ProfilePageDTO = try Self.decode(capture)
+        return page.items.map { PhoneE13Profile(id: $0.id, name: $0.name, note: $0.notes) }
     }
 
     func mashSteps(profileID: String) async throws -> [PhoneE13Step] {
         let api = try makeClient()
-        let profile = try await api.client.mashProfilesGet(id: profileID)
-        return profile.steps.map { step in
+        let workspaceID = try await requiredWorkspaceID(api)
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.mash_profiles_get(
+                .init(path: .init(workspace_id: workspaceID, id: profileID))
+            )
+        }
+        guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        let profile: PhoneE13ProfileDTO = try Self.decode(capture)
+        return (profile.steps ?? []).enumerated().map { index, step in
             PhoneE13Step(
-                id: step.id,
-                name: step.name,
-                temperatureC: step.temperatureC,
-                durationMinutes: step.durationMinutes
+                id: "\(profileID)-\(index)",
+                name: step.name ?? step.kind,
+                temperatureC: step.tempC,
+                durationMinutes: Int(step.timeMin.rounded())
             )
         }
     }
+
+    private func requiredWorkspaceID(_ api: APIClient) async throws -> String {
+        guard let id = try await WorkspaceResolver(api: api).workspaceID() else {
+            throw PhoneDeliveryServiceError.noWorkspace
+        }
+        return id
+    }
+
+    private static func decode<Value: Decodable>(_ capture: APIResponseCapture) throws -> Value {
+        guard let data = capture.data else {
+            throw PhoneDeliveryServiceError.unreadableResponse
+        }
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        return try decoder.decode(Value.self, from: data)
+    }
+}
+
+private struct PhoneE13ProfilePageDTO: Decodable {
+    let items: [PhoneE13ProfileDTO]
+}
+
+private struct PhoneE13ProfileDTO: Decodable {
+    let id: String
+    let name: String
+    let notes: String?
+    let steps: [PhoneE13StepDTO]?
+}
+
+private struct PhoneE13StepDTO: Decodable {
+    let kind: String
+    let name: String?
+    let tempC: Double
+    let timeMin: Double
 }
