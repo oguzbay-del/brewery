@@ -13,7 +13,6 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.mode(for: .e22) == .shortActions)
         #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
-        #expect(PhoneScreenScope.mode(for: .e44) == .outOfScope)
     }
 
     @Test func definitionsMatchTheScreenMatrixAndApiContract() {
@@ -27,7 +26,6 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.definition(for: .e22).conceptPanel == "pane-cip")
         #expect(PhoneScreenScope.definition(for: .e24).conceptPanel == "pane-sh")
         #expect(PhoneScreenScope.definition(for: .e25).conceptPanel == "pane-ym")
-        #expect(PhoneScreenScope.definition(for: .e44).conceptPanel == "pane-lb")
 
         #expect(
             PhoneScreenScope.definition(for: .e12).apiDependency ==
@@ -67,10 +65,6 @@ struct PhoneScreenScopeTests {
             PhoneScreenScope.definition(for: .e25).apiDependency ==
                 .missing("yeast generation read")
         )
-        #expect(
-            PhoneScreenScope.definition(for: .e44).apiDependency ==
-                .existingOwner("iPad and web")
-        )
     }
 
     @Test func toolsUseOnlyDocumentedServerOperations() {
@@ -103,6 +97,31 @@ struct PhoneScreenScopeTests {
             )
             #expect(presentation.permittedActions.isEmpty)
         }
+    }
+
+    @Test func approvalQueueOffersNoWriteActions() {
+        let approve = PhoneCompactAction(
+            id: "approve",
+            title: "Approve",
+            systemImage: "checkmark",
+            capability: .approveRelease
+        )
+        let complete = PhoneCompactAction(
+            id: "complete",
+            title: "Complete",
+            systemImage: nil,
+            capability: .completeTodayTask
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e20,
+            title: "Approvals",
+            sections: [],
+            actions: [approve, complete]
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e20))
+        #expect(!PhoneScreenScope.allows(.completeTodayTask, for: .e20))
     }
 
     @Test func mixedScreensExposeOnlyPlanApprovedShortActions() {
@@ -198,42 +217,14 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
 
-    @Test func labelsScreenStaysOutOfIPhoneScope() {
-        #expect(PhoneScreenScope.mode(for: .e44) == .outOfScope)
-        #expect(PhoneScreenScope.definition(for: .e44).screen == .e44)
-        #expect(!PhoneScreenScope.hasAdapter(for: .e44))
-
-        let action = PhoneCompactAction(
-            id: "labels",
-            title: "Labels",
-            systemImage: nil,
-            capability: .editToday
-        )
-        let presentation = PhoneCompactPresentation(
-            screen: .e44,
-            title: "Labels",
-            sections: [],
-            actions: [action]
-        )
-        #expect(presentation.permittedActions.isEmpty)
-    }
-
     @Test func allCandidatesHaveAStableMode() {
-        let outOfScopeScreens: [PhoneScreenKey] = [.e44]
-
         for screen in PhoneScreenKey.allCases {
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
-
-            if outOfScopeScreens.contains(screen) {
-                #expect(PhoneScreenScope.mode(for: screen) == .outOfScope)
-            } else {
-                #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
-            }
         }
         let outOfScope = PhoneScreenKey.allCases.filter {
             PhoneScreenScope.mode(for: $0) == .outOfScope
         }
-        #expect(outOfScope == [.e39, .e40, .e41, .e42, .e43, .e52, .e53, .e56, .e58, .e59])
+        #expect(outOfScope == [.e44, .e39, .e40, .e41, .e42, .e43, .e52, .e53, .e56, .e58, .e59])
     }
 
     @Test func yeastManagementIsReadOnlyOnPhone() {
