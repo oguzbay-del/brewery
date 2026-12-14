@@ -99,6 +99,31 @@ struct PhoneScreenScopeTests {
         }
     }
 
+    @Test func approvalQueueOffersNoWriteActions() {
+        let approve = PhoneCompactAction(
+            id: "approve",
+            title: "Approve",
+            systemImage: "checkmark",
+            capability: .approveRelease
+        )
+        let complete = PhoneCompactAction(
+            id: "complete",
+            title: "Complete",
+            systemImage: nil,
+            capability: .completeTodayTask
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e20,
+            title: "Approvals",
+            sections: [],
+            actions: [approve, complete]
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e20))
+        #expect(!PhoneScreenScope.allows(.completeTodayTask, for: .e20))
+    }
+
     @Test func mixedScreensExposeOnlyPlanApprovedShortActions() {
         let tasting = PhoneCompactAction(
             id: "taste",
