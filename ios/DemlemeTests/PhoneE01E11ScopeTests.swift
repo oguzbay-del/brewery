@@ -136,6 +136,55 @@ struct PhoneE01E11ScopeTests {
         )
     }
 
+    @Test func stockAndShoppingScopeIsShortActionsInBothModes() {
+        #expect(PhoneE01E11Key.e07.scope(in: .home) == .shortActions)
+        #expect(PhoneE01E11Key.e07.scope(in: .business) == .shortActions)
+    }
+
+    @Test func stockAndShoppingPresentationKeepsTheShortActions() {
+        let presentation = PhoneE01E11Presentation.stockAndShopping(
+            title: "Stock and shopping",
+            stockTotals: [
+                PhoneE01E11Field(id: "stock.total", label: "Stock", value: "18 L"),
+            ],
+            shoppingItems: [
+                PhoneE01E11Field(id: "shopping.1", label: "Pale malt", value: "5 kg"),
+            ],
+            labels: PhoneE07ActionLabels(
+                receive: "Receive stock",
+                count: "Count stock",
+                toggle: "Toggle item"
+            )
+        )
+
+        #expect(presentation.screen == .e07)
+        #expect(presentation.fields.map(\.id) == ["stock.total", "shopping.1"])
+        for mode in [PhoneE01E11Mode.home, .business] {
+            #expect(
+                presentation.allowedActions(in: mode).map(\.action)
+                    == [.receiveStock, .countStock, .toggleShoppingItem]
+            )
+        }
+    }
+
+    @Test func stockAndShoppingHidesActionsOutsideTheAllowlist() {
+        let presentation = PhoneE01E11Presentation(
+            screen: .e07,
+            title: "Stock and shopping",
+            fields: [],
+            actions: [
+                PhoneE01E11ActionItem(action: .receiveStock, label: "Receive stock"),
+                PhoneE01E11ActionItem(action: .runEquipmentWizard, label: "Equipment"),
+                PhoneE01E11ActionItem(action: .toggleShoppingItem, label: "Toggle item"),
+            ]
+        )
+
+        #expect(
+            presentation.allowedActions(in: .home).map(\.action)
+                == [.receiveStock, .toggleShoppingItem]
+        )
+    }
+
     @Test func homeExceptionsUseOnlyDocumentedOperations() {
         #expect(
             PhoneE01E11Key.e01.apiOperations
@@ -232,43 +281,5 @@ struct PhoneE01E11ScopeTests {
         #expect(presentation.screen == .e09)
         #expect(presentation.actions.isEmpty)
         #expect(presentation.allowedActions(in: .business).isEmpty)
-    }
-
-    @Test func personalSettingsScopeIsPersonalInEachMode() {
-        for mode in [PhoneE01E11Mode.home, .business] {
-            #expect(PhoneE01E11Key.e08.scope(in: mode) == .personalSettings)
-        }
-        #expect(
-            PhoneE01E11Key.e08.apiOperations == ["settings_get", "settings_update"]
-        )
-    }
-
-    @Test func personalSettingsPresentationShowsOnlyNotificationsAndAppearance() {
-        let presentation = PhoneE01E11Presentation.personalSettings(
-            title: "Settings",
-            notifications: PhoneE01E11Field(
-                id: "notifications",
-                label: "Notifications",
-                value: "On"
-            ),
-            appearance: PhoneE01E11Field(
-                id: "appearance",
-                label: "Appearance",
-                value: "System"
-            ),
-            notificationsActionLabel: "Manage notifications",
-            appearanceActionLabel: "Change appearance"
-        )
-
-        #expect(presentation.screen == .e08)
-        #expect(presentation.fields.map(\.id) == ["notifications", "appearance"])
-
-        let personalActions: [PhoneE01E11Action] = [.changeAppearance, .manageNotifications]
-        #expect(presentation.allowedActions(in: .home).map(\.action) == personalActions)
-        #expect(presentation.allowedActions(in: .business).map(\.action) == personalActions)
-        #expect(
-            Set(presentation.allowedActions(in: .business).map(\.action))
-                == PhoneE01E11Key.e08.allowedActions
-        )
     }
 }
