@@ -55,12 +55,7 @@ async fn calibration_needs_a_schema_version_and_errors_are_listed_together(pool:
         &[],
     )
     .await;
-    assert_eq!(
-        bad.status,
-        StatusCode::UNPROCESSABLE_ENTITY,
-        "{}",
-        bad.body
-    );
+    assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.body);
     assert_eq!(bad.body["errors"][0]["field"], "/calibration");
     assert_eq!(bad.body["errors"][0]["code"], "invalid_value");
 
@@ -151,19 +146,6 @@ async fn deleted_device_is_gone(pool: PgPool) {
     let again = call_as(&w, w.admin, "DELETE", &path, None, &[]).await;
     assert_eq!(again.status, StatusCode::NOT_FOUND, "{}", again.body);
 
-    let patched = call_as(
-        &w,
-        w.admin,
-        "PATCH",
-        &path,
-        Some(json!({"name": "B"})),
-        &[],
-    )
-    .await;
-    assert_eq!(
-        patched.status,
-        StatusCode::NOT_FOUND,
-        "{}",
-        patched.body
-    );
+    let patched = call_as(&w, w.admin, "PATCH", &path, Some(json!({"name": "B"})), &[]).await;
+    assert_eq!(patched.status, StatusCode::NOT_FOUND, "{}", patched.body);
 }
