@@ -325,56 +325,5 @@ extension IPadE01E10UITestFixtureService {
             ]
         )
     }
-
-    fileprivate static func e04Overview() -> IPadScreenSnapshot {
-        let fixtureValue = IPadText.state("fixture")
-        let batches = ["1", "2"].map { index in
-            IPadScreenRecord(
-                id: "fixture-e04-batch-\(index)",
-                title: "\(IPadText.screenTitle(.e04)) \(index)",
-                summary: fixtureValue,
-                fields: [
-                    IPadRecordField(
-                        label: IPadText.fieldLabel("status"),
-                        value: fixtureValue
-                    )
-                ]
-            )
-        }
-        return IPadScreenSnapshot(
-            sections: [IPadScreenSection(title: IPadText.section(.batches), records: batches)]
-        )
-    }
-
-    fileprivate static func e04Detail(recordID: String) -> IPadScreenSnapshot {
-        let fixtureValue = IPadText.state("fixture")
-        let steps = ["1", "2"].map { index in
-            IPadScreenRecord(
-                id: "\(recordID)-step-\(index)",
-                title: "\(IPadText.section(.steps)) \(index)",
-                summary: fixtureValue,
-                fields: [
-                    IPadRecordField(
-                        label: IPadText.fieldLabel("stage"),
-                        value: fixtureValue
-                    )
-                ]
-            )
-        }
-        let package = IPadScreenRecord(
-            id: "\(recordID)-package",
-            title: IPadText.section(.brewDayPackage),
-            summary: nil,
-            fields: [
-                IPadRecordField(label: IPadText.fieldLabel("version"), value: "1")
-            ]
-        )
-        return IPadScreenSnapshot(
-            sections: [
-                IPadScreenSection(title: IPadText.section(.steps), records: steps),
-                IPadScreenSection(title: IPadText.section(.brewDayPackage), records: [package]),
-            ]
-        )
-    }
 }
 #endif
