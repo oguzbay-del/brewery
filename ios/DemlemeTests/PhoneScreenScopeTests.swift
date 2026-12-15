@@ -99,6 +99,11 @@ struct PhoneScreenScopeTests {
         }
     }
 
+    @Test func e13MashProfileRejectsToolActions() {
+        #expect(PhoneScreenScope.mode(for: .e13) == .readOnly)
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e13))
+    }
+
     @Test func ingredientDetailIsReadOnlyOnPhone() {
         #expect(!PhoneScreenScope.allows(.runTool, for: .e17))
     }
