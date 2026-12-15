@@ -5,6 +5,7 @@ struct PhoneCompactScreen: View {
     var onToolRequest: ((PhoneE16ToolRequest) -> Void)?
     let onAction: (PhoneCompactAction) -> Void
     var e17Loader: PhoneE17IngredientLoading?
+    var onCompleteTodayTask: ((PhoneCompactAction) async throws -> Void)?
 
     var body: some View {
         if presentation.screen == .e13 {
@@ -24,6 +25,11 @@ struct PhoneCompactScreen: View {
             PhoneE20CompactView(presentation: presentation)
         } else if presentation.screen == .e25 {
             PhoneE25CompactView(presentation: presentation)
+        } else if presentation.screen == .e19 {
+            PhoneE19CompactView(
+                presentation: presentation,
+                onCompleteTask: completeTodayTask
+            )
         } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
             adapterContent
         } else {
@@ -37,16 +43,7 @@ struct PhoneCompactScreen: View {
         case .e22:
             PhoneE22CompactView(presentation: presentation, onAction: onAction)
         case .e16:
-            PhoneE16CompactView(
-                results: toolResults,
-                perform: { request in
-                    if let toolHandler = onToolRequest {
-                        toolHandler(request)
-                    } else {
-                        onAction(request.action)
-                    }
-                }
-            )
+            PhoneE16CompactView(results: toolResults, perform: performToolRequest)
         default:
             PhoneCompactContent(
                 screen: presentation.screen,
@@ -63,6 +60,23 @@ struct PhoneCompactScreen: View {
             section.fields.map { field in
                 PhoneE16ToolResult(id: field.id, title: field.label, value: field.value)
             }
+        }
+    }
+
+    private func performToolRequest(_ request: PhoneE16ToolRequest) {
+        if let onToolRequest {
+            onToolRequest(request)
+        } else {
+            onAction(request.action)
+        }
+    }
+
+    private var completeTodayTask: (PhoneCompactAction) async throws -> Void {
+        if let onCompleteTodayTask {
+            return onCompleteTodayTask
+        }
+        return { action in
+            onAction(action)
         }
     }
 
