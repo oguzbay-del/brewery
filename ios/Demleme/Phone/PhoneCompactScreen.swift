@@ -6,7 +6,9 @@ struct PhoneCompactScreen: View {
     var e17Loader: PhoneE17IngredientLoading?
 
     var body: some View {
-        if presentation.screen == .e17, let e17Loader {
+        if presentation.screen == .e13 {
+            PhoneE13CompactView()
+        } else if presentation.screen == .e17, let e17Loader {
             PhoneE17CompactView(loader: e17Loader)
         } else if presentation.screen == .e15 {
             PhoneE15CompactView(
