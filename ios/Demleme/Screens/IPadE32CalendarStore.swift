@@ -15,7 +15,7 @@ final class IPadE32CalendarStore {
     private(set) var phase: IPadCalendarPhase = .idle
     private(set) var targetDate: Date = Date()
     private(set) var visibleMonth: Date = Date()
-    /// TODO: Replace this text input with a recipe version picker.
+    /// NOTE: Replace this text input with a recipe version picker.
     private(set) var recipeVersionID: String = ""
 
     @ObservationIgnored private let service: any IPadE32CalendarService
