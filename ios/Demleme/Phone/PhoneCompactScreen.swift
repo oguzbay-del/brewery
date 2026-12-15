@@ -44,6 +44,8 @@ struct PhoneCompactScreen: View {
             PhoneE22CompactView(presentation: presentation, onAction: onAction)
         case .e16:
             PhoneE16CompactView(results: toolResults, perform: performToolRequest)
+        case .e48:
+            PhoneE48CompactView()
         default:
             PhoneCompactContent(
                 screen: presentation.screen,
