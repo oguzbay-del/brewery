@@ -1,6 +1,14 @@
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
-import { Button, Callout, DataTable, StateView, StatusBadge, TextField } from '../../kit';
+import {
+  Button,
+  Callout,
+  DataTable,
+  RadioGroup,
+  StateView,
+  StatusBadge,
+  TextField,
+} from '../../kit';
 import type { DataTableColumn, StatusTone } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
 import { createCipRun } from './api';
@@ -72,6 +80,15 @@ export interface E22Text {
   retryAction: string;
   permissionTitle: string;
   permissionDescription: string;
+  cipProgramLabel: string;
+  cipResultLabel: string;
+  cipResultPass: string;
+  cipResultFail: string;
+  cipStartedAtLabel: string;
+  cipEndedAtLabel: string;
+  cipSubmitAction: string;
+  cipRequiredError: string;
+  cipEndBeforeStartError: string;
 }
 
 export interface E22CipTarget {
@@ -136,6 +153,10 @@ export function E22Screen(props: E22ScreenProps) {
   } = props;
 
   const [program, setProgram] = useState('');
+  const [result, setResult] = useState('');
+  const [startedAt, setStartedAt] = useState('');
+  const [endedAt, setEndedAt] = useState('');
+  const [showErrors, setShowErrors] = useState(false);
   const [concentration, setConcentration] = useState('');
   const [temperature, setTemperature] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -176,28 +197,44 @@ export function E22Screen(props: E22ScreenProps) {
     );
   }
 
+  const programMissing = program.trim() === '';
+  const resultMissing = result !== 'pass' && result !== 'fail';
+  const startMissing = startedAt === '' || Number.isNaN(new Date(startedAt).getTime());
+  const endMissing = endedAt === '' || Number.isNaN(new Date(endedAt).getTime());
+  const endBeforeStart =
+    !startMissing && !endMissing && new Date(endedAt).getTime() < new Date(startedAt).getTime();
+  const cipFormValid =
+    !programMissing && !resultMissing && !startMissing && !endMissing && !endBeforeStart;
+
   async function handleRecordCip(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!workspaceId || !cipTarget || submitting) {
       return;
     }
+    if (!cipFormValid) {
+      setShowErrors(true);
+      return;
+    }
     setSubmitFailed(false);
     setSubmitting(true);
     try {
-      const now = new Date().toISOString();
       const body: CipRunBody = {
-        program: program.trim() === '' ? 'default' : program.trim(),
+        program: program.trim(),
         concentration: parseNullableNumber(concentration),
         temperature: parseNullableNumber(temperature),
         target_kind: cipTarget.kind,
         target_ids: [cipTarget.id],
-        started_at: now,
-        ended_at: now,
-        result: 'pass',
+        started_at: new Date(startedAt).toISOString(),
+        ended_at: new Date(endedAt).toISOString(),
+        result,
       };
       const run = await createCipRun(workspaceId, body, {});
       setCreatedRuns((previous) => [run, ...previous]);
       setProgram('');
+      setResult('');
+      setStartedAt('');
+      setEndedAt('');
+      setShowErrors(false);
       setConcentration('');
       setTemperature('');
       onCipRunCreated?.(run);
@@ -248,9 +285,38 @@ export function E22Screen(props: E22ScreenProps) {
             <form className="e22-cip-form" onSubmit={handleRecordCip}>
               <h3 className="e22-panel-title">{text.cleanTankTitle}</h3>
               <TextField
-                label={text.stepColumn}
+                label={text.cipProgramLabel}
                 value={program}
                 onChange={(value) => setProgram(value)}
+                isInvalid={showErrors && programMissing}
+                errorMessage={text.cipRequiredError}
+              />
+              <RadioGroup
+                label={text.cipResultLabel}
+                value={result}
+                onChange={(value) => setResult(value)}
+                isInvalid={showErrors && resultMissing}
+                errorMessage={text.cipRequiredError}
+                options={[
+                  { label: text.cipResultPass, value: 'pass' },
+                  { label: text.cipResultFail, value: 'fail' },
+                ]}
+              />
+              <TextField
+                label={text.cipStartedAtLabel}
+                type="datetime-local"
+                value={startedAt}
+                onChange={(value) => setStartedAt(value)}
+                isInvalid={showErrors && startMissing}
+                errorMessage={text.cipRequiredError}
+              />
+              <TextField
+                label={text.cipEndedAtLabel}
+                type="datetime-local"
+                value={endedAt}
+                onChange={(value) => setEndedAt(value)}
+                isInvalid={showErrors && (endMissing || endBeforeStart)}
+                errorMessage={endMissing ? text.cipRequiredError : text.cipEndBeforeStartError}
               />
               <TextField
                 label={text.concentrationColumn}
@@ -263,7 +329,7 @@ export function E22Screen(props: E22ScreenProps) {
                 onChange={(value) => setTemperature(value)}
               />
               <button type="submit" className="e22-submit" disabled={submitting}>
-                {text.cleanTankNote}
+                {text.cipSubmitAction}
               </button>
             </form>
           ) : (
