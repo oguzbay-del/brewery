@@ -12,6 +12,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e24 = "E24"
     case e25 = "E25"
     case e44 = "E44"
+    case e45 = "E45"
     case e39 = "E39"
     case e40 = "E40"
     case e41 = "E41"
@@ -109,8 +110,8 @@ private enum PhoneScreenDefinitions {
     )
 
     private static let all: [PhoneScreenDefinition] = [
-        e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e44, e39, e40, e41, e42, e43, e52, e53, e56, e58,
-        e59, e46, e47, e49, e50, e57
+        e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e44, e45, e39, e40, e41, e42, e43, e52, e53, e56,
+        e58, e59, e46, e47, e49, e50, e57
     ]
 
     static let e12 = PhoneScreenDefinition(
@@ -200,6 +201,15 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-lb",
         mode: .outOfScope,
         apiDependency: .existingOwner("iPad and web")
+    )
+
+    /// E45 is out of iPhone scope. The plan lists the tank tour output for iPad and
+    /// web only. This entry records the key. It declares no API dependency.
+    static let e45 = PhoneScreenDefinition(
+        screen: .e45,
+        conceptPanel: "pane-tt",
+        mode: .outOfScope,
+        apiDependency: .documented([])
     )
 
     /// Tank transfer, split and merge stay on iPad and web.
