@@ -1,6 +1,22 @@
 import { resolveLocale } from '../i18n/catalog';
 import type { BrewDayLabels } from './brew-day/BrewDayScreen';
 
+export interface BatchComparisonLabels {
+  planVersusActual: string;
+  stepColumn: string;
+  plannedColumn: string;
+  actualColumn: string;
+  notRecorded: string;
+  noStepData: string;
+}
+
+export type BatchSummaryBaseLabels = Pick<
+  BatchText,
+  'summary' | 'close' | 'plannedVolume' | 'actualVolume' | 'stepsDone'
+>;
+
+export interface BatchSummaryLabels extends BatchSummaryBaseLabels, BatchComparisonLabels {}
+
 export interface BatchText {
   title: string;
   loading: string;
@@ -30,7 +46,7 @@ export interface BatchText {
   brewDay: BrewDayLabels;
 }
 
-const en: BatchText = {
+const en: BatchText & BatchComparisonLabels = {
   title: 'Batches',
   loading: 'Loading batches.',
   error: 'Batches could not be loaded.',
@@ -53,6 +69,12 @@ const en: BatchText = {
   plannedVolume: 'Planned volume',
   actualVolume: 'Actual volume',
   stepsDone: 'Steps done',
+  planVersusActual: 'Plan versus actual',
+  stepColumn: 'Step',
+  plannedColumn: 'Planned',
+  actualColumn: 'Actual',
+  notRecorded: 'Not recorded',
+  noStepData: 'No step data.',
   openBrewDay: 'Open brew day',
   backToSummary: 'Back to summary',
   batchName: 'Batch',
@@ -83,7 +105,7 @@ const en: BatchText = {
   },
 };
 
-const tr: BatchText = {
+const tr: BatchText & BatchComparisonLabels = {
   title: 'Partiler',
   loading: 'Partiler yukleniyor.',
   error: 'Partiler yuklenemedi.',
@@ -106,6 +128,12 @@ const tr: BatchText = {
   plannedVolume: 'Planlanan hacim',
   actualVolume: 'Gercek hacim',
   stepsDone: 'Tamamlanan adim',
+  planVersusActual: 'Plan ve gerçekleşen',
+  stepColumn: 'Adım',
+  plannedColumn: 'Planlanan',
+  actualColumn: 'Gerçekleşen',
+  notRecorded: 'Kayıt yok',
+  noStepData: 'Adım verisi yok.',
   openBrewDay: 'Demleme gününü aç',
   backToSummary: 'Parti özetine dön',
   batchName: 'Parti',
@@ -135,6 +163,19 @@ const tr: BatchText = {
     actualEnd: 'Gerçek bitiş',
   },
 };
+
+export function batchSummaryLabels(base: BatchSummaryBaseLabels): BatchSummaryLabels {
+  const comparison = resolveLocale() === 'tr' ? tr : en;
+  return {
+    ...base,
+    planVersusActual: comparison.planVersusActual,
+    stepColumn: comparison.stepColumn,
+    plannedColumn: comparison.plannedColumn,
+    actualColumn: comparison.actualColumn,
+    notRecorded: comparison.notRecorded,
+    noStepData: comparison.noStepData,
+  };
+}
 
 export function batchText(): BatchText {
   return resolveLocale() === 'tr' ? tr : en;

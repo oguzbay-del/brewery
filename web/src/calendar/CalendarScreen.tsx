@@ -10,12 +10,18 @@ export interface CalendarScreenProps {
   workspaceId: string;
 }
 
+function toDateInputValue(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 function todayRange() {
   const today = new Date();
-  const from = today.toISOString().slice(0, 10);
   const toDate = new Date(today);
   toDate.setDate(toDate.getDate() + 30);
-  return { from, to: toDate.toISOString().slice(0, 10) };
+  return { from: toDateInputValue(today), to: toDateInputValue(toDate) };
 }
 
 export default function CalendarScreen({ workspaceId }: CalendarScreenProps) {
@@ -28,7 +34,7 @@ export default function CalendarScreen({ workspaceId }: CalendarScreenProps) {
 
   useEffect(() => {
     const controller = new AbortController();
-    listCalendar(workspaceId, from, to, controller.signal).then(
+    void listCalendar(workspaceId, from, to, controller.signal).then(
       (result) => {
         if (!controller.signal.aborted) setState({ kind: 'ready', items: result.items });
       },
@@ -50,7 +56,12 @@ export default function CalendarScreen({ workspaceId }: CalendarScreenProps) {
   }, [state]);
 
   return (
-    <section className="calendar" data-testid="calendar-screen" data-state={state.kind}>
+    <section
+      className="calendar"
+      data-testid="calendar-screen"
+      data-state={state.kind}
+      aria-busy={state.kind === 'loading'}
+    >
       <h1>{strings.title}</h1>
       <div className="calendar__range">
         <label htmlFor="calendar-from">{strings.from}</label>
