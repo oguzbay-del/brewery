@@ -13,6 +13,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e25 = "E25"
     case e44 = "E44"
     case e45 = "E45"
+    case e51 = "E51"
     case e39 = "E39"
     case e40 = "E40"
     case e41 = "E41"
@@ -110,7 +111,7 @@ private enum PhoneScreenDefinitions {
     )
 
     private static let all: [PhoneScreenDefinition] = [
-        e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e44, e45, e39, e40, e41, e42, e43, e52, e53, e56,
+        e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e44, e45, e51, e39, e40, e41, e42, e43, e52, e53, e56,
         e58, e59, e46, e47, e49, e50, e57
     ]
 
@@ -210,6 +211,13 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-tt",
         mode: .outOfScope,
         apiDependency: .documented([])
+    )
+
+    static let e51 = PhoneScreenDefinition(
+        screen: .e51,
+        conceptPanel: "pane-hw",
+        mode: .readOnly,
+        apiDependency: .documented(["recipe_version_calculation_explain"])
     )
 
     /// Tank transfer, split and merge stay on iPad and web.
