@@ -261,7 +261,17 @@ private extension LiveIPadE01E10Service {
         else {
             throw IPadE01E10ServiceError.unreadableResponse
         }
-        return try section(title: IPadText.section(.settings), objects: [settings])
+        guard let record = IPadScreenRecord(
+            settings,
+            recordID: workspaceID,
+            displayTitle: IPadText.section(.settings)
+        ) else {
+            throw IPadE01E10ServiceError.unreadableResponse
+        }
+        return IPadScreenSection(
+            title: IPadText.section(.settings),
+            records: [record]
+        )
     }
 
     private func brewDayDetail(
@@ -440,7 +450,7 @@ private extension LiveIPadE01E10Service {
         title: String,
         objects: [[String: Any]]
     ) throws -> IPadScreenSection {
-        let records = objects.compactMap(IPadScreenRecord.init)
+        let records = objects.compactMap { IPadScreenRecord($0) }
         return IPadScreenSection(title: title, records: records)
     }
 

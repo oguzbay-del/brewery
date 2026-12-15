@@ -4,7 +4,7 @@ struct ProductScreenDependencies {
     let recipeVersionID: String
     let batchStart: any BatchStartService
     let recipeScale: any RecipeScaleService
-    let calculation: any RecipeCalculationService
+    let calculationExplanation: any RecipeCalculationExplanationService
     let scanResolve: (any ScanResolveService)?
     var lotTraceability: (any LotTraceabilityService)?
 
@@ -12,14 +12,14 @@ struct ProductScreenDependencies {
         recipeVersionID: String,
         batchStart: any BatchStartService,
         recipeScale: any RecipeScaleService,
-        calculation: any RecipeCalculationService,
+        calculationExplanation: any RecipeCalculationExplanationService,
         scanResolve: (any ScanResolveService)? = nil,
         lotTraceability: (any LotTraceabilityService)? = nil
     ) {
         self.recipeVersionID = recipeVersionID
         self.batchStart = batchStart
         self.recipeScale = recipeScale
-        self.calculation = calculation
+        self.calculationExplanation = calculationExplanation
         self.scanResolve = scanResolve
         self.lotTraceability = lotTraceability
     }
@@ -80,6 +80,8 @@ struct IPadProductScreensView: View {
             LotTraceabilityScreen(service: service)
         } else if key.rawValue.lowercased() == "e43" {
             QualityDeviationScreen(reference: reference)
+        } else if key == .e42 {
+            AuditRecordScreen()
         } else if key == .e48 {
             AccountSummaryScreen(key: key, service: AccountSummaryScreen.defaultService)
         } else {
@@ -97,7 +99,7 @@ struct IPadProductScreensView: View {
             case .calculationResult:
                 HowCalculatedScreen(
                     recipeVersionID: dependencies.recipeVersionID,
-                    service: dependencies.calculation
+                    service: dependencies.calculationExplanation
                 )
             case let .blocked(blocker):
                 ProductScreenBlockedView(reference: reference, blocker: blocker)
@@ -307,9 +309,9 @@ struct ScaleResultView: View {
 
 struct HowCalculatedScreen: View {
     let recipeVersionID: String
-    let service: any RecipeCalculationService
+    let service: any RecipeCalculationExplanationService
 
-    @State private var store = ProductScreenStore<CalculationResult>()
+    @State private var store = ProductScreenStore<CalculationExplanation>()
 
     var body: some View {
         ScrollView {
@@ -318,7 +320,7 @@ struct HowCalculatedScreen: View {
                 phaseContent
             }
             .padding(DemlemeMetric.space4)
-            .frame(maxWidth: DemlemeMetric.contentMax)
+            .frame(maxWidth: DemlemeMetric.contentMax, alignment: .leading)
         }
         .navigationTitle(ProductScreenCopy.title(.e51))
         .background(DemlemeColor.bg)
@@ -328,7 +330,7 @@ struct HowCalculatedScreen: View {
 
     private func load() async {
         let id = recipeVersionID
-        await store.run { try await service.calculate(recipeVersionID: id) }
+        await store.run { try await service.explain(recipeVersionID: id) }
     }
 
     @ViewBuilder
@@ -336,8 +338,8 @@ struct HowCalculatedScreen: View {
         switch store.phase {
         case .idle, .loading:
             ProgressView(ProductScreenCopy.loading())
-        case let .ready(result):
-            CalculationResultView(result: result)
+        case let .ready(explanation):
+            CalculationExplanationView(explanation: explanation)
                 .accessibilityIdentifier("screen.e51.ready")
         case .signInRequired, .permissionDenied, .notFound, .unavailable, .failed:
             ProductScreenFailureView(phase: store.phase) {
