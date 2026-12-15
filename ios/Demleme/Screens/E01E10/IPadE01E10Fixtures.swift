@@ -16,6 +16,9 @@ struct IPadE01E10UITestFixtureService: IPadE01E10Service {
         if screen == .e03 {
             return Self.boilScheduleRecipes
         }
+        if screen == .e04 {
+            return Self.e04Overview()
+        }
         return Self.placeholder(for: screen)
     }
 
@@ -25,6 +28,9 @@ struct IPadE01E10UITestFixtureService: IPadE01E10Service {
     ) async throws -> IPadScreenSnapshot {
         if screen == .e05 {
             return Self.paperDetail(recordID: recordID)
+        }
+        if screen == .e04 {
+            return Self.e04Detail(recordID: recordID)
         }
         return Self.placeholderDetail(for: screen, recordID: recordID)
     }
@@ -57,27 +63,6 @@ struct IPadE01E10UITestFixtureService: IPadE01E10Service {
         ]
         return IPadScreenSnapshot(
             sections: [IPadScreenSection(title: IPadText.state("fixture"), records: records)]
-        )
-    }
-
-    private static func placeholderDetail(
-        for screen: IPadScreenKey,
-        recordID: String
-    ) -> IPadScreenSnapshot {
-        IPadScreenSnapshot(
-            sections: [
-                IPadScreenSection(
-                    title: IPadText.state("details"),
-                    records: [
-                        IPadScreenRecord(
-                            id: recordID,
-                            title: screen.title,
-                            summary: IPadText.state("fixture"),
-                            fields: []
-                        )
-                    ]
-                )
-            ]
         )
     }
 
@@ -208,6 +193,57 @@ struct IPadE01E10UITestFixtureService: IPadE01E10Service {
             ]
         )
     }
+
+    private static func e04Overview() -> IPadScreenSnapshot {
+        let fixtureValue = IPadText.state("fixture")
+        let batches = ["1", "2"].map { index in
+            IPadScreenRecord(
+                id: "fixture-e04-batch-\(index)",
+                title: "\(IPadText.screenTitle(.e04)) \(index)",
+                summary: fixtureValue,
+                fields: [
+                    IPadRecordField(
+                        label: IPadText.fieldLabel("status"),
+                        value: fixtureValue
+                    )
+                ]
+            )
+        }
+        return IPadScreenSnapshot(
+            sections: [IPadScreenSection(title: IPadText.section(.batches), records: batches)]
+        )
+    }
+
+    private static func e04Detail(recordID: String) -> IPadScreenSnapshot {
+        let fixtureValue = IPadText.state("fixture")
+        let steps = ["1", "2"].map { index in
+            IPadScreenRecord(
+                id: "\(recordID)-step-\(index)",
+                title: "\(IPadText.section(.steps)) \(index)",
+                summary: fixtureValue,
+                fields: [
+                    IPadRecordField(
+                        label: IPadText.fieldLabel("stage"),
+                        value: fixtureValue
+                    )
+                ]
+            )
+        }
+        let package = IPadScreenRecord(
+            id: "\(recordID)-package",
+            title: IPadText.section(.brewDayPackage),
+            summary: nil,
+            fields: [
+                IPadRecordField(label: IPadText.fieldLabel("version"), value: "1")
+            ]
+        )
+        return IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(title: IPadText.section(.steps), records: steps),
+                IPadScreenSection(title: IPadText.section(.brewDayPackage), records: [package]),
+            ]
+        )
+    }
 }
 
 /// Explicit non-production settings data for previews and UI tests.
@@ -267,5 +303,27 @@ struct IPadE01E10SettingsFixtureService: IPadE01E10Service {
             ),
         ]
     )
+}
+extension IPadE01E10UITestFixtureService {
+    fileprivate static func placeholderDetail(
+        for screen: IPadScreenKey,
+        recordID: String
+    ) -> IPadScreenSnapshot {
+        IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: IPadText.state("details"),
+                    records: [
+                        IPadScreenRecord(
+                            id: recordID,
+                            title: screen.title,
+                            summary: IPadText.state("fixture"),
+                            fields: []
+                        )
+                    ]
+                )
+            ]
+        )
+    }
 }
 #endif

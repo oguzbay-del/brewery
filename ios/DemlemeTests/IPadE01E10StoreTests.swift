@@ -115,6 +115,17 @@ struct IPadE01E10MetadataTests {
         #expect(IPadScreenKey.e10.mode == .home)
         #expect(!IPadScreenKey.e10.hasDetail(for: "record-1"))
     }
+
+    @Test func e04UsesOnlyDeclaredBrewDayAPIs() {
+        let expected: Set<String> = [
+            "batch_list", "batchstep_list", "brewdaypackage_latest"
+        ]
+        #expect(Set(IPadScreenKey.e04.apiNames) == expected)
+        #expect(IPadScreenKey.e04.panelID == "pane-bd")
+        #expect(IPadScreenKey.e04.mode == .home)
+        #expect(IPadScreenKey.e04.hasDetail(for: "batch-1"))
+        #expect(!IPadScreenKey.e04.hasDetail(for: ""))
+    }
 }
 
 @MainActor
