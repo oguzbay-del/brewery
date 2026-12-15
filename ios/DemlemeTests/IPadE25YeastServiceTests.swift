@@ -150,7 +150,7 @@ struct IPadE25YeastServiceTests {
         let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
         #expect((json["amount_ml"] as? NSNumber)?.doubleValue == 120.5)
         #expect((json["source_generation"] as? NSNumber)?.intValue == 2)
-        #expect(json["harvested_at"] as? String != nil)
+        #expect(json["harvested_at"] is String)
         #expect(json["notes"] as? String == "first pull")
     }
 
