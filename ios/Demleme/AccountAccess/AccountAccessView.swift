@@ -18,10 +18,10 @@ struct AccountAccessText: Sendable {
     let openProvider: @Sendable (String) -> String
     let providerLabel: @Sendable (String) -> String
     let failure: @Sendable (AccountAccessFailure) -> SupportFailureText
-    var sessionsTitle: String = ""
-    var noSessions: String = ""
-    var signOut: String = ""
-    var currentSession: String = ""
+    var sessionsTitle = UiText.text("account.sessions_title")
+    var noSessions = UiText.text("account.sessions_empty")
+    var signOut = UiText.text("account.sign_out")
+    var currentSession = UiText.text("account.session_current")
 }
 
 /// E62 pane-gi. Provider, passkey ceremony, deep-link routing and token persistence

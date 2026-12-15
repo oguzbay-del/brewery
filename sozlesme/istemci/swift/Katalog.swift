@@ -1386,6 +1386,10 @@ public enum Katalog {
         "notifications.preferences_save": "Kaydet",
         "notifications.preferences_saved": "Kaydedildi",
         "notifications.preferences_error_title": "Ayarlar kaydedilemedi",
+        "account.sessions_title": "Oturumlar",
+        "account.sessions_empty": "Açık oturum yok",
+        "account.sign_out": "Oturumu kapat",
+        "account.session_current": "Bu cihaz",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -2487,6 +2491,10 @@ public enum Katalog {
         "notifications.preferences_save": "Save",
         "notifications.preferences_saved": "Saved",
         "notifications.preferences_error_title": "Settings could not be saved",
+        "account.sessions_title": "Sessions",
+        "account.sessions_empty": "No active sessions",
+        "account.sign_out": "Sign out",
+        "account.session_current": "This device",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)
