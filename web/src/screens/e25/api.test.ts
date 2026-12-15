@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../../api/client';
-import { listYeastHarvests, type YeastHarvest, type YeastHarvestPage } from './api';
+import {
+  createYeastHarvest,
+  listYeastHarvests,
+  type NewYeastHarvest,
+  type YeastHarvest,
+  type YeastHarvestPage,
+} from './api';
 
 vi.mock('../../api/client', () => ({
   apiFetch: vi.fn(),
@@ -33,6 +39,14 @@ function makePage(overrides: Partial<YeastHarvestPage> = {}): YeastHarvestPage {
     ...overrides,
   };
 }
+
+const harvestBody: NewYeastHarvest = {
+  harvested_at: '2026-01-02T00:00:00Z',
+  amount_ml: 250,
+  source_generation: 1,
+  notes: null,
+  viability_pct: 92,
+};
 
 afterEach(() => {
   vi.resetAllMocks();
@@ -116,5 +130,68 @@ describe('listYeastHarvests', () => {
     mockedApiFetch.mockRejectedValue(error);
 
     await expect(listYeastHarvests(workspaceId)).rejects.toBe(error);
+  });
+});
+
+describe('createYeastHarvest', () => {
+  it('posts the harvest body to the batch route and returns the record', async () => {
+    const created = makeHarvest({ id: 'harvest-2', generation: 2, amount_ml: 250 });
+    mockedApiFetch.mockResolvedValue(created);
+    const path = '/v1/workspaces/ws-1/batches/batch-1/yeast-harvests';
+
+    const result = await createYeastHarvest(workspaceId, 'batch-1', harvestBody);
+
+    expect(mockedApiFetch).toHaveBeenCalledTimes(1);
+    expect(mockedApiFetch).toHaveBeenCalledWith(path, {
+      method: 'POST',
+      body: JSON.stringify(harvestBody),
+      signal: undefined,
+    });
+    expect(result).toBe(created);
+  });
+
+  it('encodes the workspace id and the batch id', async () => {
+    mockedApiFetch.mockResolvedValue(makeHarvest());
+
+    await createYeastHarvest('ws 1/2', 'batch 1/2', harvestBody);
+
+    expect(mockedApiFetch).toHaveBeenCalledTimes(1);
+    expect(mockedApiFetch).toHaveBeenCalledWith(
+      '/v1/workspaces/ws%201%2F2/batches/batch%201%2F2/yeast-harvests',
+      {
+        method: 'POST',
+        body: JSON.stringify(harvestBody),
+        signal: undefined,
+      },
+    );
+  });
+
+  it('forwards the abort signal', async () => {
+    const controller = new AbortController();
+    mockedApiFetch.mockResolvedValue(makeHarvest());
+
+    await createYeastHarvest(workspaceId, 'batch-1', harvestBody, {
+      signal: controller.signal,
+    });
+
+    expect(mockedApiFetch).toHaveBeenCalledTimes(1);
+    expect(mockedApiFetch).toHaveBeenCalledWith(
+      '/v1/workspaces/ws-1/batches/batch-1/yeast-harvests',
+      {
+        method: 'POST',
+        body: JSON.stringify(harvestBody),
+        signal: controller.signal,
+      },
+    );
+  });
+
+  it('propagates an API error such as 422 validation_failed', async () => {
+    const error = Object.assign(new Error('HTTP 422 (validation_failed)'), {
+      status: 422,
+      code: 'validation_failed',
+    });
+    mockedApiFetch.mockRejectedValue(error);
+
+    await expect(createYeastHarvest(workspaceId, 'batch-1', harvestBody)).rejects.toBe(error);
   });
 });

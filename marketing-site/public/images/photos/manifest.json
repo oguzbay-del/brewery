@@ -266,9 +266,9 @@
     "feature-fermentation-monitoring": {
       "crop": [
         0,
-        302,
+        98,
         896,
-        899
+        695
       ],
       "delivery_dimensions": [
         896,

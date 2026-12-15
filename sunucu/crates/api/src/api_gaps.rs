@@ -19,9 +19,10 @@ use uuid::Uuid;
 use crate::{
     AppState, authenticated,
     context::RequestContext,
-    error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, ProblemDetails},
+    error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue, ProblemDetails},
     idempotent,
     library::{issue, not_found, sqlstate},
+    pagination::{Cursor, SortSpec},
     recipe_org::conflict,
 };
 
@@ -32,10 +33,15 @@ fn not_served<T>() -> ApiResult<Json<T>> {
 
 /// Routes with an implementation for the published contract.
 pub fn routes(state: &AppState) -> Router<AppState> {
-    let reads = Router::new().route(
-        "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit",
-        get(style_fit_get),
-    );
+    let reads = Router::new()
+        .route(
+            "/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit",
+            get(style_fit_get),
+        )
+        .route(
+            "/v1/workspaces/{workspace_id}/audit-entries",
+            get(audit_list),
+        );
     let transfers = idempotent(
         state,
         Router::new().route(
@@ -564,7 +570,8 @@ pub async fn style_fit_get(
          JOIN styles s ON s.id = $3 AND s.deleted_at IS NULL
               AND (s.workspace_id IS NULL OR s.workspace_id = r.workspace_id)
          WHERE r.id = $1 AND r.workspace_id = $2 AND r.deleted_at IS NULL
-           AND v.deleted_at IS NULL AND jsonb_typeof(v.calc_summary) = 'object'",
+           AND v.deleted_at IS NULL AND jsonb_typeof(v.calc_summary) = 'object'
+           AND v.style_id = $3",
     )
     .bind(recipe_id)
     .bind(workspace_id)
@@ -696,6 +703,56 @@ pub struct AuditEntryList {
     pub next_cursor: Option<String>,
 }
 
+/// Production actions shown in the first E42 projection. They are stable production-event
+/// values; account deletion, support, login, session, OAuth and billing events stay out.
+const VISIBLE_ACTIONS: &[&str] = &[
+    "recipe.approve",
+    "recipe.archive",
+    "batch.closed_correction",
+    "record.delete",
+    "record.restore",
+    "trash.restore",
+    "container.status_change",
+    "container.retire",
+    "container.fill",
+    "label.issue",
+    "package_type.create",
+];
+
+/// One eligible audit row. Only projected columns are read; no secret-bearing column.
+#[derive(sqlx::FromRow)]
+struct AuditRow {
+    id: Uuid,
+    created_at: DateTime<Utc>,
+    actor_id: Uuid,
+    action: String,
+    record_kind: String,
+    record_id: Uuid,
+}
+
+/// Builds the public entry from a row. `display_name` and `request_id` stay empty because the
+/// owner rule hides names and the historical table has no request ID.
+fn audit_entry(row: &AuditRow) -> AuditEntry {
+    AuditEntry {
+        id: row.id,
+        occurred_at: row.created_at,
+        actor: AuditActor {
+            id: row.actor_id,
+            display_name: String::new(),
+        },
+        action: row.action.clone(),
+        resource_type: row.record_kind.clone(),
+        resource_id: row.record_id,
+        summary: row.action.clone(),
+        request_id: String::new(),
+    }
+}
+
+const AUDIT_SORT: SortSpec = SortSpec {
+    field: "created_at",
+    descending: true,
+};
+
 /// Lists the audit entries of the workspace. The list is read-only.
 #[utoipa::path(
     get,
@@ -722,8 +779,85 @@ pub struct AuditEntryList {
             "request_id": "0192f1c07a3b7000800000000000000c"}], "next_cursor": null}))
     )
 )]
-pub fn audit_list(ApiQuery(_query): ApiQuery<AuditListQuery>) -> ApiResult<Json<AuditEntryList>> {
-    not_served()
+pub async fn audit_list(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path(workspace_id): Path<Uuid>,
+    ApiQuery(query): ApiQuery<AuditListQuery>,
+) -> ApiResult<Json<AuditEntryList>> {
+    ctx.require("workspace.manage")?;
+
+    let limit = match query.limit {
+        None => 50_u32,
+        Some(n) if (1..=200).contains(&n) => n,
+        Some(_) => return Err(issue("/limit", "out_of_range")),
+    };
+    if let (Some(from), Some(to)) = (query.from, query.to)
+        && from > to
+    {
+        return Err(issue("/from", "invalid_range"));
+    }
+    let (cursor_at, cursor_id) = match query.cursor.as_deref() {
+        None => (None, None),
+        Some(raw) => {
+            let cursor = Cursor::decode(raw, &AUDIT_SORT)?;
+            let at = serde_json::from_value::<DateTime<Utc>>(cursor.key).map_err(|_| {
+                ApiError::new(ErrorCode::MalformedRequest)
+                    .with_errors(vec![FieldIssue::new("cursor", "invalid_cursor")])
+            })?;
+            (Some(at), Some(cursor.id))
+        }
+    };
+    let take_n = usize::try_from(limit).unwrap_or(usize::MAX);
+    let actions: Vec<String> = VISIBLE_ACTIONS.iter().map(|a| (*a).to_owned()).collect();
+
+    // The authenticated workspace transaction sets the app role and the workspace context;
+    // RLS and the explicit `workspace_id` filter both scope the read. No owner pool.
+    let mut tx = ctx.begin(&state.db).await?;
+    let rows: Vec<AuditRow> = sqlx::query_as(
+        "SELECT id, created_at, actor_id, action, record_kind, record_id
+         FROM audit_log
+         WHERE workspace_id = $1
+           AND actor_id IS NOT NULL
+           AND record_id IS NOT NULL
+           AND action = ANY($2::text[])
+           AND ($3::uuid IS NULL OR actor_id = $3)
+           AND ($4::text IS NULL OR action = $4)
+           AND ($5::text IS NULL OR record_kind = $5)
+           AND ($6::uuid IS NULL OR record_id = $6)
+           AND ($7::timestamptz IS NULL OR created_at >= $7)
+           AND ($8::timestamptz IS NULL OR created_at < $8)
+           AND ($9::timestamptz IS NULL OR (created_at, id) < ($9::timestamptz, $10::uuid))
+         ORDER BY created_at DESC, id DESC
+         LIMIT $11",
+    )
+    .bind(workspace_id)
+    .bind(actions)
+    .bind(query.actor_id)
+    .bind(query.action.as_deref())
+    .bind(query.resource_type.as_deref())
+    .bind(query.resource_id)
+    .bind(query.from)
+    .bind(query.to)
+    .bind(cursor_at)
+    .bind(cursor_id)
+    .bind(i64::from(limit) + 1)
+    .fetch_all(&mut *tx)
+    .await?;
+
+    let items: Vec<AuditEntry> = rows.iter().take(take_n).map(audit_entry).collect();
+    let next_cursor = if rows.len() > take_n {
+        rows.get(take_n - 1).map(|last| {
+            Cursor {
+                key: serde_json::json!(last.created_at),
+                id: last.id,
+            }
+            .encode(&AUDIT_SORT)
+        })
+    } else {
+        None
+    };
+    Ok(Json(AuditEntryList { items, next_cursor }))
 }
 
 mod spec {
@@ -809,3 +943,42 @@ pub const MODULE: crate::modules::Module = crate::modules::Module {
     operations: spec::OPERATIONS,
     openapi: <ModuleDoc as utoipa::OpenApi>::openapi,
 };
+
+#[cfg(test)]
+mod tests {
+    use super::style_fit_metric;
+
+    #[test]
+    fn style_fit_metric_within_at_both_bounds() {
+        let lower = style_fit_metric("og", 1.056, 1.056, 1.075);
+        assert_eq!(lower.status, "within");
+        assert_eq!(lower.key, "og");
+        assert_eq!(lower.value.to_bits(), 1.056_f64.to_bits());
+        assert_eq!(lower.min.to_bits(), 1.056_f64.to_bits());
+        assert_eq!(lower.max.to_bits(), 1.075_f64.to_bits());
+
+        let upper = style_fit_metric("og", 1.075, 1.056, 1.075);
+        assert_eq!(upper.status, "within");
+        assert_eq!(upper.key, "og");
+        assert_eq!(upper.value.to_bits(), 1.075_f64.to_bits());
+        assert_eq!(upper.min.to_bits(), 1.056_f64.to_bits());
+        assert_eq!(upper.max.to_bits(), 1.075_f64.to_bits());
+    }
+
+    #[test]
+    fn style_fit_metric_below_and_above() {
+        let below = style_fit_metric("abv", 3.9, 4.0, 6.0);
+        assert_eq!(below.status, "below");
+        assert_eq!(below.key, "abv");
+        assert_eq!(below.value.to_bits(), 3.9_f64.to_bits());
+        assert_eq!(below.min.to_bits(), 4.0_f64.to_bits());
+        assert_eq!(below.max.to_bits(), 6.0_f64.to_bits());
+
+        let above = style_fit_metric("abv", 6.1, 4.0, 6.0);
+        assert_eq!(above.status, "above");
+        assert_eq!(above.key, "abv");
+        assert_eq!(above.value.to_bits(), 6.1_f64.to_bits());
+        assert_eq!(above.min.to_bits(), 4.0_f64.to_bits());
+        assert_eq!(above.max.to_bits(), 6.0_f64.to_bits());
+    }
+}
