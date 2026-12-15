@@ -1,42 +1,49 @@
 import Foundation
 
-struct KegSummary: Identifiable, Equatable, Sendable {
+struct KegContainer: Identifiable, Equatable, Sendable {
     let id: String
-    let code: String
-    let name: String
+    let serialNumber: String
+    let packageTypeID: String
+    let packageTypeName: String
+    let packageKind: String
+    let volumeL: Double
     let status: String
-    let capacityL: Double?
+    let lastFillLineID: String?
+    let lastLotID: String?
+    let outNote: String?
 }
 
-struct KegDetail: Equatable, Sendable {
+struct KegEvent: Identifiable, Equatable, Sendable {
     let id: String
-    let code: String
-    let name: String
-    let status: String
-    let capacityL: Double?
-    let currentVolumeL: Double?
-    let batchID: String?
-    let batchCode: String?
-    let filledAt: String?
-    let retiredAt: String?
-}
-
-struct KegCreateRequest: Sendable {
-    let code: String?
-    let name: String
-    let capacityL: Double?
-}
-
-struct KegFillRequest: Sendable {
-    let batchID: String
-    let volumeL: Double?
+    let eventType: String
+    let occurredAt: String
+    let oldStatus: String?
+    let newStatus: String?
     let note: String?
 }
 
+struct KegDetail: Equatable, Sendable {
+    let container: KegContainer
+    let events: [KegEvent]
+}
+
+/// Bulk create: give `serialNumbers`, or `prefix` and `count` (1 to 500).
+struct KegCreateRequest: Sendable {
+    let packageTypeID: String
+    let serialNumbers: [String]
+    let prefix: String?
+    let count: Int?
+}
+
+struct KegFillRequest: Sendable {
+    let packagingRunLineID: String
+    let containerIDs: [String]
+    let lotID: String?
+}
+
+/// The label is a PDF with one page for each target.
 struct KegLabel: Equatable, Sendable {
-    let id: String
-    let code: String
-    let qrPayload: String
+    let pdf: Data
 }
 
 enum KegServiceError: Error, Equatable, Sendable {
@@ -45,11 +52,12 @@ enum KegServiceError: Error, Equatable, Sendable {
 }
 
 protocol KegService: Sendable {
-    func list() async throws -> [KegSummary]
-    func create(_ request: KegCreateRequest) async throws -> KegSummary
+    /// `query` filters on the serial number (`q`).
+    func list(query: String?) async throws -> [KegContainer]
+    func create(_ request: KegCreateRequest) async throws -> [KegContainer]
     func get(id: String) async throws -> KegDetail
-    func fill(id: String, request: KegFillRequest) async throws -> KegDetail
-    func retire(id: String) async throws -> KegDetail
+    func fill(_ request: KegFillRequest) async throws -> [KegContainer]
+    func retire(id: String, note: String?) async throws -> KegContainer
     func printLabel(id: String) async throws -> KegLabel
 }
 
@@ -62,22 +70,25 @@ struct LiveKegService: KegService {
         self.workspace = workspace ?? WorkspaceResolver(api: api)
     }
 
-    func list() async throws -> [KegSummary] {
+    func list(query: String?) async throws -> [KegContainer] {
         let workspaceID = try await workspaceID()
         let capture = APIResponseCapture()
-        _ = try await APIClient.capturing(capture) {
+        let output = try await APIClient.capturing(capture) {
             try await api.client.container_list(
-                .init(path: .init(workspace_id: workspaceID))
+                .init(path: .init(workspace_id: workspaceID), query: .init(q: query))
             )
         }
-        return try decode(KegListDTO.self, from: capture).result
+        guard case .ok = output else {
+            throw KegServiceError.unreadableResponse
+        }
+        return try decode(KegListDTO.self, from: capture).items.map(\.result)
     }
 
-    func create(_ request: KegCreateRequest) async throws -> KegSummary {
+    func create(_ request: KegCreateRequest) async throws -> [KegContainer] {
         let workspaceID = try await workspaceID()
         let capture = APIResponseCapture()
         let idempotencyKey = UUID().uuidString.lowercased()
-        _ = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
             try await APIClient.capturing(capture) {
                 try await api.client.container_create(
                     .init(
@@ -85,85 +96,99 @@ struct LiveKegService: KegService {
                         headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                         body: .json(
                             .init(
-                                capacity_l: request.capacityL,
-                                code: request.code,
-                                name: request.name
+                                count: request.count.map { Int32(clamping: $0) },
+                                package_type_id: request.packageTypeID,
+                                prefix: request.prefix,
+                                serial_numbers: request.serialNumbers.isEmpty
+                                    ? nil : request.serialNumbers
                             )
                         )
                     )
                 )
             }
         }
-        return try decode(KegSummaryDTO.self, from: capture).result
+        guard case .created = output else {
+            throw KegServiceError.unreadableResponse
+        }
+        // The scan token of each new container is shown only once; labels carry new scan codes.
+        return try decode(KegCreatedDTO.self, from: capture).items.map(\.container.result)
     }
 
     func get(id: String) async throws -> KegDetail {
         let workspaceID = try await workspaceID()
         let capture = APIResponseCapture()
-        _ = try await APIClient.capturing(capture) {
+        let output = try await APIClient.capturing(capture) {
             try await api.client.container_get(
                 .init(path: .init(workspace_id: workspaceID, id: id))
             )
         }
+        guard case .ok = output else {
+            throw KegServiceError.unreadableResponse
+        }
         return try decode(KegDetailDTO.self, from: capture).result
     }
 
-    func fill(id: String, request: KegFillRequest) async throws -> KegDetail {
+    func fill(_ request: KegFillRequest) async throws -> [KegContainer] {
         let workspaceID = try await workspaceID()
         let capture = APIResponseCapture()
         let idempotencyKey = UUID().uuidString.lowercased()
-        _ = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
             try await APIClient.capturing(capture) {
                 try await api.client.container_fill(
                     .init(
-                        path: .init(workspace_id: workspaceID, id: id),
+                        path: .init(workspace_id: workspaceID),
                         headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                         body: .json(
                             .init(
-                                batch_id: request.batchID,
-                                note: request.note,
-                                volume_l: request.volumeL
+                                container_ids: request.containerIDs,
+                                lot_id: request.lotID,
+                                packaging_run_line_id: request.packagingRunLineID
                             )
                         )
                     )
                 )
             }
         }
-        return try decode(KegDetailDTO.self, from: capture).result
+        guard case .ok = output else {
+            throw KegServiceError.unreadableResponse
+        }
+        return try decode(KegListDTO.self, from: capture).items.map(\.result)
     }
 
-    func retire(id: String) async throws -> KegDetail {
+    func retire(id: String, note: String?) async throws -> KegContainer {
         let workspaceID = try await workspaceID()
         let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        _ = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.container_retire(
-                    .init(
-                        path: .init(workspace_id: workspaceID, id: id),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey)
-                    )
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.container_retire(
+                .init(
+                    path: .init(workspace_id: workspaceID, id: id),
+                    body: .json(.init(note: note))
                 )
-            }
+            )
         }
-        return try decode(KegDetailDTO.self, from: capture).result
+        guard case .ok = output else {
+            throw KegServiceError.unreadableResponse
+        }
+        return try decode(KegContainerDTO.self, from: capture).result
     }
 
     func printLabel(id: String) async throws -> KegLabel {
         let workspaceID = try await workspaceID()
         let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        _ = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.label_print(
-                    .init(
-                        path: .init(workspace_id: workspaceID, id: id),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey)
-                    )
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.label_print(
+                .init(
+                    path: .init(workspace_id: workspaceID),
+                    query: .init(paper: "a4"),
+                    body: .json(.init(targets: [.init(id: id, kind: "container")]))
                 )
-            }
+            )
         }
-        return try decode(KegLabelDTO.self, from: capture).result
+        // The answer is a PDF; the raw bytes come from the capture, not from the generated body.
+        guard case .ok = output, let pdf = capture.data else {
+            throw KegServiceError.unreadableResponse
+        }
+        return KegLabel(pdf: pdf)
     }
 
     private func workspaceID() async throws -> String {
@@ -190,83 +215,72 @@ struct LiveKegService: KegService {
     }
 }
 
-private struct KegSummaryDTO: Decodable {
+private struct KegContainerDTO: Decodable {
     let id: String
-    let code: String
-    let name: String
+    let serialNumber: String
+    let packageTypeId: String
+    let packageTypeName: String
+    let packageKind: String
+    let volumeL: Double
     let status: String
-    let capacityL: Double?
+    let lastFillLineId: String?
+    let lastLotId: String?
+    let outNote: String?
 
-    var result: KegSummary {
-        .init(id: id, code: code, name: name, status: status, capacityL: capacityL)
-    }
-}
-
-private struct KegListDTO: Decodable {
-    let items: [KegSummaryDTO]
-
-    enum CodingKeys: String, CodingKey {
-        case items
-        case containers
-    }
-
-    init(from decoder: Decoder) throws {
-        if let array = try? decoder.singleValueContainer().decode([KegSummaryDTO].self) {
-            items = array
-            return
-        }
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        if let items = try container.decodeIfPresent([KegSummaryDTO].self, forKey: .items) {
-            self.items = items
-        } else if let containers = try container.decodeIfPresent(
-            [KegSummaryDTO].self,
-            forKey: .containers
-        ) {
-            self.items = containers
-        } else {
-            self.items = []
-        }
-    }
-
-    var result: [KegSummary] {
-        items.map(\.result)
-    }
-}
-
-private struct KegDetailDTO: Decodable {
-    let id: String
-    let code: String
-    let name: String
-    let status: String
-    let capacityL: Double?
-    let currentVolumeL: Double?
-    let batchID: String?
-    let batchCode: String?
-    let filledAt: String?
-    let retiredAt: String?
-
-    var result: KegDetail {
+    var result: KegContainer {
         .init(
             id: id,
-            code: code,
-            name: name,
+            serialNumber: serialNumber,
+            packageTypeID: packageTypeId,
+            packageTypeName: packageTypeName,
+            packageKind: packageKind,
+            volumeL: volumeL,
             status: status,
-            capacityL: capacityL,
-            currentVolumeL: currentVolumeL,
-            batchID: batchID,
-            batchCode: batchCode,
-            filledAt: filledAt,
-            retiredAt: retiredAt
+            lastFillLineID: lastFillLineId,
+            lastLotID: lastLotId,
+            outNote: outNote
         )
     }
 }
 
-private struct KegLabelDTO: Decodable {
-    let id: String
-    let code: String
-    let qrPayload: String
+/// `ContainerList` and `FillResult` both carry `items`.
+private struct KegListDTO: Decodable {
+    let items: [KegContainerDTO]
+}
 
-    var result: KegLabel {
-        .init(id: id, code: code, qrPayload: qrPayload)
+private struct KegCreatedDTO: Decodable {
+    struct Item: Decodable {
+        let container: KegContainerDTO
+    }
+
+    let items: [Item]
+}
+
+private struct KegEventDTO: Decodable {
+    let id: String
+    let eventType: String
+    let occurredAt: String
+    let oldStatus: String?
+    let newStatus: String?
+    let note: String?
+
+    var result: KegEvent {
+        .init(
+            id: id,
+            eventType: eventType,
+            occurredAt: occurredAt,
+            oldStatus: oldStatus,
+            newStatus: newStatus,
+            note: note
+        )
+    }
+}
+
+private struct KegDetailDTO: Decodable {
+    let container: KegContainerDTO
+    let events: [KegEventDTO]
+
+    var result: KegDetail {
+        .init(container: container.result, events: events.map(\.result))
     }
 }

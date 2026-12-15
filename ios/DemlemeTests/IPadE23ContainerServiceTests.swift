@@ -35,29 +35,34 @@ private actor KegTransport: ClientTransport {
                 idempotencyKey: request.headerFields[HTTPField.Name("Idempotency-Key")!]
             )
         )
+        return route(request, path: path)
+    }
 
+    private func route(_ request: HTTPRequest, path: String) -> (HTTPResponse, HTTPBody?) {
         if path.hasPrefix("/v1/me/session") {
             return (json(status: .ok), HTTPBody(sessionJSON))
         }
-        if request.method == .get, path.hasSuffix("/containers") {
-            return (json(status: .ok), HTTPBody(listJSON))
+        if path.contains("/labels") {
+            var response = HTTPResponse(status: .ok)
+            response.headerFields[.contentType] = "application/pdf"
+            return (response, HTTPBody("%PDF-1.4 test"))
         }
-        if request.method == .post, path.hasSuffix("/containers") {
-            return (json(status: .created), HTTPBody(detailJSON))
-        }
-        if path.hasSuffix("/fill") {
-            return (json(status: .ok), HTTPBody(detailJSON))
+        if path.hasSuffix("/containers/fill") {
+            return (json(status: .ok), HTTPBody("{\"items\":[\(containerJSON)]}"))
         }
         if path.hasSuffix("/retire") {
-            return (json(status: .ok), HTTPBody(detailJSON))
+            return (json(status: .ok), HTTPBody(containerJSON))
         }
-        if path.contains("/label") {
-            return (json(status: .ok), HTTPBody(labelJSON))
+        if request.method == .post {
+            let body = "{\"items\":[{\"container\":\(containerJSON),\"scan_token\":\"t\"}]}"
+            return (json(status: .created), HTTPBody(body))
         }
-        if request.method == .get, path.contains("/containers/") {
-            return (json(status: .ok), HTTPBody(detailJSON))
+        if path.contains("/containers/") {
+            let body = "{\"container\":\(containerJSON),\"events\":[\(eventJSON)]}"
+            return (json(status: .ok), HTTPBody(body))
         }
-        return (json(status: .ok), HTTPBody("{}"))
+        let list = "{\"items\":[\(containerJSON)],\"next_cursor\":null,\"status_counts\":[]}"
+        return (json(status: .ok), HTTPBody(list))
     }
 
     private func json(status: HTTPResponse.Status) -> HTTPResponse {
@@ -76,36 +81,32 @@ private actor KegTransport: ClientTransport {
         """
     }
 
-    private var listJSON: String {
+    private var containerJSON: String {
         """
-        {"items":[{"id":"0192f1c0-7a3b-7000-8000-0000000000e1","code":"K-0001",\
-        "name":"Keg 1","status":"empty","capacity_l":50.0}]}
-        """
-    }
-
-    private var detailJSON: String {
-        """
-        {"id":"0192f1c0-7a3b-7000-8000-0000000000e1","code":"K-0001","name":"Keg 1",\
-        "status":"filled","capacity_l":50.0,"current_volume_l":20.0,\
-        "batch_id":"0192f1c0-7a3b-7000-8000-0000000000d1","batch_code":"B-0002",\
-        "filled_at":"2026-11-20T10:00:00Z","retired_at":null}
+        {"id":"0192f1c0-7a3b-7000-8000-0000000000e1","serial_number":"KEG-0001",\
+        "package_type_id":"0192f1c0-7a3b-7000-8000-000000000102","package_type_name":"Keg 20 L",\
+        "package_kind":"keg","volume_l":20.0,"status":"filled",\
+        "last_fill_line_id":"0192f1c0-7a3b-7000-8000-0000000000a1","last_lot_id":null,\
+        "out_note":null,"version":1,"created_at":"2026-11-20T10:00:00Z",\
+        "updated_at":"2026-11-20T10:00:00Z"}
         """
     }
 
-    private var labelJSON: String {
+    private var eventJSON: String {
         """
-        {"id":"0192f1c0-7a3b-7000-8000-0000000000f1","code":"K-0001",\
-        "qr_payload":"https://example.test/kegs/0192f1c0-7a3b-7000-8000-0000000000e1"}
+        {"id":"0192f1c0-7a3b-7000-8000-0000000000b1","event_type":"fill",\
+        "occurred_at":"2026-11-20T10:00:00Z","old_status":"clean","new_status":"filled",\
+        "note":null,"last_fill_line_id":null,"last_lot_id":null,"user_id":null}
         """
     }
 }
 
 private struct FailingKegService: KegService {
-    func list() async throws -> [KegSummary] {
+    func list(query _: String?) async throws -> [KegContainer] {
         throw KegServiceError.unreadableResponse
     }
 
-    func create(_ request: KegCreateRequest) async throws -> KegSummary {
+    func create(_ request: KegCreateRequest) async throws -> [KegContainer] {
         throw KegServiceError.unreadableResponse
     }
 
@@ -113,11 +114,11 @@ private struct FailingKegService: KegService {
         throw KegServiceError.unreadableResponse
     }
 
-    func fill(id: String, request: KegFillRequest) async throws -> KegDetail {
+    func fill(_ request: KegFillRequest) async throws -> [KegContainer] {
         throw KegServiceError.unreadableResponse
     }
 
-    func retire(id: String) async throws -> KegDetail {
+    func retire(id: String, note: String?) async throws -> KegContainer {
         throw KegServiceError.unreadableResponse
     }
 
@@ -127,11 +128,11 @@ private struct FailingKegService: KegService {
 }
 
 private struct EmptyKegService: KegService {
-    func list() async throws -> [KegSummary] {
+    func list(query _: String?) async throws -> [KegContainer] {
         []
     }
 
-    func create(_ request: KegCreateRequest) async throws -> KegSummary {
+    func create(_ request: KegCreateRequest) async throws -> [KegContainer] {
         throw KegServiceError.unreadableResponse
     }
 
@@ -139,11 +140,11 @@ private struct EmptyKegService: KegService {
         throw KegServiceError.unreadableResponse
     }
 
-    func fill(id: String, request: KegFillRequest) async throws -> KegDetail {
+    func fill(_ request: KegFillRequest) async throws -> [KegContainer] {
         throw KegServiceError.unreadableResponse
     }
 
-    func retire(id: String) async throws -> KegDetail {
+    func retire(id: String, note: String?) async throws -> KegContainer {
         throw KegServiceError.unreadableResponse
     }
 
@@ -155,112 +156,126 @@ private struct EmptyKegService: KegService {
 struct IPadE23ContainerServiceTests {
     private static let serverURL = URL(string: "https://api.example.test")!
     private static let containerID = "0192f1c0-7a3b-7000-8000-0000000000e1"
+    private static let typeID = "0192f1c0-7a3b-7000-8000-000000000102"
+    private static let lineID = "0192f1c0-7a3b-7000-8000-0000000000a1"
 
-    @Test func listUsesContainerListEndpoint() async throws {
-        let transport = KegTransport()
-        let service = LiveKegService(
-            api: APIClient(serverURL: Self.serverURL, transport: transport)
-        )
-
-        let kegs = try await service.list()
-
-        #expect(kegs.map(\.code) == ["K-0001"])
-        let records = await transport.records
-        let record = try #require(records.last)
-        #expect(record.method == "GET")
-        #expect(record.path.hasSuffix("/containers"))
+    private func makeService(_ transport: KegTransport) -> LiveKegService {
+        LiveKegService(api: APIClient(serverURL: Self.serverURL, transport: transport))
     }
 
-    @Test func createSendsIdempotencyKeyAndName() async throws {
+    @Test func listUsesContainerListEndpointWithSerialQuery() async throws {
         let transport = KegTransport()
-        let service = LiveKegService(
-            api: APIClient(serverURL: Self.serverURL, transport: transport)
+
+        let kegs = try await makeService(transport).list(query: "KEG-0001")
+
+        #expect(kegs.map(\.serialNumber) == ["KEG-0001"])
+        #expect(kegs.first?.volumeL == 20)
+        let record = try #require(await transport.records.last)
+        #expect(record.method == "GET")
+        #expect(record.path.contains("/containers"))
+        #expect(record.path.contains("q=KEG-0001"))
+    }
+
+    @Test func createSendsPackageTypeAndPrefixRange() async throws {
+        let transport = KegTransport()
+
+        let kegs = try await makeService(transport).create(
+            KegCreateRequest(packageTypeID: Self.typeID, serialNumbers: [], prefix: "KEG-", count: 3)
         )
 
-        let keg = try await service.create(
-            KegCreateRequest(code: "K-0002", name: "Keg 2", capacityL: 30)
-        )
-
-        #expect(keg.code == "K-0001")
-        let records = await transport.records
-        let record = try #require(records.last)
+        #expect(kegs.map(\.serialNumber) == ["KEG-0001"])
+        let record = try #require(await transport.records.last)
         #expect(record.method == "POST")
         #expect(record.path.hasSuffix("/containers"))
         #expect(record.idempotencyKey != nil)
         let json = try Self.jsonObject(record.body)
-        #expect(json["name"] as? String == "Keg 2")
-        #expect((json["capacity_l"] as? NSNumber)?.doubleValue == 30)
+        #expect(json["package_type_id"] as? String == Self.typeID)
+        #expect(json["prefix"] as? String == "KEG-")
+        #expect((json["count"] as? NSNumber)?.intValue == 3)
+        #expect(json["serial_numbers"] == nil)
     }
 
-    @Test func getUsesContainerIDPath() async throws {
+    @Test func createSendsExplicitSerialNumbers() async throws {
         let transport = KegTransport()
-        let service = LiveKegService(
-            api: APIClient(serverURL: Self.serverURL, transport: transport)
+
+        _ = try await makeService(transport).create(
+            KegCreateRequest(packageTypeID: Self.typeID, serialNumbers: ["A-1", "A-2"], prefix: nil, count: nil)
         )
 
-        let detail = try await service.get(id: Self.containerID)
+        let record = try #require(await transport.records.last)
+        let json = try Self.jsonObject(record.body)
+        #expect(json["serial_numbers"] as? [String] == ["A-1", "A-2"])
+    }
 
-        #expect(detail.status == "filled")
-        let records = await transport.records
-        let record = try #require(records.last)
+    @Test func getUsesContainerIDPathAndReadsEvents() async throws {
+        let transport = KegTransport()
+
+        let detail = try await makeService(transport).get(id: Self.containerID)
+
+        #expect(detail.container.status == "filled")
+        #expect(detail.events.map(\.eventType) == ["fill"])
+        let record = try #require(await transport.records.last)
         #expect(record.method == "GET")
         #expect(record.path.hasSuffix("/containers/\(Self.containerID)"))
     }
 
-    @Test func fillPostsBatchIDToFillPath() async throws {
+    @Test func fillPostsRunLineAndContainerIDs() async throws {
         let transport = KegTransport()
-        let service = LiveKegService(
-            api: APIClient(serverURL: Self.serverURL, transport: transport)
+
+        let filled = try await makeService(transport).fill(
+            KegFillRequest(packagingRunLineID: Self.lineID, containerIDs: [Self.containerID], lotID: nil)
         )
 
-        let detail = try await service.fill(
-            id: Self.containerID,
-            request: KegFillRequest(
-                batchID: "0192f1c0-7a3b-7000-8000-0000000000d1",
-                volumeL: 20,
-                note: nil
-            )
-        )
-
-        #expect(detail.currentVolumeL == 20)
-        let records = await transport.records
-        let record = try #require(records.last)
+        #expect(filled.first?.lastFillLineID == Self.lineID)
+        let record = try #require(await transport.records.last)
         #expect(record.method == "POST")
-        #expect(record.path.hasSuffix("/fill"))
+        #expect(record.path.hasSuffix("/containers/fill"))
         #expect(record.idempotencyKey != nil)
         let json = try Self.jsonObject(record.body)
-        #expect(json["batch_id"] as? String == "0192f1c0-7a3b-7000-8000-0000000000d1")
-        #expect((json["volume_l"] as? NSNumber)?.doubleValue == 20)
+        #expect(json["packaging_run_line_id"] as? String == Self.lineID)
+        #expect(json["container_ids"] as? [String] == [Self.containerID])
     }
 
-    @Test func retirePostsToRetirePath() async throws {
+    @Test func retirePostsNoteWithoutIdempotencyKey() async throws {
         let transport = KegTransport()
-        let service = LiveKegService(
-            api: APIClient(serverURL: Self.serverURL, transport: transport)
-        )
 
-        _ = try await service.retire(id: Self.containerID)
+        let keg = try await makeService(transport).retire(id: Self.containerID, note: "dented")
 
-        let records = await transport.records
-        let record = try #require(records.last)
-        #expect(record.path.hasSuffix("/retire"))
-        #expect(record.idempotencyKey != nil)
+        #expect(keg.id == Self.containerID)
+        let record = try #require(await transport.records.last)
+        #expect(record.path.hasSuffix("/containers/\(Self.containerID)/retire"))
+        #expect(record.idempotencyKey == nil)
+        let json = try Self.jsonObject(record.body)
+        #expect(json["note"] as? String == "dented")
     }
 
-    @Test func labelPrintPostsToLabelPath() async throws {
+    @Test func labelPrintPostsContainerTargetAndReturnsPDF() async throws {
         let transport = KegTransport()
-        let service = LiveKegService(
-            api: APIClient(serverURL: Self.serverURL, transport: transport)
-        )
 
-        let label = try await service.printLabel(id: Self.containerID)
+        let label = try await makeService(transport).printLabel(id: Self.containerID)
 
-        #expect(label.code == "K-0001")
-        #expect(label.qrPayload.contains(Self.containerID))
-        let records = await transport.records
-        let record = try #require(records.last)
-        #expect(record.path.contains("/label"))
-        #expect(record.idempotencyKey != nil)
+        #expect(String(data: label.pdf, encoding: .utf8)?.hasPrefix("%PDF") == true)
+        let record = try #require(await transport.records.last)
+        #expect(record.method == "POST")
+        #expect(record.path.contains("/labels"))
+        #expect(record.idempotencyKey == nil)
+        let json = try Self.jsonObject(record.body)
+        let targets = try #require(json["targets"] as? [[String: Any]])
+        #expect(targets.first?["kind"] as? String == "container")
+        #expect(targets.first?["id"] as? String == Self.containerID)
+    }
+
+    @Test @MainActor func resolveKeepsUUIDAndFindsSerial() async {
+        let transport = KegTransport()
+        let store = IPadE23ContainerStore(service: makeService(transport))
+
+        let byID = await store.resolve(code: Self.containerID)
+        let bySerial = await store.resolve(code: "keg-0001")
+        let missing = await store.resolve(code: "NOPE")
+
+        #expect(byID == Self.containerID)
+        #expect(bySerial == Self.containerID)
+        #expect(missing == nil)
     }
 
     @Test @MainActor func accessMappingUsesHTTPStatus() {

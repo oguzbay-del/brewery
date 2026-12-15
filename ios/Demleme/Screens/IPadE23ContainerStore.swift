@@ -18,7 +18,7 @@ enum KegActionFailure: Equatable, Sendable {
 final class IPadE23ContainerStore {
     private let service: any KegService
 
-    private(set) var state: DeliveryScreenState<[KegSummary]> = .loading
+    private(set) var state: DeliveryScreenState<[KegContainer]> = .loading
     private(set) var detailState: DeliveryScreenState<KegDetail> = .loading
     private(set) var access: KegAccess = .allowed
     private(set) var actionError: KegActionFailure?
@@ -33,7 +33,7 @@ final class IPadE23ContainerStore {
         state = .loading
         access = .allowed
         do {
-            let kegs = try await service.list()
+            let kegs = try await service.list(query: nil)
             state = kegs.isEmpty ? .empty : .ready(kegs)
         } catch {
             applyListError(error)
@@ -43,6 +43,7 @@ final class IPadE23ContainerStore {
     func loadDetail(id: String) async {
         detailState = .loading
         actionError = nil
+        lastLabel = nil
         do {
             detailState = .ready(try await service.get(id: id))
         } catch {
@@ -50,15 +51,24 @@ final class IPadE23ContainerStore {
         }
     }
 
+    /// Turns scanned or typed text into a container ID. A UUID is used as it is; other text is
+    /// matched against the serial numbers. Returns `nil` when no container matches.
+    func resolve(code: String) async -> String? {
+        let text = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        if UUID(uuidString: text) != nil {
+            return text
+        }
+        let matches = (try? await service.list(query: text)) ?? []
+        return matches.first { $0.serialNumber.caseInsensitiveCompare(text) == .orderedSame }?.id
+    }
+
     @discardableResult
-    func create(code: String, name: String, capacityL: Double?) async -> Bool {
+    func create(_ request: KegCreateRequest) async -> Bool {
         isBusy = true
         actionError = nil
         defer { isBusy = false }
         do {
-            _ = try await service.create(
-                .init(code: code.isEmpty ? nil : code, name: name, capacityL: capacityL)
-            )
+            _ = try await service.create(request)
             await load()
             return true
         } catch {
@@ -68,16 +78,15 @@ final class IPadE23ContainerStore {
     }
 
     @discardableResult
-    func fill(id: String, batchID: String, volumeL: Double?, note: String?) async -> Bool {
+    func fill(_ request: KegFillRequest) async -> Bool {
         isBusy = true
         actionError = nil
         defer { isBusy = false }
         do {
-            let detail = try await service.fill(
-                id: id,
-                request: .init(batchID: batchID, volumeL: volumeL, note: note)
-            )
-            detailState = .ready(detail)
+            _ = try await service.fill(request)
+            if let id = request.containerIDs.first {
+                detailState = .ready(try await service.get(id: id))
+            }
             await load()
             return true
         } catch {
@@ -87,13 +96,13 @@ final class IPadE23ContainerStore {
     }
 
     @discardableResult
-    func retire(id: String) async -> Bool {
+    func retire(id: String, note: String?) async -> Bool {
         isBusy = true
         actionError = nil
         defer { isBusy = false }
         do {
-            let detail = try await service.retire(id: id)
-            detailState = .ready(detail)
+            _ = try await service.retire(id: id, note: note)
+            detailState = .ready(try await service.get(id: id))
             await load()
             return true
         } catch {
