@@ -19,6 +19,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e43 = "E43"
     case e46 = "E46"
     case e47 = "E47"
+    case e49 = "E49"
     case e50 = "E50"
     case e52 = "E52"
     case e53 = "E53"
@@ -83,6 +84,8 @@ enum PhoneScreenScope {
             action == .completeTodayTask
         case .e22:
             action == .completeCIPStep
+        case .e49:
+            false
         case .e46:
             action == .startBatch
         default:
@@ -107,7 +110,7 @@ private enum PhoneScreenDefinitions {
 
     private static let all: [PhoneScreenDefinition] = [
         e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e44, e39, e40, e41, e42, e43, e52, e53, e56, e58,
-        e59, e46, e47, e50, e57
+        e59, e46, e47, e49, e50, e57
     ]
 
     static let e12 = PhoneScreenDefinition(
@@ -298,6 +301,13 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-sc",
         mode: .outOfScope,
         apiDependency: .documented([])
+    )
+
+    static let e49 = PhoneScreenDefinition(
+        screen: .e49,
+        conceptPanel: "pane-tk",
+        mode: .readOnly,
+        apiDependency: .documented(["vessels_get", "vessels_history", "batch_list"])
     )
 
     static let e50 = PhoneScreenDefinition(
