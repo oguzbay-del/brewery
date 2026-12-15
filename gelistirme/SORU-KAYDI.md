@@ -39,6 +39,8 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K29 | #1607 `fail` sonucu | Serbest bırakmayı engeller | cevap (14.12.2026) |
 | K30 | #1605 kendi onayı | HTTP 403 | cevap (14.12.2026) |
 | K31 | #1610 kırmızı test | Teşhis log'u eklendi; sebep Python 3.14 `ResourceWarning` satırıydı, test düzeltildi | cevap (14.12.2026) |
+| K32 | #1359 E22 web CIP kaydı: kod sonucu, zamanı ve programı uyduruyordu | Formda sor: sonuç, başlangıç/bitiş ve program kullanıcıdan istenir; uydurma değer yok (Önerilen) | cevap (15.12.2026) |
+| K33 | #1470 E48 iPhone: boş etiketler, canlı servis yok | Etiketleri katalog anahtarlarına bağla ve canlı servisi ekle (Önerilen); E48 iPhone adaptörü ve `.e48` ekran anahtarı kapsam kararıdır, ayrı sorulur | cevap (15.12.2026) |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 
