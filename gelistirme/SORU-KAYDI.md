@@ -41,6 +41,7 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K31 | #1610 kırmızı test | Teşhis log'u eklendi; sebep Python 3.14 `ResourceWarning` satırıydı, test düzeltildi | cevap (14.12.2026) |
 | K32 | #1359 E22 web CIP kaydı: kod sonucu, zamanı ve programı uyduruyordu | Formda sor: sonuç, başlangıç/bitiş ve program kullanıcıdan istenir; uydurma değer yok (Önerilen) | cevap (15.12.2026) |
 | K33 | #1470 E48 iPhone: boş etiketler, canlı servis yok | Etiketleri katalog anahtarlarına bağla ve canlı servisi ekle (Önerilen); E48 iPhone adaptörü ve `.e48` ekran anahtarı kapsam kararıdır, ayrı sorulur | cevap (15.12.2026) |
+| K34 | E48 hesap/oturum ekranı iPhone'a eklensin mi (#1623, Refs #1315) | Ekle, salt okunur: oturum listesi ve oturum kapatma; hesap silme iPhone'da yok (Önerilen). Ekranın e-posta bağlantısı ve geçiş anahtarı bölümleri de görünüyor: iPhone'da gizlenmesi sorulacak | cevap (15.12.2026) |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 
