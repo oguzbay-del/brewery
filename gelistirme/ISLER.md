@@ -233,7 +233,7 @@ Rules:
 | UIQ-06 web adaptive AppShell, `check-css.mjs` | ChatGPT | – | #447 | done (2026-12-04; PR #962 merged, issue #447 covers the AppShell) |
 | UIQ-07 iPad adaptive root | Claude | Sonnet | PR #463 | done (2026-11-28) |
 | UIQ-08 React Aria pilot | ChatGPT | – | #445 | done (2026-12-03; PR #728 merged at 45ff085, four Kit wrappers; 5/5 gallery tests and zero axe findings on e3397e6) |
-| UIQ-09 React Aria rollout | ChatGPT | – | #990 | active (2026-12-04; issue #990, ChatGPT) |
+| UIQ-09 React Aria rollout | Claude | Sonnet | #990 | done (2026-12-06; all 16 controls on main, typecheck, lint, format, 1245 tests, tokens and gallery axe pass) |
 | UIQ-10 web geometry and screenshot tests | ChatGPT | – | #446 | done (2026-11-30) |
 | UIQ-11 iPad screenshot and audit tests | Claude | Sonnet | PR #463 | done (2026-11-28) |
 | UIQ-12 CI Visual Quality Gate | Claude | Sonnet | – | todo |

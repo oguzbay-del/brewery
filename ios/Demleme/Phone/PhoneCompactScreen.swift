@@ -4,9 +4,39 @@ struct PhoneCompactScreen: View {
     let presentation: PhoneCompactPresentation
     var onToolRequest: ((PhoneE16ToolRequest) -> Void)?
     let onAction: (PhoneCompactAction) -> Void
+    var e17Loader: PhoneE17IngredientLoading?
 
     var body: some View {
-        if presentation.screen == .e16 {
+        if presentation.screen == .e13 {
+            PhoneE13CompactView()
+        } else if presentation.screen == .e17, let e17Loader {
+            PhoneE17CompactView(loader: e17Loader)
+        } else if presentation.screen == .e15 {
+            PhoneE15CompactView(
+                presentation: PhoneE15Presentation(
+                    title: presentation.title,
+                    fields: e15Fields,
+                    actions: presentation.permittedActions
+                ),
+                onAction: onAction
+            )
+        } else if presentation.screen == .e20 {
+            PhoneE20CompactView(presentation: presentation)
+        } else if presentation.screen == .e25 {
+            PhoneE25CompactView(presentation: presentation)
+        } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
+            adapterContent
+        } else {
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var adapterContent: some View {
+        switch presentation.screen {
+        case .e22:
+            PhoneE22CompactView(presentation: presentation, onAction: onAction)
+        case .e16:
             PhoneE16CompactView(
                 results: toolResults,
                 perform: { request in
@@ -17,40 +47,14 @@ struct PhoneCompactScreen: View {
                     }
                 }
             )
-        } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-                    Text(presentation.title)
-                        .font(.title2.bold())
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityIdentifier("phone.\(screenID).title")
-
-                    ForEach(presentation.sections) { section in
-                        compactSection(section)
-                    }
-
-                    ForEach(presentation.permittedActions) { action in
-                        Button {
-                            onAction(action)
-                        } label: {
-                            Label {
-                                Text(action.title)
-                            } icon: {
-                                if let systemImage = action.systemImage {
-                                    Image(systemName: systemImage)
-                                }
-                            }
-                        }
-                        .buttonStyle(.gristoraPrimary)
-                        .accessibilityIdentifier("phone.\(screenID).action.\(action.id)")
-                    }
-                }
-                .padding(DemlemeMetric.space4)
-            }
-            .background(DemlemeColor.bg.ignoresSafeArea())
-            .accessibilityIdentifier("phone.\(screenID).screen")
-        } else {
-            EmptyView()
+        default:
+            PhoneCompactContent(
+                screen: presentation.screen,
+                title: presentation.title,
+                sections: presentation.sections,
+                actions: presentation.permittedActions,
+                onAction: onAction
+            )
         }
     }
 
@@ -62,7 +66,57 @@ struct PhoneCompactScreen: View {
         }
     }
 
-    private var screenID: String { presentation.screen.rawValue.lowercased() }
+    private var e15Fields: [PhoneE15Field] {
+        presentation.sections.flatMap { section in
+            section.fields.map { field in
+                PhoneE15Field(id: field.id, label: field.label, value: field.value)
+            }
+        }
+    }
+}
+
+struct PhoneCompactContent: View {
+    let screen: PhoneScreenKey
+    let title: String
+    let sections: [PhoneCompactSection]
+    let actions: [PhoneCompactAction]
+    let onAction: (PhoneCompactAction) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
+                Text(title)
+                    .font(.title2.bold())
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("phone.\(screenID).title")
+
+                ForEach(sections) { section in
+                    compactSection(section)
+                }
+
+                ForEach(actions) { action in
+                    Button {
+                        onAction(action)
+                    } label: {
+                        Label {
+                            Text(action.title)
+                        } icon: {
+                            if let systemImage = action.systemImage {
+                                Image(systemName: systemImage)
+                            }
+                        }
+                    }
+                    .buttonStyle(.gristoraPrimary)
+                    .accessibilityIdentifier("phone.\(screenID).action.\(action.id)")
+                }
+            }
+            .padding(DemlemeMetric.space4)
+        }
+        .background(DemlemeColor.bg.ignoresSafeArea())
+        .accessibilityIdentifier("phone.\(screenID).screen")
+    }
+
+    private var screenID: String { screen.rawValue.lowercased() }
 
     @ViewBuilder
     private func compactSection(_ section: PhoneCompactSection) -> some View {
