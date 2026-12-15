@@ -217,6 +217,10 @@ struct PhoneScreenScopeTests {
         #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e16))
     }
 
+    @Test func e16RunToolIsPermitted() {
+        #expect(PhoneScreenScope.allows(.runTool, for: .e16))
+    }
+
     @Test func cipCompletionIsLimitedToE22() {
         for screen in PhoneScreenKey.allCases {
             if screen == .e22 {
@@ -225,6 +229,7 @@ struct PhoneScreenScopeTests {
                 #expect(!PhoneScreenScope.allows(.completeCIPStep, for: screen))
             }
         }
+
     }
 
     @Test func fieldScanKeepsExistingOwner() {

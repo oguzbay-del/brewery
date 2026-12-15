@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PhoneCompactScreen: View {
     let presentation: PhoneCompactPresentation
+    var onToolRequest: ((PhoneE16ToolRequest) -> Void)?
     let onAction: (PhoneCompactAction) -> Void
     var e17Loader: PhoneE17IngredientLoading?
     var onCompleteTodayTask: ((PhoneCompactAction) async throws -> Void)?
@@ -38,9 +39,12 @@ struct PhoneCompactScreen: View {
 
     @ViewBuilder
     private var adapterContent: some View {
-        if presentation.screen == .e22 {
+        switch presentation.screen {
+        case .e22:
             PhoneE22CompactView(presentation: presentation, onAction: onAction)
-        } else {
+        case .e16:
+            PhoneE16CompactView(results: toolResults, perform: performToolRequest)
+        default:
             PhoneCompactContent(
                 screen: presentation.screen,
                 title: presentation.title,
@@ -48,6 +52,22 @@ struct PhoneCompactScreen: View {
                 actions: presentation.permittedActions,
                 onAction: onAction
             )
+        }
+    }
+
+    private var toolResults: [PhoneE16ToolResult] {
+        presentation.sections.flatMap { section in
+            section.fields.map { field in
+                PhoneE16ToolResult(id: field.id, title: field.label, value: field.value)
+            }
+        }
+    }
+
+    private func performToolRequest(_ request: PhoneE16ToolRequest) {
+        if let onToolRequest {
+            onToolRequest(request)
+        } else {
+            onAction(request.action)
         }
     }
 
