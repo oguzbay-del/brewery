@@ -43,6 +43,7 @@ export default function EquipmentWizard({
   const efficiencyId = useId();
 
   function create(): void {
+    if (busy) return;
     setFormError(null);
     const batch = Number(batchVolume);
     const kettle = Number(kettleVolume);

@@ -18,14 +18,22 @@ public struct APIRequestContext: Sendable, Equatable {
 /// `APIClient.capturing(_:operation:)`; it is only filled for the operations inside that call.
 public final class APIResponseCapture: Sendable {
     private let stored = Mutex<Data?>(nil)
+    private let storedETag = Mutex<String?>(nil)
 
     public init() {}
 
     /// Raw body of the last successful response, if any.
     public var data: Data? { stored.withLock { $0 } }
 
+    /// `ETag` header of the last successful response, if any. Use it as `If-Match` on a write.
+    public var etag: String? { storedETag.withLock { $0 } }
+
     func store(_ data: Data) {
         stored.withLock { $0 = data }
+    }
+
+    func store(etag: String?) {
+        storedETag.withLock { $0 = etag }
     }
 
     @TaskLocal static var current: APIResponseCapture?
@@ -66,6 +74,7 @@ public struct APIHeadersMiddleware: ClientMiddleware {
 
         let (response, responseBody) = try await next(request, body, baseURL)
         if response.status.code < 400 {
+            APIResponseCapture.current?.store(etag: response.headerFields[.eTag])
             guard let capture = APIResponseCapture.current, let responseBody else { return (response, responseBody) }
             let data = try await Data(collecting: responseBody, upTo: Self.maxCapturedBodyBytes)
             capture.store(data)

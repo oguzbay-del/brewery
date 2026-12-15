@@ -3,13 +3,21 @@ import { apiFetch } from '../api/client';
 
 export type Batch = components['schemas']['Batch'];
 export type BatchPage = { items: Batch[]; next_cursor: string | null };
+
+interface BatchSummaryStep {
+  id?: string;
+  name?: string;
+  planned_seconds?: number;
+  actual_seconds?: number;
+}
+
 export type BatchSummaryData = {
   batch?: { id: string; code: string };
   plan?: Record<string, unknown>;
   actual?: Record<string, unknown>;
   difference?: Record<string, unknown>;
   ingredients?: unknown[];
-  steps?: { done: number; total: number; items: unknown[] };
+  steps?: { done: number; total: number; items: BatchSummaryStep[] };
   stage_events?: unknown[];
 };
 
