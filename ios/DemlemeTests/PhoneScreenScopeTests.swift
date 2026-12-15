@@ -246,7 +246,9 @@ struct PhoneScreenScopeTests {
             PhoneScreenScope.mode(for: $0) == .outOfScope
         }
         #expect(
-            outOfScope == [.e44, .e45, .e39, .e40, .e41, .e42, .e43, .e47, .e52, .e53, .e55, .e56, .e58, .e59]
+            outOfScope == [
+                .e38, .e44, .e45, .e39, .e40, .e41, .e42, .e43, .e47, .e52, .e53, .e55, .e56, .e58, .e59
+            ]
         )
     }
 

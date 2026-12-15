@@ -11,6 +11,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e22 = "E22"
     case e24 = "E24"
     case e25 = "E25"
+    case e38 = "E38"
     case e44 = "E44"
     case e45 = "E45"
     case e51 = "E51"
@@ -112,7 +113,8 @@ private enum PhoneScreenDefinitions {
     )
 
     private static let all: [PhoneScreenDefinition] = [
-        e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e44, e45, e51, e39, e40, e41, e42, e43, e52, e53, e55, e56,
+        e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e38, e44, e45, e51, e39, e40, e41, e42, e43, e52, e53,
+        e55, e56,
         e58, e59, e46, e47, e49, e50, e57
     ]
 
@@ -303,6 +305,15 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-kp",
         mode: .outOfScope,
         apiDependency: .missing("iPhone scope excluded; iPad and web only")
+    )
+
+    /// Style guide comparison stays on iPad and web. The iPhone scope table lists it
+    /// under "Yok (iPad ve web)", so this key has no iPhone screen and no iPhone API.
+    static let e38 = PhoneScreenDefinition(
+        screen: .e38,
+        conceptPanel: "pane-sg",
+        mode: .outOfScope,
+        apiDependency: .existingOwner("iPad and web only (style_fit_get)")
     )
 
     static let e46 = PhoneScreenDefinition(
