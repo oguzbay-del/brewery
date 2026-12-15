@@ -104,6 +104,10 @@ struct PhoneScreenScopeTests {
         #expect(!PhoneScreenScope.allows(.runTool, for: .e13))
     }
 
+    @Test func ingredientDetailIsReadOnlyOnPhone() {
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e17))
+    }
+
     @Test func approvalQueueOffersNoWriteActions() {
         let approve = PhoneCompactAction(
             id: "approve",
@@ -229,7 +233,7 @@ struct PhoneScreenScopeTests {
         let outOfScope = PhoneScreenKey.allCases.filter {
             PhoneScreenScope.mode(for: $0) == .outOfScope
         }
-        #expect(outOfScope == [.e39, .e40, .e41, .e42, .e43, .e52, .e53, .e56, .e58, .e59])
+        #expect(outOfScope == [.e39, .e40, .e41, .e42, .e43, .e47, .e52, .e53, .e56, .e58, .e59])
     }
 
     @Test func yeastManagementIsReadOnlyOnPhone() {
