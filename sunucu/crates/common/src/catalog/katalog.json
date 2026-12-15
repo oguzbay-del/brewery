@@ -2210,7 +2210,11 @@
         "notifications.preferences_quiet_hours_hint": "Sessiz saatlerde anlık bildirim gönderilmez.",
         "notifications.preferences_save": "Kaydet",
         "notifications.preferences_saved": "Kaydedildi",
-        "notifications.preferences_error_title": "Ayarlar kaydedilemedi"
+        "notifications.preferences_error_title": "Ayarlar kaydedilemedi",
+        "account.sessions_title": "Oturumlar",
+        "account.sessions_empty": "Açık oturum yok",
+        "account.sign_out": "Oturumu kapat",
+        "account.session_current": "Bu cihaz"
       }
     },
     "en": {
@@ -3498,7 +3502,11 @@
         "notifications.preferences_quiet_hours_hint": "No push notifications are sent during quiet hours.",
         "notifications.preferences_save": "Save",
         "notifications.preferences_saved": "Saved",
-        "notifications.preferences_error_title": "Settings could not be saved"
+        "notifications.preferences_error_title": "Settings could not be saved",
+        "account.sessions_title": "Sessions",
+        "account.sessions_empty": "No active sessions",
+        "account.sign_out": "Sign out",
+        "account.session_current": "This device"
       }
     }
   }
