@@ -1,1 +1,1 @@
-[{"body_sha": "57c85a3d3c9a86562e928e96a5e9e65cede51b59826aad77ac9bb866870c97cf", "branch": "deepseek/issue-1305", "expected_head": "01b937a4bc3d9912233392d04ab7e0b2e9421765", "issue": 1305, "paths": ["ios/Demleme/Phone", "ios/DemlemeTests"], "run_id": 49414388365}]
+[{"body_sha": "804ca621026535fc62db8096ded665e0602f528b0db30be9d95b5ba44875edec", "branch": "deepseek/issue-1322", "expected_head": "0000000000000000000000000000000000000000", "issue": 1322, "paths": ["ios/Demleme/Phone", "ios/DemlemeTests"], "run_id": 49429050132}]
