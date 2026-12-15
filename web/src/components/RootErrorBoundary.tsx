@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { resolveLocale, translate } from '../i18n/catalog';
+import { resolveLocale, translate, type TextKey } from '../i18n/catalog';
 import { useText } from '../i18n/useText';
 
 export interface RootErrorBoundaryProps {
@@ -16,13 +16,13 @@ interface RootErrorBoundaryState {
   apiStatus: number | null;
 }
 
-const RETRY_KEY = 'ui.errors.retry';
+const RETRY_KEY: TextKey = 'ui.errors.retry';
 
 function isMappedApiErrorStatus(status: number): boolean {
   return status === 403 || status === 409 || status === 412 || status === 429 || status >= 500;
 }
 
-function apiErrorTextKey(status: number): string {
+function apiErrorTextKey(status: number): TextKey {
   if (status >= 500) return 'ui.errors.server';
   switch (status) {
     case 403:
