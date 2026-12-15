@@ -27,10 +27,7 @@ fn valid_signature_is_accepted() {
     );
 
     let empty = format!("sha256={EMPTY_SIG}");
-    assert!(
-        verify(SECRET, Some(empty.as_str()), b""),
-        "empty body"
-    );
+    assert!(verify(SECRET, Some(empty.as_str()), b""), "empty body");
 }
 
 #[test]
