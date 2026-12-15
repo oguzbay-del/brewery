@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 struct IPadE29EquipmentWizardView: View {
     @State private var store: IPadE29EquipmentWizardStore
-    @State private var answers: [String: String] = [:]
+    @State private var form = IPadE29EquipmentForm()
 
     private let equipmentID: String?
 
@@ -18,14 +18,17 @@ struct IPadE29EquipmentWizardView: View {
 
     var body: some View {
         DeliveryScreen(
-            title: DeliveryText(key: "e29.title", fallback: ""),
+            title: DeliveryText(key: "e29.title", fallback: "Equipment Wizard"),
             accessibilityID: "screen.e29"
         ) {
             if store.permissionDenied {
                 StateView(
                     kind: .permission,
-                    title: text("e29.permission.title"),
-                    message: text("e29.permission.message")
+                    title: text("e29.permission.title", "No access"),
+                    message: text(
+                        "e29.permission.message",
+                        "You do not have permission to create equipment profiles."
+                    )
                 )
             } else {
                 content
@@ -40,103 +43,108 @@ struct IPadE29EquipmentWizardView: View {
     private var content: some View {
         switch store.state {
         case .loading:
-            StateView(
-                kind: .loading,
-                title: text("e29.loading.title")
-            )
+            StateView(kind: .loading, title: text("e29.loading.title", "Loading"))
         case .empty:
             StateView(
                 kind: .empty,
-                title: text("e29.empty.title"),
-                message: text("e29.empty.message"),
-                actionTitle: text("e29.start.action"),
+                title: text("e29.empty.title", "No equipment profile"),
+                message: text("e29.empty.message", "Answer a few questions to create one."),
+                actionTitle: text("e29.start.action", "Start"),
                 action: { store.begin() }
             )
         case let .failed(requestID):
             StateView(
                 kind: .error,
-                title: text("e29.failed.title"),
-                message: requestID ?? text("e29.failed.message")
+                title: text("e29.failed.title", "Could not complete the request"),
+                message: requestID ?? text("e29.failed.message", "Try again.")
             )
         case let .ready(content):
-            ready(content)
-        }
-    }
-
-    @ViewBuilder
-    private func ready(_ content: IPadE29EquipmentWizardContent) -> some View {
-        if let equipment = content.equipment {
-            equipmentSummary(equipment)
-        } else {
-            wizard(content.questions)
+            if let equipment = content.equipment {
+                equipmentSummary(equipment)
+            } else {
+                wizard
+            }
         }
     }
 
     private func equipmentSummary(_ equipment: IPadE29EquipmentSummary) -> some View {
-        var fields: [DeliveryLabelValue] = [
-            DeliveryLabelValue(
-                id: "name",
-                label: DeliveryText(key: "e29.equipment.name", fallback: ""),
-                value: equipment.name
-            ),
-            DeliveryLabelValue(
-                id: "kind",
-                label: DeliveryText(key: "e29.equipment.kind", fallback: ""),
-                value: equipment.kind
-            ),
+        var fields = [
+            field("name", "e29.equipment.name", "Name", equipment.name, nil)
         ]
-        if let capacityL = equipment.capacityL {
+        let numbers: [(String, String, String, Double?, String)] = [
+            ("batch", "e29.equipment.batch_volume", "Batch volume", equipment.batchVolumeL, "L"),
+            ("efficiency", "e29.equipment.efficiency", "Efficiency", equipment.efficiencyPct, "%"),
+            ("boilVolume", "e29.equipment.boil_volume", "Boil volume", equipment.boilVolumeL, "L"),
+            ("boilTime", "e29.equipment.boil_time", "Boil time", equipment.boilTimeMin, "min"),
+        ]
+        for (id, key, fallback, value, unit) in numbers {
+            guard let value else { continue }
             fields.append(
-                DeliveryLabelValue(
-                    id: "capacity",
-                    label: DeliveryText(key: "e29.equipment.capacity", fallback: ""),
-                    value: capacityL.formatted(.number.precision(.fractionLength(0...1))),
-                    unit: "L"
-                )
+                field(id, key, fallback, value.formatted(.number.precision(.fractionLength(0...1))), unit)
             )
         }
         return DeliveryFieldGrid(fields: fields)
     }
 
-    private func wizard(_ questions: [IPadE29EquipmentQuestion]) -> some View {
+    private func field(
+        _ id: String,
+        _ key: String,
+        _ fallback: String,
+        _ value: String,
+        _ unit: String?
+    ) -> DeliveryLabelValue {
+        DeliveryLabelValue(
+            id: id,
+            label: DeliveryText(key: key, fallback: fallback),
+            value: value,
+            unit: unit
+        )
+    }
+
+    private var wizard: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-            ForEach(questions) { question in
-                VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
-                    Text(text(question.catalogKey))
-                        .font(.headline)
-                    TextField(
-                        "",
-                        text: Binding(
-                            get: { answers[question.id] ?? "" },
-                            set: { answers[question.id] = $0 }
-                        )
-                    )
-                    .textFieldStyle(.roundedBorder)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("e29.question.\(question.id)")
+            Picker(text("e29.input.method", "Method"), selection: $form.method) {
+                ForEach(IPadE29EquipmentMethod.allCases) { method in
+                    Text(methodTitle(method)).tag(method)
                 }
             }
-
-            Button(text("e29.submit.action")) {
-                Task {
-                    await store.submit(answers: answers)
-                }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("e29.input.method")
+            input("batch_volume_l", "Batch volume (L)", $form.batchVolume)
+            input("kettle_volume_l", "Kettle volume (L)", $form.kettleVolume)
+            input("name", "Name (optional)", $form.name)
+            input("efficiency_pct", "Efficiency % (optional)", $form.efficiency)
+            Button(text("e29.submit.action", "Create")) {
+                guard let request = form.request else { return }
+                Task { await store.submit(request) }
             }
             .buttonStyle(.borderedProminent)
-            .disabled(!isComplete(questions))
+            .disabled(form.request == nil)
             .accessibilityIdentifier("e29.submit")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func isComplete(_ questions: [IPadE29EquipmentQuestion]) -> Bool {
-        questions.allSatisfy { question in
-            let value = answers[question.id] ?? ""
-            return !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    private func input(_ id: String, _ fallback: String, _ binding: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
+            Text(text("e29.input.\(id)", fallback))
+                .font(.headline)
+            TextField("", text: binding)
+                .textFieldStyle(.roundedBorder)
+                .autocorrectionDisabled()
+                .accessibilityIdentifier("e29.input.\(id)")
         }
     }
 
-    private func text(_ key: String) -> String {
-        DeliveryText(key: key, fallback: "").localized()
+    private func methodTitle(_ method: IPadE29EquipmentMethod) -> String {
+        switch method {
+        case .allGrain: text("e29.method.all_grain", "All grain")
+        case .biab: text("e29.method.biab", "BIAB")
+        case .extract: text("e29.method.extract", "Extract")
+        }
+    }
+
+    private func text(_ key: String, _ fallback: String) -> String {
+        DeliveryText(key: key, fallback: fallback).localized()
     }
 }

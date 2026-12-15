@@ -41,9 +41,6 @@ private actor EquipmentWizardTransport: ClientTransport {
             return (response, HTTPBody(sessionJSON))
         }
         if path.contains("/equipment/wizard") {
-            return (response, HTTPBody(wizardJSON))
-        }
-        if path.hasSuffix("/equipment") {
             response = HTTPResponse(status: .created)
             response.headerFields[.contentType] = "application/json"
             return (response, HTTPBody(equipmentJSON))
@@ -64,136 +61,139 @@ private actor EquipmentWizardTransport: ClientTransport {
         """
     }
 
-    private var wizardJSON: String {
-        """
-        {"name":"20 L electric","kind":"electric","capacity_l":20.0}
-        """
-    }
-
     private var equipmentJSON: String {
         """
-        {"id":"0192f1c0-7a3b-7000-8000-00000000000e",\
-        "name":"20 L electric","kind":"electric","capacity_l":20.0}
+        {"id":"0192f1c0-7a3b-7000-8000-00000000000e","version":1,\
+        "created_at":"2026-11-20T10:00:00Z","updated_at":"2026-11-20T10:00:00Z",\
+        "name":"My brew house","batch_volume_l":20.0,"efficiency_pct":72.0,\
+        "boil_volume_l":26.0,"boil_time_min":60.0}
         """
+    }
+}
+
+private struct FixtureEquipmentWizardService: IPadE29EquipmentWizardService {
+    private let summary = IPadE29EquipmentSummary(
+        id: "0192f1c0-7a3b-7000-8000-00000000000e",
+        name: "My brew house",
+        batchVolumeL: 20,
+        efficiencyPct: 72,
+        boilVolumeL: 26,
+        boilTimeMin: 60
+    )
+
+    func wizard(_ request: IPadE29EquipmentWizardRequest) async throws -> IPadE29EquipmentSummary {
+        summary
+    }
+
+    func get(id: String) async throws -> IPadE29EquipmentSummary {
+        summary
     }
 }
 
 private struct ForbiddenEquipmentWizardService: IPadE29EquipmentWizardService {
-    func wizard(_ request: IPadE29EquipmentWizardRequest) async throws -> IPadE29EquipmentWizardPlan {
-        throw IPadE29EquipmentWizardServiceError.forbidden
-    }
-
-    func create(_ plan: IPadE29EquipmentWizardPlan) async throws -> IPadE29EquipmentSummary {
-        throw IPadE29EquipmentWizardServiceError.forbidden
+    func wizard(_ request: IPadE29EquipmentWizardRequest) async throws -> IPadE29EquipmentSummary {
+        throw APIError.problem(code: "forbidden", status: 403, requestId: nil, title: nil)
     }
 
     func get(id: String) async throws -> IPadE29EquipmentSummary {
-        throw IPadE29EquipmentWizardServiceError.forbidden
+        throw APIError.problem(code: "forbidden", status: 403, requestId: nil, title: nil)
     }
 }
 
 private struct NotFoundEquipmentWizardService: IPadE29EquipmentWizardService {
-    func wizard(_ request: IPadE29EquipmentWizardRequest) async throws -> IPadE29EquipmentWizardPlan {
-        throw IPadE29EquipmentWizardServiceError.notFound
-    }
-
-    func create(_ plan: IPadE29EquipmentWizardPlan) async throws -> IPadE29EquipmentSummary {
-        throw IPadE29EquipmentWizardServiceError.notFound
+    func wizard(_ request: IPadE29EquipmentWizardRequest) async throws -> IPadE29EquipmentSummary {
+        throw APIError.problem(code: "not_found", status: 404, requestId: nil, title: nil)
     }
 
     func get(id: String) async throws -> IPadE29EquipmentSummary {
-        throw IPadE29EquipmentWizardServiceError.notFound
+        throw APIError.problem(code: "not_found", status: 404, requestId: nil, title: nil)
     }
 }
 
 struct IPadE29EquipmentWizardServiceTests {
-    @Test func wizardUsesEquipmentWizardEndpoint() async throws {
-        let transport = EquipmentWizardTransport()
-        let service = LiveIPadE29EquipmentWizardService(
+    private static let request = IPadE29EquipmentWizardRequest(
+        method: .allGrain,
+        batchVolumeL: 20,
+        kettleVolumeL: 30,
+        name: "My brew house",
+        efficiencyPct: 72
+    )
+
+    private func makeService(_ transport: EquipmentWizardTransport) -> LiveIPadE29EquipmentWizardService {
+        LiveIPadE29EquipmentWizardService(
             api: APIClient(
                 serverURL: URL(string: "https://api.example.test")!,
                 transport: transport
             )
         )
-        let plan = try await service.wizard(
-            IPadE29EquipmentWizardRequest(
-                answers: [
-                    "batch_volume_l": "20",
-                    "heating_type": "electric",
-                ]
-            )
-        )
+    }
 
-        #expect(plan.name == "20 L electric")
-        #expect(plan.kind == "electric")
-        #expect(plan.capacityL == 20)
+    @Test func wizardSendsInputsWithIdempotencyKey() async throws {
+        let transport = EquipmentWizardTransport()
+        let summary = try await makeService(transport).wizard(Self.request)
+
+        #expect(summary.id == "0192f1c0-7a3b-7000-8000-00000000000e")
+        #expect(summary.name == "My brew house")
+        #expect(summary.batchVolumeL == 20)
+        #expect(summary.efficiencyPct == 72)
 
         let records = await transport.records
         let record = try #require(records.last)
         #expect(record.path.hasSuffix("/equipment/wizard"))
-        let body = try #require(record.body.data(using: .utf8))
-        let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
-        let answers = try #require(json["answers"] as? [String: String])
-        #expect(answers["batch_volume_l"] == "20")
-        #expect(answers["heating_type"] == "electric")
-    }
-
-    @Test func createUsesEquipmentEndpointWithIdempotency() async throws {
-        let transport = EquipmentWizardTransport()
-        let service = LiveIPadE29EquipmentWizardService(
-            api: APIClient(
-                serverURL: URL(string: "https://api.example.test")!,
-                transport: transport
-            )
-        )
-        let summary = try await service.create(
-            IPadE29EquipmentWizardPlan(
-                name: "20 L electric",
-                kind: "electric",
-                capacityL: 20
-            )
-        )
-
-        #expect(summary.id == "0192f1c0-7a3b-7000-8000-00000000000e")
-        #expect(summary.name == "20 L electric")
-        #expect(summary.kind == "electric")
-        #expect(summary.capacityL == 20)
-
-        let records = await transport.records
-        let record = try #require(records.last)
-        #expect(record.path.hasSuffix("/equipment"))
         #expect(record.idempotencyKey != nil)
         let body = try #require(record.body.data(using: .utf8))
         let json = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
-        #expect(json["name"] as? String == "20 L electric")
-        #expect(json["kind"] as? String == "electric")
-        #expect((json["capacity_l"] as? NSNumber)?.doubleValue == 20)
+        #expect(json["method"] as? String == "all_grain")
+        #expect((json["batch_volume_l"] as? NSNumber)?.doubleValue == 20)
+        #expect((json["kettle_volume_l"] as? NSNumber)?.doubleValue == 30)
+        #expect((json["efficiency_pct"] as? NSNumber)?.doubleValue == 72)
+        #expect(json["name"] as? String == "My brew house")
+        #expect(json["answers"] == nil)
     }
 
     @Test func getUsesEquipmentPath() async throws {
         let transport = EquipmentWizardTransport()
-        let service = LiveIPadE29EquipmentWizardService(
-            api: APIClient(
-                serverURL: URL(string: "https://api.example.test")!,
-                transport: transport
-            )
-        )
         let id = "0192f1c0-7a3b-7000-8000-00000000000e"
-        let summary = try await service.get(id: id)
+        let summary = try await makeService(transport).get(id: id)
 
         #expect(summary.id == id)
-        #expect(summary.name == "20 L electric")
+        #expect(summary.name == "My brew house")
 
         let records = await transport.records
         let record = try #require(records.last)
         #expect(record.path.hasSuffix("/equipment/\(id)"))
     }
 
+    @Test func formBuildsRequestFromTypedInputs() {
+        var form = IPadE29EquipmentForm()
+        #expect(form.request == nil)
+        form.method = .biab
+        form.batchVolume = "20,5"
+        form.kettleVolume = "30"
+        let request = form.request
+        #expect(request?.method == .biab)
+        #expect(request?.batchVolumeL == 20.5)
+        #expect(request?.name == nil)
+        #expect(request?.efficiencyPct == nil)
+        form.efficiency = "abc"
+        #expect(form.request == nil)
+    }
+
+    @Test @MainActor func storeShowsServerAnswerAfterSubmit() async {
+        let store = IPadE29EquipmentWizardStore(service: FixtureEquipmentWizardService())
+        await store.submit(Self.request)
+        if case let .ready(content) = store.state {
+            #expect(content.equipment?.name == "My brew house")
+        } else {
+            Issue.record("expected ready state")
+        }
+    }
+
     @Test @MainActor func storeMapsForbiddenToPermission() async {
         let store = IPadE29EquipmentWizardStore(
             service: ForbiddenEquipmentWizardService()
         )
-        await store.submit(answers: ["batch_volume_l": "20"])
+        await store.submit(Self.request)
         #expect(store.permissionDenied)
     }
 

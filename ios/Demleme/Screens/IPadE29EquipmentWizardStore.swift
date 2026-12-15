@@ -1,14 +1,44 @@
 import Foundation
 import Observation
 
-struct IPadE29EquipmentQuestion: Identifiable, Equatable, Sendable {
-    let id: String
-    let catalogKey: String
+struct IPadE29EquipmentWizardContent: Equatable, Sendable {
+    let equipment: IPadE29EquipmentSummary?
 }
 
-struct IPadE29EquipmentWizardContent: Equatable, Sendable {
-    let questions: [IPadE29EquipmentQuestion]
-    let equipment: IPadE29EquipmentSummary?
+struct IPadE29EquipmentForm: Equatable, Sendable {
+    var method: IPadE29EquipmentMethod = .allGrain
+    var batchVolume = ""
+    var kettleVolume = ""
+    var name = ""
+    var efficiency = ""
+
+    /// The user's inputs as typed. The server validates ranges and returns the profile.
+    var request: IPadE29EquipmentWizardRequest? {
+        guard let batch = Self.number(batchVolume), let kettle = Self.number(kettleVolume) else {
+            return nil
+        }
+        let trimmedEfficiency = efficiency.trimmingCharacters(in: .whitespacesAndNewlines)
+        var efficiencyValue: Double?
+        if !trimmedEfficiency.isEmpty {
+            guard let parsed = Self.number(trimmedEfficiency) else { return nil }
+            efficiencyValue = parsed
+        }
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return IPadE29EquipmentWizardRequest(
+            method: method,
+            batchVolumeL: batch,
+            kettleVolumeL: kettle,
+            name: trimmedName.isEmpty ? nil : trimmedName,
+            efficiencyPct: efficiencyValue
+        )
+    }
+
+    private static func number(_ text: String) -> Double? {
+        Double(
+            text.trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: ",", with: ".")
+        )
+    }
 }
 
 @MainActor
@@ -18,25 +48,6 @@ final class IPadE29EquipmentWizardStore {
     private(set) var permissionDenied = false
 
     private let service: any IPadE29EquipmentWizardService
-
-    static let questions: [IPadE29EquipmentQuestion] = [
-        IPadE29EquipmentQuestion(
-            id: "batch_volume_l",
-            catalogKey: "e29.question.batch_volume_l"
-        ),
-        IPadE29EquipmentQuestion(
-            id: "heating_type",
-            catalogKey: "e29.question.heating_type"
-        ),
-        IPadE29EquipmentQuestion(
-            id: "cooling_type",
-            catalogKey: "e29.question.cooling_type"
-        ),
-        IPadE29EquipmentQuestion(
-            id: "vessel_count",
-            catalogKey: "e29.question.vessel_count"
-        ),
-    ]
 
     init(service: any IPadE29EquipmentWizardService) {
         self.service = service
@@ -51,12 +62,7 @@ final class IPadE29EquipmentWizardStore {
         state = .loading
         do {
             let equipment = try await service.get(id: equipmentID)
-            state = .ready(
-                IPadE29EquipmentWizardContent(
-                    questions: Self.questions,
-                    equipment: equipment
-                )
-            )
+            state = .ready(IPadE29EquipmentWizardContent(equipment: equipment))
         } catch {
             map(error)
         }
@@ -64,34 +70,15 @@ final class IPadE29EquipmentWizardStore {
 
     func begin() {
         permissionDenied = false
-        state = .ready(
-            IPadE29EquipmentWizardContent(
-                questions: Self.questions,
-                equipment: nil
-            )
-        )
+        state = .ready(IPadE29EquipmentWizardContent(equipment: nil))
     }
 
-    func submit(answers: [String: String]) async {
+    func submit(_ request: IPadE29EquipmentWizardRequest) async {
         permissionDenied = false
         state = .loading
         do {
-            var filtered: [String: String] = [:]
-            for (key, value) in answers {
-                if !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    filtered[key] = value
-                }
-            }
-            let request = IPadE29EquipmentWizardRequest(answers: filtered)
-            let plan = try await service.wizard(request)
-            let created = try await service.create(plan)
-            let equipment = try await service.get(id: created.id)
-            state = .ready(
-                IPadE29EquipmentWizardContent(
-                    questions: Self.questions,
-                    equipment: equipment
-                )
-            )
+            let equipment = try await service.wizard(request)
+            state = .ready(IPadE29EquipmentWizardContent(equipment: equipment))
         } catch {
             map(error)
         }
@@ -100,11 +87,7 @@ final class IPadE29EquipmentWizardStore {
     private func map(_ error: any Error) {
         if let serviceError = error as? IPadE29EquipmentWizardServiceError {
             switch serviceError {
-            case .unauthorized, .forbidden:
-                permissionDenied = true
-            case .notFound:
-                state = .empty
-            case .noWorkspace, .unreadableResponse:
+            case .noWorkspace, .unreadableResponse, .unsupportedMethod:
                 state = .failed(requestID: nil)
             }
             return
