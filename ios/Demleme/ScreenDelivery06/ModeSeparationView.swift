@@ -14,7 +14,7 @@ struct ModeSeparationModel: Sendable, Equatable {
 }
 
 struct ModeSeparationView: View {
-    let model: ModeSeparationModel
+    let store: ModeSeparationStore
     let copy: Copy
 
     struct Copy: Sendable {
@@ -27,6 +27,9 @@ struct ModeSeparationView: View {
         let on = DeliveryText(key: "mode.on", fallback: "On")
         let off = DeliveryText(key: "mode.off", fallback: "Off")
         let readOnly = DeliveryText(key: "mode.read_only", fallback: "Read only")
+        let loading = DeliveryText(key: "mode.loading", fallback: "Loading")
+        let empty = DeliveryText(key: "mode.empty", fallback: "No features")
+        let failure = DeliveryText(key: "mode.failure", fallback: "Could not load the mode")
         let retention = DeliveryText(
             key: "mode.retention",
             fallback: "Changing mode does not delete records. The server controls account and workspace rules."
@@ -35,21 +38,37 @@ struct ModeSeparationView: View {
 
     var body: some View {
         DeliveryScreen(title: copy.title, accessibilityID: "screen.e58") {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DemlemeMetric.space5) {
-                    LabeledContent(
-                        copy.current.localized(),
-                        value: model.currentMode == .home ? copy.home.localized() : copy.brewery.localized()
-                    )
-                    .padding(DemlemeMetric.space3)
-                    .background(
-                        DemlemeColor.card,
-                        in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
-                    )
-                    featureSection(title: copy.homeFeatures, features: model.homeFeatures)
-                    featureSection(title: copy.breweryOnly, features: model.breweryFeatures)
-                    Callout(tone: .info, title: copy.retention.localized())
-                }
+            DeliveryStateView(
+                state: store.phase,
+                loading: copy.loading,
+                empty: copy.empty,
+                failure: copy.failure
+            ) { snapshot in
+                content(snapshot)
+            }
+        }
+        .task {
+            if case .loading = store.phase {
+                await store.load()
+            }
+        }
+    }
+
+    private func content(_ snapshot: ModeSeparationSnapshot) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space5) {
+                LabeledContent(
+                    copy.current.localized(),
+                    value: snapshot.currentMode == .home ? copy.home.localized() : copy.brewery.localized()
+                )
+                .padding(DemlemeMetric.space3)
+                .background(
+                    DemlemeColor.card,
+                    in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
+                )
+                featureSection(title: copy.homeFeatures, features: snapshot.homeFeatures)
+                featureSection(title: copy.breweryOnly, features: snapshot.breweryFeatures)
+                Callout(tone: .info, title: copy.retention.localized())
             }
         }
     }
@@ -110,6 +129,21 @@ struct ModeSeparationView: View {
         case .off: "minus.circle"
         case .loading, .unknown: "questionmark.circle"
         }
+    }
+}
+
+extension ModeSeparationView {
+    /// Preview and snapshot initializer. It keeps the names used by the
+    /// existing previews (`model:` and `copy:`).
+    init(model: ModeSeparationModel, copy: Copy) {
+        let snapshot = ModeSeparationSnapshot(model: model)
+        self.init(
+            store: ModeSeparationStore(
+                service: StaticModeSeparationService(snapshot: snapshot),
+                initial: .ready(snapshot)
+            ),
+            copy: copy
+        )
     }
 }
 

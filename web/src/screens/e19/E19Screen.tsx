@@ -1,9 +1,26 @@
-import { Button, Callout, StateView, StatusBadge, SummaryCard } from '../../kit';
+import { Button, Callout, StateView, StatusBadge } from '../../kit';
 import './E19Screen.css';
 
 export type E19ScreenState = 'ready' | 'loading' | 'error' | 'permission';
 
-/** One open step of a batch planned for the day (API: production_today, TodayItem). */
+/** One brew day from the server Today aggregate (API: today_get, brew days). */
+export interface E19BrewDay {
+  id: string;
+  /** Preformatted date of the brew day. */
+  dateLabel: string;
+  /** Preformatted summary, for example the number of batches. */
+  summaryLabel: string;
+}
+
+/** One active batch from the server Today aggregate (API: today_get, active batches). */
+export interface E19ActiveBatch {
+  id: string;
+  code: string;
+  name: string;
+  stageLabel: string;
+}
+
+/** One due step from the server Today aggregate (API: today_get, due steps). */
 export interface E19Step {
   id: string;
   batchCode: string;
@@ -21,10 +38,9 @@ export interface E19ScreenText {
   title: string;
   description: string;
   dateLabel: string;
-  summaryTotalLabel: string;
-  summaryRunningLabel: string;
-  summaryPendingLabel: string;
-  listHeading: string;
+  brewDaysHeading: string;
+  activeBatchesHeading: string;
+  dueStepsHeading: string;
   openStepLabel: string;
   retryLabel: string;
   loadingTitle: string;
@@ -42,11 +58,9 @@ export interface E19ScreenProps {
   text: E19ScreenText;
   /** Preformatted date of the production day. */
   dateValue: string;
-  steps: readonly E19Step[];
-  /** Preformatted counts, so number formatting stays with the caller. */
-  totalValue: string;
-  runningValue: string;
-  pendingValue: string;
+  brewDays: readonly E19BrewDay[];
+  activeBatches: readonly E19ActiveBatch[];
+  dueSteps: readonly E19Step[];
   onOpenStep?: (step: E19Step) => void;
   onRetry?: () => void;
 }
@@ -55,13 +69,14 @@ export function E19Screen({
   state,
   text,
   dateValue,
-  steps,
-  totalValue,
-  runningValue,
-  pendingValue,
+  brewDays,
+  activeBatches,
+  dueSteps,
   onOpenStep,
   onRetry,
 }: E19ScreenProps) {
+  const isEmpty = brewDays.length === 0 && activeBatches.length === 0 && dueSteps.length === 0;
+
   return (
     <div className="e19-screen" data-screen="E19">
       <header className="e19-header">
@@ -93,47 +108,69 @@ export function E19Screen({
           {text.permissionDescription}
         </Callout>
       )}
-      {state === 'ready' && steps.length === 0 && (
+      {state === 'ready' && isEmpty && (
         <StateView kind="empty" title={text.emptyTitle} description={text.emptyDescription} />
       )}
-      {state === 'ready' && steps.length > 0 && (
-        <>
-          <div className="e19-summary">
-            <SummaryCard label={text.summaryTotalLabel} value={totalValue} />
-            <SummaryCard label={text.summaryRunningLabel} value={runningValue} />
-            <SummaryCard label={text.summaryPendingLabel} value={pendingValue} />
-          </div>
-          <section className="e19-list-section" aria-labelledby="e19-list-heading">
-            <h2 id="e19-list-heading">{text.listHeading}</h2>
-            <ul className="e19-list">
-              {steps.map((step) => (
-                <li key={step.id} className="e19-step" data-status={step.status}>
-                  <div className="e19-step-main">
-                    <strong>{step.name}</strong>
-                    <span>
-                      {step.batchCode} · {step.batchName}
-                    </span>
-                    <span>
-                      {step.stageLabel} · {step.kindLabel}
-                    </span>
-                    {step.timeLabel && <span>{step.timeLabel}</span>}
-                  </div>
-                  <div className="e19-step-side">
-                    <StatusBadge
-                      tone={step.status === 'running' ? 'info' : 'neutral'}
-                      label={step.statusLabel}
-                    />
-                    {onOpenStep && (
-                      <Button variant="secondary" size="sm" onPress={() => onOpenStep(step)}>
-                        {text.openStepLabel}
-                      </Button>
-                    )}
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
+      {state === 'ready' && brewDays.length > 0 && (
+        <section className="e19-section" aria-labelledby="e19-brew-days">
+          <h2 id="e19-brew-days">{text.brewDaysHeading}</h2>
+          <ul className="e19-list">
+            {brewDays.map((day) => (
+              <li key={day.id} className="e19-brew-day">
+                <strong>{day.dateLabel}</strong>
+                <span>{day.summaryLabel}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {state === 'ready' && activeBatches.length > 0 && (
+        <section className="e19-section" aria-labelledby="e19-batches">
+          <h2 id="e19-batches">{text.activeBatchesHeading}</h2>
+          <ul className="e19-list">
+            {activeBatches.map((batch) => (
+              <li key={batch.id} className="e19-active-batch">
+                <div className="e19-step-main">
+                  <strong>{batch.name}</strong>
+                  <span>{batch.code}</span>
+                </div>
+                <span>{batch.stageLabel}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {state === 'ready' && dueSteps.length > 0 && (
+        <section className="e19-section" aria-labelledby="e19-steps">
+          <h2 id="e19-steps">{text.dueStepsHeading}</h2>
+          <ul className="e19-list">
+            {dueSteps.map((step) => (
+              <li key={step.id} className="e19-step" data-status={step.status}>
+                <div className="e19-step-main">
+                  <strong>{step.name}</strong>
+                  <span>
+                    {step.batchCode} · {step.batchName}
+                  </span>
+                  <span>
+                    {step.stageLabel} · {step.kindLabel}
+                  </span>
+                  {step.timeLabel && <span>{step.timeLabel}</span>}
+                </div>
+                <div className="e19-step-side">
+                  <StatusBadge
+                    tone={step.status === 'running' ? 'info' : 'neutral'}
+                    label={step.statusLabel}
+                  />
+                  {onOpenStep && (
+                    <Button variant="secondary" size="sm" onPress={() => onOpenStep(step)}>
+                      {text.openStepLabel}
+                    </Button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );

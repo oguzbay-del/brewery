@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import {
   Button,
   Callout,
@@ -25,6 +25,23 @@ export interface E12SaltInput {
   value: number | null;
 }
 
+/**
+ * One acid dose. `WaterCalculateRequest` accepts `acid`, `volume_ml` and `concentration_pct`.
+ * The screen has one field for the volume and one field for the concentration.
+ * The acid id selects the acid.
+ */
+export interface E12AcidInput {
+  id: string;
+  /** Label of the volume field. It contains the name of the acid. */
+  volumeLabel: string;
+  volumeUnit: string;
+  volume: number | null;
+  /** Label of the concentration field. It contains the name of the acid. */
+  concentrationLabel: string;
+  concentrationUnit: string;
+  concentration: number | null;
+}
+
 export interface E12Result {
   id: string;
   label: string;
@@ -46,12 +63,17 @@ export interface E12ScreenProps {
   salts: E12SaltInput[];
   onSaltChange: (id: string, value: number | null) => void;
   acidLegend: string;
-  acids: E12SaltInput[];
-  onAcidChange: (id: string, value: number | null) => void;
+  acids: E12AcidInput[];
+  onAcidVolumeChange: (id: string, value: number | null) => void;
+  onAcidConcentrationChange: (id: string, value: number | null) => void;
   calculateLabel: string;
   onCalculate: () => void;
   isCalculating?: boolean;
   resultsLegend: string;
+  /** Heading of the profile match block. */
+  matchLabel: string;
+  /** Name of the source water profile that the server result belongs to. */
+  matchProfileName?: string | null;
   results: E12Result[];
   phNote?: { title: string; body?: string; tone: CalloutTone };
 }
@@ -96,15 +118,24 @@ export function E12Screen(props: E12ScreenProps) {
             </FieldGroup>
             <FieldGroup legend={props.acidLegend}>
               {props.acids.map((acid) => (
-                <NumberField
-                  key={acid.id}
-                  label={acid.label}
-                  unit={acid.unit}
-                  value={acid.value ?? Number.NaN}
-                  onChange={(value) =>
-                    props.onAcidChange(acid.id, Number.isNaN(value) ? null : value)
-                  }
-                />
+                <Fragment key={acid.id}>
+                  <NumberField
+                    label={acid.volumeLabel}
+                    unit={acid.volumeUnit}
+                    value={acid.volume ?? Number.NaN}
+                    onChange={(value) =>
+                      props.onAcidVolumeChange(acid.id, Number.isNaN(value) ? null : value)
+                    }
+                  />
+                  <NumberField
+                    label={acid.concentrationLabel}
+                    unit={acid.concentrationUnit}
+                    value={acid.concentration ?? Number.NaN}
+                    onChange={(value) =>
+                      props.onAcidConcentrationChange(acid.id, Number.isNaN(value) ? null : value)
+                    }
+                  />
+                </Fragment>
               ))}
             </FieldGroup>
           </div>
@@ -115,6 +146,14 @@ export function E12Screen(props: E12ScreenProps) {
           </div>
           {props.results.length > 0 && (
             <section className="screen-e12__results" aria-label={props.resultsLegend}>
+              {props.matchProfileName && (
+                <header className="screen-e12__match">
+                  <h2>{props.matchLabel}</h2>
+                  <p>
+                    <strong>{props.matchProfileName}</strong>
+                  </p>
+                </header>
+              )}
               {props.results.map((result) => (
                 <SummaryCard
                   key={result.id}
