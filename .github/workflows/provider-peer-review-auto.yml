@@ -1,0 +1,45 @@
+# Automatic provider peer review (owner decision 2026-12-12, extends issue 1500).
+# This workflow only picks PRs and starts provider-peer-review.yml once for each PR head.
+# It holds no provider key and never calls a provider. The trusted review workflow keeps its
+# own checks: opposite provider, stop labels, quiet time, reservation, comment-only result.
+# Stop switch: label loop:pause on issue 344.
+name: provider-peer-review-auto
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: provider-peer-review-auto
+  cancel-in-progress: false
+
+env:
+  GH_REPO: ${{ github.repository }}
+  LOOP_CONTROL_ISSUE: "344"
+  # At most this many review dispatches in one run. Each head is reviewed once.
+  PEER_REVIEW_MAX: "10"
+
+jobs:
+  pick:
+    name: Pick PRs for peer review
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+      issues: read
+      # Starts provider-peer-review.yml with workflow_dispatch.
+      actions: write
+    steps:
+      - name: Check out main (helper code only)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Pick and dispatch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I tools/kaptan/peer_review_pick.py

@@ -2,12 +2,15 @@ import SwiftUI
 
 struct IPadE01E10View: View {
     @State private var store: IPadE01E10Store
-    @SceneStorage("ipad.e01e10.screen") private var screenRaw: String = IPadScreenKey.e01.rawValue
+    @SceneStorage("ipad.e01e10.screen") private var screenRaw = IPadScreenKey.e01.rawValue
     @SceneStorage("ipad.e01e10.inspector") private var showInspector = false
 
-    init(service: any IPadE01E10Service, initialScreen: IPadScreenKey = .e01) {
+    init(initialScreen: IPadScreenKey = .e01, service: any IPadE01E10Service) {
         _store = State(initialValue: IPadE01E10Store(service: service))
-        _screenRaw = SceneStorage(wrappedValue: initialScreen.rawValue, "ipad.e01e10.screen")
+        _screenRaw = SceneStorage(
+            wrappedValue: initialScreen.rawValue,
+            "ipad.e01e10.screen"
+        )
     }
 
     private var selectedScreen: IPadScreenKey {
@@ -125,27 +128,19 @@ struct IPadE01E10View: View {
                         .accessibilityIdentifier("ipad.package.detail_title")
                 }
 
-                ForEach(snapshot.sections) { section in
-                    VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
-                        Text(section.title)
-                            .font(.title2.bold())
-                            .foregroundStyle(DemlemeColor.label)
-                        AdaptiveCardGrid {
-                            if section.records.isEmpty {
-                                StateView(kind: .empty, title: IPadText.state("empty"))
-                                    .frame(minHeight: 160)
-                            } else {
-                                ForEach(section.records) { record in
-                                    IPadRecordCard(
-                                        record: record,
-                                        canOpen: store.canOpen(record: record)
-                                    ) {
-                                        Task { await store.open(record: record) }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                if selectedScreen == .e10 {
+                    Callout(
+                        tone: .info,
+                        title: IPadText.state("first_launch_title"),
+                        message: IPadText.state("first_launch_message")
+                    )
+                    .accessibilityIdentifier("ipad.e10.first_launch")
+                }
+
+                if selectedScreen == .e09 {
+                    productionBoard(snapshot)
+                } else {
+                    standardSections(snapshot)
                 }
 
                 if let gap = selectedScreen.implementationGap {
@@ -158,6 +153,103 @@ struct IPadE01E10View: View {
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func standardSections(_ snapshot: IPadScreenSnapshot) -> some View {
+        ForEach(snapshot.sections) { section in
+            VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
+                Text(section.title)
+                    .font(.title2.bold())
+                    .foregroundStyle(DemlemeColor.label)
+                sectionContent(section)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sectionContent(_ section: IPadScreenSection) -> some View {
+        if selectedScreen == .e03 {
+            boilScheduleLane(section.records)
+        } else {
+            AdaptiveCardGrid {
+                if section.records.isEmpty {
+                    StateView(kind: .empty, title: IPadText.state("empty"))
+                        .frame(minHeight: 160)
+                } else {
+                    ForEach(section.records) { record in
+                        IPadRecordCard(
+                            record: record,
+                            canOpen: store.canOpen(record: record)
+                        ) {
+                            Task { await store.open(record: record) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// E03 draws its records as a vertical timeline lane. The lane shows server
+    /// records only. It does not calculate a schedule.
+    @ViewBuilder
+    private func boilScheduleLane(_ records: [IPadScreenRecord]) -> some View {
+        if records.isEmpty {
+            StateView(kind: .empty, title: IPadText.state("empty"))
+                .frame(minHeight: 160)
+        } else {
+            VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
+                ForEach(records) { record in
+                    HStack(alignment: .top, spacing: DemlemeMetric.space3) {
+                        Image(systemName: "flame.fill")
+                            .font(.body)
+                            .foregroundStyle(DemlemeColor.tint)
+                            .accessibilityHidden(true)
+                        IPadRecordCard(
+                            record: record,
+                            canOpen: store.canOpen(record: record)
+                        ) {
+                            Task { await store.open(record: record) }
+                        }
+                    }
+                }
+            }
+            .accessibilityIdentifier("ipad.e03.timeline")
+        }
+    }
+
+    /// E09 production board: vessels and batches side by side, drawn from server data.
+    @ViewBuilder
+    private func productionBoard(_ snapshot: IPadScreenSnapshot) -> some View {
+        HStack(alignment: .top, spacing: DemlemeMetric.space5) {
+            ForEach(snapshot.sections) { section in
+                boardColumn(section)
+            }
+        }
+        .accessibilityIdentifier("ipad.production.board")
+    }
+
+    @ViewBuilder
+    private func boardColumn(_ section: IPadScreenSection) -> some View {
+        VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
+            Text(section.title)
+                .font(.title2.bold())
+                .foregroundStyle(DemlemeColor.label)
+            if section.records.isEmpty {
+                StateView(kind: .empty, title: IPadText.state("empty"))
+                    .frame(minHeight: 160)
+            } else {
+                ForEach(section.records) { record in
+                    IPadRecordCard(
+                        record: record,
+                        canOpen: store.canOpen(record: record)
+                    ) {
+                        Task { await store.open(record: record) }
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     private func permissionTitle(_ failure: IPadScreenFailure) -> String {
