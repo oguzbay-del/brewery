@@ -152,7 +152,7 @@ struct LiveIPadE26ReportsService: IPadE26ReportsService {
                     .init(
                         path: .init(workspace_id: workspaceID, view_id: item.id),
                         headers: .init(If_hyphen_Match: etag),
-                        body: .json(.init(name: draft.name))
+                        body: .application_merge_hyphen_patch_plus_json(.init(name: draft.name))
                     )
                 )
             }
