@@ -26,6 +26,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e50 = "E50"
     case e52 = "E52"
     case e53 = "E53"
+    case e55 = "E55"
     case e56 = "E56"
     case e57 = "E57"
     case e58 = "E58"
@@ -112,7 +113,8 @@ private enum PhoneScreenDefinitions {
     )
 
     private static let all: [PhoneScreenDefinition] = [
-        e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e38, e44, e45, e51, e39, e40, e41, e42, e43, e52, e53, e56,
+        e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e38, e44, e45, e51, e39, e40, e41, e42, e43, e52, e53,
+        e55, e56,
         e58, e59, e46, e47, e49, e50, e57
     ]
 
@@ -343,6 +345,16 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-lt",
         mode: .readOnly,
         apiDependency: .missing("lot traceability report")
+    )
+
+    /// E55 is the operator view. The plan gives the operator view to the production
+    /// screens on iPad and web only. The iPhone scope excludes this setting, so it
+    /// needs no server operation and no iPhone screen.
+    static let e55 = PhoneScreenDefinition(
+        screen: .e55,
+        conceptPanel: "pane-op",
+        mode: .outOfScope,
+        apiDependency: .missing("iPhone scope excluded; iPad and web only")
     )
 
     /// E57: personal notification settings. The contract has read and write for
