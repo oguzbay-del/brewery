@@ -112,7 +112,7 @@ struct LiveAlertRulesService: AlertRulesService {
                         path: .init(workspace_id: workspaceID),
                         headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                         body: .json(
-                            .init(name: draft.name, condition: draft.condition)
+                            .init(condition: draft.condition, name: draft.name)
                         )
                     )
                 )
@@ -133,9 +133,9 @@ struct LiveAlertRulesService: AlertRulesService {
                     path: .init(workspace_id: workspaceID, id: id),
                     body: .json(
                         .init(
-                            name: draft.name,
                             condition: draft.condition,
-                            enabled: draft.enabled
+                            enabled: draft.enabled,
+                            name: draft.name
                         )
                     )
                 )
