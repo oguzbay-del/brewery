@@ -4,6 +4,7 @@ struct PhoneCompactScreen: View {
     let presentation: PhoneCompactPresentation
     let onAction: (PhoneCompactAction) -> Void
     var e17Loader: PhoneE17IngredientLoading?
+    var onCompleteTodayTask: ((PhoneCompactAction) async throws -> Void)?
 
     var body: some View {
         if presentation.screen == .e13 {
@@ -23,20 +24,39 @@ struct PhoneCompactScreen: View {
             PhoneE20CompactView(presentation: presentation)
         } else if presentation.screen == .e25 {
             PhoneE25CompactView(presentation: presentation)
+        } else if presentation.screen == .e19 {
+            PhoneE19CompactView(
+                presentation: presentation,
+                onCompleteTask: completeTodayTask
+            )
         } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
-            if presentation.screen == .e22 {
-                PhoneE22CompactView(presentation: presentation, onAction: onAction)
-            } else {
-                PhoneCompactContent(
-                    screen: presentation.screen,
-                    title: presentation.title,
-                    sections: presentation.sections,
-                    actions: presentation.permittedActions,
-                    onAction: onAction
-                )
-            }
+            adapterContent
         } else {
             EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var adapterContent: some View {
+        if presentation.screen == .e22 {
+            PhoneE22CompactView(presentation: presentation, onAction: onAction)
+        } else {
+            PhoneCompactContent(
+                screen: presentation.screen,
+                title: presentation.title,
+                sections: presentation.sections,
+                actions: presentation.permittedActions,
+                onAction: onAction
+            )
+        }
+    }
+
+    private var completeTodayTask: (PhoneCompactAction) async throws -> Void {
+        if let onCompleteTodayTask {
+            return onCompleteTodayTask
+        }
+        return { action in
+            onAction(action)
         }
     }
 
