@@ -96,16 +96,18 @@ private actor FermentationProfileTransport: ClientTransport {
         {"id":"0192f1c0-7a3b-7000-8000-0000000000e1","name":"Ale",\
         "steps":[{"temp_c":18.0,"duration_min":60.0},{"temp_c":20.0,"duration_min":30.0},\
         {"temp_c":2.0,"duration_min":30.0}],\
-        "version":2,"updated_at":"2026-11-20T10:00:00Z"},\
+        "version":2,"created_at":"2026-11-19T10:00:00Z","updated_at":"2026-11-20T10:00:00Z"},\
         {"id":"0192f1c0-7a3b-7000-8000-0000000000e2","name":"Lager",\
         "steps":[{"temp_c":10.0,"duration_min":60.0},{"temp_c":2.0,"duration_min":60.0}],\
-        "version":1,"updated_at":null}]}
+        "version":1,"created_at":"2026-11-19T10:00:00Z","updated_at":"2026-11-19T10:00:00Z"}],\
+        "next_cursor":null}
         """
     }
 
     private var detailJSON: String {
         """
         {"id":"0192f1c0-7a3b-7000-8000-0000000000e1","name":"Ale","notes":"note","version":2,\
+        "created_at":"2026-11-19T10:00:00Z","updated_at":"2026-11-20T10:00:00Z",\
         "steps":[{"name":"Primary","temp_c":18.0,"duration_min":1440.0,"ramp_min":0.0}]}
         """
     }
