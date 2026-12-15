@@ -34,11 +34,6 @@ struct PhoneE01E11ScopeTests {
         #expect(PhoneE01E11Key.e10.scope(in: .business) == .full)
     }
 
-    @Test func paperScanUsesShortActionsInBothModes() {
-        #expect(PhoneE01E11Key.e05.scope(in: .home) == .shortActions)
-        #expect(PhoneE01E11Key.e05.scope(in: .business) == .shortActions)
-    }
-
     @Test func e03BoilProgramIsReadOnlyInBothModes() {
         #expect(PhoneE01E11Key.e03.scope(in: .home) == .readOnly)
         #expect(PhoneE01E11Key.e03.scope(in: .business) == .readOnly)
@@ -286,5 +281,12 @@ struct PhoneE01E11ScopeTests {
         #expect(presentation.screen == .e09)
         #expect(presentation.actions.isEmpty)
         #expect(presentation.allowedActions(in: .business).isEmpty)
+    }
+}
+
+extension PhoneE01E11ScopeTests {
+    @Test func paperScanUsesShortActionsInBothModes() {
+        #expect(PhoneE01E11Key.e05.scope(in: .home) == .shortActions)
+        #expect(PhoneE01E11Key.e05.scope(in: .business) == .shortActions)
     }
 }
