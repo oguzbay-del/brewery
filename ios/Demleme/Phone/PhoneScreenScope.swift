@@ -18,6 +18,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e42 = "E42"
     case e43 = "E43"
     case e46 = "E46"
+    case e47 = "E47"
     case e52 = "E52"
     case e53 = "E53"
     case e56 = "E56"
@@ -64,7 +65,7 @@ enum PhoneScreenScope {
         switch screen {
         case .e12, .e13, .e15, .e16, .e17:
             firstGroupDefinition(for: screen)
-        case .e19, .e20, .e22, .e24, .e25, .e46, .e52, .e53, .e56, .e57, .e58, .e59:
+        case .e19, .e20, .e22, .e24, .e25, .e46, .e47, .e51, .e52, .e53, .e56, .e57, .e58, .e59:
             secondGroupDefinition(for: screen)
         case .e39:
             PhoneScreenDefinitions.e39
@@ -96,6 +97,7 @@ enum PhoneScreenScope {
         case .e22: PhoneScreenDefinitions.e22
         case .e24: PhoneScreenDefinitions.e24
         case .e25: PhoneScreenDefinitions.e25
+        case .e47: PhoneScreenDefinitions.e47
         case .e51: PhoneScreenDefinitions.e51
         case .e57: PhoneScreenDefinitions.e57
         case .e39, .e40, .e41, .e42, .e43, .e46, .e52, .e53, .e56, .e58, .e59:
@@ -336,6 +338,16 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-pb",
         mode: .shortActions,
         apiDependency: .documented(["batch_create"])
+    )
+
+    /// E47 (recipe scaling) is for iPad and web only. The plan lists it in the
+    /// "Yok (iPad ve web)" row of the iPhone scope table, so it has no iPhone
+    /// operations and no iPhone action.
+    static let e47 = PhoneScreenDefinition(
+        screen: .e47,
+        conceptPanel: "pane-sc",
+        mode: .outOfScope,
+        apiDependency: .documented([])
     )
 
     /// E57: personal notification settings. The contract has read and write for
