@@ -25,6 +25,37 @@ struct PhoneE01E11Presentation: Equatable, Sendable {
     }
 }
 
+/// Action labels for the E07 stock and shopping presentation.
+struct PhoneE07ActionLabels: Equatable, Sendable {
+    let receive: String
+    let count: String
+    let toggle: String
+}
+
+extension PhoneE01E11Presentation {
+    /// E07 on iPhone: the stock totals and the shopping list.
+    ///
+    /// The server sends the field values. This adapter does not calculate an amount.
+    /// The caller supplies the labels from the text catalog. Field ids must be unique.
+    static func stockAndShopping(
+        title: String,
+        stockTotals: [PhoneE01E11Field],
+        shoppingItems: [PhoneE01E11Field],
+        labels: PhoneE07ActionLabels
+    ) -> PhoneE01E11Presentation {
+        PhoneE01E11Presentation(
+            screen: .e07,
+            title: title,
+            fields: stockTotals + shoppingItems,
+            actions: [
+                PhoneE01E11ActionItem(action: .receiveStock, label: labels.receive),
+                PhoneE01E11ActionItem(action: .countStock, label: labels.count),
+                PhoneE01E11ActionItem(action: .toggleShoppingItem, label: labels.toggle),
+            ]
+        )
+    }
+}
+
 extension PhoneE01E11Presentation {
     /// Read-only production board for the compact phone screen.
     /// The server sends the board data. This screen has no edit action.
@@ -202,6 +233,30 @@ struct PhoneE01E11CompactView: View {
         )
     }
     .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
+}
+
+#Preview("Phone E07 stock and shopping · EN") {
+    NavigationStack {
+        PhoneE01E11CompactView(
+            presentation: .stockAndShopping(
+                title: "Stock and shopping",
+                stockTotals: [
+                    PhoneE01E11Field(id: "stock.total", label: "Stock", value: "18 L"),
+                ],
+                shoppingItems: [
+                    PhoneE01E11Field(id: "shopping.1", label: "Pale malt", value: "5 kg"),
+                    PhoneE01E11Field(id: "shopping.2", label: "Cascade", value: "100 g"),
+                ],
+                labels: PhoneE07ActionLabels(
+                    receive: "Receive stock",
+                    count: "Count stock",
+                    toggle: "Toggle item"
+                )
+            ),
+            mode: .home,
+            perform: { _ in }
+        )
+    }
 }
 
 #Preview("Phone E06 · fermentation read-only · EN") {
