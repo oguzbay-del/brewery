@@ -71,16 +71,23 @@ struct IPadE29EquipmentWizardView: View {
         var fields = [
             field("name", "e29.equipment.name", "Name", equipment.name, nil)
         ]
-        let numbers: [(String, String, String, Double?, String)] = [
-            ("batch", "e29.equipment.batch_volume", "Batch volume", equipment.batchVolumeL, "L"),
-            ("efficiency", "e29.equipment.efficiency", "Efficiency", equipment.efficiencyPct, "%"),
-            ("boilVolume", "e29.equipment.boil_volume", "Boil volume", equipment.boilVolumeL, "L"),
-            ("boilTime", "e29.equipment.boil_time", "Boil time", equipment.boilTimeMin, "min"),
+        let numbers = [
+            NumberField(id: "batch", key: "e29.equipment.batch_volume", fallback: "Batch volume",
+                        value: equipment.batchVolumeL, unit: "L"),
+            NumberField(id: "efficiency", key: "e29.equipment.efficiency", fallback: "Efficiency",
+                        value: equipment.efficiencyPct, unit: "%"),
+            NumberField(id: "boilVolume", key: "e29.equipment.boil_volume", fallback: "Boil volume",
+                        value: equipment.boilVolumeL, unit: "L"),
+            NumberField(id: "boilTime", key: "e29.equipment.boil_time", fallback: "Boil time",
+                        value: equipment.boilTimeMin, unit: "min"),
         ]
-        for (id, key, fallback, value, unit) in numbers {
-            guard let value else { continue }
+        for item in numbers {
+            guard let value = item.value else { continue }
             fields.append(
-                field(id, key, fallback, value.formatted(.number.precision(.fractionLength(0...1))), unit)
+                field(
+                    item.id, item.key, item.fallback,
+                    value.formatted(.number.precision(.fractionLength(0...1))), item.unit
+                )
             )
         }
         return DeliveryFieldGrid(fields: fields)
@@ -147,4 +154,12 @@ struct IPadE29EquipmentWizardView: View {
     private func text(_ key: String, _ fallback: String) -> String {
         DeliveryText(key: key, fallback: fallback).localized()
     }
+}
+
+private struct NumberField {
+    let id: String
+    let key: String
+    let fallback: String
+    let value: Double?
+    let unit: String
 }
