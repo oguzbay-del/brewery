@@ -3,9 +3,14 @@ import SwiftUI
 struct PhoneCompactScreen: View {
     let presentation: PhoneCompactPresentation
     let onAction: (PhoneCompactAction) -> Void
+    var e17Loader: PhoneE17IngredientLoading?
 
     var body: some View {
-        if presentation.screen == .e15 {
+        if presentation.screen == .e13 {
+            PhoneE13CompactView()
+        } else if presentation.screen == .e17, let e17Loader {
+            PhoneE17CompactView(loader: e17Loader)
+        } else if presentation.screen == .e15 {
             PhoneE15CompactView(
                 presentation: PhoneE15Presentation(
                     title: presentation.title,
