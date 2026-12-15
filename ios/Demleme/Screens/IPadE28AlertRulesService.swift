@@ -184,22 +184,22 @@ enum AlertRuleDecoding {
     }
 }
 
-private struct AlertRuleDTO: Decodable {
-    struct Condition: Decodable {
-        let measurement: String
-        let op: String
-        let value: Double
-        let cooldownMin: Int?
+private struct AlertRuleConditionDTO: Decodable {
+    let measurement: String
+    let op: String
+    let value: Double
+    let cooldownMin: Int?
 
-        private enum CodingKeys: String, CodingKey {
-            case measurement, op, value
-            case cooldownMin = "cooldown_min"
-        }
+    private enum CodingKeys: String, CodingKey {
+        case measurement, op, value
+        case cooldownMin = "cooldown_min"
     }
+}
 
+private struct AlertRuleDTO: Decodable {
     let id: String
     let name: String
-    let condition: Condition
+    let condition: AlertRuleConditionDTO
     let enabled: Bool
 
     var result: AlertRule {
