@@ -58,7 +58,7 @@ private extension LiveIPadE19TodayService {
         } else {
             list = []
         }
-        let records = list.compactMap(IPadScreenRecord.init)
+        let records = list.compactMap { IPadScreenRecord($0) }
         return IPadScreenSection(
             title: IPadE19TodayText.section(name),
             records: records
