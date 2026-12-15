@@ -240,7 +240,7 @@ Rules:
 1. Your PRs with `loop:fix-requested`, a Claude `fix-request` or `ci-fix` marker for the current head SHA, or a red check.
 2. Your draft PRs and `status:in-progress` issues (finish before you start new work).
 3. Your class A and class B PRs that are ready, with green checks: merge them now (11.4).
-4. `status:ready` issues: class C security first, then other product, then marketing; lowest number first. Start at most 33 issues. Take only issues that change different files and have no common migration number.
+4. `status:ready` issues: class C security first, then other product, then marketing; lowest number first. Start at most 100 issues for DeepSeek and at most 100 for Kaptan (owner decision, 2026-12-12). Take only issues that change different files and have no common migration number.
 5. A `status:in-progress` issue with no open PR and no branch update for more than 2 hours (for example #326 and #370 on 2026-11-26): open a draft PR from its branch this run, or write a checkpoint with the reason. These issues block #392, #365 and #391, so they come before new work.
 6. Migration order: a task that adds a migration takes the lowest free number after it reads the open PRs. Do the migration tasks one after the other (for example #396 before #390 step B2). Do not run them in parallel.
 7. **Waiting for Claude (owner instruction, 2026-11-27).** When an item waits for an answer, a review or a dependency change from Claude, set `status:blocked` on its issue and write the question once. Then take the next ready item in the same run. Do not check a blocked item again in later runs. Claude sets `status:ready` or `status:in-progress` again when the answer is on GitHub. Steps 1 and 2 do not apply to a blocked item.
@@ -344,7 +344,7 @@ On failure the workflow writes one comment with the reason and sets `status:bloc
 
 **Queue order.** For a small web, test or document task, give the first queue slot to `assigned-deepseek` before `assigned-chatgpt`. A larger task goes to the agent that has capacity (section 7b); one agent that reaches a limit does not stop the other. ChatGPT independently reviews eligible class A and B PRs and merges them when required checks and guards pass. Claude or the owner reviews and merges class C PRs. DeepSeek does not approve or merge its own PRs. How to write a task for the agent: `gelistirme/dongu/chatgpt-deepseek-gorev.md`.
 
-**Dispatch target (owner decision, 2026-11-30, #708).** Start up to 33 new independent DeepSeek tasks per dispatch turn. This is a task count, not a target for simultaneous runs. Dispatch only ready tasks with valid scope and required approval. Keep the 70/30 backlog-first priority in the canonical project instructions. Provider capacity, authorized cost, dependency and file ownership, the 20-minute run limit, session and checkpoint budgets, CI, security and review gates remain in force. The separate Copilot review-request target is in section 7b. This count does not change the three-fix-round limit.
+**Dispatch target (owner decisions, 2026-11-30 #708 and 2026-12-12).** Start up to 100 new independent DeepSeek tasks and up to 100 new independent Kaptan tasks per dispatch turn. Count the two actors separately. The owner raised the target from 33 on 2026-12-12. The pickup job dispatches at most 8 runs per run, 20 seconds apart (PR #1600), because of the GitHub API quota. The guard reads one shared snapshot (PR #1610). Run the pickup job often to reach the target. This is a task count, not a target for simultaneous runs. Dispatch only ready tasks with valid scope and required approval. Keep the 70/30 backlog-first priority in the canonical project instructions. Provider capacity, authorized cost, dependency and file ownership, the 20-minute run limit, session and checkpoint budgets, CI, security and review gates remain in force. The separate Copilot review-request target is in section 7b. This count does not change the three-fix-round limit.
 
 **Known limit.** A PR that the workflow token pushes does not start CI by itself. Close and reopen the PR, or push a commit from another account, to start CI.
 
@@ -359,3 +359,15 @@ Use this process when the dependency gate fails on a stale branch and names depe
 5. Push from an account with write permission to start CI.
 6. Do not change a test or a dependency to make this gate pass.
 
+
+## Autonomous delivery — owner decision, 2026-12-11
+
+Source: [direct owner instruction recorded in #344](https://github.com/oguzbay-del/brewery/issues/344#issuecomment-7602443836). This decision takes precedence over older actor-only dispatch and per-item routine merge restrictions in this file.
+
+- ChatGPT/Codex coordinates six low-cost review workers and one delivery coordinator, within actual runtime slots. Prefer DeepSeek or Kaptan for code writing. Another worker reviews the changed code before merge. Use the least expensive model that can do the task correctly.
+- The owner authorizes ChatGPT/Codex to assign or reassign unclaimed development work, implement the reviewed provider integration, and perform reviewed class A, B and C manual squash merges. Do not request routine approval again. Record the first reasonable reversible choice and its reason. This does not create a Claude or human approval identity for an agent review.
+- Keep current-head CI, guards, required repository reviews, conflict checks, expected head SHA and pause/stop labels. Keep dependency architecture approval, secret isolation, server-only calculations, baseline permissions and production approval boundaries. Do not bypass failed checks or use GitHub auto-merge, force pushes or direct main pushes.
+- Keep one writer per issue and reserved file scope. Use the shared coding lease on coord/coding-leases. Merge shared contracts serially, regenerate with the real generator, then validate the new head. Never hand-edit generated contracts to hide an error.
+- Build a queue of substantive existing work across screen, API, UIQ and E2E layers. Queue assignment is not a provider start or a completed delivery. Dispatch only ready, unclaimed, independent scopes. Retain precise blockers; do not create filler work to reach a count.
+- The writing watchdog and review/merge watchdog check each other's GitHub checkpoints. Resume eligible unclaimed work when one fails. Do not recursively create automations or automatically retry a paid failure. Preserve one action per head, quiet time and fix-round limits.
+- A screen is complete only with live integration, required states, acceptance tests, UIQ/visual evidence and main merge. Keep partial source issues open. Record actual run, commit, review and merge links.

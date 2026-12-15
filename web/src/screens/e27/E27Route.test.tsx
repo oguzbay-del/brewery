@@ -67,6 +67,22 @@ describe('E27Route', () => {
     );
   });
 
+  it('updates the created profile on the next save', async () => {
+    const created = { ...profile, id: 'new', name: 'New', version: 1, steps: [] };
+    api.createFermentationProfile.mockResolvedValue(created);
+    api.updateFermentationProfile.mockResolvedValue({ ...created, name: 'Newer', version: 2 });
+    render(<E27Route workspaceId="w" />);
+    fireEvent.change(await screen.findByLabelText(text.name), { target: { value: 'New' } });
+    fireEvent.click(screen.getByRole('button', { name: text.save }));
+    expect(await screen.findByText(text.saved)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(text.name), { target: { value: 'Newer' } });
+    fireEvent.click(screen.getByRole('button', { name: text.save }));
+    await waitFor(() =>
+      expect(api.updateFermentationProfile).toHaveBeenCalledWith('w', 'new', { name: 'Newer' }, 1),
+    );
+    expect(api.createFermentationProfile).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     [500, 'saveError'],
     [403, 'saveForbidden'],

@@ -42,6 +42,17 @@ it('BackwardPlanForm requires a target date', () => {
   expect(mockedCreate).not.toHaveBeenCalled();
 });
 
+it('BackwardPlanForm rejects a whitespace-only recipe version', () => {
+  render(<BackwardPlanForm workspaceId="ws-1" strings={strings} />);
+
+  fireEvent.change(screen.getByLabelText('Recipe version'), { target: { value: '   ' } });
+  fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-01-01' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
+
+  expect(screen.getByRole('alert').textContent).toBe('Check the plan form');
+  expect(mockedCreate).not.toHaveBeenCalled();
+});
+
 it('BackwardPlanForm submits the target date and recipe version', async () => {
   mockedCreate.mockResolvedValue(result);
   render(<BackwardPlanForm workspaceId="ws-1" strings={strings} />);
@@ -58,6 +69,36 @@ it('BackwardPlanForm submits the target date and recipe version', async () => {
   });
 });
 
+it('BackwardPlanForm trims the recipe version', async () => {
+  mockedCreate.mockResolvedValue(result);
+  render(<BackwardPlanForm workspaceId="ws-1" strings={strings} />);
+
+  fireEvent.change(screen.getByLabelText('Recipe version'), { target: { value: '  rv-1  ' } });
+  fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-01-01' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
+
+  await waitFor(() => {
+    expect(mockedCreate).toHaveBeenCalledWith('ws-1', {
+      recipe_version_id: 'rv-1',
+      ready_date: '2026-01-01',
+    });
+  });
+});
+
+it('BackwardPlanForm sends one request for a double submit', async () => {
+  mockedCreate.mockReturnValue(new Promise<BackwardPlanResult>(() => {}));
+  render(<BackwardPlanForm workspaceId="ws-1" strings={strings} />);
+
+  fireEvent.change(screen.getByLabelText('Recipe version'), { target: { value: 'rv-1' } });
+  fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-01-01' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
+
+  await waitFor(() => expect(mockedCreate).toHaveBeenCalledTimes(1));
+  expect(screen.getByRole('button', { name: 'Plan' })).toBeDisabled();
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
 it('BackwardPlanForm shows the server result unchanged', async () => {
   mockedCreate.mockResolvedValue(result);
   render(<BackwardPlanForm workspaceId="ws-1" strings={strings} />);
@@ -71,4 +112,17 @@ it('BackwardPlanForm shows the server result unchanged', async () => {
   expect(screen.getByText('7').textContent).toBe('7');
   expect(screen.getByText('14').textContent).toBe('14');
   expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('BackwardPlanForm shows an error when the server rejects the plan', async () => {
+  mockedCreate.mockRejectedValue(new Error('failed'));
+  render(<BackwardPlanForm workspaceId="ws-1" strings={strings} />);
+
+  fireEvent.change(screen.getByLabelText('Recipe version'), { target: { value: 'rv-1' } });
+  fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-01-01' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
+
+  await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Check the plan form'));
+  expect(screen.queryByText('2026-01-10')).toBeNull();
+  expect(screen.getByRole('button', { name: 'Plan' })).toBeEnabled();
 });
