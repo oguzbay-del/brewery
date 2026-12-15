@@ -245,7 +245,9 @@ struct PhoneScreenScopeTests {
         let outOfScope = PhoneScreenKey.allCases.filter {
             PhoneScreenScope.mode(for: $0) == .outOfScope
         }
-        #expect(outOfScope == [.e44, .e45, .e39, .e40, .e41, .e42, .e43, .e47, .e52, .e53, .e56, .e58, .e59])
+        #expect(
+            outOfScope == [.e44, .e45, .e39, .e40, .e41, .e42, .e43, .e47, .e52, .e53, .e55, .e56, .e58, .e59]
+        )
     }
 
     @Test func yeastManagementIsReadOnlyOnPhone() {
@@ -270,6 +272,31 @@ struct PhoneScreenScopeTests {
 }
 
 extension PhoneScreenScopeTests {
+    @Test func operatorViewIsOutOfIPhoneScope() {
+        #expect(PhoneScreenScope.mode(for: .e55) == .outOfScope)
+        #expect(PhoneScreenScope.definition(for: .e55).conceptPanel == "pane-op")
+        #expect(
+            PhoneScreenScope.definition(for: .e55).apiDependency ==
+                .missing("iPhone scope excluded; iPad and web only")
+        )
+        #expect(!PhoneScreenScope.hasAdapter(for: .e55))
+
+        let presentation = PhoneCompactPresentation(
+            screen: .e55,
+            title: "Operator view",
+            sections: [],
+            actions: [
+                PhoneCompactAction(
+                    id: "today",
+                    title: "Complete",
+                    systemImage: nil,
+                    capability: .completeTodayTask
+                )
+            ]
+        )
+        #expect(presentation.permittedActions.isEmpty)
+    }
+
     @Test func quickBatchScreenIsShortActionsWithOneDocumentedOperation() {
         #expect(PhoneScreenScope.mode(for: .e46) == .shortActions)
         #expect(PhoneScreenScope.definition(for: .e46).conceptPanel == "pane-pb")
