@@ -91,4 +91,30 @@ struct AppTabTests {
         #expect(tab.isVisible(for: .unknown))
         #expect(!tab.isVisible(for: .off))
     }
+
+    // MARK: - E60 iPhone tab bar (issue #1327)
+
+    /// E60 keeps the iPhone tab bar. This test pins the tab bar to the five app tabs.
+    /// It does not test a detail screen, a sheet or a deep link: PR #806 owns those.
+    @Test("The iPhone tab bar keeps all five tabs")
+    func tabBarKeepsAllTabs() {
+        let tabBarTabs = AppTab.allCases
+        #expect(tabBarTabs.count == 5)
+        #expect(tabBarTabs == Self.expectedOrder)
+        #expect(Set(tabBarTabs.map(\.systemImage)).count == tabBarTabs.count)
+    }
+
+    /// Home is the first tab and the fallback when the stored selection is not valid.
+    @Test("Home is the first tab and the fallback selection")
+    func homeIsDefaultSelection() {
+        #expect(AppTab.allCases.first == .home)
+        #expect(AppTab(rawValue: "unknown") == nil)
+        #expect((AppTab(rawValue: "unknown") ?? .home) == .home)
+    }
+
+    /// The scene storage keeps the tab raw value. A stored value must select the same tab.
+    @Test("A stored tab raw value resolves to the same tab", arguments: AppTab.allCases)
+    func storedTabRoundTrip(tab: AppTab) {
+        #expect(AppTab(rawValue: tab.rawValue) == tab)
+    }
 }
