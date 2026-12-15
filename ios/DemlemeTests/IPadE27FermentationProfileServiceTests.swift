@@ -93,9 +93,12 @@ private actor FermentationProfileTransport: ClientTransport {
     private var listJSON: String {
         """
         {"items":[\
-        {"id":"0192f1c0-7a3b-7000-8000-0000000000e1","name":"Ale","step_count":3,\
+        {"id":"0192f1c0-7a3b-7000-8000-0000000000e1","name":"Ale",\
+        "steps":[{"temp_c":18.0,"duration_min":60.0},{"temp_c":20.0,"duration_min":30.0},\
+        {"temp_c":2.0,"duration_min":30.0}],\
         "version":2,"updated_at":"2026-11-20T10:00:00Z"},\
-        {"id":"0192f1c0-7a3b-7000-8000-0000000000e2","name":"Lager","step_count":2,\
+        {"id":"0192f1c0-7a3b-7000-8000-0000000000e2","name":"Lager",\
+        "steps":[{"temp_c":10.0,"duration_min":60.0},{"temp_c":2.0,"duration_min":60.0}],\
         "version":1,"updated_at":null}]}
         """
     }
@@ -103,18 +106,17 @@ private actor FermentationProfileTransport: ClientTransport {
     private var detailJSON: String {
         """
         {"id":"0192f1c0-7a3b-7000-8000-0000000000e1","name":"Ale","notes":"note","version":2,\
-        "steps":[{"id":"0192f1c0-7a3b-7000-8000-0000000000e3","name":"Primary",\
-        "temperature_c":18.0,"duration_hours":24,"kind":"fermentation"}]}
+        "steps":[{"name":"Primary","temp_c":18.0,"duration_min":1440.0,"ramp_min":0.0}]}
         """
     }
 
     private var historyJSON: String {
         """
         {"items":[\
-        {"id":"0192f1c0-7a3b-7000-8000-0000000000f2","version":2,\
-        "created_at":"2026-11-20T10:00:00Z","note":"update"},\
-        {"id":"0192f1c0-7a3b-7000-8000-0000000000f1","version":1,\
-        "created_at":"2026-11-19T10:00:00Z","note":null}]}
+        {"id":"0192f1c0-7a3b-7000-8000-0000000000f2","record_version":2,\
+        "previous_value":{},"created_at":"2026-11-20T10:00:00Z"},\
+        {"id":"0192f1c0-7a3b-7000-8000-0000000000f1","record_version":1,\
+        "previous_value":{},"created_at":"2026-11-19T10:00:00Z"}]}
         """
     }
 
@@ -201,6 +203,9 @@ struct IPadE27FermentationProfileServiceTests {
             JSONSerialization.jsonObject(with: body) as? [String: Any]
         )
         #expect(json["name"] as? String == "Ale")
+        let steps = try #require(json["steps"] as? [[String: Any]])
+        #expect((steps.first?["duration_min"] as? NSNumber)?.doubleValue == 1440)
+        #expect((steps.first?["temp_c"] as? NSNumber)?.doubleValue == 18)
     }
 
     @Test func updateSendsVersion() async throws {
@@ -227,7 +232,7 @@ struct IPadE27FermentationProfileServiceTests {
         let json = try #require(
             JSONSerialization.jsonObject(with: body) as? [String: Any]
         )
-        #expect((json["version"] as? NSNumber)?.intValue == 3)
+        #expect(json["version"] == nil)
     }
 
     @Test func deleteUsesDeleteMethod() async throws {
@@ -259,25 +264,21 @@ struct IPadE27FermentationProfileServiceTests {
         #expect(record.operationID == "fermentation_profiles_history")
     }
 
-    @Test func restorePostsVersion() async throws {
+    @Test func restorePostsHistoryEntry() async throws {
         let transport = FermentationProfileTransport()
         let service = makeService(transport)
         let profileID = "0192f1c0-7a3b-7000-8000-0000000000e1"
 
-        let result = try await service.restore(id: profileID, version: 1)
+        let historyID = "0192f1c0-7a3b-7000-8000-0000000000f1"
+
+        let result = try await service.restore(id: profileID, historyID: historyID)
 
         #expect(result.id == profileID)
 
         let record = try #require(await transport.records.last)
         #expect(record.method == "POST")
-        #expect(record.path.hasSuffix("/fermentation-profiles/\(profileID)/restore"))
+        #expect(record.path.hasSuffix("/fermentation-profiles/\(profileID)/history/\(historyID)/restore"))
         #expect(record.operationID == "fermentation_profiles_restore")
-
-        let body = try #require(record.body.data(using: .utf8))
-        let json = try #require(
-            JSONSerialization.jsonObject(with: body) as? [String: Any]
-        )
-        #expect((json["version"] as? NSNumber)?.intValue == 1)
     }
 
     @Test func listMapsUnreadableResponseToError() async throws {

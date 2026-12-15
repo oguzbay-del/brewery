@@ -341,7 +341,7 @@ private struct IPadE27FermentationProfileHistoryView: View {
                 }
                 Spacer()
                 Button(DeliveryText(key: "e27.restore", fallback: "Restore").localized()) {
-                    Task { await restore(version.version) }
+                    Task { await restore(version.id) }
                 }
                 .buttonStyle(.bordered)
                 .accessibilityIdentifier("e27.action.restore.\(version.version)")
@@ -364,10 +364,10 @@ private struct IPadE27FermentationProfileHistoryView: View {
     }
 
     @MainActor
-    private func restore(_ version: Int) async {
+    private func restore(_ historyID: String) async {
         restoreError = nil
         do {
-            _ = try await service.restore(id: profileID, version: version)
+            _ = try await service.restore(id: profileID, historyID: historyID)
             dismiss()
         } catch {
             restoreError = DeliveryText(

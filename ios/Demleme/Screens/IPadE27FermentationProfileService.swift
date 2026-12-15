@@ -72,7 +72,7 @@ protocol FermentationProfileService: Sendable {
     func update(id: String, _ input: FermentationProfileUpdateInput) async throws -> FermentationProfileDetail
     func delete(id: String) async throws
     func history(id: String) async throws -> [FermentationProfileVersion]
-    func restore(id: String, version: Int) async throws -> FermentationProfileDetail
+    func restore(id: String, historyID: String) async throws -> FermentationProfileDetail
 }
 
 enum FermentationProfileServiceError: Error, Equatable, Sendable {
@@ -94,6 +94,16 @@ struct LiveFermentationProfileService: FermentationProfileService {
             throw FermentationProfileServiceError.noWorkspace
         }
         return workspaceID
+    }
+
+    private static func apiStep(
+        _ step: FermentationProfileStepInput
+    ) -> Components.Schemas.FermentationStep {
+        .init(
+            duration_min: (step.durationHours ?? 0) * 60,
+            name: step.name,
+            temp_c: step.temperatureC ?? 0
+        )
     }
 
     func list() async throws -> [FermentationProfileSummary] {
@@ -138,14 +148,7 @@ struct LiveFermentationProfileService: FermentationProfileService {
                             .init(
                                 name: input.name,
                                 notes: input.notes,
-                                steps: input.steps.map { step in
-                                    .init(
-                                        name: step.name,
-                                        temperature_c: step.temperatureC,
-                                        duration_hours: step.durationHours,
-                                        kind: step.kind
-                                    )
-                                }
+                                steps: input.steps.map(Self.apiStep)
                             )
                         )
                     )
@@ -164,31 +167,20 @@ struct LiveFermentationProfileService: FermentationProfileService {
     ) async throws -> FermentationProfileDetail {
         let workspaceID = try await requireWorkspace()
         let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.fermentation_profiles_update(
-                    .init(
-                        path: .init(workspace_id: workspaceID, id: id),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(
-                            .init(
-                                name: input.name,
-                                notes: input.notes,
-                                steps: input.steps.map { step in
-                                    .init(
-                                        name: step.name,
-                                        temperature_c: step.temperatureC,
-                                        duration_hours: step.durationHours,
-                                        kind: step.kind
-                                    )
-                                },
-                                version: input.version
-                            )
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.fermentation_profiles_update(
+                .init(
+                    path: .init(workspace_id: workspaceID, id: id),
+                    headers: .init(If_hyphen_Match: "\"\(input.version)\""),
+                    body: .application_merge_hyphen_patch_plus_json(
+                        .init(
+                            name: input.name,
+                            notes: input.notes,
+                            steps: input.steps.map(Self.apiStep)
                         )
                     )
                 )
-            }
+            )
         }
         guard case .ok = output, let data = capture.data else {
             throw FermentationProfileServiceError.unreadableResponse
@@ -199,17 +191,9 @@ struct LiveFermentationProfileService: FermentationProfileService {
     func delete(id: String) async throws {
         let workspaceID = try await requireWorkspace()
         let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.fermentation_profiles_delete(
-                    .init(
-                        path: .init(workspace_id: workspaceID, id: id),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey)
-                    )
-                )
-            }
-        }
+        let output = try await api.client.fermentation_profiles_delete(
+            .init(path: .init(workspace_id: workspaceID, id: id))
+        )
         guard case .noContent = output else {
             throw FermentationProfileServiceError.unreadableResponse
         }
@@ -229,20 +213,13 @@ struct LiveFermentationProfileService: FermentationProfileService {
         return try decodeProfile(VersionListDTO.self, from: data).items.map(\.model)
     }
 
-    func restore(id: String, version: Int) async throws -> FermentationProfileDetail {
+    func restore(id: String, historyID: String) async throws -> FermentationProfileDetail {
         let workspaceID = try await requireWorkspace()
         let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.fermentation_profiles_restore(
-                    .init(
-                        path: .init(workspace_id: workspaceID, id: id),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(.init(version: version))
-                    )
-                )
-            }
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.fermentation_profiles_restore(
+                .init(path: .init(workspace_id: workspaceID, id: id, history_id: historyID))
+            )
         }
         guard case .ok = output, let data = capture.data else {
             throw FermentationProfileServiceError.unreadableResponse
@@ -268,7 +245,7 @@ private struct ProfileListDTO: Decodable {
 private struct ProfileSummaryDTO: Decodable {
     let id: String
     let name: String
-    let stepCount: Int
+    let steps: [StepDTO]
     let version: Int
     let updatedAt: String?
 
@@ -276,7 +253,7 @@ private struct ProfileSummaryDTO: Decodable {
         FermentationProfileSummary(
             id: id,
             name: name,
-            stepCount: stepCount,
+            stepCount: steps.count,
             version: version,
             updatedAt: updatedAt
         )
@@ -302,19 +279,17 @@ private struct ProfileDetailDTO: Decodable {
 }
 
 private struct StepDTO: Decodable {
-    let id: String?
-    let name: String
-    let temperatureC: Double?
-    let durationHours: Double?
-    let kind: String?
+    let name: String?
+    let tempC: Double?
+    let durationMin: Double?
 
     var step: FermentationProfileStep {
         FermentationProfileStep(
-            id: id ?? name,
-            name: name,
-            temperatureC: temperatureC,
-            durationHours: durationHours,
-            kind: kind
+            id: name ?? "",
+            name: name ?? "",
+            temperatureC: tempC,
+            durationHours: durationMin.map { $0 / 60 },
+            kind: nil
         )
     }
 }
@@ -325,16 +300,15 @@ private struct VersionListDTO: Decodable {
 
 private struct VersionDTO: Decodable {
     let id: String
-    let version: Int
+    let recordVersion: Int
     let createdAt: String?
-    let note: String?
 
     var model: FermentationProfileVersion {
         FermentationProfileVersion(
             id: id,
-            version: version,
+            version: recordVersion,
             createdAt: createdAt,
-            note: note
+            note: nil
         )
     }
 }
@@ -370,7 +344,7 @@ struct FixtureFermentationProfileService: FermentationProfileService {
         versions
     }
 
-    func restore(id: String, version: Int) async throws -> FermentationProfileDetail {
+    func restore(id: String, historyID: String) async throws -> FermentationProfileDetail {
         detail
     }
 }
