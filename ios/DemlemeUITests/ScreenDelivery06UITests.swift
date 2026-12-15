@@ -150,4 +150,25 @@ final class ScreenDelivery06IPadVisualTests: XCTestCase {
             add(shot)
         }
     }
+
+    @MainActor
+    func testE59ContainerScreenScreenshotsForIPad() throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad screenshot check")
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 5))
+        let orientations: [(UIDeviceOrientation, String)] = [
+            (.portrait, "portrait"),
+            (.landscapeLeft, "landscape"),
+        ]
+        for (orientation, name) in orientations {
+            XCUIDevice.shared.orientation = orientation
+            XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 2))
+            let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            attachment.name = "E59-\(name)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+        XCUIDevice.shared.orientation = .portrait
+    }
 }

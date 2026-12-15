@@ -165,6 +165,13 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.allows(.completeCIPStep, for: .e22))
     }
 
+    @Test func completeTodayTaskIsAllowedForE19Only() {
+        #expect(PhoneScreenScope.allows(.completeTodayTask, for: .e19))
+        for screen in PhoneScreenKey.allCases where screen != .e19 {
+            #expect(!PhoneScreenScope.allows(.completeTodayTask, for: screen))
+        }
+    }
+
     @Test func e15BatchSummaryAllowsOnlyTastingNoteAndCalibration() {
         let tasting = PhoneCompactAction(
             id: "taste",

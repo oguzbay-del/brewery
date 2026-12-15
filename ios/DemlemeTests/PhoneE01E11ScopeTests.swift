@@ -283,3 +283,10 @@ struct PhoneE01E11ScopeTests {
         #expect(presentation.allowedActions(in: .business).isEmpty)
     }
 }
+
+extension PhoneE01E11ScopeTests {
+    @Test func paperScanUsesShortActionsInBothModes() {
+        #expect(PhoneE01E11Key.e05.scope(in: .home) == .shortActions)
+        #expect(PhoneE01E11Key.e05.scope(in: .business) == .shortActions)
+    }
+}
