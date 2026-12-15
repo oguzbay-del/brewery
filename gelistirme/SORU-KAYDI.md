@@ -23,6 +23,24 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K13 | #1035 P0-3 | Varsayımla devam; varsayım #1035 yorumunda işlendi | cevap |
 | K14 | Sentry veri bölgesi | ABD | cevap |
 | K15 | GCP anahtarı döndürme | Sonra | cevap |
+| K16 | #1542 content-type | Yalnız `application/json` ve `text/plain` kabul; gerisi 415 | cevap (12.12.2026) |
+| K17 | #1542 tekrar eden okuma kimliği | Cihaz + zaman damgası; ikinci gelen idempotent yok sayılır | cevap (12.12.2026) |
+| K18 | #498 binary görseller | ChatGPT commit eder (`marketing-site/`, A sınıfı) | cevap (12.12.2026) |
+| K19 | #1009 yayın | Onaydan ayrı, iki adım | cevap (13.12.2026) |
+| K20 | #1009 yazar onayı | Business'ta ikinci kişi onaylar; Ev'de kendi onaylar | cevap (13.12.2026) |
+| K21 | #1000 Home panosu | Home'da pano yok, yalnız Business | cevap (13.12.2026) |
+| K22 | #1000 `next_step` | Yalnız parti planından | cevap (13.12.2026) |
+| K23 | #1002 rapor ucu | `export_create` kalır, rapor v1'de ayrı uç | cevap (13.12.2026) |
+| K24 | #995 sonuç yerine geçme | Yeni sonuç eskisini geçersiz kılar; eski sonuç denetim için kalır | cevap (13.12.2026) |
+| K25 | #998 başarısız CIP | Dolumu engeller, gerekçeyle geçilebilir uyarı | cevap (13.12.2026) |
+| K26 | GitHub API kotası (guard) | Guard anlık görüntüsü pickup'ta bir kez hesaplanır, işçilere artifact ile verilir (PR #1610) | cevap (14.12.2026) |
+| K27 | #1605 inceleme olayları | Yeni `recipe_review_events` tablosu | cevap (14.12.2026) |
+| K28 | #1607 kalite sonucu | `pass: bool` yerine `outcome` (pass/fail/unknown), sözleşme #885 üzerinden | cevap (14.12.2026) |
+| K29 | #1607 `fail` sonucu | Serbest bırakmayı engeller | cevap (14.12.2026) |
+| K30 | #1605 kendi onayı | HTTP 403 | cevap (14.12.2026) |
+| K31 | #1610 kırmızı test | Teşhis log'u eklendi; sebep Python 3.14 `ResourceWarning` satırıydı, test düzeltildi | cevap (14.12.2026) |
+| K32 | #1359 E22 web CIP kaydı: kod sonucu, zamanı ve programı uyduruyordu | Formda sor: sonuç, başlangıç/bitiş ve program kullanıcıdan istenir; uydurma değer yok (Önerilen) | cevap (15.12.2026) |
+| K33 | #1470 E48 iPhone: boş etiketler, canlı servis yok | Etiketleri katalog anahtarlarına bağla ve canlı servisi ekle (Önerilen); E48 iPhone adaptörü ve `.e48` ekran anahtarı kapsam kararıdır, ayrı sorulur | cevap (15.12.2026) |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 

@@ -99,6 +99,40 @@ struct PhoneScreenScopeTests {
         }
     }
 
+    @Test func e13MashProfileRejectsToolActions() {
+        #expect(PhoneScreenScope.mode(for: .e13) == .readOnly)
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e13))
+    }
+
+    @Test func ingredientDetailIsReadOnlyOnPhone() {
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e17))
+    }
+
+    @Test func approvalQueueOffersNoWriteActions() {
+        let approve = PhoneCompactAction(
+            id: "approve",
+            title: "Approve",
+            systemImage: "checkmark",
+            capability: .approveRelease
+        )
+        let complete = PhoneCompactAction(
+            id: "complete",
+            title: "Complete",
+            systemImage: nil,
+            capability: .completeTodayTask
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e20,
+            title: "Approvals",
+            sections: [],
+            actions: [approve, complete]
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e20))
+        #expect(!PhoneScreenScope.allows(.completeTodayTask, for: .e20))
+    }
+
     @Test func mixedScreensExposeOnlyPlanApprovedShortActions() {
         let tasting = PhoneCompactAction(
             id: "taste",
@@ -129,6 +163,13 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.allows(.completeTodayTask, for: .e19))
         #expect(!PhoneScreenScope.allows(.completeTodayTask, for: .e22))
         #expect(PhoneScreenScope.allows(.completeCIPStep, for: .e22))
+    }
+
+    @Test func completeTodayTaskIsAllowedForE19Only() {
+        #expect(PhoneScreenScope.allows(.completeTodayTask, for: .e19))
+        for screen in PhoneScreenKey.allCases where screen != .e19 {
+            #expect(!PhoneScreenScope.allows(.completeTodayTask, for: screen))
+        }
     }
 
     @Test func e15BatchSummaryAllowsOnlyTastingNoteAndCalibration() {
@@ -176,6 +217,21 @@ struct PhoneScreenScopeTests {
         #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e16))
     }
 
+    @Test func e16RunToolIsPermitted() {
+        #expect(PhoneScreenScope.allows(.runTool, for: .e16))
+    }
+
+    @Test func cipCompletionIsLimitedToE22() {
+        for screen in PhoneScreenKey.allCases {
+            if screen == .e22 {
+                #expect(PhoneScreenScope.allows(.completeCIPStep, for: screen))
+            } else {
+                #expect(!PhoneScreenScope.allows(.completeCIPStep, for: screen))
+            }
+        }
+
+    }
+
     @Test func fieldScanKeepsExistingOwner() {
         #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(!PhoneScreenScope.hasAdapter(for: .e24))
@@ -184,8 +240,183 @@ struct PhoneScreenScopeTests {
 
     @Test func allCandidatesHaveAStableMode() {
         for screen in PhoneScreenKey.allCases {
-            #expect(PhoneScreenScope.mode(for: screen) != .outOfScope)
             #expect(PhoneScreenScope.definition(for: screen).screen == screen)
         }
+        let outOfScope = PhoneScreenKey.allCases.filter {
+            PhoneScreenScope.mode(for: $0) == .outOfScope
+        }
+        #expect(
+            outOfScope == [
+                .e38, .e44, .e45, .e39, .e40, .e41, .e42, .e43, .e47, .e52, .e53, .e55, .e56, .e58, .e59
+            ]
+        )
+    }
+
+    @Test func yeastManagementIsReadOnlyOnPhone() {
+        #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
+
+        let harvest = PhoneCompactAction(
+            id: "harvest",
+            title: "Harvest",
+            systemImage: nil,
+            capability: .completeCIPStep
+        )
+        let presentation = PhoneCompactPresentation(
+            screen: .e25,
+            title: "Yeast",
+            sections: [],
+            actions: [harvest]
+        )
+
+        #expect(presentation.permittedActions.isEmpty)
+        #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e25))
+    }
+}
+
+extension PhoneScreenScopeTests {
+    @Test func operatorViewIsOutOfIPhoneScope() {
+        #expect(PhoneScreenScope.mode(for: .e55) == .outOfScope)
+        #expect(PhoneScreenScope.definition(for: .e55).conceptPanel == "pane-op")
+        #expect(
+            PhoneScreenScope.definition(for: .e55).apiDependency ==
+                .missing("iPhone scope excluded; iPad and web only")
+        )
+        #expect(!PhoneScreenScope.hasAdapter(for: .e55))
+
+        let presentation = PhoneCompactPresentation(
+            screen: .e55,
+            title: "Operator view",
+            sections: [],
+            actions: [
+                PhoneCompactAction(
+                    id: "today",
+                    title: "Complete",
+                    systemImage: nil,
+                    capability: .completeTodayTask
+                )
+            ]
+        )
+        #expect(presentation.permittedActions.isEmpty)
+    }
+
+    @Test func quickBatchScreenIsShortActionsWithOneDocumentedOperation() {
+        #expect(PhoneScreenScope.mode(for: .e46) == .shortActions)
+        #expect(PhoneScreenScope.definition(for: .e46).conceptPanel == "pane-pb")
+        #expect(
+            PhoneScreenScope.definition(for: .e46).apiDependency ==
+                .documented(["batch_create"])
+        )
+    }
+
+    @Test func quickBatchAllowsOnlyBatchStart() {
+        #expect(PhoneScreenScope.allows(.startBatch, for: .e46))
+        #expect(!PhoneScreenScope.allows(.addTastingNote, for: .e46))
+        #expect(!PhoneScreenScope.allows(.completeTodayTask, for: .e46))
+        #expect(!PhoneScreenScope.allows(.approveRelease, for: .e46))
+        #expect(!PhoneScreenScope.allows(.recordPackaging, for: .e46))
+        #expect(!PhoneScreenScope.allows(.editToday, for: .e46))
+
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e15))
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e16))
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e19))
+        #expect(!PhoneScreenScope.allows(.startBatch, for: .e22))
+    }
+
+    @Test func quickBatchStartIsFilteredByTheScreenScope() {
+        let start = PhoneCompactAction(
+            id: "start",
+            title: "Start batch",
+            systemImage: nil,
+            capability: .startBatch
+        )
+
+        let quickBatch = PhoneCompactPresentation(
+            screen: .e46,
+            title: "Quick batch",
+            sections: [],
+            actions: [start]
+        )
+        #expect(quickBatch.permittedActions == [start])
+
+        let readOnly = PhoneCompactPresentation(
+            screen: .e12,
+            title: "Water",
+            sections: [],
+            actions: [start]
+        )
+        #expect(readOnly.permittedActions.isEmpty)
+    }
+
+    @Test func quickBatchHasAnAdapter() {
+        #expect(PhoneScreenScope.hasAdapter(for: .e46))
+    }
+
+    @Test func quickBatchSubmitStatePreventsDoubleStart() {
+        var state = PhoneQuickBatchSubmitState()
+
+        #expect(state.canStart)
+        #expect(!state.isSubmitting)
+
+        let started = state.begin()
+        #expect(started)
+        #expect(state.isSubmitting)
+        #expect(!state.canStart)
+        let startedAgain = state.begin()
+        #expect(!startedAgain)
+
+        state.succeed()
+        #expect(!state.isSubmitting)
+        #expect(!state.hasFailed)
+        #expect(state.canStart)
+    }
+
+    @Test func quickBatchSubmitStateRecordsFailure() {
+        var state = PhoneQuickBatchSubmitState()
+        let started = state.begin()
+        #expect(started)
+
+        state.fail()
+        #expect(!state.isSubmitting)
+        #expect(state.hasFailed)
+        #expect(state.canStart)
+    }
+
+    @Test func quickBatchSelectionKeepsCurrentThenFallsBackToFirst() {
+        let start = PhoneCompactAction(
+            id: "start",
+            title: "Start batch",
+            systemImage: nil,
+            capability: .startBatch
+        )
+        let presentation = PhoneQuickBatchPresentation(
+            screen: .e46,
+            title: "Quick batch",
+            recipePickerLabel: "Recipe version",
+            emptyMessage: "No recipe version is available.",
+            submittingMessage: "Starting the batch.",
+            errorMessage: "The batch did not start.",
+            recipes: [
+                PhoneQuickBatchRecipeOption(id: "rv-1", title: "Pale ale v3"),
+                PhoneQuickBatchRecipeOption(id: "rv-2", title: "Wheat v1"),
+            ],
+            startAction: start
+        )
+
+        #expect(presentation.resolvedSelection(current: "rv-2") == "rv-2")
+        #expect(presentation.resolvedSelection(current: "") == "rv-1")
+        #expect(presentation.resolvedSelection(current: "missing") == "rv-1")
+
+        let empty = PhoneQuickBatchPresentation(
+            screen: .e46,
+            title: "Quick batch",
+            recipePickerLabel: "Recipe version",
+            emptyMessage: "No recipe version is available.",
+            submittingMessage: "Starting the batch.",
+            errorMessage: "The batch did not start.",
+            recipes: [],
+            startAction: start
+        )
+        #expect(empty.resolvedSelection(current: "") == "")
+        #expect(empty.resolvedSelection(current: "rv-1") == "")
     }
 }

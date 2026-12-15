@@ -14,13 +14,14 @@ private actor RecipeBatchTransport: ClientTransport {
         var response = HTTPResponse(status: .ok)
         response.headerFields[.contentType] = "application/json"
         let body: String
-        if operationID == "recipe_list" {
+        switch operationID {
+        case "recipe_list":
             body = """
             {"items":[{"id":"00000000-0000-0000-0000-000000000001","name":"Ale",
             "is_locked":false,"tag_ids":[],"is_favorite":true,"created_at":"2026-01-01T00:00:00Z",
             "updated_at":"2026-01-01T00:00:00Z","version":1}],"next_cursor":"next"}
             """
-        } else {
+        case "batch_list":
             body = """
             {"items":[{"id":"00000000-0000-0000-0000-000000000002","code":"B-1","name":"Ale",
             "recipe_id":"00000000-0000-0000-0000-000000000001",
@@ -28,6 +29,18 @@ private actor RecipeBatchTransport: ClientTransport {
             "recipe_version_number":1,"stage":"planned","created_at":"2026-01-01T00:00:00Z",
             "updated_at":"2026-01-01T00:00:00Z","version":1}],"next_cursor":null}
             """
+        case "folder_list":
+            body = """
+            {"items":[{"id":"00000000-0000-0000-0000-000000000010","name":"IPAs",
+            "created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z","version":1}]}
+            """
+        case "tag_list":
+            body = """
+            {"items":[{"id":"00000000-0000-0000-0000-000000000020","name":"Citrus",
+            "created_at":"2026-01-01T00:00:00Z","updated_at":"2026-01-01T00:00:00Z","version":1}]}
+            """
+        default:
+            body = "{}"
         }
         return (response, HTTPBody(body))
     }
@@ -96,5 +109,22 @@ struct RecipeBatchListAPITests {
             let url = try #require(URLComponents(string: path))
             #expect(url.queryItems == nil)
         }
+    }
+
+    @Test func generatedFolderAndTagListDecode() async throws {
+        let transport = RecipeBatchTransport()
+        let api = APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        let service = LiveRecipeBatchListService(api: api)
+        let workspace = "00000000-0000-0000-0000-000000000004"
+        let folders = try await service.folders(workspaceID: workspace)
+        let tags = try await service.tags(workspaceID: workspace)
+        #expect(folders == [.init(id: "00000000-0000-0000-0000-000000000010", label: "IPAs")])
+        #expect(tags == [.init(id: "00000000-0000-0000-0000-000000000020", label: "Citrus")])
+        let paths = await transport.paths
+        #expect(paths.count == 2)
+        let folderURL = try #require(URLComponents(string: paths[0]))
+        #expect(folderURL.path == "/v1/workspaces/\(workspace)/folders")
+        let tagURL = try #require(URLComponents(string: paths[1]))
+        #expect(tagURL.path == "/v1/workspaces/\(workspace)/tags")
     }
 }

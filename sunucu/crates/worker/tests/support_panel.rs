@@ -6,6 +6,7 @@
 
 mod common;
 
+use billing::apple_sync::{ReverifyRequest, StoreClient, StoreError, StoreFuture, StoreResult};
 use common::{Seed, api_pool, seed, worker_pool};
 use notifier::enter_workspace;
 use serde_json::json;
@@ -50,6 +51,28 @@ async fn correction(
     id
 }
 
+/// A subscription row, as the worker writes it after a store notification.
+async fn subscription(pool: &PgPool, ws: Uuid, external_id: &str) -> Uuid {
+    let id = Uuid::now_v7();
+    let mut tx = pool.begin().await.unwrap();
+    enter_workspace(&mut tx, ws).await.unwrap();
+    sqlx::query(
+        "INSERT INTO subscriptions
+             (id, workspace_id, source, external_id, product_key, status, period_ends_at,
+              last_verified_at)
+         VALUES ($1, $2, 'app_store', $3, 'app.demleme.home', 'active',
+                 now() + interval '30 days', now())",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(external_id)
+    .execute(&mut *tx)
+    .await
+    .unwrap();
+    tx.commit().await.unwrap();
+    id
+}
+
 async fn apply(pool: &PgPool, s: &Seed, id: Uuid) -> Option<String> {
     let mut tx = pool.begin().await.unwrap();
     enter_workspace(&mut tx, s.ws).await.unwrap();
@@ -58,7 +81,87 @@ async fn apply(pool: &PgPool, s: &Seed, id: Uuid) -> Option<String> {
     out
 }
 
+/// Runs the consumer of `subscription.reverify_requested` with the fake store.
+async fn reverify(pool: &PgPool, s: &Seed, id: Uuid, store: &FakeStore) -> String {
+    let mut tx = pool.begin().await.unwrap();
+    let out = billing::apply::reverify(&mut tx, s.ws, id, store)
+        .await
+        .unwrap();
+    tx.commit().await.unwrap();
+    out
+}
+
+async fn correction_status(base: &PgPool, id: Uuid) -> String {
+    sqlx::query_scalar("SELECT status FROM support_corrections WHERE id = $1")
+        .bind(id)
+        .fetch_one(base)
+        .await
+        .unwrap()
+}
+
+async fn correction_result(base: &PgPool, id: Uuid) -> String {
+    sqlx::query_scalar::<_, Option<String>>("SELECT result FROM support_corrections WHERE id = $1")
+        .bind(id)
+        .fetch_one(base)
+        .await
+        .unwrap()
+        .unwrap_or_default()
+}
+
+async fn audit_rows(base: &PgPool, id: Uuid) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM audit_log
+         WHERE record_kind = 'support_correction' AND record_id = $1",
+    )
+    .bind(id)
+    .fetch_one(base)
+    .await
+    .unwrap()
+}
+
+/// The state that the store gives back for a subscription.
+fn from_store(
+    ws: Uuid,
+    external_id: &str,
+    occurred_at: chrono::DateTime<chrono::Utc>,
+) -> billing::SubscriptionUpdate {
+    billing::SubscriptionUpdate {
+        schema_version: billing::UPDATE_SCHEMA_VERSION,
+        source: billing::Source::AppStore,
+        notification_id: format!("reverify-{external_id}"),
+        kind: billing::UpdateKind::Active,
+        workspace_id: Some(ws),
+        external_id: external_id.to_owned(),
+        product_key: "app.demleme.home".to_owned(),
+        period_ends_at: Some(chrono::Utc::now() + chrono::Duration::days(30)),
+        plan_key: Some(billing::PlanKey::Home),
+        seats: None,
+        customer_id: None,
+        occurred_at,
+    }
+}
+
+/// A fake store client: it gives one answer for each call, in the reverse order of the list.
+#[derive(Debug, Default)]
+struct FakeStore(std::sync::Mutex<Vec<StoreResult>>);
+
+impl FakeStore {
+    fn new(replies: Vec<StoreResult>) -> Self {
+        Self(std::sync::Mutex::new(replies))
+    }
+}
+
+impl StoreClient for FakeStore {
+    fn reverify<'a>(&'a self, _request: &'a ReverifyRequest) -> StoreFuture<'a, StoreResult> {
+        let reply = self.0.lock().ok().and_then(|mut replies| replies.pop());
+        Box::pin(async move {
+            reply.unwrap_or_else(|| Err(StoreError::Call("the fake store has no reply".to_owned())))
+        })
+    }
+}
+
 #[sqlx::test(migrator = "db::MIGRATOR")]
+#[allow(clippy::too_many_lines)]
 async fn the_worker_applies_corrections_and_the_api_cannot_write_entitlements(base: PgPool) {
     let s = seed(&base).await;
     let staff = staff(&base).await;
@@ -146,7 +249,8 @@ async fn the_worker_applies_corrections_and_the_api_cannot_write_entitlements(ba
         .unwrap();
     assert!(!open);
 
-    // Re-verification is queued for the store client; a deletion request waits for a person.
+    // Re-verification: the worker queues the request and keeps the correction open.
+    let subscription = subscription(&worker, s.ws, "tx-reverify").await;
     let id = correction(
         &base,
         &s,
@@ -159,6 +263,7 @@ async fn the_worker_applies_corrections_and_the_api_cannot_write_entitlements(ba
         apply(&worker, &s, id).await.as_deref(),
         Some("re-verification queued")
     );
+    assert_eq!(correction_status(&base, id).await, "pending");
     assert_eq!(
         sqlx::query_scalar::<_, i64>(
             "SELECT count(*) FROM outbox WHERE topic = 'subscription.reverify_requested'"
@@ -168,6 +273,91 @@ async fn the_worker_applies_corrections_and_the_api_cannot_write_entitlements(ba
         .unwrap(),
         1
     );
+
+    // Success: the store gives a newer state, and the normal apply path writes it.
+    let store = FakeStore::new(vec![Ok(from_store(
+        s.ws,
+        "tx-reverify",
+        chrono::Utc::now(),
+    ))]);
+    assert_eq!(
+        reverify(&worker, &s, id, &store).await,
+        "1 subscription re-verified"
+    );
+    assert_eq!(correction_status(&base, id).await, "applied");
+    assert_eq!(audit_rows(&base, id).await, 1);
+    let (status, plan): (String, Option<String>) =
+        sqlx::query_as("SELECT status, plan_key FROM subscriptions WHERE id = $1")
+            .bind(subscription)
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert_eq!(status, "active");
+    assert_eq!(plan.as_deref(), Some("home"));
+    // A second run does nothing: the correction is not pending.
+    assert!(
+        reverify(&worker, &s, id, &store)
+            .await
+            .contains("is applied")
+    );
+
+    // A state older than `last_verified_at` does not change the row: the correction ends applied.
+    let id = correction(
+        &base,
+        &s,
+        staff,
+        "subscription_reverify",
+        json!({"schema_version": 1}),
+    )
+    .await;
+    assert_eq!(
+        apply(&worker, &s, id).await.as_deref(),
+        Some("re-verification queued")
+    );
+    let older = FakeStore::new(vec![Ok(from_store(
+        s.ws,
+        "tx-reverify",
+        chrono::Utc::now() - chrono::Duration::days(1),
+    ))]);
+    assert!(
+        reverify(&worker, &s, id, &older)
+            .await
+            .starts_with("no change applied")
+    );
+    assert_eq!(correction_status(&base, id).await, "applied");
+    assert_eq!(
+        correction_result(&base, id).await,
+        "no change applied: the store state is older, or another subscription is live"
+    );
+    assert_eq!(audit_rows(&base, id).await, 1);
+
+    // A store error ends the correction as failed, with the error text and an audit row.
+    let id = correction(
+        &base,
+        &s,
+        staff,
+        "subscription_reverify",
+        json!({"schema_version": 1}),
+    )
+    .await;
+    assert_eq!(
+        apply(&worker, &s, id).await.as_deref(),
+        Some("re-verification queued")
+    );
+    let down = FakeStore::new(vec![Err(StoreError::Call("store is down".to_owned()))]);
+    let result = reverify(&worker, &s, id, &down).await;
+    assert!(result.contains("store is down"), "{result}");
+    assert_eq!(correction_status(&base, id).await, "failed");
+    assert_eq!(audit_rows(&base, id).await, 1);
+    // The subscription keeps the stored state.
+    let status: String = sqlx::query_scalar("SELECT status FROM subscriptions WHERE id = $1")
+        .bind(subscription)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(status, "active");
+
+    // A deletion request waits for a person.
     let id = correction(
         &base,
         &s,

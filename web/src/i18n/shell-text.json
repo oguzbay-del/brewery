@@ -41,7 +41,23 @@
     "e52.beta_pct": "Beta acids",
     "e52.min_attenuation_pct": "Minimum attenuation",
     "e52.max_attenuation_pct": "Maximum attenuation",
-    "e52.invalid": "Check this value"
+    "e52.invalid": "Check this value",
+    "errors.server": "Something went wrong on our side. Try again later.",
+    "errors.forbidden": "You do not have permission to do this.",
+    "errors.conflict": "This item changed elsewhere. Reload and try again.",
+    "errors.precondition_failed": "This item is out of date. Reload and try again.",
+    "errors.rate_limited": "Too many requests. Wait a moment and try again.",
+    "errors.unexpected": "An unexpected error occurred.",
+    "errors.retry": "Try again",
+    "cip.program": "Program",
+    "cip.result": "Result",
+    "cip.result_pass": "Pass",
+    "cip.result_fail": "Fail",
+    "cip.started_at": "Started at",
+    "cip.ended_at": "Ended at",
+    "cip.submit": "Record CIP run",
+    "cip.required": "This field is required.",
+    "cip.end_before_start": "The end must not be before the start."
   },
   "tr": {
     "shell.actions": "Uygulama kontrolleri",
@@ -85,6 +101,22 @@
     "e52.beta_pct": "Beta asit",
     "e52.min_attenuation_pct": "Asgari atenüasyon",
     "e52.max_attenuation_pct": "Azami atenüasyon",
-    "e52.invalid": "Bu değeri kontrol et"
+    "e52.invalid": "Bu değeri kontrol et",
+    "errors.server": "Sunucuda bir sorun oluştu. Daha sonra tekrar dene.",
+    "errors.forbidden": "Bu işlem için yetkin yok.",
+    "errors.conflict": "Bu kayıt başka yerde değişti. Yenile ve tekrar dene.",
+    "errors.precondition_failed": "Bu kayıt güncel değil. Yenile ve tekrar dene.",
+    "errors.rate_limited": "Çok fazla istek var. Biraz bekle ve tekrar dene.",
+    "errors.unexpected": "Beklenmeyen bir hata oluştu.",
+    "errors.retry": "Tekrar dene",
+    "cip.program": "Program",
+    "cip.result": "Sonuç",
+    "cip.result_pass": "Geçti",
+    "cip.result_fail": "Kaldı",
+    "cip.started_at": "Başlangıç",
+    "cip.ended_at": "Bitiş",
+    "cip.submit": "CIP kaydı ekle",
+    "cip.required": "Bu alan zorunludur.",
+    "cip.end_before_start": "Bitiş, başlangıçtan önce olamaz."
   }
 }
