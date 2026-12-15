@@ -1,4 +1,5 @@
 @testable import Demleme
+import Foundation
 import SwiftUI
 import Testing
 
@@ -98,177 +99,264 @@ struct DeliveryFeatureModelTests {
     }
 }
 
-/// A fake server for screen E59. Tests supply results per operation.
-private actor FakePackageDefinitionsService: PackageDefinitionsServicing {
-    private let types: Result<[PackageDefinition], PackageDefinitionsError>
-    private let createdType: Result<PackageDefinition, PackageDefinitionsError>
-    private let createdContainer: Result<ContainerRecord, PackageDefinitionsError>
-    private let filled: Result<ContainerRecord, PackageDefinitionsError>
+private final class StubTodayLayoutService: TodayLayoutService {
+    private let loadResult: Result<TodayLayoutScreenModel, any Error>
+    private let updateResult: Result<TodayLayoutScreenModel, any Error>
+    private(set) var updateCalls = 0
 
     init(
-        types: Result<[PackageDefinition], PackageDefinitionsError> = .success([]),
-        createdType: Result<PackageDefinition, PackageDefinitionsError> = .failure(
-            .request(status: 500, code: "unused", requestID: nil)
-        ),
-        createdContainer: Result<ContainerRecord, PackageDefinitionsError> = .failure(
-            .request(status: 500, code: "unused", requestID: nil)
-        ),
-        filled: Result<ContainerRecord, PackageDefinitionsError> = .failure(
-            .request(status: 500, code: "unused", requestID: nil)
-        )
+        model: TodayLayoutScreenModel = .empty,
+        loadResult: Result<TodayLayoutScreenModel, any Error>? = nil,
+        updateResult: Result<TodayLayoutScreenModel, any Error>? = nil
     ) {
-        self.types = types
-        self.createdType = createdType
-        self.createdContainer = createdContainer
-        self.filled = filled
+        let success = Result<TodayLayoutScreenModel, any Error>.success(model)
+        self.loadResult = loadResult ?? success
+        self.updateResult = updateResult ?? success
     }
 
-    func packageTypes() async throws -> [PackageDefinition] {
-        try types.get()
+    func load() async throws -> TodayLayoutScreenModel {
+        try loadResult.get()
     }
 
-    func createPackageType(_ draft: PackageTypeDraft) async throws -> PackageDefinition {
-        try createdType.get()
+    func create(_ model: TodayLayoutScreenModel) async throws -> TodayLayoutScreenModel {
+        try loadResult.get()
     }
 
-    func createContainer(_ draft: ContainerCreateDraft) async throws -> ContainerRecord {
-        try createdContainer.get()
+    func update(_ model: TodayLayoutScreenModel) async throws -> TodayLayoutScreenModel {
+        updateCalls += 1
+        return try updateResult.get()
     }
-
-    func fillContainer(_ draft: ContainerFillDraft) async throws -> ContainerRecord {
-        try filled.get()
-    }
-}
-
-private func samplePackageType(id: String, kind: PackageKind) -> PackageDefinition {
-    PackageDefinition(
-        id: id,
-        kind: kind,
-        name: id.capitalized,
-        volume: "0.33 L",
-        material: "Glass",
-        returnable: false,
-        usageSummary: nil
-    )
-}
-
-private func sampleContainer(id: String, state: PackageFillState) -> ContainerRecord {
-    ContainerRecord(
-        id: id,
-        label: "Container \(id)",
-        packageTypeID: "bottle",
-        packageTypeName: "Bottle",
-        volume: "0.33 L",
-        fillState: state
-    )
 }
 
 @MainActor
-struct PackageDefinitionsStoreTests {
-    @Test func e59PackageTypesFillTheReadyState() async {
-        let type = samplePackageType(id: "keg-30", kind: .keg)
-        let store = PackageDefinitionsStore(
-            service: FakePackageDefinitionsService(types: .success([type]))
+struct TodayLayoutStoreTests {
+    @Test func loadingKeepsServerCardOrderAndSavedViews() async {
+        let model = TodayLayoutScreenModel(
+            cards: [
+                TodayDashboardCard(id: "mash", enabled: true, title: "Mash", detail: "Step 1"),
+                TodayDashboardCard(id: "boil", enabled: false, title: "Boil", detail: "Step 2"),
+                TodayDashboardCard(id: "ferment", enabled: true, title: "Ferment", detail: "Step 3"),
+            ],
+            availableCards: [],
+            savedViews: [
+                TodaySavedView(id: "all", title: "All", selected: false),
+                TodaySavedView(id: "mine", title: "Mine", selected: true),
+            ]
         )
+        let store = TodayLayoutStore(service: StubTodayLayoutService(model: model))
+
         await store.load()
-        guard case let .ready(model) = store.state else {
-            Issue.record("expected a ready state")
+
+        guard case let .ready(loaded) = store.state else {
+            Issue.record("Expected a ready state, got \(store.state)")
             return
         }
-        #expect(model.definitions.map(\.id) == ["keg-30"])
-        #expect(model.containers.isEmpty)
+        #expect(loaded.cards.map(\.id) == ["mash", "boil", "ferment"])
+        #expect(loaded.savedViews.map(\.id) == ["all", "mine"])
+        #expect(loaded.savedViews.first(where: \.selected)?.id == "mine")
     }
 
-    @Test func e59EmptyPackageTypesFillTheEmptyState() async {
-        let store = PackageDefinitionsStore(
-            service: FakePackageDefinitionsService(types: .success([]))
-        )
+    @Test func emptyServerModelMapsToEmptyState() async {
+        let store = TodayLayoutStore(service: StubTodayLayoutService(model: .empty))
+
         await store.load()
+
         guard case .empty = store.state else {
-            Issue.record("expected an empty state")
+            Issue.record("Expected an empty state, got \(store.state)")
             return
         }
     }
 
-    @Test func e59LoadFailureShowsTheRequestID() async {
-        let error = PackageDefinitionsError.request(
-            status: 500,
-            code: "internal",
-            requestID: "req-42"
+    @Test func failedStateCarriesRequestID() async {
+        let error = TodayLayoutStoreError.request(requestID: "req-42")
+        let store = TodayLayoutStore(
+            service: StubTodayLayoutService(loadResult: .failure(error))
         )
-        let store = PackageDefinitionsStore(
-            service: FakePackageDefinitionsService(types: .failure(error))
-        )
+
         await store.load()
+
         guard case let .failed(requestID) = store.state else {
-            Issue.record("expected a failed state")
+            Issue.record("Expected a failed state, got \(store.state)")
             return
         }
         #expect(requestID == "req-42")
     }
 
-    @Test func e59CreateContainerAppendsToTheContainerList() async {
-        let type = samplePackageType(id: "bottle", kind: .bottle)
-        let container = sampleContainer(id: "c1", state: .empty)
-        let service = FakePackageDefinitionsService(
-            types: .success([type]),
-            createdContainer: .success(container)
+    @Test func saveMapsTheServerResponseAndSavedView() async {
+        let response = TodayLayoutScreenModel(
+            cards: [TodayDashboardCard(id: "cold", enabled: true, title: "Cold", detail: "")],
+            availableCards: [],
+            savedViews: [TodaySavedView(id: "mine", title: "Mine", selected: true)]
         )
-        let store = PackageDefinitionsStore(service: service)
-        await store.load()
-        let saved = await store.createContainer(
-            ContainerCreateDraft(packageTypeID: "bottle", label: "Bottle 001")
-        )
-        #expect(saved)
-        guard case let .ready(model) = store.state else {
-            Issue.record("expected a ready state")
+        let stub = StubTodayLayoutService(model: .empty, updateResult: .success(response))
+        let store = TodayLayoutStore(service: stub)
+
+        await store.save(.empty)
+
+        #expect(stub.updateCalls == 1)
+        #expect(store.savedViewID == "mine")
+        guard case let .ready(saved) = store.state else {
+            Issue.record("Expected a ready state, got \(store.state)")
             return
         }
-        #expect(model.containers.map(\.id) == ["c1"])
-        #expect(store.selectedContainerID == "c1")
+        #expect(saved.cards.map(\.id) == ["cold"])
     }
 
-    @Test func e59FillContainerUpdatesTheContainerList() async {
-        let type = samplePackageType(id: "bottle", kind: .bottle)
-        let service = FakePackageDefinitionsService(
-            types: .success([type]),
-            createdContainer: .success(sampleContainer(id: "c1", state: .empty)),
-            filled: .success(sampleContainer(id: "c1", state: .filled))
-        )
-        let store = PackageDefinitionsStore(service: service)
-        await store.load()
-        _ = await store.createContainer(
-            ContainerCreateDraft(packageTypeID: "bottle", label: "Bottle 001")
-        )
-        let filled = await store.fillContainer(
-            ContainerFillDraft(containerID: "c1", volume: "0.33")
-        )
-        #expect(filled)
-        guard case let .ready(model) = store.state else {
-            Issue.record("expected a ready state")
-            return
-        }
-        #expect(model.containers.first?.fillState == .filled)
+    @Test func saveDoesNothingWhenTheUserCannotWrite() async {
+        let stub = StubTodayLayoutService(model: .empty)
+        let store = TodayLayoutStore(service: stub, canWrite: false)
+
+        await store.save(.empty)
+
+        #expect(stub.updateCalls == 0)
+        #expect(store.savedViewID == nil)
     }
 }
 
-struct PackageDefinitionsDraftTests {
-    @Test func e59ContainerCreateDraftRequiresATypeAndLabel() {
-        #expect(!ContainerCreateDraft().canSave)
-        #expect(!ContainerCreateDraft(packageTypeID: "bottle").canSave)
-        #expect(!ContainerCreateDraft(label: "Bottle 001").canSave)
-        #expect(ContainerCreateDraft(packageTypeID: "bottle", label: "Bottle 001").canSave)
+// MARK: - E53 water report save
+
+actor WaterReportMockService: WaterReportServing {
+    private(set) var createCount = 0
+    private(set) var updateCount = 0
+    private let snapshot: WaterProfileSnapshot
+    private let failure: (any Error)?
+
+    init(snapshot: WaterProfileSnapshot, failure: (any Error)? = nil) {
+        self.snapshot = snapshot
+        self.failure = failure
     }
 
-    @Test func e59FillDraftRequiresAContainerAndVolume() {
-        #expect(!ContainerFillDraft().canSave)
-        #expect(!ContainerFillDraft(containerID: "c1", volume: "  ").canSave)
-        #expect(ContainerFillDraft(containerID: "c1", volume: "0.33").canSave)
+    func create(_ input: WaterProfileInput) async throws -> WaterProfileSnapshot {
+        createCount += 1
+        if let failure { throw failure }
+        return snapshot
     }
 
-    @Test func e59PackageTypeDraftRequiresNameAndVolume() {
-        #expect(!PackageTypeDraft(name: " ", volume: "30 L").canSave)
-        #expect(!PackageTypeDraft(name: "Keg 30 L", volume: "").canSave)
-        #expect(PackageTypeDraft(name: "Keg 30 L", volume: "30 L").canSave)
+    func update(id: String, input: WaterProfileInput) async throws -> WaterProfileSnapshot {
+        updateCount += 1
+        if let failure { throw failure }
+        return snapshot
+    }
+
+    func counts() -> (create: Int, update: Int) {
+        (createCount, updateCount)
+    }
+}
+
+@MainActor
+struct WaterReportStoreTests {
+    private let snapshot = WaterProfileSnapshot(
+        id: "profile-1",
+        name: "Istanbul supply",
+        reportDate: "2026-09",
+        ions: [WaterIonValue(id: "ca", amount: 38, unit: "mg/L")],
+        serverAnalysis: "Server ion-balance result: consistent",
+        reminder: "6 months",
+        documentLabel: "report.pdf"
+    )
+
+    private func makeDraft() -> WaterReportDraft {
+        WaterReportDraft(
+            profileName: "Istanbul supply",
+            ions: [
+                DeliveryEditableField(
+                    id: "ca",
+                    label: DeliveryText(key: "water.calcium_ppm", fallback: "Calcium"),
+                    value: "38",
+                    unit: "mg/L"
+                )
+            ],
+            reportDate: "2026-09",
+            documentLabel: "report.pdf",
+            serverAnalysis: nil,
+            reminder: nil
+        )
+    }
+
+    private func isReady(
+        _ state: DeliveryScreenState<WaterProfileSnapshot>,
+        equals expected: WaterProfileSnapshot
+    ) -> Bool {
+        if case let .ready(value) = state { return value == expected }
+        return false
+    }
+
+    private func isEmpty(_ state: DeliveryScreenState<WaterProfileSnapshot>) -> Bool {
+        if case .empty = state { return true }
+        return false
+    }
+
+    private func didFail(_ state: DeliveryScreenState<WaterProfileSnapshot>) -> Bool {
+        if case .failed = state { return true }
+        return false
+    }
+
+    private func failedRequestID(_ state: DeliveryScreenState<WaterProfileSnapshot>) -> String? {
+        if case let .failed(requestID) = state { return requestID }
+        return nil
+    }
+
+    @Test func saveCreatesWhenNoProfileExists() async {
+        let service = WaterReportMockService(snapshot: snapshot)
+        let store = WaterReportStore(draft: makeDraft(), canWrite: true, service: service)
+        await store.save()
+        #expect(isReady(store.state, equals: snapshot))
+        let counts = await service.counts()
+        #expect(counts.create == 1)
+        #expect(counts.update == 0)
+    }
+
+    @Test func secondSaveUpdatesTheCreatedProfile() async {
+        let service = WaterReportMockService(snapshot: snapshot)
+        let store = WaterReportStore(draft: makeDraft(), canWrite: true, service: service)
+        await store.save()
+        await store.save()
+        #expect(isReady(store.state, equals: snapshot))
+        let counts = await service.counts()
+        #expect(counts.create == 1)
+        #expect(counts.update == 1)
+    }
+
+    @Test func failureWithoutRequestIDMapsToFailed() async {
+        let service = WaterReportMockService(
+            snapshot: snapshot,
+            failure: URLError(.notConnectedToInternet)
+        )
+        let store = WaterReportStore(draft: makeDraft(), canWrite: true, service: service)
+        await store.save()
+        #expect(didFail(store.state))
+        #expect(failedRequestID(store.state) == nil)
+    }
+
+    @Test func readOnlyStoreDoesNotSave() async {
+        let service = WaterReportMockService(snapshot: snapshot)
+        let store = WaterReportStore(draft: makeDraft(), canWrite: false, service: service)
+        await store.save()
+        #expect(isEmpty(store.state))
+        let counts = await service.counts()
+        #expect(counts.create == 0)
+        #expect(counts.update == 0)
+    }
+
+    @Test func invalidIonValueFailsWithoutCallingTheService() async {
+        var draft = makeDraft()
+        draft.ions = [
+            DeliveryEditableField(
+                id: "ca",
+                label: DeliveryText(key: "water.calcium_ppm", fallback: "Calcium"),
+                value: "not a number"
+            )
+        ]
+        let service = WaterReportMockService(snapshot: snapshot)
+        let store = WaterReportStore(draft: draft, canWrite: true, service: service)
+        await store.save()
+        #expect(didFail(store.state))
+        #expect(failedRequestID(store.state) == nil)
+        let counts = await service.counts()
+        #expect(counts.create == 0)
+    }
+
+    @Test func requestIDIsNilForANonAPIError() {
+        #expect(WaterReportStore.requestID(from: URLError(.badServerResponse)) == nil)
     }
 }
