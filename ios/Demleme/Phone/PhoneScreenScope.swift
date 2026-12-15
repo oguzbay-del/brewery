@@ -18,6 +18,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e43 = "E43"
     case e46 = "E46"
     case e47 = "E47"
+    case e49 = "E49"
     case e50 = "E50"
     case e52 = "E52"
     case e53 = "E53"
@@ -62,71 +63,10 @@ struct PhoneScreenDefinition: Sendable, Equatable {
 
 enum PhoneScreenScope {
     static func definition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
-        switch screen {
-        case .e12, .e13, .e15, .e16, .e17:
-            firstGroupDefinition(for: screen)
-        case .e19, .e20, .e22, .e24, .e25, .e46, .e47, .e50, .e52, .e53, .e56, .e57, .e58, .e59:
-            secondGroupDefinition(for: screen)
-        case .e39:
-            PhoneScreenDefinitions.e39
-        case .e40:
-            PhoneScreenDefinitions.e40
-        case .e41:
-            PhoneScreenDefinitions.e41
-        case .e42:
-            PhoneScreenDefinitions.e42
-        case .e43:
-            PhoneScreenDefinitions.e43
+        guard let definition = PhoneScreenDefinitions.byScreen[screen] else {
+            preconditionFailure("Missing iPhone screen definition for \(screen.rawValue)")
         }
-    }
-
-    private static func firstGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
-        switch screen {
-        case .e12: PhoneScreenDefinitions.e12
-        case .e13: PhoneScreenDefinitions.e13
-        case .e15: PhoneScreenDefinitions.e15
-        case .e16: PhoneScreenDefinitions.e16
-        default: PhoneScreenDefinitions.e17
-        }
-    }
-
-    private static func secondGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
-        switch screen {
-        case .e19: PhoneScreenDefinitions.e19
-        case .e20: PhoneScreenDefinitions.e20
-        case .e22: PhoneScreenDefinitions.e22
-        case .e24: PhoneScreenDefinitions.e24
-        case .e25: PhoneScreenDefinitions.e25
-        case .e47: PhoneScreenDefinitions.e47
-        case .e50: PhoneScreenDefinitions.e50
-        case .e57: PhoneScreenDefinitions.e57
-        case .e39, .e40, .e41, .e42, .e43, .e46, .e52, .e53, .e56, .e58, .e59:
-            thirdGroupDefinition(for: screen)
-        case .e12, .e13, .e15, .e16, .e17:
-            firstGroupDefinition(for: screen)
-        }
-    }
-
-    private static func thirdGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
-        switch screen {
-        case .e39: PhoneScreenDefinitions.e39
-        case .e40: PhoneScreenDefinitions.e40
-        case .e41: PhoneScreenDefinitions.e41
-        case .e42: PhoneScreenDefinitions.e42
-        case .e43: PhoneScreenDefinitions.e43
-        case .e46: PhoneScreenDefinitions.e46
-        case .e52: PhoneScreenDefinitions.e52
-        case .e53: PhoneScreenDefinitions.e53
-        case .e56: PhoneScreenDefinitions.e56
-        default: fourthGroupDefinition(for: screen)
-        }
-    }
-
-    private static func fourthGroupDefinition(for screen: PhoneScreenKey) -> PhoneScreenDefinition {
-        switch screen {
-        case .e58: PhoneScreenDefinitions.e58
-        default: PhoneScreenDefinitions.e59
-        }
+        return definition
     }
 
     static func mode(for screen: PhoneScreenKey) -> PhoneScreenMode {
@@ -143,6 +83,8 @@ enum PhoneScreenScope {
             action == .completeTodayTask
         case .e22:
             action == .completeCIPStep
+        case .e49:
+            false
         case .e46:
             action == .startBatch
         default:
@@ -160,6 +102,16 @@ enum PhoneScreenScope {
 }
 
 private enum PhoneScreenDefinitions {
+    /// Lookup table for every screen key. Keep it in step with `PhoneScreenKey`.
+    static let byScreen: [PhoneScreenKey: PhoneScreenDefinition] = Dictionary(
+        uniqueKeysWithValues: all.map { ($0.screen, $0) }
+    )
+
+    private static let all: [PhoneScreenDefinition] = [
+        e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e39, e40, e41, e42, e43, e52, e53, e56, e58, e59,
+        e46, e47, e49, e50, e57
+    ]
+
     static let e12 = PhoneScreenDefinition(
         screen: .e12,
         conceptPanel: "pane-wa",
@@ -341,6 +293,13 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-sc",
         mode: .outOfScope,
         apiDependency: .documented([])
+    )
+
+    static let e49 = PhoneScreenDefinition(
+        screen: .e49,
+        conceptPanel: "pane-tk",
+        mode: .readOnly,
+        apiDependency: .documented(["vessels_get", "vessels_history", "batch_list"])
     )
 
     static let e50 = PhoneScreenDefinition(
