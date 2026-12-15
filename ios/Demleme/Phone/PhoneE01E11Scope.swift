@@ -76,13 +76,17 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
             return .readOnly
         case .e11:
             return .readOnly
-        case .e04, .e05, .e07:
+        case .e04, .e07:
+            return .shortActions
+        // E05 shows the paper scan list and the two short actions. The value is the same (#1272).
+        case .e05:
             return .shortActions
         case .e08:
             // Personal settings are the same in Ev mode and İşletme mode.
             // Workspace settings stay on iPad and web.
             return .personalSettings
         case .e09:
+            // Production board: İşletme mode shows read-only data. Ev mode hides the board.
             return mode == .business ? .readOnly : .unavailable
         case .e10:
             return .full
@@ -101,12 +105,14 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
             // Read-only screen. Measurement entry is on E04.
             []
         case .e09:
+            // Read-only screen. The server sends the data. Do not add a mutation action.
             []
         case .e04:
             [.completeStep, .recordMeasurement]
         case .e05:
             [.scanDocument, .completeStep]
         case .e07:
+            // Receive, count and toggle only. Stock lot editing stays on iPad and web.
             [.receiveStock, .countStock, .toggleShoppingItem]
         case .e08:
             // Notifications and appearance only. Workspace settings stay on iPad and web.

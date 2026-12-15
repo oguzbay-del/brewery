@@ -184,7 +184,10 @@ class EditTests(unittest.TestCase):
                  mock.patch.object(edit.urllib.request, "build_opener", return_value=opener), \
                  contextlib.redirect_stderr(stderr):
                 self.assertEqual(edit.main(), 1)
-            self.assertEqual(json.loads(stderr.getvalue()), expected)
+            # A ResourceWarning from the test HTTPError can precede the JSON line (Python 3.14).
+            lines = [ln for ln in stderr.getvalue().splitlines() if ln.startswith("{")]
+            self.assertEqual(len(lines), 1)
+            self.assertEqual(json.loads(lines[0]), expected)
             self.assertNotIn(secret, stderr.getvalue())
             self.assertEqual(opener.calls, 1)
             self.assertEqual((self.root / "a.txt").read_text(), "old\n")

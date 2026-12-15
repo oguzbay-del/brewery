@@ -2,10 +2,17 @@ import SwiftUI
 
 struct PhoneCompactScreen: View {
     let presentation: PhoneCompactPresentation
+    var onToolRequest: ((PhoneE16ToolRequest) -> Void)?
     let onAction: (PhoneCompactAction) -> Void
+    var e17Loader: PhoneE17IngredientLoading?
+    var onCompleteTodayTask: ((PhoneCompactAction) async throws -> Void)?
 
     var body: some View {
-        if presentation.screen == .e15 {
+        if presentation.screen == .e13 {
+            PhoneE13CompactView()
+        } else if presentation.screen == .e17, let e17Loader {
+            PhoneE17CompactView(loader: e17Loader)
+        } else if presentation.screen == .e15 {
             PhoneE15CompactView(
                 presentation: PhoneE15Presentation(
                     title: presentation.title,
@@ -14,22 +21,62 @@ struct PhoneCompactScreen: View {
                 ),
                 onAction: onAction
             )
+        } else if presentation.screen == .e20 {
+            PhoneE20CompactView(presentation: presentation)
         } else if presentation.screen == .e25 {
             PhoneE25CompactView(presentation: presentation)
+        } else if presentation.screen == .e19 {
+            PhoneE19CompactView(
+                presentation: presentation,
+                onCompleteTask: completeTodayTask
+            )
         } else if PhoneScreenScope.hasAdapter(for: presentation.screen) {
-            if presentation.screen == .e22 {
-                PhoneE22CompactView(presentation: presentation, onAction: onAction)
-            } else {
-                PhoneCompactContent(
-                    screen: presentation.screen,
-                    title: presentation.title,
-                    sections: presentation.sections,
-                    actions: presentation.permittedActions,
-                    onAction: onAction
-                )
-            }
+            adapterContent
         } else {
             EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var adapterContent: some View {
+        switch presentation.screen {
+        case .e22:
+            PhoneE22CompactView(presentation: presentation, onAction: onAction)
+        case .e16:
+            PhoneE16CompactView(results: toolResults, perform: performToolRequest)
+        default:
+            PhoneCompactContent(
+                screen: presentation.screen,
+                title: presentation.title,
+                sections: presentation.sections,
+                actions: presentation.permittedActions,
+                onAction: onAction
+            )
+        }
+    }
+
+    private var toolResults: [PhoneE16ToolResult] {
+        presentation.sections.flatMap { section in
+            section.fields.map { field in
+                PhoneE16ToolResult(id: field.id, title: field.label, value: field.value)
+            }
+        }
+    }
+
+    private func performToolRequest(_ request: PhoneE16ToolRequest) {
+        if let onToolRequest {
+            onToolRequest(request)
+        } else {
+            onAction(request.action)
+        }
+    }
+
+    private var completeTodayTask: (PhoneCompactAction) async throws -> Void {
+        if let onCompleteTodayTask {
+            return onCompleteTodayTask
+        }
+        return { action in
+            onAction(action)
         }
     }
 
