@@ -49,6 +49,7 @@ export function E44Screen(props: E44ScreenProps) {
         />
       ) : (
         <>
+          {/* Label information comes from the server through props. This view does not print. */}
           <dl className="screen-e44__fields" aria-label={props.fieldsLabel}>
             {props.fields.map((field) => (
               <div key={field.id} className="screen-e44__field">
@@ -57,6 +58,7 @@ export function E44Screen(props: E44ScreenProps) {
               </div>
             ))}
           </dl>
+          {/* The print action is separate from the information view and runs only on press. */}
           {props.printNotice && (
             <Callout tone="info" title={props.printNotice.title}>
               {props.printNotice.body}
