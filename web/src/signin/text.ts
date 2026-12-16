@@ -15,6 +15,17 @@ export interface SignInText {
   accountConflict: string;
   providers: string;
   retry: string;
+  methods: string;
+  methodsLoading: string;
+  methodsError: string;
+  methodsEmpty: string;
+  linkToken: string;
+  linkSubmit: string;
+  linkPending: string;
+  linkLinked: string;
+  linkConflict: string;
+  linkStepUp: string;
+  linkError: string;
 }
 
 const en: SignInText = {
@@ -32,6 +43,17 @@ const en: SignInText = {
   accountConflict: 'Another account uses a sign-in method for this verified email.',
   providers: 'Sign in with that account before you link another method.',
   retry: 'Try again',
+  methods: 'Sign-in methods',
+  methodsLoading: 'Loading sign-in methods…',
+  methodsError: 'The sign-in methods could not be loaded.',
+  methodsEmpty: 'No sign-in method is linked.',
+  linkToken: 'Sign-in link token',
+  linkSubmit: 'Link method',
+  linkPending: 'Linking method…',
+  linkLinked: 'Sign-in method linked.',
+  linkConflict: 'This sign-in method is already linked to another account.',
+  linkStepUp: 'Verify your identity before you link another method.',
+  linkError: 'The sign-in method could not be linked.',
 };
 
 const tr: SignInText = {
@@ -50,6 +72,17 @@ const tr: SignInText = {
   accountConflict: 'Doğrulanmış bu e-postayı kullanan başka bir hesap var.',
   providers: 'Başka bir yöntem bağlamadan önce o hesaba giriş yap.',
   retry: 'Tekrar dene',
+  methods: 'Giriş yöntemleri',
+  methodsLoading: 'Giriş yöntemleri yükleniyor…',
+  methodsError: 'Giriş yöntemleri yüklenemedi.',
+  methodsEmpty: 'Bağlı giriş yöntemi yok.',
+  linkToken: 'Giriş bağlantısı belirteci',
+  linkSubmit: 'Yöntemi bağla',
+  linkPending: 'Yöntem bağlanıyor…',
+  linkLinked: 'Giriş yöntemi bağlandı.',
+  linkConflict: 'Bu giriş yöntemi başka bir hesaba bağlı.',
+  linkStepUp: 'Başka bir yöntem bağlamadan önce kimliğini doğrula.',
+  linkError: 'Giriş yöntemi bağlanamadı.',
 };
 
 export function signInText(): SignInText {

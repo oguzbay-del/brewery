@@ -5,6 +5,10 @@ export type EmailStartRequest = components['schemas']['EmailStartRequest'];
 export type EmailStartResponse = components['schemas']['EmailStartResponse'];
 export type EmailVerifyRequest = components['schemas']['EmailVerifyRequest'];
 export type LoginResponse = components['schemas']['LoginResponse'];
+export type IdentitySummary = components['schemas']['IdentitySummary'];
+export type IdentityList = components['schemas']['Page_IdentitySummary'];
+export type LinkIdentityRequest = components['schemas']['LinkIdentityRequest'];
+export type LinkResponse = components['schemas']['LinkResponse'];
 
 export function startEmailSignIn(
   request: EmailStartRequest,
@@ -18,4 +22,15 @@ export function verifyEmailSignIn(
   signal?: AbortSignal,
 ): Promise<LoginResponse> {
   return apiFetch('/v1/auth/email/verify', { body: request, signal });
+}
+
+export function listIdentities(signal?: AbortSignal): Promise<IdentityList> {
+  return apiFetch('/v1/me/identities', { signal });
+}
+
+export function linkIdentity(
+  request: LinkIdentityRequest,
+  signal?: AbortSignal,
+): Promise<LinkResponse> {
+  return apiFetch('/v1/me/identities', { body: request, signal });
 }
