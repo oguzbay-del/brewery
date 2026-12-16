@@ -18,6 +18,7 @@ private actor StubAccountAccessService: AccountAccessService {
         conflictingProviders: []
     )
     var startCalls = 0
+    var listCalls = 0
     var failure: (any Error)?
 
     func setIdentities(_ value: [AccountIdentity]) {
@@ -44,6 +45,7 @@ private actor StubAccountAccessService: AccountAccessService {
     }
 
     func listIdentities() async throws -> [AccountIdentity] {
+        listCalls += 1
         if let failure { throw failure }
         return identities
     }
@@ -76,6 +78,7 @@ private actor StubAccountAccessService: AccountAccessService {
 private actor StubAccountSessionService: AccountSessionService {
     var sessions: [AccountSessionSummary] = []
     var revokedIDs: [UUID] = []
+    var listCalls = 0
     var failure: (any Error)?
 
     func setSessions(_ value: [AccountSessionSummary]) {
@@ -87,6 +90,7 @@ private actor StubAccountSessionService: AccountSessionService {
     }
 
     func listSessions() async throws -> [AccountSessionSummary] {
+        listCalls += 1
         if let failure { throw failure }
         return sessions
     }
@@ -190,5 +194,22 @@ struct AccountAccessStoreTests {
         #expect(store.isSignedOut)
         #expect(store.sessions.isEmpty)
         #expect(revoked == [currentID])
+    }
+
+    @Test func retryOnSessionsOnlyReloadsSessionsNotMethods() async {
+        let service = StubAccountAccessService()
+        let sessionService = StubAccountSessionService()
+        await sessionService.setFailure(APIError.problem(code: "unavailable", status: 503, requestId: nil, title: nil))
+        let store = AccountAccessStore(service: service, sessionService: sessionService)
+
+        await store.reload(sections: AccountAccessSection.sessionsOnly)
+        #expect(store.failure != nil)
+
+        await sessionService.setFailure(nil)
+        await store.reload(sections: AccountAccessSection.sessionsOnly)
+
+        #expect(store.failure == nil)
+        #expect(await sessionService.listCalls == 2)
+        #expect(await service.listCalls == 0)
     }
 }

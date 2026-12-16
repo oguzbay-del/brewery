@@ -80,6 +80,16 @@ final class AccountAccessStore {
         isLoading = false
     }
 
+    /// Loads only the data the visible sections need. Used by first load and by Retry.
+    func reload(sections: Set<AccountAccessSection>) async {
+        if sections.contains(where: \.needsMethods) {
+            await loadMethods()
+        }
+        if sections.contains(.sessions) {
+            await loadSessions()
+        }
+    }
+
     func startEmailLink(email: String) async -> Bool {
         let normalized = email.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !isSaving, Self.isValidEmail(normalized) else { return false }

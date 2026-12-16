@@ -79,12 +79,7 @@ struct AccountAccessView: View {
     }
 
     private func reload() async {
-        if sections.contains(where: \.needsMethods) {
-            await store.loadMethods()
-        }
-        if sections.contains(.sessions) {
-            await store.loadSessions()
-        }
+        await store.reload(sections: sections)
     }
 
     private var emailSection: some View {
@@ -171,7 +166,7 @@ struct AccountAccessView: View {
             title: value.title,
             message: value.message,
             action: CalloutAction(title: text.retry) {
-                Task { await store.loadMethods() }
+                Task { await reload() }
             }
         )
         .accessibilityIdentifier("account.error")
