@@ -75,7 +75,7 @@ fn backoff_doubles_from_five_seconds_up_to_one_hour() {
     assert_eq!(backoff(1), Duration::from_secs(10));
     assert_eq!(backoff(2), Duration::from_secs(20));
     assert_eq!(backoff(9), Duration::from_secs(2560));
-    assert_eq!(backoff(10), Duration::from_secs(3600));
-    assert_eq!(backoff(50), Duration::from_secs(3600));
+    assert_eq!(backoff(10), Duration::from_hours(1));
+    assert_eq!(backoff(50), Duration::from_hours(1));
     assert_eq!(backoff(-3), Duration::from_secs(5));
 }
