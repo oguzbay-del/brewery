@@ -61,4 +61,20 @@ struct PhoneScreenScopeE48Tests {
         #expect(store.failure == .unavailable(requestID: nil))
         #expect(store.sessions.isEmpty)
     }
+
+    @Test func phoneViewShowsSessionsOnly() {
+        #expect(PhoneE48CompactView.sections == [.sessions])
+        #expect(!PhoneE48CompactView.sections.contains(.email))
+        #expect(!PhoneE48CompactView.sections.contains(.providers))
+        #expect(!PhoneE48CompactView.sections.contains(.methods))
+        #expect(!PhoneE48CompactView.sections.contains(.passkeys))
+    }
+
+    @Test func defaultSectionsShowEveryBlock() {
+        #expect(Set(AccountAccessSection.allCases).count == 5)
+        #expect(AccountAccessSection.sessionsOnly.isSubset(of: Set(AccountAccessSection.allCases)))
+        #expect(AccountAccessSection.methods.needsMethods)
+        #expect(AccountAccessSection.passkeys.needsMethods)
+        #expect(!AccountAccessSection.sessions.needsMethods)
+    }
 }

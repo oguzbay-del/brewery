@@ -24,6 +24,16 @@ struct AccountAccessText: Sendable {
     var currentSession = UiText.text("account.session_current")
 }
 
+/// Blocks of `AccountAccessView`. iPhone E48 shows `.sessions` only (owner decision 15.12.2026).
+enum AccountAccessSection: CaseIterable, Sendable {
+    case email, providers, methods, sessions, passkeys
+
+    static let sessionsOnly: Set<AccountAccessSection> = [.sessions]
+
+    /// True when the section needs the data from `loadMethods`.
+    var needsMethods: Bool { self == .methods || self == .passkeys }
+}
+
 /// E62 pane-gi. Provider, passkey ceremony, deep-link routing and token persistence
 /// are supplied by the shared app integration owner.
 struct AccountAccessView: View {
@@ -33,101 +43,137 @@ struct AccountAccessView: View {
     let deviceName: String?
     let startProvider: ((SignInProvider) -> Void)?
     let startPasskey: (() -> Void)?
+    var sections: Set<AccountAccessSection> = Set(AccountAccessSection.allCases)
 
     @State private var email = ""
 
     var body: some View {
         Form {
-            Section(text.emailTitle) {
-                Text(text.emailPrompt)
-                    .foregroundStyle(DemlemeColor.label2)
-                TextField(text.emailPlaceholder, text: $email)
-                    .keyboardType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .accessibilityIdentifier("account.email")
-                Button(text.sendLink) {
-                    Task { await store.startEmailLink(email: email) }
-                }
-                .buttonStyle(.gristoraPrimary)
-                .disabled(store.isSaving || !AccountAccessStore.isValidEmail(email))
-                .accessibilityIdentifier("account.email.send")
-                if let result = store.linkResult {
-                    Callout(tone: .success, title: text.linkSent(result.expiresIn))
-                        .accessibilityIdentifier("account.email.sent")
-                }
-                if let result = store.signInResult {
-                    AccountVerifiedView(result: result, text: text)
-                }
+            if sections.contains(.email) {
+                emailSection
             }
-
-            if let startProvider {
-                Section {
-                    ForEach(SignInProvider.allCases.filter { $0 != .email }, id: \.self) { provider in
-                        Button(text.openProvider(provider.rawValue)) {
-                            startProvider(provider)
-                        }
-                        .accessibilityIdentifier("account.provider.\(provider.rawValue)")
-                    }
-                }
+            if sections.contains(.providers), let startProvider {
+                providerSection(startProvider)
             }
-
-            Section(text.methodsTitle) {
-                if store.isLoading {
-                    ProgressView()
-                        .accessibilityIdentifier("account.methods.loading")
-                } else {
-                    ForEach(store.identities) { identity in
-                        identityRow(identity)
-                    }
-                    if store.identities.isEmpty {
-                        ContentUnavailableView(text.linkedMethods, systemImage: "person.crop.circle.badge.plus")
-                    }
-                }
+            if sections.contains(.methods) {
+                methodsSection
             }
-
-            Section(text.sessionsTitle) {
-                if store.sessions.isEmpty {
-                    ContentUnavailableView(text.noSessions, systemImage: "laptopcomputer")
-                } else {
-                    ForEach(store.sessions) { session in
-                        sessionRow(session)
-                    }
-                }
+            if sections.contains(.sessions) {
+                sessionsSection
             }
-
-            Section(text.passkeysTitle) {
-                ForEach(store.passkeys) { passkey in
-                    passkeyRow(passkey)
-                }
-                if let startPasskey {
-                    Button(text.addPasskey, action: startPasskey)
-                        .accessibilityIdentifier("account.passkey.add")
-                }
+            if sections.contains(.passkeys) {
+                passkeysSection
             }
-
             if let failure = store.failure {
-                let value = text.failure(failure)
-                Callout(
-                    tone: .error,
-                    title: value.title,
-                    message: value.message,
-                    action: CalloutAction(title: text.retry) {
-                        Task { await store.loadMethods() }
-                    }
-                )
-                .accessibilityIdentifier("account.error")
+                failureCallout(failure)
             }
         }
         .navigationTitle(text.title)
         .task {
-            await store.loadMethods()
-            await store.loadSessions()
+            await reload()
             if let emailToken {
                 await store.verifyEmailLink(token: emailToken, deviceName: deviceName)
             }
         }
         .accessibilityIdentifier("screen.e62")
+    }
+
+    private func reload() async {
+        if sections.contains(where: \.needsMethods) {
+            await store.loadMethods()
+        }
+        if sections.contains(.sessions) {
+            await store.loadSessions()
+        }
+    }
+
+    private var emailSection: some View {
+    Section(text.emailTitle) {
+            Text(text.emailPrompt)
+                .foregroundStyle(DemlemeColor.label2)
+            TextField(text.emailPlaceholder, text: $email)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .accessibilityIdentifier("account.email")
+            Button(text.sendLink) {
+                Task { await store.startEmailLink(email: email) }
+            }
+            .buttonStyle(.gristoraPrimary)
+            .disabled(store.isSaving || !AccountAccessStore.isValidEmail(email))
+            .accessibilityIdentifier("account.email.send")
+            if let result = store.linkResult {
+                Callout(tone: .success, title: text.linkSent(result.expiresIn))
+                    .accessibilityIdentifier("account.email.sent")
+            }
+            if let result = store.signInResult {
+                AccountVerifiedView(result: result, text: text)
+            }
+        }
+    }
+
+    private func providerSection(_ startProvider: @escaping (SignInProvider) -> Void) -> some View {
+        Section {
+            ForEach(SignInProvider.allCases.filter { $0 != .email }, id: \.self) { provider in
+                Button(text.openProvider(provider.rawValue)) {
+                    startProvider(provider)
+                }
+                .accessibilityIdentifier("account.provider.\(provider.rawValue)")
+            }
+        }
+    }
+
+    private var methodsSection: some View {
+        Section(text.methodsTitle) {
+            if store.isLoading {
+                ProgressView()
+                    .accessibilityIdentifier("account.methods.loading")
+            } else {
+                ForEach(store.identities) { identity in
+                    identityRow(identity)
+                }
+                if store.identities.isEmpty {
+                    ContentUnavailableView(text.linkedMethods, systemImage: "person.crop.circle.badge.plus")
+                }
+            }
+        }
+    }
+
+    private var sessionsSection: some View {
+        Section(text.sessionsTitle) {
+            if store.sessions.isEmpty {
+                ContentUnavailableView(text.noSessions, systemImage: "laptopcomputer")
+            } else {
+                ForEach(store.sessions) { session in
+                    sessionRow(session)
+                }
+            }
+        }
+    }
+
+    private var passkeysSection: some View {
+        Section(text.passkeysTitle) {
+            ForEach(store.passkeys) { passkey in
+                passkeyRow(passkey)
+            }
+            if let startPasskey {
+                Button(text.addPasskey, action: startPasskey)
+                    .accessibilityIdentifier("account.passkey.add")
+            }
+        }
+    }
+
+    private func failureCallout(_ failure: AccountAccessFailure) -> some View {
+        let value = text.failure(failure)
+        Callout(
+            tone: .error,
+            title: value.title,
+            message: value.message,
+            action: CalloutAction(title: text.retry) {
+                Task { await store.loadMethods() }
+            }
+        )
+        .accessibilityIdentifier("account.error")
     }
 
     private func identityRow(_ identity: AccountIdentity) -> some View {
