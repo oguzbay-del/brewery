@@ -163,6 +163,7 @@ struct AccountAccessView: View {
         }
     }
 
+    @ViewBuilder
     private func failureCallout(_ failure: AccountAccessFailure) -> some View {
         let value = text.failure(failure)
         Callout(
