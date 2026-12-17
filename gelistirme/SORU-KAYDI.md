@@ -54,3 +54,10 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 ## Otomatik kabul edilenler
 
 Bu turda otomatik kabul edilen karar yok; her soru cevaplandı.
+
+## 2026-12-17: Standing owner decision (Oğuz): do not ask, take the recommended option
+
+- **Decision:** Oğuz chose to receive no questions for reversible choices. Claude continues with the recommended option and records it here and on GitHub. Source: owner message in the Claude session of 2026-12-17.
+- **Scope:** reversible technical choices (queue order, labels, rebase and repair routing, agent and model choice, reassignment between DeepSeek and Kaptan during maintenance).
+- **Unchanged (owner approval stays required):** production release, version, deletion, data and security decisions, dependency approval (`/dep-onay`, owner types it), direct `main` push (except docs fast-forward), merge rules, CI policy, paid services, product scope.
+- **Open owner items, not auto-decided:** #1635 (catalog labels approval), #1637 (#1005 conflicting owner answers), #887, K14/K15.
