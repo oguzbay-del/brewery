@@ -59,21 +59,7 @@ private enum ProductScreenPreviewData {
                     id: "og",
                     value: 1.052,
                     unit: "SG",
-                    formula: "og_from_fermentables@1.0.0",
-                    docRef: nil,
-                    inputs: [
-                        .init(id: "0-batch_volume", name: "batch_volume", value: 20, unit: "L", origin: "recipe"),
-                    ],
-                    steps: [
-                        .init(
-                            id: "0-extract",
-                            label: "Extract",
-                            value: 9.1,
-                            unit: "kg",
-                            contributions: [.init(id: "0-line-1", ref: "line-1", value: 9.1)]
-                        ),
-                    ],
-                    warnings: []
+                    precision: 3
                 ),
             ]
         )
