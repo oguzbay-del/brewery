@@ -1,0 +1,7 @@
+# oasdiff --err-ignore entries (pre-release only; ADR-0008 rule 8.2). Format: METHOD path message.
+# Issue #1339, 2026-12-17: MetricExplanation drops formula, inputs, steps and warnings (owner-requested
+# shape). The route is a 503 stub and no client exists, so the removal breaks nobody.
+GET /v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation removed the required property `metrics/items/formula` from the response with the `200` status
+GET /v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation removed the required property `metrics/items/inputs` from the response with the `200` status
+GET /v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation removed the required property `metrics/items/steps` from the response with the `200` status
+GET /v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation removed the required property `metrics/items/warnings` from the response with the `200` status
