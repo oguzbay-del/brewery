@@ -491,7 +491,7 @@ Calculators and water tools on the engine (no recipe needed)
 | POST | `/v1/workspaces/{workspace_id}/tools/refractometer-unfermented` | Refractometer reading of unfermented wort to original gravity. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/strike-temp` | Strike water temperature for a mash step. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/tools/water-calculate` | Water screen: ion profiles, mash figures and the mash pH, for one set of source waters and salts. It needs no recipe. |  |  |  |
-| POST | `/v1/workspaces/{workspace_id}/yeast-starters/calculate` | Yeast starter plan: viability, cells needed and the step plan with DME mass. TODO: engine formula and test vectors in `formuller/` (contract only). | recipe.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/yeast-starters/calculate` | Yeast starter plan: viability, cells needed and the step plan with DME mass. The engine (`YeastService.PitchPlan`) does the maths; the API loads the yeast and the recipe version values and maps the answer. | recipe.view |  |  |
 
 ## trash
 

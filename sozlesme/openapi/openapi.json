@@ -111962,7 +111962,7 @@
             "bearer": []
           }
         ],
-        "summary": "Yeast starter plan: viability, cells needed and the step plan with DME mass.\nTODO: engine formula and test vectors in `formuller/` (contract only).",
+        "summary": "Yeast starter plan: viability, cells needed and the step plan with DME mass.\nThe engine (`YeastService.PitchPlan`) does the maths; the API loads the yeast and the recipe\nversion values and maps the answer.",
         "tags": [
           "tools"
         ],
