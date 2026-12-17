@@ -1,1 +1,1 @@
-[{"body_sha": "4d8b753b481c6126d0822b75eb77de8739e164a0f6aad429a6e01c08956d5a90", "branch": "deepseek/issue-1520", "expected_head": "0000000000000000000000000000000000000000", "issue": 1520, "paths": ["web/src/shell", "web/src/tools"], "run_id": 50172213132}]
+[{"body_sha": "a702f86b4cba8489fd0f15366efa1629972d2fb433c09accbb03b3e9b618d6a7", "branch": "deepseek/issue-1521", "expected_head": "0000000000000000000000000000000000000000", "issue": 1521, "paths": ["web/src/inventory", "web/src/shell"], "run_id": 50176954865}]
