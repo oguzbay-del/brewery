@@ -94,6 +94,7 @@ struct PhoneDeliveryRequest: Equatable, Sendable {
     var query = ""
     var from = ""
     var to = ""
+    var kind: String?
 }
 
 struct PhoneDeliveryRow: Identifiable, Equatable, Sendable {
