@@ -387,7 +387,7 @@ fn pitch_plan(r: &PitchPlanRequest) -> Result<PitchPlanResponse, Status> {
     let pack_count = yeast::yeast_pack_count(&list);
     let pack_size = yeast::yeast_avg_pack_size(avail, pack_count, true);
     let by_weight = yeast::is_dry_by_weight(first.form, first.use_packages, !in_recipe);
-    let need = yeast::tot_yeast_cells_needed(&CellsNeededInput {
+    let derived_need = yeast::tot_yeast_cells_needed(&CellsNeededInput {
         dry_by_weight: by_weight,
         pitch_m_ml_p: rate.pitch,
         v_l: volume_l,
@@ -395,6 +395,8 @@ fn pitch_plan(r: &PitchPlanRequest) -> Result<PitchPlanResponse, Status> {
         dry_rate_g_per_hl: rate.dry,
         rec_dry_rate_g_per_hl: rate.rec_dry,
     });
+    // An explicit target replaces the derived demand (#1008).
+    let need = opt_non_negative("target_cells_billion", r.target_cells_billion, derived_need)?;
     let wort_ml = volume_l * 1000.0;
     let dry_needed = if first.form != YeastForm::Dry {
         0.0
@@ -910,6 +912,26 @@ mod tests {
         let s = plan(req).await.starter.unwrap();
         close(s.stage1_dme_g, convert::oz_to_g(3.380_000_000_000_002_6));
         close(s.stage2_dme_g, 0.0);
+    }
+
+    #[tokio::test]
+    async fn pitch_target_cells_overrides_derived_need() {
+        // Derived need for 20 L of 1.06 SG at 0.75: V * plato * 0.75 (to be verified: no
+        // reference vector; the override itself is exact).
+        let base = plan(plan_req(vec![liquid_pack(1.0, 100.0, 80.0)])).await;
+        close(
+            base.cells_needed_billion,
+            20.0 * engine::units::to_plato(1.06) * 0.75,
+        );
+        let mut req = plan_req(vec![liquid_pack(1.0, 100.0, 80.0)]);
+        req.target_cells_billion = Some(250.0);
+        req.starter = Some(StarterOptions::default());
+        let r = plan(req).await;
+        close(r.cells_needed_billion, 250.0);
+        assert!(r.starter.unwrap().recommended_l > base.starter.map_or(0.0, |s| s.recommended_l));
+        let mut bad = plan_req(vec![liquid_pack(1.0, 100.0, 80.0)]);
+        bad.target_cells_billion = Some(-1.0);
+        assert_eq!(field_of(&plan_err(bad).await), "target_cells_billion");
     }
 
     #[tokio::test]

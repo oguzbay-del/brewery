@@ -15119,6 +15119,14 @@
             "$ref": "#/components/schemas/StarterMethod",
             "description": "Growth method."
           },
+          "og_sg": {
+            "description": "Wort original gravity, SG. Optional: same fallback as `volume_l`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "packaged_on": {
             "description": "Date the pack was made.",
             "format": "date",
@@ -15140,6 +15148,14 @@
           },
           "target_cells_billion": {
             "description": "Target cell count, billions.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "volume_l": {
+            "description": "Wort volume, litres. Optional: a missing value uses the recipe version value; with no\nrecipe value the server returns a validation error.",
             "format": "double",
             "type": [
               "number",

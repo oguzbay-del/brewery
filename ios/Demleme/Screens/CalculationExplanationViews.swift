@@ -31,53 +31,12 @@ struct CalculationExplanationMetricView: View {
                     Text(valueWithUnit(metric.value, unit: metric.unit))
                         .monospacedDigit()
                 }
-                note(metric.formula)
-                ForEach(metric.inputs) { input in
-                    row(input.name, valueWithUnit(input.value, unit: input.unit), detail: input.origin)
-                }
-                ForEach(metric.steps) { step in
-                    stepRow(step)
-                }
-                ForEach(metric.warnings, id: \.self) { warning in
-                    note(warning)
-                }
             }
         }
-    }
-
-    private func stepRow(_ step: CalculationExplanationStep) -> some View {
-        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
-            row(step.label, valueWithUnit(step.value, unit: step.unit), detail: nil)
-            ForEach(step.contributions) { part in
-                note("\(part.ref): \(UiText.number(part.value))")
-            }
-        }
-    }
-
-    private func row(_ title: String, _ value: String, detail: String?) -> some View {
-        VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Text(value)
-                    .monospacedDigit()
-            }
-            if let detail, !detail.isEmpty {
-                note(detail)
-            }
-        }
-    }
-
-    private func note(_ text: String) -> some View {
-        Text(text)
-            .font(.footnote)
-            .foregroundStyle(DemlemeColor.label2)
-            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func valueWithUnit(_ value: Double, unit: String) -> String {
-        let number = UiText.number(value)
+        let number = value.formatted(.number.precision(.fractionLength(metric.precision)))
         return unit.isEmpty ? number : "\(number) \(unit)"
     }
 }
