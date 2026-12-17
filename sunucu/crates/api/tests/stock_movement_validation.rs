@@ -8,8 +8,8 @@ mod domain;
 mod support;
 
 use axum::http::StatusCode;
-use domain::{World, call_as, post, world};
-use serde_json::{Value, json};
+use domain::{call_as, post, world, World};
+use serde_json::{json, Value};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -102,7 +102,12 @@ async fn adjust_and_count_inputs_are_checked(pool: PgPool) {
         json!({"kind": "adjust", "quantity": 0.0, "reason": "miscount"}),
     )
     .await;
-    assert_eq!(zero.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", zero.body);
+    assert_eq!(
+        zero.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        zero.body
+    );
     assert_eq!(zero.body["errors"][0]["code"], json!("out_of_range"));
 
     let blank = movement(
