@@ -8,10 +8,7 @@ use support::webhook::reply_text;
 #[test]
 fn command_gives_the_trimmed_text() {
     assert_eq!(reply_text("/yanit hello"), Some("hello"));
-    assert_eq!(
-        reply_text("  /YaNiT   hello there \n"),
-        Some("hello there")
-    );
+    assert_eq!(reply_text("  /YaNiT   hello there \n"), Some("hello there"));
     assert_eq!(reply_text("/yanit\tx"), Some("x"));
     assert_eq!(reply_text("   /yanit  x  y  "), Some("x  y"));
 }
