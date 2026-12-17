@@ -1178,7 +1178,8 @@ pub fn routes(state: &AppState) -> Router<AppState> {
 }
 
 /// Yeast starter plan: viability, cells needed and the step plan with DME mass.
-/// TODO: engine formula and test vectors in `formuller/` (contract only).
+/// The engine (`YeastService.PitchPlan`) does the maths; the API loads the yeast and the recipe
+/// version values and maps the answer.
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/yeast-starters/calculate",
@@ -1192,12 +1193,255 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             "total_dme_g": 150.0, "warnings": []})))
 )]
 pub async fn yeast_starter_calculate(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     ctx: RequestContext,
-    ApiJson(_body): ApiJson<YeastStarterRequest>,
+    ApiJson(body): ApiJson<YeastStarterRequest>,
 ) -> ApiResult<Json<YeastStarterPlan>> {
     ctx.require("recipe.view")?;
-    Err(ApiError::unavailable(60))
+    let ws = workspace(&ctx)?;
+    let mut issues = Vec::new();
+    if body.yeast_id.is_none() && body.yeast_line_id.is_none() {
+        issues.push(FieldIssue::new("/yeast_id", "required"));
+    }
+    if body.yeast_id.is_some() && body.yeast_line_id.is_some() {
+        issues.push(FieldIssue::new("/yeast_line_id", "mutually_exclusive"));
+    }
+    if body.quantity == 0 {
+        issues.push(FieldIssue::new("/quantity", "out_of_range"));
+    }
+    let stages = match body.max_steps {
+        None | Some(1) => 1,
+        Some(2) => 2,
+        Some(_) => {
+            issues.push(
+                FieldIssue::new("/max_steps", "out_of_range")
+                    .with_params(json!({"min": 1, "max": 2})),
+            );
+            1
+        }
+    };
+    for (field, limit, value) in [
+        ("volume_l", "tool.volume_l", body.volume_l),
+        ("og_sg", "measurement.og_sg", body.og_sg),
+    ] {
+        if let Some(v) = value
+            && let Err(e) = common::catalog::validate(limit, v, None)
+        {
+            let mut issue = FieldIssue::new(format!("/{field}"), e.code());
+            if let common::catalog::FieldError::OutOfRange { min, max } = e {
+                issue = issue.with_params(json!({"min": min, "max": max}));
+            }
+            issues.push(issue);
+        }
+    }
+    if let Some(t) = body.target_cells_billion
+        && (!t.is_finite() || t < 0.0)
+    {
+        issues.push(FieldIssue::new("/target_cells_billion", "out_of_range"));
+    }
+    if !issues.is_empty() {
+        return Err(ApiError::validation(issues));
+    }
+
+    let mut tx = ctx.begin(&state.db).await?;
+    let (yeast, line_version) = load_starter_yeast(&mut tx, ws, &body).await?;
+    let version_id = body.recipe_version_id.or(line_version);
+    let recipe = match version_id {
+        Some(id) => Some(load_starter_recipe(&mut tx, ws, id).await?),
+        None => None,
+    };
+    let volume_l = body.volume_l.or(recipe.as_ref().map(|r| r.volume_l));
+    let og_sg = body.og_sg.or(recipe.as_ref().and_then(|r| r.og_sg));
+    let mut missing = Vec::new();
+    if volume_l.is_none() {
+        missing.push(FieldIssue::new("/volume_l", "required"));
+    }
+    if og_sg.is_none() {
+        missing.push(FieldIssue::new("/og_sg", "required"));
+    }
+    let (Some(volume_l), Some(og_sg)) = (volume_l, og_sg) else {
+        return Err(ApiError::validation(missing));
+    };
+    let Some(cells_per_pack) = yeast.total_cells_billion else {
+        return Err(ApiError::validation(vec![FieldIssue::new(
+            "/yeast_id",
+            "yeast_cells_missing",
+        )]));
+    };
+    let today = chrono::Utc::now().date_naive();
+    let epoch = chrono::NaiveDate::from_ymd_opt(1970, 1, 1).unwrap_or_default();
+    let starter_type = match recipe.as_ref().map(|r| r.kind.as_str()) {
+        Some("mead" | "wine") => proto::StarterType::MeadOrWine,
+        _ => proto::StarterType::AleOrCider,
+    };
+    let form = match yeast.form.as_str() {
+        "dry" => proto::YeastForm::Dry,
+        "slant" => proto::YeastForm::Slant,
+        "culture" => proto::YeastForm::Culture,
+        _ => proto::YeastForm::Liquid,
+    };
+    let request = proto::PitchPlanRequest {
+        volume_l,
+        og_sg,
+        target: Some(proto::pitch_plan_request::Target::StarterType(
+            starter_type as i32,
+        )),
+        yeasts: vec![proto::PitchYeast {
+            form: form as i32,
+            use_packages: true,
+            packs: f64::from(body.quantity),
+            cells_per_pack_billion: cells_per_pack,
+            cells_per_ml_billion: yeast.cells_per_ml_billion,
+            package_epoch_day: Some((body.packaged_on - epoch).num_days()),
+            reference_epoch_day: (today - epoch).num_days(),
+            ..Default::default()
+        }],
+        starter: Some(proto::StarterOptions {
+            stir_plate: matches!(body.method, StarterMethod::StirPlate),
+            two_stage: stages == 2,
+            ..Default::default()
+        }),
+        target_cells_billion: body.target_cells_billion,
+        ..Default::default()
+    };
+    let scope = CalcScope::new(ws, Some(ctx.identity.user_id));
+    let done = state
+        .engine
+        .calculate(
+            &mut tx,
+            &scope,
+            "yeast_starter_calculate",
+            request,
+            |ch, r| async move {
+                proto::yeast_service_client::YeastServiceClient::new(ch)
+                    .pitch_plan(r)
+                    .await
+            },
+        )
+        .await?;
+    tx.commit().await?;
+    Ok(Json(starter_plan_json(&done.output, stages)))
+}
+
+/// The yeast fields the starter needs, from a library ingredient or a recipe line.
+struct StarterYeast {
+    form: String,
+    total_cells_billion: Option<f64>,
+    cells_per_ml_billion: Option<f64>,
+}
+
+/// The recipe version fields the starter falls back to.
+struct StarterRecipe {
+    kind: String,
+    volume_l: f64,
+    og_sg: Option<f64>,
+}
+
+type YeastRow = (String, Option<f64>, Option<f64>, Option<uuid::Uuid>);
+
+async fn load_starter_yeast(
+    tx: &mut sqlx::PgConnection,
+    ws: uuid::Uuid,
+    body: &YeastStarterRequest,
+) -> ApiResult<(StarterYeast, Option<uuid::Uuid>)> {
+    let row: Option<YeastRow> = if let Some(id) = body.yeast_line_id {
+        sqlx::query_as(
+            "SELECT form, total_cells_billion, cells_per_ml_billion, recipe_version_id \
+             FROM recipe_yeasts WHERE id = $1 AND workspace_id = $2 AND deleted_at IS NULL",
+        )
+        .bind(id)
+        .bind(ws)
+        .fetch_optional(&mut *tx)
+        .await
+    } else {
+        sqlx::query_as(
+            "SELECT y.form, y.total_cells_billion, y.cells_per_ml_billion, NULL::uuid \
+             FROM ingredient_yeasts y JOIN ingredients i ON i.id = y.id \
+             WHERE y.id = $1 AND (i.workspace_id = $2 OR i.workspace_id IS NULL) \
+               AND i.kind = 'yeast' AND i.deleted_at IS NULL",
+        )
+        .bind(body.yeast_id)
+        .bind(ws)
+        .fetch_optional(&mut *tx)
+        .await
+    }
+    .map_err(|e| {
+        tracing::error!(error = %e, "starter yeast lookup failed");
+        ApiError::new(crate::error::ErrorCode::Internal)
+    })?;
+    let (form, total, per_ml, version) =
+        row.ok_or_else(|| ApiError::new(crate::error::ErrorCode::NotFound))?;
+    Ok((
+        StarterYeast {
+            form,
+            total_cells_billion: total,
+            cells_per_ml_billion: per_ml,
+        },
+        version,
+    ))
+}
+
+async fn load_starter_recipe(
+    tx: &mut sqlx::PgConnection,
+    ws: uuid::Uuid,
+    id: uuid::Uuid,
+) -> ApiResult<StarterRecipe> {
+    let row: Option<(String, f64, Option<f64>)> = sqlx::query_as(
+        "SELECT kind, batch_volume_l, target_og_sg FROM recipe_versions \
+         WHERE id = $1 AND workspace_id = $2",
+    )
+    .bind(id)
+    .bind(ws)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|e| {
+        tracing::error!(error = %e, "starter recipe lookup failed");
+        ApiError::new(crate::error::ErrorCode::Internal)
+    })?;
+    let (kind, volume_l, og_sg) =
+        row.ok_or_else(|| ApiError::new(crate::error::ErrorCode::NotFound))?;
+    Ok(StarterRecipe {
+        kind,
+        volume_l,
+        og_sg,
+    })
+}
+
+/// Maps the engine `StarterPlan` to the response. No arithmetic besides summing the DME.
+fn starter_plan_json(o: &proto::PitchPlanResponse, stages: u8) -> YeastStarterPlan {
+    let mut warnings = Vec::new();
+    let mut steps = Vec::new();
+    if let Some(s) = &o.starter {
+        if s.recommended_l <= 0.0 {
+            warnings.push("no_starter_needed".to_owned());
+        } else {
+            steps.push(YeastStarterStep {
+                volume_l: s.stage1_l,
+                dme_g: s.stage1_dme_g,
+                expected_cells_billion: s.stage1_cells_billion,
+            });
+            if stages == 2 {
+                steps.push(YeastStarterStep {
+                    volume_l: s.stage2_l,
+                    dme_g: s.stage2_dme_g,
+                    expected_cells_billion: s.stage2_cells_billion,
+                });
+            }
+            if steps
+                .last()
+                .is_some_and(|l| l.expected_cells_billion < o.cells_needed_billion)
+            {
+                warnings.push("target_not_reached".to_owned());
+            }
+        }
+    }
+    YeastStarterPlan {
+        viability_pct: o.yeasts.first().map_or(0.0, |y| y.viability_pct),
+        required_cells_billion: o.cells_needed_billion,
+        total_dme_g: steps.iter().map(|s| s.dme_g).sum(),
+        steps,
+        warnings,
+    }
 }
 
 /// Growth method of a starter.
