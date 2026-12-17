@@ -123,7 +123,9 @@ struct PhoneDeliveryView: View {
             .refreshable { await reload() }
         }
     }
+}
 
+extension PhoneDeliveryView {
     /// Kind filter for E33. The server applies the filter through `recipe_list`.
     private var recipeKindFilter: some View {
         Picker(selection: kindSelection) {
