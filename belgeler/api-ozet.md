@@ -74,7 +74,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | POST | `/v1/workspaces/{workspace_id}/batches/{batch_id}/yeast-harvests` | Records a yeast harvest of a batch. The generation is the source generation plus one. | recipe.edit |  |  |
 | DELETE | `/v1/workspaces/{workspace_id}/batches/{id}` | Deletes a batch (soft delete). | batch.plan |  | required |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}` | Reads a batch. | recipe.view |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/batches/{id}` | Changes the name, plan or volume of a batch. A closed batch answers `409`. | batch.plan |  | required |
+| PATCH | `/v1/workspaces/{workspace_id}/batches/{id}` | Changes the name, plan, volume or tasting note of a batch. A closed batch answers `409`. | batch.plan, batch.record |  | required |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/actuals` | Lists the actual amounts of a batch with plan and deviation. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/actuals` | Records an ingredient that is not in the recipe. | batch.record | required |  |
 | PUT | `/v1/workspaces/{workspace_id}/batches/{id}/actuals/{line_kind}/{line_id}` | Records the actual amount of a recipe line (create or replace). A deviation of 5 percent or more opens a deviation record (`ingredient_amount`). | batch.record |  |  |
