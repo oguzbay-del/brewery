@@ -68,10 +68,5 @@ async fn text_without_a_word_gives_an_empty_list(pool: PgPool) {
 
     let r = get(&w, "/search?q=%20%20").await;
     assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
-    assert_eq!(
-        r.body["errors"][0]["code"],
-        json!("required"),
-        "{}",
-        r.body
-    );
+    assert_eq!(r.body["errors"][0]["code"], json!("required"), "{}", r.body);
 }
