@@ -32,8 +32,9 @@ enum PhoneAppearance: String, CaseIterable, Identifiable {
 
 /// Phone settings expose personal presentation controls only. Workspace settings stay on iPad.
 ///
-/// The subscription section reads `subscription_get` and shows the values of the
-/// server. It has no purchase control: the purchase flow is a later task.
+/// E35 (`pane-sub`): the subscription section reads `subscription_get` and shows the values
+/// of the server. It has no purchase control and it does not use StoreKit: the purchase flow
+/// is a later task.
 ///
 /// E57: the personal notification preferences (`notificationpreference_get` and
 /// `notificationpreference_put`) are shown here too. The two operations come from the

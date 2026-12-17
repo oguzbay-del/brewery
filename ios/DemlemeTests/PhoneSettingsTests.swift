@@ -251,3 +251,16 @@ struct PhoneSubscriptionTests {
         #expect(state == .failed)
     }
 }
+
+@Suite("Phone settings subscription scope")
+struct PhoneSubscriptionScopeTests {
+    @Test func e35IsAReadOnlySubscriptionScreen() {
+        let screen = PhoneDeliveryScreen.e35
+
+        #expect(screen.panelID == "pane-sub")
+        #expect(screen.mode == .full)
+        #expect(screen.readOperations == ["subscription_get"])
+        #expect(screen.writeOperations.isEmpty)
+        #expect(PhoneDeliveryActionPolicy.permits(operation: "billing_checkout", for: screen) == false)
+    }
+}
