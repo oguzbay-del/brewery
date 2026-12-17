@@ -193,6 +193,33 @@ it('sends search and each supported filter and resets the cursor', async () => {
   );
 });
 
+it('renders folder and tag options and sends them with the search text', async () => {
+  vi.mocked(listRecipes).mockResolvedValue(page([]));
+  render(<RecipeList {...props} />);
+
+  expect(await screen.findByText('Empty')).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'Folder 1' })).toBeInTheDocument();
+  expect(screen.getByRole('option', { name: 'Tag 1' })).toBeInTheDocument();
+
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), {
+    target: { value: 'ipa' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Folder' }), {
+    target: { value: 'f1' },
+  });
+  fireEvent.change(screen.getByRole('combobox', { name: 'Tag' }), {
+    target: { value: 't1' },
+  });
+
+  await waitFor(() =>
+    expect(vi.mocked(listRecipes).mock.calls.at(-1)?.[1]).toMatchObject({
+      q: 'ipa',
+      folder_id: 'f1',
+      tag_id: 't1',
+    }),
+  );
+});
+
 it.each([
   ['EN', labels],
   ['TR', turkishLabels],
