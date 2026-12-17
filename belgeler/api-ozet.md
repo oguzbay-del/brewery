@@ -430,7 +430,7 @@ Stock lots, the movement ledger, goods receipt, count, deduction for a batch and
 | GET | `/v1/workspaces/{workspace_id}/stock/lots/{id}` | Reads one lot. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/stock/lots/{id}` | Changes the supplier, best-before day, cost or notes of a lot. The amount changes only with a movement. | stock.move |  | required |
 | POST | `/v1/workspaces/{workspace_id}/stock/lots/{id}/movements` | Writes a movement on a lot: `receive`, `consume`, `adjust` or `count`. The answer carries a `negative_stock` warning when the lot is below zero afterwards. | stock.move | required |  |
-| GET | `/v1/workspaces/{workspace_id}/stock/lots/{lot_id}/trace` | Traces a stock lot: the ledger rows, the batches that consumed it and the containers that it reached. Needs `recipe.view` and `field.view`. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/stock/lots/{lot_id}/trace` | Traces a stock lot: the ledger rows, the batches that consumed it and the containers that it reached. Needs `recipe.view` and `field.view`. | recipe.view, field.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/stock/movements` | Lists the ledger rows. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/stock/receipts` | Receives goods: finds or creates the lot (ingredient and lot code) and writes a `receive` row. | stock.move | required |  |
 | GET | `/v1/workspaces/{workspace_id}/stock/totals` | Totals for each ingredient and unit, calculated from the ledger rows. An ingredient below zero gets a `negative_stock` warning. | recipe.view |  |  |

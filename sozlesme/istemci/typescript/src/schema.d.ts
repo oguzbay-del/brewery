@@ -10457,7 +10457,8 @@ export interface components {
              */
             days_in_vessel?: number | null;
             last_measurement?: components["schemas"]["TankTourMeasurement"] | null;
-            /** @description Status of the vessel or of its batch stage. */
+            next_task?: components["schemas"]["TankTourTask"] | null;
+            /** @description The stage of the batch in the vessel, or `empty`. */
             status: string;
             /**
              * Format: uuid
@@ -10474,15 +10475,32 @@ export interface components {
              * @description When it was measured.
              */
             at: string;
-            /** @description Measurement kind (for example `gravity`, `temperature`, `ph`). */
+            /** @description Stored measurement kind: `sg` (unit `SG`), `temp_c` (unit `°C`) or `ph` (unit `pH`). */
             kind: string;
-            /** @description Unit of the value. */
+            /** @description Unit of the value: `SG`, `°C` or `pH`. */
             unit: string;
             /**
              * Format: double
              * @description Value in SI units.
              */
             value: number;
+        };
+        /** @description The next planned task of the batch in a vessel. */
+        TankTourTask: {
+            /** @description Step kind, as in `BatchStep.kind`. */
+            kind: string;
+            /** @description Name of the step. */
+            name: string;
+            /**
+             * Format: date-time
+             * @description Planned end of the step.
+             */
+            planned_end_at: string;
+            /**
+             * Format: uuid
+             * @description The batch step.
+             */
+            step_id: string;
         };
         /** @description Open production steps for a selected day. */
         Today: {
@@ -47127,7 +47145,7 @@ export interface operations {
             query: {
                 /** @description Tour date (YYYY-MM-DD) */
                 date: string;
-                /** @description Only the vessels of this site */
+                /** @description Only the vessels of this site; an unknown value returns an empty list */
                 site_id?: string;
             };
             header?: never;
@@ -47161,9 +47179,15 @@ export interface operations {
                      *           "days_in_vessel": 4,
                      *           "last_measurement": {
                      *             "at": "2027-01-10T07:30:00Z",
-                     *             "kind": "gravity",
+                     *             "kind": "sg",
                      *             "unit": "SG",
                      *             "value": 1.02
+                     *           },
+                     *           "next_task": {
+                     *             "kind": "ferment",
+                     *             "name": "Dry hop",
+                     *             "planned_end_at": "2027-01-12T08:00:00Z",
+                     *             "step_id": "0192f1c07a3b70008000000000000020"
                      *           },
                      *           "status": "fermenting",
                      *           "vessel_id": "0192f1c07a3b7000800000000000000e",
