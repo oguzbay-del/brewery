@@ -183,6 +183,23 @@ describe('StockReceiving', () => {
     expect(onSaved).toHaveBeenCalledWith(result);
   });
 
+  it('shows the refreshed server quantity after a saved count', async () => {
+    const counted: StockLot = { ...lot, quantity: 1.75, version: 2 };
+    api.listStockLots.mockResolvedValueOnce([lot]).mockResolvedValueOnce([counted]);
+    api.countStock.mockResolvedValueOnce(movementResult());
+    show();
+
+    expect(await screen.findByText('Server quantity: 2 kg')).toBeInTheDocument();
+    fireEvent.change(screen.getAllByLabelText('Quantity')[1]!, {
+      target: { value: '1.75' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Record count' }));
+
+    await screen.findByText('Server movement: -0.25');
+    expect(await screen.findByText('Server quantity: 1.75 kg')).toBeInTheDocument();
+    expect(api.listStockLots).toHaveBeenCalledTimes(2);
+  });
+
   it('shows an empty state when the workspace has no stock lots', async () => {
     api.listStockLots.mockResolvedValueOnce([]);
     show();
@@ -196,6 +213,36 @@ describe('StockReceiving', () => {
 
     expect(await screen.findByText('No ingredients available')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Receive stock' })).toBeDisabled();
+  });
+
+  it('shows the load error state and recovers through retry', async () => {
+    api.listStockLots.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce([lot]);
+    show();
+
+    expect(await screen.findByText('Stock load failed')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Ingredient')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('Server quantity: 2 kg')).toBeInTheDocument();
+    expect(screen.getByLabelText('Ingredient')).toBeInTheDocument();
+    expect(api.listStockLots).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the denied load state', async () => {
+    api.listStockLots.mockRejectedValueOnce(apiError(403, 'forbidden'));
+    show();
+
+    expect(await screen.findByText('Access denied')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Ingredient')).not.toBeInTheDocument();
+  });
+
+  it('shows the read-only load state when the module is read only', async () => {
+    api.listStockLots.mockRejectedValueOnce(apiError(403, 'module_read_only'));
+    show();
+
+    expect(await screen.findByText('Read only')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Ingredient')).not.toBeInTheDocument();
   });
 
   it('shows the server quantity for the selected lot without deriving it', async () => {
