@@ -127,7 +127,7 @@ struct PhoneDeliveryView: View {
     /// Kind filter for E33. The server applies the filter through `recipe_list`.
     private var recipeKindFilter: some View {
         Picker(selection: kindSelection) {
-            Text(UiText.text("recipe.kind.all"))
+            Text(UiText.text("containers.filter_all"))
                 .tag(Optional<String>.none)
             ForEach(Self.recipeKinds, id: \.self) { kind in
                 Text(Self.recipeKindLabel(kind))
@@ -149,9 +149,9 @@ struct PhoneDeliveryView: View {
 
     private static func recipeKindLabel(_ kind: String) -> String {
         switch kind {
-        case "mead": UiText.text("recipe.kind.mead")
-        case "cider": UiText.text("recipe.kind.cider")
-        case "seltzer": UiText.text("recipe.kind.seltzer")
+        case "mead": UiText.text("alternative_recipe.kind_mead")
+        case "cider": UiText.text("alternative_recipe.kind_cider")
+        case "seltzer": UiText.text("alternative_recipe.kind_seltzer")
         default: kind
         }
     }
