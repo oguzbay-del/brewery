@@ -1229,6 +1229,11 @@ pub struct YeastStarterRequest {
     pub target_cells_billion: Option<f64>,
     /// Recipe version that gives the target pitch rate.
     pub recipe_version_id: Option<uuid::Uuid>,
+    /// Wort volume, litres. Optional: a missing value uses the recipe version value; with no
+    /// recipe value the server returns a validation error.
+    pub volume_l: Option<f64>,
+    /// Wort original gravity, SG. Optional: same fallback as `volume_l`.
+    pub og_sg: Option<f64>,
     /// Growth method.
     pub method: StarterMethod,
     /// Most steps in the plan.

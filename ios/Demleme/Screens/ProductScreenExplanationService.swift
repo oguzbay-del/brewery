@@ -12,33 +12,7 @@ struct CalculationExplanationMetric: Equatable, Identifiable, Sendable {
     let id: String
     let value: Double
     let unit: String
-    let formula: String
-    let docRef: String?
-    let inputs: [CalculationExplanationInput]
-    let steps: [CalculationExplanationStep]
-    let warnings: [String]
-}
-
-struct CalculationExplanationInput: Equatable, Identifiable, Sendable {
-    let id: String
-    let name: String
-    let value: Double
-    let unit: String
-    let origin: String
-}
-
-struct CalculationExplanationStep: Equatable, Identifiable, Sendable {
-    let id: String
-    let label: String
-    let value: Double
-    let unit: String
-    let contributions: [CalculationExplanationContribution]
-}
-
-struct CalculationExplanationContribution: Equatable, Identifiable, Sendable {
-    let id: String
-    let ref: String
-    let value: Double
+    let precision: Int
 }
 
 protocol RecipeCalculationExplanationService: Sendable {
@@ -96,35 +70,7 @@ private struct CalculationExplanationDTO: Decodable {
         let metric: String
         let value: Double
         let unit: String
-        let formula: FormulaRef
-        let inputs: [Input]
-        let steps: [Step]
-        let warnings: [String]
-    }
-
-    struct FormulaRef: Decodable {
-        let id: String
-        let version: String
-        let docRef: String?
-    }
-
-    struct Input: Decodable {
-        let name: String
-        let value: Double
-        let unit: String
-        let origin: String
-    }
-
-    struct Step: Decodable {
-        let label: String
-        let value: Double
-        let unit: String
-        let contributions: [Contribution]
-    }
-
-    struct Contribution: Decodable {
-        let ref: String
-        let value: Double
+        let precision: Int
     }
 
     var result: CalculationExplanation {
@@ -139,37 +85,6 @@ private struct CalculationExplanationDTO: Decodable {
 
 private extension CalculationExplanationDTO.Metric {
     var model: CalculationExplanationMetric {
-        CalculationExplanationMetric(
-            id: metric,
-            value: value,
-            unit: unit,
-            formula: "\(formula.id)@\(formula.version)",
-            docRef: formula.docRef,
-            inputs: inputs.enumerated().map { index, item in
-                CalculationExplanationInput(
-                    id: "\(index)-\(item.name)",
-                    name: item.name,
-                    value: item.value,
-                    unit: item.unit,
-                    origin: item.origin
-                )
-            },
-            steps: steps.enumerated().map { index, item in
-                CalculationExplanationStep(
-                    id: "\(index)-\(item.label)",
-                    label: item.label,
-                    value: item.value,
-                    unit: item.unit,
-                    contributions: item.contributions.enumerated().map { cIndex, part in
-                        CalculationExplanationContribution(
-                            id: "\(cIndex)-\(part.ref)",
-                            ref: part.ref,
-                            value: part.value
-                        )
-                    }
-                )
-            },
-            warnings: warnings
-        )
+        CalculationExplanationMetric(id: metric, value: value, unit: unit, precision: precision)
     }
 }

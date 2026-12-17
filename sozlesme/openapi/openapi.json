@@ -4151,67 +4151,6 @@
         ],
         "type": "string"
       },
-      "ExplanationInput": {
-        "description": "One input of a metric.",
-        "properties": {
-          "name": {
-            "description": "Input name.",
-            "type": "string"
-          },
-          "origin": {
-            "description": "Where the value came from (for example `recipe`, `equipment`, `default`).",
-            "type": "string"
-          },
-          "unit": {
-            "description": "Unit of the value.",
-            "type": "string"
-          },
-          "value": {
-            "description": "Value in SI units.",
-            "format": "double",
-            "type": "number"
-          }
-        },
-        "required": [
-          "name",
-          "value",
-          "unit",
-          "origin"
-        ],
-        "type": "object"
-      },
-      "ExplanationStep": {
-        "description": "One intermediate value of a metric.",
-        "properties": {
-          "contributions": {
-            "description": "The parts that make the value.",
-            "items": {
-              "$ref": "#/components/schemas/StepContribution"
-            },
-            "type": "array"
-          },
-          "label": {
-            "description": "Step label.",
-            "type": "string"
-          },
-          "unit": {
-            "description": "Unit of the value.",
-            "type": "string"
-          },
-          "value": {
-            "description": "Step value.",
-            "format": "double",
-            "type": "number"
-          }
-        },
-        "required": [
-          "label",
-          "value",
-          "unit",
-          "contributions"
-        ],
-        "type": "object"
-      },
       "ExportJob": {
         "description": "An export job.",
         "properties": {
@@ -4738,31 +4677,6 @@
           "name",
           "created_at",
           "updated_at",
-          "version"
-        ],
-        "type": "object"
-      },
-      "FormulaRef": {
-        "description": "The formula that produced a metric.",
-        "properties": {
-          "doc_ref": {
-            "description": "Reference of the formula document.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "id": {
-            "description": "Formula identifier.",
-            "type": "string"
-          },
-          "version": {
-            "description": "Formula version.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
           "version"
         ],
         "type": "object"
@@ -6238,29 +6152,16 @@
         "type": "object"
       },
       "MetricExplanation": {
-        "description": "The derivation of one metric.",
+        "description": "The total of one metric with its precision.",
         "properties": {
-          "formula": {
-            "$ref": "#/components/schemas/FormulaRef",
-            "description": "The formula that produced the value."
-          },
-          "inputs": {
-            "description": "The inputs that the formula used.",
-            "items": {
-              "$ref": "#/components/schemas/ExplanationInput"
-            },
-            "type": "array"
-          },
           "metric": {
             "description": "The metric: `ibu`, `og`, `fg`, `abv` or `color`.",
             "type": "string"
           },
-          "steps": {
-            "description": "The intermediate values.",
-            "items": {
-              "$ref": "#/components/schemas/ExplanationStep"
-            },
-            "type": "array"
+          "precision": {
+            "description": "Decimal places of `value`.",
+            "format": "int32",
+            "type": "integer"
           },
           "unit": {
             "description": "Unit of the value.",
@@ -6270,23 +6171,13 @@
             "description": "Final value.",
             "format": "double",
             "type": "number"
-          },
-          "warnings": {
-            "description": "Engine warnings about this metric.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
           }
         },
         "required": [
           "metric",
           "value",
           "unit",
-          "formula",
-          "inputs",
-          "steps",
-          "warnings"
+          "precision"
         ],
         "type": "object"
       },
@@ -12278,25 +12169,6 @@
         ],
         "type": "object"
       },
-      "StepContribution": {
-        "description": "One part of a step value, such as the IBU of one hop addition.",
-        "properties": {
-          "ref": {
-            "description": "The line that contributed (an ingredient line identifier).",
-            "type": "string"
-          },
-          "value": {
-            "description": "The contributed value.",
-            "format": "double",
-            "type": "number"
-          }
-        },
-        "required": [
-          "ref",
-          "value"
-        ],
-        "type": "object"
-      },
       "StepPatch": {
         "additionalProperties": false,
         "description": "Merge patch of a step.",
@@ -15247,6 +15119,14 @@
             "$ref": "#/components/schemas/StarterMethod",
             "description": "Growth method."
           },
+          "og_sg": {
+            "description": "Wort original gravity, SG. Optional: same fallback as `volume_l`.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "packaged_on": {
             "description": "Date the pack was made.",
             "format": "date",
@@ -15268,6 +15148,14 @@
           },
           "target_cells_billion": {
             "description": "Target cell count, billions.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "volume_l": {
+            "description": "Wort volume, litres. Optional: a missing value uses the recipe version value; with no\nrecipe value the server returns a validation error.",
             "format": "double",
             "type": [
               "number",
@@ -72508,36 +72396,34 @@
                   "engine_version": "0.1.0",
                   "metrics": [
                     {
-                      "formula": {
-                        "doc_ref": "formuller/03",
-                        "id": "ibu.tinseth",
-                        "version": "1"
-                      },
-                      "inputs": [
-                        {
-                          "name": "boil_gravity_sg",
-                          "origin": "equipment",
-                          "unit": "SG",
-                          "value": 1.05
-                        }
-                      ],
+                      "metric": "og",
+                      "precision": 3,
+                      "unit": "SG",
+                      "value": 1.052
+                    },
+                    {
+                      "metric": "fg",
+                      "precision": 3,
+                      "unit": "SG",
+                      "value": 1.011
+                    },
+                    {
+                      "metric": "abv",
+                      "precision": 1,
+                      "unit": "%",
+                      "value": 5.4
+                    },
+                    {
                       "metric": "ibu",
-                      "steps": [
-                        {
-                          "contributions": [
-                            {
-                              "ref": "0192f1c07a3b70008000000000000011",
-                              "value": 40.0
-                            }
-                          ],
-                          "label": "Hop addition 1",
-                          "unit": "IBU",
-                          "value": 40.0
-                        }
-                      ],
+                      "precision": 1,
                       "unit": "IBU",
-                      "value": 40.0,
-                      "warnings": []
+                      "value": 40.0
+                    },
+                    {
+                      "metric": "color",
+                      "precision": 1,
+                      "unit": "SRM",
+                      "value": 8.0
                     }
                   ],
                   "schema_version": 1,

@@ -25,45 +25,7 @@ struct PhoneMetricExplanation: Codable, Sendable, Equatable {
     let metric: String
     let value: Double
     let unit: String
-    let formula: PhoneFormulaRef
-    let inputs: [PhoneExplanationInput]
-    let steps: [PhoneExplanationStep]
-    let warnings: [String]
-}
-
-/// The formula that produced a metric.
-struct PhoneFormulaRef: Codable, Sendable, Equatable {
-    let id: String
-    let version: String
-    let docRef: String?
-
-    enum CodingKeys: String, CodingKey {
-        case id
-        case version
-        case docRef = "doc_ref"
-    }
-}
-
-/// One input that a formula used.
-struct PhoneExplanationInput: Codable, Sendable, Equatable {
-    let name: String
-    let value: Double
-    let unit: String
-    let origin: String
-}
-
-/// One intermediate value of a metric.
-struct PhoneExplanationStep: Codable, Sendable, Equatable {
-    let label: String
-    let value: Double
-    let unit: String
-    let contributions: [PhoneStepContribution]
-}
-
-/// One part of a step value.
-struct PhoneStepContribution: Codable, Sendable, Equatable {
-    let ref: String
-    let value: Double
+    let precision: Int
 }
 
 // MARK: - Compact presentation
@@ -109,74 +71,18 @@ extension PhoneCalculationExplanation {
     }
 
     private func metricSection(_ metric: PhoneMetricExplanation, index: Int) -> PhoneCompactSection {
-        var fields: [PhoneCompactField] = [
+        let fields: [PhoneCompactField] = [
             PhoneCompactField(
                 id: "metric.\(index).value",
                 label: String(localized: "calculation.value", defaultValue: "Value"),
-                value: "\(metric.value) \(metric.unit)"
-            ),
-            PhoneCompactField(
-                id: "metric.\(index).formula",
-                label: String(localized: "calculation.formula", defaultValue: "Formula"),
-                value: metric.formula.displayText
-            ),
+                value: "\(metric.value.formatted(.number.precision(.fractionLength(metric.precision)))) \(metric.unit)"
+            )
         ]
-        appendInputs(metric.inputs, index: index, to: &fields)
-        appendSteps(metric.steps, index: index, to: &fields)
-        appendWarnings(metric.warnings, index: index, to: &fields)
         return PhoneCompactSection(
             id: "metric.\(index)",
             title: Self.metricTitle(for: metric.metric),
             fields: fields
         )
-    }
-
-    private func appendInputs(
-        _ inputs: [PhoneExplanationInput],
-        index: Int,
-        to fields: inout [PhoneCompactField]
-    ) {
-        for (inputIndex, input) in inputs.enumerated() {
-            fields.append(
-                PhoneCompactField(
-                    id: "metric.\(index).input.\(inputIndex)",
-                    label: input.name,
-                    value: "\(input.value) \(input.unit) · \(input.origin)"
-                )
-            )
-        }
-    }
-
-    private func appendSteps(
-        _ steps: [PhoneExplanationStep],
-        index: Int,
-        to fields: inout [PhoneCompactField]
-    ) {
-        for (stepIndex, step) in steps.enumerated() {
-            fields.append(
-                PhoneCompactField(
-                    id: "metric.\(index).step.\(stepIndex)",
-                    label: step.label,
-                    value: "\(step.value) \(step.unit)"
-                )
-            )
-        }
-    }
-
-    private func appendWarnings(
-        _ warnings: [String],
-        index: Int,
-        to fields: inout [PhoneCompactField]
-    ) {
-        for (warningIndex, warning) in warnings.enumerated() {
-            fields.append(
-                PhoneCompactField(
-                    id: "metric.\(index).warning.\(warningIndex)",
-                    label: String(localized: "calculation.warning", defaultValue: "Warning"),
-                    value: warning
-                )
-            )
-        }
     }
 
     private static func metricTitle(for metric: String) -> String {
@@ -194,15 +100,6 @@ extension PhoneCalculationExplanation {
         default:
             return metric
         }
-    }
-}
-
-extension PhoneFormulaRef {
-    var displayText: String {
-        if let docRef, !docRef.isEmpty {
-            return "\(id) v\(version) (\(docRef))"
-        }
-        return "\(id) v\(version)"
     }
 }
 
@@ -257,29 +154,7 @@ extension PhoneCalculationExplanation {
                     metric: "ibu",
                     value: 40,
                     unit: "IBU",
-                    formula: PhoneFormulaRef(id: "ibu.tinseth", version: "1", docRef: "formuller/03"),
-                    inputs: [
-                        PhoneExplanationInput(
-                            name: "boil_gravity_sg",
-                            value: 1.05,
-                            unit: "SG",
-                            origin: "equipment"
-                        )
-                    ],
-                    steps: [
-                        PhoneExplanationStep(
-                            label: "Hop addition 1",
-                            value: 40,
-                            unit: "IBU",
-                            contributions: [
-                                PhoneStepContribution(
-                                    ref: "0192f1c07a3b70008000000000000011",
-                                    value: 40
-                                )
-                            ]
-                        )
-                    ],
-                    warnings: []
+                    precision: 1
                 )
             ]
         )
