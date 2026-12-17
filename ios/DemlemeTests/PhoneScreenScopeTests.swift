@@ -419,4 +419,24 @@ extension PhoneScreenScopeTests {
         #expect(empty.resolvedSelection(current: "") == "")
         #expect(empty.resolvedSelection(current: "rv-1") == "")
     }
+
+    @Test func notificationInboxIsFullOnPhone() {
+        #expect(PhoneScreenScope.mode(for: .e61) == .full)
+        #expect(PhoneScreenScope.definition(for: .e61).screen == .e61)
+    }
+
+    @Test func notificationInboxUsesTheInboxConceptPanel() {
+        #expect(PhoneScreenScope.definition(for: .e61).conceptPanel == "pane-bk")
+    }
+
+    @Test func notificationInboxDocumentsListAndActionOperations() {
+        #expect(
+            PhoneScreenScope.definition(for: .e61).apiDependency ==
+                .documented(["notification_list", "notification_action"])
+        )
+    }
+
+    @Test func notificationInboxHasAnAdapter() {
+        #expect(PhoneScreenScope.hasAdapter(for: .e61))
+    }
 }

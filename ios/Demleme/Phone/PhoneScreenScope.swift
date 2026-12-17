@@ -32,6 +32,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e57 = "E57"
     case e58 = "E58"
     case e59 = "E59"
+    case e61 = "E61"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -116,7 +117,7 @@ private enum PhoneScreenDefinitions {
     private static let all: [PhoneScreenDefinition] = [
         e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e38, e44, e45, e51, e39, e40, e41, e42, e43, e52, e53,
         e55, e56,
-        e58, e59, e46, e47, e48, e49, e50, e57
+        e58, e59, e46, e47, e48, e49, e50, e57, e61
     ]
 
     static let e12 = PhoneScreenDefinition(
@@ -377,6 +378,16 @@ private enum PhoneScreenDefinitions {
             "notificationpreference_get",
             "notificationpreference_put"
         ])
+    )
+
+    /// E61: notification inbox. The compact adapter `PhoneNotificationsView` owns the
+    /// list, the empty state and the item actions. The list read and the item action
+    /// are the two server operations of this screen.
+    static let e61 = PhoneScreenDefinition(
+        screen: .e61,
+        conceptPanel: "pane-bk",
+        mode: .full,
+        apiDependency: .documented(["notification_list", "notification_action"])
     )
 }
 
