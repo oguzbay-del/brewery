@@ -49,6 +49,9 @@ use crate::{
 pub const PLAN_PERMISSION: &str = "batch.plan";
 /// Permission that records brewing data.
 pub const RECORD_PERMISSION: &str = "batch.record";
+
+/// Longest tasting note, in characters.
+const TASTING_NOTE_MAX: usize = 4000;
 /// Permission that reads batches.
 pub const READ_PERMISSION: &str = "recipe.view";
 /// Write permission of yeast harvests (`batch.edit` is not in the permission set).
@@ -102,6 +105,8 @@ pub struct Batch {
     pub engine_version: Option<String>,
     /// Notes.
     pub notes: Option<String>,
+    /// Tasting note of the batch (free text, at most 4000 characters).
+    pub tasting_note: Option<String>,
     /// Created at.
     pub created_at: DateTime<Utc>,
     /// Updated at.
@@ -115,7 +120,7 @@ pub struct Batch {
 const BATCH_COLUMNS: &str = "b.id, b.code, b.name, b.recipe_version_id, rv.recipe_id, \
     rv.number AS recipe_version_number, b.equipment_id, b.stage, b.planned_date, b.started_at, \
     b.completed_at, b.target_volume_l, b.actual_volume_l, b.engine_version, b.notes, \
-    b.created_at, b.updated_at, b.deleted_at, b.version";
+    b.tasting_note, b.created_at, b.updated_at, b.deleted_at, b.version";
 
 const BATCH_FROM: &str = "batches b JOIN recipe_versions rv \
     ON rv.workspace_id = b.workspace_id AND rv.id = b.recipe_version_id";
@@ -355,6 +360,9 @@ pub struct BatchPatch {
     pub equipment_id: Option<Uuid>,
     /// Notes.
     pub notes: Option<String>,
+    /// Tasting note (at most 4000 characters; `null` clears it). `batch.plan` or `batch.record`
+    /// may write it alone.
+    pub tasting_note: Option<String>,
 }
 
 /// Body of a stage transition.
@@ -461,7 +469,7 @@ fn batch_example() -> Value {
         "recipe_id": "0192f1c07a3b7000800000000000000d", "recipe_version_number": 1,
         "equipment_id": null, "stage": "planned", "planned_date": "2026-11-28",
         "started_at": null, "completed_at": null, "target_volume_l": 20.0, "actual_volume_l": null,
-        "engine_version": "0.1.0", "notes": null, "created_at": "2026-11-20T10:00:00Z",
+        "engine_version": "0.1.0", "notes": null, "tasting_note": null, "created_at": "2026-11-20T10:00:00Z",
         "updated_at": "2026-11-20T10:00:00Z", "deleted_at": null, "version": 1
     })
 }
@@ -605,6 +613,7 @@ pub async fn batch_list(
             "equipment_id": null, "stage": "planned", "planned_date": "2026-11-28",
             "started_at": null, "completed_at": null, "target_volume_l": 20.0,
             "actual_volume_l": null, "engine_version": "0.1.0", "notes": null,
+            "tasting_note": null,
             "created_at": "2026-11-20T10:00:00Z", "updated_at": "2026-11-20T10:00:00Z",
             "deleted_at": null, "version": 1})))
 )]
@@ -767,7 +776,9 @@ pub async fn batch_get(
     Ok(concurrency::conditional_get(&headers, row.version, &row))
 }
 
-/// Changes the name, plan or volume of a batch. A closed batch answers `409`.
+/// Changes the name, plan, volume or tasting note of a batch. A closed batch answers `409`.
+///
+/// `batch.plan` writes every field; `batch.record` writes `tasting_note` alone.
 #[utoipa::path(
     patch,
     path = "/v1/workspaces/{workspace_id}/batches/{id}",
@@ -789,9 +800,19 @@ pub async fn batch_update(
     headers: HeaderMap,
     MergePatch(patch): MergePatch<Value>,
 ) -> ApiResult<Response> {
-    ctx.require(PLAN_PERMISSION)?;
     if !patch.is_object() {
+        ctx.require(PLAN_PERMISSION)?;
         return Err(issue("/", "invalid"));
+    }
+    // A patch with only `tasting_note` needs `batch.plan` or `batch.record`; any other field
+    // needs `batch.plan`.
+    let note_only = patch
+        .as_object()
+        .is_some_and(|o| !o.is_empty() && o.keys().all(|k| k == "tasting_note"));
+    if note_only && ctx.has_permission(RECORD_PERMISSION) {
+        // Allowed.
+    } else {
+        ctx.require(PLAN_PERMISSION)?;
     }
     let mut tx = ctx.begin(&state.db).await?;
     let before = fetch_batch(&mut tx, id, true).await?;
@@ -804,7 +825,8 @@ pub async fn batch_update(
     let mut merged = json!({
         "name": before.name, "planned_date": before.planned_date,
         "target_volume_l": before.target_volume_l, "actual_volume_l": before.actual_volume_l,
-        "equipment_id": before.equipment_id, "notes": before.notes
+        "equipment_id": before.equipment_id, "notes": before.notes,
+        "tasting_note": before.tasting_note
     });
     merge(&mut merged, &patch);
     let input: BatchPatch = serde_json::from_value(merged).map_err(|e| {
@@ -812,9 +834,20 @@ pub async fn batch_update(
             FieldIssue::new("/", "invalid").with_params(json!({"reason": e.to_string()})),
         ])
     })?;
+    if input
+        .tasting_note
+        .as_ref()
+        .is_some_and(|n| n.chars().count() > TASTING_NOTE_MAX)
+    {
+        return Err(ApiError::validation(vec![
+            FieldIssue::new("/tasting_note", "too_long")
+                .with_params(json!({"max": TASTING_NOTE_MAX})),
+        ]));
+    }
     sqlx::query(
         "UPDATE batches SET name = $2, planned_date = $3, target_volume_l = $4, \
-             actual_volume_l = $5, equipment_id = $6, notes = $7, updated_by = $8 WHERE id = $1",
+             actual_volume_l = $5, equipment_id = $6, notes = $7, tasting_note = $9, \
+             updated_by = $8 WHERE id = $1",
     )
     .bind(id)
     .bind(input.name.unwrap_or_default())
@@ -824,6 +857,7 @@ pub async fn batch_update(
     .bind(input.equipment_id)
     .bind(&input.notes)
     .bind(ctx.identity.user_id)
+    .bind(&input.tasting_note)
     .execute(&mut *tx)
     .await
     .map_err(constraint_error)?;
@@ -1764,21 +1798,34 @@ pub async fn production_today(
 pub struct TankTourQuery {
     /// The tour date.
     pub date: NaiveDate,
-    /// Only the vessels of this site.
+    /// Only the vessels of this site. An unknown value returns an empty `items` list.
     pub site_id: Option<Uuid>,
 }
 
 /// The latest measurement of the batch in a vessel.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct TankTourMeasurement {
-    /// Measurement kind (for example `gravity`, `temperature`, `ph`).
+    /// Stored measurement kind: `sg` (unit `SG`), `temp_c` (unit `°C`) or `ph` (unit `pH`).
     pub kind: String,
     /// Value in SI units.
     pub value: f64,
-    /// Unit of the value.
+    /// Unit of the value: `SG`, `°C` or `pH`.
     pub unit: String,
     /// When it was measured.
     pub at: DateTime<Utc>,
+}
+
+/// The next planned task of the batch in a vessel.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TankTourTask {
+    /// The batch step.
+    pub step_id: Uuid,
+    /// Name of the step.
+    pub name: String,
+    /// Step kind, as in `BatchStep.kind`.
+    pub kind: String,
+    /// Planned end of the step.
+    pub planned_end_at: DateTime<Utc>,
 }
 
 /// An alert of a vessel in the tour.
@@ -1801,12 +1848,14 @@ pub struct TankTourItem {
     pub batch_id: Option<Uuid>,
     /// Name of the batch.
     pub batch_name: Option<String>,
-    /// Status of the vessel or of its batch stage.
+    /// The stage of the batch in the vessel, or `empty`.
     pub status: String,
     /// Days since the batch entered the vessel; none when the vessel is empty.
     pub days_in_vessel: Option<i32>,
     /// The latest measurement of the batch; none when it has none.
     pub last_measurement: Option<TankTourMeasurement>,
+    /// The next planned task of the batch; none when the vessel is empty or no task is planned.
+    pub next_task: Option<TankTourTask>,
     /// Alerts of the vessel. The server decides them; the client does no calculation.
     pub alerts: Vec<TankTourAlert>,
 }
@@ -1830,15 +1879,18 @@ pub struct TankTour {
     params(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
         ("date" = NaiveDate, Query, description = "Tour date (YYYY-MM-DD)"),
-        ("site_id" = Option<Uuid>, Query, description = "Only the vessels of this site")
+        ("site_id" = Option<Uuid>, Query,
+            description = "Only the vessels of this site; an unknown value returns an empty list")
     ),
     responses((status = 200, description = "The tank tour", body = TankTour,
         example = json!({"date": "2027-01-10", "items": [{
             "vessel_id": "0192f1c07a3b7000800000000000000e", "vessel_name": "FV-1",
             "batch_id": "0192f1c07a3b70008000000000000010", "batch_name": "Pale ale",
             "status": "fermenting", "days_in_vessel": 4,
-            "last_measurement": {"kind": "gravity", "value": 1.02, "unit": "SG",
+            "last_measurement": {"kind": "sg", "value": 1.02, "unit": "SG",
                 "at": "2027-01-10T07:30:00Z"},
+            "next_task": {"step_id": "0192f1c07a3b70008000000000000020", "name": "Dry hop",
+                "kind": "ferment", "planned_end_at": "2027-01-12T08:00:00Z"},
             "alerts": [{"code": "stale_measurement", "severity": "warning"}]}]})))
 )]
 // contract only, see #991-#994
@@ -2733,7 +2785,7 @@ mod spec {
         file_op("batch_get", Some("recipe.view"), None, READ),
         file_op(
             "batch_update",
-            Some("batch.plan"),
+            Some("batch.plan, batch.record"),
             Some(Concurrency::Optimistic),
             UPDATE,
         ),

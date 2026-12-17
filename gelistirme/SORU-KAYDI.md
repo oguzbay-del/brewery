@@ -54,3 +54,17 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 ## Otomatik kabul edilenler
 
 Bu turda otomatik kabul edilen karar yok; her soru cevaplandı.
+
+## 2026-12-17: Standing owner decision (Oğuz): do not ask, take the recommended option
+
+- **Decision:** Oğuz chose to receive no questions for reversible choices. Claude continues with the recommended option and records it here and on GitHub. Source: owner message in the Claude session of 2026-12-17.
+- **Scope:** reversible technical choices (queue order, labels, rebase and repair routing, agent and model choice, reassignment between DeepSeek and Kaptan during maintenance).
+- **Unchanged (owner approval stays required):** production release, version, deletion, data and security decisions, dependency approval (`/dep-onay`, owner types it), direct `main` push (except docs fast-forward), merge rules, CI policy, paid services, product scope.
+- **Open owner items, not auto-decided:** #1635 (catalog labels approval), #1637 (#1005 conflicting owner answers), #887, K14/K15.
+
+## 2026-12-17: Owner decision (Oğuz): no second reviewer, Claude merges
+
+- **Decision:** There is no second approver or second reviewer. Only the owner exists. Claude holds full merge authority and merges PRs without another reviewer, including class C. Source: owner messages in the Claude session of 2026-12-17.
+- **Effect:** The rule "class C needs a review by Codex or another actor" no longer blocks merge. Claude still checks CI on the current head, the expected head SHA, stop labels and scope. Claude still uses an Opus review for security paths as a quality choice, not as a gate.
+- **Unchanged:** `/dep-onay` is typed by the owner (CI gate), production release, version, deletion, data and security approvals, paid services.
+- **Recipe release:** see K35 in PR #1648 (single owner may approve and release own recipe).

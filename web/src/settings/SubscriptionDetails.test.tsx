@@ -83,6 +83,7 @@ function visibleTextNodes(root: HTMLElement): string[] {
 afterEach(() => {
   cleanup();
   document.documentElement.removeAttribute('data-theme');
+  vi.unstubAllGlobals();
 });
 
 describe('SubscriptionDetails', () => {
@@ -113,6 +114,24 @@ describe('SubscriptionDetails', () => {
         labels.checkout,
         labels.portal,
       ]);
+    });
+
+    it('does not make network requests', () => {
+      // The screen parent calls GET /v1/billing, POST /v1/billing/checkout
+      // and POST /v1/billing/portal. This presentational component must not.
+      const fetchMock = vi.fn(() => {
+        throw new Error('Unexpected network access');
+      });
+      vi.stubGlobal('fetch', fetchMock);
+
+      renderDetails({
+        checkout: granted,
+        portal: granted,
+        onCheckout: vi.fn(),
+        onPortal: vi.fn(),
+      });
+
+      expect(fetchMock).toHaveBeenCalledTimes(0);
     });
   });
 
@@ -153,6 +172,13 @@ describe('SubscriptionDetails', () => {
       expect(screen.getByText(nextValues.planName)).toBeTruthy();
       expect(screen.queryByText(staleValues.planName)).toBeNull();
       expect(screen.queryByText(labels.trialEnd)).toBeNull();
+    });
+
+    it('ignores a pending action while the summary loads', () => {
+      renderDetails({ status: 'loading', pendingAction: 'checkout' });
+      expect(screen.getByRole('status').textContent).toBe(labels.loading);
+      expect(screen.queryByText(labels.pending)).toBeNull();
+      expect(screen.queryByRole('button')).toBeNull();
     });
 
     it('updates the named region busy state across loading, ready, pending and error', () => {
@@ -219,6 +245,13 @@ describe('SubscriptionDetails', () => {
       expect(screen.queryByText(labels.seats)).toBeNull();
     });
 
+    it('renders only the title when status is ready but values are missing', () => {
+      const { container } = renderDetails({ values: undefined });
+      expect(screen.getByRole('region', { name: labels.title })).toBeTruthy();
+      expect(container.querySelector('dl')).toBeNull();
+      expect(visibleTextNodes(container)).toEqual([labels.title]);
+    });
+
     it('renders the empty state', () => {
       renderDetails({ status: 'empty' });
       expect(screen.getByText(labels.emptyTitle)).toBeTruthy();
@@ -239,6 +272,7 @@ describe('SubscriptionDetails', () => {
       expect(container.querySelectorAll('a, form, input, iframe, select, textarea')).toHaveLength(
         0,
       );
+      expect(container.innerHTML).not.toMatch(/https?:\/\//);
     });
 
     it('calls the action handlers when the caller permits the actions', () => {
@@ -412,6 +446,27 @@ describe('SubscriptionDetails', () => {
       expect(screen.queryByText(labels.pending)).toBeNull();
       expect(screen.queryByRole('button')).toBeNull();
     });
+
+    it('shows both server notices when already subscribed and billing is unavailable', () => {
+      renderDetails({ alreadySubscribed: true, billingUnavailable: true });
+
+      expect(screen.getByText(labels.alreadySubscribed)).toBeTruthy();
+      expect(screen.getByText(labels.billingUnavailable)).toBeTruthy();
+      expect(screen.getAllByRole('status')).toHaveLength(2);
+    });
+
+    it('hides the web billing notices for an App Store subscription', () => {
+      renderDetails({
+        source: 'app_store',
+        alreadySubscribed: true,
+        billingUnavailable: true,
+      });
+
+      expect(screen.getByText(labels.appStoreNotice)).toBeTruthy();
+      expect(screen.queryByText(labels.alreadySubscribed)).toBeNull();
+      expect(screen.queryByText(labels.billingUnavailable)).toBeNull();
+      expect(screen.queryByRole('status')).toBeNull();
+    });
   });
 
   describe('error state', () => {
@@ -448,6 +503,13 @@ describe('SubscriptionDetails', () => {
     it('shows no retry control when the caller passes no handler', () => {
       renderDetails({ status: 'error' });
       expect(screen.queryByRole('button')).toBeNull();
+    });
+
+    it('ignores a pending action in the error state', () => {
+      renderDetails({ status: 'error', pendingAction: 'checkout', onRetry: vi.fn() });
+      expect(screen.getByRole('alert')).toBeTruthy();
+      expect(screen.queryByText(labels.pending)).toBeNull();
+      expect(screen.queryByRole('status')).toBeNull();
     });
   });
 

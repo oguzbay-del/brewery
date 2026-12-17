@@ -1244,6 +1244,97 @@ async fn an_invitation_works_once_for_seven_days_and_can_be_revoked(pool: PgPool
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn invitation_preview_shows_status_to_the_token_holder(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "business").await;
+    let base = format!("/v1/workspaces/{ws}");
+    let all = roles(&w, ws, &owner).await;
+    let role = role_id(&all, "operator");
+    let email = unique_email();
+    let r = post_as(
+        &w,
+        &format!("{base}/invitations"),
+        &owner,
+        json!({"email": email, "role_id": role}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{:?}", r.body);
+    let token = token_for(&w, &email);
+    let preview = |t: String| {
+        let w = &w;
+        async move {
+            call(
+                w,
+                "POST",
+                "/v1/invitations/preview",
+                None,
+                Some(json!({"token": t})),
+                &[],
+            )
+            .await
+        }
+    };
+
+    // No session needed; the body has exactly four fields and no address, token or inviter.
+    let r = preview(token.clone()).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(r.body["status"], "pending");
+    assert!(
+        r.body["workspace_name"]
+            .as_str()
+            .is_some_and(|n| !n.is_empty())
+    );
+    assert!(r.body["role_name"].as_str().is_some_and(|n| !n.is_empty()));
+    assert!(r.body["expires_at"].as_str().is_some());
+    let mut keys: Vec<_> = r.body.as_object().unwrap().keys().cloned().collect();
+    keys.sort();
+    assert_eq!(
+        keys,
+        ["expires_at", "role_name", "status", "workspace_name"]
+    );
+    assert!(!r.body.to_string().contains(&email));
+    assert!(!r.body.to_string().contains(&token));
+
+    // Unknown and over-long tokens are 404.
+    assert_eq!(
+        preview("garbage".into()).await.status,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(preview("a".repeat(257)).await.status, StatusCode::NOT_FOUND);
+
+    // Expired: preview says so, accept still answers 404.
+    sqlx::query(
+        "UPDATE invitations SET expires_at = now() - interval '1 second' WHERE accepted_at IS NULL",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    let r = preview(token.clone()).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(r.body["status"], "expired");
+    let late = login(&w).await;
+    assert_eq!(
+        accept(&w, &late, &token).await.status,
+        StatusCode::NOT_FOUND
+    );
+
+    // Accepted and revoked invitations stay 404.
+    let email = unique_email();
+    post_as(
+        &w,
+        &format!("{base}/invitations"),
+        &owner,
+        json!({"email": email, "role_id": role}),
+    )
+    .await;
+    let token = token_for(&w, &email);
+    let guest = login(&w).await;
+    assert_eq!(accept(&w, &guest, &token).await.status, StatusCode::OK);
+    assert_eq!(preview(token).await.status, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn invitation_mail_reaches_mailpit(pool: PgPool) {
     let smtp = SmtpMailer::new("127.0.0.1", 1025, "GRISTORA <no-reply@gristora.local>");
     let w = world_with(&pool, Redis::disabled(), Some(smtp)).await;
