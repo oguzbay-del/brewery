@@ -108,14 +108,9 @@ private actor ProductScreenTransport: ClientTransport {
         """
         {"engine_version":"1.0.0","schema_version":1,"source":"engine","metrics":[\
         {"metric":"og","value":1.052,"unit":"SG",\
-        "formula":{"id":"og_from_fermentables","version":"1.0.0","doc_ref":null},\
-        "inputs":[{"name":"batch_volume","value":0.02,"unit":"m3","origin":"recipe"}],\
-        "steps":[{"label":"Extract","value":9.1,"unit":"kg",\
-        "contributions":[{"ref":"line-1","value":9.1}]}],\
-        "warnings":[]},\
+        "precision":3},\
         {"metric":"ibu","value":40.0,"unit":"IBU",\
-        "formula":{"id":"ibu_tinseth","version":"1.0.0","doc_ref":"formuller/ibu"},\
-        "inputs":[],"steps":[],"warnings":["High alpha acid value."]}\
+        "precision":1}\
         ]}
         """
     }
@@ -234,14 +229,7 @@ struct ProductScreenServiceTests {
         #expect(result.metrics.map(\.id) == ["og", "ibu"])
         #expect(result.metrics.map(\.value) == [1.052, 40])
         #expect(result.metrics.map(\.unit) == ["SG", "IBU"])
-        #expect(result.metrics.map(\.formula) == [
-            "og_from_fermentables@1.0.0",
-            "ibu_tinseth@1.0.0",
-        ])
-        #expect(result.metrics.map(\.docRef) == [nil, "formuller/ibu"])
-        #expect(result.metrics[0].inputs.map(\.origin) == ["recipe"])
-        #expect(result.metrics[0].steps.first?.contributions.first?.ref == "line-1")
-        #expect(result.metrics[1].warnings == ["High alpha acid value."])
+        #expect(result.metrics.map(\.precision) == [3, 1])
 
         let records = await transport.records
         let request = try #require(records.last)
