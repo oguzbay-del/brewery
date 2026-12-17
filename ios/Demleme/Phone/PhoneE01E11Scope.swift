@@ -108,6 +108,8 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
             // Read-only screen. The server sends the data. Do not add a mutation action.
             []
         case .e04:
+            // Brew day on iPhone (#1271): complete one step and record one
+            // measurement. The user cannot plan a batch on iPhone.
             [.completeStep, .recordMeasurement]
         case .e05:
             [.scanDocument, .completeStep]
@@ -132,6 +134,8 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e03:
             ["recipe_list", "recipe_get"]
         case .e04:
+            // Brew day reads and updates in #1271. The list is the brew day
+            // API dependency of E04; this task adds no new operation.
             [
                 "batch_get",
                 "batchstep_list",
