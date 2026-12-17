@@ -1175,17 +1175,30 @@ async fn batch_tasting_note_permissions_limit_and_clear(pool: PgPool) {
 
     // Write and read back.
     let tag = get(&w, &path).await.header("etag").to_owned();
-    let up = patch(&w, &path, json!({"tasting_note": "Citrus, light body"}), &tag).await;
+    let up = patch(
+        &w,
+        &path,
+        json!({"tasting_note": "Citrus, light body"}),
+        &tag,
+    )
+    .await;
     assert_eq!(up.status, StatusCode::OK, "{}", up.body);
     assert_eq!(up.body["tasting_note"], "Citrus, light body");
-    assert_eq!(get(&w, &path).await.body["tasting_note"], "Citrus, light body");
+    assert_eq!(
+        get(&w, &path).await.body["tasting_note"],
+        "Citrus, light body"
+    );
 
     // 4001 characters: 422 with an issue at /tasting_note. 4000 characters pass.
     let tag = etag(&up);
     let long = "\u{e9}".repeat(4001);
     let bad = patch(&w, &path, json!({"tasting_note": long}), &tag).await;
     assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.body);
-    assert!(bad.body.to_string().contains("/tasting_note"), "{}", bad.body);
+    assert!(
+        bad.body.to_string().contains("/tasting_note"),
+        "{}",
+        bad.body
+    );
     let ok = patch(&w, &path, json!({"tasting_note": "x".repeat(4000)}), &tag).await;
     assert_eq!(ok.status, StatusCode::OK, "{}", ok.body);
 
