@@ -1035,7 +1035,10 @@ export interface paths {
         delete: operations["batch_delete"];
         options?: never;
         head?: never;
-        /** Changes the name, plan or volume of a batch. A closed batch answers `409`. */
+        /**
+         * Changes the name, plan, volume or tasting note of a batch. A closed batch answers `409`.
+         * @description `batch.plan` writes every field; `batch.record` writes `tasting_note` alone.
+         */
         patch: operations["batch_update"];
         trace?: never;
     };
@@ -4686,6 +4689,8 @@ export interface components {
              * @description Target volume, L.
              */
             target_volume_l?: number | null;
+            /** @description Tasting note of the batch (free text, at most 4000 characters). */
+            tasting_note?: string | null;
             /**
              * Format: date-time
              * @description Updated at.
@@ -4793,6 +4798,11 @@ export interface components {
              * @description Target volume, L.
              */
             target_volume_l?: number | null;
+            /**
+             * @description Tasting note (at most 4000 characters; `null` clears it). `batch.plan` or `batch.record`
+             *     may write it alone.
+             */
+            tasting_note?: string | null;
         };
         /** @description Quality of a batch: spec limits, laboratory results and release state. */
         BatchQuality: {
@@ -7831,6 +7841,8 @@ export interface components {
                  * @description Target volume, L.
                  */
                 target_volume_l?: number | null;
+                /** @description Tasting note of the batch (free text, at most 4000 characters). */
+                tasting_note?: string | null;
                 /**
                  * Format: date-time
                  * @description Updated at.
@@ -18267,6 +18279,7 @@ export interface operations {
                      *           "stage": "planned",
                      *           "started_at": null,
                      *           "target_volume_l": 20,
+                     *           "tasting_note": null,
                      *           "updated_at": "2026-11-20T10:00:00Z",
                      *           "version": 1
                      *         }
@@ -18408,6 +18421,7 @@ export interface operations {
                      *       "stage": "planned",
                      *       "started_at": null,
                      *       "target_volume_l": 20,
+                     *       "tasting_note": null,
                      *       "updated_at": "2026-11-20T10:00:00Z",
                      *       "version": 1
                      *     }
@@ -18726,6 +18740,7 @@ export interface operations {
                      *       "stage": "planned",
                      *       "started_at": null,
                      *       "target_volume_l": 20,
+                     *       "tasting_note": null,
                      *       "updated_at": "2026-11-20T10:00:00Z",
                      *       "version": 1
                      *     }
@@ -19020,6 +19035,7 @@ export interface operations {
                      *       "stage": "planned",
                      *       "started_at": null,
                      *       "target_volume_l": 20,
+                     *       "tasting_note": null,
                      *       "updated_at": "2026-11-20T10:00:00Z",
                      *       "version": 1
                      *     }
@@ -21719,6 +21735,7 @@ export interface operations {
                      *       "stage": "planned",
                      *       "started_at": null,
                      *       "target_volume_l": 20,
+                     *       "tasting_note": null,
                      *       "updated_at": "2026-11-20T10:00:00Z",
                      *       "version": 1
                      *     }

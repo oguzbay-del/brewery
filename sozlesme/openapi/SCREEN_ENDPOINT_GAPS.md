@@ -27,7 +27,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E12 | Existing | `water_profiles_*`, `mash_profiles_*`, tool operations | core; settings permissions | No | Profile-match composition remains frontend work. |
 | E13 | Partial | `mash_profiles_*`, `recipe_version_get` | core; settings and recipe permissions | No | No dedicated yeast-starter workflow operation. |
 | E14 | Existing | `import_create`, `import_get`, `import_apply` | core; `data.import` | No | None in the endpoint contract. |
-| E15 | Existing | `batch_summary`, `batchactual_*`, `batchstep_list` | core; `recipe.view`, batch permissions | No | Tasting-note semantics are not explicit. |
+| E15 | Existing | `batch_summary`, `batchactual_*`, `batchstep_list`, `batch_update` (`tasting_note`), `batchstep_update` | core; `recipe.view`, batch permissions | No | `tasting_note` is a free-text field of the batch (max 4000 characters) written with `batch_update` by `batch.plan` or `batch.record`; calibration acceptance is `batchstep_update` with `status = "done"`. |
 | E16 | Existing | `tool_*` | core; `tools.use` or operation-specific permission | No | None in the endpoint contract. |
 | E17 | Existing | `ingredient_*` | core; `recipe.view`, `ingredient.manage` | No | None in the endpoint contract. |
 | E18 | Existing | `recipe_version_compare` | core; `recipe.view` | No | None in the endpoint contract. |

@@ -1160,3 +1160,99 @@ async fn batch_update_and_permissions(pool: PgPool) {
         StatusCode::NOT_FOUND
     );
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batch_tasting_note_permissions_limit_and_clear(pool: PgPool) {
+    let _key_guard = PACKAGE_KEY_TEST_LOCK.lock().await;
+    key();
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let b = start_batch(&w, &version, json!({})).await;
+    let id = b["id"].as_str().unwrap();
+    assert!(b["tasting_note"].is_null());
+    let path = format!("/batches/{id}");
+    let etag = |r: &support::Reply| r.header("etag").to_owned();
+
+    // Write and read back.
+    let tag = get(&w, &path).await.header("etag").to_owned();
+    let up = patch(
+        &w,
+        &path,
+        json!({"tasting_note": "Citrus, light body"}),
+        &tag,
+    )
+    .await;
+    assert_eq!(up.status, StatusCode::OK, "{}", up.body);
+    assert_eq!(up.body["tasting_note"], "Citrus, light body");
+    assert_eq!(
+        get(&w, &path).await.body["tasting_note"],
+        "Citrus, light body"
+    );
+
+    // 4001 characters: 422 with an issue at /tasting_note. 4000 characters pass.
+    let tag = etag(&up);
+    let long = "\u{e9}".repeat(4001);
+    let bad = patch(&w, &path, json!({"tasting_note": long}), &tag).await;
+    assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.body);
+    assert!(
+        bad.body.to_string().contains("/tasting_note"),
+        "{}",
+        bad.body
+    );
+    let ok = patch(&w, &path, json!({"tasting_note": "x".repeat(4000)}), &tag).await;
+    assert_eq!(ok.status, StatusCode::OK, "{}", ok.body);
+
+    // Only batch.record: the note passes, any other field is 403. Neither permission: 403.
+    let recorder = Uuid::now_v7();
+    let nobody = Uuid::now_v7();
+    for (u, n) in [(recorder, "R"), (nobody, "N")] {
+        sqlx::query("INSERT INTO users (id, display_name) VALUES ($1, $2)")
+            .bind(u)
+            .bind(n)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    w.auth.add(recorder, w.ws, &["recipe.view", "batch.record"]);
+    w.auth.add(nobody, w.ws, &["recipe.view"]);
+    let tag = etag(&ok);
+    let as_user = |u: Uuid, body: Value, tag: String| {
+        let w = &w;
+        let path = path.clone();
+        async move { call_as(w, u, "PATCH", &path, Some(body), &[("if-match", &tag)]).await }
+    };
+    let r = as_user(recorder, json!({"tasting_note": "Dry finish"}), tag.clone()).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let tag = etag(&r);
+    let r = as_user(recorder, json!({"name": "Nope"}), tag.clone()).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    let r = as_user(
+        recorder,
+        json!({"name": "Nope", "tasting_note": "x"}),
+        tag.clone(),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    let r = as_user(nobody, json!({"tasting_note": "x"}), tag.clone()).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+
+    // null clears the note.
+    let cleared = patch(&w, &path, json!({"tasting_note": null}), &tag).await;
+    assert_eq!(cleared.status, StatusCode::OK, "{}", cleared.body);
+    assert!(cleared.body["tasting_note"].is_null());
+
+    // Calibration acceptance stays batchstep_update with status done.
+    let steps = get(&w, &format!("{path}/steps")).await;
+    let step = steps.body["items"][0]["id"].as_str().unwrap();
+    let s = call_as(
+        &w,
+        w.admin,
+        "PATCH",
+        &format!("{path}/steps/{step}"),
+        Some(json!({"status": "done"})),
+        &[],
+    )
+    .await;
+    assert_eq!(s.status, StatusCode::OK, "{}", s.body);
+    assert!(s.body["actual_end_at"].is_string());
+}
