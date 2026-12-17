@@ -98,6 +98,8 @@ enum PhoneScreenScope {
             action == .startBatch
         case .e62:
             false
+        case .e63:
+            false
         default:
             false
         }
@@ -118,322 +120,67 @@ private enum PhoneScreenDefinitions {
         uniqueKeysWithValues: all.map { ($0.screen, $0) }
     )
 
+    private static func d(
+        _ screen: PhoneScreenKey,
+        _ panel: String,
+        _ mode: PhoneScreenMode,
+        _ api: PhoneAPIDependency
+    ) -> PhoneScreenDefinition {
+        PhoneScreenDefinition(screen: screen, conceptPanel: panel, mode: mode, apiDependency: api)
+    }
+
     private static let all: [PhoneScreenDefinition] = [
-        e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e38, e44, e45, e51, e39, e40, e41, e42, e43, e52, e53,
-        e55, e56,
-        e58, e59, e46, e47, e48, e49, e50, e57, e61, e62, e63
-    ]
-
-    static let e12 = PhoneScreenDefinition(
-        screen: .e12,
-        conceptPanel: "pane-wa",
-        mode: .readOnly,
-        apiDependency: .documented(["water_profiles_list", "water_profiles_get"])
-    )
-
-    static let e13 = PhoneScreenDefinition(
-        screen: .e13,
-        conceptPanel: "pane-mm",
-        mode: .readOnly,
-        apiDependency: .documented(["mash_profiles_list", "mash_profiles_get"])
-    )
-
-    static let e15 = PhoneScreenDefinition(
-        screen: .e15,
-        conceptPanel: "pane-bs",
-        mode: .shortActions,
-        apiDependency: .partial(
-            operations: ["batch_summary"],
-            missing: ["tasting note write", "calibration acceptance"]
-        )
-    )
-
-    static let e16 = PhoneScreenDefinition(
-        screen: .e16,
-        conceptPanel: "pane-tools",
-        mode: .full,
-        apiDependency: .documented([
-            "tool_refractometer_unfermented",
-            "tool_refractometer_fermenting",
-            "tool_carbonation",
-            "tool_dilution",
-            "tool_gravity_convert"
-        ])
-    )
-
-    static let e17 = PhoneScreenDefinition(
-        screen: .e17,
-        conceptPanel: "pane-ing",
-        mode: .readOnly,
-        apiDependency: .documented(["ingredient_list", "ingredient_get"])
-    )
-
-    static let e19 = PhoneScreenDefinition(
-        screen: .e19,
-        conceptPanel: "pane-td",
-        mode: .shortActions,
-        apiDependency: .partial(
-            operations: ["batchstep_list", "batchstep_update"],
-            missing: ["Today aggregate read"]
-        )
-    )
-
-    static let e20 = PhoneScreenDefinition(
-        screen: .e20,
-        conceptPanel: "pane-ap",
-        mode: .readOnly,
-        apiDependency: .missing("approval queue read")
-    )
-
-    static let e22 = PhoneScreenDefinition(
-        screen: .e22,
-        conceptPanel: "pane-cip",
-        mode: .shortActions,
-        apiDependency: .missing("CIP step and completion operations")
-    )
-
-    static let e24 = PhoneScreenDefinition(
-        screen: .e24,
-        conceptPanel: "pane-sh",
-        mode: .full,
-        apiDependency: .existingOwner("#391")
-    )
-
-    static let e25 = PhoneScreenDefinition(
-        screen: .e25,
-        conceptPanel: "pane-ym",
-        mode: .readOnly,
-        apiDependency: .missing("yeast generation read")
-    )
-
-    static let e44 = PhoneScreenDefinition(
-        screen: .e44,
-        conceptPanel: "pane-lb",
-        mode: .outOfScope,
-        apiDependency: .existingOwner("iPad and web")
-    )
-
-    /// E45 is out of iPhone scope. The plan lists the tank tour output for iPad and
-    /// web only. This entry records the key. It declares no API dependency.
-    static let e45 = PhoneScreenDefinition(
-        screen: .e45,
-        conceptPanel: "pane-tt",
-        mode: .outOfScope,
-        apiDependency: .documented([])
-    )
-
-    static let e51 = PhoneScreenDefinition(
-        screen: .e51,
-        conceptPanel: "pane-hw",
-        mode: .readOnly,
-        apiDependency: .documented(["recipe_version_calculation_explain"])
-    )
-
-    /// Tank transfer, split and merge stay on iPad and web.
-    static let e39 = PhoneScreenDefinition(
-        screen: .e39,
-        conceptPanel: "pane-mv",
-        mode: .outOfScope,
-        apiDependency: .documented([])
-    )
-
-    /// Shared-device user switching stays on iPad and web.
-    static let e40 = PhoneScreenDefinition(
-        screen: .e40,
-        conceptPanel: "pane-us",
-        mode: .outOfScope,
-        apiDependency: .documented([])
-    )
-
-    /// User invitation and roles stay on iPad and web.
-    static let e41 = PhoneScreenDefinition(
-        screen: .e41,
-        conceptPanel: "pane-us",
-        mode: .outOfScope,
-        apiDependency: .documented([])
-    )
-
-    /// The plan lists the audit log for iPad and web only.
-    static let e42 = PhoneScreenDefinition(
-        screen: .e42,
-        conceptPanel: "pane-au",
-        mode: .outOfScope,
-        apiDependency: .documented([])
-    )
-
-    /// Quality deviations stay on iPad and web.
-    static let e43 = PhoneScreenDefinition(
-        screen: .e43,
-        conceptPanel: "pane-dvx",
-        mode: .outOfScope,
-        apiDependency: .documented([])
-    )
-
-    /// E52 (own ingredient) is an iPad and web screen. The iPhone shows no screen for it.
-    static let e52 = PhoneScreenDefinition(
-        screen: .e52,
-        conceptPanel: "pane-ci",
-        mode: .outOfScope,
-        apiDependency: .missing("own ingredient")
-    )
-
-    /// E53 is the water report. The plan gives it to iPad and web only, so iPhone
-    /// needs no server operation for this key.
-    static let e53 = PhoneScreenDefinition(
-        screen: .e53,
-        conceptPanel: "pane-wr",
-        mode: .outOfScope,
-        apiDependency: .documented([])
-    )
-
-    /// E56 (Today layout edit) is not an iPhone screen. iPad and web own this work,
-    /// so the iPhone needs no server operation for this key.
-    static let e56 = PhoneScreenDefinition(
-        screen: .e56,
-        conceptPanel: "pane-dz",
-        mode: .outOfScope,
-        apiDependency: .documented([])
-    )
-
-    /// E58 is out of iPhone scope. The plan gives it to iPad and web only.
-    /// No iPhone operation is required, so the documented set is empty.
-    static let e58 = PhoneScreenDefinition(
-        screen: .e58,
-        conceptPanel: "pane-md",
-        mode: .outOfScope,
-        apiDependency: .documented([])
-    )
-
-    /// E59 (containers and equipment settings) is out of iPhone scope. The plan lists
-    /// the work for iPad and web only, so there is no iPhone API dependency.
-    static let e59 = PhoneScreenDefinition(
-        screen: .e59,
-        conceptPanel: "pane-kp",
-        mode: .outOfScope,
-        apiDependency: .missing("iPhone scope excluded; iPad and web only")
-    )
-
-    /// Style guide comparison stays on iPad and web. The iPhone scope table lists it
-    /// under "Yok (iPad ve web)", so this key has no iPhone screen and no iPhone API.
-    static let e38 = PhoneScreenDefinition(
-        screen: .e38,
-        conceptPanel: "pane-sg",
-        mode: .outOfScope,
-        apiDependency: .existingOwner("iPad and web only (style_fit_get)")
-    )
-
-    static let e46 = PhoneScreenDefinition(
-        screen: .e46,
-        conceptPanel: "pane-pb",
-        mode: .shortActions,
-        apiDependency: .documented(["batch_create"])
-    )
-
-    /// E47 (recipe scaling) is for iPad and web only. The plan lists it in the
-    /// "Yok (iPad ve web)" row of the iPhone scope table, so it has no iPhone
-    /// operations and no iPhone action.
-    static let e47 = PhoneScreenDefinition(
-        screen: .e47,
-        conceptPanel: "pane-sc",
-        mode: .outOfScope,
-        apiDependency: .documented([])
-    )
-
-    /// E48 on iPhone is read-only: the session list and sign-out of a session
-    /// (`me_sessions_list`, `me_session_revoke`). Account deletion stays on iPad and web (#1315).
-    static let e48 = PhoneScreenDefinition(
-        screen: .e48,
-        conceptPanel: "pane-ac",
-        mode: .readOnly,
-        apiDependency: .documented(["me_sessions_list", "me_session_revoke"])
-    )
-
-    static let e49 = PhoneScreenDefinition(
-        screen: .e49,
-        conceptPanel: "pane-tk",
-        mode: .readOnly,
-        apiDependency: .documented(["vessels_get", "vessels_history", "batch_list"])
-    )
-
-    static let e50 = PhoneScreenDefinition(
-        screen: .e50,
-        conceptPanel: "pane-lt",
-        mode: .readOnly,
-        apiDependency: .missing("lot traceability report")
-    )
-
-    /// E55 is the operator view. The plan gives the operator view to the production
-    /// screens on iPad and web only. The iPhone scope excludes this setting, so it
-    /// needs no server operation and no iPhone screen.
-    static let e55 = PhoneScreenDefinition(
-        screen: .e55,
-        conceptPanel: "pane-op",
-        mode: .outOfScope,
-        apiDependency: .missing("iPhone scope excluded; iPad and web only")
-    )
-
-    /// E57: personal notification settings. The contract has read and write for
-    /// these preferences only; team-level rule settings stay on iPad and web.
-    static let e57 = PhoneScreenDefinition(
-        screen: .e57,
-        conceptPanel: "pane-nt",
-        mode: .shortActions,
-        apiDependency: .documented([
-            "notificationpreference_get",
-            "notificationpreference_put"
-        ])
-    )
-
-    /// E61: notification inbox. The compact adapter `PhoneNotificationsView` owns the
-    /// list, the empty state and the item actions. The list read and the item action
-    /// are the two server operations of this screen.
-    static let e61 = PhoneScreenDefinition(
-        screen: .e61,
-        conceptPanel: "pane-bk",
-        mode: .full,
-        apiDependency: .documented(["notification_list", "notification_action"])
-    )
-
-    /// E62: sign-in and account linking. The compact adapter `PhoneSignInView` owns
-    /// the layout. The host owns the real Store and the auth flow. Google sign-in
-    /// uses the system browser session. This entry lists the server operations only.
-    static let e62 = PhoneScreenDefinition(
-        screen: .e62,
-        conceptPanel: "pane-gi",
-        mode: .full,
-        apiDependency: .documented([
-            "auth_apple_login",
-            "auth_google_login",
-            "auth_email_start",
-            "auth_email_verify",
-            "me_identities_list",
-            "me_identities_link",
-            "me_identities_unlink",
-            "me_passkeys_list",
-            "me_passkeys_delete",
-            "me_passkeys_registration_start",
+        d(.e12, "pane-wa", .readOnly, .documented(["water_profiles_list", "water_profiles_get"])),
+        d(.e13, "pane-mm", .readOnly, .documented(["mash_profiles_list", "mash_profiles_get"])),
+        d(.e15, "pane-bs", .shortActions, .partial(
+            operations: ["batch_summary"], missing: ["tasting note write", "calibration acceptance"]
+        )),
+        d(.e16, "pane-tools", .full, .documented([
+            "tool_refractometer_unfermented", "tool_refractometer_fermenting", "tool_carbonation",
+            "tool_dilution", "tool_gravity_convert"
+        ])),
+        d(.e17, "pane-ing", .readOnly, .documented(["ingredient_list", "ingredient_get"])),
+        d(.e19, "pane-td", .shortActions, .partial(
+            operations: ["batchstep_list", "batchstep_update"], missing: ["Today aggregate read"]
+        )),
+        d(.e20, "pane-ap", .readOnly, .missing("approval queue read")),
+        d(.e22, "pane-cip", .shortActions, .missing("CIP step and completion operations")),
+        d(.e24, "pane-sh", .full, .existingOwner("#391")),
+        d(.e25, "pane-ym", .readOnly, .missing("yeast generation read")),
+        d(.e38, "pane-sg", .outOfScope, .existingOwner("iPad and web only (style_fit_get)")),
+        d(.e44, "pane-lb", .outOfScope, .existingOwner("iPad and web")),
+        d(.e45, "pane-tt", .outOfScope, .documented([])),
+        d(.e51, "pane-hw", .readOnly, .documented(["recipe_version_calculation_explain"])),
+        d(.e39, "pane-mv", .outOfScope, .documented([])),
+        d(.e40, "pane-us", .outOfScope, .documented([])),
+        d(.e41, "pane-us", .outOfScope, .documented([])),
+        d(.e42, "pane-au", .outOfScope, .documented([])),
+        d(.e43, "pane-dvx", .outOfScope, .documented([])),
+        d(.e52, "pane-ci", .outOfScope, .missing("own ingredient")),
+        d(.e53, "pane-wr", .outOfScope, .documented([])),
+        d(.e55, "pane-op", .outOfScope, .missing("iPhone scope excluded; iPad and web only")),
+        d(.e56, "pane-dz", .outOfScope, .documented([])),
+        d(.e58, "pane-md", .outOfScope, .documented([])),
+        d(.e59, "pane-kp", .outOfScope, .missing("iPhone scope excluded; iPad and web only")),
+        d(.e46, "pane-pb", .shortActions, .documented(["batch_create"])),
+        d(.e47, "pane-sc", .outOfScope, .documented([])),
+        d(.e48, "pane-ac", .readOnly, .documented(["me_sessions_list", "me_session_revoke"])),
+        d(.e49, "pane-tk", .readOnly, .documented(["vessels_get", "vessels_history", "batch_list"])),
+        d(.e50, "pane-lt", .readOnly, .missing("lot traceability report")),
+        d(.e57, "pane-nt", .shortActions, .documented(["notificationpreference_get", "notificationpreference_put"])),
+        d(.e61, "pane-bk", .full, .documented(["notification_list", "notification_action"])),
+        d(.e62, "pane-gi", .full, .documented([
+            "auth_apple_login", "auth_google_login", "auth_email_start", "auth_email_verify",
+            "me_identities_list", "me_identities_link", "me_identities_unlink",
+            "me_passkeys_list", "me_passkeys_delete", "me_passkeys_registration_start",
             "me_passkeys_registration_finish"
-        ])
-    )
-
-    /// E63: help and support. The compact adapter `PhoneSupportView` owns the search
-    /// field, the request list and the request error area. The shared support
-    /// feature owns the request records and the support grants.
-    static let e63 = PhoneScreenDefinition(
-        screen: .e63,
-        conceptPanel: "pane-yd",
-        mode: .full,
-        apiDependency: .documented([
-            "supportrequest_list",
-            "supportrequest_get",
-            "supportrequest_create",
-            "supportrequest_resolve",
-            "supportmessage_create",
-            "supportgrant_create",
-            "supportgrant_revoke",
-            "supportaccess_list"
-        ])
-    )
+        ])),
+        d(.e63, "pane-yd", .full, .documented([
+            "supportrequest_list", "supportrequest_get", "supportrequest_create",
+            "supportrequest_resolve", "supportmessage_create", "supportgrant_create",
+            "supportgrant_revoke", "supportaccess_list"
+        ]))
+    ]
 }
 
 struct PhoneCompactField: Identifiable, Sendable, Equatable {
