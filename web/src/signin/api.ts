@@ -34,3 +34,6 @@ export function linkIdentity(
 ): Promise<LinkResponse> {
   return apiFetch('/v1/me/identities', { body: request, signal });
 }
+
+export { listPasskeys } from '../security/api';
+export type { PasskeySummary } from '../security/api';

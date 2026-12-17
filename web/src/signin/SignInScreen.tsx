@@ -5,10 +5,12 @@ import { StateView } from '../kit/StateView/StateView';
 import {
   linkIdentity,
   listIdentities,
+  listPasskeys,
   startEmailSignIn,
   verifyEmailSignIn,
   type IdentitySummary,
   type LoginResponse,
+  type PasskeySummary,
 } from './api';
 import { signInText, type SignInText } from './text';
 import './signin.css';
@@ -26,6 +28,9 @@ type SignInState =
 
 type MethodListState =
   { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: IdentitySummary[] };
+
+type PasskeyListState =
+  { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; items: PasskeySummary[] };
 
 type LinkState =
   | { kind: 'idle' }
@@ -132,6 +137,47 @@ function SignInMethods({ strings }: SignInMethodsProps) {
   );
 }
 
+interface SignInPasskeysProps {
+  strings: SignInText;
+}
+
+function SignInPasskeys({ strings }: SignInPasskeysProps) {
+  const [passkeys, setPasskeys] = useState<PasskeyListState>({ kind: 'loading' });
+
+  useEffect(() => {
+    let active = true;
+    listPasskeys().then(
+      (page) => {
+        if (active) setPasskeys({ kind: 'ready', items: page.items });
+      },
+      () => {
+        if (active) setPasskeys({ kind: 'error' });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <section className="signin-screen__methods" aria-label={strings.passkeys}>
+      <h2>{strings.passkeys}</h2>
+      {passkeys.kind === 'loading' && <p role="status">{strings.passkeysLoading}</p>}
+      {passkeys.kind === 'error' && <p role="alert">{strings.passkeysError}</p>}
+      {passkeys.kind === 'ready' && passkeys.items.length === 0 && <p>{strings.passkeysEmpty}</p>}
+      {passkeys.kind === 'ready' && passkeys.items.length > 0 && (
+        <ul>
+          {passkeys.items.map((passkey) => (
+            <li key={passkey.id}>
+              <strong>{passkey.name}</strong>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export default function SignInScreen({ token = null }: SignInScreenProps) {
   const strings = signInText();
   const [email, setEmail] = useState('');
@@ -196,6 +242,7 @@ export default function SignInScreen({ token = null }: SignInScreenProps) {
         <h1 id="signin-title">{strings.title}</h1>
         <Callout tone="success" title={strings.verified} />
         <SignInMethods strings={strings} />
+        <SignInPasskeys strings={strings} />
       </section>
     );
   }

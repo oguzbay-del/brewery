@@ -19,6 +19,10 @@ export interface SignInText {
   methodsLoading: string;
   methodsError: string;
   methodsEmpty: string;
+  passkeys: string;
+  passkeysLoading: string;
+  passkeysError: string;
+  passkeysEmpty: string;
   linkToken: string;
   linkSubmit: string;
   linkPending: string;
@@ -47,6 +51,10 @@ const en: SignInText = {
   methodsLoading: 'Loading sign-in methods…',
   methodsError: 'The sign-in methods could not be loaded.',
   methodsEmpty: 'No sign-in method is linked.',
+  passkeys: 'Passkeys',
+  passkeysLoading: 'Loading passkeys…',
+  passkeysError: 'The passkeys could not be loaded.',
+  passkeysEmpty: 'No passkey is registered.',
   linkToken: 'Sign-in link token',
   linkSubmit: 'Link method',
   linkPending: 'Linking method…',
@@ -76,6 +84,10 @@ const tr: SignInText = {
   methodsLoading: 'Giriş yöntemleri yükleniyor…',
   methodsError: 'Giriş yöntemleri yüklenemedi.',
   methodsEmpty: 'Bağlı giriş yöntemi yok.',
+  passkeys: 'Geçiş anahtarları',
+  passkeysLoading: 'Geçiş anahtarları yükleniyor…',
+  passkeysError: 'Geçiş anahtarları yüklenemedi.',
+  passkeysEmpty: 'Kayıtlı geçiş anahtarı yok.',
   linkToken: 'Giriş bağlantısı belirteci',
   linkSubmit: 'Yöntemi bağla',
   linkPending: 'Yöntem bağlanıyor…',

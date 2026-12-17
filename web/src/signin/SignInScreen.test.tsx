@@ -6,6 +6,7 @@ const api = vi.hoisted(() => ({
   verifyEmailSignIn: vi.fn(),
   listIdentities: vi.fn(),
   linkIdentity: vi.fn(),
+  listPasskeys: vi.fn(),
 }));
 
 vi.mock('./api', () => api);
@@ -19,8 +20,10 @@ beforeEach(() => {
   api.verifyEmailSignIn.mockReset();
   api.listIdentities.mockReset();
   api.linkIdentity.mockReset();
+  api.listPasskeys.mockReset();
   api.startEmailSignIn.mockResolvedValue({ expires_in: 900 });
   api.listIdentities.mockResolvedValue({ items: [] });
+  api.listPasskeys.mockResolvedValue({ items: [] });
 });
 
 afterEach(cleanup);
@@ -118,6 +121,64 @@ describe('SignInScreen', () => {
     render(<SignInScreen token="private-link-token" />);
 
     expect(await screen.findByText('google')).toBeInTheDocument();
+  });
+
+  it('shows the passkey loading state after verification', async () => {
+    api.verifyEmailSignIn.mockResolvedValue({
+      is_new_user: false,
+      user: { id: 'u-1', display_name: 'Person' },
+      session: { id: 's-1', client: 'web', expires_at: '2026-12-01T00:00:00Z' },
+    });
+    let resolvePasskeys: (value: { items: unknown[] }) => void = () => {};
+    api.listPasskeys.mockReturnValue(
+      new Promise<{ items: unknown[] }>((resolve) => {
+        resolvePasskeys = resolve;
+      }),
+    );
+    render(<SignInScreen token="private-link-token" />);
+
+    expect(await screen.findByText('Loading passkeys…')).toBeInTheDocument();
+
+    resolvePasskeys({ items: [] });
+    expect(await screen.findByText('No passkey is registered.')).toBeInTheDocument();
+  });
+
+  it('shows the passkey empty state after verification', async () => {
+    api.verifyEmailSignIn.mockResolvedValue({
+      is_new_user: false,
+      user: { id: 'u-1', display_name: 'Person' },
+      session: { id: 's-1', client: 'web', expires_at: '2026-12-01T00:00:00Z' },
+    });
+    api.listPasskeys.mockResolvedValue({ items: [] });
+    render(<SignInScreen token="private-link-token" />);
+
+    expect(await screen.findByText('No passkey is registered.')).toBeInTheDocument();
+  });
+
+  it('lists the passkeys after verification', async () => {
+    api.verifyEmailSignIn.mockResolvedValue({
+      is_new_user: false,
+      user: { id: 'u-1', display_name: 'Person' },
+      session: { id: 's-1', client: 'web', expires_at: '2026-12-01T00:00:00Z' },
+    });
+    api.listPasskeys.mockResolvedValue({
+      items: [{ id: 'p-1', name: 'iPhone', created_at: '2026-11-14T10:00:00Z' }],
+    });
+    render(<SignInScreen token="private-link-token" />);
+
+    expect(await screen.findByText('iPhone')).toBeInTheDocument();
+  });
+
+  it('shows the passkey error state after verification', async () => {
+    api.verifyEmailSignIn.mockResolvedValue({
+      is_new_user: false,
+      user: { id: 'u-1', display_name: 'Person' },
+      session: { id: 's-1', client: 'web', expires_at: '2026-12-01T00:00:00Z' },
+    });
+    api.listPasskeys.mockRejectedValue(new Error('fail'));
+    render(<SignInScreen token="private-link-token" />);
+
+    expect(await screen.findByText('The passkeys could not be loaded.')).toBeInTheDocument();
   });
 
   it('shows the conflict state when linking a method answers 409', async () => {
