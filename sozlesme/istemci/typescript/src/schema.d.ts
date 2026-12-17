@@ -4077,7 +4077,8 @@ export interface paths {
         put?: never;
         /**
          * Yeast starter plan: viability, cells needed and the step plan with DME mass.
-         *     TODO: engine formula and test vectors in `formuller/` (contract only).
+         *     The engine (`YeastService.PitchPlan`) does the maths; the API loads the yeast and the recipe
+         *     version values and maps the answer.
          */
         post: operations["yeast_starter_calculate"];
         delete?: never;
