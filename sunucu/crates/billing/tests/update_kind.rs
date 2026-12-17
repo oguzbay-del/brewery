@@ -61,7 +61,10 @@ fn expired_and_refunded_end_at_the_earlier_time() {
     let far_future = Utc.with_ymd_and_hms(2030, 1, 1, 0, 0, 0).unwrap();
 
     let expired_with_later_period = update(UpdateKind::Expired, Some(after), occurred);
-    assert_eq!(expired_with_later_period.entitlement_until(), Some(occurred));
+    assert_eq!(
+        expired_with_later_period.entitlement_until(),
+        Some(occurred)
+    );
 
     let expired_with_earlier_period = update(UpdateKind::Expired, Some(before), occurred);
     assert_eq!(
