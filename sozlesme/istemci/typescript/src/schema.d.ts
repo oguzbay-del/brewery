@@ -11267,6 +11267,11 @@ export interface components {
             /** @description Growth method. */
             method: components["schemas"]["StarterMethod"];
             /**
+             * Format: double
+             * @description Wort original gravity, SG. Optional: same fallback as `volume_l`.
+             */
+            og_sg?: number | null;
+            /**
              * Format: date
              * @description Date the pack was made.
              */
@@ -11286,6 +11291,12 @@ export interface components {
              * @description Target cell count, billions.
              */
             target_cells_billion?: number | null;
+            /**
+             * Format: double
+             * @description Wort volume, litres. Optional: a missing value uses the recipe version value; with no
+             *     recipe value the server returns a validation error.
+             */
+            volume_l?: number | null;
             /**
              * Format: uuid
              * @description Yeast ingredient.

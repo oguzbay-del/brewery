@@ -239,6 +239,10 @@ message PitchPlanRequest {
   // Unset: no starter.
   StarterOptions starter = 9;
   PitchOptions options = 10;
+  // Target cells needed, billions. When set, it replaces the cells needed that the engine
+  // derives from wort volume, gravity and pitch rate (`tot_yeast_cells_needed`); the response
+  // `cells_needed_billion` returns it. Unset: derived (owner decision 2026-12-06, #1008).
+  optional double target_cells_billion = 11;
 }
 
 message PitchYeastResult {
