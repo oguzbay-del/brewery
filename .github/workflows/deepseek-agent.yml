@@ -499,6 +499,10 @@ jobs:
               echo "- Do not change class C paths: db, engine, proto, auth, step-up, internal.rs, altyapi, ios, sunucu, snapshots, tokens.json."
             fi
             echo "- Never change .github, adr, gelistirme, CLAUDE.md, AGENTS.md, baselines or secrets."
+            echo "- Write Rust in rustfmt style (edition of the crate, 100 columns, trailing commas, one argument per line when a call is too long). CI runs cargo fmt --check and fails on any difference."
+            echo "- In Swift keep each file under 500 lines and each type body under 250 lines. Move members into an extension in the same file or a new file. Do not use swiftlint:disable."
+            echo "- In web code never pass an empty locale to Intl. Use document.documentElement.lang || 'en'."
+            echo "- Do not delete code that the issue does not name. Add only what the issue asks. A diff that removes many lines from a shared file is rejected."
             echo "- Do not run commands. Edit files only."
             echo
             echo "## Task (issue #$N)"
