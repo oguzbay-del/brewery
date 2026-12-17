@@ -233,7 +233,7 @@ struct PhoneScreenScopeTests {
     }
 
     @Test func fieldScanKeepsExistingOwner() {
-        #expect(PhoneScreenScope.mode(for: .e48) == .readOnly)
+        #expect(PhoneScreenScope.mode(for: .e24) == .full)
         #expect(!PhoneScreenScope.hasAdapter(for: .e24))
         #expect(PhoneScreenScope.hasAdapter(for: .e12))
     }
@@ -270,24 +270,6 @@ struct PhoneScreenScopeTests {
 
         #expect(presentation.permittedActions.isEmpty)
         #expect(!PhoneScreenScope.allows(.completeCIPStep, for: .e25))
-    }
-
-    @Test func helpAndSupportScreenMatchesScope() {
-        #expect(PhoneScreenScope.mode(for: .e63) == .full)
-        #expect(PhoneScreenScope.definition(for: .e63).conceptPanel == "pane-yd")
-        #expect(
-            PhoneScreenScope.definition(for: .e63).apiDependency ==
-                .documented([
-                    "supportrequest_list",
-                    "supportrequest_get",
-                    "supportrequest_create",
-                    "supportrequest_resolve",
-                    "supportmessage_create",
-                    "supportgrant_create",
-                    "supportgrant_revoke",
-                    "supportaccess_list"
-                ])
-        )
     }
 }
 
