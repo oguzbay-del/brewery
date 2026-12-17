@@ -8,8 +8,8 @@ mod domain;
 mod support;
 
 use axum::http::StatusCode;
-use domain::{call_as, post, world, World};
-use serde_json::{json, Value};
+use domain::{World, call_as, post, world};
+use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
 
