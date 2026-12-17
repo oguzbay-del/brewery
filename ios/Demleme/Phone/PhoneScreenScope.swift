@@ -33,6 +33,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e58 = "E58"
     case e59 = "E59"
     case e61 = "E61"
+    case e62 = "E62"
     case e63 = "E63"
 }
 
@@ -95,6 +96,8 @@ enum PhoneScreenScope {
             false
         case .e46:
             action == .startBatch
+        case .e62:
+            false
         default:
             false
         }
@@ -118,7 +121,7 @@ private enum PhoneScreenDefinitions {
     private static let all: [PhoneScreenDefinition] = [
         e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e38, e44, e45, e51, e39, e40, e41, e42, e43, e52, e53,
         e55, e56,
-        e58, e59, e46, e47, e48, e49, e50, e57, e61, e63
+        e58, e59, e46, e47, e48, e49, e50, e57, e61, e62, e63
     ]
 
     static let e12 = PhoneScreenDefinition(
@@ -389,6 +392,28 @@ private enum PhoneScreenDefinitions {
         conceptPanel: "pane-bk",
         mode: .full,
         apiDependency: .documented(["notification_list", "notification_action"])
+    )
+
+    /// E62: sign-in and account linking. The compact adapter `PhoneSignInView` owns
+    /// the layout. The host owns the real Store and the auth flow. Google sign-in
+    /// uses the system browser session. This entry lists the server operations only.
+    static let e62 = PhoneScreenDefinition(
+        screen: .e62,
+        conceptPanel: "pane-gi",
+        mode: .full,
+        apiDependency: .documented([
+            "auth_apple_login",
+            "auth_google_login",
+            "auth_email_start",
+            "auth_email_verify",
+            "me_identities_list",
+            "me_identities_link",
+            "me_identities_unlink",
+            "me_passkeys_list",
+            "me_passkeys_delete",
+            "me_passkeys_registration_start",
+            "me_passkeys_registration_finish"
+        ])
     )
 
     /// E63: help and support. The compact adapter `PhoneSupportView` owns the search
