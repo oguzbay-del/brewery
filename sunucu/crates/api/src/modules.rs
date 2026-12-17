@@ -301,7 +301,7 @@ fn path_module_map() -> &'static [(String, &'static str)] {
 #[must_use]
 pub fn module_for_path(path: &str) -> Option<&'static str> {
     // Accepting an invitation is onboarding; workspace-scoped invitation management is Team.
-    if path == "/v1/invitations/accept" {
+    if path == "/v1/invitations/accept" || path == "/v1/invitations/preview" {
         return Some("core");
     }
     // Vessel/tank endpoints currently live in the mixed settings API module.

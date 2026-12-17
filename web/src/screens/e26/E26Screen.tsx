@@ -114,11 +114,13 @@ export function E26Screen({
     const definition = definitions.find((item) => item.kind === 'regulatory') ?? definitions[0];
     const format = definition?.formats[0];
     if (definition === undefined || format === undefined) {
+      setRun(null);
       setRunFailed(true);
       return;
     }
     setRunPending(true);
     setRunFailed(false);
+    setRun(null);
     try {
       const created = await createReportRun(workspaceId, {
         definition_id: definition.id,

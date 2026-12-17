@@ -27,7 +27,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E12 | Existing | `water_profiles_*`, `mash_profiles_*`, tool operations | core; settings permissions | No | Profile-match composition remains frontend work. |
 | E13 | Partial | `mash_profiles_*`, `recipe_version_get` | core; settings and recipe permissions | No | No dedicated yeast-starter workflow operation. |
 | E14 | Existing | `import_create`, `import_get`, `import_apply` | core; `data.import` | No | None in the endpoint contract. |
-| E15 | Existing | `batch_summary`, `batchactual_*`, `batchstep_list` | core; `recipe.view`, batch permissions | No | Tasting-note semantics are not explicit. |
+| E15 | Existing | `batch_summary`, `batchactual_*`, `batchstep_list`, `batch_update` (`tasting_note`), `batchstep_update` | core; `recipe.view`, batch permissions | No | `tasting_note` is a free-text field of the batch (max 4000 characters) written with `batch_update` by `batch.plan` or `batch.record`; calibration acceptance is `batchstep_update` with `status = "done"`. |
 | E16 | Existing | `tool_*` | core; `tools.use` or operation-specific permission | No | None in the endpoint contract. |
 | E17 | Existing | `ingredient_*` | core; `recipe.view`, `ingredient.manage` | No | None in the endpoint contract. |
 | E18 | Existing | `recipe_version_compare` | core; `recipe.view` | No | None in the endpoint contract. |
@@ -57,12 +57,12 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E42 | Contract only | `audit_list` | core; `workspace.manage` | No | The audit-read handler is a stub and no route is bound. |
 | E43 | Partial | `batchactual_*`, `batch_summary`, `stock_movement_list` | core, stock | No | No quality-deviation record lifecycle endpoint. |
 | E44 | Existing | `scan_resolve`, `label_print` | production; `field.view`, `container.manage` | No | The earlier "label info absent" claim is not accurate: scan resolution returns target and actions. |
-| E45 | Contract only | `tank_tour_get` | core; `recipe.view` | No | The handler returns 503 and no route is bound. `production_today` is not a tank tour. |
+| E45 | Contract only | `tank_tour_get` | core; `recipe.view` | No | The handler returns 503 and no route is bound. `production_today` is not a tank tour. The contract has `next_task` and the stored measurement kinds `sg`, `temp_c`, `ph`. |
 | E46 | Existing | `batch_create`, `recipe_version_publish` | core; batch/recipe permissions | No | None in the endpoint contract. |
 | E47 | Existing | `recipe_version_scale` | core; recipe permission | No | None in the endpoint contract. |
 | E48 | Existing | `account_deletion_*`, `me_identities_*`, `me_passkeys_*`, `me_sessions_*` | core; step-up and session rules | No | Account identity behavior remains a protected owner area. |
 | E49 | Existing | `vessels_get`, `vessels_history`, `batch_list` | production; `recipe.view` for vessel reads | No | Tank detail can compose these operations. |
-| E50 | Partial | `stock_movement_list`, `recall_containers`, `scan_resolve` | stock/production; stock and field permissions | No | No single lot-traceability report operation. |
+| E50 | Stub route | `lot_trace_get`, `stock_movement_list`, `recall_containers`, `scan_resolve` | stock/production; stock and field permissions | No | `lot_trace_get` is a contract-only stub route; the handler is in #1337. |
 | E51 | Partial | `recipe_version_calculate`, `batch_summary` | core; recipe permissions | No | No calculation-explanation or formula-detail operation. |
 | E52 | Existing | `ingredient_create` | core; `ingredient.manage` | No | None in the endpoint contract. |
 | E53 | Existing | `scanned_document_*`, `water_profiles_*` | core; document and settings permissions | No | Frontend maps report fields into a water profile. |
@@ -76,10 +76,10 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E61 | Existing | `notification_list`, `notification_action` | core; `notifications.view`, `notifications.manage` | No | Product package #796/PR #799 owns integration proof. |
 | E62 | Existing | auth, `me_identities_*`, `me_passkeys_*` operations | core; public start/callback and signed-in identity permissions | No | Identity conflict and full account-link UX remain client orchestration. |
 | E63 | Existing | `supportrequest_*`, `supportmessage_*`, `supportgrant_*` | core; support and support-access permissions | No | None in the endpoint contract. |
-| E64 | Partial | `invitations_accept`; `shareddevices_switch`, `shareddevices_pinset` | core/team; signed-in for accept, `none` for PIN switch | No | Invitation acceptance is served. No pre-accept token detail or expiry endpoint exists in the generated contract. PIN is a separate shared-device flow, not invitation proof. |
+| E64 | Covered | `invitations_preview`, `invitations_accept`; `shareddevices_switch`, `shareddevices_pinset` | core/team; `none` for preview (the token is the credential), signed-in for accept, `none` for PIN switch | No | Invitation preview (workspace name, role, expiry, `pending` or `expired`) and acceptance are served. An unknown, used, revoked or deleted token is `404`. PIN is a separate shared-device flow, not invitation proof. |
 
 ## Priority handoff
 
-For the refreshed rows, E42 and E45 have contracts but no bound routes. E19 has a bound route (`today_get`, `sunucu/crates/api/src/batches.rs`). E20 has bound routes that return 503. These are not runtime delivery evidence. E64 has a served acceptance route, while invitation preview and invitation-to-PIN behavior remain gaps. Do not implement from this index alone; use the domain task, its permissions, error and concurrency rules, and required review.
+For the refreshed rows, E42 and E45 have contracts but no bound routes. E19 has a bound route (`today_get`, `sunucu/crates/api/src/batches.rs`). E20 has bound routes that return 503. These are not runtime delivery evidence. E64 has a served acceptance route, and a served preview route; invitation-to-PIN behavior remains a gap. Do not implement from this index alone; use the domain task, its permissions, error and concurrency rules, and required review.
 
 E44 uses `scan_resolve` for label target metadata and `label_print` for label output. This is not evidence of full legal label metadata. Other rows and the 2026-12-01 claims about missing families need a separate audit against current main.

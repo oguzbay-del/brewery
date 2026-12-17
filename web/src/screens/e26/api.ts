@@ -10,7 +10,7 @@ export type ReportRun = components['schemas']['ReportRun'];
  * Options of the report calls.
  * `signal` cancels the request.
  */
-interface ReportRequestOptions {
+export interface ReportRequestOptions {
   signal?: AbortSignal;
 }
 

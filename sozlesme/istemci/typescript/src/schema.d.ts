@@ -407,6 +407,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/invitations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shows the workspace name, role, expiry and status of an invitation to the token holder.
+         *     An expired invitation answers `expired`. An unknown, used, revoked or deleted token, or one
+         *     longer than 256 characters, is `404`. The token is the credential, so no permission is needed.
+         */
+        post: operations["invitations_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/connected-apps": {
         parameters: {
             query?: never;
@@ -1035,7 +1056,10 @@ export interface paths {
         delete: operations["batch_delete"];
         options?: never;
         head?: never;
-        /** Changes the name, plan or volume of a batch. A closed batch answers `409`. */
+        /**
+         * Changes the name, plan, volume or tasting note of a batch. A closed batch answers `409`.
+         * @description `batch.plan` writes every field; `batch.record` writes `tasting_note` alone.
+         */
         patch: operations["batch_update"];
         trace?: never;
     };
@@ -4686,6 +4710,8 @@ export interface components {
              * @description Target volume, L.
              */
             target_volume_l?: number | null;
+            /** @description Tasting note of the batch (free text, at most 4000 characters). */
+            tasting_note?: string | null;
             /**
              * Format: date-time
              * @description Updated at.
@@ -4793,6 +4819,11 @@ export interface components {
              * @description Target volume, L.
              */
             target_volume_l?: number | null;
+            /**
+             * @description Tasting note (at most 4000 characters; `null` clears it). `batch.plan` or `batch.record`
+             *     may write it alone.
+             */
+            tasting_note?: string | null;
         };
         /** @description Quality of a batch: spec limits, laboratory results and release state. */
         BatchQuality: {
@@ -6576,6 +6607,20 @@ export interface components {
             /** @description Pending invitations. */
             items: components["schemas"]["InvitationResponse"][];
         };
+        /** @description What the holder of an invitation token may see before signing in. */
+        InvitationPreview: {
+            /**
+             * Format: date-time
+             * @description When the invitation ends.
+             */
+            expires_at: string;
+            /** @description Name of the role offered. */
+            role_name: string;
+            /** @description `pending` or `expired`. */
+            status: string;
+            /** @description Name of the workspace that invites. */
+            workspace_name: string;
+        };
         /** @description A pending invitation. The token is only in the mail; the address is not stored. */
         InvitationResponse: {
             /**
@@ -7831,6 +7876,8 @@ export interface components {
                  * @description Target volume, L.
                  */
                 target_volume_l?: number | null;
+                /** @description Tasting note of the batch (free text, at most 4000 characters). */
+                tasting_note?: string | null;
                 /**
                  * Format: date-time
                  * @description Updated at.
@@ -8906,6 +8953,11 @@ export interface components {
             summary_time?: string | null;
             /** @description IANA time zone. */
             timezone?: string | null;
+        };
+        /** @description Body of `POST /invitations/preview`. */
+        PreviewInvitation: {
+            /** @description The token from the mailed link. */
+            token: string;
         };
         /** @description RFC 9457 problem details body (`application/problem+json`). */
         ProblemDetails: {
@@ -10457,7 +10509,8 @@ export interface components {
              */
             days_in_vessel?: number | null;
             last_measurement?: components["schemas"]["TankTourMeasurement"] | null;
-            /** @description Status of the vessel or of its batch stage. */
+            next_task?: components["schemas"]["TankTourTask"] | null;
+            /** @description The stage of the batch in the vessel, or `empty`. */
             status: string;
             /**
              * Format: uuid
@@ -10474,15 +10527,32 @@ export interface components {
              * @description When it was measured.
              */
             at: string;
-            /** @description Measurement kind (for example `gravity`, `temperature`, `ph`). */
+            /** @description Stored measurement kind: `sg` (unit `SG`), `temp_c` (unit `°C`) or `ph` (unit `pH`). */
             kind: string;
-            /** @description Unit of the value. */
+            /** @description Unit of the value: `SG`, `°C` or `pH`. */
             unit: string;
             /**
              * Format: double
              * @description Value in SI units.
              */
             value: number;
+        };
+        /** @description The next planned task of the batch in a vessel. */
+        TankTourTask: {
+            /** @description Step kind, as in `BatchStep.kind`. */
+            kind: string;
+            /** @description Name of the step. */
+            name: string;
+            /**
+             * Format: date-time
+             * @description Planned end of the step.
+             */
+            planned_end_at: string;
+            /**
+             * Format: uuid
+             * @description The batch step.
+             */
+            step_id: string;
         };
         /** @description Open production steps for a selected day. */
         Today: {
@@ -13134,6 +13204,94 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    invitations_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewInvitation"];
+            };
+        };
+        responses: {
+            /** @description Invitation preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "expires_at": "2026-12-24T09:00:00Z",
+                     *       "role_name": "Brewer",
+                     *       "status": "pending",
+                     *       "workspace_name": "Riverside Brewing"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InvitationPreview"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -18249,6 +18407,7 @@ export interface operations {
                      *           "stage": "planned",
                      *           "started_at": null,
                      *           "target_volume_l": 20,
+                     *           "tasting_note": null,
                      *           "updated_at": "2026-11-20T10:00:00Z",
                      *           "version": 1
                      *         }
@@ -18390,6 +18549,7 @@ export interface operations {
                      *       "stage": "planned",
                      *       "started_at": null,
                      *       "target_volume_l": 20,
+                     *       "tasting_note": null,
                      *       "updated_at": "2026-11-20T10:00:00Z",
                      *       "version": 1
                      *     }
@@ -18708,6 +18868,7 @@ export interface operations {
                      *       "stage": "planned",
                      *       "started_at": null,
                      *       "target_volume_l": 20,
+                     *       "tasting_note": null,
                      *       "updated_at": "2026-11-20T10:00:00Z",
                      *       "version": 1
                      *     }
@@ -19002,6 +19163,7 @@ export interface operations {
                      *       "stage": "planned",
                      *       "started_at": null,
                      *       "target_volume_l": 20,
+                     *       "tasting_note": null,
                      *       "updated_at": "2026-11-20T10:00:00Z",
                      *       "version": 1
                      *     }
@@ -21701,6 +21863,7 @@ export interface operations {
                      *       "stage": "planned",
                      *       "started_at": null,
                      *       "target_volume_l": 20,
+                     *       "tasting_note": null,
                      *       "updated_at": "2026-11-20T10:00:00Z",
                      *       "version": 1
                      *     }
@@ -47127,7 +47290,7 @@ export interface operations {
             query: {
                 /** @description Tour date (YYYY-MM-DD) */
                 date: string;
-                /** @description Only the vessels of this site */
+                /** @description Only the vessels of this site; an unknown value returns an empty list */
                 site_id?: string;
             };
             header?: never;
@@ -47161,9 +47324,15 @@ export interface operations {
                      *           "days_in_vessel": 4,
                      *           "last_measurement": {
                      *             "at": "2027-01-10T07:30:00Z",
-                     *             "kind": "gravity",
+                     *             "kind": "sg",
                      *             "unit": "SG",
                      *             "value": 1.02
+                     *           },
+                     *           "next_task": {
+                     *             "kind": "ferment",
+                     *             "name": "Dry hop",
+                     *             "planned_end_at": "2027-01-12T08:00:00Z",
+                     *             "step_id": "0192f1c07a3b70008000000000000020"
                      *           },
                      *           "status": "fermenting",
                      *           "vessel_id": "0192f1c07a3b7000800000000000000e",
