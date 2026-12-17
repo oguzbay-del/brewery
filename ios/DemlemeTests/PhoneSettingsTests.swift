@@ -251,3 +251,17 @@ struct PhoneSubscriptionTests {
         #expect(state == .failed)
     }
 }
+
+@Suite("Phone settings subscription scope")
+struct PhoneSubscriptionScopeTests {
+    @Test func e35IsAFullSubscriptionScreen() {
+        let definition = PhoneScreenScope.definition(for: .e35)
+
+        #expect(definition.screen == .e35)
+        #expect(definition.conceptPanel == "pane-sub")
+        #expect(definition.mode == .full)
+        // E35 reads `subscription_get` only. It has no write operation.
+        #expect(definition.apiDependency == .documented(["subscription_get"]))
+        #expect(PhoneScreenScope.hasAdapter(for: .e35))
+    }
+}
