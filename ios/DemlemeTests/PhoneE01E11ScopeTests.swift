@@ -39,6 +39,52 @@ struct PhoneE01E11ScopeTests {
         #expect(PhoneE01E11Key.e04.scope(in: .business) == .shortActions)
     }
 
+    /// Issue #1271: E04 is brew day on iPhone. The user completes a step and
+    /// records a measurement. Batch planning is iPad and web work.
+    @Test func e04ScopeValueIsShortActionsInEachMode() {
+        let screen = PhoneE01E11Key.e04
+        #expect(screen.conceptPanelID == "pane-bd")
+        #expect(screen.scope(in: .home) == .shortActions)
+        #expect(screen.scope(in: .business) == .shortActions)
+        #expect(screen.allowedActions == [.completeStep, .recordMeasurement])
+        #expect(screen.allowedActions.contains(.startBatch) == false)
+        #expect(
+            screen.apiOperations
+                == [
+                    "batch_get",
+                    "batchstep_list",
+                    "batchstep_update",
+                    "measurement_create",
+                    "brewdaypackage_latest",
+                    "brewdaypackage_create",
+                ]
+        )
+    }
+
+    /// Issue #1271: the compact adapter keeps only the allowed brew day actions.
+    @Test func e04CompactAdapterHidesActionsThatThePlanDoesNotAllow() {
+        let presentation = PhoneE01E11Presentation(
+            screen: .e04,
+            title: "Brew day",
+            fields: [
+                PhoneE01E11Field(id: "status", label: "Status", value: "Boil"),
+            ],
+            actions: [
+                PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
+                PhoneE01E11ActionItem(action: .recordMeasurement, label: "Record measurement"),
+                PhoneE01E11ActionItem(action: .startBatch, label: "Start batch"),
+                PhoneE01E11ActionItem(action: .receiveStock, label: "Receive stock"),
+            ]
+        )
+
+        for mode in [PhoneE01E11Mode.home, .business] {
+            #expect(
+                presentation.allowedActions(in: mode).map(\.action)
+                    == [.completeStep, .recordMeasurement]
+            )
+        }
+    }
+
     @Test func e01IsFullInHomeModeAndUnavailableInBusinessMode() {
         let screen = PhoneE01E11Key.e01
         #expect(screen.scope(in: .home) == .full)

@@ -73,6 +73,8 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e03, .e11:
             return .readOnly
         case .e04, .e05, .e07:
+            // E04 is brew day on iPhone (#1271). The scope is short field actions
+            // in each mode. Batch planning is iPad and web work.
             return .shortActions
         case .e08:
             return .personalSettings
@@ -94,6 +96,8 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e03, .e09:
             []
         case .e04:
+            // Brew day on iPhone (#1271): complete one step and record one
+            // measurement. The user cannot plan a batch on iPhone.
             [.completeStep, .recordMeasurement]
         case .e05:
             [.scanDocument, .completeStep]
@@ -116,6 +120,8 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
         case .e03:
             ["recipe_list", "recipe_get"]
         case .e04:
+            // Brew day reads and updates in #1271. The list is the brew day
+            // API dependency of E04; this task adds no new operation.
             [
                 "batch_get",
                 "batchstep_list",

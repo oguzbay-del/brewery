@@ -102,6 +102,9 @@ struct PhoneE01E11CompactView: View {
                 actions: [
                     PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
                     PhoneE01E11ActionItem(action: .recordMeasurement, label: "Record measurement"),
+                    // E04 keeps only the brew day actions (#1271). The compact
+                    // adapter removes this action. Batch planning is iPad and web work.
+                    PhoneE01E11ActionItem(action: .startBatch, label: "Start batch"),
                 ]
             ),
             mode: .home,
@@ -109,6 +112,26 @@ struct PhoneE01E11CompactView: View {
         )
     }
     .environment(\.sizeCategory, .accessibilityExtraExtraExtraLarge)
+}
+
+#Preview("Phone E04 brew day · Business · EN") {
+    NavigationStack {
+        PhoneE01E11CompactView(
+            presentation: PhoneE01E11Presentation(
+                screen: .e04,
+                title: "Brew day",
+                fields: [
+                    PhoneE01E11Field(id: "status", label: "Status", value: "Boil"),
+                ],
+                actions: [
+                    PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
+                    PhoneE01E11ActionItem(action: .recordMeasurement, label: "Record measurement"),
+                ]
+            ),
+            mode: .business,
+            perform: { _ in }
+        )
+    }
 }
 
 #Preview("Phone E06 · fermentation read-only · EN") {
