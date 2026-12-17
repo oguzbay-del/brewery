@@ -5390,6 +5390,35 @@
         ],
         "type": "object"
       },
+      "InvitationPreview": {
+        "description": "What the holder of an invitation token may see before signing in.",
+        "properties": {
+          "expires_at": {
+            "description": "When the invitation ends.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "role_name": {
+            "description": "Name of the role offered.",
+            "type": "string"
+          },
+          "status": {
+            "description": "`pending` or `expired`.",
+            "type": "string"
+          },
+          "workspace_name": {
+            "description": "Name of the workspace that invites.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_name",
+          "role_name",
+          "expires_at",
+          "status"
+        ],
+        "type": "object"
+      },
       "InvitationResponse": {
         "description": "A pending invitation. The token is only in the mail; the address is not stored.",
         "properties": {
@@ -10264,6 +10293,19 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "PreviewInvitation": {
+        "description": "Body of `POST /invitations/preview`.",
+        "properties": {
+          "token": {
+            "description": "The token from the mailed link.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
         "type": "object"
       },
       "ProblemDetails": {
@@ -19247,6 +19289,188 @@
           }
         ],
         "summary": "Accepts an invitation as the signed-in user: joins the workspace with the invited role.\nAn unknown, used, revoked or expired token is `404`.",
+        "tags": [
+          "access"
+        ],
+        "x-concurrency": "none",
+        "x-module": "core",
+        "x-permission": "none"
+      }
+    },
+    "/v1/invitations/preview": {
+      "post": {
+        "operationId": "invitations_preview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewInvitation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "expires_at": "2026-12-24T09:00:00Z",
+                  "role_name": "Brewer",
+                  "status": "pending",
+                  "workspace_name": "Riverside Brewing"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreview"
+                }
+              }
+            },
+            "description": "Invitation preview"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "malformed_request": {
+                    "summary": "Malformed request",
+                    "value": {
+                      "code": "malformed_request",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 400,
+                      "title": "Malformed request",
+                      "type": "/errors/malformed_request"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Malformed request"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "summary": "Unsupported media type",
+                    "value": {
+                      "code": "unsupported_media_type",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 415,
+                      "title": "Unsupported media type",
+                      "type": "/errors/unsupported_media_type"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unsupported media type"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [],
+        "summary": "Shows the workspace name, role, expiry and status of an invitation to the token holder.\nAn expired invitation answers `expired`. An unknown, used, revoked or deleted token, or one\nlonger than 256 characters, is `404`. The token is the credential, so no permission is needed.",
         "tags": [
           "access"
         ],
