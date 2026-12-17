@@ -34,6 +34,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e59 = "E59"
     case e61 = "E61"
     case e62 = "E62"
+    case e63 = "E63"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -120,7 +121,7 @@ private enum PhoneScreenDefinitions {
     private static let all: [PhoneScreenDefinition] = [
         e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e38, e44, e45, e51, e39, e40, e41, e42, e43, e52, e53,
         e55, e56,
-        e58, e59, e46, e47, e48, e49, e50, e57, e61, e62
+        e58, e59, e46, e47, e48, e49, e50, e57, e61, e62, e63
     ]
 
     static let e12 = PhoneScreenDefinition(
@@ -412,6 +413,25 @@ private enum PhoneScreenDefinitions {
             "me_passkeys_delete",
             "me_passkeys_registration_start",
             "me_passkeys_registration_finish"
+        ])
+    )
+
+    /// E63: help and support. The compact adapter `PhoneSupportView` owns the search
+    /// field, the request list and the request error area. The shared support
+    /// feature owns the request records and the support grants.
+    static let e63 = PhoneScreenDefinition(
+        screen: .e63,
+        conceptPanel: "pane-yd",
+        mode: .full,
+        apiDependency: .documented([
+            "supportrequest_list",
+            "supportrequest_get",
+            "supportrequest_create",
+            "supportrequest_resolve",
+            "supportmessage_create",
+            "supportgrant_create",
+            "supportgrant_revoke",
+            "supportaccess_list"
         ])
     )
 }
