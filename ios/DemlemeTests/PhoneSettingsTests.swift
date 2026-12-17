@@ -254,14 +254,13 @@ struct PhoneSubscriptionTests {
 
 @Suite("Phone settings subscription scope")
 struct PhoneSubscriptionScopeTests {
-    @Test func e35IsAFullSubscriptionScreen() {
-        let definition = PhoneScreenScope.definition(for: .e35)
+    @Test func e35IsAReadOnlySubscriptionScreen() {
+        let screen = PhoneDeliveryScreen.e35
 
-        #expect(definition.screen == .e35)
-        #expect(definition.conceptPanel == "pane-sub")
-        #expect(definition.mode == .full)
-        // E35 reads `subscription_get` only. It has no write operation.
-        #expect(definition.apiDependency == .documented(["subscription_get"]))
-        #expect(PhoneScreenScope.hasAdapter(for: .e35))
+        #expect(screen.panelID == "pane-sub")
+        #expect(screen.mode == .full)
+        #expect(screen.readOperations == ["subscription_get"])
+        #expect(screen.writeOperations.isEmpty)
+        #expect(PhoneDeliveryActionPolicy.permits(operation: "billing_checkout", for: screen) == false)
     }
 }
