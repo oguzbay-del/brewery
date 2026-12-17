@@ -91883,7 +91883,7 @@
         ],
         "x-concurrency": "none",
         "x-module": "stock",
-        "x-permission": "recipe.view"
+        "x-permission": "recipe.view, field.view"
       }
     },
     "/v1/workspaces/{workspace_id}/stock/movements": {

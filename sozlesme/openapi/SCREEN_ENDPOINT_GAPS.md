@@ -62,7 +62,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E47 | Existing | `recipe_version_scale` | core; recipe permission | No | None in the endpoint contract. |
 | E48 | Existing | `account_deletion_*`, `me_identities_*`, `me_passkeys_*`, `me_sessions_*` | core; step-up and session rules | No | Account identity behavior remains a protected owner area. |
 | E49 | Existing | `vessels_get`, `vessels_history`, `batch_list` | production; `recipe.view` for vessel reads | No | Tank detail can compose these operations. |
-| E50 | Partial | `stock_movement_list`, `recall_containers`, `scan_resolve` | stock/production; stock and field permissions | No | No single lot-traceability report operation. |
+| E50 | Stub route | `lot_trace_get`, `stock_movement_list`, `recall_containers`, `scan_resolve` | stock/production; stock and field permissions | No | `lot_trace_get` is a contract-only stub route; the handler is in #1337. |
 | E51 | Partial | `recipe_version_calculate`, `batch_summary` | core; recipe permissions | No | No calculation-explanation or formula-detail operation. |
 | E52 | Existing | `ingredient_create` | core; `ingredient.manage` | No | None in the endpoint contract. |
 | E53 | Existing | `scanned_document_*`, `water_profiles_*` | core; document and settings permissions | No | Frontend maps report fields into a water profile. |
