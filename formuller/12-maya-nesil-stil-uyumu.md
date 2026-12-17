@@ -104,7 +104,8 @@ gravite (OG, FG):                      u(x) < u(lo) → below ;  u(x) > u(hi) �
 - `lo > hi` hata. Sınır değer `within` sayılır.
 - Aralığın bir ucu boşsa (`NULL`) o uç denetlenmez. İki uç da boşsa ölçüt değerlendirilmez; sözleşmedeki `below|within|above` kümesinde "değerlendirilmedi" yoktur, bu durum API işinde belirlenir **[to be verified]**.
 - `overall_within_count`: değerlendirilen ölçütlerden `within` olanların sayısı.
-- Renk = SRM (zaten beş ölçütten biri). Sahip kararı (06.12) ölçüt kümesine denge ve karbonasyonu ekledi. Sahip kararı 3 ("yalnız tarifin kendi stili") ile issue'daki "herhangi bir stil" cevabı çelişir; hangisinin geçerli olduğu API işinde netleştirilir **[to be verified]**.
+- Renk = SRM (zaten beş ölçütten biri). Sahip kararı (06.12, 20:50) ölçüt kümesine renk, denge ve karbonasyonu ekledi.
+- Stil kapsamı: kullanıcı yalnız tarifin kendi beyan ettiği stile göre değerlendirilir. Önceki 06.12 17:33 kararı ("herhangi bir stil") sonraki 06.12 20:50 kararıyla değiştirildi; geçerli olan 20:50 kararıdır.
 
 ---
 
@@ -132,4 +133,4 @@ Betik 55 vaka üretir (tablo noktaları, taban, parametreli canlılık, negatif/
 3. §1.5: yaşın başlangıç olayı (hasat tarihi önerilir) ve gün sınırı saat dilimi.
 4. §2.1 BU:GU için yayımlı kaynak atfı.
 5. §2.2: stil BU:GU aralığı zarf mı, daha dar mı (ve `styles` tablosuna ayrı alan eklenir mi).
-6. §4: boş uçlarda ölçüt durumu; "herhangi stil" ile "yalnız tarifin stili" çelişkisi.
+6. §4: boş uçlarda ölçüt durumu **[to be verified]**. Stil kapsamı kararı netleşti (yalnız tarifin beyan ettiği stil, 06.12 20:50).
