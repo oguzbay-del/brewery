@@ -234,6 +234,9 @@ DME (oz) = ((OG − 1)·1000 · V_floz/128) / 45 · 16
 DME verimi 45 ppg (puan·gal/lb) alınır. Starter OG varsayılanı 1.036.
 Örnek (SI): DME (g) ≈ (OG−1)·1000 · V_L / 3.785 / 45 · 453.59.
 
+### 1.14a Açık hedef hücre sayısı – `PitchPlanRequest.target_cells_billion` (Oğuz, 06.12.2026, #1008)
+Servis katmanı seçeneği; BeerSmith işlevi değildir. Verilirse "gereken hücre" (`TotYeastCellsNeeded`) yerine bu değer (milyar) kullanılır; starter ve paket hesapları onu izler. Verilmezse §1.7 türetimi geçerlidir. Negatif veya sonlu olmayan değer reddedilir. Test vektörü yok: to be verified.
+
 ### 1.15 Diğer
 - `AvgAttenuation = (F_Y_MIN_ATTENUATION + F_Y_MAX_ATTENUATION)/2`.
 - `YeastConvertAmount`: hedef birim "pkgs" (0x29) değilse normal birim dönüşümü yapılır.
