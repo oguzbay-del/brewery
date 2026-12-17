@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **309** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **310** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -11,6 +11,7 @@ Roles, members, assignments, invitations and sharing
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | POST | `/v1/invitations/accept` | Accepts an invitation as the signed-in user: joins the workspace with the invited role. An unknown, used, revoked or expired token is `404`. |  |  |  |
+| POST | `/v1/invitations/preview` | Shows the workspace name, role, expiry and status of an invitation to the token holder. An expired invitation answers `expired`. An unknown, used, revoked or deleted token, or one longer than 256 characters, is `404`. The token is the credential, so no permission is needed. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/invitations` | Lists pending invitations. | users.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/invitations` | Invites someone by mail. The link works once, for 7 days. | users.manage | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/invitations/{id}` | Revokes a pending invitation. | users.manage |  |  |
@@ -74,7 +75,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | POST | `/v1/workspaces/{workspace_id}/batches/{batch_id}/yeast-harvests` | Records a yeast harvest of a batch. The generation is the source generation plus one. | recipe.edit |  |  |
 | DELETE | `/v1/workspaces/{workspace_id}/batches/{id}` | Deletes a batch (soft delete). | batch.plan |  | required |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}` | Reads a batch. | recipe.view |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/batches/{id}` | Changes the name, plan or volume of a batch. A closed batch answers `409`. | batch.plan |  | required |
+| PATCH | `/v1/workspaces/{workspace_id}/batches/{id}` | Changes the name, plan, volume or tasting note of a batch. A closed batch answers `409`. | batch.plan, batch.record |  | required |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/actuals` | Lists the actual amounts of a batch with plan and deviation. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/actuals` | Records an ingredient that is not in the recipe. | batch.record | required |  |
 | PUT | `/v1/workspaces/{workspace_id}/batches/{id}/actuals/{line_kind}/{line_id}` | Records the actual amount of a recipe line (create or replace). A deviation of 5 percent or more opens a deviation record (`ingredient_amount`). | batch.record |  |  |
@@ -430,7 +431,7 @@ Stock lots, the movement ledger, goods receipt, count, deduction for a batch and
 | GET | `/v1/workspaces/{workspace_id}/stock/lots/{id}` | Reads one lot. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/stock/lots/{id}` | Changes the supplier, best-before day, cost or notes of a lot. The amount changes only with a movement. | stock.move |  | required |
 | POST | `/v1/workspaces/{workspace_id}/stock/lots/{id}/movements` | Writes a movement on a lot: `receive`, `consume`, `adjust` or `count`. The answer carries a `negative_stock` warning when the lot is below zero afterwards. | stock.move | required |  |
-| GET | `/v1/workspaces/{workspace_id}/stock/lots/{lot_id}/trace` | Traces a stock lot: the ledger rows, the batches that consumed it and the containers that it reached. Needs `recipe.view` and `field.view`. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/stock/lots/{lot_id}/trace` | Traces a stock lot: the ledger rows, the batches that consumed it and the containers that it reached. Needs `recipe.view` and `field.view`. | recipe.view, field.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/stock/movements` | Lists the ledger rows. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/stock/receipts` | Receives goods: finds or creates the lot (ingredient and lot code) and writes a `receive` row. | stock.move | required |  |
 | GET | `/v1/workspaces/{workspace_id}/stock/totals` | Totals for each ingredient and unit, calculated from the ledger rows. An ingredient below zero gets a `negative_stock` warning. | recipe.view |  |  |

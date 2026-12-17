@@ -99,6 +99,33 @@ struct IPadE01E10MetadataTests {
             #expect(turkish != english)
         }
     }
+
+    @Test func paperScreenUsesOnlyScannedDocumentOperations() {
+        let screen = IPadScreenKey.e05
+        #expect(screen.panelID == "pane-pp")
+        #expect(screen.mode == .home)
+        #expect(screen.apiNames == ["scanned_document_list", "scanned_document_get"])
+        #expect(screen.hasDetail(for: "record-1"))
+        #expect(!screen.hasDetail(for: ""))
+    }
+
+    @Test func firstLaunchUsesOnlySessionAndEquipmentAPIs() {
+        #expect(IPadScreenKey.e10.apiNames == ["me_session_get", "equipment_list"])
+        #expect(IPadScreenKey.e10.panelID == "pane-ob")
+        #expect(IPadScreenKey.e10.mode == .home)
+        #expect(!IPadScreenKey.e10.hasDetail(for: "record-1"))
+    }
+
+    @Test func e04UsesOnlyDeclaredBrewDayAPIs() {
+        let expected: Set<String> = [
+            "batch_list", "batchstep_list", "brewdaypackage_latest"
+        ]
+        #expect(Set(IPadScreenKey.e04.apiNames) == expected)
+        #expect(IPadScreenKey.e04.panelID == "pane-bd")
+        #expect(IPadScreenKey.e04.mode == .home)
+        #expect(IPadScreenKey.e04.hasDetail(for: "batch-1"))
+        #expect(!IPadScreenKey.e04.hasDetail(for: ""))
+    }
 }
 
 @MainActor
@@ -244,6 +271,47 @@ struct IPadE01E10StoreTests {
         #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
     }
 
+    @Test func settingsScreenPublishesReadySnapshot() async {
+        let snapshot = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: IPadText.section(.settings),
+                    records: [
+                        IPadScreenRecord(
+                            id: "settings-record",
+                            title: IPadText.section(.settings),
+                            summary: nil,
+                            fields: [
+                                IPadRecordField(
+                                    label: IPadText.fieldLabel("color_unit"),
+                                    value: "srm"
+                                ),
+                                IPadRecordField(
+                                    label: IPadText.fieldLabel("gravity_unit"),
+                                    value: "sg"
+                                ),
+                            ]
+                        )
+                    ]
+                )
+            ]
+        )
+        let store = IPadE01E10Store(
+            service: StubIPadE01E10Service(overview: snapshot)
+        )
+        await store.load(.e08)
+        #expect(store.screen == .e08)
+        #expect(store.phase == .ready(snapshot))
+    }
+
+    @Test func settingsScreenHasNoDetail() async {
+        let store = IPadE01E10Store(service: StubIPadE01E10Service())
+        await store.load(.e08)
+        let record = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
+        await store.open(record: record)
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
+
     @Test func wizardRecordsDoNotOpenADetail() async {
         let store = IPadE01E10Store(service: StubIPadE01E10Service())
         await store.load(.e01)
@@ -251,6 +319,11 @@ struct IPadE01E10StoreTests {
         #expect(store.canOpen(record: record) == false)
         await store.open(record: record)
         #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
+
+    @Test func settingsScreenUsesHomeModeAndPanel() {
+        #expect(IPadScreenKey.e08.mode == .home)
+        #expect(IPadScreenKey.e08.panelID == "pane-st")
     }
 
     @Test func detailRowsCannotOpenAnotherDetail() async {
@@ -270,5 +343,88 @@ struct IPadE01E10StoreTests {
         await store.open(record: overviewRecord)
         await store.open(record: detail.sections[0].records[0])
         #expect(store.phase == .detail(detail, recordID: overviewRecord.id, title: overviewRecord.title))
+    }
+}
+
+extension IPadE01E10StoreTests {
+    @Test func paperScreenLoadsScannedDocumentList() async {
+        let store = IPadE01E10Store(service: StubIPadE01E10Service())
+        await store.load(.e05)
+        #expect(store.screen == .e05)
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
+
+    @Test func paperScreenWithoutDocumentsUsesEmptyState() async {
+        let empty = IPadScreenSnapshot(
+            sections: [IPadScreenSection(title: IPadText.section(.documents), records: [])]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(overview: empty))
+        await store.load(.e05)
+        #expect(store.phase == .empty)
+    }
+
+    @Test func paperScreenForbiddenUsesPermissionState() async {
+        let error = APIError.problem(code: "forbidden", status: 403, requestId: "req-403", title: nil)
+        let store = IPadE01E10Store(
+            service: StubIPadE01E10Service(overviewFailure: .api(error))
+        )
+        await store.load(.e05)
+        #expect(store.phase == .permission(.forbidden))
+    }
+
+    @Test func paperDetailReturnsToDocumentList() async {
+        let papers = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: IPadText.section(.documents),
+                    records: [
+                        IPadScreenRecord(
+                            id: "record-1",
+                            title: "brew_log",
+                            summary: nil,
+                            fields: []
+                        )
+                    ]
+                )
+            ]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(detail: papers))
+        await store.load(.e05)
+        let record = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
+        await store.open(record: record)
+        #expect(store.phase == .detail(papers, recordID: record.id, title: record.title))
+        store.closeDetail()
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
+    }
+
+    @Test func firstLaunchWithoutEquipmentPublishesReadySnapshot() async {
+        let snapshot = IPadScreenSnapshot(
+            sections: [
+                IPadScreenSection(
+                    title: "Account",
+                    records: [
+                        IPadScreenRecord(
+                            id: "user-1",
+                            title: "A",
+                            summary: "signed in",
+                            fields: []
+                        )
+                    ]
+                ),
+                IPadScreenSection(title: "Workspaces", records: []),
+            ]
+        )
+        let store = IPadE01E10Store(service: StubIPadE01E10Service(overview: snapshot))
+        await store.load(.e10)
+        #expect(store.screen == .e10)
+        #expect(store.phase == .ready(snapshot))
+    }
+
+    @Test func firstLaunchIgnoresRecordOpen() async {
+        let store = IPadE01E10Store(service: StubIPadE01E10Service())
+        await store.load(.e10)
+        let record = StubIPadE01E10Service.readySnapshot.sections[0].records[0]
+        await store.open(record: record)
+        #expect(store.phase == .ready(StubIPadE01E10Service.readySnapshot))
     }
 }

@@ -185,6 +185,251 @@ async fn today_lists_only_visible_open_steps_for_the_day(pool: PgPool) {
     );
 }
 
+async fn today_member(w: &World, user: Uuid) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query("INSERT INTO workspace_members (id, workspace_id, user_id) VALUES ($1, $2, $3)")
+        .bind(id)
+        .bind(w.ws)
+        .bind(user)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    id
+}
+
+async fn today_notify(pool: &PgPool, ws: Uuid, member: Uuid) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO notifications (id, workspace_id, recipient_member_id, kind, text_key) \
+         VALUES ($1, $2, $3, 'reminder', 'notification.reminder')",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(member)
+    .execute(pool)
+    .await
+    .unwrap();
+    id
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn today_returns_200_with_recipe_view_and_403_without_it(pool: PgPool) {
+    let w = world(&pool).await;
+    today_member(&w, w.admin).await;
+    let ok = get(&w, "/today?date=2027-01-10").await;
+    assert_eq!(ok.status, StatusCode::OK, "{}", ok.body);
+    assert_eq!(ok.body["date"], "2027-01-10");
+
+    w.auth.add(w.other, w.ws, &["batch.record"]);
+    let denied = call_as(&w, w.other, "GET", "/today?date=2027-01-10", None, &[]).await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN, "{}", denied.body);
+
+    w.auth.add(w.other, w.ws, &["recipe.view"]);
+    today_member(&w, w.other).await;
+    let viewer = call_as(&w, w.other, "GET", "/today?date=2027-01-10", None, &[]).await;
+    assert_eq!(viewer.status, StatusCode::OK, "{}", viewer.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn today_returns_404_for_missing_workspace(pool: PgPool) {
+    let mut w = world(&pool).await;
+    w.ws = Uuid::now_v7();
+    w.auth.add(w.admin, w.ws, &["recipe.view"]);
+
+    for path in ["/today", "/today?date=2027-01-10"] {
+        let response = get(&w, path).await;
+        assert_eq!(response.status, StatusCode::NOT_FOUND, "{}", response.body);
+        assert_eq!(response.body["code"], "not_found");
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn today_is_empty_on_a_day_without_work(pool: PgPool) {
+    let w = world(&pool).await;
+    today_member(&w, w.admin).await;
+    let r = get(&w, "/today?date=2027-01-10").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(
+        r.body,
+        json!({
+            "date": "2027-01-10", "brew_days": [], "active_batches": [], "due_tasks": [],
+            "unread_notification_count": 0, "notifications": [],
+        })
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn today_shows_brew_day_active_batch_due_step_and_unread_notification(pool: PgPool) {
+    let w = world(&pool).await;
+    let mine = today_member(&w, w.admin).await;
+    let theirs = today_member(&w, w.other).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let brew = start_batch(&w, &version, json!({"planned_date": "2027-01-10"})).await;
+    let brew_id = Uuid::parse_str(brew["id"].as_str().unwrap()).unwrap();
+    let active = start_batch(&w, &version, json!({"planned_date": "2027-01-01"})).await;
+    let active_id = Uuid::parse_str(active["id"].as_str().unwrap()).unwrap();
+    sqlx::query("UPDATE batches SET stage = 'fermenting' WHERE id = $1")
+        .bind(active_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    // The active batch is not date limited. Its due step is in the day of the query.
+    let due: Uuid = sqlx::query_scalar(
+        "UPDATE batch_steps SET status = 'pending', planned_start_at = '2027-01-10 12:00:00+00', \
+                planned_end_at = NULL \
+         WHERE id = (SELECT id FROM batch_steps WHERE batch_id = $1 ORDER BY position LIMIT 1) \
+         RETURNING id",
+    )
+    .bind(active_id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    let unread = today_notify(&pool, w.ws, mine).await;
+    today_notify(&pool, w.ws, theirs).await;
+
+    let r = get(&w, "/today?date=2027-01-10").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let brew_days = r.body["brew_days"].as_array().unwrap();
+    assert_eq!(brew_days.len(), 1, "{}", r.body);
+    assert_eq!(brew_days[0]["batch_id"], json!(brew_id));
+    assert_eq!(brew_days[0]["recipe_name"], "House IPA");
+    let active_list = r.body["active_batches"].as_array().unwrap();
+    assert_eq!(active_list.len(), 1, "{}", r.body);
+    assert_eq!(active_list[0]["batch_id"], json!(active_id));
+    assert_eq!(active_list[0]["stage"], "fermenting");
+    let tasks = r.body["due_tasks"].as_array().unwrap();
+    assert!(
+        tasks
+            .iter()
+            .any(|t| t["step_id"] == json!(due) && t["batch_id"] == json!(active_id)),
+        "{}",
+        r.body
+    );
+    assert_eq!(r.body["unread_notification_count"], 1);
+    let notifications = r.body["notifications"].as_array().unwrap();
+    assert_eq!(notifications.len(), 1);
+    assert_eq!(notifications[0]["id"], json!(unread));
+
+    // The active batch stays in the list on another date.
+    let other_day = get(&w, "/today?date=2027-02-20").await;
+    assert_eq!(other_day.body["brew_days"], json!([]));
+    assert_eq!(other_day.body["due_tasks"], json!([]));
+    assert_eq!(
+        other_day.body["active_batches"].as_array().unwrap().len(),
+        1
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn today_does_not_leak_data_of_a_second_workspace(pool: PgPool) {
+    let w = world(&pool).await;
+    let foreign = world(&pool).await;
+    today_member(&w, w.admin).await;
+    let foreign_member = today_member(&foreign, foreign.admin).await;
+    let (_, foreign_version) = published_recipe(&foreign, ipa()).await;
+    let batch = start_batch(
+        &foreign,
+        &foreign_version,
+        json!({"planned_date": "2027-01-10"}),
+    )
+    .await;
+    let batch_id = Uuid::parse_str(batch["id"].as_str().unwrap()).unwrap();
+    sqlx::query("UPDATE batches SET stage = 'fermenting' WHERE id = $1")
+        .bind(batch_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE batch_steps SET status = 'pending', planned_start_at = '2027-01-10 12:00:00+00', \
+                planned_end_at = NULL \
+         WHERE batch_id = $1",
+    )
+    .bind(batch_id)
+    .execute(&pool)
+    .await
+    .unwrap();
+    today_notify(&pool, foreign.ws, foreign_member).await;
+
+    let mine = get(&w, "/today?date=2027-01-10").await;
+    assert_eq!(mine.status, StatusCode::OK, "{}", mine.body);
+    assert_eq!(mine.body["brew_days"], json!([]));
+    assert_eq!(mine.body["active_batches"], json!([]));
+    assert_eq!(mine.body["due_tasks"], json!([]));
+    assert_eq!(mine.body["unread_notification_count"], 0);
+    assert_eq!(mine.body["notifications"], json!([]));
+
+    let theirs = get(&foreign, "/today?date=2027-01-10").await;
+    assert_eq!(theirs.status, StatusCode::OK, "{}", theirs.body);
+    assert_eq!(theirs.body["brew_days"].as_array().unwrap().len(), 1);
+    assert_eq!(theirs.body["unread_notification_count"], 1);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn today_uses_the_workspace_time_zone_near_midnight(pool: PgPool) {
+    let w = world(&pool).await;
+    today_member(&w, w.admin).await;
+    sqlx::query("UPDATE workspaces SET time_zone = 'Asia/Tokyo' WHERE id = $1")
+        .bind(w.ws)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let batch = start_batch(&w, &version, json!({"planned_date": "2027-06-10"})).await;
+    let batch_id = Uuid::parse_str(batch["id"].as_str().unwrap()).unwrap();
+    sqlx::query("UPDATE batches SET stage = 'fermenting' WHERE id = $1")
+        .bind(batch_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE batch_steps SET status = 'done' WHERE batch_id = $1")
+        .bind(batch_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    // Tokyo is UTC+9. The local day 2027-06-10 runs from 06-09 15:00 UTC to 06-10 15:00 UTC.
+    let mut ids = Vec::new();
+    for at in [
+        "2027-06-09 14:59:59+00",
+        "2027-06-09 15:00:00+00",
+        "2027-06-10 14:59:59+00",
+        "2027-06-10 15:00:00+00",
+    ] {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO batch_steps (id, workspace_id, batch_id, position, name, kind, status, \
+                    planned_start_at) \
+             SELECT gen_random_uuid(), workspace_id, batch_id, 100 + (SELECT count(*) \
+                    FROM batch_steps WHERE batch_id = $1), 'edge', kind, 'pending', $2::timestamptz \
+             FROM batch_steps WHERE batch_id = $1 LIMIT 1 RETURNING id",
+        )
+        .bind(batch_id)
+        .bind(at)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+        ids.push(id);
+    }
+
+    let r = get(&w, "/today?date=2027-06-10").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let due: Vec<Value> = r.body["due_tasks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["step_id"].clone())
+        .collect();
+    assert_eq!(due, [json!(ids[1]), json!(ids[2])], "{}", r.body);
+    assert_eq!(r.body["brew_days"][0]["batch_id"], json!(batch_id));
+
+    let previous = get(&w, "/today?date=2027-06-09").await;
+    let due: Vec<Value> = previous.body["due_tasks"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["step_id"].clone())
+        .collect();
+    assert_eq!(due, [json!(ids[0])], "{}", previous.body);
+}
+
 async fn start_batch(w: &World, version: &str, extra: Value) -> Value {
     let mut body = json!({"recipe_version_id": version});
     if let (Some(b), Some(e)) = (body.as_object_mut(), extra.as_object()) {
@@ -914,4 +1159,100 @@ async fn batch_update_and_permissions(pool: PgPool) {
         get(&w, &format!("/batches/{id}")).await.status,
         StatusCode::NOT_FOUND
     );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batch_tasting_note_permissions_limit_and_clear(pool: PgPool) {
+    let _key_guard = PACKAGE_KEY_TEST_LOCK.lock().await;
+    key();
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let b = start_batch(&w, &version, json!({})).await;
+    let id = b["id"].as_str().unwrap();
+    assert!(b["tasting_note"].is_null());
+    let path = format!("/batches/{id}");
+    let etag = |r: &support::Reply| r.header("etag").to_owned();
+
+    // Write and read back.
+    let tag = get(&w, &path).await.header("etag").to_owned();
+    let up = patch(
+        &w,
+        &path,
+        json!({"tasting_note": "Citrus, light body"}),
+        &tag,
+    )
+    .await;
+    assert_eq!(up.status, StatusCode::OK, "{}", up.body);
+    assert_eq!(up.body["tasting_note"], "Citrus, light body");
+    assert_eq!(
+        get(&w, &path).await.body["tasting_note"],
+        "Citrus, light body"
+    );
+
+    // 4001 characters: 422 with an issue at /tasting_note. 4000 characters pass.
+    let tag = etag(&up);
+    let long = "\u{e9}".repeat(4001);
+    let bad = patch(&w, &path, json!({"tasting_note": long}), &tag).await;
+    assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.body);
+    assert!(
+        bad.body.to_string().contains("/tasting_note"),
+        "{}",
+        bad.body
+    );
+    let ok = patch(&w, &path, json!({"tasting_note": "x".repeat(4000)}), &tag).await;
+    assert_eq!(ok.status, StatusCode::OK, "{}", ok.body);
+
+    // Only batch.record: the note passes, any other field is 403. Neither permission: 403.
+    let recorder = Uuid::now_v7();
+    let nobody = Uuid::now_v7();
+    for (u, n) in [(recorder, "R"), (nobody, "N")] {
+        sqlx::query("INSERT INTO users (id, display_name) VALUES ($1, $2)")
+            .bind(u)
+            .bind(n)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+    w.auth.add(recorder, w.ws, &["recipe.view", "batch.record"]);
+    w.auth.add(nobody, w.ws, &["recipe.view"]);
+    let tag = etag(&ok);
+    let as_user = |u: Uuid, body: Value, tag: String| {
+        let w = &w;
+        let path = path.clone();
+        async move { call_as(w, u, "PATCH", &path, Some(body), &[("if-match", &tag)]).await }
+    };
+    let r = as_user(recorder, json!({"tasting_note": "Dry finish"}), tag.clone()).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let tag = etag(&r);
+    let r = as_user(recorder, json!({"name": "Nope"}), tag.clone()).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    let r = as_user(
+        recorder,
+        json!({"name": "Nope", "tasting_note": "x"}),
+        tag.clone(),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    let r = as_user(nobody, json!({"tasting_note": "x"}), tag.clone()).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+
+    // null clears the note.
+    let cleared = patch(&w, &path, json!({"tasting_note": null}), &tag).await;
+    assert_eq!(cleared.status, StatusCode::OK, "{}", cleared.body);
+    assert!(cleared.body["tasting_note"].is_null());
+
+    // Calibration acceptance stays batchstep_update with status done.
+    let steps = get(&w, &format!("{path}/steps")).await;
+    let step = steps.body["items"][0]["id"].as_str().unwrap();
+    let s = call_as(
+        &w,
+        w.admin,
+        "PATCH",
+        &format!("{path}/steps/{step}"),
+        Some(json!({"status": "done"})),
+        &[],
+    )
+    .await;
+    assert_eq!(s.status, StatusCode::OK, "{}", s.body);
+    assert!(s.body["actual_end_at"].is_string());
 }

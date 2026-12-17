@@ -1831,7 +1831,7 @@ mod spec {
     pub(super) const OPERATIONS: &[OperationSpec] = &[
         file_op("stock_lot_list", Some("recipe.view"), None, LIST),
         file_op("stock_lot_get", Some("recipe.view"), None, READ),
-        file_op("lot_trace_get", Some("recipe.view"), None, READ),
+        file_op("lot_trace_get", Some("recipe.view, field.view"), None, READ),
         file_op(
             "stock_lot_update",
             Some("stock.move"),

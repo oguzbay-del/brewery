@@ -34,6 +34,36 @@ struct PhoneE01E11ScopeTests {
         #expect(PhoneE01E11Key.e10.scope(in: .business) == .full)
     }
 
+    @Test func e03BoilProgramIsReadOnlyInBothModes() {
+        #expect(PhoneE01E11Key.e03.scope(in: .home) == .readOnly)
+        #expect(PhoneE01E11Key.e03.scope(in: .business) == .readOnly)
+    }
+
+    @Test func e03BoilProgramHasNoMutationActions() {
+        #expect(PhoneE01E11Key.e03.allowedActions.isEmpty)
+    }
+
+    @Test func e03BoilProgramUsesOnlyRecipeReadOperations() {
+        #expect(PhoneE01E11Key.e03.apiOperations == ["recipe_list", "recipe_get"])
+    }
+
+    @Test func e03PresentationHidesCallerActions() {
+        let presentation = PhoneE01E11Presentation(
+            screen: .e03,
+            title: "Boil program",
+            fields: [
+                PhoneE01E11Field(id: "step", label: "Step", value: "Boil 60 min"),
+            ],
+            actions: [
+                PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
+                PhoneE01E11ActionItem(action: .recordMeasurement, label: "Record measurement"),
+            ]
+        )
+
+        #expect(presentation.allowedActions(in: .home).isEmpty)
+        #expect(presentation.allowedActions(in: .business).isEmpty)
+    }
+
     @Test func e04ScopeMatchesTheIPhonePlan() {
         #expect(PhoneE01E11Key.e04.scope(in: .home) == .shortActions)
         #expect(PhoneE01E11Key.e04.scope(in: .business) == .shortActions)
@@ -157,6 +187,55 @@ struct PhoneE01E11ScopeTests {
         )
     }
 
+    @Test func stockAndShoppingScopeIsShortActionsInBothModes() {
+        #expect(PhoneE01E11Key.e07.scope(in: .home) == .shortActions)
+        #expect(PhoneE01E11Key.e07.scope(in: .business) == .shortActions)
+    }
+
+    @Test func stockAndShoppingPresentationKeepsTheShortActions() {
+        let presentation = PhoneE01E11Presentation.stockAndShopping(
+            title: "Stock and shopping",
+            stockTotals: [
+                PhoneE01E11Field(id: "stock.total", label: "Stock", value: "18 L"),
+            ],
+            shoppingItems: [
+                PhoneE01E11Field(id: "shopping.1", label: "Pale malt", value: "5 kg"),
+            ],
+            labels: PhoneE07ActionLabels(
+                receive: "Receive stock",
+                count: "Count stock",
+                toggle: "Toggle item"
+            )
+        )
+
+        #expect(presentation.screen == .e07)
+        #expect(presentation.fields.map(\.id) == ["stock.total", "shopping.1"])
+        for mode in [PhoneE01E11Mode.home, .business] {
+            #expect(
+                presentation.allowedActions(in: mode).map(\.action)
+                    == [.receiveStock, .countStock, .toggleShoppingItem]
+            )
+        }
+    }
+
+    @Test func stockAndShoppingHidesActionsOutsideTheAllowlist() {
+        let presentation = PhoneE01E11Presentation(
+            screen: .e07,
+            title: "Stock and shopping",
+            fields: [],
+            actions: [
+                PhoneE01E11ActionItem(action: .receiveStock, label: "Receive stock"),
+                PhoneE01E11ActionItem(action: .runEquipmentWizard, label: "Equipment"),
+                PhoneE01E11ActionItem(action: .toggleShoppingItem, label: "Toggle item"),
+            ]
+        )
+
+        #expect(
+            presentation.allowedActions(in: .home).map(\.action)
+                == [.receiveStock, .toggleShoppingItem]
+        )
+    }
+
     @Test func homeExceptionsUseOnlyDocumentedOperations() {
         #expect(
             PhoneE01E11Key.e01.apiOperations
@@ -219,5 +298,46 @@ struct PhoneE01E11ScopeTests {
             PhoneE01E11Key.e08.allowedActions
                 == [.changeAppearance, .manageNotifications]
         )
+    }
+
+    @Test func productionBoardIsReadOnlyOnIPhone() {
+        #expect(PhoneE01E11Key.e09.scope(in: .home) == .unavailable)
+        #expect(PhoneE01E11Key.e09.scope(in: .business) == .readOnly)
+        #expect(PhoneE01E11Key.e09.allowedActions.isEmpty)
+    }
+
+    @Test func productionBoardPresentationFiltersAllEditActions() {
+        let presentation = PhoneE01E11Presentation(
+            screen: .e09,
+            title: "Production board",
+            fields: [
+                PhoneE01E11Field(id: "vessels", label: "Vessels", value: "4"),
+            ],
+            actions: [
+                PhoneE01E11ActionItem(action: .completeStep, label: "Complete step"),
+                PhoneE01E11ActionItem(action: .receiveStock, label: "Receive stock"),
+            ]
+        )
+
+        #expect(presentation.allowedActions(in: .home).isEmpty)
+        #expect(presentation.allowedActions(in: .business).isEmpty)
+    }
+
+    @Test func productionBoardFactoryHasNoEditAction() {
+        let presentation = PhoneE01E11Presentation.productionBoard(
+            title: "Production board",
+            rows: [PhoneE01E11Field(id: "batches", label: "Batches", value: "2")]
+        )
+
+        #expect(presentation.screen == .e09)
+        #expect(presentation.actions.isEmpty)
+        #expect(presentation.allowedActions(in: .business).isEmpty)
+    }
+}
+
+extension PhoneE01E11ScopeTests {
+    @Test func paperScanUsesShortActionsInBothModes() {
+        #expect(PhoneE01E11Key.e05.scope(in: .home) == .shortActions)
+        #expect(PhoneE01E11Key.e05.scope(in: .business) == .shortActions)
     }
 }

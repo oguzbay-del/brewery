@@ -1,7 +1,18 @@
-import type { ReactNode } from 'react';
-import { Button, Callout, DataTable, StateView, StatusBadge, TextField } from '../../kit';
+import { useState } from 'react';
+import type { FormEvent, ReactNode } from 'react';
+import {
+  Button,
+  Callout,
+  DataTable,
+  RadioGroup,
+  StateView,
+  StatusBadge,
+  TextField,
+} from '../../kit';
 import type { DataTableColumn, StatusTone } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
+import { createCipRun } from './api';
+import type { CipRun, CipRunBody } from './api';
 import './E22Screen.css';
 
 export interface E22CipStep {
@@ -69,6 +80,22 @@ export interface E22Text {
   retryAction: string;
   permissionTitle: string;
   permissionDescription: string;
+  cipProgramLabel: string;
+  cipResultLabel: string;
+  cipResultPass: string;
+  cipResultFail: string;
+  cipStartedAtLabel: string;
+  cipEndedAtLabel: string;
+  cipSubmitAction: string;
+  cipRequiredError: string;
+  cipEndBeforeStartError: string;
+}
+
+export interface E22CipTarget {
+  /** The vessel or container that the new CIP run targets. */
+  kind: string;
+  /** The identifier of that target. */
+  id: string;
 }
 
 export interface E22ScreenProps {
@@ -80,6 +107,21 @@ export interface E22ScreenProps {
   onLotCodeChange?: (value: string) => void;
   onLabelInfo?: () => void;
   onPrint?: () => void;
+  /** Workspace that receives the new CIP run. The CIP form shows when this is set. */
+  workspaceId?: string;
+  /** The vessel or container of the new CIP run. The CIP form shows when this is set. */
+  cipTarget?: E22CipTarget;
+  /** Called after the server stored a CIP run. */
+  onCipRunCreated?: (run: CipRun) => void;
+}
+
+function parseNullableNumber(value: string): number | null {
+  const trimmed = value.trim();
+  if (trimmed === '') {
+    return null;
+  }
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
 }
 
 function Facts({ facts }: { facts: E22Fact[] }): ReactNode {
@@ -95,16 +137,32 @@ function Facts({ facts }: { facts: E22Fact[] }): ReactNode {
   );
 }
 
-export function E22Screen({
-  text,
-  state,
-  cip,
-  packaging,
-  onRetry,
-  onLotCodeChange,
-  onLabelInfo,
-  onPrint,
-}: E22ScreenProps) {
+export function E22Screen(props: E22ScreenProps) {
+  const {
+    text,
+    state,
+    cip,
+    packaging,
+    onRetry,
+    onLotCodeChange,
+    onLabelInfo,
+    onPrint,
+    workspaceId,
+    cipTarget,
+    onCipRunCreated,
+  } = props;
+
+  const [program, setProgram] = useState('');
+  const [result, setResult] = useState('');
+  const [startedAt, setStartedAt] = useState('');
+  const [endedAt, setEndedAt] = useState('');
+  const [showErrors, setShowErrors] = useState(false);
+  const [concentration, setConcentration] = useState('');
+  const [temperature, setTemperature] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
+  const [createdRuns, setCreatedRuns] = useState<CipRun[]>([]);
+
   const header = <PageHeader title={text.title} description={text.description} />;
 
   if (state === 'loading') {
@@ -138,6 +196,56 @@ export function E22Screen({
       </div>
     );
   }
+
+  const programMissing = program.trim() === '';
+  const resultMissing = result !== 'pass' && result !== 'fail';
+  const startMissing = startedAt === '' || Number.isNaN(new Date(startedAt).getTime());
+  const endMissing = endedAt === '' || Number.isNaN(new Date(endedAt).getTime());
+  const endBeforeStart =
+    !startMissing && !endMissing && new Date(endedAt).getTime() < new Date(startedAt).getTime();
+  const cipFormValid =
+    !programMissing && !resultMissing && !startMissing && !endMissing && !endBeforeStart;
+
+  async function handleRecordCip(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!workspaceId || !cipTarget || submitting) {
+      return;
+    }
+    if (!cipFormValid) {
+      setShowErrors(true);
+      return;
+    }
+    setSubmitFailed(false);
+    setSubmitting(true);
+    try {
+      const body: CipRunBody = {
+        program: program.trim(),
+        concentration: parseNullableNumber(concentration),
+        temperature: parseNullableNumber(temperature),
+        target_kind: cipTarget.kind,
+        target_ids: [cipTarget.id],
+        started_at: new Date(startedAt).toISOString(),
+        ended_at: new Date(endedAt).toISOString(),
+        result,
+      };
+      const run = await createCipRun(workspaceId, body, {});
+      setCreatedRuns((previous) => [run, ...previous]);
+      setProgram('');
+      setResult('');
+      setStartedAt('');
+      setEndedAt('');
+      setShowErrors(false);
+      setConcentration('');
+      setTemperature('');
+      onCipRunCreated?.(run);
+    } catch {
+      setSubmitFailed(true);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const showCipForm = Boolean(workspaceId && cipTarget);
 
   const cipColumns: DataTableColumn<E22CipStep>[] = [
     { id: 'name', header: text.stepColumn, isRowHeader: true, render: (r) => r.name },
@@ -173,9 +281,80 @@ export function E22Screen({
             }
           />
           {cip && cip.steps.length > 0 && <Facts facts={cip.facts} />}
-          <Callout tone="info" title={text.cleanTankTitle}>
-            {text.cleanTankNote}
-          </Callout>
+          {showCipForm ? (
+            <form className="e22-cip-form" onSubmit={handleRecordCip}>
+              <h3 className="e22-panel-title">{text.cleanTankTitle}</h3>
+              <TextField
+                label={text.cipProgramLabel}
+                value={program}
+                onChange={(value) => setProgram(value)}
+                isInvalid={showErrors && programMissing}
+                errorMessage={text.cipRequiredError}
+              />
+              <RadioGroup
+                label={text.cipResultLabel}
+                value={result}
+                onChange={(value) => setResult(value)}
+                isInvalid={showErrors && resultMissing}
+                errorMessage={text.cipRequiredError}
+                options={[
+                  { label: text.cipResultPass, value: 'pass' },
+                  { label: text.cipResultFail, value: 'fail' },
+                ]}
+              />
+              <TextField
+                label={text.cipStartedAtLabel}
+                type="datetime-local"
+                value={startedAt}
+                onChange={(value) => setStartedAt(value)}
+                isInvalid={showErrors && startMissing}
+                errorMessage={text.cipRequiredError}
+              />
+              <TextField
+                label={text.cipEndedAtLabel}
+                type="datetime-local"
+                value={endedAt}
+                onChange={(value) => setEndedAt(value)}
+                isInvalid={showErrors && (endMissing || endBeforeStart)}
+                errorMessage={endMissing ? text.cipRequiredError : text.cipEndBeforeStartError}
+              />
+              <TextField
+                label={text.concentrationColumn}
+                value={concentration}
+                onChange={(value) => setConcentration(value)}
+              />
+              <TextField
+                label={text.temperatureColumn}
+                value={temperature}
+                onChange={(value) => setTemperature(value)}
+              />
+              <button type="submit" className="e22-submit" disabled={submitting}>
+                {text.cipSubmitAction}
+              </button>
+            </form>
+          ) : (
+            <Callout tone="info" title={text.cleanTankTitle}>
+              {text.cleanTankNote}
+            </Callout>
+          )}
+          {submitFailed && (
+            <Callout tone="warning" title={text.errorTitle}>
+              {text.errorDescription}
+            </Callout>
+          )}
+          {createdRuns.length > 0 && (
+            <ul className="e22-cip-runs">
+              {createdRuns.map((run) => (
+                <li key={run.id} className="e22-cip-run">
+                  <span>{run.program}</span>
+                  <StatusBadge
+                    tone={run.result === 'pass' ? 'success' : 'error'}
+                    label={run.result}
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
         <section className="e22-panel" aria-labelledby="e22-package-title">
           {packaging?.subtitle && <p className="e22-subtitle">{packaging.subtitle}</p>}

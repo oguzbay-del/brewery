@@ -18,6 +18,7 @@ private actor StubAccountAccessService: AccountAccessService {
         conflictingProviders: []
     )
     var startCalls = 0
+    var listCalls = 0
     var failure: (any Error)?
 
     func setIdentities(_ value: [AccountIdentity]) {
@@ -44,6 +45,7 @@ private actor StubAccountAccessService: AccountAccessService {
     }
 
     func listIdentities() async throws -> [AccountIdentity] {
+        listCalls += 1
         if let failure { throw failure }
         return identities
     }
@@ -70,6 +72,33 @@ private actor StubAccountAccessService: AccountAccessService {
     func deletePasskey(id: UUID) async throws {
         if let failure { throw failure }
         passkeys.removeAll { $0.id == id }
+    }
+}
+
+private actor StubAccountSessionService: AccountSessionService {
+    var sessions: [AccountSessionSummary] = []
+    var revokedIDs: [UUID] = []
+    var listCalls = 0
+    var failure: (any Error)?
+
+    func setSessions(_ value: [AccountSessionSummary]) {
+        sessions = value
+    }
+
+    func setFailure(_ value: (any Error)?) {
+        failure = value
+    }
+
+    func listSessions() async throws -> [AccountSessionSummary] {
+        listCalls += 1
+        if let failure { throw failure }
+        return sessions
+    }
+
+    func revokeSession(id: UUID) async throws {
+        if let failure { throw failure }
+        revokedIDs.append(id)
+        sessions.removeAll { $0.id == id }
     }
 }
 
@@ -138,5 +167,49 @@ struct AccountAccessStoreTests {
         await store.loadMethods()
 
         #expect(store.failure == .forbidden(requestID: "req-step-up"))
+    }
+
+    @Test func signOutRevokesTheSessionAndMarksSignedOut() async {
+        let service = StubAccountAccessService()
+        let sessionService = StubAccountSessionService()
+        let currentID = UUID()
+        await sessionService.setSessions([
+            AccountSessionSummary(
+                id: currentID,
+                deviceName: "iPhone",
+                lastSeenAt: Date(),
+                isCurrent: true
+            ),
+        ])
+        let store = AccountAccessStore(service: service, sessionService: sessionService)
+
+        await store.loadSessions()
+        #expect(store.sessions.count == 1)
+        #expect(!store.isSignedOut)
+
+        let signedOut = await store.signOut(store.sessions[0])
+        let revoked = await sessionService.revokedIDs
+
+        #expect(signedOut)
+        #expect(store.isSignedOut)
+        #expect(store.sessions.isEmpty)
+        #expect(revoked == [currentID])
+    }
+
+    @Test func retryOnSessionsOnlyReloadsSessionsNotMethods() async {
+        let service = StubAccountAccessService()
+        let sessionService = StubAccountSessionService()
+        await sessionService.setFailure(APIError.problem(code: "unavailable", status: 503, requestId: nil, title: nil))
+        let store = AccountAccessStore(service: service, sessionService: sessionService)
+
+        await store.reload(sections: AccountAccessSection.sessionsOnly)
+        #expect(store.failure != nil)
+
+        await sessionService.setFailure(nil)
+        await store.reload(sections: AccountAccessSection.sessionsOnly)
+
+        #expect(store.failure == nil)
+        #expect(await sessionService.listCalls == 2)
+        #expect(await service.listCalls == 0)
     }
 }

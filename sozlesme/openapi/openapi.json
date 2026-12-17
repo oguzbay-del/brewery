@@ -978,6 +978,13 @@
               "null"
             ]
           },
+          "tasting_note": {
+            "description": "Tasting note of the batch (free text, at most 4000 characters).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "updated_at": {
             "description": "Updated at.",
             "format": "date-time",
@@ -1213,6 +1220,13 @@
             "format": "double",
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "tasting_note": {
+            "description": "Tasting note (at most 4000 characters; `null` clears it). `batch.plan` or `batch.record`\nmay write it alone.",
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -4137,67 +4151,6 @@
         ],
         "type": "string"
       },
-      "ExplanationInput": {
-        "description": "One input of a metric.",
-        "properties": {
-          "name": {
-            "description": "Input name.",
-            "type": "string"
-          },
-          "origin": {
-            "description": "Where the value came from (for example `recipe`, `equipment`, `default`).",
-            "type": "string"
-          },
-          "unit": {
-            "description": "Unit of the value.",
-            "type": "string"
-          },
-          "value": {
-            "description": "Value in SI units.",
-            "format": "double",
-            "type": "number"
-          }
-        },
-        "required": [
-          "name",
-          "value",
-          "unit",
-          "origin"
-        ],
-        "type": "object"
-      },
-      "ExplanationStep": {
-        "description": "One intermediate value of a metric.",
-        "properties": {
-          "contributions": {
-            "description": "The parts that make the value.",
-            "items": {
-              "$ref": "#/components/schemas/StepContribution"
-            },
-            "type": "array"
-          },
-          "label": {
-            "description": "Step label.",
-            "type": "string"
-          },
-          "unit": {
-            "description": "Unit of the value.",
-            "type": "string"
-          },
-          "value": {
-            "description": "Step value.",
-            "format": "double",
-            "type": "number"
-          }
-        },
-        "required": [
-          "label",
-          "value",
-          "unit",
-          "contributions"
-        ],
-        "type": "object"
-      },
       "ExportJob": {
         "description": "An export job.",
         "properties": {
@@ -4724,31 +4677,6 @@
           "name",
           "created_at",
           "updated_at",
-          "version"
-        ],
-        "type": "object"
-      },
-      "FormulaRef": {
-        "description": "The formula that produced a metric.",
-        "properties": {
-          "doc_ref": {
-            "description": "Reference of the formula document.",
-            "type": [
-              "string",
-              "null"
-            ]
-          },
-          "id": {
-            "description": "Formula identifier.",
-            "type": "string"
-          },
-          "version": {
-            "description": "Formula version.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
           "version"
         ],
         "type": "object"
@@ -5373,6 +5301,35 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "InvitationPreview": {
+        "description": "What the holder of an invitation token may see before signing in.",
+        "properties": {
+          "expires_at": {
+            "description": "When the invitation ends.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "role_name": {
+            "description": "Name of the role offered.",
+            "type": "string"
+          },
+          "status": {
+            "description": "`pending` or `expired`.",
+            "type": "string"
+          },
+          "workspace_name": {
+            "description": "Name of the workspace that invites.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workspace_name",
+          "role_name",
+          "expires_at",
+          "status"
         ],
         "type": "object"
       },
@@ -6195,29 +6152,16 @@
         "type": "object"
       },
       "MetricExplanation": {
-        "description": "The derivation of one metric.",
+        "description": "The total of one metric with its precision.",
         "properties": {
-          "formula": {
-            "$ref": "#/components/schemas/FormulaRef",
-            "description": "The formula that produced the value."
-          },
-          "inputs": {
-            "description": "The inputs that the formula used.",
-            "items": {
-              "$ref": "#/components/schemas/ExplanationInput"
-            },
-            "type": "array"
-          },
           "metric": {
             "description": "The metric: `ibu`, `og`, `fg`, `abv` or `color`.",
             "type": "string"
           },
-          "steps": {
-            "description": "The intermediate values.",
-            "items": {
-              "$ref": "#/components/schemas/ExplanationStep"
-            },
-            "type": "array"
+          "precision": {
+            "description": "Decimal places of `value`.",
+            "format": "int32",
+            "type": "integer"
           },
           "unit": {
             "description": "Unit of the value.",
@@ -6227,23 +6171,13 @@
             "description": "Final value.",
             "format": "double",
             "type": "number"
-          },
-          "warnings": {
-            "description": "Engine warnings about this metric.",
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
           }
         },
         "required": [
           "metric",
           "value",
           "unit",
-          "formula",
-          "inputs",
-          "steps",
-          "warnings"
+          "precision"
         ],
         "type": "object"
       },
@@ -8126,6 +8060,13 @@
                   "format": "double",
                   "type": [
                     "number",
+                    "null"
+                  ]
+                },
+                "tasting_note": {
+                  "description": "Tasting note of the batch (free text, at most 4000 characters).",
+                  "type": [
+                    "string",
                     "null"
                   ]
                 },
@@ -10245,6 +10186,19 @@
         },
         "type": "object"
       },
+      "PreviewInvitation": {
+        "description": "Body of `POST /invitations/preview`.",
+        "properties": {
+          "token": {
+            "description": "The token from the mailed link.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "type": "object"
+      },
       "ProblemDetails": {
         "description": "RFC 9457 problem details body (`application/problem+json`).",
         "properties": {
@@ -12215,25 +12169,6 @@
         ],
         "type": "object"
       },
-      "StepContribution": {
-        "description": "One part of a step value, such as the IBU of one hop addition.",
-        "properties": {
-          "ref": {
-            "description": "The line that contributed (an ingredient line identifier).",
-            "type": "string"
-          },
-          "value": {
-            "description": "The contributed value.",
-            "format": "double",
-            "type": "number"
-          }
-        },
-        "required": [
-          "ref",
-          "value"
-        ],
-        "type": "object"
-      },
       "StepPatch": {
         "additionalProperties": false,
         "description": "Merge patch of a step.",
@@ -13424,8 +13359,19 @@
               }
             ]
           },
+          "next_task": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TankTourTask",
+                "description": "The next planned task of the batch; none when the vessel is empty or no task is planned."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
-            "description": "Status of the vessel or of its batch stage.",
+            "description": "The stage of the batch in the vessel, or `empty`.",
             "type": "string"
           },
           "vessel_id": {
@@ -13455,11 +13401,11 @@
             "type": "string"
           },
           "kind": {
-            "description": "Measurement kind (for example `gravity`, `temperature`, `ph`).",
+            "description": "Stored measurement kind: `sg` (unit `SG`), `temp_c` (unit `°C`) or `ph` (unit `pH`).",
             "type": "string"
           },
           "unit": {
-            "description": "Unit of the value.",
+            "description": "Unit of the value: `SG`, `°C` or `pH`.",
             "type": "string"
           },
           "value": {
@@ -13473,6 +13419,36 @@
           "value",
           "unit",
           "at"
+        ],
+        "type": "object"
+      },
+      "TankTourTask": {
+        "description": "The next planned task of the batch in a vessel.",
+        "properties": {
+          "kind": {
+            "description": "Step kind, as in `BatchStep.kind`.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the step.",
+            "type": "string"
+          },
+          "planned_end_at": {
+            "description": "Planned end of the step.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "step_id": {
+            "description": "The batch step.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step_id",
+          "name",
+          "kind",
+          "planned_end_at"
         ],
         "type": "object"
       },
@@ -19185,6 +19161,188 @@
           }
         ],
         "summary": "Accepts an invitation as the signed-in user: joins the workspace with the invited role.\nAn unknown, used, revoked or expired token is `404`.",
+        "tags": [
+          "access"
+        ],
+        "x-concurrency": "none",
+        "x-module": "core",
+        "x-permission": "none"
+      }
+    },
+    "/v1/invitations/preview": {
+      "post": {
+        "operationId": "invitations_preview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewInvitation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "expires_at": "2026-12-24T09:00:00Z",
+                  "role_name": "Brewer",
+                  "status": "pending",
+                  "workspace_name": "Riverside Brewing"
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreview"
+                }
+              }
+            },
+            "description": "Invitation preview"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "malformed_request": {
+                    "summary": "Malformed request",
+                    "value": {
+                      "code": "malformed_request",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 400,
+                      "title": "Malformed request",
+                      "type": "/errors/malformed_request"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Malformed request"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "summary": "Unsupported media type",
+                    "value": {
+                      "code": "unsupported_media_type",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 415,
+                      "title": "Unsupported media type",
+                      "type": "/errors/unsupported_media_type"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unsupported media type"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          }
+        },
+        "security": [],
+        "summary": "Shows the workspace name, role, expiry and status of an invitation to the token holder.\nAn expired invitation answers `expired`. An unknown, used, revoked or deleted token, or one\nlonger than 256 characters, is `404`. The token is the credential, so no permission is needed.",
         "tags": [
           "access"
         ],
@@ -30684,6 +30842,7 @@
                       "stage": "planned",
                       "started_at": null,
                       "target_volume_l": 20.0,
+                      "tasting_note": null,
                       "updated_at": "2026-11-20T10:00:00Z",
                       "version": 1
                     }
@@ -30995,6 +31154,7 @@
                   "stage": "planned",
                   "started_at": null,
                   "target_volume_l": 20.0,
+                  "tasting_note": null,
                   "updated_at": "2026-11-20T10:00:00Z",
                   "version": 1
                 },
@@ -32199,6 +32359,7 @@
                   "stage": "planned",
                   "started_at": null,
                   "target_volume_l": 20.0,
+                  "tasting_note": null,
                   "updated_at": "2026-11-20T10:00:00Z",
                   "version": 1
                 },
@@ -32424,6 +32585,7 @@
         "x-permission": "recipe.view"
       },
       "patch": {
+        "description": "`batch.plan` writes every field; `batch.record` writes `tasting_note` alone.",
         "operationId": "batch_update",
         "parameters": [
           {
@@ -32488,6 +32650,7 @@
                   "stage": "planned",
                   "started_at": null,
                   "target_volume_l": 20.0,
+                  "tasting_note": null,
                   "updated_at": "2026-11-20T10:00:00Z",
                   "version": 1
                 },
@@ -32853,13 +33016,13 @@
             "bearer": []
           }
         ],
-        "summary": "Changes the name, plan or volume of a batch. A closed batch answers `409`.",
+        "summary": "Changes the name, plan, volume or tasting note of a batch. A closed batch answers `409`.",
         "tags": [
           "batches"
         ],
         "x-concurrency": "optimistic",
         "x-module": "core",
-        "x-permission": "batch.plan"
+        "x-permission": "batch.plan, batch.record"
       }
     },
     "/v1/workspaces/{workspace_id}/batches/{id}/actuals": {
@@ -38971,6 +39134,7 @@
                   "stage": "planned",
                   "started_at": null,
                   "target_volume_l": 20.0,
+                  "tasting_note": null,
                   "updated_at": "2026-11-20T10:00:00Z",
                   "version": 1
                 },
@@ -72216,36 +72380,34 @@
                   "engine_version": "0.1.0",
                   "metrics": [
                     {
-                      "formula": {
-                        "doc_ref": "formuller/03",
-                        "id": "ibu.tinseth",
-                        "version": "1"
-                      },
-                      "inputs": [
-                        {
-                          "name": "boil_gravity_sg",
-                          "origin": "equipment",
-                          "unit": "SG",
-                          "value": 1.05
-                        }
-                      ],
+                      "metric": "og",
+                      "precision": 3,
+                      "unit": "SG",
+                      "value": 1.052
+                    },
+                    {
+                      "metric": "fg",
+                      "precision": 3,
+                      "unit": "SG",
+                      "value": 1.011
+                    },
+                    {
+                      "metric": "abv",
+                      "precision": 1,
+                      "unit": "%",
+                      "value": 5.4
+                    },
+                    {
                       "metric": "ibu",
-                      "steps": [
-                        {
-                          "contributions": [
-                            {
-                              "ref": "0192f1c07a3b70008000000000000011",
-                              "value": 40.0
-                            }
-                          ],
-                          "label": "Hop addition 1",
-                          "unit": "IBU",
-                          "value": 40.0
-                        }
-                      ],
+                      "precision": 1,
                       "unit": "IBU",
-                      "value": 40.0,
-                      "warnings": []
+                      "value": 40.0
+                    },
+                    {
+                      "metric": "color",
+                      "precision": 1,
+                      "unit": "SRM",
+                      "value": 8.0
                     }
                   ],
                   "schema_version": 1,
@@ -91883,7 +92045,7 @@
         ],
         "x-concurrency": "none",
         "x-module": "stock",
-        "x-permission": "recipe.view"
+        "x-permission": "recipe.view, field.view"
       }
     },
     "/v1/workspaces/{workspace_id}/stock/movements": {
@@ -99892,7 +100054,7 @@
             }
           },
           {
-            "description": "Only the vessels of this site",
+            "description": "Only the vessels of this site; an unknown value returns an empty list",
             "in": "query",
             "name": "site_id",
             "required": false,
@@ -99921,9 +100083,15 @@
                       "days_in_vessel": 4,
                       "last_measurement": {
                         "at": "2027-01-10T07:30:00Z",
-                        "kind": "gravity",
+                        "kind": "sg",
                         "unit": "SG",
                         "value": 1.02
+                      },
+                      "next_task": {
+                        "kind": "ferment",
+                        "name": "Dry hop",
+                        "planned_end_at": "2027-01-12T08:00:00Z",
+                        "step_id": "0192f1c07a3b70008000000000000020"
                       },
                       "status": "fermenting",
                       "vessel_id": "0192f1c07a3b7000800000000000000e",

@@ -23,6 +23,26 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K13 | #1035 P0-3 | Varsayımla devam; varsayım #1035 yorumunda işlendi | cevap |
 | K14 | Sentry veri bölgesi | ABD | cevap |
 | K15 | GCP anahtarı döndürme | Sonra | cevap |
+| K16 | #1542 content-type | Yalnız `application/json` ve `text/plain` kabul; gerisi 415 | cevap (12.12.2026) |
+| K17 | #1542 tekrar eden okuma kimliği | Cihaz + zaman damgası; ikinci gelen idempotent yok sayılır | cevap (12.12.2026) |
+| K18 | #498 binary görseller | ChatGPT commit eder (`marketing-site/`, A sınıfı) | cevap (12.12.2026) |
+| K19 | #1009 yayın | Onaydan ayrı, iki adım | cevap (13.12.2026) |
+| K20 | #1009 yazar onayı | Business'ta ikinci kişi onaylar; Ev'de kendi onaylar | cevap (13.12.2026); **geçersiz, K35 yerine geçti (17.12.2026)** |
+| K21 | #1000 Home panosu | Home'da pano yok, yalnız Business | cevap (13.12.2026) |
+| K22 | #1000 `next_step` | Yalnız parti planından | cevap (13.12.2026) |
+| K23 | #1002 rapor ucu | `export_create` kalır, rapor v1'de ayrı uç | cevap (13.12.2026) |
+| K24 | #995 sonuç yerine geçme | Yeni sonuç eskisini geçersiz kılar; eski sonuç denetim için kalır | cevap (13.12.2026) |
+| K25 | #998 başarısız CIP | Dolumu engeller, gerekçeyle geçilebilir uyarı | cevap (13.12.2026) |
+| K26 | GitHub API kotası (guard) | Guard anlık görüntüsü pickup'ta bir kez hesaplanır, işçilere artifact ile verilir (PR #1610) | cevap (14.12.2026) |
+| K27 | #1605 inceleme olayları | Yeni `recipe_review_events` tablosu | cevap (14.12.2026) |
+| K28 | #1607 kalite sonucu | `pass: bool` yerine `outcome` (pass/fail/unknown), sözleşme #885 üzerinden | cevap (14.12.2026) |
+| K29 | #1607 `fail` sonucu | Serbest bırakmayı engeller | cevap (14.12.2026) |
+| K30 | #1605 kendi onayı | HTTP 403 | cevap (14.12.2026); **geçersiz, K35 yerine geçti (17.12.2026)** |
+| K31 | #1610 kırmızı test | Teşhis log'u eklendi; sebep Python 3.14 `ResourceWarning` satırıydı, test düzeltildi | cevap (14.12.2026) |
+| K32 | #1359 E22 web CIP kaydı: kod sonucu, zamanı ve programı uyduruyordu | Formda sor: sonuç, başlangıç/bitiş ve program kullanıcıdan istenir; uydurma değer yok (Önerilen) | cevap (15.12.2026) |
+| K33 | #1470 E48 iPhone: boş etiketler, canlı servis yok | Etiketleri katalog anahtarlarına bağla ve canlı servisi ekle (Önerilen); E48 iPhone adaptörü ve `.e48` ekran anahtarı kapsam kararıdır, ayrı sorulur | cevap (15.12.2026) |
+| K34 | E48 hesap/oturum ekranı iPhone'a eklensin mi (#1623, Refs #1315) | Ekle, salt okunur: oturum listesi ve oturum kapatma; hesap silme iPhone'da yok (Önerilen). Ekranın e-posta bağlantısı ve geçiş anahtarı bölümleri de görünüyor: iPhone'da gizlenmesi sorulacak | cevap (15.12.2026) |
+| K35 | #1009 ikinci onaylayan (K20, K30 yerine) | İkinci onaylayan yok; yalnız sahip var. Tek çalışma alanı sahibi veya yetkili kullanıcı kendi tarifini onaylar ve yayınlar (Ev ve İşletme). Yayın onaydan ayrı adım kalır; kim ve ne zaman denetim kaydına yazılır; rol izinleri (`recipe.edit`, `recipe.approve`) kalır | cevap (17.12.2026) |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 
@@ -35,3 +55,17 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 ## Otomatik kabul edilenler
 
 Bu turda otomatik kabul edilen karar yok; her soru cevaplandı.
+
+## 2026-12-17: Standing owner decision (Oğuz): do not ask, take the recommended option
+
+- **Decision:** Oğuz chose to receive no questions for reversible choices. Claude continues with the recommended option and records it here and on GitHub. Source: owner message in the Claude session of 2026-12-17.
+- **Scope:** reversible technical choices (queue order, labels, rebase and repair routing, agent and model choice, reassignment between DeepSeek and Kaptan during maintenance).
+- **Unchanged (owner approval stays required):** production release, version, deletion, data and security decisions, dependency approval (`/dep-onay`, owner types it), direct `main` push (except docs fast-forward), merge rules, CI policy, paid services, product scope.
+- **Open owner items, not auto-decided:** #1635 (catalog labels approval), #1637 (#1005 conflicting owner answers), #887, K14/K15.
+
+## 2026-12-17: Owner decision (Oğuz): no second reviewer, Claude merges
+
+- **Decision:** There is no second approver or second reviewer. Only the owner exists. Claude holds full merge authority and merges PRs without another reviewer, including class C. Source: owner messages in the Claude session of 2026-12-17.
+- **Effect:** The rule "class C needs a review by Codex or another actor" no longer blocks merge. Claude still checks CI on the current head, the expected head SHA, stop labels and scope. Claude still uses an Opus review for security paths as a quality choice, not as a gate.
+- **Unchanged:** `/dep-onay` is typed by the owner (CI gate), production release, version, deletion, data and security approvals, paid services.
+- **Recipe release:** see K35 in PR #1648 (single owner may approve and release own recipe).
