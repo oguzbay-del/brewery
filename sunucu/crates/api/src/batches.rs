@@ -1764,21 +1764,34 @@ pub async fn production_today(
 pub struct TankTourQuery {
     /// The tour date.
     pub date: NaiveDate,
-    /// Only the vessels of this site.
+    /// Only the vessels of this site. An unknown value returns an empty `items` list.
     pub site_id: Option<Uuid>,
 }
 
 /// The latest measurement of the batch in a vessel.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct TankTourMeasurement {
-    /// Measurement kind (for example `gravity`, `temperature`, `ph`).
+    /// Stored measurement kind: `sg` (unit `SG`), `temp_c` (unit `°C`) or `ph` (unit `pH`).
     pub kind: String,
     /// Value in SI units.
     pub value: f64,
-    /// Unit of the value.
+    /// Unit of the value: `SG`, `°C` or `pH`.
     pub unit: String,
     /// When it was measured.
     pub at: DateTime<Utc>,
+}
+
+/// The next planned task of the batch in a vessel.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct TankTourTask {
+    /// The batch step.
+    pub step_id: Uuid,
+    /// Name of the step.
+    pub name: String,
+    /// Step kind, as in `BatchStep.kind`.
+    pub kind: String,
+    /// Planned end of the step.
+    pub planned_end_at: DateTime<Utc>,
 }
 
 /// An alert of a vessel in the tour.
@@ -1801,12 +1814,14 @@ pub struct TankTourItem {
     pub batch_id: Option<Uuid>,
     /// Name of the batch.
     pub batch_name: Option<String>,
-    /// Status of the vessel or of its batch stage.
+    /// The stage of the batch in the vessel, or `empty`.
     pub status: String,
     /// Days since the batch entered the vessel; none when the vessel is empty.
     pub days_in_vessel: Option<i32>,
     /// The latest measurement of the batch; none when it has none.
     pub last_measurement: Option<TankTourMeasurement>,
+    /// The next planned task of the batch; none when the vessel is empty or no task is planned.
+    pub next_task: Option<TankTourTask>,
     /// Alerts of the vessel. The server decides them; the client does no calculation.
     pub alerts: Vec<TankTourAlert>,
 }
@@ -1830,15 +1845,18 @@ pub struct TankTour {
     params(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
         ("date" = NaiveDate, Query, description = "Tour date (YYYY-MM-DD)"),
-        ("site_id" = Option<Uuid>, Query, description = "Only the vessels of this site")
+        ("site_id" = Option<Uuid>, Query,
+            description = "Only the vessels of this site; an unknown value returns an empty list")
     ),
     responses((status = 200, description = "The tank tour", body = TankTour,
         example = json!({"date": "2027-01-10", "items": [{
             "vessel_id": "0192f1c07a3b7000800000000000000e", "vessel_name": "FV-1",
             "batch_id": "0192f1c07a3b70008000000000000010", "batch_name": "Pale ale",
             "status": "fermenting", "days_in_vessel": 4,
-            "last_measurement": {"kind": "gravity", "value": 1.02, "unit": "SG",
+            "last_measurement": {"kind": "sg", "value": 1.02, "unit": "SG",
                 "at": "2027-01-10T07:30:00Z"},
+            "next_task": {"step_id": "0192f1c07a3b70008000000000000020", "name": "Dry hop",
+                "kind": "ferment", "planned_end_at": "2027-01-12T08:00:00Z"},
             "alerts": [{"code": "stale_measurement", "severity": "warning"}]}]})))
 )]
 // contract only, see #991-#994
