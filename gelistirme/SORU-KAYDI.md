@@ -27,7 +27,7 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K17 | #1542 tekrar eden okuma kimliği | Cihaz + zaman damgası; ikinci gelen idempotent yok sayılır | cevap (12.12.2026) |
 | K18 | #498 binary görseller | ChatGPT commit eder (`marketing-site/`, A sınıfı) | cevap (12.12.2026) |
 | K19 | #1009 yayın | Onaydan ayrı, iki adım | cevap (13.12.2026) |
-| K20 | #1009 yazar onayı | Business'ta ikinci kişi onaylar; Ev'de kendi onaylar | cevap (13.12.2026) |
+| K20 | #1009 yazar onayı | Business'ta ikinci kişi onaylar; Ev'de kendi onaylar | cevap (13.12.2026); **geçersiz, K35 yerine geçti (17.12.2026)** |
 | K21 | #1000 Home panosu | Home'da pano yok, yalnız Business | cevap (13.12.2026) |
 | K22 | #1000 `next_step` | Yalnız parti planından | cevap (13.12.2026) |
 | K23 | #1002 rapor ucu | `export_create` kalır, rapor v1'de ayrı uç | cevap (13.12.2026) |
@@ -37,11 +37,12 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K27 | #1605 inceleme olayları | Yeni `recipe_review_events` tablosu | cevap (14.12.2026) |
 | K28 | #1607 kalite sonucu | `pass: bool` yerine `outcome` (pass/fail/unknown), sözleşme #885 üzerinden | cevap (14.12.2026) |
 | K29 | #1607 `fail` sonucu | Serbest bırakmayı engeller | cevap (14.12.2026) |
-| K30 | #1605 kendi onayı | HTTP 403 | cevap (14.12.2026) |
+| K30 | #1605 kendi onayı | HTTP 403 | cevap (14.12.2026); **geçersiz, K35 yerine geçti (17.12.2026)** |
 | K31 | #1610 kırmızı test | Teşhis log'u eklendi; sebep Python 3.14 `ResourceWarning` satırıydı, test düzeltildi | cevap (14.12.2026) |
 | K32 | #1359 E22 web CIP kaydı: kod sonucu, zamanı ve programı uyduruyordu | Formda sor: sonuç, başlangıç/bitiş ve program kullanıcıdan istenir; uydurma değer yok (Önerilen) | cevap (15.12.2026) |
 | K33 | #1470 E48 iPhone: boş etiketler, canlı servis yok | Etiketleri katalog anahtarlarına bağla ve canlı servisi ekle (Önerilen); E48 iPhone adaptörü ve `.e48` ekran anahtarı kapsam kararıdır, ayrı sorulur | cevap (15.12.2026) |
 | K34 | E48 hesap/oturum ekranı iPhone'a eklensin mi (#1623, Refs #1315) | Ekle, salt okunur: oturum listesi ve oturum kapatma; hesap silme iPhone'da yok (Önerilen). Ekranın e-posta bağlantısı ve geçiş anahtarı bölümleri de görünüyor: iPhone'da gizlenmesi sorulacak | cevap (15.12.2026) |
+| K35 | #1009 ikinci onaylayan (K20, K30 yerine) | İkinci onaylayan yok; yalnız sahip var. Tek çalışma alanı sahibi veya yetkili kullanıcı kendi tarifini onaylar ve yayınlar (Ev ve İşletme). Yayın onaydan ayrı adım kalır; kim ve ne zaman denetim kaydına yazılır; rol izinleri (`recipe.edit`, `recipe.approve`) kalır | cevap (17.12.2026) |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 
