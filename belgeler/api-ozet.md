@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **309** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **310** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -11,6 +11,7 @@ Roles, members, assignments, invitations and sharing
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | POST | `/v1/invitations/accept` | Accepts an invitation as the signed-in user: joins the workspace with the invited role. An unknown, used, revoked or expired token is `404`. |  |  |  |
+| POST | `/v1/invitations/preview` | Shows the workspace name, role, expiry and status of an invitation to the token holder. An expired invitation answers `expired`. An unknown, used, revoked or deleted token, or one longer than 256 characters, is `404`. The token is the credential, so no permission is needed. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/invitations` | Lists pending invitations. | users.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/invitations` | Invites someone by mail. The link works once, for 7 days. | users.manage | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/invitations/{id}` | Revokes a pending invitation. | users.manage |  |  |
