@@ -23,22 +23,8 @@ const calculationProps = {
     schema_version: 1,
     source: 'engine',
     metrics: [
-      {
-        metric: 'ibu',
-        value: 38,
-        unit: 'IBU',
-        formula: { id: 'ibu.tinseth', version: '1', doc_ref: 'formuller/03' },
-        inputs: [{ name: 'boil_gravity_sg', value: 1.052, unit: 'SG', origin: 'equipment' }],
-        steps: [
-          {
-            label: 'Hop addition 1',
-            value: 38,
-            unit: 'IBU',
-            contributions: [{ ref: '0192f1c0-7a3b-7000-8000-000000000011', value: 38 }],
-          },
-        ],
-        warnings: ['low alpha acid'],
-      },
+      { metric: 'ibu', value: 38, unit: 'IBU', precision: 1 },
+      { metric: 'og', value: 1.052, unit: 'SG', precision: 3 },
     ],
   },
   done: { label: 'Done', onPress: vi.fn() },
@@ -58,18 +44,18 @@ describe('E51Screen', () => {
   it('renders the server calculation explanation and forwards actions', () => {
     render(<E51Screen {...calculationProps} />);
     expect(screen.getByRole('heading', { name: calculationProps.title })).toBeVisible();
+    expect(screen.getByText('engine · schema v1 · engine 0.1.0')).toBeVisible();
     expect(screen.getByRole('heading', { name: 'ibu = 38 IBU' })).toBeVisible();
-    expect(screen.getByText('ibu.tinseth v1 (formuller/03)')).toBeVisible();
-    expect(screen.getByText('boil_gravity_sg')).toBeVisible();
-    expect(screen.getByText('1.052 SG')).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'Hop addition 1: 38 IBU' })).toBeVisible();
-    expect(screen.getByText('0192f1c0-7a3b-7000-8000-000000000011')).toBeVisible();
-    expect(screen.getByText('low alpha acid')).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'og = 1.052 SG' })).toBeVisible();
+    expect(screen.getByText('precision 1')).toBeVisible();
+    expect(screen.getByText('precision 3')).toBeVisible();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByText('Warnings')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     expect(calculationProps.done.onPress).toHaveBeenCalledOnce();
   });
 
-  it('renders the server calculation explanation with a metric that has no inputs and no steps', () => {
+  it('renders the server calculation explanation with a single metric and no obsolete rows', () => {
     render(
       <E51Screen
         title={calculationProps.title}
@@ -77,25 +63,18 @@ describe('E51Screen', () => {
         calculation={{
           engine_version: '0.1.0',
           schema_version: 1,
-          source: 'engine',
-          metrics: [
-            {
-              metric: 'og',
-              value: 1.052,
-              unit: 'SG',
-              formula: { id: 'og.simple', version: '1', doc_ref: null },
-              inputs: [],
-              steps: [],
-              warnings: [],
-            },
-          ],
+          source: 'stored',
+          metrics: [{ metric: 'color', value: 8, unit: 'SRM', precision: 1 }],
         }}
       />,
     );
-    expect(screen.getByRole('heading', { name: 'How it was calculated' })).toBeVisible();
-    expect(screen.getByRole('heading', { name: 'og = 1.052 SG' })).toBeVisible();
-    expect(screen.getByText('og.simple v1')).toBeVisible();
+    expect(screen.getByRole('heading', { name: calculationProps.title })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'color = 8 SRM' })).toBeVisible();
+    expect(screen.getByText('stored · schema v1 · engine 0.1.0')).toBeVisible();
+    expect(screen.getByText('precision 1')).toBeVisible();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByText('Warnings')).not.toBeInTheDocument();
+    expect(screen.queryByText('Calculation method')).not.toBeInTheDocument();
   });
 
   it('uses the empty state when a ready screen has no data', () => {
