@@ -28,7 +28,7 @@ struct LivePhoneDeliveryService: PhoneDeliveryService {
         case .e32:
             rows = try await loadCalendar(request)
         case .e33:
-            rows = try await loadFermentedRecipes()
+            rows = try await loadFermentedRecipes(request)
         case .e35:
             rows = try await loadSubscription()
         case .e36:
@@ -145,12 +145,17 @@ extension LivePhoneDeliveryService {
         }
     }
 
-    private func loadFermentedRecipes() async throws -> [PhoneDeliveryRow] {
+    private func loadFermentedRecipes(
+        _ request: PhoneDeliveryRequest
+    ) async throws -> [PhoneDeliveryRow] {
         let workspaceID = try await requiredWorkspaceID()
         let capture = APIResponseCapture()
         let output = try await APIClient.capturing(capture) {
             try await api.client.recipe_list(
-                .init(path: .init(workspace_id: workspaceID), query: .init())
+                .init(
+                    path: .init(workspace_id: workspaceID),
+                    query: .init(kind: request.kind)
+                )
             )
         }
         guard case .ok = output else { throw APIError.unexpected(status: 0) }

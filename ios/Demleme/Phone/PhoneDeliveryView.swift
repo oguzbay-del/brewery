@@ -10,10 +10,14 @@ struct PhoneDeliveryView: View {
 
     @State private var values: [String: String]
     @State private var query: String
+    @State private var selectedKind: String?
     @State private var scanning = false
 
     /// The form value that a scanned barcode fills on E31.
     private static let lotCodeField = "lot_code"
+
+    /// Recipe contract kind values that E33 shows.
+    private static let recipeKinds = ["mead", "cider", "seltzer"]
 
     init(
         route: PhoneDeliveryRoute,
@@ -35,6 +39,7 @@ struct PhoneDeliveryView: View {
             )
         )
         _query = State(initialValue: request.query)
+        _selectedKind = State(initialValue: request.kind)
     }
 
     /// A screen accepts a query only when its read operations contain `search`.
@@ -87,6 +92,10 @@ struct PhoneDeliveryView: View {
             }
         } else {
             List {
+                if route.screen == .e33 {
+                    recipeKindFilter
+                }
+
                 searchField
 
                 if snapshot.isEmpty {
@@ -112,6 +121,38 @@ struct PhoneDeliveryView: View {
             }
             .listStyle(.insetGrouped)
             .refreshable { await reload() }
+        }
+    }
+
+    /// Kind filter for E33. The server applies the filter through `recipe_list`.
+    private var recipeKindFilter: some View {
+        Picker(selection: kindSelection) {
+            Text(UiText.text("recipe.kind.all"))
+                .tag(Optional<String>.none)
+            ForEach(Self.recipeKinds, id: \.self) { kind in
+                Text(Self.recipeKindLabel(kind))
+                    .tag(Optional(kind))
+            }
+        } label: {
+            EmptyView()
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("phone.\(screenID).kind_filter")
+    }
+
+    private var kindSelection: Binding<String?> {
+        Binding(
+            get: { selectedKind },
+            set: { selectKind($0) }
+        )
+    }
+
+    private static func recipeKindLabel(_ kind: String) -> String {
+        switch kind {
+        case "mead": UiText.text("recipe.kind.mead")
+        case "cider": UiText.text("recipe.kind.cider")
+        case "seltzer": UiText.text("recipe.kind.seltzer")
+        default: kind
         }
     }
 
@@ -269,9 +310,20 @@ struct PhoneDeliveryView: View {
         route.screen.rawValue.lowercased()
     }
 
+    private func selectKind(_ kind: String?) {
+        selectedKind = kind
+        var next = request
+        next.query = Self.searchQuery(for: route.screen, typed: query)
+        next.kind = kind
+        Task { await store.load(route: route, request: next) }
+    }
+
     private func reload() async {
         var next = request
         next.query = Self.searchQuery(for: route.screen, typed: query)
+        if route.screen == .e33 {
+            next.kind = selectedKind
+        }
         await store.load(route: route, request: next)
     }
 }
