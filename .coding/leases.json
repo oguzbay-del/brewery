@@ -1,1 +1,1 @@
-[{"body_sha": "fe00e4d46fa6cdbdbccbc1f95bc1b3d17880a93f9fe233d3937305b22e208295", "branch": "kaptan/issue-1339", "expected_head": "0000000000000000000000000000000000000000", "issue": 1339, "paths": ["sozlesme/istemci/typescript/src", "sozlesme/openapi", "sunucu/crates/api/src"], "run_id": 49947045911}]
+[{"body_sha": "2daef031b7f92e0f24a50a365253438c69de3909631208b1da908dc8df58a660", "branch": "deepseek/issue-1585", "expected_head": "0000000000000000000000000000000000000000", "issue": 1585, "paths": ["sunucu/crates/api/tests"], "run_id": 49947718702}]
