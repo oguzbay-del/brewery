@@ -186,7 +186,9 @@ struct PhoneE01E11ScopeTests {
                 == [.receiveStock, .countStock, .toggleShoppingItem]
         )
     }
+}
 
+extension PhoneE01E11ScopeTests {
     @Test func stockAndShoppingScopeIsShortActionsInBothModes() {
         #expect(PhoneE01E11Key.e07.scope(in: .home) == .shortActions)
         #expect(PhoneE01E11Key.e07.scope(in: .business) == .shortActions)
