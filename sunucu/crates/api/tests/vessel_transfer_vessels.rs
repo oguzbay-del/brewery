@@ -89,7 +89,10 @@ async fn source_vessel_without_a_batch_is_409(pool: PgPool) {
     )
     .await;
     assert_eq!(reply.status, StatusCode::CONFLICT);
-    assert_eq!(reply.body["errors"][0]["code"], "source_occupancy_unavailable");
+    assert_eq!(
+        reply.body["errors"][0]["code"],
+        "source_occupancy_unavailable"
+    );
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
