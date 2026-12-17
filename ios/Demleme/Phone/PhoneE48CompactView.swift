@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// E48 (pane-ac) on iPhone: the account session list with sign-out of a session.
+/// The e-mail link, provider and passkey sections are hidden on iPhone (owner, 15.12.2026).
 /// Account deletion is not an iPhone action (issue #1315); iPad and web own it.
 /// The view decodes and shows server data only. `me_sessions_list` and
 /// `me_session_revoke` run through `AccountAccessStore.live(api:)`.
@@ -18,6 +19,9 @@ struct PhoneE48CompactView: View {
         self.init(store: Self.liveStore(makeClient: makeClient))
     }
 
+    /// Sections that the phone view passes to `AccountAccessView`.
+    static let sections = AccountAccessSection.sessionsOnly
+
     var body: some View {
         AccountAccessView(
             store: store,
@@ -25,7 +29,8 @@ struct PhoneE48CompactView: View {
             emailToken: nil,
             deviceName: nil,
             startProvider: nil,
-            startPasskey: nil
+            startPasskey: nil,
+            sections: Self.sections
         )
         .accessibilityIdentifier("phone.e48.screen")
     }
