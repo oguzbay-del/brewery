@@ -94,14 +94,22 @@ async fn cost_and_currency_go_together(pool: PgPool) {
         json!({"ingredient_id": &m, "quantity": 1.0, "unit_cost": 2.5}),
     )
     .await;
-    assert_issue(&r, StatusCode::UNPROCESSABLE_ENTITY, "required_with_unit_cost");
+    assert_issue(
+        &r,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "required_with_unit_cost",
+    );
     let r = post(
         &w,
         "/stock/receipts",
         json!({"ingredient_id": &m, "quantity": 1.0, "cost_currency": "USD"}),
     )
     .await;
-    assert_issue(&r, StatusCode::UNPROCESSABLE_ENTITY, "required_with_unit_cost");
+    assert_issue(
+        &r,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "required_with_unit_cost",
+    );
     let r = post(
         &w,
         "/stock/receipts",
