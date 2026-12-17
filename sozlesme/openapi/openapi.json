@@ -978,6 +978,13 @@
               "null"
             ]
           },
+          "tasting_note": {
+            "description": "Tasting note of the batch (free text, at most 4000 characters).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "updated_at": {
             "description": "Updated at.",
             "format": "date-time",
@@ -1213,6 +1220,13 @@
             "format": "double",
             "type": [
               "number",
+              "null"
+            ]
+          },
+          "tasting_note": {
+            "description": "Tasting note (at most 4000 characters; `null` clears it). `batch.plan` or `batch.record`\nmay write it alone.",
+            "type": [
+              "string",
               "null"
             ]
           }
@@ -8126,6 +8140,13 @@
                   "format": "double",
                   "type": [
                     "number",
+                    "null"
+                  ]
+                },
+                "tasting_note": {
+                  "description": "Tasting note of the batch (free text, at most 4000 characters).",
+                  "type": [
+                    "string",
                     "null"
                   ]
                 },
@@ -30725,6 +30746,7 @@
                       "stage": "planned",
                       "started_at": null,
                       "target_volume_l": 20.0,
+                      "tasting_note": null,
                       "updated_at": "2026-11-20T10:00:00Z",
                       "version": 1
                     }
@@ -31036,6 +31058,7 @@
                   "stage": "planned",
                   "started_at": null,
                   "target_volume_l": 20.0,
+                  "tasting_note": null,
                   "updated_at": "2026-11-20T10:00:00Z",
                   "version": 1
                 },
@@ -32240,6 +32263,7 @@
                   "stage": "planned",
                   "started_at": null,
                   "target_volume_l": 20.0,
+                  "tasting_note": null,
                   "updated_at": "2026-11-20T10:00:00Z",
                   "version": 1
                 },
@@ -32465,6 +32489,7 @@
         "x-permission": "recipe.view"
       },
       "patch": {
+        "description": "`batch.plan` writes every field; `batch.record` writes `tasting_note` alone.",
         "operationId": "batch_update",
         "parameters": [
           {
@@ -32529,6 +32554,7 @@
                   "stage": "planned",
                   "started_at": null,
                   "target_volume_l": 20.0,
+                  "tasting_note": null,
                   "updated_at": "2026-11-20T10:00:00Z",
                   "version": 1
                 },
@@ -32894,13 +32920,13 @@
             "bearer": []
           }
         ],
-        "summary": "Changes the name, plan or volume of a batch. A closed batch answers `409`.",
+        "summary": "Changes the name, plan, volume or tasting note of a batch. A closed batch answers `409`.",
         "tags": [
           "batches"
         ],
         "x-concurrency": "optimistic",
         "x-module": "core",
-        "x-permission": "batch.plan"
+        "x-permission": "batch.plan, batch.record"
       }
     },
     "/v1/workspaces/{workspace_id}/batches/{id}/actuals": {
@@ -39012,6 +39038,7 @@
                   "stage": "planned",
                   "started_at": null,
                   "target_volume_l": 20.0,
+                  "tasting_note": null,
                   "updated_at": "2026-11-20T10:00:00Z",
                   "version": 1
                 },
