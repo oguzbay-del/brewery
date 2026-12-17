@@ -48,6 +48,19 @@ struct PhoneDeliveryScopeTests {
         #expect(PhoneDeliveryScreen.e27.writeOperations.isEmpty)
     }
 
+    @Test("E33 read-only recipe list has no write operations")
+    func e33ReadOnlyRecipeListHasNoWriteOperations() {
+        #expect(PhoneDeliveryScreen.e33.mode == .readOnly)
+        #expect(PhoneDeliveryScreen.e33.writeOperations.isEmpty)
+        #expect(PhoneDeliveryScreen.e33.readOperations.contains("recipe_list"))
+    }
+
+    @Test("Recipe kind filter defaults to all kinds")
+    func recipeKindFilterDefaultsToAllKinds() {
+        #expect(PhoneDeliveryRequest().kind == nil)
+        #expect(PhoneDeliveryRequest(kind: "mead").kind == "mead")
+    }
+
     @Test("Routes expose documented operation IDs")
     func operationIDsMatchDocumentedContracts() {
         #expect(PhoneDeliveryScreen.e27.readOperations == ["fermentation_profiles_list"])
