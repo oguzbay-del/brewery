@@ -407,6 +407,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/invitations/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shows the workspace name, role, expiry and status of an invitation to the token holder.
+         *     An expired invitation answers `expired`. An unknown, used, revoked or deleted token, or one
+         *     longer than 256 characters, is `404`. The token is the credential, so no permission is needed.
+         */
+        post: operations["invitations_preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/connected-apps": {
         parameters: {
             query?: never;
@@ -6586,6 +6607,20 @@ export interface components {
             /** @description Pending invitations. */
             items: components["schemas"]["InvitationResponse"][];
         };
+        /** @description What the holder of an invitation token may see before signing in. */
+        InvitationPreview: {
+            /**
+             * Format: date-time
+             * @description When the invitation ends.
+             */
+            expires_at: string;
+            /** @description Name of the role offered. */
+            role_name: string;
+            /** @description `pending` or `expired`. */
+            status: string;
+            /** @description Name of the workspace that invites. */
+            workspace_name: string;
+        };
         /** @description A pending invitation. The token is only in the mail; the address is not stored. */
         InvitationResponse: {
             /**
@@ -8918,6 +8953,11 @@ export interface components {
             summary_time?: string | null;
             /** @description IANA time zone. */
             timezone?: string | null;
+        };
+        /** @description Body of `POST /invitations/preview`. */
+        PreviewInvitation: {
+            /** @description The token from the mailed link. */
+            token: string;
         };
         /** @description RFC 9457 problem details body (`application/problem+json`). */
         ProblemDetails: {
@@ -13164,6 +13204,94 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    invitations_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewInvitation"];
+            };
+        };
+        responses: {
+            /** @description Invitation preview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "expires_at": "2026-12-24T09:00:00Z",
+                     *       "role_name": "Brewer",
+                     *       "status": "pending",
+                     *       "workspace_name": "Riverside Brewing"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["InvitationPreview"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

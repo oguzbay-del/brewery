@@ -93,7 +93,9 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             .route(&format!("{WS}/invitations"), post(invitations_create))
             .route(&format!("{WS}/shares"), post(shares_create)),
     );
-    authenticated(state, plain.merge(creates))
+    // The token is the credential: the preview needs no sign-in.
+    let public = Router::new().route("/v1/invitations/preview", post(invitations_preview));
+    authenticated(state, plain.merge(creates)).merge(public)
 }
 
 // --- shared helpers -------------------------------------------------------------------------
@@ -1576,6 +1578,61 @@ pub struct InvitationAccepted {
     pub scope_id: Option<Uuid>,
 }
 
+/// Body of `POST /invitations/preview`.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct PreviewInvitation {
+    /// The token from the mailed link.
+    pub token: String,
+}
+
+/// What the holder of an invitation token may see before signing in.
+#[derive(Debug, Serialize, sqlx::FromRow, ToSchema)]
+pub struct InvitationPreview {
+    /// Name of the workspace that invites.
+    pub workspace_name: String,
+    /// Name of the role offered.
+    pub role_name: String,
+    /// When the invitation ends.
+    pub expires_at: DateTime<Utc>,
+    /// `pending` or `expired`.
+    pub status: String,
+}
+
+/// Shows the workspace name, role, expiry and status of an invitation to the token holder.
+/// An expired invitation answers `expired`. An unknown, used, revoked or deleted token, or one
+/// longer than 256 characters, is `404`. The token is the credential, so no permission is needed.
+#[utoipa::path(
+    post,
+    path = "/v1/invitations/preview",
+    tag = "access",
+    operation_id = "invitations_preview",
+    request_body = PreviewInvitation,
+    responses((
+        status = 200,
+        description = "Invitation preview",
+        body = InvitationPreview,
+        example = json!({"workspace_name": "Riverside Brewing", "role_name": "Brewer",
+            "expires_at": "2026-12-24T09:00:00Z", "status": "pending"})
+    ))
+)]
+pub async fn invitations_preview(
+    State(state): State<AppState>,
+    ApiJson(req): ApiJson<PreviewInvitation>,
+) -> ApiResult<Json<InvitationPreview>> {
+    if req.token.len() > 256 {
+        return Err(not_found());
+    }
+    let found: InvitationPreview = sqlx::query_as(
+        "SELECT workspace_name, role_name, expires_at, status \
+         FROM preview_invitation_by_token_hash($1)",
+    )
+    .bind(token_hash(&req.token))
+    .fetch_optional(&state.db)
+    .await?
+    .ok_or_else(not_found)?;
+    Ok(Json(found))
+}
+
 #[derive(sqlx::FromRow)]
 struct FoundInvitation {
     id: Uuid,
@@ -2038,6 +2095,20 @@ mod spec {
             errors: ACCESS_ACCEPT,
         },
         OperationSpec {
+            operation_id: "invitations_preview",
+            public: true,
+            permission: None,
+            concurrency: None,
+            errors: &[
+                MalformedRequest,
+                NotFound,
+                UnsupportedMediaType,
+                RateLimited,
+                UpgradeRequired,
+                Internal,
+            ],
+        },
+        OperationSpec {
             operation_id: "shares_create",
             public: false,
             permission: Some("users.manage"),
@@ -2065,6 +2136,7 @@ mod spec {
         invitations_list,
         invitations_revoke,
         invitations_accept,
+        invitations_preview,
         shares_create
     ),
     components(schemas(
@@ -2084,6 +2156,8 @@ mod spec {
         NewInvitation,
         AcceptInvitation,
         InvitationAccepted,
+        PreviewInvitation,
+        InvitationPreview,
         NewShare
     )),
     tags(
