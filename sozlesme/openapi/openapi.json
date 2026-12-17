@@ -13424,8 +13424,19 @@
               }
             ]
           },
+          "next_task": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/TankTourTask",
+                "description": "The next planned task of the batch; none when the vessel is empty or no task is planned."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
-            "description": "Status of the vessel or of its batch stage.",
+            "description": "The stage of the batch in the vessel, or `empty`.",
             "type": "string"
           },
           "vessel_id": {
@@ -13455,11 +13466,11 @@
             "type": "string"
           },
           "kind": {
-            "description": "Measurement kind (for example `gravity`, `temperature`, `ph`).",
+            "description": "Stored measurement kind: `sg` (unit `SG`), `temp_c` (unit `°C`) or `ph` (unit `pH`).",
             "type": "string"
           },
           "unit": {
-            "description": "Unit of the value.",
+            "description": "Unit of the value: `SG`, `°C` or `pH`.",
             "type": "string"
           },
           "value": {
@@ -13473,6 +13484,36 @@
           "value",
           "unit",
           "at"
+        ],
+        "type": "object"
+      },
+      "TankTourTask": {
+        "description": "The next planned task of the batch in a vessel.",
+        "properties": {
+          "kind": {
+            "description": "Step kind, as in `BatchStep.kind`.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the step.",
+            "type": "string"
+          },
+          "planned_end_at": {
+            "description": "Planned end of the step.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "step_id": {
+            "description": "The batch step.",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step_id",
+          "name",
+          "kind",
+          "planned_end_at"
         ],
         "type": "object"
       },
@@ -99892,7 +99933,7 @@
             }
           },
           {
-            "description": "Only the vessels of this site",
+            "description": "Only the vessels of this site; an unknown value returns an empty list",
             "in": "query",
             "name": "site_id",
             "required": false,
@@ -99921,9 +99962,15 @@
                       "days_in_vessel": 4,
                       "last_measurement": {
                         "at": "2027-01-10T07:30:00Z",
-                        "kind": "gravity",
+                        "kind": "sg",
                         "unit": "SG",
                         "value": 1.02
+                      },
+                      "next_task": {
+                        "kind": "ferment",
+                        "name": "Dry hop",
+                        "planned_end_at": "2027-01-12T08:00:00Z",
+                        "step_id": "0192f1c07a3b70008000000000000020"
                       },
                       "status": "fermenting",
                       "vessel_id": "0192f1c07a3b7000800000000000000e",
