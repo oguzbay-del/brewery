@@ -25,7 +25,7 @@ export function E06Route({ workspaceId, batchId }: E06RouteProps) {
       moduleAccess={moduleAccess}
       hostWritePermission={hostWritePermissionFor(moduleAccess)}
       labels={fermentationLabels(translate)}
-      locale={document.documentElement.lang}
+      locale={document.documentElement.lang || 'en'}
     />
   );
 }
