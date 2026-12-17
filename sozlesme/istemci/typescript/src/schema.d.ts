@@ -6037,34 +6037,6 @@ export interface components {
          * @enum {string}
          */
         ExplainMetric: "ibu" | "og" | "fg" | "abv" | "color" | "all";
-        /** @description One input of a metric. */
-        ExplanationInput: {
-            /** @description Input name. */
-            name: string;
-            /** @description Where the value came from (for example `recipe`, `equipment`, `default`). */
-            origin: string;
-            /** @description Unit of the value. */
-            unit: string;
-            /**
-             * Format: double
-             * @description Value in SI units.
-             */
-            value: number;
-        };
-        /** @description One intermediate value of a metric. */
-        ExplanationStep: {
-            /** @description The parts that make the value. */
-            contributions: components["schemas"]["StepContribution"][];
-            /** @description Step label. */
-            label: string;
-            /** @description Unit of the value. */
-            unit: string;
-            /**
-             * Format: double
-             * @description Step value.
-             */
-            value: number;
-        };
         /** @description An export job. */
         ExportJob: {
             /**
@@ -6314,15 +6286,6 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
-        };
-        /** @description The formula that produced a metric. */
-        FormulaRef: {
-            /** @description Reference of the formula document. */
-            doc_ref?: string | null;
-            /** @description Formula identifier. */
-            id: string;
-            /** @description Formula version. */
-            version: string;
         };
         /** @description Body of a shopping list build from a recipe. */
         FromRecipe: {
@@ -6987,16 +6950,15 @@ export interface components {
             /** @description All product modules and their current state. */
             modules: components["schemas"]["ModuleState"][];
         };
-        /** @description The derivation of one metric. */
+        /** @description The total of one metric with its precision. */
         MetricExplanation: {
-            /** @description The formula that produced the value. */
-            formula: components["schemas"]["FormulaRef"];
-            /** @description The inputs that the formula used. */
-            inputs: components["schemas"]["ExplanationInput"][];
             /** @description The metric: `ibu`, `og`, `fg`, `abv` or `color`. */
             metric: string;
-            /** @description The intermediate values. */
-            steps: components["schemas"]["ExplanationStep"][];
+            /**
+             * Format: int32
+             * @description Decimal places of `value`.
+             */
+            precision: number;
             /** @description Unit of the value. */
             unit: string;
             /**
@@ -7004,8 +6966,6 @@ export interface components {
              * @description Final value.
              */
             value: number;
-            /** @description Engine warnings about this metric. */
-            warnings: string[];
         };
         /** @description Detail of a misc ingredient. */
         MiscDetail: {
@@ -9830,16 +9790,6 @@ export interface components {
             count: number;
             /** @description `clean`, `filled`, `out`, `dirty`, `maintenance`, `retired`. */
             status: string;
-        };
-        /** @description One part of a step value, such as the IBU of one hop addition. */
-        StepContribution: {
-            /** @description The line that contributed (an ingredient line identifier). */
-            ref: string;
-            /**
-             * Format: double
-             * @description The contributed value.
-             */
-            value: number;
         };
         /** @description Merge patch of a step. */
         StepPatch: {
@@ -35818,36 +35768,34 @@ export interface operations {
                      *       "engine_version": "0.1.0",
                      *       "metrics": [
                      *         {
-                     *           "formula": {
-                     *             "doc_ref": "formuller/03",
-                     *             "id": "ibu.tinseth",
-                     *             "version": "1"
-                     *           },
-                     *           "inputs": [
-                     *             {
-                     *               "name": "boil_gravity_sg",
-                     *               "origin": "equipment",
-                     *               "unit": "SG",
-                     *               "value": 1.05
-                     *             }
-                     *           ],
+                     *           "metric": "og",
+                     *           "precision": 3,
+                     *           "unit": "SG",
+                     *           "value": 1.052
+                     *         },
+                     *         {
+                     *           "metric": "fg",
+                     *           "precision": 3,
+                     *           "unit": "SG",
+                     *           "value": 1.011
+                     *         },
+                     *         {
+                     *           "metric": "abv",
+                     *           "precision": 1,
+                     *           "unit": "%",
+                     *           "value": 5.4
+                     *         },
+                     *         {
                      *           "metric": "ibu",
-                     *           "steps": [
-                     *             {
-                     *               "contributions": [
-                     *                 {
-                     *                   "ref": "0192f1c07a3b70008000000000000011",
-                     *                   "value": 40
-                     *                 }
-                     *               ],
-                     *               "label": "Hop addition 1",
-                     *               "unit": "IBU",
-                     *               "value": 40
-                     *             }
-                     *           ],
+                     *           "precision": 1,
                      *           "unit": "IBU",
-                     *           "value": 40,
-                     *           "warnings": []
+                     *           "value": 40
+                     *         },
+                     *         {
+                     *           "metric": "color",
+                     *           "precision": 1,
+                     *           "unit": "SRM",
+                     *           "value": 8
                      *         }
                      *       ],
                      *       "schema_version": 1,

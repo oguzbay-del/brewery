@@ -1901,54 +1901,7 @@ pub struct ExplainQuery {
     pub metric: Option<ExplainMetric>,
 }
 
-/// The formula that produced a metric.
-#[derive(Debug, Serialize, ToSchema)]
-pub struct FormulaRef {
-    /// Formula identifier.
-    pub id: String,
-    /// Formula version.
-    pub version: String,
-    /// Reference of the formula document.
-    pub doc_ref: Option<String>,
-}
-
-/// One input of a metric.
-#[derive(Debug, Serialize, ToSchema)]
-pub struct ExplanationInput {
-    /// Input name.
-    pub name: String,
-    /// Value in SI units.
-    pub value: f64,
-    /// Unit of the value.
-    pub unit: String,
-    /// Where the value came from (for example `recipe`, `equipment`, `default`).
-    pub origin: String,
-}
-
-/// One part of a step value, such as the IBU of one hop addition.
-#[derive(Debug, Serialize, ToSchema)]
-pub struct StepContribution {
-    /// The line that contributed (an ingredient line identifier).
-    #[serde(rename = "ref")]
-    pub reference: String,
-    /// The contributed value.
-    pub value: f64,
-}
-
-/// One intermediate value of a metric.
-#[derive(Debug, Serialize, ToSchema)]
-pub struct ExplanationStep {
-    /// Step label.
-    pub label: String,
-    /// Step value.
-    pub value: f64,
-    /// Unit of the value.
-    pub unit: String,
-    /// The parts that make the value.
-    pub contributions: Vec<StepContribution>,
-}
-
-/// The derivation of one metric.
+/// The total of one metric with its precision.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct MetricExplanation {
     /// The metric: `ibu`, `og`, `fg`, `abv` or `color`.
@@ -1957,14 +1910,8 @@ pub struct MetricExplanation {
     pub value: f64,
     /// Unit of the value.
     pub unit: String,
-    /// The formula that produced the value.
-    pub formula: FormulaRef,
-    /// The inputs that the formula used.
-    pub inputs: Vec<ExplanationInput>,
-    /// The intermediate values.
-    pub steps: Vec<ExplanationStep>,
-    /// Engine warnings about this metric.
-    pub warnings: Vec<String>,
+    /// Decimal places of `value`.
+    pub precision: i32,
 }
 
 /// How a calculated value was derived. The Rust engine makes it on the server; no formula code
@@ -1997,14 +1944,12 @@ pub struct CalculationExplanation {
     responses((status = 200, description = "The calculation explanation",
         body = CalculationExplanation,
         example = json!({"engine_version": "0.1.0", "schema_version": 1, "source": "engine",
-            "metrics": [{"metric": "ibu", "value": 40.0, "unit": "IBU",
-                "formula": {"id": "ibu.tinseth", "version": "1", "doc_ref": "formuller/03"},
-                "inputs": [{"name": "boil_gravity_sg", "value": 1.05, "unit": "SG",
-                    "origin": "equipment"}],
-                "steps": [{"label": "Hop addition 1", "value": 40.0, "unit": "IBU",
-                    "contributions": [{"ref": "0192f1c07a3b70008000000000000011",
-                        "value": 40.0}]}],
-                "warnings": []}]})))
+            "metrics": [
+                {"metric": "og", "value": 1.052, "unit": "SG", "precision": 3},
+                {"metric": "fg", "value": 1.011, "unit": "SG", "precision": 3},
+                {"metric": "abv", "value": 5.4, "unit": "%", "precision": 1},
+                {"metric": "ibu", "value": 40.0, "unit": "IBU", "precision": 1},
+                {"metric": "color", "value": 8.0, "unit": "SRM", "precision": 1}]})))
 )]
 // contract only, see #991-#994
 #[allow(clippy::unused_async)]
@@ -2788,10 +2733,6 @@ mod spec {
         PublishBody,
         ScaleBody,
         ExplainMetric,
-        FormulaRef,
-        ExplanationInput,
-        StepContribution,
-        ExplanationStep,
         MetricExplanation,
         CalculationExplanation
     ))
