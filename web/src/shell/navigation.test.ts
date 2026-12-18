@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROUTE_MODULES, ROUTES } from './navigation';
+import { ROUTE_MODULES, ROUTES, SCREEN_ROUTES } from './navigation';
 
 describe('navigation', () => {
   it('ROUTE_MODULES has exactly the keys of ROUTES', () => {
@@ -24,5 +24,15 @@ describe('navigation', () => {
         expect(moduleId.length).toBeGreaterThan(0);
       }
     }
+  });
+
+  it('binds the equipment screen to its fixed path and module', () => {
+    const equipment = SCREEN_ROUTES.find((route) => route.key === 'E29');
+    expect(equipment).toEqual({ key: 'E29', pattern: '/settings/equipment', moduleId: 'core' });
+  });
+
+  it('binds the security screen to its fixed path and no module', () => {
+    const security = SCREEN_ROUTES.find((route) => route.key === 'E62');
+    expect(security).toEqual({ key: 'E62', pattern: '/settings/security', moduleId: null });
   });
 });
