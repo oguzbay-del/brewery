@@ -20,6 +20,7 @@ export type ScreenRouteId =
   | 'E18'
   | 'E27'
   | 'E28'
+  | 'E29'
   | 'E30'
   | 'E32'
   | 'E41'
@@ -29,7 +30,8 @@ export type ScreenRouteId =
   | 'E54'
   | 'E55'
   | 'E57'
-  | 'E61';
+  | 'E61'
+  | 'E62';
 
 export interface ScreenRoute {
   key: ScreenRouteId;
@@ -50,6 +52,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E18', pattern: '/recipes/compare', moduleId: 'core' },
   { key: 'E27', pattern: '/fermentation-profiles', moduleId: 'core' },
   { key: 'E28', pattern: '/settings/alert-rules', moduleId: null },
+  { key: 'E29', pattern: '/settings/equipment', moduleId: 'core' },
   { key: 'E30', pattern: '/settings/devices', moduleId: null },
   { key: 'E32', pattern: '/calendar', moduleId: 'core' },
   { key: 'E41', pattern: '/settings/invite', moduleId: 'team' },
@@ -60,4 +63,5 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E55', pattern: '/operator', moduleId: 'production' },
   { key: 'E57', pattern: '/settings/notifications', moduleId: 'core' },
   { key: 'E61', pattern: '/notifications', moduleId: null },
+  { key: 'E62', pattern: '/settings/security', moduleId: null },
 ];

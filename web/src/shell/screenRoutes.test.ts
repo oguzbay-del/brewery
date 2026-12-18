@@ -34,6 +34,18 @@ describe('matchScreenRoute', () => {
     expect(matchScreenRoute('#/operator')?.route.moduleId).toBe('production');
     expect(matchScreenRoute('#/tools')?.route.moduleId).toBeNull();
   });
+
+  it('matches the equipment path with the core module', () => {
+    const match = matchScreenRoute('#/settings/equipment');
+    expect(match?.route.key).toBe('E29');
+    expect(match?.route.moduleId).toBe('core');
+  });
+
+  it('matches the security path with no module', () => {
+    const match = matchScreenRoute('#/settings/security');
+    expect(match?.route.key).toBe('E62');
+    expect(match?.route.moduleId).toBeNull();
+  });
 });
 
 describe('SCREEN_ROUTES consistency', () => {

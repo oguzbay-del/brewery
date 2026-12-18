@@ -2,11 +2,13 @@ import { InvitationScreen } from '../access';
 import AlertRulesScreen from '../alerts/AlertRulesScreen';
 import CalendarScreen from '../calendar/CalendarScreen';
 import DevicesScreen from '../devices/DevicesScreen';
+import EquipmentScreen from '../equipment/EquipmentScreen';
 import { invitationLabels } from '../i18n/productScreenLabels';
 import { useTranslate } from '../i18n/useText';
 import ImportScreen from '../imports/ImportScreen';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import NotificationInbox from '../notifications/inbox/NotificationInbox';
+import SecurityScreen from '../security/SecurityScreen';
 import { E18Route } from '../screens/e18';
 import { E27Route } from '../screens/e27';
 import { E47Route } from '../screens/e47';
@@ -49,6 +51,8 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <E27Route workspaceId={workspaceId} />;
     case 'E28':
       return <AlertRulesScreen workspaceId={workspaceId} />;
+    case 'E29':
+      return <EquipmentScreen workspaceId={workspaceId} />;
     case 'E30':
       return <DevicesScreen workspaceId={workspaceId} />;
     case 'E32':
@@ -76,5 +80,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <NotificationRoutingScreen workspaceId={workspaceId} canWrite={canWrite} />;
     case 'E61':
       return <NotificationInbox workspaceId={workspaceId} />;
+    case 'E62':
+      return <SecurityScreen workspaceId={workspaceId} />;
   }
 }
