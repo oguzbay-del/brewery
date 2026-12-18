@@ -96,7 +96,7 @@ for (const route of routes.filter((item) => item !== "/" && item !== "/tr/")) {
   test(`visible breadcrumb navigation is complete on ${route}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto(route, { waitUntil: "domcontentloaded" });
-    const breadcrumb = page.getByRole("navigation", { name: "Breadcrumb" });
+    const breadcrumb = page.getByRole("navigation", { name: /^(Breadcrumb|Sayfa yolu)$/ });
     await expect(breadcrumb).toBeVisible();
     await expect(breadcrumb.getByRole("link").first()).toHaveAttribute("href", /\/$/);
     await expect(breadcrumb.locator('[aria-current="page"]')).toBeVisible();
