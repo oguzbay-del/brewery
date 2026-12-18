@@ -670,3 +670,206 @@ async fn package_types_list_create_validate_gate_and_replay(pool: PgPool) {
         assert_eq!(gated.body["code"], "module_disabled");
     }
 }
+
+/// Percent-encodes a query value so that a cursor can go into the URL.
+fn encode_query(value: &str) -> String {
+    value
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                char::from(b).to_string()
+            }
+            other => format!("%{other:02X}"),
+        })
+        .collect()
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn cip_run_create_sets_containers_clean_and_list_filters(pool: PgPool) {
+    let w = container_world(&pool).await;
+    let pt = package_type(&pool, w.ws, "Keg 30 L").await;
+    let (ids, tokens) = create(&w, pt, 3).await;
+    // One container is dirty before the CIP run.
+    let dirty = scan(
+        &w,
+        w.admin,
+        "/scan/status",
+        json!({"code": tokens[0], "status": "dirty"}),
+    )
+    .await;
+    assert_eq!(dirty.status, StatusCode::OK, "{}", dirty.body);
+
+    // A repeated target id is stored once. The pass sets both containers to clean.
+    let created = post(
+        &w,
+        "/cip-runs",
+        json!({
+            "target_kind": "container",
+            "target_ids": [ids[0], ids[1], ids[0]],
+            "program": "caustic-rinse",
+            "chemical": "PBW",
+            "concentration": 1.0,
+            "temperature": 60.0,
+            "started_at": "2026-12-03T08:00:00Z",
+            "ended_at": "2026-12-03T08:30:00Z",
+            "result": "pass",
+            "note": "standard cycle"
+        }),
+    )
+    .await;
+    assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
+    assert_eq!(created.body["result"], "pass");
+    assert_eq!(created.body["program"], "caustic-rinse");
+    assert_eq!(created.body["created_by"], json!(w.admin));
+    assert_eq!(created.body["target_ids"], json!([ids[0], ids[1]]));
+    let run_id = created.body["id"].as_str().unwrap().to_owned();
+
+    // One history row with the old and the new status.
+    let detail = get(&w, &format!("/containers/{}", ids[0])).await;
+    assert_eq!(detail.body["container"]["status"], "clean");
+    assert_eq!(detail.body["events"][0]["old_status"], "dirty");
+    assert_eq!(detail.body["events"][0]["new_status"], "clean");
+
+    // A fail run leaves the status and writes no history row.
+    let fail = post(
+        &w,
+        "/cip-runs",
+        json!({
+            "target_kind": "container",
+            "target_ids": [ids[2]],
+            "program": "acid-rinse",
+            "started_at": "2026-12-03T09:00:00Z",
+            "ended_at": "2026-12-03T09:10:00Z",
+            "result": "fail"
+        }),
+    )
+    .await;
+    assert_eq!(fail.status, StatusCode::CREATED, "{}", fail.body);
+    let after = get(&w, &format!("/containers/{}", ids[2])).await;
+    assert_eq!(after.body["container"]["status"], "clean");
+    assert!(after.body["events"].as_array().unwrap().is_empty());
+
+    // The list returns the runs in creation order and applies both filters.
+    let list = get(&w, "/cip-runs").await;
+    assert_eq!(list.status, StatusCode::OK, "{}", list.body);
+    assert_eq!(list.body["items"].as_array().unwrap().len(), 2);
+    assert!(list.body["next_cursor"].is_null());
+    let by_target = get(&w, &format!("/cip-runs?target_id={}", ids[1])).await;
+    assert_eq!(by_target.status, StatusCode::OK, "{}", by_target.body);
+    let items = by_target.body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["id"], run_id.as_str());
+    let other_target = get(&w, &format!("/cip-runs?target_id={}", Uuid::now_v7())).await;
+    assert_eq!(other_target.body["items"].as_array().unwrap().len(), 0);
+    let inside = get(
+        &w,
+        "/cip-runs?from=2026-12-03T07:00:00Z&to=2026-12-03T08:45:00Z",
+    )
+    .await;
+    let items = inside.body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    assert_eq!(items[0]["id"], run_id.as_str());
+    let outside = get(&w, "/cip-runs?from=2026-12-03T09:05:00Z").await;
+    assert_eq!(outside.body["items"].as_array().unwrap().len(), 0);
+
+    // Validation.
+    let good = json!({
+        "target_kind": "container",
+        "target_ids": [ids[0]],
+        "program": "rinse",
+        "started_at": "2026-12-03T08:00:00Z",
+        "ended_at": "2026-12-03T08:30:00Z",
+        "result": "pass"
+    });
+    let mut bad_kind = good.clone();
+    bad_kind["target_kind"] = json!("tank");
+    let mut bad_result = good.clone();
+    bad_result["result"] = json!("maybe");
+    let mut bad_program = good.clone();
+    bad_program["program"] = json!("");
+    let mut bad_order = good.clone();
+    bad_order["ended_at"] = json!("2026-12-03T07:00:00Z");
+    let mut no_targets = good.clone();
+    no_targets["target_ids"] = json!([]);
+    let mut unknown_target = good.clone();
+    unknown_target["target_ids"] = json!([Uuid::now_v7()]);
+    let mut bad_concentration = good.clone();
+    bad_concentration["concentration"] = json!(0.0);
+    for body in [
+        bad_kind,
+        bad_result,
+        bad_program,
+        bad_order,
+        no_targets,
+        unknown_target,
+        bad_concentration,
+    ] {
+        let reply = post(&w, "/cip-runs", body).await;
+        assert_eq!(
+            reply.status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{}",
+            reply.body
+        );
+    }
+
+    // field.view reads the log, but cannot record a run.
+    let denied = call_as(
+        &w,
+        w.other,
+        "POST",
+        "/cip-runs",
+        Some(good),
+        &[("idempotency-key", &Uuid::now_v7().to_string())],
+    )
+    .await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+    let seen = call_as(&w, w.other, "GET", "/cip-runs", None, &[]).await;
+    assert_eq!(seen.status, StatusCode::OK, "{}", seen.body);
+    assert_eq!(seen.body["items"].as_array().unwrap().len(), 2);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn cip_log_list_pages_with_a_cursor(pool: PgPool) {
+    let w = container_world(&pool).await;
+    let pt = package_type(&pool, w.ws, "Keg 30 L").await;
+    let (ids, _) = create(&w, pt, 1).await;
+    let mut created: Vec<String> = Vec::new();
+    for hour in 0..3 {
+        let r = post(
+            &w,
+            "/cip-runs",
+            json!({
+                "target_kind": "container",
+                "target_ids": [ids[0]],
+                "program": "rinse",
+                "started_at": format!("2026-12-03T0{hour}:00:00Z"),
+                "ended_at": format!("2026-12-03T0{hour}:30:00Z"),
+                "result": "fail"
+            }),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        created.push(r.body["id"].as_str().unwrap().to_owned());
+    }
+    let mut got: Vec<String> = Vec::new();
+    let first = get(&w, "/cip-runs?limit=2").await;
+    assert_eq!(first.status, StatusCode::OK, "{}", first.body);
+    let items = first.body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2);
+    got.extend(items.iter().map(|i| i["id"].as_str().unwrap().to_owned()));
+    let cursor = first.body["next_cursor"].as_str().unwrap().to_owned();
+    let second = get(
+        &w,
+        &format!("/cip-runs?limit=2&cursor={}", encode_query(&cursor)),
+    )
+    .await;
+    assert_eq!(second.status, StatusCode::OK, "{}", second.body);
+    let items = second.body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 1);
+    got.extend(items.iter().map(|i| i["id"].as_str().unwrap().to_owned()));
+    assert!(second.body["next_cursor"].is_null());
+    got.sort_unstable();
+    created.sort_unstable();
+    assert_eq!(got, created);
+}
