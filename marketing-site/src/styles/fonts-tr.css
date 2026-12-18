@@ -1,0 +1,22 @@
+/* Turkish letters ğ Ğ İ ş Ş for /tr/ pages (ı is already in the Latin files).
+   Fontsource keeps them in the large latin-ext files, which the browser only
+   fetches after it meets the letters, so Turkish headings swapped late and shifted.
+   These ~3 KB subsets (scripts/subset-turkish-fonts.py, SIL OFL 1.1 like the source
+   fonts) are declared after the Fontsource faces, so browsers pick them first for
+   these code points, and FontPreload.astro preloads them on /tr/ pages. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(../assets/fonts/inter-tr-wght-normal.woff2?no-inline) format('woff2-variations');
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 800;
+  src: url(../assets/fonts/plus-jakarta-sans-tr-wght-normal.woff2?no-inline) format('woff2-variations');
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
