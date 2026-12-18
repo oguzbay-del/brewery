@@ -120,7 +120,7 @@ export const featuresTr: FeaturePage[] = [
     modules: ["stock","cost-reports"],
     title: "Envanter, malzemeler ve maliyet",
     eyebrow: "MALZEME VE MALİYET",
-    summary: "Malzemeleri basit bir ev stok listesinden profesyonel lot düzeyinde izlenebilirliğe kadar yönetin; ev biracıları için reçete maliyeti planlanıyor; profesyonel parti maliyetleri gerçek malzeme değerlerine dayanır.",
+    summary: "Malzemeleri basit bir ev stok listesinden profesyonel lot düzeyinde izlenebilirliğe kadar yönetin. Ev biracıları için reçete maliyeti planlanıyor; profesyonel parti maliyetleri gerçek malzeme değerlerine dayanır.",
     audiences: ["Breweries", "Homebrewers"],
     stages: ["Homebrew MVP", "Business core", "Business second release", "Under consideration"],
     sections: [
@@ -149,7 +149,7 @@ export const featuresTr: FeaturePage[] = [
     modules: ["quality"],
     title: "Kalite, laboratuvar ve serbest bırakma",
     eyebrow: "KALİTE YÖNETİMİ",
-    summary: "Profesyonel kalite akışları; ürün spesifikasyonları, laboratuvar sonuçları, tadım ve paketlemeden önce kayda geçirilen bir serbest bırakma kararı etrafında kurulur.",
+    summary: "Profesyonel kalite akışları ürün spesifikasyonları, laboratuvar sonuçları, tadım ve paketlemeden önce kayda geçirilen bir serbest bırakma kararı etrafında kurulur.",
     audiences: ["Breweries"],
     stages: ["Business core", "Business second release", "Under consideration"],
     sections: [
@@ -183,7 +183,7 @@ export const featuresTr: FeaturePage[] = [
     stages: ["Homebrew MVP", "Business core"],
     sections: [
       { heading: "Ev ve işletme çalışma alanları", intro: "Çalışma alanı, temeldeki reçete ve parti geçmişini bölmeden Ev ya da İşletme modunu seçer.", items: ["İlk kurulumda bir mod seçin ve daha sonra çalışma alanı ayarlarından değiştirin", "Ev modu gelişmiş işletme alanlarını görünümden uzak tutar", "Ev modunda bir reçete veya parti üzerinde iş birliği için isteğe bağlı davetler", "Mod değiştirmek reçeteleri ve geçmişi korur; gizlenen işletme kayıtları silinmez"] },
-      { heading: "Ekip, roller ve paylaşılan cihazlar", intro: "İşletme çalışma alanları role dayalı üretim işini destekler.", items: ["Süreli davetlerle kullanıcıları davet edin ve bir ya da daha fazla rol atayın", "Sahip, usta demci, operatör, kalite, depo ve salt okunur denetçi rolleri", "Özel roller, kopyalanan roller, izin grupları ve isteğe bağlı kap/alan kapsamı", "Kişi bazında izin özeti ve role özgü açılış ekranları", "Kişisel PIN, hızlı kullanıcı geçişi ve otomatik kilitle paylaşılan üretim iPad'i"] },
+      { heading: "Ekip, roller ve paylaşılan cihazlar", intro: "İşletme çalışma alanları role dayalı üretim işini destekler.", items: ["Süreli davetlerle kullanıcıları davet edin ve bir ya da daha fazla rol atayın", "Sahip, baş biracı, operatör, kalite, depo ve salt okunur denetçi rolleri", "Özel roller, kopyalanan roller, izin grupları ve isteğe bağlı kap/alan kapsamı", "Kişi bazında izin özeti ve role özgü açılış ekranları", "Kişisel PIN, hızlı kullanıcı geçişi ve otomatik kilitle paylaşılan üretim iPad'i"] },
       { heading: "Bildirimler ve onaylar", intro: "Tek bir bildirim kaydı cihazlar arasında tutarlı kalır.", items: ["Uygulama içi gelen kutusu, anlık bildirimler ve isteğe bağlı günlük e-posta özeti", "Üç öncelik düzeyi, sessiz saatler, gruplanmış uyarılar ve bildirim geçmişi", "Bildirimleri bir olay kaydıyla onaylayın, erteleyin, yok sayın ya da çözün", "İşletmede vardiya yönlendirmesi, yükseltme ve vardiya devri", "Reçete onayı, kalite serbest bırakma ve diğer role dayalı onay kuyrukları"] }
     ]
   },
@@ -237,7 +237,7 @@ export const featuresTr: FeaturePage[] = [
     modules: ["cost-reports"],
     title: "Raporlar, içgörüler ve sürdürülebilirlik",
     eyebrow: "RAPORLAMA VE İÇGÖRÜLER",
-    summary: "Operasyonel raporlama; partileri, reçeteleri ve bira üretimini kapsar.",
+    summary: "Operasyonel raporlama partileri, reçeteleri ve bira üretimini kapsar.",
     audiences: ["Breweries", "Homebrewers"],
     stages: ["Homebrew MVP", "Business core", "Business second release", "Under consideration"],
     sections: [

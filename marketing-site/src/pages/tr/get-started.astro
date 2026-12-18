@@ -84,13 +84,13 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
                 <label class="choice-card"><input type="radio" name="audience" value="business" aria-label="Profesyonel bira üreticisi planı" /><span class="choice-check" aria-hidden="true">✓</span><strong>Profesyonel bir bira üreticisiyim</strong><small>Reçete standartları, üretim bağlamı ve parti kayıtları için bir ekip çalışma alanı.</small><span class="choice-meta">5+ kullanıcı · planlanan 1 aylık deneme (etkin değil)</span></label>
               </div>
               <div class="choice-links"><a href={`${base}tr/homebrewers/`}>Ev biracılarını keşfedin ↗</a><a href={`${base}tr/breweries/`}>Bira üreticilerini keşfedin ↗</a></div>
-              <p class="step-helper">Hangi yolun uygun olduğundan emin değil misiniz? <a href={`${base}tr/compare/`}>Ev ve bira üreticisi işlevlerini karşılaştırın</a>.</p>
+              <p class="step-helper">Hangi yolun uygun olduğundan emin değil misiniz? <a href={`${base}tr/compare/`}>Ev ve bira üreticisi özelliklerini karşılaştırın</a>.</p>
             </section>
 
             <section class="wizard-step" data-step="2" hidden>
               <p class="step-kicker">ADIM 02 / 04</p>
               <h2 tabindex="-1">Kimin <em>erişime</em> ihtiyacı var?</h2>
-              <p class="step-description" id="seat-description">Koltuğa ihtiyaç duyan kişi sayısını seçin.</p>
+              <p class="step-description" id="seat-description">Kullanıcı sayısını seçin.</p>
               <div id="home-seat" class="seat-fixed" hidden><strong>1</strong><span>Ev planına dahil bireysel kullanıcı.</span></div>
               <fieldset id="business-seats" class="seat-options" hidden>
                 <legend>Ekip büyüklüğünüzü seçin</legend>
@@ -101,29 +101,29 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
                 <label><input type="radio" name="seats" value="20+" aria-label="20'den fazla kullanıcı" /><span>20+ <small>özel plan</small></span></label>
               </fieldset>
               <div class="contact-tier" id="contact-tier" hidden><strong>20'den fazla kişi mi?</strong><p>Bu büyüklükteki ekipler için standart ödeme dönemi yok. Bir sonraki adımda seçimlerinizi görebilirsiniz.</p></div>
-              <p class="step-helper"><a href={`${base}tr/compare/`}>Ev ve bira üreticisi işlev karşılaştırmasını inceleyin</a>.</p>
+              <p class="step-helper"><a href={`${base}tr/compare/`}>Ev ve bira üreticisi özellik karşılaştırmasını inceleyin</a>.</p>
             </section>
 
             <section class="wizard-step" data-step="3" hidden>
               <p class="step-kicker">ADIM 03 / 04</p>
               <h2 tabindex="-1"><em>Ödeme dönemini</em> seçin.</h2>
-              <p class="step-description">Önerilen indirimler, aylık referans fiyata göre gösterilir. Nihai ticari koşullar henüz onaylanmamıştır.</p>
+              <p class="step-description">Planlanan indirimler, aylık referans fiyata göre gösterilir. Nihai ticari koşullar henüz onaylanmamıştır.</p>
               <fieldset class="billing-options">
                 <legend>Ödeme dönemi</legend>
-                <label><input type="radio" name="term" value="monthly" aria-label="Aylık faturalama" checked /><span><strong>Aylık</strong><small>Esnek, ay ay</small><b>%0 önerilen tasarruf</b></span></label>
-                <label><input type="radio" name="term" value="annual" aria-label="Yıllık faturalama" /><span><strong>Yıllık</strong><small>Bir yıllık taahhüt</small><b>%15 önerilen tasarruf</b></span></label>
-                <label><input type="radio" name="term" value="two-year" aria-label="İki yıllık faturalama" /><span><strong>2 yıl</strong><small>İki yıllık taahhüt</small><b>%25 önerilen tasarruf</b></span></label>
-                <label><input type="radio" name="term" value="three-year" aria-label="Üç yıllık faturalama" /><span><strong>3 yıl</strong><small>Üç yıllık taahhüt</small><b>%35 önerilen tasarruf</b></span></label>
+                <label><input type="radio" name="term" value="monthly" aria-label="Aylık faturalama" checked /><span><strong>Aylık</strong><small>Esnek, ay ay</small><b>%0 planlanan indirim</b></span></label>
+                <label><input type="radio" name="term" value="annual" aria-label="Yıllık faturalama" /><span><strong>Yıllık</strong><small>Bir yıllık taahhüt</small><b>%15 planlanan indirim</b></span></label>
+                <label><input type="radio" name="term" value="two-year" aria-label="İki yıllık faturalama" /><span><strong>2 yıl</strong><small>İki yıllık taahhüt</small><b>%25 planlanan indirim</b></span></label>
+                <label><input type="radio" name="term" value="three-year" aria-label="Üç yıllık faturalama" /><span><strong>3 yıl</strong><small>Üç yıllık taahhüt</small><b>%35 planlanan indirim</b></span></label>
               </fieldset>
-              <div class="trial-note" id="trial-note">Yalnızca önerilen deneme koşulları; bu önizlemede hiçbir deneme etkin değildir.</div>
-              <div class="contact-tier" id="custom-billing" hidden><strong>Özel ekip planı</strong><p>20'nin üzerindeki ekipler için faturalama koşulları ve fiyatlandırma ayrı ayrı hazırlanır.</p></div>
+              <div class="trial-note" id="trial-note">Yalnızca planlanan deneme koşulları; bu önizlemede hiçbir deneme etkin değildir.</div>
+              <div class="contact-tier" id="custom-billing" hidden><strong>Özel ekip planı</strong><p>20 kişiden büyük ekipler için faturalama koşulları ve fiyatlandırma ayrı ayrı hazırlanır.</p></div>
             </section>
 
             <section class="wizard-step" data-step="4" hidden>
               <p class="step-kicker">ADIM 04 / 04</p>
               <h2 tabindex="-1"><em>Planınızı</em> gözden geçirin.</h2>
               <p class="step-description">Üretim türünüz, ekip büyüklüğünüz ve ödeme döneminiz aşağıda. Bu özet teklif talebi oluşturmaz.</p>
-              <dl class="review-list"><div><dt>Üretim türü</dt><dd id="review-audience">—</dd></div><div><dt>Kullanıcılar</dt><dd id="review-seats">—</dd></div><div><dt>Ödeme dönemi</dt><dd id="review-term">—</dd></div><div><dt>Önerilen tasarruf</dt><dd id="review-discount">—</dd></div><div><dt>Deneme</dt><dd id="review-trial">—</dd></div><div><dt>Öngörülen ödeme yöntemi</dt><dd>Kredi veya banka kartı · burada toplanmaz</dd></div></dl>
+              <dl class="review-list"><div><dt>Üretim türü</dt><dd id="review-audience">—</dd></div><div><dt>Kullanıcılar</dt><dd id="review-seats">—</dd></div><div><dt>Ödeme dönemi</dt><dd id="review-term">—</dd></div><div><dt>Planlanan indirim</dt><dd id="review-discount">—</dd></div><div><dt>Deneme</dt><dd id="review-trial">—</dd></div><div><dt>Öngörülen ödeme yöntemi</dt><dd>Kredi veya banka kartı · kart bilgisi burada alınmaz</dd></div></dl>
               <p class="step-helper">Herhangi bir seçimi değiştirmek için geri dönebilirsiniz. <a href={`${base}tr/pricing/`}>Tüm planları ve koşulları inceleyin</a>.</p>
             </section>
 
@@ -133,9 +133,9 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
         </div>
         <aside class="wizard-summary" aria-live="polite">
           <p class="eyebrow">SEÇİMİNİZ</p><h2>Plan <em>özeti</em></h2>
-          <dl><div><dt>Üretim türü</dt><dd id="summary-audience">Bir yol seçin</dd></div><div><dt>Kullanıcılar</dt><dd id="summary-seats">—</dd></div><div><dt>Süre</dt><dd id="summary-term">Aylık</dd></div><div><dt>Önerilen tasarruf</dt><dd id="summary-discount">%0</dd></div><div><dt>Deneme</dt><dd id="summary-trial">Bir yol seçin</dd></div></dl>
-          <p class="summary-note">Yalnızca önerilen koşullar: Ev için planlanan üç aylık, bira üreticisi için planlanan bir aylık deneme vardır. Bu önizlemede iki deneme de etkin değildir.</p>
-          <a href={`${base}tr/compare/`}>İşlevleri karşılaştırın ↗</a>
+          <dl><div><dt>Üretim türü</dt><dd id="summary-audience">Bir yol seçin</dd></div><div><dt>Kullanıcılar</dt><dd id="summary-seats">—</dd></div><div><dt>Süre</dt><dd id="summary-term">Aylık</dd></div><div><dt>Planlanan indirim</dt><dd id="summary-discount">%0</dd></div><div><dt>Deneme</dt><dd id="summary-trial">Bir yol seçin</dd></div></dl>
+          <p class="summary-note">Yalnızca planlanan koşullar: Ev için planlanan üç aylık, bira üreticisi için planlanan bir aylık deneme vardır. Bu önizlemede iki deneme de etkin değildir.</p>
+          <a href={`${base}tr/compare/`}>Özellikleri karşılaştırın ↗</a>
         </aside>
       </section>
     </main>
@@ -168,7 +168,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
           byId("contact-tier").hidden = state.seats !== "20+";
           byId("custom-billing").hidden = state.seats !== "20+";
           form.querySelector(".billing-options").hidden = state.seats === "20+";
-          byId("seat-description").textContent = state.audience === "home" ? "Ev planı, tek bir bireysel biracı için tasarlanmıştır." : "Koltuğa ihtiyaç duyan kişi sayısını seçin.";
+          byId("seat-description").textContent = state.audience === "home" ? "Ev planı, tek bir bireysel biracı için tasarlanmıştır." : "Kullanıcı sayısını seçin.";
           byId("trial-note").textContent = state.audience === "home" ? "Planlanan Ev denemesi: üç ay. Bu önizlemede etkin değil." : "Planlanan Profesyonel bira üreticisi denemesi: bir ay. Bu önizlemede etkin değil.";
           byId("summary-audience").textContent = state.audience ? (state.audience === "home" ? "Ev biracısı" : "Profesyonel bira üreticisi") : "Bir yol seçin";
           byId("summary-seats").textContent = state.audience === "home" ? "1 kullanıcı" : state.audience === "business" ? (state.seats === "20+" ? "20+ · özel teklif" : state.seats + " kullanıcı") : "—";
@@ -178,7 +178,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
           byId("review-audience").textContent = state.audience === "home" ? "Ev biracısı" : "Profesyonel bira üreticisi";
           byId("review-seats").textContent = state.audience === "home" ? "1 kullanıcı" : (state.seats === "20+" ? "20+ kullanıcı · özel teklif" : state.seats + " kullanıcı");
           byId("review-term").textContent = state.seats === "20+" ? "Özel teklif" : termNames[state.term];
-          byId("review-discount").textContent = state.seats === "20+" ? "Üzerinde anlaşılacak" : discounts[state.term];
+          byId("review-discount").textContent = state.seats === "20+" ? "Görüşmeyle belirlenecek" : discounts[state.term];
           byId("review-trial").textContent = state.audience === "home" ? "3 ay" : "1 ay";
           byId("wizard-next").disabled = step === 4 || (step === 1 && !state.audience);
           const nextIsSummary = step === 3 || (step === 2 && state.seats === "20+");
