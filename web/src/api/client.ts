@@ -1,4 +1,4 @@
-import { apiErrorFromResponse, moduleErrorKind, type ModuleErrorKind } from './errors';
+import { ApiError, apiErrorFromResponse, moduleErrorKind, type ModuleErrorKind } from './errors';
 
 type ModuleErrorListener = (kind: ModuleErrorKind) => void;
 const moduleErrorListeners = new Set<ModuleErrorListener>();
@@ -11,22 +11,66 @@ export function onModuleError(listener: ModuleErrorListener): () => void {
   };
 }
 
+/** Window event that the client dispatches when a request outside `/v1/auth/` gets 401. */
+export const UNAUTHORIZED_EVENT = 'gristora:unauthorized';
+
+export interface UnauthorizedDetail {
+  /** Request path without the API base URL, for example `/v1/me`. */
+  path: string;
+  error: ApiError;
+}
+
+/** Calls `listener` once for each 401 response outside `/v1/auth/`. Returns the unsubscribe function. */
+export function onUnauthorized(listener: (detail: UnauthorizedDetail) => void): () => void {
+  if (typeof window === 'undefined') return () => undefined;
+  const handler = (event: Event) => {
+    listener((event as CustomEvent<UnauthorizedDetail>).detail);
+  };
+  window.addEventListener(UNAUTHORIZED_EVENT, handler);
+  return () => {
+    window.removeEventListener(UNAUTHORIZED_EVENT, handler);
+  };
+}
+
+export type ApiContentType =
+  'application/json' | 'application/merge-patch+json' | 'application/octet-stream';
+
 export interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'headers' | 'method'> {
   method?: string;
+  /** Sent as JSON text. */
   body?: unknown;
+  /** Sent without change (for example a file upload). Use it in place of `body`. */
+  rawBody?: BodyInit;
+  /** `Content-Type` of the request body. The default is `application/json`. */
+  contentType?: ApiContentType;
   headers?: HeadersInit;
   ifMatch?: string;
   idempotencyKey?: string;
 }
 
-const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
-
-function requestUrl(path: string): string {
-  if (/^https?:\/\//i.test(path)) return path;
-  return `${baseUrl}${path.startsWith('/') ? path : `/${path}`}`;
+/** API base URL from `VITE_API_BASE_URL`, without a trailing slash. Empty for the same origin. */
+function apiBaseUrl(): string {
+  return (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
 }
 
-function requestId(): string {
+/** Full URL of an API path (for example for a download link). Absolute URLs stay the same. */
+export function apiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${apiBaseUrl()}${path.startsWith('/') ? path : `/${path}`}`;
+}
+
+function pathOf(path: string): string {
+  if (!/^https?:\/\//i.test(path)) return path.startsWith('/') ? path : `/${path}`;
+  const url = new URL(path);
+  return `${url.pathname}${url.search}`;
+}
+
+function isAuthPath(path: string): boolean {
+  return pathOf(path).startsWith('/v1/auth/');
+}
+
+/** Random version 4 UUID (for request IDs and idempotency keys). */
+export function newUuid(): string {
   const cryptoApi = globalThis.crypto;
   if (cryptoApi?.randomUUID) return cryptoApi.randomUUID();
   if (cryptoApi?.getRandomValues) {
@@ -45,26 +89,46 @@ function requestId(): string {
   throw new Error('Secure UUID generation is unavailable');
 }
 
+function notifyUnauthorized(path: string, error: ApiError): void {
+  if (typeof window === 'undefined' || isAuthPath(path)) return;
+  window.dispatchEvent(
+    new CustomEvent<UnauthorizedDetail>(UNAUTHORIZED_EVENT, {
+      detail: { path: pathOf(path), error },
+    }),
+  );
+}
+
 async function send(path: string, options: ApiRequestOptions, accept: string): Promise<Response> {
-  const { method, body, headers: suppliedHeaders, ifMatch, idempotencyKey, ...rest } = options;
+  const {
+    method,
+    body,
+    rawBody,
+    contentType,
+    headers: suppliedHeaders,
+    ifMatch,
+    idempotencyKey,
+    ...rest
+  } = options;
+  const payload = rawBody ?? (body === undefined ? undefined : JSON.stringify(body));
   const headers = new Headers(suppliedHeaders);
   headers.set('Accept', accept);
-  headers.set('X-Request-ID', requestId());
-  if (body !== undefined) headers.set('Content-Type', 'application/json');
+  headers.set('X-Request-ID', newUuid());
+  if (payload !== undefined) headers.set('Content-Type', contentType ?? 'application/json');
   if (ifMatch !== undefined) headers.set('If-Match', ifMatch);
   if (idempotencyKey !== undefined) headers.set('Idempotency-Key', idempotencyKey);
 
-  const response = await fetch(requestUrl(path), {
+  const response = await fetch(apiUrl(path), {
     ...rest,
-    method: method ?? (body === undefined ? 'GET' : 'POST'),
+    method: method ?? (payload === undefined ? 'GET' : 'POST'),
     credentials: 'include',
     headers,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: payload,
   });
   if (!response.ok) {
     const error = await apiErrorFromResponse(response);
     const kind = moduleErrorKind(error);
     if (kind) moduleErrorListeners.forEach((listener) => listener(kind));
+    if (error.status === 401) notifyUnauthorized(path, error);
     throw error;
   }
   return response;
@@ -75,6 +139,14 @@ export async function apiFetch<T>(path: string, options: ApiRequestOptions = {})
   const response = await send(path, options, 'application/json');
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
+}
+
+/**
+ * Sends a JSON API request and returns the response itself, for callers that read headers
+ * (for example `ETag`). Errors are handled as in `apiFetch`.
+ */
+export function apiFetchResponse(path: string, options: ApiRequestOptions = {}): Promise<Response> {
+  return send(path, options, 'application/json');
 }
 
 /** Sends an API request that answers with a file (for example a PDF) and returns the file. */

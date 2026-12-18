@@ -37,27 +37,14 @@ describe('water profile api', () => {
   });
 
   it('patches with If-Match', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ id: 'p-1', name: 'Lake', kind: 'source', version: 2 }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        }),
-      ),
-    );
-    await updateWaterProfile('ws-1', 'p 1', { name: 'Lake' }, 1);
-    expect(fetch).toHaveBeenCalledWith(
-      '/v1/workspaces/ws-1/water-profiles/p%201',
-      expect.objectContaining({
-        method: 'PATCH',
-        credentials: 'include',
-        headers: expect.objectContaining({
-          'Content-Type': 'application/merge-patch+json',
-          'If-Match': '"1"',
-        }),
-        body: JSON.stringify({ name: 'Lake' }),
-      }),
-    );
+    const updated = { id: 'p-1', name: 'Lake', kind: 'source', version: 2 };
+    vi.mocked(apiFetch).mockResolvedValue(updated);
+    await expect(updateWaterProfile('ws-1', 'p 1', { name: 'Lake' }, 1)).resolves.toBe(updated);
+    expect(apiFetch).toHaveBeenCalledWith('/v1/workspaces/ws-1/water-profiles/p%201', {
+      method: 'PATCH',
+      body: { name: 'Lake' },
+      contentType: 'application/merge-patch+json',
+      ifMatch: '"1"',
+    });
   });
 });

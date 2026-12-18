@@ -5,6 +5,7 @@ import type { CipRunBody, PackagingRunBody } from './api';
 
 vi.mock('../../api/client', () => ({
   apiFetch: vi.fn(),
+  newUuid: () => 'generated-key',
 }));
 
 /**
@@ -118,8 +119,7 @@ describe('createCipRun', () => {
     });
     expect(captured).toHaveLength(1);
     const key = headerOf(firstRequest(captured).init, 'idempotency-key');
-    expect(key).toBeTruthy();
-    expect((key ?? '').length).toBeGreaterThan(0);
+    expect(key).toBe('generated-key');
   });
 });
 
