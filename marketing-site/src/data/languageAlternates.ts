@@ -87,6 +87,19 @@ function pairFor(route: string, language: SiteLanguage, overrides: Readonly<Reco
   return overridden ?? route.replace(/^tr\//, "");
 }
 
+/** Return the page language and whether its pair exists, or undefined for a path outside the route table. */
+export function getPageLanguage(
+  pathname: string,
+  options: { base?: string; routes: LanguageRoutes; overrides?: Readonly<Record<string, string>> },
+): { language: SiteLanguage; hasPair: boolean } | undefined {
+  const route = routeFromPathname(pathname, normalizeBase(options.base ?? "/"));
+  if (route === undefined) return undefined;
+  const language: SiteLanguage | undefined = options.routes.tr.has(route) ? "tr" : options.routes.en.has(route) ? "en" : undefined;
+  if (!language) return undefined;
+  const pair = pairFor(route, language, options.overrides ?? languagePairOverrides);
+  return { language, hasPair: language === "en" ? options.routes.tr.has(pair) : options.routes.en.has(pair) };
+}
+
 /**
  * Return the hreflang links for one page, in the order en, tr, x-default.
  *

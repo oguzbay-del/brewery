@@ -8,6 +8,7 @@ import "../styles/global.css";
 import "../styles/home-hero-refinement.css";
 import "../styles/stitch-layout.css";
 import { features } from "../data/features";
+import { buildHomeStructuredData } from "../data/organization";
 
 const businessSpecificAreas = features.filter((feature) => feature.audiences.length === 1 && feature.audiences.includes("Breweries"));
 const sharedBusinessAreas = features.filter((feature) => feature.audiences.length > 1 && feature.audiences.includes("Breweries"));
@@ -20,14 +21,13 @@ const allowIndexing = new URL(import.meta.env.SITE).hostname === "gristora.com";
 const canonicalUrl = new URL(base, import.meta.env.SITE).href;
 const pageTitle = "GRISTORA · Brewery Production Software";
 const description = "GRISTORA is in development for brewing teams who want to track recipe targets, brew day measurements and batch records together.";
-const structuredData = {
-  "@context": "https://schema.org",
+const structuredData = buildHomeStructuredData({
   "@type": "WebSite",
   name: "GRISTORA",
   url: canonicalUrl,
   description,
   inLanguage: "en",
-};
+}, new URL(base, import.meta.env.SITE));
 
 ---
 <!doctype html>

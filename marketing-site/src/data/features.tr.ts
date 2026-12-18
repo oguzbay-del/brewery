@@ -1,4 +1,5 @@
-import type { FeatureAudience, FeaturePage, FeatureStage } from "./features";
+import { withStories } from "./features.ts";
+import type { FeatureAudience, FeatureBase, FeaturePage, FeatureStage, FeatureStory } from "./features";
 
 export const audienceLabelTr: Record<FeatureAudience, string> = {
   Breweries: "Bira üreticileri",
@@ -14,7 +15,7 @@ export const stageLabelTr: Record<FeatureStage, string> = {
   "Under consideration": "Değerlendirmede",
 };
 
-export const featuresTr: FeaturePage[] = [
+const featureBaseTr: FeatureBase[] = [
   {
     slug: "recipe-design",
     modules: ["core"],
@@ -246,3 +247,221 @@ export const featuresTr: FeaturePage[] = [
     ]
   }
 ];
+const featureStoriesTr: Record<string, FeatureStory> = {
+  "recipe-design": {
+    question: "Son partiyi hangi değişiklik iyileştirdi ve aynı biçimde yeniden üretebilir misiniz?",
+    capabilities: [
+      { title: "Dört başlangıç yolu", text: "Boş bir reçeteden, stil tabanlı bir şablondan ya da mevcut bir reçetenin kopyasından başlayın; sonra ekipmanınıza ve parti hacminize uyarlayın." },
+      { title: "Sonuçları gösteren düzenleyici", text: "Tahıl oranlarını ya da OG, IBU ve renk hedeflerini değiştirin; etkisini demleme gününden önce reçetenin geri kalanında görün." },
+      { title: "Güvenilir sürümler", text: "Yayımlanan sürümler değişmez, her parti kullandığı sürümü saklar ve iki sürüm yan yana karşılaştırılabilir." },
+      { title: "Referans olarak stiller", text: "Reçeteyi BJCP ve Brewers Association stil aralıklarıyla ya da özel bir rehberle karşılaştırın." },
+    ],
+    modes: {
+      business: "Reçeteler taslak, inceleme ve onay adımlarından geçer; kilitli reçete yanlışlıkla yapılan değişikliklere karşı korunur.",
+      home: "Rehberli ilk reçete ve başlangıç şablonları düzenleyiciyi kolay tutar; altta aynı sürüm yapısı çalışır.",
+    },
+    next: "brewing-calculations",
+  },
+  "brewing-calculations": {
+    question: "Bu değer nereden geldi ve bir dahaki sefere de aynı çıkar mı?",
+    capabilities: [
+      { title: "Temel reçete değerleri", text: "İlk ve son yoğunluk, attenuasyon, ABV, IBU ve renk; girdileri açıkça listelenmiş olarak hesaplanır." },
+      { title: "Uzman modeller", text: "Maya starterı, karbonasyon ve priming, bal likörü ve elma şarabı fermantasyonu, seyreltme ve no-chill araçları temel setin yanında yer alır." },
+      { title: "Nasıl hesaplandı", text: "Önemli sonuçlar girdilerini ve yöntemini açıklar; kaydedilen her sonuç onu üreten hesap motoru sürümünü saklar." },
+      { title: "Her ekran için tek motor", text: "Hesap motoru sunucuda çalışır; web, iPad ve iPhone aynı kuralları ve birimleri kullanır." },
+    ],
+    modes: {
+      business: "Yöntem seçimi ve gelişmiş varsayılanlar, bira üreticisinin tüm reçetelerinde aynı biçimde hesap yapmasını sağlar.",
+      home: "Aynı motor daha sade bir reçete görünümünün arkasında çalışır; uzman yöntemler hesap ayarlarında bulunur.",
+    },
+    next: "water-mash-yeast",
+  },
+  "water-mash-yeast": {
+    question: "Su, mayşe ve maya planı üretmek üzere olduğunuz reçeteye hâlâ uyuyor mu?",
+    capabilities: [
+      { title: "Gerçek rapordan su profili", text: "Laboratuvar su raporunu girin, hedef profili belirleyin, tuz ve asit eklemelerini hesaplayın." },
+      { title: "Reçeteye bağlı mayşe planı", text: "Dinlenmeler, sıcaklıklar, infüzyon ve dekoksiyon adımları, mayşe pH tahmini ve su hacimleri tek bir çizelgede." },
+      { title: "Maya hazırlığı göz önünde", text: "İki aşamalı olanlar dahil starter planlayın; maya yaşını ve fermantasyon hedeflerini reçeteyle birlikte tutun." },
+    ],
+    modes: {
+      business: "Hektolitre başına kuru maya aşılama rehberi ile maya hasadı ve jenerasyon takibi işletme çekirdeğinin parçasıdır.",
+      home: "BIAB ekipmanı ve tahıl emilimi doğrudan hesaba katılır; gelişmiş ev modunda maya yönetimi açılabilir.",
+    },
+    next: "brew-day",
+  },
+  "brew-day": {
+    question: "Demleme gününde gerçekte ne yaptınız ve bu plandan ne kadar farklıydı?",
+    capabilities: [
+      { title: "Adım adım zaman çizelgesi", text: "Demleme gününü iPhone, iPad ya da webde yürütün; her adımda zamanlayıcı, hedef değer ve ölçüm girişi bulunur." },
+      { title: "Plan ve gerçekleşen yan yana", text: "Gerçek miktarları, süreleri, sıcaklıkları ve hacimleri kaydedin; kaynak reçeteyi değiştirmeden sapmaları işaretleyin." },
+      { title: "Gerektiğinde kâğıt", text: "QR kodlu A4 ya da US Letter üretim formunu yazdırın, ölçümleri aynı partiye girin ya da tarayın." },
+    ],
+    modes: {
+      business: "Birden fazla parti aynı anda yürüyebilir; çalışma alanı taranmış formları zorunlu tutabilir ve saklama kuralları uygulayabilir.",
+      home: "Form bölümleri ve alanları özelleştirilebilir; gerçekleşen sonuç bir sonraki reçetenin taslağına dönüşebilir.",
+    },
+    next: "fermentation-monitoring",
+  },
+  "fermentation-monitoring": {
+    question: "Bugün hangi parti ilgi istiyor ve fermantasyon planladığınız gibi gidiyor mu?",
+    capabilities: [
+      { title: "Her partiye bir zaman çizelgesi", text: "Aşamalar, ölçümler, notlar, fotoğraflar ve olaylar demleme gününden paketlemeye kadar bir arada kalır." },
+      { title: "Kaynağı belli ölçümler", text: "Cihazdan, elle ya da kâğıttan gelen yoğunluk, sıcaklık ve pH değerleri nereden geldiği etiketiyle görünür." },
+      { title: "Gürültüsüz uyarılar", text: "Sabitlenen yoğunluk ya da hedef dışı sıcaklık gibi kurallar; öncelik seviyeleri, sessiz saatler ve tek bildirim kutusuyla." },
+      { title: "Biten partilerden öğrenin", text: "Aynı reçeteden yapılan partileri OG, FG, verim ve tadım puanına göre karşılaştırın." },
+    ],
+    modes: {
+      business: "Uyarılar vardiya yönlendirmesini izler ve bir sonraki sorumluya iletilir; tank widget'ları durumu bir bakışta gösterir.",
+      home: "Elle ölçüm hatırlatmaları, şişe ve fıçıda olgunlaştırma takibi ve reçete taslağına dönüşebilen tadım notları.",
+    },
+    next: "equipment-calibration",
+  },
+  "equipment-calibration": {
+    question: "Hesaplarınız kendi ekipmanınızın gerçek davranışını yansıtıyor mu?",
+    capabilities: [
+      { title: "Rehberli ekipman profilleri", text: "Mayşe kazanını, kaynatma kazanını, fermantörü ve paketleme kaplarını rehberli bir kurulumla tanımlayın." },
+      { title: "Gerçeğe uyan kayıplar", text: "Tahıl emilimi, buharlaşma, ölü hacim ve soğuma büzülmesi reçete ölçeklemeye ve verime yansır." },
+      { title: "Kap hazırlığı", text: "Tank kapasitesi, basınç sınırı, doluluk ve son temizlik kaydı her kabın yanında durur." },
+    ],
+    modes: {
+      business: "Birden fazla demhane ve kap profili, üretim takviminde kap uygunluğu ve kalibrasyon kayıtları.",
+      home: "Ev ekipmanı için ilk profil; ölçülen parti sonuçları geldikçe daha doğru hale gelir.",
+    },
+    next: "planning-scheduling",
+  },
+  "planning-scheduling": {
+    question: "Bira belirli bir tarihte hazır olacaksa ne zaman üretilmesi gerekir?",
+    capabilities: [
+      { title: "Tarihten geriye planlama", text: "Demleme gününü, fermantasyon adımlarını, kuru şerbetçiotu eklemeyi, soğutmayı ve paketlemeyi biranın hazır olacağı tarihe göre yerleştirin." },
+      { title: "Gerçekçi süreler", text: "Isıtma ve soğutma tahminleri güç, hacim ve ekipmanı kullanır; geçmiş ekipman performansıyla iyileşir." },
+      { title: "Tüm aktif işler tek listede", text: "Tek bir Bugün listesi, aktif partilerin tüm görevlerini toplar." },
+    ],
+    modes: {
+      business: "Kapasite ve çakışma uyarılı tank takvimi, role göre üretim görünümleri ve duvar ekranı modu.",
+      home: "Fermantasyon profillerinden gelen hatırlatmalar evdeki birkaç partiyi takvimde tutar.",
+    },
+    next: "inventory-costing",
+  },
+  "inventory-costing": {
+    question: "Bir sonraki partinin maltı stokta mı ve bu parti gerçekte kaça mal oldu?",
+    capabilities: [
+      { title: "Tek malzeme kütüphanesi", text: "Malt, şerbetçiotu, maya, su ve diğer malzemeler; özellikleri, ikameleri ve özel kayıtlarıyla." },
+      { title: "Lotu izleyen stok", text: "Mal kabul, sayım ve hareket defteri neyin geldiğini, neyin kullanıldığını ve neyin kaldığını kaydeder." },
+      { title: "Kayıtlı değerlerden maliyet", text: "Parti ve litre maliyeti FIFO lot fiyatlarından ve partide kaydedilen miktarlardan hesaplanır." },
+    ],
+    modes: {
+      business: "Stok lotları, tedarikçi bilgileri, rezervasyonlar, barkod desteği ve COA kayıtları; üretim için lot uygunluğuyla.",
+      home: "Basit stok miktarları, alt sınırlar ve alışveriş listesi; isteğe bağlı reçete maliyeti planlanıyor.",
+    },
+    next: "production-management",
+  },
+  "production-management": {
+    question: "Ekibin bugün ne yapması gerekiyor ve her bira şu anda nerede?",
+    capabilities: [
+      { title: "Her role bir pano", text: "Üretim panosu partileri aşamaya ve tanka göre gruplar; operatörlerin kendi Bugün listesi olur." },
+      { title: "Biranın fiziksel yolculuğu", text: "Kaplar arasındaki transferler, bölmeler ve harmanlar hacim ve kayıplarıyla kaydedilir." },
+      { title: "Bağlantısı kopmayan kayıtlar", text: "Operatör adımları, ölçümler, sapmalar ve düzeltici kararlar partiyle kalır; kapanmış kayıtlarda denetim izi tutulur." },
+      { title: "Vardiya devri", text: "Açık uyarılar ve üretim notları bir vardiyadan diğerine geçer." },
+    ],
+    modes: {
+      business: "Küçük bira üreticileri için: üretim alanında iPad, tank turları, temizlik durumu uyarıları ve lottan partiye geri çağırma raporları.",
+      home: "Ev modunda yer almaz. Ev biracıları demleme günü, fermantasyon ve parti kayıtlarını ortak çekirdek çalışma alanında tutar.",
+    },
+    next: "quality-laboratory",
+  },
+  "quality-laboratory": {
+    question: "Bu parti spesifikasyona uyuyor mu ve paketlenebileceğine kim karar verdi?",
+    capabilities: [
+      { title: "Her bira için spesifikasyon", text: "ABV, OG, FG, IBU, renk ve pH için hedef aralıklar; ayrıca çözünmüş oksijen, bulanıklık ve mikrobiyoloji." },
+      { title: "Laboratuvar ve duyusal kayıtlar", text: "Laboratuvar sonuçları ve tadım puanları partiyle kalır; düzeltmeler eski değerin üzerine yazılmaz, kaydedilir." },
+      { title: "Açık bir serbest bırakma kararı", text: "Paketlemeden önce partiyi gerekçesiyle bekletin, reddedin ya da serbest bırakın." },
+    ],
+    modes: {
+      business: "Paketlemeden önce serbest bırakma onayı, duyusal paneller ve çift imzalı HACCP kontrol noktaları.",
+      home: "Ev modunda yer almaz. Ev biracıları tadım notlarını parti zaman çizelgesine yazar.",
+    },
+    next: "packaging-compliance",
+  },
+  "packaging-compliance": {
+    question: "Ne paketlendi, hangi formatta ve bira girmeden önce tank temiz miydi?",
+    capabilities: [
+      { title: "Paketleme kayıtları", text: "Şişe, kutu, fıçı ve İngiltere tipi cask formatları; miktar, kayıp, paketleme verimi ve lot kodlarıyla." },
+      { title: "Hazırlığa bağlı temizlik", text: "CIP kimyasalı, konsantrasyon, sıcaklık ve doğrulama kaydedilir; temizlenmemiş bir tank atanırken uyarı verilir." },
+      { title: "Üretim tarafı raporlama", text: "Ülkeye özgü vergi hesapları ve rapor şablonları üretim kayıtlarını destekler; muhasebe ya da satış sistemlerinin yerini almaz." },
+    ],
+    modes: {
+      business: "Bir partide birden fazla kap türü, karbonasyon planlama ve İngiltere pazarı için cask olgunlaştırma rehberi.",
+      home: "Ev modunda yer almaz. Ev biracıları şişe priming ve fıçı karbonasyonunu bira araçlarıyla planlar.",
+    },
+    next: "team-notifications",
+  },
+  "team-notifications": {
+    question: "Bunu kimin bilmesi gerekiyor ve kim değiştirebilir?",
+    capabilities: [
+      { title: "Tek çalışma alanı, iki mod", text: "Başta Ev ya da İşletme modunu seçin; sonra reçeteleri ve geçmişi kaybetmeden değiştirin." },
+      { title: "Roller ve yetkiler", text: "Sahip, baş biracı, operatör, kalite, depo ve salt okunur denetçi rolleri; ayrıca özel roller." },
+      { title: "Doğru kişiye bildirim", text: "Uygulama içi kutu, anlık bildirim ve isteğe bağlı günlük e-posta özeti; kimin neyi onayladığı kaydıyla." },
+      { title: "Onay kuyrukları", text: "Reçete onayı, kalite serbest bırakma ve diğer role bağlı onaylar tek yerde." },
+    ],
+    modes: {
+      business: "Kişisel PIN'li ortak üretim iPad'leri, vardiya yönlendirmesi, üst kademeye iletme ve vardiya devri.",
+      home: "Gelişmiş işletme alanları görünmez; bir reçete ya da parti üzerinde birlikte çalışmak için birini davet edebilirsiniz.",
+    },
+    next: "connected-devices",
+  },
+  "connected-devices": {
+    question: "Fermantörlerinizden gelen ölçümler, kimse yeniden yazmadan parti kaydına ulaşabilir mi?",
+    capabilities: [
+      { title: "Tasarım gereği salt okunur", text: "Planlanan yön yalnızca gözlem almaktır; ekipmana kontrol komutu göndermek kapsam dışıdır." },
+      { title: "Değerlendirilen fermantasyon cihazları", text: "Tilt, iSpindel ve RAPT gibi cihazlar için adaptörler adaydır; her biri uygulama ve doğrulamaya bağlıdır." },
+      { title: "Kaynak ve kalibrasyon bağlamı", text: "Planlanan kayıtlar bir ölçümün nereden geldiğini ve arkasındaki kalibrasyonu gösterir." },
+    ],
+    modes: {
+      business: "Yol haritası tank sensörlerini ve salt okunur endüstriyel ağ geçitlerini daha sonra, bağlantı çalışması ve güvenlik incelemesine bağlı olarak değerlendiriyor.",
+      home: "Seçili fermantasyon cihazları başlangıç noktasıdır; elle ölçüm cihaz olmadan da çalışır.",
+    },
+    next: "imports-exports-tools",
+  },
+  "imports-exports-tools": {
+    question: "Mevcut reçetelerinizi getirebilir ve kayıtlarınızı yeniden dışarı alabilir misiniz?",
+    capabilities: [
+      { title: "Değerlendirilen reçete taşınabilirliği", text: "BeerXML, BeerJSON ve diğer yerleşik formatlar format doğrulamasına bağlı olarak değerlendiriliyor." },
+      { title: "Odaklı bira araçları", text: "Refraktometre düzeltmesi, karbonasyon ve priming, seyreltme ve birim dönüşümü ait oldukları reçete ya da parti içinde." },
+      { title: "Yazdırılabilir kayıtlar", text: "Üretim formları, tank turları, fermantasyon ve paketleme formları yazdırılıp üretim alanında kullanılabilir." },
+    ],
+    modes: {
+      business: "Tank turları ve üretim formları, parti kaydının yanında üretim alanını destekler.",
+      home: "Özel form alanları, parti-gyle araçları, yarışma formları ve şişe ile fıçı karbonasyon takibi.",
+    },
+    next: "platform-security-data",
+  },
+  "platform-security-data": {
+    question: "Bira verileriniz nerede duruyor ve onları yanınızda götürebilir misiniz?",
+    capabilities: [
+      { title: "Apple cihazları ve web", text: "Yerel iPad uygulaması, demleme günü ve ölçümler için iPhone uygulaması ve Mac ile PC tarayıcıları için tam web uygulaması." },
+      { title: "Tek motor, tek doğru kaynak", text: "Hesaplar sunucuda çalışır; her istemci aynı API'yi ve veri modelini kullanır." },
+      { title: "Şifresiz giriş", text: "Apple ya da Google ile giriş; yedek olarak tek kullanımlık e-posta bağlantısı." },
+      { title: "Dışarı alabileceğiniz veri", text: "Planlanan taşınabilirlik kapsamı reçeteleri, partileri, ölçümleri ve dosyaları dışa aktarmayı ve hesap silme talebini içerir." },
+    ],
+    modes: {
+      business: "Yönetici passkey'leri, çalışma alanı ayrımı, sunucu tarafı yetkiler ve yalnızca eklenebilen denetim kayıtları.",
+      home: "Face ID ya da PIN ile uygulama kilidi ve çalışma alanını ile ekipman profilini kuran rehberli ilk açılış.",
+    },
+    next: "analytics-reports",
+  },
+  "analytics-reports": {
+    question: "Partileriniz daha tutarlı hale geliyor mu ve hacim nerede kayboluyor?",
+    capabilities: [
+      { title: "Plan ve gerçekleşen", text: "Her parti özeti hedefleri kaydedilen sonuçlar ve tadım notlarıyla karşılaştırır." },
+      { title: "Partiden partiye karşılaştırma", text: "Aynı reçeteden yapılan partileri karşılaştırarak ne kadar tekrarlanabilir olduklarını görün." },
+      { title: "Üretim raporları", text: "Demhane verimi, demleme gününden paketlemeye hacim kaybı ve litre başına maliyet." },
+    ],
+    modes: {
+      business: "Tank kullanımı, parti çıktısı, FIFO malzeme maliyeti ve malzeme lotundan paketleme kaydına geri çağırma raporları.",
+      home: "Kendi partileriniz boyunca yoğunluk, verim ve tadım puanı eğilimleri.",
+    },
+    next: "recipe-design",
+  },
+};
+
+export const featuresTr: FeaturePage[] = withStories(featureBaseTr, featureStoriesTr, "features.tr.ts");

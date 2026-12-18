@@ -16,6 +16,10 @@ const routes = [
   "/compare/",
   "/features/",
   "/features/recipe-design/",
+  "/tr/features/recipe-design/",
+  "/features/production-management/",
+  "/tr/features/production-management/",
+  "/features/analytics-reports/",
 ];
 const widths = [1440, 1024, 768, 390, 320];
 const screenshotRoutes = new Set(["/", "/tr/", "/homebrewers/", "/breweries/"]);

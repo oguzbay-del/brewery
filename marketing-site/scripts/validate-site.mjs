@@ -23,7 +23,11 @@ function assert(condition, message) {
 }
 
 function decodeHtml(value) {
-  return value.replaceAll("&amp;", "&").replaceAll("&#x27;", "'").replaceAll("&quot;", '"');
+  return value
+    .replace(/&#x([0-9a-f]+);/gi, (_match, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_match, decimal) => String.fromCodePoint(Number(decimal)))
+    .replaceAll("&quot;", '"')
+    .replaceAll("&amp;", "&");
 }
 
 function getMetaContent(html, attribute, value) {
@@ -71,6 +75,14 @@ const sitemapExists = await exists(sitemapPath);
 const robotsExists = await exists(robotsPath);
 assert(sitemapExists, "sitemap.xml exists");
 assert(robotsExists, "robots.txt exists");
+
+const turkishSocialCardPath = path.join(dist, "social-card-tr.png");
+if (await exists(turkishSocialCardPath)) {
+  const png = await readFile(turkishSocialCardPath);
+  assert(png.length >= 24 && png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630, "Turkish social card is a valid 1200×630 PNG file");
+} else {
+  assert(false, "generated social-card-tr.png exists");
+}
 
 const socialCardPath = path.join(dist, "social-card.png");
 const socialCardExists = await exists(socialCardPath);
@@ -221,8 +233,16 @@ for (const file of htmlFiles) {
   }
   const ogImage = getMetaContent(html, "property", "og:image");
   const twitterImage = getMetaContent(html, "name", "twitter:image");
-  assert(getMetaContent(html, "property", "og:image:alt") === "GRISTORA — Brewing Intelligence", rel + ": Open Graph image has descriptive alt text");
-  assert(getMetaContent(html, "name", "twitter:image:alt") === "GRISTORA — Brewing Intelligence", rel + ": Twitter image has descriptive alt text");
+  const expectedImageAlt = isTr ? "GRISTORA — Brewing Intelligence · Bira üretim yazılımı" : "GRISTORA — Brewing Intelligence";
+  assert(getMetaContent(html, "property", "og:image:alt") === expectedImageAlt, rel + ": Open Graph image has descriptive alt text in the page language");
+  assert(getMetaContent(html, "name", "twitter:image:alt") === expectedImageAlt, rel + ": Twitter image has descriptive alt text in the page language");
+  if (ogImage) assert(new URL(decodeHtml(ogImage), pageUrl).pathname === `${basePath}/${isTr ? "social-card-tr.png" : "social-card.png"}`, rel + ": Open Graph image is the social card of the page language");
+  const ogLocaleTags = html.match(/<meta\b[^>]*property=["']og:locale["'][^>]*>/g) || [];
+  assert(ogLocaleTags.length === 1, rel + ": exactly one Open Graph locale");
+  assert(getMetaContent(html, "property", "og:locale") === (isTr ? "tr_TR" : "en_US"), rel + ": Open Graph locale matches the page language");
+  assert(getMetaContent(html, "property", "og:locale:alternate") === (isTr ? "en_US" : "tr_TR"), rel + ": Open Graph alternate locale names the other language");
+  const documentTitle = html.match(/<title>([^<]*)<\/title>/)?.[1];
+  if (documentTitle && ogTitle) assert(decodeHtml(documentTitle) === decodeHtml(ogTitle), rel + ": document title matches Open Graph title");
   if (ogImage && twitterImage) assert(new URL(decodeHtml(ogImage), pageUrl).href === new URL(decodeHtml(twitterImage), pageUrl).href, rel + ": Twitter image matches Open Graph image");
   for (const [label, imageUrl] of [["Open Graph", ogImage], ["Twitter", twitterImage]]) {
     if (!imageUrl) continue;
@@ -254,6 +274,18 @@ for (const file of htmlFiles) {
       assert(breadcrumbUrls[0]?.href === new URL(`${basePath}/${isTr ? "tr/" : ""}`, siteOrigin).href, rel + ": first breadcrumb points to the site home");
       assert(items.at(-1)?.item === pageUrl.href, rel + ": final breadcrumb points to the canonical page URL");
     }
+  }
+  if (pagePath === "/" || pagePath === "/tr/") {
+    const graph = [...html.matchAll(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/g)]
+      .flatMap((match) => { try { const data = JSON.parse(match[1]); return Array.isArray(data["@graph"]) ? data["@graph"] : [data]; } catch { return []; } });
+    const organization = graph.find((item) => item?.["@type"] === "Organization");
+    const website = graph.find((item) => item?.["@type"] === "WebSite");
+    assert(organization?.name === "GRISTORA" && organization?.url === new URL(`${basePath}/`, siteOrigin).href, rel + ": home page has GRISTORA Organization structured data");
+    if (organization?.logo) {
+      const logo = new URL(organization.logo);
+      assert(logo.origin === siteOrigin && await exists(toDistFile(logo.pathname)), rel + ": Organization logo exists on the site");
+    }
+    assert(Boolean(website) && website.publisher?.["@id"] === organization?.["@id"], rel + ": WebSite structured data names the Organization as publisher");
   }
   const jsonLd = html.match(/<script\s+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/)?.[1];
   assert(Boolean(jsonLd), rel + ": JSON-LD structured data exists");
