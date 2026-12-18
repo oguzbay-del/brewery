@@ -4,7 +4,7 @@ Initial source inventory, 28 November 2026. Source: src/data/productScreens.ts b
 
 | Asset key | Screen EN / TR | Declared dimensions | Placement keys (both locales where used) | UI language | Status | Old full-frame scale at 390 px |
 |---|---|---|---|---|---|---|
-| ed | Recipe editor / Tarif editörü | 1209×842 | home; features/recipe-design | TR | concept (per #354) | 26.6% |
+| ed | Recipe editor / Reçete editörü | 1209×842 | home; features/recipe-design | TR | concept (per #354) | 26.6% |
 | bd | Brew day / Demleme günü | 1209×842 | home; how-it-works; homebrewers; features/brew-day | TR | concept (per #354) | 26.6% |
 | fe | Fermentation overview / Fermantasyon özeti | 1209×842 | how-it-works; features/fermentation-monitoring | TR | concept (per #354) | 26.6% |
 | bs | Batch summary / Parti özeti | 1209×929 | home; how-it-works; features/production-management | TR | concept (per #354) | 26.6% |
@@ -13,8 +13,8 @@ Initial source inventory, 28 November 2026. Source: src/data/productScreens.ts b
 | qa | Quality record / Kalite kaydı | 1716×1017 | breweries; modules; features/quality-laboratory | TR | concept (per #354) | 18.8% |
 | inv | Inventory by lot / Lot bazında stok | 1209×902 | modules; features/inventory-costing | TR | concept (per #354) | 26.6% |
 | lt | Lot traceability / Lot izlenebilirliği | 1716×615 | features/inventory-costing | TR | concept (per #354) | 18.8% |
-| wiz | Recipe wizard / Tarif sihirbazı | 1209×842 | homebrewers; compare | TR | concept (per #354) | 26.6% |
-| cmp | Recipe versions / Tarif sürümleri | 1716×677 | homebrewers; features/recipe-design | TR | concept (per #354) | 18.8% |
+| wiz | Recipe wizard / Reçete sihirbazı | 1209×842 | homebrewers; compare | TR | concept (per #354) | 26.6% |
+| cmp | Recipe versions / Reçete sürümleri | 1716×677 | homebrewers; features/recipe-design | TR | concept (per #354) | 18.8% |
 | cal | Brewing calendar / Üretim takvimi | 1209×764 | how-it-works; features/planning-scheduling | TR | concept (per #354) | 26.6% |
 | tools | Measurement tool / Ölçüm aracı | 1209×791 | technical-principles; features/brewing-calculations | TR | concept (per #354) | 26.6% |
 | hw | Value explanation / Değer açıklaması | 1209×842 | technical-principles | TR | concept (per #354) | 26.6% |

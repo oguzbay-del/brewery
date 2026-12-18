@@ -1,8 +1,8 @@
 export const screens = {
   "ed": {
     "tr": [
-      "Tarif editörü",
-      "Üretici, demlemeye başlamadan önce tarif hedeflerini gözden geçirir."
+      "Reçete editörü",
+      "Biracı, üretime başlamadan önce reçete hedeflerini gözden geçirir."
     ],
     "en": [
       "Recipe editor",
@@ -14,7 +14,7 @@ export const screens = {
   "bd": {
     "tr": [
       "Demleme günü",
-      "Kavram ekranı, aktif adımı ve zamanlayıcıyı birlikte gösterir."
+      "Konsept ekranı, aktif adımı ve zamanlayıcıyı birlikte gösterir."
     ],
     "en": [
       "Brew day",
@@ -109,8 +109,8 @@ export const screens = {
   },
   "wiz": {
     "tr": [
-      "Tarif sihirbazı",
-      "Ev biracısı bir sonraki demlemeye tarifin başlangıç seçimleriyle hazırlanır."
+      "Reçete sihirbazı",
+      "Ev biracısı bir sonraki partiye reçetenin başlangıç seçimleriyle hazırlanır."
     ],
     "en": [
       "Recipe wizard",
@@ -121,8 +121,8 @@ export const screens = {
   },
   "cmp": {
     "tr": [
-      "Tarif sürümleri",
-      "İki sürümü yan yana görmek bir sonraki demlemede neyin değişeceğini açıklar."
+      "Reçete sürümleri",
+      "İki sürümü yan yana görmek bir sonraki partide neyin değişeceğini açıklar."
     ],
     "en": [
       "Recipe versions",
@@ -158,7 +158,7 @@ export const screens = {
   "hw": {
     "tr": [
       "Değer açıklaması",
-      "Bir değerin nasıl elde edildiğini tarif üzerinde inceleyin."
+      "Bir değerin nasıl elde edildiğini reçete üzerinde inceleyin."
     ],
     "en": [
       "Value explanation",

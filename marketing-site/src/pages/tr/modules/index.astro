@@ -22,11 +22,11 @@ const homeLabel=(value:string)=>value==="—"?"Ev · Dahil değil":value==="Incl
 const businessLabel=(value:string)=>value==="—"?"İşletme · Dahil değil":value==="Included"?"İşletme · Dahil":"İşletme · İkinci sürüm";
 const featureTitle=(slug:string)=>featuresTr.find((feature)=>feature.slug===slug)?.title ?? slug.replaceAll("-"," ");
 const descriptions: Record<string,string> = {
-  core:"Tarifler, bira üretimi hesaplamaları, stil kılavuzları, demleme günü, fermantasyon, ölçümler ve bildirimler; içe/dışa aktarma biçimleri değerlendirme ve doğrulama aşamasındadır.",
+  core:"Reçeteler, bira hesaplamaları, stil rehberleri, demleme günü, fermantasyon, ölçümler ve bildirimler; içe/dışa aktarma biçimleri değerlendirme ve doğrulama aşamasındadır.",
   devices:"Fermantasyon cihazlarından salt okunur veri bağlantıları planlanmaktadır. Belirli cihaz uyumluluğu ancak uygulama ve testlerden sonra doğrulanacaktır; profesyonel tank sensörleri daha sonraki bir yol haritası alanıdır.",
   stock:"Malzemeler, lotlar, mal kabul, sayım, ayırma, düşük stok uyarıları, alışveriş listeleri ve temel satın alma.",
-  production:"Tanklar ve doluluk, transferler, üretim panosu, takvim, ambalaj kayıtları, QR kap takibi, saha taraması ve ekipman bakımı.",
-  quality:"Spesifikasyonlar, laboratuvar sonuçları, serbest bırakma, CIP, maya jenerasyonları ve geri çağırma raporları.",
+  production:"Tanklar ve doluluk, transferler, üretim panosu, takvim, paketleme kayıtları, QR kap takibi, saha taraması ve ekipman bakımı.",
+  quality:"Spesifikasyonlar, laboratuvar sonuçları, serbest bırakma, CIP, maya nesilleri ve geri çağırma raporları.",
   "cost-reports":"Parti ve litre maliyeti, ay sonu stok değerleme ve XLSX/CSV dışa aktarma.",
   "tax-compliance":"TTB ve HMRC hesaplamaları, beyannameye hazır raporlar, saklama ve yasal tutma.",
   team:"Roller, yetkiler, ortak cihazlar, onay akışları ve denetim kayıtları.",
@@ -35,7 +35,7 @@ const descriptions: Record<string,string> = {
 const details: Record<string,string> = {
   stock:"Ev yolunda sadeleştirilmiş kapsam. Tedarikçi faturaları, ödemeler ve muhasebe kapsam dışıdır.",
   production:"Profesyonel üretim iş akışıdır. Bitmiş ürün satışı, sevkiyat, müşteride fıçı takibi ve depozito yönetimi kapsam dışıdır.",
-  "cost-reports":"Ev yolunda isteğe bağlı tarif maliyeti planlanıyor; parti/litre maliyeti ve stok değerleme profesyonel iş akışıdır. Muhasebe kaydı ve tedarikçi faturası yoktur.",
+  "cost-reports":"Ev yolunda isteğe bağlı reçete maliyeti planlanıyor; parti/litre maliyeti ve stok değerleme profesyonel iş akışıdır. Muhasebe kaydı ve tedarikçi faturası yoktur.",
   "tax-compliance":"Beyannamelerin otomatik gönderimi mevcut onaylı kapsamda değildir.",
   connections:"Her iki yolda da ikinci sürüm için planlanmıştır; bugün var olan özellik gibi sunulmaz."
 };

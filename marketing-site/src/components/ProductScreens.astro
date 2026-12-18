@@ -20,7 +20,7 @@ const tr = lang === "tr";
       const truncated = key === "inv" || key === "fe" || key === "hw";
       return <figure>
         <div class="screen-frame">
-          <p class="screen-note">{tr ? "Kavram önizlemesi" : "Concept preview"} · {tr ? "Türkçe arayüz" : "Turkish interface"}</p>
+          <p class="screen-note">{tr ? "Konsept önizlemesi" : "Concept preview"} · {tr ? "Türkçe arayüz" : "Turkish interface"}</p>
           {wide && <p class="pan-hint">{tr ? "Ayrıntılar için ekranı yatay kaydırın." : "Scroll the screen horizontally for details."}</p>}
           <div class:list={["screen-crop", { "wide-screen": wide }]} tabindex={wide ? 0 : undefined} role={wide ? "region" : undefined} aria-label={wide ? title : undefined}><img src={src} width={screen.width} height={screen.height} alt={title} loading="lazy" decoding="async" /></div>
           <a href={src} aria-label={tr ? title + " · Tam boy aç" : title + " · Open full size"}>{tr ? "Tam boy aç" : "Open full size"} ↗</a>
