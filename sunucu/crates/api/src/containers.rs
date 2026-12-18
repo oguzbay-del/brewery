@@ -2192,7 +2192,7 @@ pub async fn cip_log_create(
     for (i, target) in targets.iter().enumerate() {
         let found: ApiResult<()> = match body.target_kind.as_str() {
             "container" => fetch_container(&mut tx, *target, false).await.map(|_| ()),
-            _ => fetch_vessel(&mut tx, *target, false).await.map(|_| ()),
+            _ => fetch_vessel(&mut tx, *target).await.map(|_| ()),
         };
         if let Err(e) = found {
             return Err(if is_not_found(&e) {
