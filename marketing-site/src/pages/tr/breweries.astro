@@ -27,15 +27,15 @@ const structuredData = {
 };
 const workflow = [
   { number: "01", title: "Reçeteyi gözden geçirin", question: "Partiye hangi reçete tanımı ve hedefler yön veriyor?", body: "Üretim başlamadan önce reçete amacını, hedef değerleri ve sürüm bağlamını görünür tutun.", feature: "Reçete tasarımı ve yönetimi", href: "recipe-design" },
-  { number: "02", title: "İşi planlayın", question: "Ne yapılması gerekiyor ve ne zaman?", body: "İşletme modu için planlanan yaklaşım; üretim planlamasını, görev görünümlerini ve tank çizelgelemesini bir araya getirmeyi hedefler.", feature: "Planlama ve çizelgeleme", href: "planning-scheduling" },
+  { number: "02", title: "İşi planlayın", question: "Ne yapılması gerekiyor ve ne zaman?", body: "İşletme modu için planlanan yaklaşım üretim planlamasını, görev görünümlerini ve tank çizelgelemesini bir araya getirmeyi hedefler.", feature: "Planlama ve çizelgeleme", href: "planning-scheduling" },
   { number: "03", title: "Partiyi kaydedin", question: "Ne planlanmıştı ve gerçekte ne oldu?", body: "Reçete referansını fiili miktarlar, süreler, sıcaklıklar, ölçümler ve üretim notlarıyla bağlayın.", feature: "Demleme günü ve üretim kayıtları", href: "brew-day" },
   { number: "04", title: "Fermantasyonu ve tankları gözden geçirin", question: "Hangi gözlemler bu partiye ve bu tanka ait?", body: "Planlanan İşletme modu yaklaşımı, parti zaman çizelgelerini, tank bağlamını ve kaydedilen gözlemleri ilişkilendirmeyi hedefler.", feature: "Fermantasyon ve parti takibi", href: "fermentation-monitoring" },
-  { number: "05", title: "Kalite ile izlenebilirliği bağlayın", question: "Bir sonuç, kendi parti ve malzeme bağlamında anlaşılabilir mi?", body: "Planlanan İşletme modu yaklaşımı; kalite kayıtlarını, malzeme lotu ilişkilerini ve onay iş akışlarını birbirine bağlamayı hedefler.", feature: "Kalite, laboratuvar ve onay", href: "quality-laboratory" },
+  { number: "05", title: "Kalite ile izlenebilirliği bağlayın", question: "Bir sonuç, kendi parti ve malzeme bağlamında anlaşılabilir mi?", body: "Planlanan İşletme modu yaklaşımı kalite kayıtlarını, malzeme lotu ilişkilerini ve onay iş akışlarını birbirine bağlamayı hedefler.", feature: "Kalite, laboratuvar ve onay", href: "quality-laboratory" },
 ];
 const roles = [
   { role: "Baş biracı", need: "Reçete amacı, hedef değerler ve parti incelemesi", focus: "Reçete kararları ve tutarlılık" },
   { role: "Üretim operatörü", need: "Planlanan ve fiili değerler ile süreç gözlemleri", focus: "Net kayıtlar ve vardiya devri" },
-  { role: "Kalite rolü", need: "Ölçümler, test sonuçları ve izlenebilirlik bağlamı", focus: "Kanıt, inceleme ve onay kayıtları" },
+  { role: "Kalite sorumlusu", need: "Ölçümler, test sonuçları ve izlenebilirlik bağlamı", focus: "Kanıt, inceleme ve onay kayıtları" },
 ];
 const faqs = [
   { q: "GRISTORA bir bira üreticisi ERP'sinin yerini alır mı?", a: "Hayır. GRISTORA, bira üretimiyle ilgili reçete, parti ve üretim bilgisine odaklanır. Genel amaçlı bir ERP olarak konumlandırılmamıştır." },
@@ -113,10 +113,10 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
       <ProductScreens page="breweries" lang="tr" />
       <section class="role-section section-pad">
         <div class="shell">
-          <div class="section-heading"><p class="eyebrow"><span class="eyebrow-line"></span> İNSANLAR VE BİLGİ</p><h2>Farklı roller. Ortak <em>üretim bağlamı.</em></h2><p>Bunlar, bira üretim tesisindeki her rolün ihtiyaçlarıdır.</p></div>
+          <div class="section-heading"><p class="eyebrow"><span class="eyebrow-line"></span> İNSANLAR VE BİLGİ</p><h2>Farklı roller. Ortak <em>üretim bağlamı.</em></h2><p>Tesisteki her rolün ihtiyaç duyduğu bilgi farklıdır.</p></div>
           <div class="role-table-wrap" role="region" aria-label="Kaydırılabilir bira üreticisi rol bilgisi tablosu" tabindex="0">
             <table class="role-table">
-              <thead><tr><th scope="col">Rol</th><th scope="col">Birincil bilgi ihtiyacı</th><th scope="col">Editoryal vurgu</th></tr></thead>
+              <thead><tr><th scope="col">Rol</th><th scope="col">Birincil bilgi ihtiyacı</th><th scope="col">Odak noktası</th></tr></thead>
               <tbody>{roles.map((item) => <tr><th scope="row">{item.role}</th><td>{item.need}</td><td>{item.focus}</td></tr>)}</tbody>
             </table>
           </div>
@@ -196,7 +196,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
           <h2>Size uygun <em>çalışma alanını</em> bulun.</h2>
           <p>Ev biracısı ve Profesyonel bira üreticisi yollarını karşılaştırın, ardından bir planı adım adım yapılandırın.</p>
           <a class="button button-primary" href={`${base}tr/pricing/`}>Planlar ve fiyatlandırma <span aria-hidden="true">↗</span></a>
-          <a class="text-link" href={`${base}tr/compare/`}>İşlevleri karşılaştırın <span aria-hidden="true">→</span></a>
+          <a class="text-link" href={`${base}tr/compare/`}>Özellikleri karşılaştırın <span aria-hidden="true">→</span></a>
         </div>
       </section>
     </main>
