@@ -1,4 +1,5 @@
 ---
+import MethodReference from "../../components/MethodReference.astro";
 import ProductScreens from "../../components/ProductScreens.astro";
 import PagePhoto from "../../components/PagePhoto.astro";
 import FontPreload from "../../components/FontPreload.astro";
@@ -87,6 +88,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
           <div><p>Herkese açık her hesaplama ya da teknik rehber, tekrarlanabilir bir kanıt kontrol listesine göre gözden geçirilmelidir:</p><ul><li>Adı konmuş bir yöntem ve güvenilir bir kaynak.</li><li>Girdiler, birimler, varsayılanlar ve varsayımlar.</li><li>Beklenen sonucu ve toleransı olan çalışılmış örnek.</li><li>Bilinen sınırlamalar ve yöntemin kullanılmaması gereken koşullar.</li><li>İnceleyen kişi, doğrulama tarihi ve yöntemin ya da motorun sürümü.</li></ul></div>
         </div>
       </section>
+      <MethodReference lang="tr" />
       <section class="technical-visual shell">
         <div class="visual-grid">
           <figure class="visual-diagram"><img src={`${base}images/diagrams/fermentation-profile-example.svg`} width="960" height="520" alt="On iki gün boyunca özgül yoğunluk fermantasyon eğrisi, örnek değerlerle." loading="lazy" /><figcaption>Açıklama için örnek veri</figcaption></figure>

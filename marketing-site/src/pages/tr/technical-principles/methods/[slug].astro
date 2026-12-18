@@ -1,0 +1,11 @@
+---
+import MethodFamilyPage from "../../../../components/MethodFamilyPage.astro";
+import { methodFamiliesTr } from "../../../../data/methods.tr";
+
+export function getStaticPaths() {
+  return methodFamiliesTr.map((family) => ({ params: { slug: family.slug }, props: { family } }));
+}
+
+const { family } = Astro.props;
+---
+<MethodFamilyPage family={family} lang="tr" />

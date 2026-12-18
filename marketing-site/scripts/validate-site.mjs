@@ -424,6 +424,42 @@ assert(/<a class=["']header-cta["'][^>]*href=["'][^"']*\/breweries\//.test(notFo
 assert(/<details class=["']mobile-menu["']/.test(notFoundHtml), "404 page provides the responsive mobile navigation");
 assert(/<nav aria-label=["']Mobile navigation["']/.test(notFoundHtml), "404 mobile navigation has an accessible name");
 
+// hreflang: every EN and TR page links its pair (en, tr, x-default = EN), and the pair links back.
+const hreflangByPage = new Map();
+for (const file of htmlFiles) {
+  const rel = path.relative(dist, file).replaceAll(path.sep, "/");
+  if (rel === "404.html") continue;
+  const pagePath = rel === "index.html" ? "/" : rel.endsWith("/index.html") ? `/${rel.slice(0, -"index.html".length)}` : `/${rel}`;
+  const pageUrl = new URL(`${basePath}${pagePath}`, siteOrigin).href;
+  const html = await readFile(file, "utf8");
+  const head = html.split(/<\/head>/i)[0] ?? "";
+  const links = {};
+  for (const tag of head.match(/<link\b[^>]*\bhreflang=[^>]*>/gi) || []) {
+    const lang = tag.match(/\bhreflang=["']([^"']+)["']/i)?.[1]?.toLowerCase();
+    const href = tag.match(/\bhref=["']([^"']+)["']/i)?.[1];
+    if (!lang || !href) continue;
+    assert(!(lang in links), `${rel}: hreflang ${lang} appears once`);
+    links[lang] = decodeHtml(href);
+  }
+  const ownLang = pagePath.startsWith("/tr/") ? "tr" : "en";
+  assert(links[ownLang] === pageUrl, `${rel}: hreflang ${ownLang} points to the page itself`);
+  for (const [lang, href] of Object.entries(links)) {
+    assert(["en", "tr", "x-default"].includes(lang), `${rel}: hreflang value ${lang} is en, tr or x-default`);
+    assert(new URL(href).origin === siteOrigin, `${rel}: hreflang ${lang} is an absolute URL on the site origin`);
+  }
+  if (links.en && links.tr) assert(links["x-default"] === links.en, `${rel}: hreflang x-default points to the English page`);
+  hreflangByPage.set(pageUrl, links);
+}
+for (const [pageUrl, links] of hreflangByPage) {
+  for (const lang of ["en", "tr"]) {
+    const target = links[lang];
+    if (!target || target === pageUrl) continue;
+    const targetLinks = hreflangByPage.get(target);
+    assert(Boolean(targetLinks), `hreflang ${lang} on ${pageUrl} points to a built page`);
+    if (targetLinks) assert(Object.values(targetLinks).includes(pageUrl), `hreflang on ${target} links back to ${pageUrl}`);
+  }
+}
+
 const robots = robotsExists ? await readFile(robotsPath, "utf8") : "";
 const isCanonicalProduction = siteOrigin === "https://gristora.com";
 assert(/^User-agent:\s*\*/im.test(robots), "robots.txt declares the wildcard user agent");
