@@ -249,6 +249,10 @@ class LiveClaimTests(unittest.TestCase):
         line = "#885 (contract writer) until the contract is verified. API dependency: #1152 (preview)."
         self.assertEqual(self.module.dependency_refs(line), ["1152"])
 
+    def test_coordination_epics_are_not_dependencies(self):
+        line = "Depends on: #849, #850, #1152"
+        self.assertEqual(self.module.dependency_refs(line), ["1152"])
+
 
 class SnapshotTests(unittest.TestCase):
     def setUp(self):

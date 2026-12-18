@@ -339,6 +339,10 @@ def build_snapshot(out_path):
     return 0
 
 
+# Coordination epics never close. Owner approved ignoring them as dependencies (2026-12-18).
+COORDINATION_EPICS = frozenset({"849", "850"})
+
+
 def dependency_refs(line):
     """Issue and PR numbers a dependency line waits for.
 
@@ -350,7 +354,7 @@ def dependency_refs(line):
     # The contract writer epic never closes. Reservations keep one writer per file.
     line = re.sub(r"(?i)contract change via\s+#[0-9]+", "", line)
     line = re.sub(r"(?i)#[0-9]+\s+\(contract writer\)", "", line)
-    return re.findall(r"#([0-9]+)", line)
+    return [n for n in re.findall(r"#([0-9]+)", line) if n not in COORDINATION_EPICS]
 
 
 def main():
