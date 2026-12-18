@@ -1471,10 +1471,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists CIP runs of a target in a time range. */
+        /** Lists CIP runs of a target in a time range, in creation order. */
         get: operations["cip_log_list"];
         put?: never;
-        /** Records a CIP run. A pass sets the status of each target container to clean. */
+        /**
+         * Records a CIP run. A pass sets the status of each target container to clean. A repeated
+         *     target id is stored once.
+         */
         post: operations["cip_log_create"];
         delete?: never;
         options?: never;

@@ -120,8 +120,8 @@ Containers, scan codes, status changes, fills, recall and labels
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
-| GET | `/v1/workspaces/{workspace_id}/cip-runs` | Lists CIP runs of a target in a time range. | field.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/cip-runs` | Records a CIP run. A pass sets the status of each target container to clean. | container.status | required |  |
+| GET | `/v1/workspaces/{workspace_id}/cip-runs` | Lists CIP runs of a target in a time range, in creation order. | field.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/cip-runs` | Records a CIP run. A pass sets the status of each target container to clean. A repeated target id is stored once. | container.status | required |  |
 | GET | `/v1/workspaces/{workspace_id}/containers` | Lists containers with the count of each status. | field.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/containers` | Creates many containers with serial numbers. Each container gets a scan code. The tokens are in the answer only. | container.manage | required |  |
 | POST | `/v1/workspaces/{workspace_id}/containers/fill` | Fills containers from a packaging run line. The whole request fails with `409` when one container is dirty, in maintenance, retired, already filled or of another package type. | container.status | required |  |

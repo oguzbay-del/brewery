@@ -1995,7 +1995,8 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         Router::new()
             .route(&format!("{WS}/containers"), post(container_create))
             .route(&format!("{WS}/containers/fill"), post(container_fill))
-            .route(&format!("{WS}/package-types"), post(package_type_create)),
+            .route(&format!("{WS}/package-types"), post(package_type_create))
+            .route(&format!("{WS}/cip-runs"), post(cip_log_create)),
     );
     let others = Router::new()
         .route(&format!("{WS}/containers"), get(container_list))
@@ -2012,15 +2013,15 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             &format!("{WS}/recall/lots/{{lot_id}}/containers"),
             get(recall_containers),
         )
-        .route(&format!("{WS}/labels"), post(label_print));
+        .route(&format!("{WS}/labels"), post(label_print))
+        .route(&format!("{WS}/cip-runs"), get(cip_log_list));
     crate::authenticated(state, creates.merge(others))
 }
 
-// --- contract: CIP and packaging runs (API-GAP E22, #998) ---------------------------------
-// Contract only. The handlers come with the server work of the issue.
+// --- CIP runs and packaging runs (API-GAP E22, #998; CIP handlers #1545) ------------------
 
 /// A CIP (clean-in-place) run.
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
 pub struct CipRun {
     pub id: Uuid,
     /// `vessel` or `container`.
@@ -2062,6 +2063,17 @@ pub struct CipRunList {
     pub next_cursor: Option<String>,
 }
 
+/// Filter of the CIP log list.
+#[derive(Debug, Default, Deserialize, ToSchema)]
+pub struct CipLogFilter {
+    /// Runs that name this vessel or container.
+    pub target_id: Option<Uuid>,
+    /// Runs that started at or after this time.
+    pub from: Option<DateTime<Utc>>,
+    /// Runs that ended at or before this time.
+    pub to: Option<DateTime<Utc>>,
+}
+
 /// A packaging run with its totals.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct PackagingRun {
@@ -2086,7 +2098,63 @@ pub struct PackagingRunBody {
     pub planned_volume: f64,
 }
 
-/// Records a CIP run. A pass sets the status of each target container to clean.
+const CIP_RUN_SQL: &str = "SELECT id, target_kind, target_ids, program, chemical, concentration, \
+    temperature, started_at, ended_at, result, note, created_by FROM cip_run";
+
+async fn fetch_cip_run(tx: &mut PgConnection, id: Uuid) -> ApiResult<CipRun> {
+    sqlx::query_as(sqlx::AssertSqlSafe(format!("{CIP_RUN_SQL} WHERE id = $1")))
+        .bind(id)
+        .fetch_optional(tx)
+        .await?
+        .ok_or_else(not_found)
+}
+
+/// Checks the body of a CIP run and returns the field issues.
+fn cip_body_issues(body: &CipRunBody) -> Vec<FieldIssue> {
+    let mut issues = Vec::new();
+    if !matches!(body.target_kind.as_str(), "vessel" | "container") {
+        issues.push(FieldIssue::new("/target_kind", "invalid_value"));
+    }
+    if body.target_ids.is_empty() {
+        issues.push(FieldIssue::new("/target_ids", "invalid_length"));
+    }
+    if body.program.trim().is_empty() || body.program.chars().count() > 200 {
+        issues.push(FieldIssue::new("/program", "invalid_length"));
+    }
+    if body
+        .chemical
+        .as_deref()
+        .is_some_and(|c| c.chars().count() > 200)
+    {
+        issues.push(FieldIssue::new("/chemical", "invalid_length"));
+    }
+    if body
+        .concentration
+        .is_some_and(|c| !c.is_finite() || c <= 0.0)
+    {
+        issues.push(FieldIssue::new("/concentration", "invalid_value"));
+    }
+    if body.temperature.is_some_and(|t| !t.is_finite() || t < 0.0) {
+        issues.push(FieldIssue::new("/temperature", "invalid_value"));
+    }
+    if body.ended_at < body.started_at {
+        issues.push(FieldIssue::new("/ended_at", "invalid_value"));
+    }
+    if !matches!(body.result.as_str(), "pass" | "fail") {
+        issues.push(FieldIssue::new("/result", "invalid_value"));
+    }
+    if body
+        .note
+        .as_deref()
+        .is_some_and(|n| n.chars().count() > 2000)
+    {
+        issues.push(FieldIssue::new("/note", "invalid_length"));
+    }
+    issues
+}
+
+/// Records a CIP run. A pass sets the status of each target container to clean. A repeated
+/// target id is stored once.
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/cip-runs",
@@ -2104,9 +2172,82 @@ pub struct PackagingRunBody {
             "started_at": "2026-12-03T08:00:00Z", "ended_at": "2026-12-03T08:30:00Z",
             "result": "pass", "note": null, "created_by": "0192f1c07a3b7000800000000000000e"})))
 )]
-pub fn cip_log_create() {}
+pub async fn cip_log_create(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    ApiJson(body): ApiJson<CipRunBody>,
+) -> ApiResult<Response> {
+    ctx.require(STATUS_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let user = ctx.identity.user_id;
+    let issues = cip_body_issues(&body);
+    if !issues.is_empty() {
+        return Err(ApiError::validation(issues));
+    }
+    crate::ensure_bulk_len("/target_ids", body.target_ids.len())?;
+    let mut seen = BTreeSet::new();
+    let mut targets: Vec<Uuid> = body.target_ids.clone();
+    targets.retain(|id| seen.insert(*id));
+    let mut tx = ctx.begin(&state.db).await?;
+    for (i, target) in targets.iter().enumerate() {
+        let found: ApiResult<()> = match body.target_kind.as_str() {
+            "container" => fetch_container(&mut tx, *target, false).await.map(|_| ()),
+            _ => fetch_vessel(&mut tx, *target).await.map(|_| ()),
+        };
+        if let Err(e) = found {
+            return Err(if is_not_found(&e) {
+                issue(&format!("/target_ids/{i}"), "not_found")
+            } else {
+                e
+            });
+        }
+    }
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO cip_run (id, workspace_id, target_kind, target_ids, program, chemical, \
+             concentration, temperature, started_at, ended_at, result, note, created_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(&body.target_kind)
+    .bind(&targets)
+    .bind(&body.program)
+    .bind(&body.chemical)
+    .bind(body.concentration)
+    .bind(body.temperature)
+    .bind(body.started_at)
+    .bind(body.ended_at)
+    .bind(&body.result)
+    .bind(&body.note)
+    .bind(user)
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    if body.result == "pass" && body.target_kind == "container" {
+        for target in &targets {
+            let _changed = apply_status(
+                &mut tx,
+                &ctx,
+                ws,
+                *target,
+                ContainerStatus::Clean,
+                body.note.as_deref(),
+                None,
+            )
+            .await?;
+        }
+    }
+    let row = fetch_cip_run(&mut tx, id).await?;
+    tx.commit().await?;
+    Ok(created_response(
+        &format!("/v1/workspaces/{ws}/cip-runs"),
+        1,
+        &row,
+    ))
+}
 
-/// Lists CIP runs of a target in a time range.
+/// Lists CIP runs of a target in a time range, in creation order.
 #[utoipa::path(
     get,
     path = "/v1/workspaces/{workspace_id}/cip-runs",
@@ -2121,7 +2262,40 @@ pub fn cip_log_create() {}
     responses((status = 200, description = "The CIP runs", body = CipRunList,
         example = json!({"items": [], "next_cursor": null})))
 )]
-pub fn cip_log_list() {}
+pub async fn cip_log_list(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    ApiQuery(params): ApiQuery<ListParams>,
+    ApiQuery(filter): ApiQuery<CipLogFilter>,
+) -> ApiResult<Json<CipRunList>> {
+    ctx.require(READ_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let paging = paging(&params, &["id"], "id")?;
+    let (cmp, dir) = paging.dir();
+    let sql = sqlx::AssertSqlSafe(format!(
+        "{CIP_RUN_SQL} WHERE workspace_id = $1 \
+           AND ($2::uuid IS NULL OR $2 = ANY(target_ids)) \
+           AND ($3::timestamptz IS NULL OR started_at >= $3) \
+           AND ($4::timestamptz IS NULL OR ended_at <= $4) \
+           AND ($5::uuid IS NULL OR id {cmp} $5) \
+         ORDER BY id {dir} LIMIT $6"
+    ));
+    let mut tx = ctx.begin(&state.db).await?;
+    let rows: Vec<CipRun> = sqlx::query_as(sql)
+        .bind(ws)
+        .bind(filter.target_id)
+        .bind(filter.from)
+        .bind(filter.to)
+        .bind(paging.id)
+        .bind(i64::from(paging.limit) + 1)
+        .fetch_all(&mut *tx)
+        .await?;
+    let page = Page::from_rows(rows, paging.limit, &paging.sort, |r| id_cursor(r.id));
+    Ok(Json(CipRunList {
+        items: page.items,
+        next_cursor: page.next_cursor,
+    }))
+}
 
 /// Reads a packaging run with its totals.
 #[utoipa::path(
