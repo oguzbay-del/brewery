@@ -1,4 +1,5 @@
 ---
+import MethodReference from "../components/MethodReference.astro";
 import ProductScreens from "../components/ProductScreens.astro";
 import PagePhoto from "../components/PagePhoto.astro";
 import FontPreload from "../components/FontPreload.astro";
@@ -86,6 +87,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
           <div><p>Each public calculation or technical guide should be reviewed against a repeatable evidence checklist:</p><ul><li>Named method and authoritative reference.</li><li>Inputs, units, defaults and assumptions.</li><li>Worked example with expected result and tolerance.</li><li>Known limitations and conditions where the method should not be used.</li><li>Reviewer, validation date and version of the method or engine.</li></ul></div>
         </div>
       </section>
+      <MethodReference lang="en" />
       <section class="technical-visual shell">
         <div class="visual-grid">
           <figure class="visual-diagram"><img src={`${base}images/diagrams/fermentation-profile-example.svg`} width="960" height="520" alt="Specific-gravity fermentation curve over twelve days with example values." loading="lazy" /><figcaption>Example data for explanation</figcaption></figure>
