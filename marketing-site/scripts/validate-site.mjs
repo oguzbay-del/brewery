@@ -131,9 +131,12 @@ for (const loc of sitemapLocs) {
   }
 }
 
+// Not-found pages: English /404.html and Turkish /tr/404.html. They are noindex and have no canonical.
+const NOT_FOUND_PAGES = new Set(["404.html", "tr/404.html"]);
+
 for (const file of htmlFiles) {
   const rel = path.relative(dist, file).replaceAll(path.sep, "/");
-  if (rel === "404.html") continue;
+  if (NOT_FOUND_PAGES.has(rel)) continue;
   const pagePath = rel === "index.html" ? "/" : rel.endsWith("/index.html") ? `/${rel.slice(0, -"index.html".length)}` : `/${rel}`;
   const pageUrl = new URL(`${basePath}${pagePath}`, siteOrigin);
   // Turkish routes are indexable on canonical production and excluded from preview sitemaps.
@@ -156,7 +159,7 @@ const forbidden = [
 for (const file of htmlFiles) {
   const html = await readFile(file, "utf8");
   const rel = path.relative(dist, file).replaceAll(path.sep, "/");
-  if (rel === "404.html") continue;
+  if (NOT_FOUND_PAGES.has(rel)) continue;
   assert(html.includes("GRISTORA"), rel + ": visible GRISTORA brand is present");
   const isTr = rel.startsWith("tr/");
   // "demleme" is the ordinary Turkish word for brewing, so the legacy-brand check skips /tr/ pages.
@@ -424,11 +427,26 @@ assert(/<a class=["']header-cta["'][^>]*href=["'][^"']*\/breweries\//.test(notFo
 assert(/<details class=["']mobile-menu["']/.test(notFoundHtml), "404 page provides the responsive mobile navigation");
 assert(/<nav aria-label=["']Mobile navigation["']/.test(notFoundHtml), "404 mobile navigation has an accessible name");
 
+const trNotFoundPath = path.join(dist, "tr", "404.html");
+const trNotFoundExists = await exists(trNotFoundPath);
+assert(trNotFoundExists, "tr/404.html exists");
+const trNotFoundHtml = trNotFoundExists ? await readFile(trNotFoundPath, "utf8") : "";
+assert(/<html lang=["']tr["']/.test(trNotFoundHtml), "Turkish 404 page declares lang=tr");
+assert(/<meta name=["']robots["'] content=["']noindex/.test(trNotFoundHtml), "Turkish 404 page is noindex");
+assert(trNotFoundHtml.includes("GRISTORA"), "Turkish 404 page displays GRISTORA brand");
+const trNotFoundDesktopNav = trNotFoundHtml.match(/<nav class=["']desktop-nav["'][^>]*>([\s\S]*?)<\/nav>/)?.[1] || "";
+const trNotFoundBreweriesIndex = trNotFoundDesktopNav.indexOf(">Bira üreticileri<");
+const trNotFoundHomebrewersIndex = trNotFoundDesktopNav.indexOf(">Ev biracıları<");
+assert(trNotFoundBreweriesIndex >= 0 && trNotFoundHomebrewersIndex > trNotFoundBreweriesIndex, "Turkish 404 page keeps Bira üreticileri before Ev biracıları");
+assert(/<a class=["']header-cta["'][^>]*href=["'][^"']*\/tr\/breweries\//.test(trNotFoundHtml), "Turkish 404 page header CTA stays in /tr/");
+assert(/<a class=["']lang-switch["'][^>]*href=["'][^"']*\/404\.html["']/.test(trNotFoundHtml) && !/<a class=["']lang-switch["'][^>]*href=["'][^"']*\/tr\/404\.html["']/.test(trNotFoundHtml), "Turkish 404 language switch opens the English 404 page");
+assert(/<a class=["']lang-switch["'][^>]*href=["'][^"']*\/tr\/404\.html["']/.test(notFoundHtml), "English 404 language switch opens the Turkish 404 page");
+
 // hreflang: every EN and TR page links its pair (en, tr, x-default = EN), and the pair links back.
 const hreflangByPage = new Map();
 for (const file of htmlFiles) {
   const rel = path.relative(dist, file).replaceAll(path.sep, "/");
-  if (rel === "404.html") continue;
+  if (NOT_FOUND_PAGES.has(rel)) continue;
   const pagePath = rel === "index.html" ? "/" : rel.endsWith("/index.html") ? `/${rel.slice(0, -"index.html".length)}` : `/${rel}`;
   const pageUrl = new URL(`${basePath}${pagePath}`, siteOrigin).href;
   const html = await readFile(file, "utf8");

@@ -82,7 +82,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
                 <label class="choice-card"><input type="radio" name="audience" value="home" aria-label="Homebrewer plan" /><span class="choice-check" aria-hidden="true">✓</span><strong>I'm a homebrewer</strong><small>One personal workspace for recipes, brew days and batch learning.</small><span class="choice-meta">1 user · planned 3-month trial (not active)</span></label>
                 <label class="choice-card"><input type="radio" name="audience" value="business" aria-label="Professional Brewery plan" /><span class="choice-check" aria-hidden="true">✓</span><strong>I'm a professional brewery</strong><small>A team workspace for recipe standards, production context and batch records.</small><span class="choice-meta">5+ users · planned 1-month trial (not active)</span></label>
               </div>
-              <div class="choice-links"><a href={`${base}homebrewers/`}>Explore Homebrewers ↗</a><a href={`${base}breweries/`}>Explore Breweries ↗</a></div>
+              <div class="choice-links"><a href={`${base}homebrewers/`}>Explore Homebrewers <span aria-hidden="true">→</span></a><a href={`${base}breweries/`}>Explore Breweries <span aria-hidden="true">→</span></a></div>
               <p class="step-helper">Not sure which path fits? <a href={`${base}compare/`}>Compare Home and Brewery functions</a>.</p>
             </section>
 
@@ -134,7 +134,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
           <p class="eyebrow">YOUR SELECTION</p><h2>Plan <em>summary</em></h2>
           <dl><div><dt>Brewing path</dt><dd id="summary-audience">Choose a path</dd></div><div><dt>Users</dt><dd id="summary-seats">—</dd></div><div><dt>Term</dt><dd id="summary-term">Monthly</dd></div><div><dt>Proposed saving</dt><dd id="summary-discount">0%</dd></div><div><dt>Trial</dt><dd id="summary-trial">Choose a path</dd></div></dl>
           <p class="summary-note">Proposed terms only: Home has a planned three-month trial; Brewery has a planned one-month trial. Neither trial is active in this preview.</p>
-          <a href={`${base}compare/`}>Compare functions ↗</a>
+          <a href={`${base}compare/`}>Compare functions <span aria-hidden="true">→</span></a>
         </aside>
       </section>
     </main>

@@ -14,6 +14,8 @@ const routes = [
   "/compare/",
   "/features/",
   "/features/recipe-design/",
+  "/404.html",
+  "/tr/404.html",
 ];
 const viewports = [
   { name: "desktop", width: 1440 },
