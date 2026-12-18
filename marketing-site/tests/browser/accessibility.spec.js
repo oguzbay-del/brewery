@@ -1,20 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 
-const routes = [
-  "/",
-  "/tr/",
-  "/homebrewers/",
-  "/breweries/",
-  "/how-it-works/",
-  "/technical-principles/",
-  "/faq/",
-  "/pricing/",
-  "/get-started/",
-  "/compare/",
-  "/features/",
-  "/features/recipe-design/",
-];
+import { notFoundRoute, siteRoutes } from "./site-routes.js";
+
+// Every built EN and TR page, plus the 404 page.
+const routes = [...siteRoutes, notFoundRoute];
 const viewports = [
   { name: "desktop", width: 1440 },
   { name: "mobile", width: 390 },
