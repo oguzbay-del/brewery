@@ -18,6 +18,8 @@ const routes = [
   "/legal/",
   "/tr/contact/",
   "/tr/legal/",
+  "/404.html",
+  "/tr/404.html",
 ];
 const viewports = [
   { name: "desktop", width: 1440 },
