@@ -12,11 +12,14 @@ import {
   type LoginResponse,
   type PasskeySummary,
 } from './api';
+import { continueAfterSignIn } from '../shell/signInLink';
 import { signInText, type SignInText } from './text';
 import './signin.css';
 
 export interface SignInScreenProps {
   token?: string | null;
+  /** The error code of a failed Apple or Google sign-in (`/sign-in?error=<code>`). */
+  providerError?: string | null;
 }
 
 type SignInState =
@@ -178,7 +181,7 @@ function SignInPasskeys({ strings }: SignInPasskeysProps) {
   );
 }
 
-export default function SignInScreen({ token = null }: SignInScreenProps) {
+export default function SignInScreen({ token = null, providerError = null }: SignInScreenProps) {
   const strings = signInText();
   const [email, setEmail] = useState('');
   const [state, setState] = useState<SignInState>({ kind: token ? 'pending' : 'idle' });
@@ -240,7 +243,15 @@ export default function SignInScreen({ token = null }: SignInScreenProps) {
     return (
       <section className="signin-screen" aria-labelledby="signin-title">
         <h1 id="signin-title">{strings.title}</h1>
-        <Callout tone="success" title={strings.verified} />
+        <Callout
+          tone="success"
+          title={strings.verified}
+          action={
+            <button type="button" onClick={() => continueAfterSignIn()}>
+              {strings.continue}
+            </button>
+          }
+        />
         <SignInMethods strings={strings} />
         <SignInPasskeys strings={strings} />
       </section>
@@ -251,6 +262,9 @@ export default function SignInScreen({ token = null }: SignInScreenProps) {
     <section className="signin-screen" aria-labelledby="signin-title">
       <h1 id="signin-title">{strings.title}</h1>
       <p className="signin-screen__intro">{strings.intro}</p>
+      {providerError && state.kind === 'idle' && (
+        <Callout tone="error" title={strings.providerError} />
+      )}
       <form className="signin-screen__form" onSubmit={(event) => void submit(event)}>
         <label htmlFor="signin-email">{strings.email}</label>
         <input

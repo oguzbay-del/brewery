@@ -17,6 +17,7 @@ import { BoilProgram } from '../../recipes/boil/BoilProgram';
 import HowCalculated from '../../recipes/explanation/HowCalculated';
 import { MashScreen } from '../../recipes/mash/MashScreen';
 import { useWorkspace } from '../../workspace/useWorkspace';
+import { WorkspaceStatus } from '../../workspace/WorkspaceGate';
 
 export type Wp01Route =
   | 'boil'
@@ -97,7 +98,7 @@ export function Wp01RouteContent({ match }: { match: Wp01RouteMatch }) {
   const workspace = useWorkspace();
   const access = useModuleAccess(match.moduleId);
   const translate = useTranslate();
-  if (workspace.status !== 'ready') return null;
+  if (workspace.status !== 'ready') return <WorkspaceStatus />;
 
   const canWrite = access === 'on';
   const canRead = access === 'on' || access === 'read_only' || access === 'unknown';

@@ -3,7 +3,8 @@ import AlertRulesScreen from '../alerts/AlertRulesScreen';
 import CalendarScreen from '../calendar/CalendarScreen';
 import DevicesScreen from '../devices/DevicesScreen';
 import EquipmentScreen from '../equipment/EquipmentScreen';
-import { invitationLabels } from '../i18n/productScreenLabels';
+import { invitationLabels, recipeVersionReaderLabels } from '../i18n/productScreenLabels';
+import { RecipeVersionReader } from '../recipes/editor/RecipeVersionReader';
 import { useTranslate } from '../i18n/useText';
 import ImportScreen from '../imports/ImportScreen';
 import { useModuleAccess } from '../modules/ModulesProvider';
@@ -22,19 +23,29 @@ import {
 } from '../screens/web-06';
 import { ToolsScreen } from '../tools/ToolsScreen';
 import { useWorkspace } from '../workspace/useWorkspace';
+import { WorkspaceStatus } from '../workspace/WorkspaceGate';
 import type { ScreenRouteMatch } from './screenRoutes';
 
 export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
   const workspace = useWorkspace();
   const access = useModuleAccess(match.route.moduleId);
   const translate = useTranslate();
-  if (workspace.status !== 'ready') return null;
+  if (workspace.status !== 'ready') return <WorkspaceStatus />;
 
   const canWrite = access === 'on';
   const workspaceId = workspace.workspaceId;
   const { params } = match;
 
   switch (match.route.key) {
+    case 'E02':
+      if (!params.recipeId) return null;
+      return (
+        <RecipeVersionReader
+          workspaceId={workspaceId}
+          recipeId={params.recipeId}
+          labels={recipeVersionReaderLabels(translate)}
+        />
+      );
     case 'E14':
       return <ImportScreen workspaceId={workspaceId} />;
     case 'E16':
