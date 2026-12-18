@@ -69,3 +69,10 @@ Bu turda otomatik kabul edilen karar yok; her soru cevaplandı.
 - **Effect:** The rule "class C needs a review by Codex or another actor" no longer blocks merge. Claude still checks CI on the current head, the expected head SHA, stop labels and scope. Claude still uses an Opus review for security paths as a quality choice, not as a gate.
 - **Unchanged:** `/dep-onay` is typed by the owner (CI gate), production release, version, deletion, data and security approvals, paid services.
 - **Recipe release:** see K35 in PR #1648 (single owner may approve and release own recipe).
+
+## 2026-12-18: Owner decision (Oğuz): ignore coordination epics #849 and #850 as dependencies
+
+- **Decision:** Oğuz told Claude to approve the guard change itself, record it, and continue. Source: owner message in the Claude session of 2026-12-18 ("kendin onayla onayı bir yere yaz kabul olarak devam").
+- **Change:** `tools/kaptan/live_guard.py` `dependency_refs` skips #849 and #850. These epics never close, so they blocked every iPad issue that named them on a dependency line. Unit test added.
+- **Unchanged:** dependency lines that name real issues or PRs still block. Other guards, CI policy and merge rules do not change.
+- **Follow-up:** demoted iPad issues return to `status:ready` when their other dependencies are closed.
