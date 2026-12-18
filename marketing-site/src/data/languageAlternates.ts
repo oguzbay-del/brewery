@@ -41,11 +41,27 @@ export const staticTurkishRoutes = staticEnglishRoutes.map((route) => `tr/${rout
  */
 export const languagePairOverrides: Readonly<Record<string, string>> = {};
 
-/** Build the route table from the static routes and the feature page slugs of each language. */
-export function buildLanguageRoutes(englishFeatureSlugs: readonly string[], turkishFeatureSlugs: readonly string[]): LanguageRoutes {
+/**
+ * Build the route table from the static routes, the feature page slugs and the method
+ * reference subpage slugs (/technical-principles/methods/<slug>/) of each language.
+ */
+export function buildLanguageRoutes(
+  englishFeatureSlugs: readonly string[],
+  turkishFeatureSlugs: readonly string[],
+  englishMethodSlugs: readonly string[] = [],
+  turkishMethodSlugs: readonly string[] = [],
+): LanguageRoutes {
   return {
-    en: new Set([...staticEnglishRoutes, ...englishFeatureSlugs.map((slug) => `features/${slug}/`)]),
-    tr: new Set([...staticTurkishRoutes, ...turkishFeatureSlugs.map((slug) => `tr/features/${slug}/`)]),
+    en: new Set([
+      ...staticEnglishRoutes,
+      ...englishFeatureSlugs.map((slug) => `features/${slug}/`),
+      ...englishMethodSlugs.map((slug) => `technical-principles/methods/${slug}/`),
+    ]),
+    tr: new Set([
+      ...staticTurkishRoutes,
+      ...turkishFeatureSlugs.map((slug) => `tr/features/${slug}/`),
+      ...turkishMethodSlugs.map((slug) => `tr/technical-principles/methods/${slug}/`),
+    ]),
   };
 }
 

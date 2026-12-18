@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { methodFamilies } from '../../src/data/methods.ts';
 import { methodFamiliesTr } from '../../src/data/methods.tr.ts';
 import { methodCopy } from '../../src/data/method-copy.ts';
+import { buildLanguageRoutes, getLanguageAlternates } from '../../src/data/languageAlternates.ts';
 
 const listFields = ['methods', 'inputs', 'units', 'assumptions', 'limits'];
 
@@ -59,4 +60,13 @@ test('method reference copy stays inside public claim boundaries', () => {
   // Turkish glossary: "demleme" only in "demleme günü".
   const trText = JSON.stringify(methodFamiliesTr);
   for (const match of trText.matchAll(/demleme(?! günü)/gi)) assert.fail(`"demleme" outside "demleme günü" at ${match.index}`);
+});
+
+test('method subpages link their EN and TR pair through hreflang', () => {
+  const routes = buildLanguageRoutes([], [], methodFamilies.map((f) => f.slug), methodFamiliesTr.map((f) => f.slug));
+  for (const family of methodFamilies) {
+    const alternates = getLanguageAlternates(`/technical-principles/methods/${family.slug}/`, { base: '/', site: 'https://gristora.com', routes });
+    const tr = alternates.find((item) => item.hreflang === 'tr');
+    assert.equal(tr?.href, `https://gristora.com/tr/technical-principles/methods/${family.slug}/`);
+  }
 });
