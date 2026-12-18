@@ -1,5 +1,5 @@
 ---
-import ProductScreens from "../components/ProductScreens.astro";
+import ProductTour from "../components/ProductTour.astro";
 import PagePhoto from "../components/PagePhoto.astro";
 import FontPreload from "../components/FontPreload.astro";
 import SiteHeader from "../components/SiteHeader.astro";
@@ -23,21 +23,6 @@ const structuredData = {
   inLanguage: "en",
   isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(base, import.meta.env.SITE).href },
 };
-const homeSteps = [
-  { title: "Recipe design", body: "Define the beer, style, ingredients, equipment and batch size.", href: "features/recipe-design/", label: "Recipe design" },
-  { title: "Ingredients and water", body: "Bring fermentables, hops, yeast, water and mash assumptions into one recipe context.", href: "features/water-mash-yeast/", label: "Water, mash & yeast" },
-  { title: "Calculations", body: "Understand estimates through explicit methods, inputs, units and assumptions.", href: "features/brewing-calculations/", label: "Brewing calculations" },
-  { title: "Brew day", body: "Keep planned targets distinct from actual quantities, times, temperatures and measurements.", href: "features/brew-day/", label: "Brew-day records" },
-  { title: "Fermentation", body: "Review batch observations; planned read-only device readings may add context after implementation and validation.", href: "features/fermentation-monitoring/", label: "Fermentation" },
-  { title: "Batch review", body: "Review actual results and tasting notes to inform the next recipe iteration.", href: "features/analytics-reports/", label: "Batch insights" },
-];
-const businessSteps = [
-  { title: "Recipe review", body: "Establish the recipe definition, target values and version context for the batch.", href: "features/recipe-design/", label: "Recipe management" },
-  { title: "Production planning", body: "Plan production tasks and equipment use within the Business workflow.", href: "features/planning-scheduling/", label: "Planning & scheduling" },
-  { title: "Batch records", body: "Connect the recipe reference with planned and actual measurements, quantities and operator notes.", href: "features/brew-day/", label: "Production records" },
-  { title: "Vessel observations", body: "Keep fermentation and vessel observations in context with the batch.", href: "features/fermentation-monitoring/", label: "Fermentation & tracking" },
-  { title: "Quality and traceability", body: "Relate quality results and material lots to the production record.", href: "features/quality-laboratory/", label: "Quality & laboratory" },
-];
 const breadcrumbItems = [{ name: "Home", url: new URL(base, import.meta.env.SITE).href }, { name: "How it works", url: canonicalUrl }];
 const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
 ---
@@ -76,31 +61,10 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
       <section class="shell explain-page-hero">
         <p class="eyebrow"><span class="eyebrow-line"></span> PLANNED WORKFLOWS · TWO AUDIENCES</p>
         <h1>Different brewing days. <em>Clearer information.</em></h1>
-        <p>The journeys below describe the intended product direction. Professional brewery teams are the primary audience; Homebrewers have a separate, secondary workflow.</p>
+        <p>Follow one batch from the plan to the batch record. Each step shows the decision the brewer makes and the concept screen behind it. Professional brewery teams come first; Homebrewers have their own path further down.</p>
       </section>
       <div class="page-photo-band"><PagePhoto name="how-it-works-hero" lang="en" eager /></div>
-      <section class="explain-audience-section explain-business-section section-pad" id="business-workflow">
-        <div class="shell">
-          <div class="explain-section-head"><div><p class="eyebrow"><span class="eyebrow-line"></span> 01 · PROFESSIONAL BREWERIES</p><h2>Planned: from recipe review to <em>production records.</em></h2></div><p>A planned workspace for teams that need shared context around recipes, batches, vessels and quality records.</p></div>
-          <figure class="visual-diagram"><img src={`${base}images/diagrams/brewery-record-chain.svg`} width="960" height="520" alt="Brewery record model linking recipe version, batch record, ingredient lots, vessel events and quality records." loading="lazy" /><figcaption>Record relationships in a brewery</figcaption></figure>
-          <ol class="explain-flow">
-            {businessSteps.map((step, index) => <li class="explain-flow-item"><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{step.title}</h3><p>{step.body}</p><a href={`${base}${step.href}`}>{step.label} <span aria-hidden="true">↗</span></a></div></li>)}
-          </ol>
-          <div class="scope-inline"><strong>Scope boundary</strong><p>GRISTORA is not a general ERP. Sales, customer orders, distribution/shipping, keg tracking at customer sites and keg deposits, CRM and accounting are outside the product scope.</p></div>
-          <a class="text-link explain-audience-link" href={`${base}breweries/`}>Explore the Professional Breweries page <span aria-hidden="true">→</span></a>
-        </div>
-      </section>
-      <ProductScreens page="how-it-works" lang="en" />
-      <section class="explain-audience-section section-pad" id="home-workflow">
-        <div class="shell">
-          <div class="explain-section-head"><div><p class="eyebrow"><span class="eyebrow-line"></span> 02 · HOMEBREWERS</p><h2>Planned: from recipe idea to <em>batch learning.</em></h2></div><p>A planned workflow for the brewer who designs, makes, measures and reviews their own batches.</p></div>
-          <figure class="visual-diagram"><img src={`${base}images/diagrams/homebrew-learning-loop.svg`} width="960" height="520" alt="Five-stage homebrewing learning loop: recipe, ingredients, brew day, fermentation and batch review." loading="lazy" /><figcaption>A repeatable learning loop</figcaption></figure>
-          <ol class="explain-flow">
-            {homeSteps.map((step, index) => <li class="explain-flow-item"><span>{String(index + 1).padStart(2, "0")}</span><div><h3>{step.title}</h3><p>{step.body}</p><a href={`${base}${step.href}`}>{step.label} <span aria-hidden="true">↗</span></a></div></li>)}
-          </ol>
-          <a class="text-link explain-audience-link" href={`${base}homebrewers/`}>Explore the Homebrewers page <span aria-hidden="true">→</span></a>
-        </div>
-      </section>
+      <ProductTour lang="en" />
       <section class="audience-comparison-section section-pad" id="audience-comparison">
         <div class="shell">
           <div class="section-heading">
