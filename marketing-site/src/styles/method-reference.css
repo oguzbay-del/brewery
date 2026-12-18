@@ -1,0 +1,135 @@
+/* Calculation method reference (EN/TR): the summary cards on /technical-principles/ and the
+   per-family subpages at /technical-principles/methods/<slug>/. Editorial Light tokens only. */
+.method-reference { background: var(--page); scroll-margin-top: var(--space-96); }
+.method-reference-head {
+  display: grid; grid-template-columns: .9fr 1fr; gap: 12%;
+  align-items: start; margin-bottom: var(--space-48);
+}
+.method-reference-head h2 {
+  max-width: 560px; margin: 0; font-family: var(--serif);
+  font-size: clamp(38px, 4vw, 54px); font-weight: 400; line-height: 1.08;
+}
+.method-reference-head h2 em { color: var(--amber); }
+.method-reference-intro { margin: 0 0 var(--space-24); color: var(--muted); font-size: 16px; line-height: 1.85; }
+.method-scope {
+  padding: var(--space-16) var(--space-24); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card); background: var(--surface);
+}
+.method-scope strong { display: block; margin-bottom: var(--space-4); font-size: 15px; font-weight: 700; }
+.method-scope p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.7; }
+
+/* Summary cards */
+.method-card-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-24); margin: 0; padding: 0; list-style: none;
+}
+.method-card {
+  position: relative; display: flex; flex-direction: column; gap: var(--space-8); min-inline-size: 0;
+  padding: var(--space-32) var(--space-24) var(--space-24); border: 1px solid var(--line);
+  border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--card-shadow);
+  transition: border-color .2s ease;
+}
+.method-card:hover, .method-card:focus-within { border-color: var(--border-strong); }
+.method-family-number { color: var(--amber); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.method-card h3 {
+  margin: 0; font-family: var(--display); font-size: clamp(22px, 2vw, 26px);
+  font-weight: 600; line-height: 1.25; letter-spacing: -.01em;
+}
+.method-card h3 a { color: var(--ink); text-decoration: none; }
+.method-card h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.method-card h3 a:focus-visible { outline: none; }
+.method-card:has(h3 a:focus-visible) { outline: 2px solid var(--amber); outline-offset: 3px; }
+.method-card p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.7; }
+.method-card .method-card-meta { color: var(--ink); font-size: 14px; line-height: 1.6; }
+.method-card-cta { margin-top: auto; padding-top: var(--space-8); color: var(--amber); font-size: 15px; font-weight: 600; }
+
+/* Subpage */
+.method-page-hero { max-width: 920px; padding-block: var(--space-96) var(--space-48); }
+.method-page-hero h1 {
+  max-width: 850px; margin: 0 0 var(--space-24); font-family: var(--serif);
+  font-size: clamp(44px, 5.5vw, 70px); font-weight: 400; line-height: 1.05;
+}
+.method-page-lead { max-width: 760px; margin: 0 0 var(--space-32); color: var(--muted); font-size: 18px; line-height: 1.75; }
+.method-page-hero .method-scope { max-width: 760px; }
+.method-page-body { padding-top: 0; }
+
+.method-family-body {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--space-32) var(--space-48); align-items: start;
+}
+.method-block-methods { grid-row: span 2; }
+.method-page-body h2, .method-golden h2 {
+  margin: 0 0 var(--space-16); font-family: var(--display);
+  font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.25;
+}
+.method-facts dt, .method-golden dt {
+  margin: 0 0 var(--space-8); color: var(--muted); font-size: 13px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.method-list { display: grid; gap: var(--space-16); margin: 0; padding: 0; list-style: none; }
+.method-list li { display: grid; gap: var(--space-4); padding-top: var(--space-16); border-top: 1px solid var(--line); }
+.method-list strong { font-size: 16px; font-weight: 700; }
+.method-list span { color: var(--muted); font-size: 16px; line-height: 1.7; }
+
+.method-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-24); margin: 0; }
+.method-facts > div, .method-golden dl > div { min-inline-size: 0; }
+.method-facts dd, .method-golden dd { margin: 0; color: var(--ink); font-size: 16px; line-height: 1.65; }
+.method-facts ul, .method-golden ul { display: grid; gap: var(--space-8); margin: 0; padding-left: 18px; }
+.method-facts li::marker, .method-golden li::marker { color: var(--amber); }
+.method-facts .method-units { display: flex; flex-wrap: wrap; padding-left: 0; list-style: none; }
+.method-units li {
+  padding: 2px var(--space-8); border: 1px solid var(--line); border-radius: var(--radius-chip);
+  background: var(--page); font-size: 15px;
+}
+
+.method-golden { padding: var(--space-24); border-radius: var(--radius-card); background: var(--band); }
+.method-golden dl { display: grid; gap: var(--space-16); margin: 0; }
+.method-golden dd p { margin: 0; }
+.method-golden-status { font-weight: 600; }
+
+.method-golden-band { padding-top: 0; }
+.method-golden-explainer {
+  max-width: 900px; padding: var(--space-32);
+  border-radius: var(--radius-panel); background: var(--band);
+}
+.method-golden-explainer h2 {
+  margin: 0 0 var(--space-16); font-family: var(--display);
+  font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.25;
+}
+.method-golden-explainer ol { display: grid; gap: var(--space-8); margin: 0 0 var(--space-16); padding-left: 22px; }
+.method-golden-explainer li, .method-golden-explainer p { color: var(--muted); font-size: 16px; line-height: 1.75; }
+.method-golden-explainer li::marker { color: var(--amber); font-weight: 700; }
+.method-golden-explainer p { margin: 0; }
+
+.method-pager { padding-top: 0; }
+.method-pager .shell { border-top: 1px solid var(--line); padding-top: var(--space-48); }
+.method-pager-title {
+  margin: 0 0 var(--space-24); color: var(--muted); font-size: 13px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.method-pager-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-16); margin-bottom: var(--space-24); }
+.method-pager-link {
+  display: grid; gap: var(--space-4); min-height: 44px; padding: var(--space-16) var(--space-24);
+  border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface);
+  color: var(--ink); text-decoration: none;
+}
+.method-pager-link:hover { border-color: var(--border-strong); }
+.method-pager-link span { color: var(--amber); font-size: 14px; font-weight: 600; }
+.method-pager-link strong { font-size: 16px; font-weight: 600; line-height: 1.4; }
+.method-pager-next { text-align: right; }
+
+@media (max-width: 900px) {
+  .method-reference-head, .method-family-body { grid-template-columns: 1fr; gap: var(--space-24); }
+  .method-block-methods { grid-row: auto; }
+}
+@media (max-width: 620px) {
+  .method-page-hero { padding-block: var(--space-48) var(--space-32); }
+  .method-facts, .method-pager-links { grid-template-columns: 1fr; }
+  .method-pager-next { text-align: left; }
+  .method-pager-spacer { display: none; }
+  .method-golden, .method-golden-explainer { padding: var(--space-24) var(--space-16); }
+}
+@media (prefers-reduced-motion: reduce) { .method-card { transition: none; } }
+@media (forced-colors: active) {
+  .method-scope, .method-card, .method-golden, .method-golden-explainer, .method-pager-link { border: 1px solid CanvasText; }
+}
