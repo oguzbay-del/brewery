@@ -24,6 +24,7 @@ export type ScreenRouteId =
   | 'E30'
   | 'E32'
   | 'E41'
+  | 'E42'
   | 'E47'
   | 'E52'
   | 'E53'
@@ -56,6 +57,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E30', pattern: '/settings/devices', moduleId: null },
   { key: 'E32', pattern: '/calendar', moduleId: 'core' },
   { key: 'E41', pattern: '/settings/invite', moduleId: 'team' },
+  { key: 'E42', pattern: '/settings/audit', moduleId: 'core' },
   { key: 'E47', pattern: '/recipes/:versionId/scale', moduleId: 'core' },
   { key: 'E52', pattern: '/ingredients/new', moduleId: 'core' },
   { key: 'E53', pattern: '/water-reports', moduleId: 'core' },

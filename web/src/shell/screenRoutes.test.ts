@@ -46,6 +46,12 @@ describe('matchScreenRoute', () => {
     expect(match?.route.key).toBe('E62');
     expect(match?.route.moduleId).toBeNull();
   });
+
+  it('matches the audit path with the core module', () => {
+    const match = matchScreenRoute('#/settings/audit');
+    expect(match?.route.key).toBe('E42');
+    expect(match?.route.moduleId).toBe('core');
+  });
 });
 
 describe('SCREEN_ROUTES consistency', () => {
