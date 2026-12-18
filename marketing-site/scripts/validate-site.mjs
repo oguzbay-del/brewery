@@ -104,6 +104,7 @@ if (firstLoc) {
 const requiredRoutes = [
   "/", "/homebrewers/", "/breweries/", "/features/",
   "/how-it-works/", "/technical-principles/", "/faq/", "/pricing/", "/get-started/", "/compare/", "/modules/",
+  "/contact/", "/legal/",
 ];
 for (const route of requiredRoutes) {
   const routeUrl = new URL(`${basePath}${route}`, siteOrigin);

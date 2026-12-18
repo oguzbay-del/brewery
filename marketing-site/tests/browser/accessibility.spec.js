@@ -14,6 +14,10 @@ const routes = [
   "/compare/",
   "/features/",
   "/features/recipe-design/",
+  "/contact/",
+  "/legal/",
+  "/tr/contact/",
+  "/tr/legal/",
   "/404.html",
   "/tr/404.html",
 ];
