@@ -133,7 +133,7 @@ h1 em, h2 em { color: var(--amber); font-weight: 400; }
 .footer-wordmark { font-size: 25px; }
 .footer-main p { margin: 0; color: var(--muted); font-size: 12px; }
 .back-top { justify-self: end; font-size: 11px; font-weight: 600; }
-.footer-bottom { display: flex; justify-content: space-between; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-family: var(--mono); font-size: 11px; letter-spacing: .3px; }
+.footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--muted); font-family: var(--mono); font-size: 11px; letter-spacing: .3px; }
 @media (max-width: 1050px) {
   .shell { --gutter: 24px; }
   .site-header { padding-inline: 24px; }
@@ -459,6 +459,9 @@ h1 em, h2 em { font-family: var(--serif); font-style: italic; font-weight: 400; 
 .technical-section .technical-note { border-color: var(--line); }
 .closing-section { background: var(--band); }
 .site-footer { background: var(--page); }
+.footer-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.footer-links a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+.footer-links a:hover { color: var(--amber); }
 @media (max-width: 760px) {
   .audience-grid, .feature-card-grid, .workflow-grid, .explain-flow, .principle-grid, .stage-grid { gap: 12px; }
 }
