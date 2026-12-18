@@ -2,6 +2,14 @@
 // Preload the two Latin variable fonts. A late font swap re-wraps hero headings and shifts the layout (CLS).
 import interLatin from "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url";
 import jakartaLatin from "@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2?url";
+// Turkish pages also need ğ Ğ İ ş Ş, which live in small subsets (see src/styles/fonts-tr.css).
+import interTurkish from "../assets/fonts/inter-tr-wght-normal.woff2?url&no-inline";
+import jakartaTurkish from "../assets/fonts/plus-jakarta-sans-tr-wght-normal.woff2?url&no-inline";
+
+const base = import.meta.env.BASE_URL.replace(/\/?$/, "/");
+const isTurkish = Astro.url.pathname.startsWith(`${base}tr/`);
 ---
 <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
 <link rel="preload" href={jakartaLatin} as="font" type="font/woff2" crossorigin />
+{isTurkish && <link rel="preload" href={interTurkish} as="font" type="font/woff2" crossorigin />}
+{isTurkish && <link rel="preload" href={jakartaTurkish} as="font" type="font/woff2" crossorigin />}
