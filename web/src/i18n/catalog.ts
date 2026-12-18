@@ -30,6 +30,12 @@ for (const locale of ['en', 'tr'] as const) {
 }
 const warnedKeys = new Set<string>();
 export const LOCALE_STORAGE_KEY = 'demleme.locale';
+// Set only when storage is unavailable, so that a choice still applies in this tab.
+let sessionLocale: Locale | null = null;
+
+export function setSessionLocale(locale: Locale | null): void {
+  sessionLocale = locale;
+}
 
 function isLocale(value: string | null | undefined): value is Locale {
   return value === 'tr' || value === 'en';
@@ -39,6 +45,7 @@ export function resolveLocale(
   storage?: Pick<Storage, 'getItem'>,
   browserLanguage?: string,
 ): Locale {
+  if (storage === undefined && sessionLocale !== null) return sessionLocale;
   try {
     const saved = (storage ?? globalThis.localStorage)?.getItem(LOCALE_STORAGE_KEY);
     if (isLocale(saved)) return saved;

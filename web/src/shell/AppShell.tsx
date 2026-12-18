@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { setLocale, useLocale } from '../i18n/locale';
 import { useText } from '../i18n/useText';
 import { Dialog } from '../kit/Dialog/Dialog';
 import { InspectorPanel } from '../kit/InspectorPanel/InspectorPanel';
@@ -70,6 +71,10 @@ export function AppShell({ labels, children }: AppShellProps) {
   const close = useText('ui.shell.close');
   const toolbarLabel = useText('ui.shell.actions');
   const more = useText('ui.shell.more');
+  const locale = useLocale();
+  const languageLabel = useText('ui.shell.language');
+  const turkish = useText('ui.shell.language_tr');
+  const english = useText('ui.shell.language_en');
   const moduleStatus: Record<ModuleAccess, string> = {
     on: useText('ui.modules.on'),
     off: useText('ui.modules.off'),
@@ -155,6 +160,21 @@ export function AppShell({ labels, children }: AppShellProps) {
             <option value="light">{labels.light}</option>
             <option value="dark">{labels.dark}</option>
             <option value="high-contrast">{labels.highContrast}</option>
+          </select>
+        </label>
+        <label className="app-shell__language-control">
+          <span>{languageLabel}</span>
+          <select
+            aria-label={languageLabel}
+            value={locale}
+            onChange={(event) => setLocale(event.currentTarget.value === 'tr' ? 'tr' : 'en')}
+          >
+            <option value="tr" lang="tr">
+              {turkish}
+            </option>
+            <option value="en" lang="en">
+              {english}
+            </option>
           </select>
         </label>
         {actions.length > 0 && (

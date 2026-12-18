@@ -8,7 +8,7 @@ import {
   type Equipment,
 } from './api';
 import { ApiState, FormError } from './ApiState';
-import { web06Text } from './text';
+import { formatPercent, web06Text } from './text';
 
 interface Observation {
   wort_volume_l: string;
@@ -286,12 +286,12 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
               proposal.proposal.based_on !== undefined ? (
               <>
                 <p>
-                  {strings.current}: {proposal.current_efficiency_pct.toFixed(1)}%
+                  {strings.current}: {formatPercent(proposal.current_efficiency_pct)}
                 </p>
                 <p>
-                  <strong>{proposal.proposal.efficiency_pct.toFixed(1)}%</strong> ·{' '}
+                  <strong>{formatPercent(proposal.proposal.efficiency_pct)}</strong> ·{' '}
                   {proposal.proposal.based_on} {strings.observations} · {strings.spread}{' '}
-                  {proposal.proposal.spread_pct.toFixed(1)}%
+                  {formatPercent(proposal.proposal.spread_pct)}
                 </p>
                 <button
                   type="button"

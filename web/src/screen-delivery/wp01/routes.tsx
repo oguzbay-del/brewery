@@ -9,6 +9,7 @@ import {
   mashScreenLabels,
   paperTransferLabels,
 } from '../../i18n/productScreenLabels';
+import { useLocale } from '../../i18n/locale';
 import { useTranslate } from '../../i18n/useText';
 import { useModuleAccess } from '../../modules/ModulesProvider';
 import LotTraceability from '../../production/traceability/LotTraceability';
@@ -97,6 +98,7 @@ export function Wp01RouteContent({ match }: { match: Wp01RouteMatch }) {
   const workspace = useWorkspace();
   const access = useModuleAccess(match.moduleId);
   const translate = useTranslate();
+  const locale = useLocale();
   if (workspace.status !== 'ready') return null;
 
   const canWrite = access === 'on';
@@ -111,7 +113,7 @@ export function Wp01RouteContent({ match }: { match: Wp01RouteMatch }) {
           workspaceId={workspaceId}
           versionId={match.params.versionId}
           labels={boilProgramLabels(translate)}
-          locale={document.documentElement.lang}
+          locale={locale}
         />
       );
     case 'calculation':
