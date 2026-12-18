@@ -5,7 +5,7 @@ import { productionBoardLabels } from '../../i18n/productScreenLabels';
 
 const api = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 vi.mock('../../api/client', () => api);
-vi.mock('../../i18n', () => ({ useTranslate: () => (key: string) => key }));
+vi.mock('../../i18n/useText', () => ({ useTranslate: () => (key: string) => key }));
 
 import { E09Route } from './E09Route';
 

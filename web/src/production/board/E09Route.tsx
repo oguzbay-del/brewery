@@ -1,4 +1,4 @@
-import { useTranslate } from '../../i18n';
+import { useTranslate } from '../../i18n/useText';
 import { productionBoardLabels } from '../../i18n/productScreenLabels';
 import ProductionBoard from './ProductionBoard';
 
