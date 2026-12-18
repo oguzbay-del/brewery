@@ -8,6 +8,7 @@ import { useTranslate } from '../i18n/useText';
 import ImportScreen from '../imports/ImportScreen';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import NotificationInbox from '../notifications/inbox/NotificationInbox';
+import { E42Route } from '../screens/e42';
 import SecurityScreen from '../security/SecurityScreen';
 import { E18Route } from '../screens/e18';
 import { E27Route } from '../screens/e27';
@@ -65,6 +66,8 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           labels={invitationLabels(translate)}
         />
       );
+    case 'E42':
+      return <E42Route workspaceId={workspaceId} />;
     case 'E47':
       if (!params.versionId) return null;
       return <E47Route workspaceId={workspaceId} versionId={params.versionId} />;
