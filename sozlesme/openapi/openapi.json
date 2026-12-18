@@ -43328,7 +43328,7 @@
             "bearer": []
           }
         ],
-        "summary": "Lists CIP runs of a target in a time range.",
+        "summary": "Lists CIP runs of a target in a time range, in creation order.",
         "tags": [
           "containers"
         ],
@@ -43742,7 +43742,7 @@
             "bearer": []
           }
         ],
-        "summary": "Records a CIP run. A pass sets the status of each target container to clean.",
+        "summary": "Records a CIP run. A pass sets the status of each target container to clean. A repeated\ntarget id is stored once.",
         "tags": [
           "containers"
         ],
