@@ -49,7 +49,7 @@ a:focus-visible, summary:focus-visible { outline: 3px solid var(--focus-ring); o
 .wordmark-text { display: flex; flex-direction: column; gap: 4px; font-size: 21px; font-weight: 650; letter-spacing: 2px; line-height: 1; color: var(--forest); }
 .wordmark-text::after { content: "BREWING INTELLIGENCE"; font-family: var(--sans); font-size: 6.5px; font-weight: 650; letter-spacing: 1.5px; color: var(--muted); }
 .desktop-nav { display: flex; align-items: center; gap: clamp(24px, 3.2vw, 48px); margin-left: auto; margin-right: 30px; }
-.desktop-nav a, .header-cta { font-size: 13px; font-weight: 600; }
+.desktop-nav a, .header-cta { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .desktop-nav a { color: var(--muted); transition: color .2s ease; }
 .desktop-nav a:hover, .text-link:hover { color: var(--amber); }
 .desktop-nav a[aria-current], .mobile-menu nav a[aria-current] { color: var(--amber); }
@@ -304,8 +304,9 @@ h1 em, h2 em { color: var(--amber); font-weight: 400; }
 }
 
 
-/* The expanded seven-link navigation switches to the compact menu before tablet widths become crowded. */
-@media (min-width: 761px) and (max-width: 1100px) {
+/* The expanded eight-link navigation switches to the compact menu before the header becomes crowded.
+   Below 1360px the EN and TR labels plus the header CTA no longer fit on one line. */
+@media (min-width: 761px) and (max-width: 1359px) {
   .site-header { min-height: 72px; padding-inline: 24px; gap: 20px; }
   .desktop-nav, .header-cta { display: none; }
   .mobile-menu { position: relative; display: block; }
@@ -357,6 +358,8 @@ h1 em, h2 em { color: var(--amber); font-weight: 400; }
 .breadcrumbs [aria-current="page"] { color: var(--ink); font-weight: 600; }
 .breadcrumbs a:focus-visible { outline: 2px solid #0066cc; outline-offset: 3px; border-radius: 2px; }
 @media (max-width: 620px) { .breadcrumbs { padding-top: 12px; padding-bottom: 6px; font-size: 11px; } .breadcrumbs li + li::before { margin-inline: 7px; } }
+/* Breadcrumbs placed inside an existing .shell section must not add a second gutter, and need room before the eyebrow. */
+.shell > .breadcrumbs.shell { width: auto; margin-inline: 0; padding-bottom: 16px; }
 
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -398,7 +401,7 @@ h1 em, h2 em { font-family: var(--serif); font-style: italic; font-weight: 400; 
 .wordmark { gap: 11px; }
 .brand-symbol { width: 34px; height: 42px; }
 .wordmark-text { font-family: var(--display); font-weight: 700; letter-spacing: 2.4px; }
-.desktop-nav { gap: clamp(14px, 2vw, 30px); padding: 9px 22px; border-radius: var(--radius-control); background: var(--soft); }
+.desktop-nav { gap: clamp(14px, 1.4vw, 24px); padding: 9px 22px; border-radius: var(--radius-control); background: var(--soft); }
 .desktop-nav a { color: var(--muted); }
 .header-cta { border: 0; border-radius: var(--radius-control); padding: 12px 21px; background: var(--amber-fill); color: var(--amber-ink); box-shadow: 0 4px 14px rgba(244, 162, 97, .35); transition: background .2s ease, transform .2s ease; }
 .header-cta:hover { background: #ee9147; transform: translateY(-1px); }
@@ -461,9 +464,9 @@ h1 em, h2 em { font-family: var(--serif); font-style: italic; font-weight: 400; 
 }
 
 /* Turkish preview: language link to the English page. */
-.lang-switch { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--forest); padding: 8px 10px; border: 1px solid rgba(80, 76, 65, .25); border-radius: 2px; text-decoration: none; }
+.lang-switch { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--forest); padding: 8px 10px; border: 1px solid rgba(80, 76, 65, .25); border-radius: var(--radius-control); text-decoration: none; }
 .lang-switch:hover { color: var(--amber); }
-@media (max-width: 1100px) { .lang-switch { margin-left: auto; } }
+@media (max-width: 1359px) { .lang-switch { margin-left: auto; } }
 
 /* Representative photos (LCH-07) */
 .page-photo { margin: 0 auto; padding: 0 0 8px; max-width: 1180px; }
