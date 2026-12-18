@@ -45,3 +45,29 @@ describe('UI Kit', () => {
     expect(container.querySelector('.kit-alarm-shape')).toBeInTheDocument();
   });
 });
+
+describe('SummaryCard', () => {
+  it('renders the description', () => {
+    render(<SummaryCard label="Yoğunluk" value="1,048" description="Within range" />);
+    const region = screen.getByRole('region', { name: 'Yoğunluk' });
+    const description = within(region).getByText('Within range');
+
+    expect(description).toBeVisible();
+    expect(description.tagName).toBe('P');
+  });
+
+  it('hides the icon from assistive technology and keeps the label as the name', () => {
+    render(<SummaryCard label="Basınç" value="1,2" icon={<svg data-testid="i" />} />);
+    const icon = screen.getByTestId('i');
+
+    expect(icon.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getByRole('region', { name: 'Basınç' })).toBeInTheDocument();
+  });
+
+  it('omits the unit and the description when they are not given', () => {
+    const { container } = render(<SummaryCard label="Renk" value="12" />);
+
+    expect(container.querySelector('.kit-summary-unit')).toBeNull();
+    expect(container.querySelector('p')).toBeNull();
+  });
+});
