@@ -1,5 +1,4 @@
-import { apiErrorFromResponse } from '../../api/errors';
-import { apiFetch } from '../../api/client';
+import { apiFetch, apiFetchResponse, newUuid } from '../../api/client';
 import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
 
 export type NewRecipe = components['schemas']['NewRecipe'];
@@ -10,20 +9,6 @@ export type RecipeLineSections = Pick<
   VersionInput,
   'fermentables' | 'hops' | 'yeasts' | 'miscs' | 'water_additions'
 >;
-
-const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
-
-function requestUrl(path: string): string {
-  return `${apiBaseUrl}${path}`;
-}
-
-function newUuid(): string {
-  const cryptoApi = globalThis.crypto;
-  if (!cryptoApi?.randomUUID) {
-    throw new Error('Secure UUID generation is unavailable');
-  }
-  return cryptoApi.randomUUID();
-}
 
 export function newIdempotencyKey(): string {
   return newUuid();
@@ -55,26 +40,16 @@ export async function updateRecipeDraft(
   etag: string,
   signal?: AbortSignal,
 ): Promise<DraftUpdateResult> {
-  const response = await fetch(
-    requestUrl(
-      `/v1/workspaces/${encodeURIComponent(workspaceId)}/recipe-versions/${encodeURIComponent(versionId)}`,
-    ),
+  const response = await apiFetchResponse(
+    `/v1/workspaces/${encodeURIComponent(workspaceId)}/recipe-versions/${encodeURIComponent(versionId)}`,
     {
       method: 'PATCH',
-      credentials: 'include',
-      headers: {
-        Accept: 'application/json',
-        'Content-Type': 'application/merge-patch+json',
-        'If-Match': etag,
-        'X-Request-ID': newUuid(),
-      },
-      body: JSON.stringify(patch),
+      body: patch,
+      contentType: 'application/merge-patch+json',
+      ifMatch: etag,
       signal,
     },
   );
-  if (!response.ok) {
-    throw await apiErrorFromResponse(response);
-  }
 
   const updatedEtag = response.headers.get('etag');
   if (!updatedEtag) {

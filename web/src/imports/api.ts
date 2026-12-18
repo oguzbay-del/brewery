@@ -1,6 +1,5 @@
 import type { components } from '../../../sozlesme/istemci/typescript/src/schema';
-import { apiFetch } from '../api/client';
-import { apiErrorFromResponse } from '../api/errors';
+import { apiFetch, newUuid } from '../api/client';
 
 /**
  * Values accepted by the `format` field of `POST /v1/workspaces/{workspace_id}/imports`.
@@ -48,19 +47,6 @@ function formatQuery(format: ImportFormat): string {
   return values[format];
 }
 
-const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
-
-/** Request id for the `X-Request-ID` header, as the JSON client sends. */
-function requestId(): string {
-  const cryptoApi = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  if (cryptoApi?.randomUUID) return cryptoApi.randomUUID();
-  return `request-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
-function requestUrl(path: string): string {
-  return /^https?:\/\//i.test(path) ? path : `${baseUrl}${path}`;
-}
-
 /** Creates an import (upload + server side parse) and returns its preview. */
 export async function createImport(
   workspaceId: string,
@@ -69,19 +55,12 @@ export async function createImport(
 ): Promise<ImportPreview> {
   const params = new URLSearchParams({ format: formatQuery(input.format) });
   if (input.sourceName) params.set('file_name', input.sourceName);
-  const response = await fetch(requestUrl(`${importsPath(workspaceId)}?${params.toString()}`), {
+  const payload: unknown = await apiFetch(`${importsPath(workspaceId)}?${params.toString()}`, {
     method: 'POST',
-    credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/octet-stream',
-      'Idempotency-Key': idempotencyKey,
-      'X-Request-ID': requestId(),
-    },
-    body: input.file,
+    rawBody: input.file,
+    contentType: 'application/octet-stream',
+    idempotencyKey,
   });
-  if (!response.ok) throw await apiErrorFromResponse(response);
-  const payload: unknown = await response.json();
   return toImportPreview(payload);
 }
 
@@ -106,11 +85,7 @@ export async function applyImport(
 
 /** Generates a key for the `Idempotency-Key` header of the POST calls. */
 export function newIdempotencyKey(): string {
-  const source = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  if (source && typeof source.randomUUID === 'function') {
-    return source.randomUUID();
-  }
-  return `import-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return newUuid();
 }
 
 /** Extracts a readable message from whatever the client layer throws. */

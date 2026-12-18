@@ -1,6 +1,5 @@
 import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch } from '../../api/client';
-import { apiErrorFromResponse } from '../../api/errors';
 
 export type PaperStep = components['schemas']['BatchStep'];
 export type PaperStepPatch = Pick<
@@ -20,30 +19,16 @@ export function listPaperSteps(
   return apiFetch(`${base(workspaceId, batchId)}/steps`, { signal });
 }
 
-export async function updatePaperStep(
+export function updatePaperStep(
   workspaceId: string,
   batchId: string,
   step: PaperStep,
   patch: PaperStepPatch,
 ): Promise<PaperStep> {
-  const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
-  const headers = new Headers({
-    Accept: 'application/json',
-    'Content-Type': 'application/merge-patch+json',
-    'If-Match': `"${step.version}"`,
+  return apiFetch<PaperStep>(`${base(workspaceId, batchId)}/steps/${encodeURIComponent(step.id)}`, {
+    method: 'PATCH',
+    body: { ...patch, input_source: 'paper' },
+    contentType: 'application/merge-patch+json',
+    ifMatch: `"${step.version}"`,
   });
-  const requestId = globalThis.crypto?.randomUUID?.();
-  if (requestId) headers.set('X-Request-ID', requestId);
-
-  const response = await fetch(
-    `${apiBase}${base(workspaceId, batchId)}/steps/${encodeURIComponent(step.id)}`,
-    {
-      method: 'PATCH',
-      credentials: 'include',
-      headers,
-      body: JSON.stringify({ ...patch, input_source: 'paper' }),
-    },
-  );
-  if (!response.ok) throw await apiErrorFromResponse(response);
-  return (await response.json()) as PaperStep;
 }

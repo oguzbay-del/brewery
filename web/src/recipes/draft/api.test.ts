@@ -1,9 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const apiFetchMock = vi.hoisted(() => vi.fn());
-vi.mock('../../api/client', () => ({ apiFetch: apiFetchMock }));
+const { apiFetchMock, apiFetchResponseMock } = vi.hoisted(() => ({
+  apiFetchMock: vi.fn(),
+  apiFetchResponseMock: vi.fn(),
+}));
+vi.mock('../../api/client', () => ({
+  apiFetch: apiFetchMock,
+  apiFetchResponse: apiFetchResponseMock,
+  newUuid: () => 'uuid-1',
+}));
 
-import { apiFetch } from '../../api/client';
+import { apiFetch, apiFetchResponse } from '../../api/client';
+import { StaleVersionError } from '../../api/errors';
 import {
   calculateRecipeDraft,
   createRecipe,
@@ -13,8 +21,8 @@ import {
 } from './api';
 
 afterEach(() => {
-  vi.unstubAllGlobals();
   vi.mocked(apiFetch).mockReset();
+  vi.mocked(apiFetchResponse).mockReset();
 });
 
 describe('recipe draft API', () => {
@@ -36,13 +44,12 @@ describe('recipe draft API', () => {
   it('uses merge-patch content type and the current ETag for a draft update', async () => {
     const controller = new AbortController();
     const patch: VersionInput = { target_og_sg: 1.055 };
-    const fetchMock = vi.fn().mockResolvedValue(
+    vi.mocked(apiFetchResponse).mockResolvedValue(
       new Response('{"version":2}', {
         status: 200,
         headers: { etag: '"version-2"' },
       }),
     );
-    vi.stubGlobal('fetch', fetchMock);
 
     const result = await updateRecipeDraft(
       'workspace-1',
@@ -52,42 +59,31 @@ describe('recipe draft API', () => {
       controller.signal,
     );
 
-    expect(fetchMock).toHaveBeenCalledWith(
+    expect(apiFetchResponse).toHaveBeenCalledWith(
       '/v1/workspaces/workspace-1/recipe-versions/version-1',
-      expect.objectContaining({
+      {
         method: 'PATCH',
-        credentials: 'include',
-        headers: expect.objectContaining({
-          Accept: 'application/json',
-          'Content-Type': 'application/merge-patch+json',
-          'If-Match': '"version-1"',
-        }),
-        body: JSON.stringify(patch),
+        body: patch,
+        contentType: 'application/merge-patch+json',
+        ifMatch: '"version-1"',
         signal: controller.signal,
-      }),
+      },
     );
     expect(result).toEqual({ body: { version: 2 }, etag: '"version-2"' });
   });
 
   it('preserves the server stale-version error for a 412 response', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            code: 'version_mismatch',
-            status: 412,
-            title: 'Version mismatch',
-            type: 'about:blank',
-          }),
-          { status: 412, headers: { 'content-type': 'application/problem+json' } },
-        ),
-      ),
-    );
+    const stale = new StaleVersionError(412, {
+      code: 'version_mismatch',
+      status: 412,
+      title: 'Version mismatch',
+      type: 'about:blank',
+    });
+    vi.mocked(apiFetchResponse).mockRejectedValue(stale);
 
     await expect(
       updateRecipeDraft('workspace-1', 'version-1', { target_og_sg: 1.055 }, '"version-1"'),
-    ).rejects.toMatchObject({ status: 412 });
+    ).rejects.toBe(stale);
   });
 
   it('requests calculation from the server without a client calculation', async () => {
