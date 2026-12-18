@@ -1,6 +1,8 @@
 import type { APIRoute } from "astro";
 import { features } from "../data/features";
 import { featuresTr } from "../data/features.tr";
+import { methodFamilies } from "../data/methods";
+import { methodFamiliesTr } from "../data/methods.tr";
 
 const routes = [
   "",
@@ -8,6 +10,7 @@ const routes = [
   "breweries/",
   "how-it-works/",
   "technical-principles/",
+  ...methodFamilies.map((family) => `technical-principles/methods/${family.slug}/`),
   "faq/",
   "pricing/",
   "get-started/",
@@ -16,7 +19,7 @@ const routes = [
   "features/",
   ...features.map((feature) => `features/${feature.slug}/`),
 ];
-const turkishRoutes = ["tr/", "tr/homebrewers/", "tr/breweries/", "tr/how-it-works/", "tr/technical-principles/", "tr/faq/", "tr/pricing/", "tr/get-started/", "tr/compare/", "tr/modules/", "tr/features/", ...featuresTr.map((feature) => "tr/features/" + feature.slug + "/")];
+const turkishRoutes = ["tr/", "tr/homebrewers/", "tr/breweries/", "tr/how-it-works/", "tr/technical-principles/", ...methodFamiliesTr.map((family) => "tr/technical-principles/methods/" + family.slug + "/"), "tr/faq/", "tr/pricing/", "tr/get-started/", "tr/compare/", "tr/modules/", "tr/features/", ...featuresTr.map((feature) => "tr/features/" + feature.slug + "/")];
 
 export const GET: APIRoute = ({ site }) => {
   const origin = new URL(import.meta.env.BASE_URL, site ?? new URL("https://oguzbay-del.github.io"));

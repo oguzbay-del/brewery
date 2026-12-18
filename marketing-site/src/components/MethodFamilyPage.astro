@@ -1,0 +1,169 @@
+---
+// Full page for one method family. Used by /technical-principles/methods/[slug]/ and its TR route.
+import FontPreload from "./FontPreload.astro";
+import SiteHeader from "./SiteHeader.astro";
+import SiteFooter from "./SiteFooter.astro";
+import Breadcrumbs from "./Breadcrumbs.astro";
+import { buildBreadcrumbList } from "../data/breadcrumbs";
+import { methodCopy } from "../data/method-copy";
+import { methodFamilies, type MethodFamily } from "../data/methods";
+import { methodFamiliesTr } from "../data/methods.tr";
+import "../styles/global.css";
+import "../styles/learning-pages.css";
+import "../styles/method-reference.css";
+
+interface Props {
+  family: MethodFamily;
+  lang: "en" | "tr";
+}
+
+const { family, lang } = Astro.props;
+const tr = lang === "tr";
+const copy = methodCopy[lang];
+const families = tr ? methodFamiliesTr : methodFamilies;
+const base = import.meta.env.BASE_URL;
+const prefix = tr ? `${base}tr/` : base;
+const site = import.meta.env.SITE;
+const allowIndexing = new URL(site).hostname === "gristora.com";
+const familyHref = (slug: string) => `${prefix}technical-principles/methods/${slug}/`;
+const summaryHref = `${prefix}technical-principles/#method-reference`;
+const canonicalUrl = new URL(familyHref(family.slug), site).href;
+const title = `${family.title} — ${copy.titleSuffix} | GRISTORA`;
+const description = `${family.title}: ${family.summary}`;
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: title,
+  description,
+  url: canonicalUrl,
+  inLanguage: lang,
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(base, site).href },
+};
+const breadcrumbItems = [
+  { name: tr ? "Ana sayfa" : "Home", url: new URL(prefix, site).href },
+  { name: copy.breadcrumbParent, url: new URL(`${prefix}technical-principles/`, site).href },
+  { name: family.title, url: canonicalUrl },
+];
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+const index = families.findIndex((item) => item.slug === family.slug);
+const previous = index > 0 ? families[index - 1] : undefined;
+const next = index < families.length - 1 ? families[index + 1] : undefined;
+const socialImage = new URL(`${base}social-card.png`, site).href;
+---
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <FontPreload />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F7F6F3" />
+    <meta name="robots" content={allowIndexing ? "index, follow" : "noindex, nofollow"} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GRISTORA" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta property="og:image" content={socialImage} />
+    <meta property="og:image:alt" content="GRISTORA — Brewing Intelligence" />
+    <meta name="twitter:image" content={socialImage} />
+    <meta name="twitter:image:alt" content="GRISTORA — Brewing Intelligence" />
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">{tr ? "Ana içeriğe geç" : "Skip to main content"}</a>
+    <SiteHeader current="principles" lang={lang} />
+    <main id="main-content" class="method-page">
+      <Breadcrumbs lang={lang} items={breadcrumbItems} />
+      <section class="shell method-page-hero">
+        <p class="eyebrow"><span class="eyebrow-line"></span> {copy.detailEyebrow} · {family.number}</p>
+        <h1>{family.title}</h1>
+        <p class="method-page-lead">{family.summary}</p>
+        <div class="method-scope" role="note">
+          <strong>{copy.scopeLabel}</strong>
+          <p>{copy.scope}</p>
+        </div>
+      </section>
+
+      <section class="method-page-body section-pad" aria-labelledby="method-methods-title">
+        <div class="shell method-family-body">
+          <div class="method-block method-block-methods">
+            <h2 id="method-methods-title">{copy.methods}</h2>
+            <ul class="method-list">
+              {family.methods.map((method) => (
+                <li><strong>{method.name}</strong><span>{method.detail}</span></li>
+              ))}
+            </ul>
+          </div>
+
+          <div class="method-block">
+            <h2>{copy.facts}</h2>
+            <dl class="method-facts">
+              <div><dt>{copy.inputs}</dt><dd><ul>{family.inputs.map((item) => <li>{item}</li>)}</ul></dd></div>
+              <div><dt>{copy.units}</dt><dd><ul class="method-units">{family.units.map((item) => <li>{item}</li>)}</ul></dd></div>
+              <div><dt>{copy.assumptions}</dt><dd><ul>{family.assumptions.map((item) => <li>{item}</li>)}</ul></dd></div>
+              <div><dt>{copy.limits}</dt><dd><ul>{family.limits.map((item) => <li>{item}</li>)}</ul></dd></div>
+            </dl>
+          </div>
+
+          <div class="method-golden">
+            <h2>{copy.golden}</h2>
+            <dl>
+              <div>
+                <dt>{copy.status}</dt>
+                <dd class="method-golden-status">{family.goldenTest.status}</dd>
+              </div>
+              <div>
+                <dt>{copy.scenarios}</dt>
+                <dd>
+                  {family.goldenTest.scenarios.length > 0
+                    ? <ul>{family.goldenTest.scenarios.map((item) => <li>{item}</li>)}</ul>
+                    : <p>{copy.noScenarios}</p>}
+                </dd>
+              </div>
+              {family.goldenTest.threshold && (
+                <div>
+                  <dt>{copy.threshold}</dt>
+                  <dd>{family.goldenTest.threshold}</dd>
+                </div>
+              )}
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="method-golden-band section-pad" aria-labelledby="method-golden-explainer-title">
+        <div class="shell method-golden-explainer">
+          <h2 id="method-golden-explainer-title">{copy.goldenHeading}</h2>
+          <ol>
+            {copy.goldenSteps.map((step) => <li>{step}</li>)}
+          </ol>
+          <p>{copy.goldenNote}</p>
+        </div>
+      </section>
+
+      <nav class="method-pager section-pad" aria-label={copy.otherFamilies}>
+        <div class="shell">
+          <h2 class="method-pager-title">{copy.otherFamilies}</h2>
+          <div class="method-pager-links">
+            {previous
+              ? <a class="method-pager-link" href={familyHref(previous.slug)} rel="prev"><span>← {copy.previous}</span><strong>{previous.number} · {previous.title}</strong></a>
+              : <span class="method-pager-spacer"></span>}
+            {next
+              ? <a class="method-pager-link method-pager-next" href={familyHref(next.slug)} rel="next"><span>{copy.next} →</span><strong>{next.number} · {next.title}</strong></a>
+              : <span class="method-pager-spacer"></span>}
+          </div>
+          <a class="text-link method-pager-all" href={summaryHref}>{copy.backToSummary} <span aria-hidden="true">↑</span></a>
+        </div>
+      </nav>
+    </main>
+    <SiteFooter lang={lang} backText={copy.footerBack} backHref={`${prefix}technical-principles/`} />
+  </body>
+</html>
