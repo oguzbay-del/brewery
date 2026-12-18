@@ -50,9 +50,11 @@ export function useHashLocation(): string {
   return useSyncExternalStore(subscribe, getHashSnapshot, () => '');
 }
 
-function BatchHeading({ title }: { title: string }) {
+// Batches and Recipes draw their own heading when the list shows. Without the list
+// (module off, no workspace) the route shows a plain heading.
+function OwnScreenHeading({ title, route }: { title: string; route: '/batches' | '/recipes' }) {
   const workspace = useWorkspace();
-  const access = useModuleAccess(ROUTE_MODULES['/batches']);
+  const access = useModuleAccess(ROUTE_MODULES[route]);
   if (workspace.status === 'ready' && access !== 'loading' && access !== 'off') return null;
   return <h1>{title}</h1>;
 }
@@ -112,11 +114,12 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
   return (
     <section
       aria-labelledby={!wp01Match && !screenMatch && !ownHeading ? 'app-route-heading' : undefined}
-      aria-label={!wp01Match && !screenMatch && ownHeading ? title[route] : undefined}
+      // The recipe list is a named region itself; a second "Recipes" region would repeat it.
+      aria-label={!wp01Match && !screenMatch && route === '/batches' ? title[route] : undefined}
     >
       <SignedOutRedirect />
-      {wp01Match || screenMatch || route === '/recipes' ? null : route === '/batches' ? (
-        <BatchHeading title={title[route]} />
+      {wp01Match || screenMatch ? null : route === '/batches' || route === '/recipes' ? (
+        <OwnScreenHeading title={title[route]} route={route} />
       ) : (
         <PageHeader title={title[route]} headingId="app-route-heading" />
       )}

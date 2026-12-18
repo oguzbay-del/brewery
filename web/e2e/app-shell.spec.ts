@@ -33,8 +33,9 @@ test.beforeEach(async ({ page }) => {
       },
     }),
   );
-  await page.route(/\/v1\/workspaces\/[^/]+\/(batches|containers|package-types)(\?.*)?$/, (route) =>
-    route.fulfill({ json: { items: [], next_cursor: null, status_counts: [] } }),
+  await page.route(
+    /\/v1\/workspaces\/[^/]+\/(batches|containers|package-types|recipes|folders|tags)(\?.*)?$/,
+    (route) => route.fulfill({ json: { items: [], next_cursor: null, status_counts: [] } }),
   );
 });
 
