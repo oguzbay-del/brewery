@@ -8,13 +8,13 @@ import { fileURLToPath } from "node:url";
 
 const distDir = fileURLToPath(new URL("../../dist/", import.meta.url));
 
-function collectRoutes(dir, prefix = "/") {
+function collectRoutes(dir, prefix = "/", fileName = "index.html") {
   const found = [];
   for (const entry of readdirSync(dir)) {
     const full = path.join(dir, entry);
-    if (entry === "index.html") found.push(prefix);
+    if (entry === fileName) found.push(fileName === "index.html" ? prefix : `${prefix}${fileName}`);
     else if (statSync(full).isDirectory() && !entry.startsWith("_")) {
-      found.push(...collectRoutes(full, `${prefix}${entry}/`));
+      found.push(...collectRoutes(full, `${prefix}${entry}/`, fileName));
     }
   }
   return found;
@@ -28,6 +28,9 @@ export const siteRoutes = collectRoutes(distDir).sort((a, b) => a.localeCompare(
 
 // A path with no page: the preview server answers with dist/404.html and HTTP 404.
 export const notFoundRoute = "/qa-missing-page/";
+
+// Each language's 404 page opened directly (/404.html, /tr/404.html), so the TR copy is audited too.
+export const notFoundPages = collectRoutes(distDir, "/", "404.html").sort((a, b) => a.localeCompare(b));
 
 export const isTurkishRoute = (route) => route === "/tr/" || route.startsWith("/tr/");
 

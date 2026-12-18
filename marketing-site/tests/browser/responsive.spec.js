@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
 
-import { isTurkishRoute, notFoundRoute, siteRoutes } from "./site-routes.js";
+import { isTurkishRoute, notFoundPages, notFoundRoute, siteRoutes } from "./site-routes.js";
 
-// Every built EN and TR page, plus the 404 page.
-const routes = [...siteRoutes, notFoundRoute];
+// Every built EN and TR page, a missing path (HTTP 404) and each language's 404 page.
+const routes = [...siteRoutes, notFoundRoute, ...notFoundPages];
 const widths = [1440, 1024, 768, 390, 320];
 const screenshotRoutes = new Set(["/", "/tr/", "/homebrewers/", "/breweries/"]);
 

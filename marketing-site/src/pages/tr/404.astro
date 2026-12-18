@@ -1,0 +1,6 @@
+---
+// Turkish not-found page. The build step in astro.config.mjs moves it to /tr/404.html,
+// so Cloudflare Pages serves it for unknown routes under /tr/.
+import NotFound from "../../components/NotFound.astro";
+---
+<NotFound lang="tr" />
