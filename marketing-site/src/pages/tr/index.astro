@@ -8,6 +8,7 @@ import "../../styles/global.css";
 import "../../styles/home-hero-refinement.css";
 import "../../styles/stitch-layout.css";
 import { featuresTr as features } from "../../data/features.tr";
+import { buildHomeStructuredData } from "../../data/organization";
 
 const businessSpecificAreas = features.filter((feature) => feature.audiences.length === 1 && feature.audiences.includes("Breweries"));
 const sharedBusinessAreas = features.filter((feature) => feature.audiences.length > 1 && feature.audiences.includes("Breweries"));
@@ -20,14 +21,13 @@ const allowIndexing = new URL(import.meta.env.SITE).hostname === "gristora.com";
 const canonicalUrl = new URL(`${base}tr/`, import.meta.env.SITE).href;
 const pageTitle = "GRISTORA · Bira Üretim Yazılımı";
 const description = "GRISTORA, bira üretim ekiplerinin reçete hedeflerini, demleme günü ölçümlerini ve parti kayıtlarını birlikte takip edebilmesi için geliştiriliyor.";
-const structuredData = {
-  "@context": "https://schema.org",
+const structuredData = buildHomeStructuredData({
   "@type": "WebSite",
   name: "GRISTORA",
   url: canonicalUrl,
   description,
   inLanguage: "tr",
-};
+}, new URL(base, import.meta.env.SITE));
 
 ---
 <!doctype html>

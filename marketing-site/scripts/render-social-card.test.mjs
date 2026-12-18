@@ -54,3 +54,31 @@ for (const [name, svg, error] of [
     assert.deepEqual(readFileSync(output), existing);
   });
 }
+
+test("renders the Turkish card when its source exists", (t) => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="red"/></svg>';
+  const { root, output } = fixture(t, svg);
+  const turkishOutput = path.join(root, "public", "social-card-tr.png");
+  writeFileSync(path.join(root, "public", "social-card-source.tr.svg"), svg);
+  const result = render(root);
+  assert.equal(result.status, 0, result.stderr);
+  for (const file of [output, turkishOutput]) {
+    const png = readFileSync(file);
+    assert.equal(png.readUInt32BE(16), 1200);
+    assert.equal(png.readUInt32BE(20), 630);
+  }
+});
+
+test("a bad Turkish source fails and leaves both cards unchanged", (t) => {
+  const { root, output } = fixture(t, '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630"><rect width="1200" height="630" fill="red"/></svg>');
+  const turkishOutput = path.join(root, "public", "social-card-tr.png");
+  writeFileSync(path.join(root, "public", "social-card-source.tr.svg"), '<svg xmlns="http://www.w3.org/2000/svg" width="1199" height="630"/>');
+  const existing = Buffer.from("existing output");
+  writeFileSync(output, existing);
+  writeFileSync(turkishOutput, existing);
+  const result = render(root);
+  assert.notEqual(result.status, 0);
+  assert.match(result.stderr, /1200×630 SVG canvas/);
+  assert.deepEqual(readFileSync(output), existing);
+  assert.deepEqual(readFileSync(turkishOutput), existing);
+});
