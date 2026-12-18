@@ -139,8 +139,16 @@ async fn split_of_the_full_volume_and_a_wrong_batch_are_422(pool: PgPool) {
         }),
     )
     .await;
-    assert_eq!(full_split.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", full_split.body);
-    assert_eq!(full_split.body["errors"][0]["code"], "split_needs_remaining_volume");
+    assert_eq!(
+        full_split.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        full_split.body
+    );
+    assert_eq!(
+        full_split.body["errors"][0]["code"],
+        "split_needs_remaining_volume"
+    );
     let wrong_batch = post(
         &w,
         &path,
@@ -150,6 +158,14 @@ async fn split_of_the_full_volume_and_a_wrong_batch_are_422(pool: PgPool) {
         }),
     )
     .await;
-    assert_eq!(wrong_batch.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", wrong_batch.body);
-    assert_eq!(wrong_batch.body["errors"][0]["code"], "source_batch_mismatch");
+    assert_eq!(
+        wrong_batch.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        wrong_batch.body
+    );
+    assert_eq!(
+        wrong_batch.body["errors"][0]["code"],
+        "source_batch_mismatch"
+    );
 }
