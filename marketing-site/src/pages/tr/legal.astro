@@ -1,0 +1,109 @@
+---
+import FontPreload from "../../components/FontPreload.astro";
+import SiteHeader from "../../components/SiteHeader.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
+import "../../styles/global.css";
+import Breadcrumbs from "../../components/Breadcrumbs.astro";
+import { buildBreadcrumbList } from "../../data/breadcrumbs";
+import "../../styles/learning-pages.css";
+import "../../styles/stitch-layout.css";
+import "../../styles/site-info.css";
+
+const base = import.meta.env.BASE_URL;
+const allowIndexing = new URL(import.meta.env.SITE).hostname === "gristora.com";
+const canonicalUrl = new URL(`${base}tr/legal/`, import.meta.env.SITE).href;
+const title = "Yasal Bilgiler ve Gizlilik | GRISTORA";
+const description = "GRISTORA web sitesini kimin yayımladığı, ürünün aşaması ve sitenin ziyaretçi verileriyle ne yapıp ne yapmadığı.";
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: title,
+  description,
+  url: canonicalUrl,
+  inLanguage: "tr",
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(`${base}tr/`, import.meta.env.SITE).href },
+};
+const breadcrumbItems = [{ name: "Ana sayfa", url: new URL(`${base}tr/`, import.meta.env.SITE).href }, { name: "Yasal bilgiler ve gizlilik", url: canonicalUrl }];
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+const sections = [
+  {
+    id: "publisher",
+    title: "Siteyi kim yayımlıyor",
+    body: ["Bu web sitesini Oğuz yayımlar: Ataşehir, İstanbul, Türkiye. Aynı bilgiler iletişim sayfasında da yer alır."],
+  },
+  {
+    id: "product-stage",
+    title: "Ürünün aşaması",
+    body: [
+      "GRISTORA geliştirme aşamasındadır. Sayfalar planlanan özellikleri anlatır ve örnek iş akışları gösterir. Bu içerik bir satış teklifi değildir ve sözleşme oluşturmaz.",
+      "Başlayın sayfasındaki plan önizlemesi hesap açmaz, deneme süresi başlatmaz ve ödeme almaz.",
+    ],
+  },
+  {
+    id: "privacy",
+    title: "Bu sitede verileriniz",
+    body: [
+      "Sitede hesap, oturum açma veya bilgi gönderen bir form yoktur. Plan önizlemesinde yaptığınız seçimler tarayıcınızda kalır ve hiçbir yere gönderilmez.",
+      "Sitenin kendi kodu çerez yerleştirmez; analiz, reklam veya izleme betiği yüklemez. Yazı tipleri ve görseller bu siteden yüklenir.",
+    ],
+  },
+  {
+    id: "hosting",
+    title: "Barındırma",
+    body: ["Site Cloudflare Pages üzerinde barındırılır. Cloudflare, sayfaları size ulaştırmak için IP adresiniz ve tarayıcı türünüz gibi teknik bağlantı verilerini kendi gizlilik politikasına göre işler."],
+  },
+] as const;
+---
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <FontPreload />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F7F6F3" />
+    <meta name="robots" content={allowIndexing ? "index, follow" : "noindex, nofollow"} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GRISTORA" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content="tr_TR" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta property="og:image" content={new URL(`${base}social-card.png`, import.meta.env.SITE).href} />
+    <meta property="og:image:alt" content="GRISTORA — Brewing Intelligence" />
+    <meta name="twitter:image" content={new URL(`${base}social-card.png`, import.meta.env.SITE).href} />
+    <meta name="twitter:image:alt" content="GRISTORA — Brewing Intelligence" />
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Ana içeriğe geç</a>
+    <SiteHeader lang="tr" />
+    <main id="main-content" class="site-info-page">
+      <Breadcrumbs lang="tr" items={breadcrumbItems} />
+      <section class="shell explain-page-hero">
+        <p class="eyebrow"><span class="eyebrow-line"></span> YASAL BİLGİLER · GİZLİLİK</p>
+        <h1>Yasal bilgiler <em>ve gizlilik</em></h1>
+        <p>Bu siteyi kimin yönettiğinin ve sitenin verilerinizle ne yaptığının kısa, sade bir açıklaması. Son güncelleme: 18 Aralık 2026.</p>
+      </section>
+      <section class="site-info-body section-pad">
+        <div class="shell site-info-sections">
+          {sections.map((section) => (
+            <section class="site-info-section" aria-labelledby={section.id}>
+              <h2 id={section.id}>{section.title}</h2>
+              {section.body.map((paragraph) => <p>{paragraph}</p>)}
+            </section>
+          ))}
+          <p class="site-info-note">Bu sayfayla ilgili sorularınız için <a href={`${base}tr/contact/`}>iletişim sayfasına</a> bakın.</p>
+        </div>
+      </section>
+    </main>
+    <SiteFooter lang="tr" />
+  </body>
+</html>

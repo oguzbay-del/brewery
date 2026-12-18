@@ -104,6 +104,7 @@ if (firstLoc) {
 const requiredRoutes = [
   "/", "/homebrewers/", "/breweries/", "/features/",
   "/how-it-works/", "/technical-principles/", "/faq/", "/pricing/", "/get-started/", "/compare/", "/modules/",
+  "/contact/", "/legal/",
 ];
 for (const route of requiredRoutes) {
   const routeUrl = new URL(`${basePath}${route}`, siteOrigin);
@@ -458,6 +459,32 @@ for (const [pageUrl, links] of hreflangByPage) {
     assert(Boolean(targetLinks), `hreflang ${lang} on ${pageUrl} points to a built page`);
     if (targetLinks) assert(Object.values(targetLinks).includes(pageUrl), `hreflang on ${target} links back to ${pageUrl}`);
   }
+}
+
+// Turkish font subsets: /tr/ pages preload the small ğ Ğ İ ş Ş fonts, and their text
+// needs no other Latin Extended letter, so the large latin-ext files never load late.
+const turkishFontCss = await readFile(new URL("../src/styles/fonts-tr.css", import.meta.url), "utf8").catch(() => "");
+const turkishRanges = [...(turkishFontCss.match(/unicode-range:\s*([^;]+);/)?.[1] ?? "").matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/gi)]
+  .map(([, start, end]) => [parseInt(start, 16), parseInt(end ?? start, 16)]);
+assert(turkishRanges.length > 0, "Turkish font subset declares a unicode-range");
+const inLatinFile = (codePoint) => codePoint === 0x0131;
+const inTurkishSubset = (codePoint) => turkishRanges.some(([start, end]) => codePoint >= start && codePoint <= end);
+for (const file of htmlFiles) {
+  const rel = path.relative(dist, file).replaceAll(path.sep, "/");
+  const html = await readFile(file, "utf8");
+  const preloads = [...html.matchAll(/<link\b[^>]*rel=["']preload["'][^>]*>/gi)].map((match) => match[0]);
+  const preloadsSubset = (name) => preloads.some((tag) => new RegExp(`/${name}-tr-wght-normal\\.[^"'/]*\\.woff2["']`).test(tag));
+  const isTr = rel.startsWith("tr/");
+  for (const family of ["inter", "plus-jakarta-sans"]) {
+    assert(preloadsSubset(family) === isTr, `${rel}: ${family} Turkish subset is preloaded only on Turkish pages`);
+  }
+  if (!isTr) continue;
+  const body = html.match(/<body\b[\s\S]*<\/body>/i)?.[0] ?? html;
+  const uncovered = new Set([...body].filter((char) => {
+    const codePoint = char.codePointAt(0);
+    return codePoint >= 0x0100 && codePoint <= 0x024F && !inLatinFile(codePoint) && !inTurkishSubset(codePoint);
+  }));
+  assert(uncovered.size === 0, `${rel}: Latin Extended letters are covered by the Turkish font subset${uncovered.size ? ` (missing: ${[...uncovered].join(" ")})` : ""}`);
 }
 
 const robots = robotsExists ? await readFile(robotsPath, "utf8") : "";

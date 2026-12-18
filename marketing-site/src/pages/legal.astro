@@ -1,0 +1,109 @@
+---
+import FontPreload from "../components/FontPreload.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import "../styles/global.css";
+import Breadcrumbs from "../components/Breadcrumbs.astro";
+import { buildBreadcrumbList } from "../data/breadcrumbs";
+import "../styles/learning-pages.css";
+import "../styles/stitch-layout.css";
+import "../styles/site-info.css";
+
+const base = import.meta.env.BASE_URL;
+const allowIndexing = new URL(import.meta.env.SITE).hostname === "gristora.com";
+const canonicalUrl = new URL(`${base}legal/`, import.meta.env.SITE).href;
+const title = "Legal Notice and Privacy | GRISTORA";
+const description = "Who publishes the GRISTORA website, the product stage, and what the site does and does not do with visitor data.";
+const structuredData = {
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  name: title,
+  description,
+  url: canonicalUrl,
+  inLanguage: "en",
+  isPartOf: { "@type": "WebSite", name: "GRISTORA", url: new URL(base, import.meta.env.SITE).href },
+};
+const breadcrumbItems = [{ name: "Home", url: new URL(base, import.meta.env.SITE).href }, { name: "Legal and privacy", url: canonicalUrl }];
+const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
+const sections = [
+  {
+    id: "publisher",
+    title: "Who publishes this site",
+    body: ["This website is published by Oğuz, Ataşehir, Istanbul, Türkiye. The contact page has the same details."],
+  },
+  {
+    id: "product-stage",
+    title: "Product stage",
+    body: [
+      "GRISTORA is in development. The pages describe planned features and show example workflows. They are not an offer and do not create an agreement.",
+      "The plan preview on the get-started page does not create an account, start a trial or take a payment.",
+    ],
+  },
+  {
+    id: "privacy",
+    title: "Your data on this site",
+    body: [
+      "The site has no accounts, no sign-in and no form that sends information. The choices you make in the plan preview stay in your browser and are not sent anywhere.",
+      "The site's own code sets no cookies and loads no analytics, advertising or tracking scripts. Fonts and images load from this site.",
+    ],
+  },
+  {
+    id: "hosting",
+    title: "Hosting",
+    body: ["The site is hosted on Cloudflare Pages. To deliver the pages, Cloudflare processes technical connection data, such as your IP address and browser type, under its own privacy policy."],
+  },
+] as const;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <FontPreload />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#F7F6F3" />
+    <meta name="robots" content={allowIndexing ? "index, follow" : "noindex, nofollow"} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href={`${base}favicon.svg`} />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="GRISTORA" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta property="og:image" content={new URL(`${base}social-card.png`, import.meta.env.SITE).href} />
+    <meta property="og:image:alt" content="GRISTORA — Brewing Intelligence" />
+    <meta name="twitter:image" content={new URL(`${base}social-card.png`, import.meta.env.SITE).href} />
+    <meta name="twitter:image:alt" content="GRISTORA — Brewing Intelligence" />
+    <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+    <script type="application/ld+json" set:html={JSON.stringify(breadcrumbData)} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <SiteHeader />
+    <main id="main-content" class="site-info-page">
+      <Breadcrumbs items={breadcrumbItems} />
+      <section class="shell explain-page-hero">
+        <p class="eyebrow"><span class="eyebrow-line"></span> LEGAL · PRIVACY</p>
+        <h1>Legal notice <em>and privacy</em></h1>
+        <p>A short, plain description of who runs this site and what it does with your data. Last updated 18 December 2026.</p>
+      </section>
+      <section class="site-info-body section-pad">
+        <div class="shell site-info-sections">
+          {sections.map((section) => (
+            <section class="site-info-section" aria-labelledby={section.id}>
+              <h2 id={section.id}>{section.title}</h2>
+              {section.body.map((paragraph) => <p>{paragraph}</p>)}
+            </section>
+          ))}
+          <p class="site-info-note">Questions about this page: see the <a href={`${base}contact/`}>contact page</a>.</p>
+        </div>
+      </section>
+    </main>
+    <SiteFooter />
+  </body>
+</html>
