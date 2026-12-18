@@ -1,26 +1,9 @@
 import { test, expect } from "@playwright/test";
 
-const routes = [
-  "/",
-  "/tr/",
-  "/homebrewers/",
-  "/breweries/",
-  "/how-it-works/",
-  "/technical-principles/",
-  "/tr/technical-principles/",
-  "/technical-principles/methods/hops-bitterness/",
-  "/tr/technical-principles/methods/water-mash-ph/",
-  "/faq/",
-  "/pricing/",
-  "/get-started/",
-  "/compare/",
-  "/features/",
-  "/features/recipe-design/",
-  "/tr/features/recipe-design/",
-  "/features/production-management/",
-  "/tr/features/production-management/",
-  "/features/analytics-reports/",
-];
+import { isTurkishRoute, notFoundPages, notFoundRoute, siteRoutes } from "./site-routes.js";
+
+// Every built EN and TR page, a missing path (HTTP 404) and each language's 404 page.
+const routes = [...siteRoutes, notFoundRoute, ...notFoundPages];
 const widths = [1440, 1024, 768, 390, 320];
 const screenshotRoutes = new Set(["/", "/tr/", "/homebrewers/", "/breweries/"]);
 
@@ -32,7 +15,11 @@ for (const route of routes) {
       page.on("pageerror", (error) => pageErrors.push(error.message));
 
       const response = await page.goto(route, { waitUntil: "domcontentloaded" });
-      expect(response?.ok(), `HTTP response for ${route}`).toBeTruthy();
+      if (route === notFoundRoute) {
+        expect(response?.status(), `HTTP response for ${route}`).toBe(404);
+      } else {
+        expect(response?.ok(), `HTTP response for ${route}`).toBeTruthy();
+      }
       await expect(page.locator("main")).toHaveCount(1);
       await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.locator("header")).toBeVisible();
@@ -96,11 +83,11 @@ for (const width of [320, 390, 768, 1024, 1440]) {
   });
 }
 
-for (const route of routes.filter((item) => item !== "/" && item !== "/tr/")) {
+for (const route of siteRoutes.filter((item) => item !== "/" && item !== "/tr/")) {
   test(`visible breadcrumb navigation is complete on ${route}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto(route, { waitUntil: "domcontentloaded" });
-    const breadcrumb = page.getByRole("navigation", { name: /^(Breadcrumb|Sayfa yolu)$/ });
+    const breadcrumb = page.getByRole("navigation", { name: isTurkishRoute(route) ? "Sayfa yolu" : "Breadcrumb" });
     await expect(breadcrumb).toBeVisible();
     await expect(breadcrumb.getByRole("link").first()).toHaveAttribute("href", /\/$/);
     await expect(breadcrumb.locator('[aria-current="page"]')).toBeVisible();

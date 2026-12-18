@@ -1,26 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect } from "@playwright/test";
 
-const routes = [
-  "/",
-  "/tr/",
-  "/homebrewers/",
-  "/breweries/",
-  "/how-it-works/",
-  "/technical-principles/",
-  "/faq/",
-  "/pricing/",
-  "/get-started/",
-  "/compare/",
-  "/features/",
-  "/features/recipe-design/",
-  "/contact/",
-  "/legal/",
-  "/tr/contact/",
-  "/tr/legal/",
-  "/404.html",
-  "/tr/404.html",
-];
+import { notFoundPages, notFoundRoute, siteRoutes } from "./site-routes.js";
+
+// Every built EN and TR page, a missing path (HTTP 404) and each language's 404 page.
+const routes = [...siteRoutes, notFoundRoute, ...notFoundPages];
 const viewports = [
   { name: "desktop", width: 1440 },
   { name: "mobile", width: 390 },
