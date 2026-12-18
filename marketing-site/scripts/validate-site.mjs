@@ -23,7 +23,11 @@ function assert(condition, message) {
 }
 
 function decodeHtml(value) {
-  return value.replaceAll("&amp;", "&").replaceAll("&#x27;", "'").replaceAll("&quot;", '"');
+  return value
+    .replace(/&#x([0-9a-f]+);/gi, (_match, hex) => String.fromCodePoint(Number.parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_match, decimal) => String.fromCodePoint(Number(decimal)))
+    .replaceAll("&quot;", '"')
+    .replaceAll("&amp;", "&");
 }
 
 function getMetaContent(html, attribute, value) {

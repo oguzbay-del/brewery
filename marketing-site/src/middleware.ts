@@ -2,6 +2,8 @@ import { defineMiddleware } from "astro:middleware";
 import { features } from "./data/features";
 import { featuresTr } from "./data/features.tr";
 import { localizeHeadMetadata } from "./data/headMetadata";
+import { methodFamilies } from "./data/methods";
+import { methodFamiliesTr } from "./data/methods.tr";
 import { buildLanguageRoutes, getLanguageAlternates, getPageLanguage, insertLanguageAlternates } from "./data/languageAlternates";
 
 // One place for the EN/TR head metadata: hreflang links right after the canonical link,
@@ -10,6 +12,8 @@ import { buildLanguageRoutes, getLanguageAlternates, getPageLanguage, insertLang
 const routes = buildLanguageRoutes(
   features.map((feature) => feature.slug),
   featuresTr.map((feature) => feature.slug),
+  methodFamilies.map((family) => family.slug),
+  methodFamiliesTr.map((family) => family.slug),
 );
 
 export const onRequest = defineMiddleware(async (context, next) => {
