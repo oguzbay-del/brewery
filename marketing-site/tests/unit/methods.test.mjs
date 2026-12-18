@@ -3,14 +3,25 @@ import assert from 'node:assert/strict';
 
 import { methodFamilies } from '../../src/data/methods.ts';
 import { methodFamiliesTr } from '../../src/data/methods.tr.ts';
+import { methodCopy } from '../../src/data/method-copy.ts';
 
 const listFields = ['methods', 'inputs', 'units', 'assumptions', 'limits'];
 
-test('method reference has five families with unique anchor ids', () => {
+test('method reference has five families with unique ids and subpage slugs', () => {
   assert.equal(methodFamilies.length, 5);
   const ids = methodFamilies.map((family) => family.id);
   assert.equal(new Set(ids).size, ids.length);
   for (const id of ids) assert.match(id, /^method-[a-z-]+$/);
+  const slugs = methodFamilies.map((family) => family.slug);
+  assert.equal(new Set(slugs).size, slugs.length);
+  for (const family of methodFamilies) assert.equal(`method-${family.slug}`, family.id);
+});
+
+test('subpage meta descriptions stay within the site validator range', () => {
+  for (const family of [...methodFamilies, ...methodFamiliesTr]) {
+    const description = `${family.title}: ${family.summary}`;
+    assert.ok(description.length >= 40 && description.length <= 220, `${family.slug} description is ${description.length} characters`);
+  }
 });
 
 test('every family names methods, inputs, units, assumptions, limits and a golden-test status', () => {
@@ -26,6 +37,7 @@ test('Turkish method reference mirrors the English structure', () => {
   methodFamilies.forEach((en, index) => {
     const tr = methodFamiliesTr[index];
     assert.equal(tr.id, en.id);
+    assert.equal(tr.slug, en.slug);
     assert.equal(tr.number, en.number);
     assert.equal(tr.specRef, en.specRef);
     for (const field of listFields) assert.equal(tr[field].length, en[field].length, `${en.id}.${field} length`);
@@ -40,7 +52,7 @@ test('golden test is not reported as passed while ALTIN-TEST.md is empty', () =>
 });
 
 test('method reference copy stays inside public claim boundaries', () => {
-  const text = JSON.stringify([methodFamilies, methodFamiliesTr]);
+  const text = JSON.stringify([methodFamilies, methodFamiliesTr, methodCopy]);
   for (const banned of [/beersmith/i, /decompil/i, /\bvalidated\b/i, /(?<!\p{L})doğrulandı(?!\p{L})/iu, /\blive\b/i, /\baccurate\b/i, /(?<!\p{L})canlı(?!\p{L})/iu]) {
     assert.doesNotMatch(text, banned);
   }

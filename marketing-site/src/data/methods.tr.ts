@@ -4,6 +4,7 @@ import type { MethodFamily } from "./methods";
 export const methodFamiliesTr: MethodFamily[] = [
   {
     id: "method-gravity-alcohol-colour",
+    slug: "gravity-alcohol-colour",
     number: "01",
     title: "Yoğunluk, alkol ve renk",
     summary: "Başlangıç ve bitiş yoğunluğunun, alkolün, attenuasyonun ve bira renginin reçeteden ve okumalardan nasıl tahmin edilmesinin planlandığı.",
@@ -28,6 +29,7 @@ export const methodFamiliesTr: MethodFamily[] = [
   },
   {
     id: "method-hops-bitterness",
+    slug: "hops-bitterness",
     number: "02",
     title: "Şerbetçiotu ve acılık",
     summary: "Kaynatma, ilk şıra ve whirlpool eklemelerinde IBU cinsinden acılığın nasıl tahmin edilmesinin planlandığı; yayımlanmış üç model yan yana kullanılabilir.",
@@ -52,6 +54,7 @@ export const methodFamiliesTr: MethodFamily[] = [
   },
   {
     id: "method-water-mash-ph",
+    slug: "water-mash-ph",
     number: "03",
     title: "Su kimyası ve mayşe pH'ı",
     summary: "Su profillerinin, kalıntı alkalinitenin, mayşe pH'ının ve asit eklemelerinin nasıl tahmin edilmesinin planlandığı; iki mayşe pH modeli yan yana tutulur.",
@@ -76,6 +79,7 @@ export const methodFamiliesTr: MethodFamily[] = [
   },
   {
     id: "method-yeast-carbonation",
+    slug: "yeast-carbonation",
     number: "04",
     title: "Maya ve karbonasyon",
     summary: "Maya canlılığının, hücre sayısının, starter'ın, priming şekerinin ve fıçı basıncının nasıl tahmin edilmesinin planlandığı.",
@@ -100,6 +104,7 @@ export const methodFamiliesTr: MethodFamily[] = [
   },
   {
     id: "method-mash-volumes",
+    slug: "mash-volumes",
     number: "05",
     title: "Mayşe, su ve hacimler",
     summary: "İlk su ve infüzyon sıcaklıklarının, yıkama suyunun ve sudan paketlemeye kadar hacim zincirinin nasıl hesaplanmasının planlandığı.",

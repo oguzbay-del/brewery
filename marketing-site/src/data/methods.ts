@@ -1,5 +1,6 @@
 /**
- * Calculation method reference shown on /technical-principles/.
+ * Calculation method reference: a summary on /technical-principles/ and one
+ * subpage per family at /technical-principles/methods/<slug>/ (and /tr/...).
  *
  * Source of truth: the formula specification in `formuller/` at the repository root
  * (`specRef` names the file each family summarises; it is not rendered). This page
@@ -22,6 +23,8 @@ export type MethodGoldenTest = {
 
 export type MethodFamily = {
   id: string;
+  /** URL segment of the subpage: /technical-principles/methods/<slug>/ (same in TR). */
+  slug: string;
   number: string;
   title: string;
   summary: string;
@@ -37,6 +40,7 @@ export type MethodFamily = {
 export const methodFamilies: MethodFamily[] = [
   {
     id: "method-gravity-alcohol-colour",
+    slug: "gravity-alcohol-colour",
     number: "01",
     title: "Gravity, alcohol and colour",
     summary: "How original and final gravity, alcohol, attenuation and beer colour are intended to be estimated from a recipe and from readings.",
@@ -61,6 +65,7 @@ export const methodFamilies: MethodFamily[] = [
   },
   {
     id: "method-hops-bitterness",
+    slug: "hops-bitterness",
     number: "02",
     title: "Hops and bitterness",
     summary: "How bitterness in IBU is intended to be estimated for boil, first-wort and whirlpool additions, with three published models available side by side.",
@@ -85,6 +90,7 @@ export const methodFamilies: MethodFamily[] = [
   },
   {
     id: "method-water-mash-ph",
+    slug: "water-mash-ph",
     number: "03",
     title: "Water chemistry and mash pH",
     summary: "How water profiles, residual alkalinity, mash pH and acid additions are intended to be estimated, with two mash pH models kept side by side.",
@@ -109,6 +115,7 @@ export const methodFamilies: MethodFamily[] = [
   },
   {
     id: "method-yeast-carbonation",
+    slug: "yeast-carbonation",
     number: "04",
     title: "Yeast and carbonation",
     summary: "How yeast viability, cell counts, starters, priming sugar and keg pressure are intended to be estimated.",
@@ -133,6 +140,7 @@ export const methodFamilies: MethodFamily[] = [
   },
   {
     id: "method-mash-volumes",
+    slug: "mash-volumes",
     number: "05",
     title: "Mash, water and volumes",
     summary: "How strike and infusion temperatures, sparge water and the volume chain from water to packaging are intended to be calculated.",

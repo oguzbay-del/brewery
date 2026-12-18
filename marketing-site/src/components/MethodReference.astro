@@ -1,6 +1,7 @@
 ---
 import { methodFamilies } from "../data/methods";
 import { methodFamiliesTr } from "../data/methods.tr";
+import { methodCopy } from "../data/method-copy";
 import "../styles/method-reference.css";
 
 interface Props {
@@ -9,62 +10,9 @@ interface Props {
 
 const { lang = "en" } = Astro.props;
 const families = lang === "tr" ? methodFamiliesTr : methodFamilies;
-
-const copy = lang === "tr"
-  ? {
-      eyebrow: "YÖNTEM REFERANSI",
-      headingStart: "Planlanan hesapların",
-      headingEm: "arkasındaki yöntemler.",
-      intro: "Her yöntem ailesi için yöntemin adı, girdileri, birimleri, varsayımları, sınırları ve altın test durumu. Kaynak, GRISTORA'nın planlanan hesap motorunun formül spesifikasyonudur.",
-      scopeLabel: "Bu bir hesaplayıcı değil",
-      scope: "Bu sayfa sonuç hesaplamaz ve sayısal sonuç vaat etmez. Yöntemler planlanan hesap motoru için tanımlanmıştır ve aşağıda anlatılan altın testten henüz geçmemiştir.",
-      navLabel: "Yöntem aileleri",
-      methods: "Yöntemler",
-      inputs: "Girdiler",
-      units: "Birimler",
-      assumptions: "Varsayımlar",
-      limits: "Sınırlar",
-      golden: "Altın test",
-      scenarios: "Kapsanan senaryolar",
-      threshold: "Önerilen geçme payı (taslak)",
-      status: "Durum",
-      noScenarios: "Senaryo yok",
-      goldenHeading: "Altın test nasıl işler",
-      goldenSteps: [
-        "Aynı reçete yerleşik bir referans araçta kurulur ve ekrandaki değer kaydedilir.",
-        "Aynı girdilerle GRISTORA'nın referans uygulaması çalıştırılır ve iki değer karşılaştırılır.",
-        "Varsa gerçek bir partinin ölçümü (sıcaklık düzeltmesiyle hidrometre, kalibre pH metre) ayrı bir sütuna yazılır. Ölçüm yoksa satır yalnız ekran karşılaştırması olarak kalır.",
-      ],
-      goldenNote: "Geçme payının dışında kalan satırda formül düzeltilir; pay genişletilerek geçilmiş sayılmaz. Paylar ilk sonuçlar görülünce kesinleşecek bir taslaktır. Formüllerin kendi çıktısından üretilen test vektörleri altın testin yerine geçmez.",
-      backToTop: "Yöntem ailelerine dön",
-    }
-  : {
-      eyebrow: "METHOD REFERENCE",
-      headingStart: "The methods behind the planned",
-      headingEm: "calculations.",
-      intro: "For each method family: the method name, inputs, units, assumptions, limits and golden-test status. The source is the formula specification for GRISTORA's planned calculation engine.",
-      scopeLabel: "This is not a calculator",
-      scope: "This page calculates nothing and promises no numerical results. The methods are specified for the planned calculation engine and have not yet passed the golden test described below.",
-      navLabel: "Method families",
-      methods: "Methods",
-      inputs: "Inputs",
-      units: "Units",
-      assumptions: "Assumptions",
-      limits: "Limits",
-      golden: "Golden test",
-      scenarios: "Scenarios covered",
-      threshold: "Proposed pass threshold (draft)",
-      status: "Status",
-      noScenarios: "No scenarios",
-      goldenHeading: "How the golden test works",
-      goldenSteps: [
-        "The same recipe is built in an established reference tool and the value it shows is recorded.",
-        "GRISTORA's reference implementation is run with the same inputs and the two values are compared.",
-        "Where available, a real batch measurement (hydrometer with temperature correction, calibrated pH meter) goes in a separate column. Without one, the row stays a tool comparison only.",
-      ],
-      goldenNote: "A row outside the threshold means the formula is corrected; widening the threshold does not count as a pass. The thresholds are a draft to be confirmed once the first results are in. Test vectors produced from the formulas' own output do not replace the golden test.",
-      backToTop: "Back to method families",
-    };
+const copy = methodCopy[lang];
+const base = import.meta.env.BASE_URL;
+const prefix = lang === "tr" ? `${base}tr/` : base;
 ---
 <section class="method-reference section-pad" id="method-reference" aria-labelledby="method-reference-title">
   <div class="shell">
@@ -82,77 +30,16 @@ const copy = lang === "tr"
       </div>
     </div>
 
-    <nav class="method-jump" aria-label={copy.navLabel} id="method-families">
-      <ol>
-        {families.map((family) => (
-          <li><a href={`#${family.id}`}><span>{family.number}</span> {family.title}</a></li>
-        ))}
-      </ol>
-    </nav>
-
-    <div class="method-family-list">
+    <ol class="method-card-list" aria-label={copy.listLabel}>
       {families.map((family) => (
-        <article class="method-family" id={family.id} aria-labelledby={`${family.id}-title`}>
-          <header class="method-family-head">
-            <span class="method-family-number">{family.number}</span>
-            <div>
-              <h3 id={`${family.id}-title`}>{family.title}</h3>
-              <p>{family.summary}</p>
-            </div>
-          </header>
-
-          <div class="method-family-body">
-            <div class="method-block method-block-methods">
-              <h4>{copy.methods}</h4>
-              <ul class="method-list">
-                {family.methods.map((method) => (
-                  <li><strong>{method.name}</strong><span>{method.detail}</span></li>
-                ))}
-              </ul>
-            </div>
-
-            <dl class="method-facts">
-              <div><dt>{copy.inputs}</dt><dd><ul>{family.inputs.map((item) => <li>{item}</li>)}</ul></dd></div>
-              <div><dt>{copy.units}</dt><dd><ul class="method-units">{family.units.map((item) => <li>{item}</li>)}</ul></dd></div>
-              <div><dt>{copy.assumptions}</dt><dd><ul>{family.assumptions.map((item) => <li>{item}</li>)}</ul></dd></div>
-              <div><dt>{copy.limits}</dt><dd><ul>{family.limits.map((item) => <li>{item}</li>)}</ul></dd></div>
-            </dl>
-
-            <div class="method-golden">
-              <h4>{copy.golden}</h4>
-              <dl>
-                <div>
-                  <dt>{copy.status}</dt>
-                  <dd class="method-golden-status">{family.goldenTest.status}</dd>
-                </div>
-                <div>
-                  <dt>{copy.scenarios}</dt>
-                  <dd>
-                    {family.goldenTest.scenarios.length > 0
-                      ? <ul>{family.goldenTest.scenarios.map((item) => <li>{item}</li>)}</ul>
-                      : <p>{copy.noScenarios}</p>}
-                  </dd>
-                </div>
-                {family.goldenTest.threshold && (
-                  <div>
-                    <dt>{copy.threshold}</dt>
-                    <dd>{family.goldenTest.threshold}</dd>
-                  </div>
-                )}
-              </dl>
-            </div>
-          </div>
-          <a class="method-back" href="#method-families">{copy.backToTop} <span aria-hidden="true">↑</span></a>
-        </article>
+        <li class="method-card">
+          <span class="method-family-number">{family.number}</span>
+          <h3><a href={`${prefix}technical-principles/methods/${family.slug}/`}>{family.title}</a></h3>
+          <p>{family.summary}</p>
+          <p class="method-card-meta">{copy.methodCount(family.methods.length)} · {family.goldenTest.status}</p>
+          <span class="method-card-cta" aria-hidden="true">{copy.openFamily} →</span>
+        </li>
       ))}
-    </div>
-
-    <div class="method-golden-explainer">
-      <h3>{copy.goldenHeading}</h3>
-      <ol>
-        {copy.goldenSteps.map((step) => <li>{step}</li>)}
-      </ol>
-      <p>{copy.goldenNote}</p>
-    </div>
+    </ol>
   </div>
 </section>

@@ -8,6 +8,8 @@ const routes = [
   "/how-it-works/",
   "/technical-principles/",
   "/tr/technical-principles/",
+  "/technical-principles/methods/hops-bitterness/",
+  "/tr/technical-principles/methods/water-mash-ph/",
   "/faq/",
   "/pricing/",
   "/get-started/",

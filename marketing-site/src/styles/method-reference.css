@@ -1,4 +1,5 @@
-/* Calculation method reference on the technical principles pages (EN/TR). Editorial Light tokens only. */
+/* Calculation method reference (EN/TR): the summary cards on /technical-principles/ and the
+   per-family subpages at /technical-principles/methods/<slug>/. Editorial Light tokens only. */
 .method-reference { background: var(--page); scroll-margin-top: var(--space-96); }
 .method-reference-head {
   display: grid; grid-template-columns: .9fr 1fr; gap: 12%;
@@ -17,39 +18,51 @@
 .method-scope strong { display: block; margin-bottom: var(--space-4); font-size: 15px; font-weight: 700; }
 .method-scope p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.7; }
 
-.method-jump { margin-bottom: var(--space-32); scroll-margin-top: var(--space-96); }
-.method-jump ol {
-  display: flex; flex-wrap: wrap; gap: var(--space-8);
-  margin: 0; padding: 0; list-style: none;
+/* Summary cards */
+.method-card-list {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-24); margin: 0; padding: 0; list-style: none;
 }
-.method-jump a {
-  display: inline-flex; align-items: center; gap: var(--space-8); min-height: 44px;
-  padding: var(--space-8) var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-chip);
-  background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none;
+.method-card {
+  position: relative; display: flex; flex-direction: column; gap: var(--space-8); min-inline-size: 0;
+  padding: var(--space-32) var(--space-24) var(--space-24); border: 1px solid var(--line);
+  border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--card-shadow);
+  transition: border-color .2s ease;
 }
-.method-jump a span { color: var(--amber); font-size: 13px; font-variant-numeric: tabular-nums; }
-.method-jump a:hover { border-color: var(--border-strong); }
+.method-card:hover, .method-card:focus-within { border-color: var(--border-strong); }
+.method-family-number { color: var(--amber); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.method-card h3 {
+  margin: 0; font-family: var(--display); font-size: clamp(22px, 2vw, 26px);
+  font-weight: 600; line-height: 1.25; letter-spacing: -.01em;
+}
+.method-card h3 a { color: var(--ink); text-decoration: none; }
+.method-card h3 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.method-card h3 a:focus-visible { outline: none; }
+.method-card:has(h3 a:focus-visible) { outline: 2px solid var(--amber); outline-offset: 3px; }
+.method-card p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.7; }
+.method-card .method-card-meta { color: var(--ink); font-size: 14px; line-height: 1.6; }
+.method-card-cta { margin-top: auto; padding-top: var(--space-8); color: var(--amber); font-size: 15px; font-weight: 600; }
 
-.method-family-list { display: grid; gap: var(--space-24); }
-.method-family {
-  min-inline-size: 0; padding: var(--space-32); border: 1px solid var(--line);
-  border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--card-shadow);
-  scroll-margin-top: var(--space-96);
+/* Subpage */
+.method-page-hero { max-width: 920px; padding-block: var(--space-96) var(--space-48); }
+.method-page-hero h1 {
+  max-width: 850px; margin: 0 0 var(--space-24); font-family: var(--serif);
+  font-size: clamp(44px, 5.5vw, 70px); font-weight: 400; line-height: 1.05;
 }
-.method-family-head { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: var(--space-16); margin-bottom: var(--space-24); }
-.method-family-number { color: var(--amber); font-size: 15px; font-weight: 700; line-height: 2.2; font-variant-numeric: tabular-nums; }
-.method-family-head h3 {
-  margin: 0 0 var(--space-8); font-family: var(--display);
-  font-size: clamp(24px, 2.4vw, 30px); font-weight: 600; line-height: 1.2; letter-spacing: -.01em;
-}
-.method-family-head p { max-width: 760px; margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
+.method-page-lead { max-width: 760px; margin: 0 0 var(--space-32); color: var(--muted); font-size: 18px; line-height: 1.75; }
+.method-page-hero .method-scope { max-width: 760px; }
+.method-page-body { padding-top: 0; }
 
 .method-family-body {
   display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: var(--space-24) var(--space-32);
+  gap: var(--space-32) var(--space-48); align-items: start;
 }
 .method-block-methods { grid-row: span 2; }
-.method-family h4, .method-facts dt, .method-golden dt {
+.method-page-body h2, .method-golden h2 {
+  margin: 0 0 var(--space-16); font-family: var(--display);
+  font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.25;
+}
+.method-facts dt, .method-golden dt {
   margin: 0 0 var(--space-8); color: var(--muted); font-size: 13px; font-weight: 700;
   letter-spacing: .08em; text-transform: uppercase;
 }
@@ -74,16 +87,12 @@
 .method-golden dd p { margin: 0; }
 .method-golden-status { font-weight: 600; }
 
-.method-back {
-  display: inline-flex; gap: var(--space-8); margin-top: var(--space-24);
-  color: var(--amber); font-size: 15px; font-weight: 600;
-}
-
+.method-golden-band { padding-top: 0; }
 .method-golden-explainer {
-  max-width: 900px; margin-top: var(--space-48); padding: var(--space-32);
+  max-width: 900px; padding: var(--space-32);
   border-radius: var(--radius-panel); background: var(--band);
 }
-.method-golden-explainer h3 {
+.method-golden-explainer h2 {
   margin: 0 0 var(--space-16); font-family: var(--display);
   font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.25;
 }
@@ -92,17 +101,35 @@
 .method-golden-explainer li::marker { color: var(--amber); font-weight: 700; }
 .method-golden-explainer p { margin: 0; }
 
+.method-pager { padding-top: 0; }
+.method-pager .shell { border-top: 1px solid var(--line); padding-top: var(--space-48); }
+.method-pager-title {
+  margin: 0 0 var(--space-24); color: var(--muted); font-size: 13px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.method-pager-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-16); margin-bottom: var(--space-24); }
+.method-pager-link {
+  display: grid; gap: var(--space-4); min-height: 44px; padding: var(--space-16) var(--space-24);
+  border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface);
+  color: var(--ink); text-decoration: none;
+}
+.method-pager-link:hover { border-color: var(--border-strong); }
+.method-pager-link span { color: var(--amber); font-size: 14px; font-weight: 600; }
+.method-pager-link strong { font-size: 16px; font-weight: 600; line-height: 1.4; }
+.method-pager-next { text-align: right; }
+
 @media (max-width: 900px) {
   .method-reference-head, .method-family-body { grid-template-columns: 1fr; gap: var(--space-24); }
   .method-block-methods { grid-row: auto; }
 }
 @media (max-width: 620px) {
-  .method-family { padding: var(--space-24); }
-  .method-family-head { grid-template-columns: 1fr; gap: var(--space-4); }
-  .method-family-number { line-height: 1.4; }
-  .method-facts { grid-template-columns: 1fr; }
+  .method-page-hero { padding-block: var(--space-48) var(--space-32); }
+  .method-facts, .method-pager-links { grid-template-columns: 1fr; }
+  .method-pager-next { text-align: left; }
+  .method-pager-spacer { display: none; }
   .method-golden, .method-golden-explainer { padding: var(--space-24) var(--space-16); }
 }
+@media (prefers-reduced-motion: reduce) { .method-card { transition: none; } }
 @media (forced-colors: active) {
-  .method-scope, .method-family, .method-jump a, .method-golden, .method-golden-explainer { border: 1px solid CanvasText; }
+  .method-scope, .method-card, .method-golden, .method-golden-explainer, .method-pager-link { border: 1px solid CanvasText; }
 }
