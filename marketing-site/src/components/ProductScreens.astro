@@ -10,6 +10,7 @@ const tr = lang === "tr";
   <div class="intro">
     <p class="eyebrow">{tr ? "ÜRÜN TASARIMINDAN" : "FROM THE PRODUCT DESIGN"}</p>
     <h2 id="screen-title">{tr ? "Ekranlarda iş akışı" : "The workflow on screen"}</h2>
+    <p class="screen-intro-note">{tr ? "Konsept önizlemesi · Türkçe arayüz" : "Concept preview · Turkish interface"}</p>
   </div>
   <div class="frames">
     {keys.map(key => {
@@ -20,7 +21,6 @@ const tr = lang === "tr";
       const truncated = key === "inv" || key === "fe" || key === "hw";
       return <figure>
         <div class="screen-frame">
-          <p class="screen-note">{tr ? "Konsept önizlemesi" : "Concept preview"} · {tr ? "Türkçe arayüz" : "Turkish interface"}</p>
           {wide && <p class="pan-hint">{tr ? "Ayrıntılar için ekranı yatay kaydırın." : "Scroll the screen horizontally for details."}</p>}
           <div class:list={["screen-crop", { "wide-screen": wide }]} tabindex={wide ? 0 : undefined} role={wide ? "region" : undefined} aria-label={wide ? title : undefined}><img src={src} width={screen.width} height={screen.height} alt={title} loading="lazy" decoding="async" /></div>
           <a href={src} aria-label={tr ? title + " · Tam boy aç" : title + " · Open full size"}>{tr ? "Tam boy aç" : "Open full size"} ↗</a>
@@ -34,10 +34,11 @@ const tr = lang === "tr";
   .gallery { margin-block: clamp(2.5rem,6vw,5.5rem); }
   .intro { margin-bottom: 1.4rem; }
   .frames { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap:clamp(1rem,2vw,2rem); }
-  figure { margin:0; min-width:0; }
-  .screen-frame { min-inline-size:0; border-radius:var(--radius-card); background:#e7e8e1; padding:12px; }
+  figure { margin:0; min-width:0; display:grid; grid-row:span 2; grid-template-rows:subgrid; row-gap:0; }
+  .screen-frame { display:flex; flex-direction:column; min-inline-size:0; border-radius:var(--radius-card); background:#e7e8e1; padding:12px; }
   img { width:100%; height:auto; display:block; border-radius:10px; }
-  .screen-frame a { display:block; width:fit-content; margin:.5rem 0 0 auto; color:#233a30; text-decoration:underline; font-size:.87rem; }
+  .screen-frame a { display:block; width:fit-content; margin:auto 0 0 auto; padding-top:.5rem; color:#233a30; text-decoration:underline; font-size:.87rem; }
+  .screen-intro-note { margin:.4rem 0 0; color:var(--muted); font-size:.95rem; }
   .screen-note, .pan-hint { margin:0 0 .5rem; color:var(--ink); font-size:.87rem; }
   .pan-hint { display:none; }
   .screen-crop:focus-visible { outline:3px solid var(--focus-ring, #0066cc); outline-offset:2px; }

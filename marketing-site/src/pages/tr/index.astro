@@ -3,6 +3,7 @@ import ProductScreens from "../../components/ProductScreens.astro";
 import PagePhoto from "../../components/PagePhoto.astro";
 import FontPreload from "../../components/FontPreload.astro";
 import SiteHeader from "../../components/SiteHeader.astro";
+import SiteFooter from "../../components/SiteFooter.astro";
 import "../../styles/global.css";
 import "../../styles/home-hero-refinement.css";
 import "../../styles/stitch-layout.css";
@@ -67,12 +68,12 @@ const structuredData = {
           <div class="shell sx-hero-grid sx-home-hero-grid">
             <div class="hero-copy sx-hero-copy">
               <div class="sx-chip-row">
-                <p class="sx-chip sx-chip-amber"><span class="sx-dot" aria-hidden="true"></span> BREWING INTELLIGENCE</p>
+                <p class="sx-chip sx-chip-amber"><span class="sx-dot" aria-hidden="true"></span> Geliştirme aşamasında · Konsept önizlemesi</p>
               </div>
               <h1>Bira üretiminde reçeteden parti kaydına</h1>
               <p class="hero-intro">{description}</p>
               <div class="hero-actions">
-                <a class="button button-primary" href={`${base}tr/breweries/`}>Bira üretim ekipleri için <span aria-hidden="true">↗</span></a>
+                <a class="button button-primary" href={`${base}tr/breweries/`}>Bira üretim ekipleri için <span aria-hidden="true">→</span></a>
                 <a class="hero-secondary" href={`${base}tr/homebrewers/`}>Ev biracıları için <span aria-hidden="true">→</span></a>
               </div>
             </div>
@@ -138,7 +139,8 @@ const structuredData = {
                 <span class="sx-num">{String(index + 1).padStart(2, "0")}</span>
                 <p class="sx-card-kicker">{feature.eyebrow}</p>
                 <h3>{feature.title}</h3>
-                <p class="sx-card-foot">KEŞFEDİN <span aria-hidden="true">↗</span></p>
+                <p class="sx-card-desc">{feature.summary}</p>
+                <p class="sx-card-foot">KEŞFEDİN <span aria-hidden="true">→</span></p>
               </a>
             ))}
           </div>
@@ -161,7 +163,7 @@ const structuredData = {
               <ul class="sx-checks" aria-label="Bira üreticisi alanları">
                 {businessSpecificAreas.slice(0, 4).map((feature) => <li>{feature.title}</li>)}
               </ul>
-              <div class="sx-audience-foot"><div><span>YOL</span><strong>Profesyonel bira üreticileri</strong></div><a class="text-link" href={`${base}tr/breweries/`}>Üretim iş akışını inceleyin <span aria-hidden="true">↗</span></a></div>
+              <div class="sx-audience-foot"><div><span>YOL</span><strong>Profesyonel bira üreticileri</strong></div><a class="text-link" href={`${base}tr/breweries/`}>Üretim iş akışını inceleyin <span aria-hidden="true">→</span></a></div>
             </article>
             <article class="sx-audience" id="homebrewers">
               <div class="sx-audience-top"><span class="sx-pill">İKİNCİL YOL</span><span class="sx-meta">EV BİRACILARI</span></div>
@@ -170,7 +172,7 @@ const structuredData = {
               <ul class="sx-checks" aria-label="Evde bira yapımı alanları">
                 {homebrewerAreas.map((feature) => <li>{feature.title}</li>)}
               </ul>
-              <div class="sx-audience-foot"><div><span>YOL</span><strong>Ev biracıları</strong></div><a class="text-link" href={`${base}tr/homebrewers/`}>Evde bira yapımını keşfedin <span aria-hidden="true">↗</span></a></div>
+              <div class="sx-audience-foot"><div><span>YOL</span><strong>Ev biracıları</strong></div><a class="text-link" href={`${base}tr/homebrewers/`}>Evde bira yapımını keşfedin <span aria-hidden="true">→</span></a></div>
             </article>
           </div>
           <p class="audience-compare-link"><a class="text-link" href={`${base}tr/how-it-works/#audience-comparison`}>İki iş akışını karşılaştırın <span aria-hidden="true">→</span></a></p>
@@ -193,16 +195,6 @@ const structuredData = {
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="shell footer-main">
-        <a class="wordmark footer-wordmark" href="#top"><img class="brand-symbol" src={`${base}brand/gristora-symbol.svg`} width="130" height="160" alt="" aria-hidden="true" /><span class="wordmark-text">GRISTORA</span></a>
-
-        <a class="back-top" href="#top">Başa dön ↑</a>
-      </div>
-      <div class="shell footer-bottom">
-        <span>© {new Date().getFullYear()} GRISTORA</span>
-        <span>Bira yapma zanaatı için.</span>
-      </div>
-    </footer>
+    <SiteFooter lang="tr" backText="Başa dön ↑" backHref="#top" />
   </body>
 </html>
