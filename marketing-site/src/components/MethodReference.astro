@@ -1,0 +1,45 @@
+---
+import { methodFamilies } from "../data/methods";
+import { methodFamiliesTr } from "../data/methods.tr";
+import { methodCopy } from "../data/method-copy";
+import "../styles/method-reference.css";
+
+interface Props {
+  lang?: "en" | "tr";
+}
+
+const { lang = "en" } = Astro.props;
+const families = lang === "tr" ? methodFamiliesTr : methodFamilies;
+const copy = methodCopy[lang];
+const base = import.meta.env.BASE_URL;
+const prefix = lang === "tr" ? `${base}tr/` : base;
+---
+<section class="method-reference section-pad" id="method-reference" aria-labelledby="method-reference-title">
+  <div class="shell">
+    <div class="method-reference-head">
+      <div>
+        <p class="eyebrow"><span class="eyebrow-line"></span> {copy.eyebrow}</p>
+        <h2 id="method-reference-title">{copy.headingStart} <em>{copy.headingEm}</em></h2>
+      </div>
+      <div>
+        <p class="method-reference-intro">{copy.intro}</p>
+        <div class="method-scope" role="note">
+          <strong>{copy.scopeLabel}</strong>
+          <p>{copy.scope}</p>
+        </div>
+      </div>
+    </div>
+
+    <ol class="method-card-list" aria-label={copy.listLabel}>
+      {families.map((family) => (
+        <li class="method-card">
+          <span class="method-family-number">{family.number}</span>
+          <h3><a href={`${prefix}technical-principles/methods/${family.slug}/`}>{family.title}</a></h3>
+          <p>{family.summary}</p>
+          <p class="method-card-meta">{copy.methodCount(family.methods.length)} · {family.goldenTest.status}</p>
+          <span class="method-card-cta" aria-hidden="true">{copy.openFamily} →</span>
+        </li>
+      ))}
+    </ol>
+  </div>
+</section>
