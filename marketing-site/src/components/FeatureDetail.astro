@@ -22,7 +22,6 @@ const prefix = tr ? `${base}tr/` : base;
 
 const t = tr
   ? {
-      chip: "PLANLANAN İŞ AKIŞI",
       lead: feature.summary,
       questionLabel: "Üreticinin sorusu",
       module: "Modül",
@@ -52,7 +51,6 @@ const t = tr
       allFeatures: "Tüm ürün özellikleri",
     }
   : {
-      chip: "PLANNED PRODUCT AREA",
       lead: `Planned scope: ${feature.summary}`,
       questionLabel: "The brewer's question",
       module: "Module",
@@ -99,14 +97,13 @@ const next = features.find((candidate) => candidate.slug === feature.next)!;
 const pad = (n: number) => String(n).padStart(2, "0");
 ---
 <section class="fd-hero fd-wrap" aria-labelledby="fd-title">
-  <p class="eyebrow feature-detail-chip"><span class="eyebrow-line"></span> {t.chip} · {feature.eyebrow}</p>
+  <p class="eyebrow feature-detail-chip"><span class="eyebrow-line"></span> {feature.eyebrow}</p>
   <h1 id="fd-title" class="fd-title">{feature.title}</h1>
   <p class="fd-question"><span class="fd-question-label">{t.questionLabel}</span>{feature.question}</p>
   <p class="fd-lead">{t.lead}</p>
   <div class="feature-tags">
     {audiences.map((audience) => <span class="feature-tag">{audience}</span>)}
     {feature.modules.map((moduleId) => <a class="feature-tag feature-module-tag" href={`${prefix}modules/#${moduleId}`}>{t.module} · {labels[moduleId]}</a>)}
-    {!tr && <span class="feature-tag">Roadmap stages: {feature.stages.join(" · ")}</span>}
   </div>
 </section>
 
