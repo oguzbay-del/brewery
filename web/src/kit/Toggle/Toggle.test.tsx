@@ -36,7 +36,7 @@ describe('Toggle', () => {
     const toggle = screen.getByRole('switch', { name: 'Enable notifications' });
     expect(toggle).toBeDisabled();
 
-    fireEvent.click(toggle);
+    toggle.click();
 
     expect(onChange).not.toHaveBeenCalled();
     expect(toggle).not.toBeChecked();
