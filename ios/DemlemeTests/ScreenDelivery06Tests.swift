@@ -360,3 +360,59 @@ struct WaterReportStoreTests {
         #expect(WaterReportStore.requestID(from: URLError(.badServerResponse)) == nil)
     }
 }
+
+// MARK: - E61 notification inbox state
+
+struct NotificationInboxStateTests {
+    private func item(id: String, isUnread: Bool) -> PhoneNotificationItem {
+        PhoneNotificationItem(
+            id: id,
+            title: "Mash is ready",
+            subtitle: "Batch #12",
+            systemImage: "bell",
+            isUnread: isUnread,
+            actions: []
+        )
+    }
+
+    @Test func emptyInboxShowsTheEmptyState() {
+        let state = NotificationInboxState(items: [], errorMessage: nil, pendingActionID: nil)
+        #expect(state.showsEmpty)
+        #expect(!state.showsError)
+    }
+
+    @Test func coordinatorErrorShowsTheErrorCallout() {
+        let state = NotificationInboxState(
+            items: [],
+            errorMessage: "HTTP 503 (unavailable)",
+            pendingActionID: nil
+        )
+        #expect(state.showsError)
+        #expect(state.errorMessage == "HTTP 503 (unavailable)")
+    }
+
+    @Test func onlyAnUnreadRowCanSendAMarkReadCall() {
+        let unread = item(id: "n-1", isUnread: true)
+        let read = item(id: "n-2", isUnread: false)
+        let state = NotificationInboxState(
+            items: [unread, read],
+            errorMessage: nil,
+            pendingActionID: nil
+        )
+        #expect(!state.showsEmpty)
+        #expect(state.canMarkRead(unread))
+        #expect(!state.canMarkRead(read))
+        #expect(NotificationInboxState.markReadAction == "read")
+        #expect(NotificationInboxState.markReadCallID(for: "n-1") == "n-1:read")
+    }
+
+    @Test func pendingActionBlocksASecondMarkReadCall() {
+        let unread = item(id: "n-1", isUnread: true)
+        let state = NotificationInboxState(
+            items: [unread],
+            errorMessage: nil,
+            pendingActionID: NotificationInboxState.markReadCallID(for: "n-1")
+        )
+        #expect(!state.canMarkRead(unread))
+    }
+}
