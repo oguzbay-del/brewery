@@ -1,0 +1,19 @@
+import { useTranslate } from '../../i18n';
+import { productionBoardLabels } from '../../i18n/productScreenLabels';
+import ProductionBoard from './ProductionBoard';
+
+export interface E09RouteProps {
+  workspaceId: string;
+  allowed: boolean;
+}
+
+export function E09Route({ workspaceId, allowed }: E09RouteProps) {
+  const translate = useTranslate();
+  return (
+    <ProductionBoard
+      workspaceId={workspaceId}
+      allowed={allowed}
+      labels={productionBoardLabels(translate)}
+    />
+  );
+}
