@@ -1,7 +1,5 @@
 ---
-import ProductScreens from "../../components/ProductScreens.astro";
-import PagePhoto from "../../components/PagePhoto.astro";
-import { featurePhoto } from "../../data/photos";
+import FeatureDetail from "../../components/FeatureDetail.astro";
 import FontPreload from "../../components/FontPreload.astro";
 import SiteHeader from "../../components/SiteHeader.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
@@ -12,8 +10,8 @@ import "../../styles/learning-pages.css";
 import "../../styles/faq-evidence.css";
 import "../../styles/modules.css";
 import "../../styles/stitch-layout.css";
+import "../../styles/feature-detail.css";
 import { features } from "../../data/features";
-import { moduleLabels } from "../../data/modules";
 
 export function getStaticPaths() {
   return features.map((feature) => ({ params: { slug: feature.slug }, props: { feature } }));
@@ -68,53 +66,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
     <SiteHeader current="product" />
     <main id="main-content" class="feature-detail-page">
       <Breadcrumbs items={breadcrumbItems} />
-      <section class="feature-detail-hero shell">
-        <p class="eyebrow feature-detail-chip"><span class="eyebrow-line"></span> PLANNED PRODUCT AREA · {feature.eyebrow}</p>
-        <h1>{feature.title}</h1>
-        <p class="feature-lead">Planned scope: {feature.summary}</p>
-        <div class="feature-tags">
-          {feature.audiences.map((audience) => <span class="feature-tag">{audience}</span>)}
-          {feature.modules.map((moduleId) => <a class="feature-tag feature-module-tag" href={`${base}modules/#${moduleId}`}>Module · {moduleLabels[moduleId]}</a>)}
-          <span class="feature-tag">Roadmap stages: {feature.stages.join(" · ")}</span>
-        </div>
-      </section>
-      {featurePhoto(feature.slug) && <div class="page-photo-band"><PagePhoto name={featurePhoto(feature.slug)!} lang="en" eager /></div>}
-      <section class="feature-detail-body section-pad">
-        <div class="shell feature-detail-layout">
-          <div class="feature-detail-sections">
-            {feature.sections.map((section, index) => (
-              <section class="feature-detail-section">
-                <span class="feature-card-index">{String(index + 1).padStart(2, "0")}</span>
-                <div><h2>{section.heading}</h2><p>{section.intro}</p><ul>{section.items.map((item) => <li>{item}</li>)}</ul></div>
-              </section>
-            ))}
-          </div>
-          <aside class="feature-roadmap-aside">
-            <p class="eyebrow">AUDIENCE</p>
-            <p>{feature.audiences.join(" · ")}</p>
-          </aside>
-        </div>
-      </section>
-      <ProductScreens page={`features/${feature.slug}`} lang="en" />
-      <section class="feature-evidence-section section-pad">
-        <div class="shell feature-evidence-layout">
-          <div>
-            <p class="eyebrow"><span class="eyebrow-line"></span> PLANNED INPUTS · RECORDS · OUTPUTS</p>
-            <h2>Intended inputs, records and <em>outputs.</em></h2>
-          </div>
-          <div class="feature-evidence-content">
-            <p><strong>Planned inputs and records:</strong> Depending on the feature, the intended scope covers recipe definitions, ingredient and equipment information, measurements, material records or team-entered observations.</p>
-            <p><strong>Intended outputs:</strong> The planned product direction may include calculations, recipe versions, schedules, batch records, measurement history or review context.</p>
-          </div>
-        </div>
-      </section>
-      {feature.note && <section class="feature-caveat"><div class="shell"><p>{feature.note}</p></div></section>}
-      <section class="feature-next section-pad">
-        <div class="shell feature-next-inner">
-          <div><p class="eyebrow"><span class="eyebrow-line"></span> CONTINUE EXPLORING</p><h2>Explore the planned GRISTORA <em>product areas.</em></h2></div>
-          <div><p>Explore the other planned product areas or choose the workspace that matches your brewing.</p><a class="button button-primary" href={`${base}features/`}>Browse all product features <span aria-hidden="true">↗</span></a></div>
-        </div>
-      </section>
+      <FeatureDetail feature={feature} features={features} lang="en" />
     </main>
     <SiteFooter backText="All features ↑" backHref={`${base}features/`} />
   </body>

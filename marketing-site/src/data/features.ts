@@ -14,7 +14,7 @@ export type FeatureSection = {
   items: string[];
 };
 
-export type FeaturePage = {
+export type FeatureBase = {
   slug: string;
   title: string;
   eyebrow: string;
@@ -26,7 +26,27 @@ export type FeaturePage = {
   note?: string;
 };
 
-export const features: FeaturePage[] = [
+/** One of the 3–4 main capabilities shown on a feature detail page. */
+export type FeatureCapability = {
+  title: string;
+  text: string;
+};
+
+/**
+ * The short story a feature detail page tells before the full scope list:
+ * a producer question, 3–4 main capabilities, the Business/Home difference
+ * and the feature to read next. The full `sections` list stays unchanged.
+ */
+export type FeatureStory = {
+  question: string;
+  capabilities: FeatureCapability[];
+  modes: { business: string; home: string };
+  next: string;
+};
+
+export type FeaturePage = FeatureBase & FeatureStory;
+
+const featureBase: FeatureBase[] = [
   {
     slug: "recipe-design",
     modules: ["core"],
@@ -258,6 +278,251 @@ export const features: FeaturePage[] = [
     ]
   }
 ];
+
+const featureStories: Record<string, FeatureStory> = {
+  "recipe-design": {
+    question: "Which change made the last batch better, and can you brew it the same way again?",
+    capabilities: [
+      { title: "Four ways to start", text: "Begin from a blank recipe, a style-based template or a copy of an existing recipe, then fit it to your equipment and batch size." },
+      { title: "An editor that shows consequences", text: "Adjust grain percentages or targets for OG, IBU and colour and see the effect on the rest of the recipe before brew day." },
+      { title: "Versions you can rely on", text: "Published versions stay unchanged, each batch keeps the version it used, and two versions can be compared side by side." },
+      { title: "Styles as a reference", text: "Check a recipe against BJCP and Brewers Association style ranges, or against a custom guide." },
+    ],
+    modes: {
+      business: "Recipes move through draft, review and approval, and a locked recipe guards against accidental edits.",
+      home: "A guided first recipe and starter templates keep the editor approachable, with the same versioning underneath.",
+    },
+    next: "brewing-calculations",
+  },
+  "brewing-calculations": {
+    question: "Where did this number come from, and would it come out the same next time?",
+    capabilities: [
+      { title: "Core recipe values", text: "Original and final gravity, attenuation, ABV, IBU and colour, worked out from clearly listed inputs." },
+      { title: "Specialist models", text: "Starters, carbonation and priming, mead and cider fermentation, dilution and no-chill tools sit beside the core set." },
+      { title: "How it was calculated", text: "Key results open an explanation of their inputs and method, and each saved result keeps the engine version that produced it." },
+      { title: "One engine for every screen", text: "The calculation engine runs on the server, so web, iPad and iPhone use the same rules and units." },
+    ],
+    modes: {
+      business: "Method selection and advanced defaults let a brewery calculate the same way across all of its recipes.",
+      home: "The same engine sits behind a simpler recipe view, with specialist methods available in calculation settings.",
+    },
+    next: "water-mash-yeast",
+  },
+  "water-mash-yeast": {
+    question: "Do the water, mash and yeast plans still fit the recipe you are about to brew?",
+    capabilities: [
+      { title: "Water profiles from real reports", text: "Enter a laboratory water report, set a target profile and work out salt and acid additions." },
+      { title: "A mash plan tied to the recipe", text: "Rests, temperatures, infusion and decoction steps, mash pH estimates and water volumes in one schedule." },
+      { title: "Yeast preparation in view", text: "Plan starters, including two-stage starters, and keep yeast age and fermentation targets with the recipe." },
+    ],
+    modes: {
+      business: "Dry-yeast pitching guidance per hectolitre and yeast harvest and generation tracking belong to the business core.",
+      home: "BIAB equipment and grain absorption are handled directly, and advanced home mode can enable yeast management.",
+    },
+    next: "brew-day",
+  },
+  "brew-day": {
+    question: "What did you actually do on brew day, and how far was it from the plan?",
+    capabilities: [
+      { title: "A step-by-step timeline", text: "Move through brew day on iPhone, iPad or web, with timers, target values and measurement entry at each step." },
+      { title: "Plan and actual side by side", text: "Record real quantities, times, temperatures and volumes, and mark deviations without changing the source recipe." },
+      { title: "Paper when it suits the floor", text: "Print an A4 or US Letter brew sheet with a QR code, then enter or scan the readings back into the same batch." },
+    ],
+    modes: {
+      business: "Several batches can run at once, and a workspace can require scanned brew sheets and apply retention rules.",
+      home: "Brew-sheet sections and fields can be customised, and the actual outcome can become a draft for the next recipe.",
+    },
+    next: "fermentation-monitoring",
+  },
+  "fermentation-monitoring": {
+    question: "Which batch needs attention today, and is fermentation going the way you planned?",
+    capabilities: [
+      { title: "One timeline per batch", text: "Stages, readings, notes, photos and events stay together from brew day through packaging." },
+      { title: "Readings with their source", text: "Gravity, temperature and pH from a device, manual entry or paper, each labelled with where it came from." },
+      { title: "Alerts without noise", text: "Rules such as stable gravity or temperature outside a target, with priority levels, quiet hours and one notification inbox." },
+      { title: "Learn from finished batches", text: "Compare batches made from the same recipe by OG, FG, efficiency and tasting score." },
+    ],
+    modes: {
+      business: "Alerts follow shift routing and escalate to the next responsible person, and tank widgets show status at a glance.",
+      home: "Manual-reading reminders, bottle and keg conditioning progress, and tasting feedback that can become a recipe draft.",
+    },
+    next: "equipment-calibration",
+  },
+  "equipment-calibration": {
+    question: "Do your calculations reflect how your own equipment really behaves?",
+    capabilities: [
+      { title: "Guided equipment profiles", text: "Describe the mash tun, kettle, fermenter and packaging vessels in a guided setup." },
+      { title: "Losses that match reality", text: "Grain absorption, evaporation, dead space and cooling shrinkage feed into recipe scaling and efficiency." },
+      { title: "Vessel readiness", text: "Tank capacity, pressure limit, occupancy and the last cleaning record sit with each vessel." },
+    ],
+    modes: {
+      business: "Several brewhouses and vessel profiles, vessel availability in the production calendar and calibration records.",
+      home: "A first profile for a home setup that becomes more accurate as measured batch outcomes come in.",
+    },
+    next: "planning-scheduling",
+  },
+  "planning-scheduling": {
+    question: "If the beer has to be ready on a given date, when does it need to be brewed?",
+    capabilities: [
+      { title: "Plan backwards from the date", text: "Place brew day, fermentation steps, dry hop, cooling and packaging around the date the beer should be ready." },
+      { title: "Realistic timings", text: "Heating and cooling estimates use power, volume and equipment, and improve with past equipment performance." },
+      { title: "All active work in one list", text: "A single Today list gathers the tasks of every active batch." },
+    ],
+    modes: {
+      business: "A tank calendar with capacity and conflict warnings, role-based production views and a wall-mounted display mode.",
+      home: "Reminders from fermentation profiles keep a few batches at home on schedule.",
+    },
+    next: "inventory-costing",
+  },
+  "inventory-costing": {
+    question: "Is the malt for the next brew in stock, and what did this batch really cost?",
+    capabilities: [
+      { title: "One ingredient library", text: "Malt, hops, yeast, water and other ingredients with their properties, substitutions and custom entries." },
+      { title: "Stock that follows the lot", text: "Receiving, counts and a movement ledger record what came in, what was used and what is still available." },
+      { title: "Costs from recorded values", text: "Batch and per-litre cost come from FIFO lot prices and the quantities recorded on the batch." },
+    ],
+    modes: {
+      business: "Stock lots, supplier details, reservations, barcode support and COA records, with lot availability for production.",
+      home: "Simple stock quantities, minimum levels and a shopping list, with optional recipe costing planned.",
+    },
+    next: "production-management",
+  },
+  "production-management": {
+    question: "What does the team need to do today, and where is each beer right now?",
+    capabilities: [
+      { title: "A board for every role", text: "The production board groups batches by stage and tank, and operators get their own Today list." },
+      { title: "The physical journey of the beer", text: "Transfers, splits and blends between vessels are recorded with volumes and losses." },
+      { title: "Records that stay connected", text: "Operator steps, measurements, deviations and corrective decisions stay with the batch, with an audit trail on closed records." },
+      { title: "Shift handover", text: "Open alerts and production notes pass from one shift to the next." },
+    ],
+    modes: {
+      business: "Made for small breweries: production-floor iPads, tank rounds, cleaning-status warnings and lot-to-batch recall reports.",
+      home: "Not part of Home mode. Homebrewers keep brew day, fermentation and batch records in the shared core workspace.",
+    },
+    next: "quality-laboratory",
+  },
+  "quality-laboratory": {
+    question: "Is this batch within specification, and who decided it can be packaged?",
+    capabilities: [
+      { title: "Specifications per beer", text: "Target ranges for ABV, OG, FG, IBU, colour and pH, plus dissolved oxygen, turbidity and microbiology." },
+      { title: "Lab and sensory records", text: "Laboratory results and tasting scores stay with the batch, and corrections are recorded rather than written over." },
+      { title: "An explicit release decision", text: "Hold, reject or release a batch with a recorded reason before packaging." },
+    ],
+    modes: {
+      business: "Release approval before packaging, sensory panels and HACCP checkpoints with dual sign-off.",
+      home: "Not part of Home mode. Homebrewers record tasting notes on the batch timeline.",
+    },
+    next: "packaging-compliance",
+  },
+  "packaging-compliance": {
+    question: "What was packaged, in which format, and was the tank clean before the beer went in?",
+    capabilities: [
+      { title: "Packaging runs", text: "Bottle, can, keg and UK cask formats, with quantities, losses, packaging efficiency and lot codes." },
+      { title: "Cleaning tied to readiness", text: "CIP chemical, concentration, temperature and verification are recorded, and assigning an uncleaned tank raises a warning." },
+      { title: "Production-side reporting", text: "Jurisdiction-specific tax calculations and report templates support production records; they do not replace accounting or sales systems." },
+    ],
+    modes: {
+      business: "Several container types in one batch, carbonation planning and cask conditioning guidance for the UK market.",
+      home: "Not part of Home mode. Homebrewers plan bottle priming and keg carbonation with the brewing tools.",
+    },
+    next: "team-notifications",
+  },
+  "team-notifications": {
+    question: "Who needs to know about this, and who is allowed to change it?",
+    capabilities: [
+      { title: "One workspace, two modes", text: "Choose Home or Business mode at the start and change it later without losing recipes or history." },
+      { title: "Roles and permissions", text: "Owner, brewmaster, operator, quality, warehouse and read-only auditor roles, plus custom roles." },
+      { title: "Notifications for the right person", text: "In-app inbox, push notifications and an optional daily email summary, with a record of who acknowledged what." },
+      { title: "Approval queues", text: "Recipe approval, quality release and other role-based approvals in one place." },
+    ],
+    modes: {
+      business: "Shared production iPads with personal PINs, shift routing, escalation and shift handover.",
+      home: "Advanced business fields stay out of the way, and you can invite someone to collaborate on a recipe or batch.",
+    },
+    next: "connected-devices",
+  },
+  "connected-devices": {
+    question: "Could readings from your fermenters reach the batch record without anyone retyping them?",
+    capabilities: [
+      { title: "Read-only by design", text: "The planned direction only receives observations; sending control commands to equipment is outside scope." },
+      { title: "Fermentation monitors under evaluation", text: "Adapters for monitors such as Tilt, iSpindel and RAPT are candidates, each subject to implementation and validation." },
+      { title: "Source and calibration context", text: "Planned records would show where a reading came from and the calibration behind it." },
+    ],
+    modes: {
+      business: "The roadmap considers tank-level sensors and read-only industrial gateways later, subject to connector work and security review.",
+      home: "Selected fermentation monitors are the starting point, and manual readings work without any device.",
+    },
+    next: "imports-exports-tools",
+  },
+  "imports-exports-tools": {
+    question: "Can you bring your existing recipes with you, and take your records out again?",
+    capabilities: [
+      { title: "Recipe portability under evaluation", text: "BeerXML, BeerJSON and other established formats are being evaluated, subject to format validation." },
+      { title: "Focused brewing tools", text: "Refractometer correction, carbonation and priming, dilution and unit conversion inside the recipe or batch they belong to." },
+      { title: "Printable records", text: "Brew sheets, tank rounds, fermentation and packaging forms that can be printed and used on the floor." },
+    ],
+    modes: {
+      business: "Tank rounds and production forms support the brewery floor alongside the batch record.",
+      home: "Custom brew-sheet fields, parti-gyle tools, competition forms and bottle and keg carbonation tracking.",
+    },
+    next: "platform-security-data",
+  },
+  "platform-security-data": {
+    question: "Where does your brewing data live, and can you take it with you?",
+    capabilities: [
+      { title: "Apple devices and the web", text: "A native iPad app, an iPhone app for brew day and measurements, and a full web app for Mac and PC browsers." },
+      { title: "One engine, one source of truth", text: "Calculations run on the server, and every client shares the same API and data model." },
+      { title: "Sign-in without passwords", text: "Sign in with Apple or Google, with one-time email links as a fallback." },
+      { title: "Data you can take out", text: "The planned portability scope covers exporting recipes, batches, measurements and files, plus an account-deletion request." },
+    ],
+    modes: {
+      business: "Administrator passkeys, workspace separation, server-side permissions and append-only audit records.",
+      home: "Face ID or PIN app lock and a guided first launch that sets up the workspace and equipment profile.",
+    },
+    next: "analytics-reports",
+  },
+  "analytics-reports": {
+    question: "Are your batches becoming more consistent, and where is volume being lost?",
+    capabilities: [
+      { title: "Plan versus actual", text: "Each batch summary compares targets with recorded results and tasting notes." },
+      { title: "Batch-to-batch comparison", text: "Compare batches made from the same recipe to see how repeatable they are." },
+      { title: "Production reporting", text: "Brewhouse efficiency, volume loss from brew day to packaging and cost per litre." },
+    ],
+    modes: {
+      business: "Tank utilisation, batch throughput, FIFO ingredient cost and recall reports from ingredient lot to packaging run.",
+      home: "Trends for gravity, efficiency and tasting scores across your own batches.",
+    },
+    next: "recipe-design",
+  },
+};
+
+/**
+ * Attaches each feature's page story to its base data. Shared by the
+ * English and Turkish catalogues so both fail the build in the same way.
+ */
+export function withStories(base: FeatureBase[], stories: Record<string, FeatureStory>, label: string): FeaturePage[] {
+  const slugs = new Set(base.map((feature) => feature.slug));
+  return base.map((feature) => {
+    const story = stories[feature.slug];
+    if (!story) throw new Error(`${label}: feature ${feature.slug} has no page story`);
+    if (!story.question.trim()) throw new Error(`${label}: feature ${feature.slug} needs a producer question`);
+    if (story.capabilities.length < 3 || story.capabilities.length > 4) {
+      throw new Error(`${label}: feature ${feature.slug} must show 3 or 4 main capabilities`);
+    }
+    if (story.capabilities.some((capability) => !capability.title.trim() || !capability.text.trim())) {
+      throw new Error(`${label}: feature ${feature.slug} has an empty capability`);
+    }
+    if (!story.modes.business.trim() || !story.modes.home.trim()) {
+      throw new Error(`${label}: feature ${feature.slug} needs Business and Home mode text`);
+    }
+    if (story.next === feature.slug || !slugs.has(story.next)) {
+      throw new Error(`${label}: feature ${feature.slug} has an invalid next feature: ${story.next}`);
+    }
+    return { ...feature, ...story };
+  });
+}
+
+export const features: FeaturePage[] = withStories(featureBase, featureStories, "features.ts");
 
 const seenFeatureSlugs = new Set<string>();
 for (const feature of features) {
