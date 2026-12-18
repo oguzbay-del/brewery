@@ -133,7 +133,13 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise
 };
 
 const screen = new URLSearchParams(location.search).get('screen') ?? 'custom-ingredient';
-document.documentElement.lang = new URLSearchParams(location.search).get('lang') ?? 'en';
+const lang = (new URLSearchParams(location.search).get('lang') ?? 'en')
+  .toLowerCase()
+  .startsWith('tr')
+  ? 'tr'
+  : 'en';
+document.documentElement.lang = lang;
+localStorage.setItem('demleme.locale', lang);
 document.documentElement.dataset.theme =
   new URLSearchParams(location.search).get('theme') ?? 'light';
 

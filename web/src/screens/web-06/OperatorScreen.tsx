@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { listBatches, type Batch } from './api';
 import { ApiState } from './ApiState';
-import { web06Text } from './text';
+import { formatLitres, web06Text } from './text';
 
 type State =
   | { kind: 'loading' }
@@ -94,7 +94,7 @@ export function OperatorScreen({ workspaceId, onOpenBatch }: OperatorScreenProps
                   </div>
                   <strong>{batch.name}</strong>
                   {typeof batch.target_volume_l === 'number' && (
-                    <span>{batch.target_volume_l.toLocaleString()} L</span>
+                    <span>{formatLitres(batch.target_volume_l)}</span>
                   )}
                   {onOpenBatch && (
                     <button type="button" onClick={() => onOpenBatch(batch.id)}>

@@ -24,7 +24,7 @@ import { OperatorScreen } from './OperatorScreen';
 import { PackageTypesScreen } from './PackageTypesScreen';
 
 beforeEach(() => {
-  document.documentElement.lang = 'en';
+  localStorage.setItem('demleme.locale', 'en');
   for (const mock of Object.values(api)) mock.mockReset();
   api.listIngredients.mockResolvedValue({ items: [], next_cursor: null });
   api.listEquipment.mockResolvedValue({

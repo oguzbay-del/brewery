@@ -1,7 +1,9 @@
+import { resolveLocale, translate } from '../../i18n/catalog';
+
 export type Web06Locale = 'tr' | 'en';
 
 export function web06Locale(): Web06Locale {
-  return document.documentElement.lang.toLowerCase().startsWith('tr') ? 'tr' : 'en';
+  return resolveLocale();
 }
 
 const text = {
@@ -177,4 +179,20 @@ export type Web06Text = (typeof text)[Web06Locale];
 
 export function web06Text(): Web06Text {
   return text[web06Locale()];
+}
+
+/** Formats a percent value (75 means 75 %) for the active locale. */
+export function formatPercent(value: number, locale: Web06Locale = web06Locale()): string {
+  return new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: 'percent',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(value);
+}
+
+/** Formats a volume in litres for the active locale, with the catalog unit symbol. */
+export function formatLitres(value: number, locale: Web06Locale = web06Locale()): string {
+  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+  return `${number} ${translate('units.l.symbol', locale)}`;
 }
