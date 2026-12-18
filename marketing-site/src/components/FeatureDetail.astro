@@ -1,0 +1,221 @@
+---
+/**
+ * Body of a feature detail page (EN and TR).
+ * Order: producer question, one product screen with its caption, 3–4 main
+ * capabilities, the Business/Home difference, the full scope in a native
+ * <details>, then the related module and the next feature to read.
+ * Styles live in src/styles/feature-detail.css.
+ */
+import PagePhoto from "./PagePhoto.astro";
+import { featurePhoto } from "../data/photos";
+import { placements, screens } from "../data/productScreens";
+import { moduleLabels } from "../data/modules";
+import { moduleLabelsTr } from "../data/modules.tr";
+import { audienceLabelTr } from "../data/features.tr";
+import type { FeaturePage } from "../data/features";
+
+interface Props { feature: FeaturePage; features: FeaturePage[]; lang: "en" | "tr" }
+const { feature, features, lang } = Astro.props;
+const tr = lang === "tr";
+const base = import.meta.env.BASE_URL;
+const prefix = tr ? `${base}tr/` : base;
+
+const t = tr
+  ? {
+      lead: feature.summary,
+      questionLabel: "Üreticinin sorusu",
+      module: "Modül",
+      screenEyebrow: "ÜRÜN TASARIMINDAN",
+      screenTitle: "Ekranda iş akışı",
+      screenNote: "Konsept önizlemesi · Türkçe arayüz",
+      panHint: "Ayrıntılar için ekranı yatay kaydırın.",
+      openFull: "Tam boy aç",
+      truncated: "Kaynak görselin alt bölümü eksik.",
+      moreScreens: "Diğer konsept ekranlar:",
+      capsEyebrow: "ANA YETENEKLER",
+      capsTitle: "Size neyi kolaylaştırır",
+      modesEyebrow: "İŞLETME VE EV",
+      modesTitle: "İki mod nasıl ayrılır",
+      business: "İşletme modu",
+      businessFor: "Profesyonel bira üreticileri için",
+      home: "Ev modu",
+      homeFor: "Ev biracıları için",
+      scope: "Tüm kapsamı görün",
+      scopeCount: (items: number, groups: number) => `${groups} grupta ${items} madde`,
+      moduleEyebrow: (n: number) => (n > 1 ? "İLGİLİ MODÜLLER" : "İLGİLİ MODÜL"),
+      moduleText: "Modülün hangi yolda yer aldığını ve başka neleri kapsadığını görün.",
+      moduleLink: (label: string) => `${label} modülü`,
+      nextAria: "İlgili modül ve sonraki adım",
+      nextEyebrow: "SIRADAKİ",
+      nextCta: (title: string) => `${title} sayfasına geçin`,
+      allFeatures: "Tüm ürün özellikleri",
+    }
+  : {
+      lead: `Planned scope: ${feature.summary}`,
+      questionLabel: "The brewer's question",
+      module: "Module",
+      screenEyebrow: "FROM THE PRODUCT DESIGN",
+      screenTitle: "The workflow on screen",
+      screenNote: "Concept preview · Turkish interface",
+      panHint: "Scroll the screen horizontally for details.",
+      openFull: "Open full size",
+      truncated: "The source image is cut off at the bottom.",
+      moreScreens: "More concept screens:",
+      capsEyebrow: "KEY CAPABILITIES",
+      capsTitle: "What it helps you do",
+      modesEyebrow: "BUSINESS AND HOME",
+      modesTitle: "How the two modes differ",
+      business: "Business mode",
+      businessFor: "For professional breweries",
+      home: "Home mode",
+      homeFor: "For homebrewers",
+      scope: "See the full scope",
+      scopeCount: (items: number, groups: number) => `${items} items in ${groups} groups`,
+      moduleEyebrow: (n: number) => (n > 1 ? "RELATED MODULES" : "RELATED MODULE"),
+      moduleText: "See which path includes it and what else the module covers.",
+      moduleLink: (label: string) => `${label} module`,
+      nextAria: "Related module and next step",
+      nextEyebrow: "NEXT",
+      nextCta: (title: string) => `Continue to ${title}`,
+      allFeatures: "All product features",
+    };
+
+const labels = tr ? moduleLabelsTr : moduleLabels;
+const audiences = feature.audiences.map((audience) => (tr ? audienceLabelTr[audience] : audience));
+const photo = featurePhoto(feature.slug);
+
+const screenKeys = placements[`features/${feature.slug}`] ?? [];
+const [primaryKey, ...moreKeys] = screenKeys;
+const screenSrc = (key: string) => `${base}images/product/${key}.webp`;
+const primary = primaryKey ? screens[primaryKey] : undefined;
+const [screenTitle, screenCaption] = primary ? primary[lang] : ["", ""];
+const wide = primary ? primary.width > 1500 : false;
+const truncated = primaryKey === "inv" || primaryKey === "fe" || primaryKey === "hw";
+
+const itemCount = feature.sections.reduce((sum, section) => sum + section.items.length, 0);
+const next = features.find((candidate) => candidate.slug === feature.next)!;
+const pad = (n: number) => String(n).padStart(2, "0");
+---
+<section class="fd-hero fd-wrap" aria-labelledby="fd-title">
+  <p class="eyebrow feature-detail-chip"><span class="eyebrow-line"></span> {feature.eyebrow}</p>
+  <h1 id="fd-title" class="fd-title">{feature.title}</h1>
+  <p class="fd-question"><span class="fd-question-label">{t.questionLabel}</span>{feature.question}</p>
+  <p class="fd-lead">{t.lead}</p>
+  <div class="feature-tags">
+    {audiences.map((audience) => <span class="feature-tag">{audience}</span>)}
+    {feature.modules.map((moduleId) => <a class="feature-tag feature-module-tag" href={`${prefix}modules/#${moduleId}`}>{t.module} · {labels[moduleId]}</a>)}
+  </div>
+</section>
+
+{photo && <div class="page-photo-band"><PagePhoto name={photo} lang={lang} eager /></div>}
+
+{primary && primaryKey && (
+  <section id="product-screens" class="fd-screen fd-wrap" aria-labelledby="fd-screen-title">
+    <div class="fd-head">
+      <p class="eyebrow"><span class="eyebrow-line"></span> {t.screenEyebrow}</p>
+      <h2 id="fd-screen-title">{t.screenTitle}</h2>
+    </div>
+    <figure class="fd-screen-figure">
+      <div class="fd-screen-frame">
+        <p class="fd-screen-note">{t.screenNote}</p>
+        {wide && <p class="fd-pan-hint">{t.panHint}</p>}
+        <div class:list={["fd-screen-crop", { "fd-wide": wide }]} tabindex={wide ? 0 : undefined} role={wide ? "region" : undefined} aria-label={wide ? screenTitle : undefined}>
+          <img src={screenSrc(primaryKey)} width={primary.width} height={primary.height} alt={screenTitle} loading="lazy" decoding="async" />
+        </div>
+      </div>
+      <figcaption>
+        <strong>{screenTitle}</strong>
+        <p>{screenCaption}</p>
+        {truncated && <p class="fd-screen-note">{t.truncated}</p>}
+        <a href={screenSrc(primaryKey)} aria-label={`${screenTitle} · ${t.openFull}`}>{t.openFull} <span aria-hidden="true">↗</span></a>
+      </figcaption>
+    </figure>
+    {moreKeys.length > 0 && (
+      <p class="fd-more-screens">
+        {t.moreScreens}{" "}
+        {moreKeys.map((key, index) => (
+          <>
+            {index > 0 && <span aria-hidden="true"> · </span>}
+            <a href={screenSrc(key)}>{screens[key][lang][0]}</a>
+          </>
+        ))}
+      </p>
+    )}
+  </section>
+)}
+
+<section class="fd-caps fd-wrap" aria-labelledby="fd-caps-title">
+  <div class="fd-head">
+    <p class="eyebrow"><span class="eyebrow-line"></span> {t.capsEyebrow}</p>
+    <h2 id="fd-caps-title">{t.capsTitle}</h2>
+  </div>
+  <ul class:list={["fd-cap-grid", `fd-cap-grid-${feature.capabilities.length}`]} role="list">
+    {feature.capabilities.map((capability, index) => (
+      <li class="fd-cap">
+        <span class="fd-cap-index" aria-hidden="true">{pad(index + 1)}</span>
+        <h3>{capability.title}</h3>
+        <p>{capability.text}</p>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<section class="fd-modes fd-wrap" aria-labelledby="fd-modes-title">
+  <div class="fd-head">
+    <p class="eyebrow"><span class="eyebrow-line"></span> {t.modesEyebrow}</p>
+    <h2 id="fd-modes-title">{t.modesTitle}</h2>
+  </div>
+  <div class="fd-mode-grid">
+    <div class="fd-mode fd-mode-business">
+      <h3>{t.business}</h3>
+      <p class="fd-mode-for">{t.businessFor}</p>
+      <p>{feature.modes.business}</p>
+    </div>
+    <div class="fd-mode fd-mode-home">
+      <h3>{t.home}</h3>
+      <p class="fd-mode-for">{t.homeFor}</p>
+      <p>{feature.modes.home}</p>
+    </div>
+  </div>
+  {feature.note && <p class="fd-note">{feature.note}</p>}
+</section>
+
+<section class="fd-scope fd-wrap">
+  <details class="fd-scope-details">
+    <summary>
+      <span class="fd-scope-title">{t.scope}</span>
+      <span class="fd-scope-count">{t.scopeCount(itemCount, feature.sections.length)}</span>
+    </summary>
+    <div class="fd-scope-body">
+      {feature.sections.map((section) => (
+        <section class="fd-scope-group">
+          <h3>{section.heading}</h3>
+          <p>{section.intro}</p>
+          <ul>{section.items.map((item) => <li>{item}</li>)}</ul>
+        </section>
+      ))}
+    </div>
+  </details>
+</section>
+
+<section class="fd-next fd-wrap" aria-label={t.nextAria}>
+  <div class="fd-next-grid">
+    <div class="fd-next-module">
+      <p class="eyebrow"><span class="eyebrow-line"></span> {t.moduleEyebrow(feature.modules.length)}</p>
+      <h2>{feature.modules.map((moduleId) => labels[moduleId]).join(" · ")}</h2>
+      <p>{t.moduleText}</p>
+      <ul class="fd-module-links" role="list">
+        {feature.modules.map((moduleId) => <li><a href={`${prefix}modules/#${moduleId}`}>{t.moduleLink(labels[moduleId])} <span aria-hidden="true">→</span></a></li>)}
+      </ul>
+    </div>
+    <div class="fd-next-feature">
+      <p class="eyebrow"><span class="eyebrow-line"></span> {t.nextEyebrow}</p>
+      <h2>{next.title}</h2>
+      <p>{next.question}</p>
+      <div class="fd-next-actions">
+        <a class="button button-primary" href={`${prefix}features/${next.slug}/`}>{t.nextCta(next.title)} <span aria-hidden="true">→</span></a>
+        <a class="fd-all-link" href={`${prefix}features/`}>{t.allFeatures}</a>
+      </div>
+    </div>
+  </div>
+</section>
