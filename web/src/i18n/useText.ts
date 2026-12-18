@@ -1,17 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import { resolveLocale, translate, type Locale, type TextKey, type TextParams } from './catalog';
+import { useCallback } from 'react';
+import { translate, type TextKey, type TextParams } from './catalog';
+import { useLocale } from './locale';
 
-function useLocale(): Locale {
-  const [locale, setLocale] = useState<Locale>(() => resolveLocale());
-
-  useEffect(() => {
-    const update = (): void => setLocale(resolveLocale());
-    window.addEventListener('storage', update);
-    return () => window.removeEventListener('storage', update);
-  }, []);
-
-  return locale;
-}
+export { useLocale };
 
 export function useText(key: TextKey, params: TextParams = {}): string {
   return translate(key, useLocale(), params);

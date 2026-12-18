@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../../api/client';
 import type {
   FermentationProfile,
@@ -17,23 +17,9 @@ vi.mock('../../api/client', () => ({
 
 const apiFetchMock = vi.mocked(apiFetch);
 
-function jsonResponse(body: unknown, ok = true): Response {
-  return {
-    ok,
-    json: async () => body,
-  } as unknown as Response;
-}
-
 describe('fermentation profile API', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    vi.stubEnv('VITE_API_BASE_URL', '');
-    vi.stubGlobal('crypto', { randomUUID: () => 'request-id-fixed' });
-  });
-
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.unstubAllGlobals();
   });
 
   it('getFermentationProfile calls the profile path with the signal', async () => {
@@ -68,36 +54,18 @@ describe('fermentation profile API', () => {
 
   it('updateFermentationProfile sends a merge-patch with the If-Match header', async () => {
     const updated = { id: 'p1' } as unknown as FermentationProfile;
-    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse(updated));
-    vi.stubGlobal('fetch', fetchMock);
+    apiFetchMock.mockResolvedValueOnce(updated);
     const body = { name: 'Lager' } as unknown as FermentationProfilePatch;
 
-    const result = await updateFermentationProfile('ws-1', 'p-1', body, 3);
+    const result = await updateFermentationProfile('ws-1', 'p/1', body, 3);
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('/v1/workspaces/ws-1/fermentation-profiles/p-1');
-    expect(init.method).toBe('PATCH');
-    expect(init.credentials).toBe('include');
-    expect(init.body).toBe(JSON.stringify(body));
-    expect(init.headers).toMatchObject({
-      Accept: 'application/json',
-      'Content-Type': 'application/merge-patch+json',
-      'If-Match': '"3"',
-      'X-Request-ID': 'request-id-fixed',
+    expect(apiFetchMock).toHaveBeenCalledTimes(1);
+    expect(apiFetchMock).toHaveBeenCalledWith('/v1/workspaces/ws-1/fermentation-profiles/p%2F1', {
+      method: 'PATCH',
+      body,
+      contentType: 'application/merge-patch+json',
+      ifMatch: '"3"',
     });
-    expect(result).toEqual(updated);
-  });
-
-  it('updateFermentationProfile removes a trailing slash from the base URL', async () => {
-    vi.stubEnv('VITE_API_BASE_URL', 'https://api.example.com/');
-    const updated = { id: 'p1' } as unknown as FermentationProfile;
-    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse(updated));
-    vi.stubGlobal('fetch', fetchMock);
-
-    await updateFermentationProfile('ws-1', 'p-1', {} as unknown as FermentationProfilePatch, 1);
-
-    const [url] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('https://api.example.com/v1/workspaces/ws-1/fermentation-profiles/p-1');
+    expect(result).toBe(updated);
   });
 });

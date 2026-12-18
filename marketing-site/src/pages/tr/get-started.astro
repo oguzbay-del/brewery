@@ -83,7 +83,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
                 <label class="choice-card"><input type="radio" name="audience" value="home" aria-label="Ev biracısı planı" /><span class="choice-check" aria-hidden="true">✓</span><strong>Ev biracısıyım</strong><small>Reçeteler, demleme günleri ve parti öğrenimi için tek bir kişisel çalışma alanı.</small><span class="choice-meta">1 kullanıcı · planlanan 3 aylık deneme (etkin değil)</span></label>
                 <label class="choice-card"><input type="radio" name="audience" value="business" aria-label="Profesyonel bira üreticisi planı" /><span class="choice-check" aria-hidden="true">✓</span><strong>Profesyonel bir bira üreticisiyim</strong><small>Reçete standartları, üretim bağlamı ve parti kayıtları için bir ekip çalışma alanı.</small><span class="choice-meta">5+ kullanıcı · planlanan 1 aylık deneme (etkin değil)</span></label>
               </div>
-              <div class="choice-links"><a href={`${base}tr/homebrewers/`}>Ev biracılarını keşfedin ↗</a><a href={`${base}tr/breweries/`}>Bira üreticilerini keşfedin ↗</a></div>
+              <div class="choice-links"><a href={`${base}tr/homebrewers/`}>Ev biracılarını keşfedin <span aria-hidden="true">→</span></a><a href={`${base}tr/breweries/`}>Bira üreticilerini keşfedin <span aria-hidden="true">→</span></a></div>
               <p class="step-helper">Hangi yolun uygun olduğundan emin değil misiniz? <a href={`${base}tr/compare/`}>Ev ve bira üreticisi özelliklerini karşılaştırın</a>.</p>
             </section>
 
@@ -135,7 +135,7 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
           <p class="eyebrow">SEÇİMİNİZ</p><h2>Plan <em>özeti</em></h2>
           <dl><div><dt>Üretim türü</dt><dd id="summary-audience">Bir yol seçin</dd></div><div><dt>Kullanıcılar</dt><dd id="summary-seats">—</dd></div><div><dt>Süre</dt><dd id="summary-term">Aylık</dd></div><div><dt>Planlanan indirim</dt><dd id="summary-discount">%0</dd></div><div><dt>Deneme</dt><dd id="summary-trial">Bir yol seçin</dd></div></dl>
           <p class="summary-note">Yalnızca planlanan koşullar: Ev için planlanan üç aylık, bira üreticisi için planlanan bir aylık deneme vardır. Bu önizlemede iki deneme de etkin değildir.</p>
-          <a href={`${base}tr/compare/`}>Özellikleri karşılaştırın ↗</a>
+          <a href={`${base}tr/compare/`}>Özellikleri karşılaştırın <span aria-hidden="true">→</span></a>
         </aside>
       </section>
     </main>

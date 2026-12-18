@@ -1,6 +1,8 @@
 // Typed calls for the E13 screen. The calculation engine runs on the server.
 // This module reads data and formats the values for the table only.
 
+import { apiFetch } from '../../api/client';
+
 export interface MashStepRow {
   id: string;
   name: string;
@@ -68,35 +70,6 @@ export interface RecipeVersionDto {
   mash_snapshot?: RecipeVersionMashSnapshot | null;
 }
 
-interface RequestOptions {
-  method?: string;
-  body?: string;
-  headers?: Record<string, string>;
-}
-
-async function requestJson<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const headers: Record<string, string> = {
-    accept: 'application/json',
-    ...(options.headers ?? {}),
-  };
-  if (options.body !== undefined && headers['content-type'] === undefined) {
-    headers['content-type'] = 'application/json';
-  }
-  const response = await fetch(path, {
-    method: options.method ?? 'GET',
-    credentials: 'include',
-    headers,
-    body: options.body,
-  });
-  if (!response.ok) {
-    throw new Error(`Request failed: ${response.status}`);
-  }
-  if (response.status === 204) {
-    return undefined as unknown as T;
-  }
-  return (await response.json()) as T;
-}
-
 function methodLabel(kind: string): string {
   switch (kind) {
     case 'infusion':
@@ -145,11 +118,11 @@ export function mashStepsFromSnapshot(
 }
 
 export function listMashProfiles(workspaceId: string): Promise<MashProfileListDto> {
-  return requestJson<MashProfileListDto>(`/v1/workspaces/${workspaceId}/mash-profiles`);
+  return apiFetch<MashProfileListDto>(`/v1/workspaces/${workspaceId}/mash-profiles`);
 }
 
 export function getMashProfile(workspaceId: string, id: string): Promise<MashProfileDto> {
-  return requestJson<MashProfileDto>(`/v1/workspaces/${workspaceId}/mash-profiles/${id}`);
+  return apiFetch<MashProfileDto>(`/v1/workspaces/${workspaceId}/mash-profiles/${id}`);
 }
 
 export function createMashProfile(
@@ -157,10 +130,10 @@ export function createMashProfile(
   body: MashProfileCreateDto,
   idempotencyKey: string,
 ): Promise<MashProfileDto> {
-  return requestJson<MashProfileDto>(`/v1/workspaces/${workspaceId}/mash-profiles`, {
+  return apiFetch<MashProfileDto>(`/v1/workspaces/${workspaceId}/mash-profiles`, {
     method: 'POST',
-    headers: { 'idempotency-key': idempotencyKey },
-    body: JSON.stringify(body),
+    body,
+    idempotencyKey,
   });
 }
 
@@ -170,28 +143,21 @@ export function updateMashProfile(
   body: MashProfilePatchDto,
   etag?: string,
 ): Promise<MashProfileDto> {
-  const headers: Record<string, string> = { 'content-type': 'application/merge-patch+json' };
-  if (etag) {
-    headers['if-match'] = etag;
-  }
-  return requestJson<MashProfileDto>(`/v1/workspaces/${workspaceId}/mash-profiles/${id}`, {
+  return apiFetch<MashProfileDto>(`/v1/workspaces/${workspaceId}/mash-profiles/${id}`, {
     method: 'PATCH',
-    headers,
-    body: JSON.stringify(body),
+    body,
+    contentType: 'application/merge-patch+json',
+    ifMatch: etag || undefined,
   });
 }
 
 export function deleteMashProfile(workspaceId: string, id: string, etag?: string): Promise<void> {
-  const headers: Record<string, string> = {};
-  if (etag) {
-    headers['if-match'] = etag;
-  }
-  return requestJson<void>(`/v1/workspaces/${workspaceId}/mash-profiles/${id}`, {
+  return apiFetch<void>(`/v1/workspaces/${workspaceId}/mash-profiles/${id}`, {
     method: 'DELETE',
-    headers,
+    ifMatch: etag || undefined,
   });
 }
 
 export function getRecipeVersion(workspaceId: string, id: string): Promise<RecipeVersionDto> {
-  return requestJson<RecipeVersionDto>(`/v1/workspaces/${workspaceId}/recipe-versions/${id}`);
+  return apiFetch<RecipeVersionDto>(`/v1/workspaces/${workspaceId}/recipe-versions/${id}`);
 }

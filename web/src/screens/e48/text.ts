@@ -1,7 +1,9 @@
+import { resolveLocale } from '../../i18n/catalog';
+
 export type E48Locale = 'tr' | 'en';
 
 export function e48Locale(): E48Locale {
-  return document.documentElement.lang.toLowerCase().startsWith('tr') ? 'tr' : 'en';
+  return resolveLocale();
 }
 
 const text = {

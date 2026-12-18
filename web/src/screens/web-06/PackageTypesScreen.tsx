@@ -3,7 +3,7 @@ import { ApiError } from '../../api/errors';
 import { createPackageType, listPackageTypes } from './api';
 import type { CreatePackageType, PackageType } from './api';
 import { ApiState, FormError } from './ApiState';
-import { web06Text } from './text';
+import { formatLitres, web06Text } from './text';
 
 export interface PackageTypesScreenProps {
   workspaceId: string;
@@ -206,7 +206,7 @@ export function PackageTypesScreen({ workspaceId, canWrite = true }: PackageType
                 <strong>{item.name}</strong>
                 <div className="web06-meta">
                   <span>{kindLabels[item.kind as (typeof kinds)[number]] ?? item.kind}</span>
-                  <span>{item.volume_l.toLocaleString()} L</span>
+                  <span>{formatLitres(item.volume_l)}</span>
                   {item.material && <span>{item.material}</span>}
                   <span>{item.system ? strings.system : strings.workspace}</span>
                 </div>

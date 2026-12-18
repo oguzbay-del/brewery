@@ -1,4 +1,5 @@
 import { fermentationLabels } from '../../i18n/productScreenLabels';
+import { useLocale } from '../../i18n/locale';
 import { useTranslate } from '../../i18n/useText';
 import { useModuleAccess, type ModuleAccess } from '../../modules/ModulesProvider';
 import FermentationMeasurements from './FermentationMeasurements';
@@ -17,6 +18,7 @@ function hostWritePermissionFor(moduleAccess: ModuleAccess): 'granted' | 'denied
 export function E06Route({ workspaceId, batchId }: E06RouteProps) {
   const moduleAccess = useModuleAccess('core');
   const translate = useTranslate();
+  const locale = useLocale();
 
   return (
     <FermentationMeasurements
@@ -25,7 +27,7 @@ export function E06Route({ workspaceId, batchId }: E06RouteProps) {
       moduleAccess={moduleAccess}
       hostWritePermission={hostWritePermissionFor(moduleAccess)}
       labels={fermentationLabels(translate)}
-      locale={document.documentElement.lang || 'en'}
+      locale={locale}
     />
   );
 }

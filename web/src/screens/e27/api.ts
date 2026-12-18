@@ -1,6 +1,5 @@
 import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch } from '../../api/client';
-import { apiErrorFromResponse } from '../../api/errors';
 
 export type FermentationProfile = components['schemas']['FermentationProfile'];
 export type FermentationProfileCreate = components['schemas']['FermentationProfileCreate'];
@@ -27,25 +26,17 @@ export function createFermentationProfile(
   return apiFetch(base(workspaceId), { method: 'POST', body, idempotencyKey });
 }
 
-/** The update contract is merge-patch with `If-Match`. `apiFetch` forces the JSON type. */
-export async function updateFermentationProfile(
+/** The update contract is merge-patch with `If-Match`. */
+export function updateFermentationProfile(
   workspaceId: string,
   profileId: string,
   body: FermentationProfilePatch,
   version: number,
 ): Promise<FermentationProfile> {
-  const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/+$/, '');
-  const response = await fetch(`${baseUrl}${base(workspaceId)}/${encodeURIComponent(profileId)}`, {
+  return apiFetch<FermentationProfile>(`${base(workspaceId)}/${encodeURIComponent(profileId)}`, {
     method: 'PATCH',
-    credentials: 'include',
-    headers: {
-      Accept: 'application/json',
-      'Content-Type': 'application/merge-patch+json',
-      'If-Match': `"${version}"`,
-      'X-Request-ID': crypto.randomUUID(),
-    },
-    body: JSON.stringify(body),
+    body,
+    contentType: 'application/merge-patch+json',
+    ifMatch: `"${version}"`,
   });
-  if (!response.ok) throw await apiErrorFromResponse(response);
-  return (await response.json()) as FermentationProfile;
 }

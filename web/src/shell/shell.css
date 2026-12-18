@@ -126,14 +126,16 @@
   color: var(--tint);
 }
 
-.app-shell__theme-control {
+.app-shell__theme-control,
+.app-shell__language-control {
   display: flex;
   align-items: center;
   gap: var(--space-2);
   color: var(--label2);
 }
 
-.app-shell__theme-control select {
+.app-shell__theme-control select,
+.app-shell__language-control select {
   min-height: 44px;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--sep);

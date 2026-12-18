@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   applyImport,
   createImport,
@@ -12,7 +12,10 @@ import {
 
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
-vi.mock('../api/client', () => ({ apiFetch }));
+vi.mock('../api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../api/client')>()),
+  apiFetch,
+}));
 
 describe('import paths', () => {
   it('url encodes workspace and import ids', () => {
@@ -22,24 +25,16 @@ describe('import paths', () => {
 });
 
 describe('createImport', () => {
-  beforeEach(() => {
-    vi.stubGlobal('fetch', vi.fn());
-  });
-
   it('uploads raw bytes with format and file-name query parameters', async () => {
-    vi.mocked(fetch).mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          id: 'imp-1',
-          format: 'beerxml',
-          status: 'parsed',
-          recipes: [],
-          equipment: [],
-          warnings: [],
-        }),
-        { status: 201, headers: { 'Content-Type': 'application/json' } },
-      ),
-    );
+    apiFetch.mockReset();
+    apiFetch.mockResolvedValue({
+      id: 'imp-1',
+      format: 'beerxml',
+      status: 'parsed',
+      recipes: [],
+      equipment: [],
+      warnings: [],
+    });
     const file = new File(['<recipes/>'], 'recipe.xml', { type: 'text/xml' });
     const preview = await createImport(
       'ws 1',
@@ -48,14 +43,16 @@ describe('createImport', () => {
     );
 
     expect(preview.id).toBe('imp-1');
-    const call = vi.mocked(fetch).mock.calls[0];
-    if (!call) throw new Error('fetch was not called');
-    const [url, init] = call;
-    expect(String(url)).toBe('/v1/workspaces/ws%201/imports?format=beerxml&file_name=recipe.xml');
-    expect(init?.method).toBe('POST');
-    expect(new Headers(init?.headers).get('Content-Type')).toBe('application/octet-stream');
-    expect(new Headers(init?.headers).get('Idempotency-Key')).toBe('key-1');
-    expect(init?.body).toBe(file);
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/v1/workspaces/ws%201/imports?format=beerxml&file_name=recipe.xml',
+      {
+        method: 'POST',
+        rawBody: file,
+        contentType: 'application/octet-stream',
+        idempotencyKey: 'key-1',
+      },
+    );
   });
 });
 

@@ -1,3 +1,4 @@
+import { useLocale } from './i18n/locale';
 import { useText } from './i18n/useText';
 import { AppShell, type ShellLabels } from './shell/AppShell';
 import { RouteContent } from './shell/routes';
@@ -7,6 +8,7 @@ import { WorkspaceProvider } from './workspace/WorkspaceProvider';
 import './shell/shell.css';
 
 export default function App() {
+  const locale = useLocale();
   const labels: ShellLabels = {
     appName: useText('ui.shell.app_name'),
     skipToContent: useText('ui.shell.skip_to_content'),
@@ -29,7 +31,8 @@ export default function App() {
       <WorkspaceProvider>
         <ModulesProvider>
           <AppShell labels={labels}>
-            <RouteContent labels={labels} />
+            {/* Screens read the locale when they mount, so a new locale mounts them again. */}
+            <RouteContent key={locale} labels={labels} />
           </AppShell>
         </ModulesProvider>
       </WorkspaceProvider>

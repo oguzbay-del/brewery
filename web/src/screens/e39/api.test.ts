@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../api/client', () => ({
   apiFetch: vi.fn(),
+  newUuid: () => 'uuid-1',
 }));
 
 import { apiFetch } from '../../api/client';
@@ -60,8 +61,7 @@ describe('createVesselTransfer', () => {
     await createVesselTransfer('ws-1', 'v-1', transferBody);
 
     const options = apiFetchMock.mock.calls[0]?.[1];
-    expect(options?.idempotencyKey).toBeTypeOf('string');
-    expect(options?.idempotencyKey).not.toBe('');
+    expect(options?.idempotencyKey).toBe('uuid-1');
   });
 
   it('propagates a 422 ApiError for merge', async () => {

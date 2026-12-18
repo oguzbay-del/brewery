@@ -20,7 +20,6 @@ const step = {
 describe('brew-day API', () => {
   beforeEach(() => {
     apiFetch.mockReset();
-    vi.stubGlobal('fetch', vi.fn());
   });
 
   it('loads ordered steps from the batch steps endpoint', async () => {
@@ -47,22 +46,23 @@ describe('brew-day API', () => {
 
   it('sends only allowed patch fields with the merge-patch content type and version', async () => {
     const updatedStep = { ...step, status: 'running' };
-    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify(updatedStep), { status: 200 }));
+    apiFetch.mockResolvedValue(updatedStep);
 
-    await updateBrewDayStep('workspace-id', 'batch-id', step, {
-      status: 'running',
-      input_source: 'manual',
-    });
+    await expect(
+      updateBrewDayStep('workspace-id', 'batch-id', step, {
+        status: 'running',
+        input_source: 'manual',
+      }),
+    ).resolves.toBe(updatedStep);
 
-    const [url, options] = vi.mocked(fetch).mock.calls[0]!;
-    const headers = new Headers(options?.headers);
-    expect(url).toBe('/v1/workspaces/workspace-id/batches/batch-id/steps/step%2Fid');
-    expect(options).toMatchObject({ method: 'PATCH', credentials: 'include' });
-    expect(headers.get('Content-Type')).toBe('application/merge-patch+json');
-    expect(headers.get('If-Match')).toBe('"3"');
-    expect(JSON.parse(String(options?.body))).toEqual({
-      status: 'running',
-      input_source: 'manual',
-    });
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/v1/workspaces/workspace-id/batches/batch-id/steps/step%2Fid',
+      {
+        method: 'PATCH',
+        body: { status: 'running', input_source: 'manual' },
+        contentType: 'application/merge-patch+json',
+        ifMatch: '"3"',
+      },
+    );
   });
 });

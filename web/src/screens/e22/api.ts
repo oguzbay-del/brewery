@@ -1,5 +1,5 @@
 import type { components, operations } from '../../../../sozlesme/istemci/typescript/src/schema';
-import { apiFetch } from '../../api/client';
+import { apiFetch, newUuid } from '../../api/client';
 
 export type CipRun = components['schemas']['CipRun'];
 export type CipRunList = components['schemas']['CipRunList'];
@@ -26,14 +26,6 @@ export type CipRunListOptions = Omit<CipRunListQuery, 'workspace' | 'workspace_i
 export interface CreateRunOptions {
   signal?: AbortSignal;
   idempotencyKey?: string;
-}
-
-function newIdempotencyKey(): string {
-  const cryptoObject = (globalThis as { crypto?: { randomUUID?: () => string } }).crypto;
-  if (cryptoObject?.randomUUID) {
-    return cryptoObject.randomUUID();
-  }
-  return `${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
 /**
@@ -71,7 +63,7 @@ export function createCipRun(
   options: CreateRunOptions = {},
 ): Promise<CipRun> {
   const { signal } = options;
-  const idempotencyKey = options.idempotencyKey ?? newIdempotencyKey();
+  const idempotencyKey = options.idempotencyKey ?? newUuid();
   const path = `/v1/workspaces/${encodeURIComponent(workspaceId)}/cip-runs`;
   return apiFetch(path, {
     method: 'POST',
@@ -94,7 +86,7 @@ export function createPackagingRun(
   options: CreateRunOptions = {},
 ): Promise<PackagingRun> {
   const { signal } = options;
-  const idempotencyKey = options.idempotencyKey ?? newIdempotencyKey();
+  const idempotencyKey = options.idempotencyKey ?? newUuid();
   const path = `/v1/workspaces/${encodeURIComponent(workspaceId)}/packaging-runs`;
   return apiFetch(path, {
     method: 'POST',

@@ -8,7 +8,7 @@ import {
   type WaterCalculateResponse,
   type WaterProfile,
 } from './api';
-import { e12Text, type E12Text } from './text';
+import { e12Locale, e12Text, type E12Text } from './text';
 
 const SALT_IDS = [
   'gypsum',
@@ -76,7 +76,7 @@ function loadState(load: Load, text: E12Text, retry: () => void): E12ScreenState
 }
 
 function format(value: number): string {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
+  return new Intl.NumberFormat(e12Locale(), { maximumFractionDigits: 2 }).format(value);
 }
 
 function acidConcentration(
