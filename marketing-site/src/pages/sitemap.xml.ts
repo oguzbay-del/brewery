@@ -17,9 +17,11 @@ const routes = [
   "compare/",
   "modules/",
   "features/",
+  "contact/",
+  "legal/",
   ...features.map((feature) => `features/${feature.slug}/`),
 ];
-const turkishRoutes = ["tr/", "tr/homebrewers/", "tr/breweries/", "tr/how-it-works/", "tr/technical-principles/", ...methodFamiliesTr.map((family) => "tr/technical-principles/methods/" + family.slug + "/"), "tr/faq/", "tr/pricing/", "tr/get-started/", "tr/compare/", "tr/modules/", "tr/features/", ...featuresTr.map((feature) => "tr/features/" + feature.slug + "/")];
+const turkishRoutes = ["tr/", "tr/homebrewers/", "tr/breweries/", "tr/how-it-works/", "tr/technical-principles/", ...methodFamiliesTr.map((family) => "tr/technical-principles/methods/" + family.slug + "/"), "tr/faq/", "tr/pricing/", "tr/get-started/", "tr/compare/", "tr/modules/", "tr/features/", "tr/contact/", "tr/legal/", ...featuresTr.map((feature) => "tr/features/" + feature.slug + "/")];
 
 export const GET: APIRoute = ({ site }) => {
   const origin = new URL(import.meta.env.BASE_URL, site ?? new URL("https://oguzbay-del.github.io"));
