@@ -40,7 +40,7 @@ const mobileGroups = [
     {links.map((link) => <a href={`${root}${link.path}/`} aria-current={current === link.id ? activeState : undefined}>{link.label}</a>)}
   </nav>
   <a class="lang-switch" href={languageHref} hreflang={tr ? "en" : "tr"} lang={tr ? "en" : "tr"}>{tr ? "EN" : "TR"}</a>
-  <a class="header-cta" href={`${root}breweries/`}>{tr ? "Bira üreticileri için" : "Explore breweries"} <span aria-hidden="true">↗</span></a>
+  <a class="header-cta" href={`${root}breweries/`}>{tr ? "Bira üreticileri için" : "Explore breweries"} <span aria-hidden="true">→</span></a>
   <details class="mobile-menu">
     <summary aria-label={tr ? "Gezinme menüsü" : "Navigation menu"}><span></span><span></span></summary>
     <nav aria-label={tr ? "Mobil gezinme" : "Mobile navigation"}>
