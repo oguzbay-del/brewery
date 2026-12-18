@@ -53,7 +53,7 @@
   font-size: 11px;
   font-weight: 700;
 }
-.technical-clarity-section { background: #e9e7df; }
+.technical-clarity-section { background: var(--band); }
 .technical-clarity-grid, .erp-boundary-inner {
   display: grid;
   grid-template-columns: .9fr 1fr;
@@ -70,7 +70,7 @@
 }
 .technical-clarity-grid h2 em, .erp-boundary-inner h2 em { color: var(--amber); }
 .technical-clarity-grid > div:last-child, .erp-boundary-inner > div:last-child {
-  color: #55584f;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.85;
 }
@@ -88,10 +88,10 @@
   vertical-align: top;
 }
 .role-table thead th {
-  background: #e9e7df;
-  color: #55584f;
+  background: var(--band);
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: .8px;
   text-transform: uppercase;
@@ -99,7 +99,7 @@
 .role-table tbody th { min-width: 150px; font-weight: 650; }
 .role-table tbody td { color: var(--muted); }
 .role-table tr:last-child th, .role-table tr:last-child td { border-bottom: 0; }
-.erp-boundary-section { background: #eee6d8; }
+.erp-boundary-section { background: var(--band); }
 .erp-boundary-inner ul { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; padding-left: 18px; }
 .erp-boundary-inner li::marker { color: var(--amber); }
 .audience-faq-section { background: var(--surface); }
@@ -152,7 +152,7 @@
 
 
 /* Business record model: a clear, stage-labelled relationship map without fake product UI. */
-.record-model-section { background: #f0eee7; }
+.record-model-section { background: var(--band); }
 .record-model-flow {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -177,7 +177,7 @@
 .record-model-index {
   color: var(--amber);
   font-family: var(--mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: .9px;
 }
 .record-model-flow h3 {
@@ -195,9 +195,9 @@
 .record-model-stage {
   margin-top: auto;
   padding-top: 12px;
-  color: #6b604e;
+  color: var(--muted);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.5;
   letter-spacing: .35px;
   text-transform: uppercase;
@@ -219,7 +219,7 @@
 
 
 /* Homebrew record loop: the personal learning cycle, distinct from Business traceability. */
-.home-record-section { background: #f0eee7; }
+.home-record-section { background: var(--band); }
 .home-record-section .section-heading { max-width: 760px; }
 .home-record-table tbody th { min-width: 170px; }
 .home-record-table tbody td { min-width: 220px; }
