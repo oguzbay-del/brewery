@@ -7,6 +7,7 @@ const routes = [
   "/breweries/",
   "/how-it-works/",
   "/technical-principles/",
+  "/tr/technical-principles/",
   "/faq/",
   "/pricing/",
   "/get-started/",

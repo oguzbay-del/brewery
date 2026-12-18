@@ -1,0 +1,108 @@
+/* Calculation method reference on the technical principles pages (EN/TR). Editorial Light tokens only. */
+.method-reference { background: var(--page); scroll-margin-top: var(--space-96); }
+.method-reference-head {
+  display: grid; grid-template-columns: .9fr 1fr; gap: 12%;
+  align-items: start; margin-bottom: var(--space-48);
+}
+.method-reference-head h2 {
+  max-width: 560px; margin: 0; font-family: var(--serif);
+  font-size: clamp(38px, 4vw, 54px); font-weight: 400; line-height: 1.08;
+}
+.method-reference-head h2 em { color: var(--amber); }
+.method-reference-intro { margin: 0 0 var(--space-24); color: var(--muted); font-size: 16px; line-height: 1.85; }
+.method-scope {
+  padding: var(--space-16) var(--space-24); border: 1px solid var(--border-strong);
+  border-radius: var(--radius-card); background: var(--surface);
+}
+.method-scope strong { display: block; margin-bottom: var(--space-4); font-size: 15px; font-weight: 700; }
+.method-scope p { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.7; }
+
+.method-jump { margin-bottom: var(--space-32); scroll-margin-top: var(--space-96); }
+.method-jump ol {
+  display: flex; flex-wrap: wrap; gap: var(--space-8);
+  margin: 0; padding: 0; list-style: none;
+}
+.method-jump a {
+  display: inline-flex; align-items: center; gap: var(--space-8); min-height: 44px;
+  padding: var(--space-8) var(--space-16); border: 1px solid var(--line); border-radius: var(--radius-chip);
+  background: var(--surface); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none;
+}
+.method-jump a span { color: var(--amber); font-size: 13px; font-variant-numeric: tabular-nums; }
+.method-jump a:hover { border-color: var(--border-strong); }
+
+.method-family-list { display: grid; gap: var(--space-24); }
+.method-family {
+  min-inline-size: 0; padding: var(--space-32); border: 1px solid var(--line);
+  border-radius: var(--radius-panel); background: var(--surface); box-shadow: var(--card-shadow);
+  scroll-margin-top: var(--space-96);
+}
+.method-family-head { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: var(--space-16); margin-bottom: var(--space-24); }
+.method-family-number { color: var(--amber); font-size: 15px; font-weight: 700; line-height: 2.2; font-variant-numeric: tabular-nums; }
+.method-family-head h3 {
+  margin: 0 0 var(--space-8); font-family: var(--display);
+  font-size: clamp(24px, 2.4vw, 30px); font-weight: 600; line-height: 1.2; letter-spacing: -.01em;
+}
+.method-family-head p { max-width: 760px; margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
+
+.method-family-body {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: var(--space-24) var(--space-32);
+}
+.method-block-methods { grid-row: span 2; }
+.method-family h4, .method-facts dt, .method-golden dt {
+  margin: 0 0 var(--space-8); color: var(--muted); font-size: 13px; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+}
+.method-list { display: grid; gap: var(--space-16); margin: 0; padding: 0; list-style: none; }
+.method-list li { display: grid; gap: var(--space-4); padding-top: var(--space-16); border-top: 1px solid var(--line); }
+.method-list strong { font-size: 16px; font-weight: 700; }
+.method-list span { color: var(--muted); font-size: 16px; line-height: 1.7; }
+
+.method-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-24); margin: 0; }
+.method-facts > div, .method-golden dl > div { min-inline-size: 0; }
+.method-facts dd, .method-golden dd { margin: 0; color: var(--ink); font-size: 16px; line-height: 1.65; }
+.method-facts ul, .method-golden ul { display: grid; gap: var(--space-8); margin: 0; padding-left: 18px; }
+.method-facts li::marker, .method-golden li::marker { color: var(--amber); }
+.method-facts .method-units { display: flex; flex-wrap: wrap; padding-left: 0; list-style: none; }
+.method-units li {
+  padding: 2px var(--space-8); border: 1px solid var(--line); border-radius: var(--radius-chip);
+  background: var(--page); font-size: 15px;
+}
+
+.method-golden { padding: var(--space-24); border-radius: var(--radius-card); background: var(--band); }
+.method-golden dl { display: grid; gap: var(--space-16); margin: 0; }
+.method-golden dd p { margin: 0; }
+.method-golden-status { font-weight: 600; }
+
+.method-back {
+  display: inline-flex; gap: var(--space-8); margin-top: var(--space-24);
+  color: var(--amber); font-size: 15px; font-weight: 600;
+}
+
+.method-golden-explainer {
+  max-width: 900px; margin-top: var(--space-48); padding: var(--space-32);
+  border-radius: var(--radius-panel); background: var(--band);
+}
+.method-golden-explainer h3 {
+  margin: 0 0 var(--space-16); font-family: var(--display);
+  font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.25;
+}
+.method-golden-explainer ol { display: grid; gap: var(--space-8); margin: 0 0 var(--space-16); padding-left: 22px; }
+.method-golden-explainer li, .method-golden-explainer p { color: var(--muted); font-size: 16px; line-height: 1.75; }
+.method-golden-explainer li::marker { color: var(--amber); font-weight: 700; }
+.method-golden-explainer p { margin: 0; }
+
+@media (max-width: 900px) {
+  .method-reference-head, .method-family-body { grid-template-columns: 1fr; gap: var(--space-24); }
+  .method-block-methods { grid-row: auto; }
+}
+@media (max-width: 620px) {
+  .method-family { padding: var(--space-24); }
+  .method-family-head { grid-template-columns: 1fr; gap: var(--space-4); }
+  .method-family-number { line-height: 1.4; }
+  .method-facts { grid-template-columns: 1fr; }
+  .method-golden, .method-golden-explainer { padding: var(--space-24) var(--space-16); }
+}
+@media (forced-colors: active) {
+  .method-scope, .method-family, .method-jump a, .method-golden, .method-golden-explainer { border: 1px solid CanvasText; }
+}
