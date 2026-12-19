@@ -402,8 +402,8 @@ struct NotificationInboxStateTests {
         #expect(!state.showsEmpty)
         #expect(state.canMarkRead(unread))
         #expect(!state.canMarkRead(read))
-        #expect(NotificationInboxState.markReadAction == "read")
-        #expect(NotificationInboxState.markReadCallID(for: "n-1") == "n-1:read")
+        #expect(NotificationInboxState.markReadAction == "approve")
+        #expect(NotificationInboxState.markReadCallID(for: "n-1") == "n-1:approve")
     }
 
     @Test func pendingActionBlocksASecondMarkReadCall() {

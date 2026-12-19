@@ -6,8 +6,9 @@ import SwiftUI
 /// server rows and the coordinator error only. A mark-read call sends an explicit item/action
 /// pair through the `perform` closure of the view.
 struct NotificationInboxState: Sendable {
-    /// Action key that marks a notification read.
-    static let markReadAction = "read"
+    /// Action key that marks a notification read. The contract (`ActionBody`) accepts
+    /// `approve`, `postpone` and `ignore`; the server stores `approve` as `acknowledged`.
+    static let markReadAction = "approve"
 
     let items: [PhoneNotificationItem]
     let errorMessage: String?
