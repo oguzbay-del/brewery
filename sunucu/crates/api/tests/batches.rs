@@ -430,6 +430,305 @@ async fn today_uses_the_workspace_time_zone_near_midnight(pool: PgPool) {
     assert_eq!(due, [json!(ids[0])], "{}", previous.body);
 }
 
+// --- daily tank tour (E45, #1340) ---------------------------------------------------------
+
+async fn tour_vessel(pool: &PgPool, ws: Uuid, code: &str, area: Option<Uuid>) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO vessels (id, workspace_id, code, kind, capacity_l, cleaning_status, area_id) \
+         VALUES ($1, $2, $3, 'fermenter', 80, 'clean', $4)",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(code)
+    .bind(area)
+    .execute(pool)
+    .await
+    .unwrap();
+    id
+}
+
+async fn tour_area(pool: &PgPool, ws: Uuid, name: &str) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query("INSERT INTO production_areas (id, workspace_id, name) VALUES ($1, $2, $3)")
+        .bind(id)
+        .bind(ws)
+        .bind(name)
+        .execute(pool)
+        .await
+        .unwrap();
+    id
+}
+
+/// Fills the vessel with the batch from `from` (UTC text) with no end.
+async fn tour_fill(pool: &PgPool, ws: Uuid, batch: Uuid, vessel: Uuid, from: &str) {
+    sqlx::query(
+        "INSERT INTO vessel_occupancies (id, workspace_id, batch_id, vessel_id, status, period, \
+                volume_l) \
+         VALUES ($1, $2, $3, $4, 'actual', tstzrange($5::timestamptz, NULL, '[)'), 20)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ws)
+    .bind(batch)
+    .bind(vessel)
+    .bind(from)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn tour_measure(pool: &PgPool, ws: Uuid, batch: Uuid, kind: &str, value: f64, at: &str) {
+    sqlx::query("SELECT create_measurement_partition($1::timestamptz::date)")
+        .bind(at)
+        .execute(pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO measurements (id, workspace_id, batch_id, kind, value, measured_at, source) \
+         VALUES ($1, $2, $3, $4, $5, $6::timestamptz, 'manual')",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ws)
+    .bind(batch)
+    .bind(kind)
+    .bind(value)
+    .bind(at)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn tour_batch(w: &World, version: &str, stage: &str) -> Uuid {
+    let batch = start_batch(w, version, json!({})).await;
+    let id = Uuid::parse_str(batch["id"].as_str().unwrap()).unwrap();
+    sqlx::query("UPDATE batches SET stage = $2 WHERE id = $1")
+        .bind(id)
+        .bind(stage)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    // Plan steps far in the future: no overdue alert unless a test sets one.
+    sqlx::query(
+        "UPDATE batch_steps SET status = 'pending', \
+                planned_start_at = '2099-01-01 00:00:00+00'::timestamptz + make_interval(hours => position), \
+                planned_end_at = '2099-01-01 00:30:00+00'::timestamptz + make_interval(hours => position) \
+         WHERE batch_id = $1",
+    )
+    .bind(id)
+    .execute(&w.pool)
+    .await
+    .unwrap();
+    id
+}
+
+fn tour_codes(item: &Value) -> Vec<(String, String)> {
+    item["alerts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|a| {
+            (
+                a["code"].as_str().unwrap().to_owned(),
+                a["severity"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect()
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn tank_tour_lists_empty_and_full_vessels_with_measurement_and_days(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let batch = tour_batch(&w, &version, "fermenting").await;
+    let empty = tour_vessel(&pool, w.ws, "FV-2", None).await;
+    let full = tour_vessel(&pool, w.ws, "FV-1", None).await;
+    tour_fill(&pool, w.ws, batch, full, "2026-01-06 10:00:00+00").await;
+    tour_measure(
+        &pool,
+        w.ws,
+        batch,
+        "battery_v",
+        3.1,
+        "2026-01-10 09:00:00+00",
+    )
+    .await;
+    tour_measure(&pool, w.ws, batch, "sg", 1.020, "2026-01-10 07:30:00+00").await;
+    tour_measure(&pool, w.ws, batch, "temp_c", 19.5, "2026-01-09 07:30:00+00").await;
+    // A measurement after the end of the tour date is not in the tour of that date.
+    tour_measure(&pool, w.ws, batch, "ph", 4.4, "2026-01-11 07:30:00+00").await;
+
+    let r = get(&w, "/tank-tour?date=2026-01-10").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["date"], "2026-01-10");
+    let items = r.body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2, "{}", r.body);
+    let first = &items[0];
+    assert_eq!(first["vessel_id"], json!(full));
+    assert_eq!(first["vessel_name"], "FV-1");
+    assert_eq!(first["batch_id"], json!(batch));
+    assert_eq!(first["status"], "fermenting");
+    // 2026-01-06 10:00 to the end of 2026-01-10 (UTC workspace) is 4.58 days.
+    assert_eq!(first["days_in_vessel"], 4);
+    assert_eq!(
+        first["last_measurement"],
+        json!({"kind": "sg", "value": 1.02, "unit": "SG", "at": "2026-01-10T07:30:00Z"})
+    );
+    assert_eq!(first["next_task"]["planned_end_at"], "2099-01-01T00:30:00Z");
+    assert!(first["next_task"]["step_id"].is_string(), "{}", r.body);
+    assert_eq!(tour_codes(first), []);
+    let second = &items[1];
+    assert_eq!(
+        second,
+        &json!({"vessel_id": empty, "vessel_name": "FV-2", "batch_id": null,
+            "batch_name": null, "status": "empty", "days_in_vessel": null,
+            "last_measurement": null, "next_task": null, "alerts": []})
+    );
+
+    let next_day = get(&w, "/tank-tour?date=2026-01-11").await;
+    assert_eq!(
+        next_day.body["items"][0]["last_measurement"]["kind"], "ph",
+        "{}",
+        next_day.body
+    );
+    assert_eq!(next_day.body["items"][0]["last_measurement"]["unit"], "pH");
+    // Before the batch came into the vessel, the vessel is empty.
+    let before = get(&w, "/tank-tour?date=2026-01-05").await;
+    assert_eq!(
+        before.body["items"][0]["status"], "empty",
+        "{}",
+        before.body
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn tank_tour_gives_the_three_alerts(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let quiet = tour_batch(&w, &version, "fermenting").await;
+    let noisy = tour_batch(&w, &version, "conditioning").await;
+    let fresh = tour_vessel(&pool, w.ws, "FV-1", None).await;
+    let loud = tour_vessel(&pool, w.ws, "FV-2", None).await;
+    tour_fill(&pool, w.ws, quiet, fresh, "2026-01-08 10:00:00+00").await;
+    tour_fill(&pool, w.ws, noisy, loud, "2026-01-08 10:00:00+00").await;
+    tour_measure(&pool, w.ws, quiet, "temp_c", 18.0, "2026-01-10 20:00:00+00").await;
+    // Older than 24 hours at the end of the day, and too warm.
+    tour_measure(&pool, w.ws, noisy, "temp_c", 25.0, "2026-01-09 08:00:00+00").await;
+    sqlx::query(
+        "UPDATE batch_steps SET planned_end_at = '2026-01-10 12:00:00+00', \
+                planned_start_at = '2026-01-10 11:00:00+00' \
+         WHERE batch_id = $1 AND position = (SELECT min(position) FROM batch_steps \
+                                             WHERE batch_id = $1)",
+    )
+    .bind(noisy)
+    .execute(&pool)
+    .await
+    .unwrap();
+    // A workspace rule (priority 1) and a rule of another vessel (priority 3).
+    for (priority, scope_kind, scope_id) in
+        [(1_i16, None, None), (3_i16, Some("vessel"), Some(fresh))]
+    {
+        sqlx::query(
+            "INSERT INTO alert_rules (id, workspace_id, name, condition, priority, scope_kind, \
+                    scope_id) \
+             VALUES ($1, $2, 'Too warm', \
+                     '{\"schema_version\": 1, \"measurement\": \"temp_c\", \"op\": \"gt\", \
+                       \"value\": 22.0}', $3, $4, $5)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(w.ws)
+        .bind(priority)
+        .bind(scope_kind)
+        .bind(scope_id)
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    let r = get(&w, "/tank-tour?date=2026-01-10").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let items = r.body["items"].as_array().unwrap();
+    assert_eq!(tour_codes(&items[0]), [], "{}", r.body);
+    assert_eq!(
+        tour_codes(&items[1]),
+        [
+            ("stale_measurement".to_owned(), "warning".to_owned()),
+            ("temperature_out_of_range".to_owned(), "critical".to_owned()),
+            ("overdue_task".to_owned(), "warning".to_owned()),
+        ],
+        "{}",
+        r.body
+    );
+    // The next task is the overdue step: the first open step by position.
+    assert_eq!(
+        items[1]["next_task"]["planned_end_at"],
+        "2026-01-10T12:00:00Z"
+    );
+
+    // A batch without a measurement is stale.
+    let none = tour_batch(&w, &version, "fermenting").await;
+    let third = tour_vessel(&pool, w.ws, "FV-3", None).await;
+    tour_fill(&pool, w.ws, none, third, "2026-01-09 10:00:00+00").await;
+    let r = get(&w, "/tank-tour?date=2026-01-10").await;
+    let item = &r.body["items"][2];
+    assert_eq!(item["last_measurement"], Value::Null, "{}", r.body);
+    assert_eq!(
+        tour_codes(item),
+        [("stale_measurement".to_owned(), "warning".to_owned())]
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn tank_tour_filters_by_site_and_checks_access(pool: PgPool) {
+    let w = world(&pool).await;
+    let cellar = tour_area(&pool, w.ws, "Cellar").await;
+    let hall = tour_area(&pool, w.ws, "Hall").await;
+    let mut in_cellar = Vec::new();
+    for code in ["FV-1", "FV-2", "FV-3"] {
+        in_cellar.push(tour_vessel(&pool, w.ws, code, Some(cellar)).await);
+    }
+    let in_hall = tour_vessel(&pool, w.ws, "BBT-1", Some(hall)).await;
+
+    let all = get(&w, "/tank-tour?date=2026-01-10").await;
+    assert_eq!(all.status, StatusCode::OK, "{}", all.body);
+    assert_eq!(all.body["items"].as_array().unwrap().len(), 4);
+    assert_eq!(all.body["items"][0]["vessel_id"], json!(in_hall));
+    let cellar_only = get(&w, &format!("/tank-tour?date=2026-01-10&site_id={cellar}")).await;
+    let ids: Vec<Value> = cellar_only.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["vessel_id"].clone())
+        .collect();
+    let expected: Vec<Value> = in_cellar.iter().map(|id| json!(id)).collect();
+    assert_eq!(ids, expected, "{}", cellar_only.body);
+    let unknown = get(
+        &w,
+        &format!("/tank-tour?date=2026-01-10&site_id={}", Uuid::now_v7()),
+    )
+    .await;
+    assert_eq!(unknown.status, StatusCode::OK, "{}", unknown.body);
+    assert_eq!(unknown.body["items"], json!([]));
+    assert_eq!(get(&w, "/tank-tour").await.status, StatusCode::BAD_REQUEST);
+
+    // A second workspace sees none of these vessels.
+    let foreign = world(&pool).await;
+    let theirs = get(&foreign, "/tank-tour?date=2026-01-10").await;
+    assert_eq!(theirs.status, StatusCode::OK, "{}", theirs.body);
+    assert_eq!(theirs.body["items"], json!([]));
+
+    w.auth.add(w.other, w.ws, &["batch.record"]);
+    let denied = call_as(&w, w.other, "GET", "/tank-tour?date=2026-01-10", None, &[]).await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN, "{}", denied.body);
+
+    let mut missing = world(&pool).await;
+    missing.ws = Uuid::now_v7();
+    missing
+        .auth
+        .add(missing.admin, missing.ws, &["recipe.view"]);
+    let r = get(&missing, "/tank-tour?date=2026-01-10").await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+}
+
 async fn start_batch(w: &World, version: &str, extra: Value) -> Value {
     let mut body = json!({"recipe_version_id": version});
     if let (Some(b), Some(e)) = (body.as_object_mut(), extra.as_object()) {
