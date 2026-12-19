@@ -29,6 +29,7 @@ const RecipeVersionReader = lazy(() =>
 const ImportScreen = lazy(() => import('../imports/ImportScreen'));
 const NotificationInbox = lazy(() => import('../notifications/inbox/NotificationInbox'));
 const E42Route = lazy(() => import('../screens/e42').then((m) => ({ default: m.E42Route })));
+const E44Route = lazy(() => import('../screens/e44').then((m) => ({ default: m.E44Route })));
 const SecurityScreen = lazy(() => import('../security/SecurityScreen'));
 const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E18Route })));
 const E27Route = lazy(() => import('../screens/e27').then((m) => ({ default: m.E27Route })));
@@ -179,6 +180,16 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       );
     case 'E42':
       return <E42Route workspaceId={workspaceId} />;
+    case 'E44':
+      if (!params.containerId) return null;
+      return (
+        <E44Route
+          workspaceId={workspaceId}
+          containerId={params.containerId}
+          canWrite={canWrite}
+          locale={locale}
+        />
+      );
     case 'E46':
       if (!params.recipeId) return null;
       return (

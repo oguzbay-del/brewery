@@ -138,6 +138,10 @@ describe('containers screen', () => {
       await within(section).findByText(/Status changed \(Clean → Filled\)/),
     ).toBeInTheDocument();
     expect(within(section).getByText('BBT1')).toBeInTheDocument();
+    expect(within(section).getByRole('link', { name: 'Label information' })).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^#\/containers\/[^/]+\/label$/),
+    );
   });
 
   it('removes the previous filter result while the next filter loads', async () => {
