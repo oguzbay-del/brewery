@@ -6,6 +6,7 @@ import { resolveLocale, translate } from './i18n/catalog';
 import { startDocumentLocaleSync } from './i18n/locale';
 import { redirectInviteLink } from './shell/inviteLink';
 import { redirectSignInLink } from './shell/signInLink';
+import { reportRenderError, startSentry } from './telemetry/sentry';
 import './styles/tokens.css';
 import './styles/global.css';
 
@@ -15,13 +16,22 @@ redirectInviteLink();
 redirectSignInLink();
 // Keep <html lang> equal to the active locale.
 startDocumentLocaleSync();
+// Error reporting starts only when VITE_SENTRY_DSN is set at build time (ADR-0010).
+void startSentry({
+  VITE_SENTRY_DSN: import.meta.env.VITE_SENTRY_DSN as string | undefined,
+  VITE_APP_VERSION: import.meta.env.VITE_APP_VERSION as string | undefined,
+  VITE_SENTRY_ENVIRONMENT: import.meta.env.VITE_SENTRY_ENVIRONMENT as string | undefined,
+});
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 
 createRoot(root).render(
   <StrictMode>
-    <RootErrorBoundary fallback={translate('ui.connected_apps.error_title', resolveLocale())}>
+    <RootErrorBoundary
+      fallback={translate('ui.connected_apps.error_title', resolveLocale())}
+      onError={reportRenderError}
+    >
       <App />
     </RootErrorBoundary>
   </StrictMode>,
