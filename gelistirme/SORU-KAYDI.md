@@ -22,7 +22,7 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K12 | #1053 Codex | Düzeltme listesiyle geri ver; yorum gönderildi | cevap |
 | K13 | #1035 P0-3 | Varsayımla devam; varsayım #1035 yorumunda işlendi | cevap |
 | K14 | Sentry veri bölgesi | ABD | cevap |
-| K15 | GCP anahtarı döndürme | Sonra | cevap |
+| K15 | GCP anahtarı döndürme | Sonra; ilk yayından önce yapılır (yeni bulut ortamı kurulurken). GCP kaynakları 05.12.2026'da silindi | cevap (18.12.2026 güncellendi) |
 | K16 | #1542 content-type | Yalnız `application/json` ve `text/plain` kabul; gerisi 415 | cevap (12.12.2026) |
 | K17 | #1542 tekrar eden okuma kimliği | Cihaz + zaman damgası; ikinci gelen idempotent yok sayılır | cevap (12.12.2026) |
 | K18 | #498 binary görseller | ChatGPT commit eder (`marketing-site/`, A sınıfı) | cevap (12.12.2026) |
@@ -43,6 +43,8 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K33 | #1470 E48 iPhone: boş etiketler, canlı servis yok | Etiketleri katalog anahtarlarına bağla ve canlı servisi ekle (Önerilen); E48 iPhone adaptörü ve `.e48` ekran anahtarı kapsam kararıdır, ayrı sorulur | cevap (15.12.2026) |
 | K34 | E48 hesap/oturum ekranı iPhone'a eklensin mi (#1623, Refs #1315) | Ekle, salt okunur: oturum listesi ve oturum kapatma; hesap silme iPhone'da yok (Önerilen). Ekranın e-posta bağlantısı ve geçiş anahtarı bölümleri de görünüyor: iPhone'da gizlenmesi sorulacak | cevap (15.12.2026) |
 | K35 | #1009 ikinci onaylayan (K20, K30 yerine) | İkinci onaylayan yok; yalnız sahip var. Tek çalışma alanı sahibi veya yetkili kullanıcı kendi tarifini onaylar ve yayınlar (Ev ve İşletme). Yayın onaydan ayrı adım kalır; kim ve ne zaman denetim kaydına yazılır; rol izinleri (`recipe.edit`, `recipe.approve`) kalır | cevap (17.12.2026) |
+| K41 | #1321 E54 iPhone: "bu partiden öğren" | Sunucunun son 3 partiden ürettiği hazır öneri parti özetinde gösterilir; kullanıcı onaylayınca uygulanır. Tek partiden öneri üretilmez (plan › Kalibrasyon asistanı) | cevap (18.12.2026) |
+| K42 | #1302 E34 iPhone boş, çevrimdışı ve hata durumları | Şimdilik mevcut `PhoneStateView` kullanılır; #803 beklenmez. iPad Kit `StateView` ile birleştirme ayrı, sonraki iş | cevap (18.12.2026) |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 
@@ -50,7 +52,7 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 
 - **K1 uygulaması:** Rota bağlama (`routes.tsx`, `navigation.ts`) onaylanan haritaya göre yapılacak.
 - **K14:** Sentry bölgesi sahip tarafında ayarlanacak; Claude bu ayara erişemez.
-- **K15:** Anahtar döndürme sahip eylemi olarak kalır.
+- **K15:** Anahtar döndürme sahip eylemidir; ilk yayının kontrol listesine girer (18.12.2026).
 
 ## Otomatik kabul edilenler
 
@@ -62,6 +64,7 @@ Bu turda otomatik kabul edilen karar yok; her soru cevaplandı.
 - **Scope:** reversible technical choices (queue order, labels, rebase and repair routing, agent and model choice, reassignment between DeepSeek and Kaptan during maintenance).
 - **Unchanged (owner approval stays required):** production release, version, deletion, data and security decisions, dependency approval (`/dep-onay`, owner types it), direct `main` push (except docs fast-forward), merge rules, CI policy, paid services, product scope.
 - **Open owner items, not auto-decided:** #1635 (catalog labels approval), #1637 (#1005 conflicting owner answers), #887, K14/K15.
+- **Update 2026-12-18:** K14 and K15 are answered (owner actions remain: create the Sentry project in the US region; rotate the GCP key before the first release). K41 and K42 answer #1321 and #1302. K36–K40 are kept for the screen status decisions of 2026-12-18 (E49, E38, BE-03, E51, E53), which another session writes.
 
 ## 2026-12-17: Owner decision (Oğuz): no second reviewer, Claude merges
 
