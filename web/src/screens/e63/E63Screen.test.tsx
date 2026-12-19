@@ -76,4 +76,19 @@ describe('E63Screen', () => {
       expect(screen.queryByText('Ready example')).not.toBeInTheDocument();
     },
   );
+
+  it('shows the alert, the empty request list and the access time limit', () => {
+    render(
+      <E63Screen
+        {...props}
+        alert={{ title: 'Action failed', detail: 'Try again' }}
+        requests={{ ...props.requests, empty: { title: 'No requests' } }}
+        thread={{ ...props.thread, access: { title: 'Access open', detail: 'Until 10:00' } }}
+      />,
+    );
+    expect(screen.getByText('Action failed')).toBeVisible();
+    expect(screen.getByText('No requests')).toBeVisible();
+    expect(screen.getByText('Access open')).toBeVisible();
+    expect(screen.getByText('Until 10:00')).toBeVisible();
+  });
 });

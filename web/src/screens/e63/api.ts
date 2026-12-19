@@ -69,6 +69,14 @@ export function addSupportMessage(
   });
 }
 
+/** Marks a support request as resolved (`supportrequest_resolve`). The server checks the status. */
+export function resolveSupportRequest(
+  workspaceId: string,
+  requestId: string,
+): Promise<RequestDetail> {
+  return apiFetch(`${requestPath(workspaceId, requestId)}/resolve`, { method: 'POST' });
+}
+
 export type SupportFailureKind = 'permission' | 'error';
 
 export interface SupportFailure {

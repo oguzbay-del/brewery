@@ -36,6 +36,8 @@ export type E63ScreenProps = {
 } & (
   | {
       kind: 'ready';
+      /** The visible answer of the last failed action, for example a 409 or a 429. */
+      alert?: { title: string; detail?: string };
       help: {
         title: string;
         search: SearchFieldProps;
@@ -47,6 +49,8 @@ export type E63ScreenProps = {
         title: string;
         items: Array<Action & { id: string; status: StatusBadgeProps; reference: string }>;
         open?: Action;
+        /** Shown when `items` is empty. */
+        empty?: Omit<StateViewProps, 'kind'>;
       };
       draft?: {
         title: string;
@@ -63,6 +67,8 @@ export type E63ScreenProps = {
         title: string;
         status: StatusBadgeProps;
         events: Array<{ id: string; author: string; time: string; text: string }>;
+        /** The time limit of the support access for this request. */
+        access?: { title: string; detail?: string };
         reply?: DraftMessage;
         resolve?: Action;
         revokeAccess?: Action;
@@ -83,6 +89,11 @@ export function E63Screen(props: E63ScreenProps) {
       </header>
       {props.kind === 'ready' ? (
         <>
+          {props.alert && (
+            <Callout tone="warning" title={props.alert.title}>
+              {props.alert.detail}
+            </Callout>
+          )}
           <section className="e63-panel">
             <h2>{props.help.title}</h2>
             <SearchField {...props.help.search} />
@@ -109,6 +120,9 @@ export function E63Screen(props: E63ScreenProps) {
               >
                 {props.requests.open.label}
               </Button>
+            )}
+            {props.requests.items.length === 0 && props.requests.empty && (
+              <StateView {...props.requests.empty} kind="empty" />
             )}
             {props.requests.items.length > 0 && (
               <ul className="e63-list">
@@ -173,6 +187,11 @@ export function E63Screen(props: E63ScreenProps) {
             <section className="e63-panel">
               <h2>{props.thread.title}</h2>
               <StatusBadge {...props.thread.status} />
+              {props.thread.access && (
+                <Callout tone="info" title={props.thread.access.title}>
+                  {props.thread.access.detail}
+                </Callout>
+              )}
               <ol className="e63-list">
                 {props.thread.events.map((event) => (
                   <li key={event.id}>

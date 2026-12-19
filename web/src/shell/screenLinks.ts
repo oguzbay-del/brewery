@@ -13,6 +13,7 @@ export const PRODUCTION_BOARD_HASH = '#/production';
 export const INVENTORY_HASH = '#/stock/inventory';
 export const STOCK_RECEIVING_HASH = '#/stock/receiving';
 export const CONNECTED_APPS_HASH = '#/settings/connected-apps';
+export const HELP_HASH = '#/help';
 export const RECIPES_HASH = '#/recipes';
 export const BATCHES_HASH = '#/batches';
 

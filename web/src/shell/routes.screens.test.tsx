@@ -198,6 +198,10 @@ describe('links to the newly routed screens', () => {
       'href',
       '#/settings/connected-apps',
     );
+    expect(screen.getByRole('link', { name: 'Help and support' })).toHaveAttribute(
+      'href',
+      '#/help',
+    );
   });
 
   it('links Stock to the inventory and to stock receiving', async () => {

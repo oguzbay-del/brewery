@@ -30,6 +30,7 @@ const ImportScreen = lazy(() => import('../imports/ImportScreen'));
 const NotificationInbox = lazy(() => import('../notifications/inbox/NotificationInbox'));
 const E42Route = lazy(() => import('../screens/e42').then((m) => ({ default: m.E42Route })));
 const SecurityScreen = lazy(() => import('../security/SecurityScreen'));
+const E63Route = lazy(() => import('../screens/e63').then((m) => ({ default: m.E63Route })));
 const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E18Route })));
 const E27Route = lazy(() => import('../screens/e27').then((m) => ({ default: m.E27Route })));
 const E47Route = lazy(() => import('../screens/e47').then((m) => ({ default: m.E47Route })));
@@ -206,5 +207,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <NotificationInbox workspaceId={workspaceId} />;
     case 'E62':
       return <SecurityScreen workspaceId={workspaceId} />;
+    case 'E63':
+      return <E63Route workspaceId={workspaceId} locale={locale} />;
   }
 }
