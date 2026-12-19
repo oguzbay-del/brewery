@@ -1327,6 +1327,38 @@ struct LineRow {
     quantity: i32,
 }
 
+/// The last CIP run of a container when it failed.
+#[derive(FromRow)]
+struct FailedCip {
+    container_id: Uuid,
+    id: Uuid,
+    ended_at: DateTime<Utc>,
+}
+
+/// Finds the containers whose last CIP run failed and that had no fill after that run (K25).
+/// A later passing run or a fill clears the block. The order of runs is the creation order.
+async fn failed_cip_runs(
+    tx: &mut PgConnection,
+    ids: &[Uuid],
+) -> ApiResult<BTreeMap<Uuid, FailedCip>> {
+    let rows: Vec<FailedCip> = sqlx::query_as(
+        "SELECT l.container_id, l.id, l.ended_at FROM ( \
+             SELECT DISTINCT ON (t.id) t.id AS container_id, r.id, r.ended_at, r.result, \
+                 r.created_at \
+             FROM unnest($1::uuid[]) AS t(id) \
+             JOIN cip_run r ON r.target_kind = 'container' AND t.id = ANY(r.target_ids) \
+             ORDER BY t.id, r.id DESC \
+         ) l \
+         WHERE l.result = 'fail' AND NOT EXISTS ( \
+             SELECT 1 FROM container_event e WHERE e.container_id = l.container_id \
+               AND e.event_type = 'fill' AND e.occurred_at > l.created_at)",
+    )
+    .bind(ids)
+    .fetch_all(&mut *tx)
+    .await?;
+    Ok(rows.into_iter().map(|r| (r.container_id, r)).collect())
+}
+
 /// Fills containers from a packaging run line. The whole request fails with `409` when one
 /// container is dirty, in maintenance, retired, already filled or of another package type.
 #[utoipa::path(
@@ -1386,9 +1418,21 @@ pub async fn container_fill(
     if rows.len() != ids.len() {
         return Err(not_found());
     }
+    let failed_cip = failed_cip_runs(&mut tx, &ids).await?;
     let mut problems = Vec::new();
     for c in &rows {
         let status = ContainerStatus::parse(&c.status);
+        if let Some(run) = failed_cip.get(&c.id) {
+            // K25 (owner, 2026-12-13): a failed CIP blocks the fill with a warning. The pass with
+            // a reason needs a request field that the contract does not have yet (#885).
+            problems.push(
+                FieldIssue::new("/container_ids", "cip_failed").with_params(json!({
+                    "container_id": c.id, "serial_number": c.serial_number, "status": c.status,
+                    "cip_run_id": run.id, "cip_ended_at": run.ended_at, "overridable": true
+                })),
+            );
+            continue;
+        }
         let code = if status.is_none_or(ContainerStatus::blocks_fill) {
             Some("not_fillable")
         } else if status == Some(ContainerStatus::Filled) {
@@ -2189,9 +2233,24 @@ pub async fn cip_log_create(
     let mut targets: Vec<Uuid> = body.target_ids.clone();
     targets.retain(|id| seen.insert(*id));
     let mut tx = ctx.begin(&state.db).await?;
+    let mut in_use = Vec::new();
     for (i, target) in targets.iter().enumerate() {
         let found: ApiResult<()> = match body.target_kind.as_str() {
-            "container" => fetch_container(&mut tx, *target, false).await.map(|_| ()),
+            "container" => match fetch_container(&mut tx, *target, true).await {
+                Ok(c) => {
+                    if matches!(c.status.as_str(), "filled" | "out" | "retired") {
+                        in_use.push(
+                            FieldIssue::new(format!("/target_ids/{i}"), "container_in_use")
+                                .with_params(json!({
+                                    "container_id": c.id, "serial_number": c.serial_number,
+                                    "status": c.status
+                                })),
+                        );
+                    }
+                    Ok(())
+                }
+                Err(e) => Err(e),
+            },
             _ => fetch_vessel(&mut tx, *target).await.map(|_| ()),
         };
         if let Err(e) = found {
@@ -2201,6 +2260,9 @@ pub async fn cip_log_create(
                 e
             });
         }
+    }
+    if !in_use.is_empty() {
+        return Err(ApiError::new(ErrorCode::Conflict).with_errors(in_use));
     }
     let id = Uuid::now_v7();
     sqlx::query(
@@ -2224,19 +2286,40 @@ pub async fn cip_log_create(
     .execute(&mut *tx)
     .await
     .map_err(constraint_error)?;
-    if body.result == "pass" && body.target_kind == "container" {
+    let passed = body.result == "pass";
+    if body.target_kind == "container" {
+        // K25: a pass sets the container clean, a fail sets it dirty. A fill after a failed run
+        // is refused with `cip_failed` (see `container_fill`).
+        let status = if passed {
+            ContainerStatus::Clean
+        } else {
+            ContainerStatus::Dirty
+        };
         for target in &targets {
             let _changed = apply_status(
                 &mut tx,
                 &ctx,
                 ws,
                 *target,
-                ContainerStatus::Clean,
+                status,
                 body.note.as_deref(),
                 None,
             )
             .await?;
         }
+    } else {
+        sqlx::query(
+            "UPDATE vessels SET cleaning_status = CASE WHEN $2 THEN 'clean' ELSE 'dirty' END, \
+                 cleaned_at = CASE WHEN $2 THEN $3 ELSE cleaned_at END, updated_by = $4 \
+             WHERE id = ANY($1) AND deleted_at IS NULL",
+        )
+        .bind(&targets)
+        .bind(passed)
+        .bind(body.ended_at)
+        .bind(user)
+        .execute(&mut *tx)
+        .await
+        .map_err(constraint_error)?;
     }
     let row = fetch_cip_run(&mut tx, id).await?;
     tx.commit().await?;
