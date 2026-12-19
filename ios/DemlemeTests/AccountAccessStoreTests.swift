@@ -112,6 +112,7 @@ struct AccountAccessStoreTests {
 
         #expect(saved)
         #expect(store.linkResult?.expiresIn == 900)
+        #expect(store.failure == nil)
         #expect(await service.startCalls == 1)
     }
 
@@ -139,6 +140,57 @@ struct AccountAccessStoreTests {
 
         #expect(verified)
         #expect(store.signInResult?.conflictingProviders == ["apple"])
+    }
+
+    @Test func expiredLinkTokenIsRejectedAsUnauthenticated() async {
+        let service = StubAccountAccessService()
+        await service.setFailure(APIError.problem(
+            code: "token_expired",
+            status: 401,
+            requestId: "req-expired",
+            title: nil
+        ))
+        let store = AccountAccessStore(service: service)
+
+        let verified = await store.verifyEmailLink(token: "stale-token", deviceName: "iPad")
+
+        #expect(!verified)
+        #expect(store.failure == .unauthenticated(requestID: "req-expired"))
+        #expect(store.signInResult == nil)
+    }
+
+    @Test func sameEmailOnAnotherAccountKeepsEveryConflictHint() async {
+        let service = StubAccountAccessService()
+        await service.setSignInResult(EmailSignInResult(
+            session: AccountSession(id: UUID(), token: "token", expiresAt: Date()),
+            userID: UUID(),
+            isNewUser: false,
+            conflictingProviders: ["apple", "google"]
+        ))
+        let store = AccountAccessStore(service: service)
+
+        let verified = await store.verifyEmailLink(token: "email-token", deviceName: "iPad")
+
+        #expect(verified)
+        #expect(store.failure == nil)
+        #expect(store.signInResult?.conflictingProviders == ["apple", "google"])
+    }
+
+    @Test func sameEmailConflictErrorMapsToConflict() async {
+        let service = StubAccountAccessService()
+        await service.setFailure(APIError.problem(
+            code: "email_in_use",
+            status: 409,
+            requestId: "req-conflict",
+            title: nil
+        ))
+        let store = AccountAccessStore(service: service)
+
+        let saved = await store.startEmailLink(email: "emma@example.com")
+
+        #expect(!saved)
+        #expect(store.linkResult == nil)
+        #expect(store.failure == .conflict(requestID: "req-conflict"))
     }
 
     @Test func lastIdentityCannotBeRemoved() async {
