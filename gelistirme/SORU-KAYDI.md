@@ -43,6 +43,11 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K33 | #1470 E48 iPhone: boş etiketler, canlı servis yok | Etiketleri katalog anahtarlarına bağla ve canlı servisi ekle (Önerilen); E48 iPhone adaptörü ve `.e48` ekran anahtarı kapsam kararıdır, ayrı sorulur | cevap (15.12.2026) |
 | K34 | E48 hesap/oturum ekranı iPhone'a eklensin mi (#1623, Refs #1315) | Ekle, salt okunur: oturum listesi ve oturum kapatma; hesap silme iPhone'da yok (Önerilen). Ekranın e-posta bağlantısı ve geçiş anahtarı bölümleri de görünüyor: iPhone'da gizlenmesi sorulacak | cevap (15.12.2026) |
 | K35 | #1009 ikinci onaylayan (K20, K30 yerine) | İkinci onaylayan yok; yalnız sahip var. Tek çalışma alanı sahibi veya yetkili kullanıcı kendi tarifini onaylar ve yayınlar (Ev ve İşletme). Yayın onaydan ayrı adım kalır; kim ve ne zaman denetim kaydına yazılır; rol izinleri (`recipe.edit`, `recipe.approve`) kalır | cevap (17.12.2026) |
+| K36 | #1252 E49 iPad tank detayı kapsamı | Web ve iPhone gibi: mevcut tank okuma, tank geçmişi ve parti listesi ile salt okunur ekran; yeni API yok (Önerilen) | cevap (18.12.2026) |
+| K37 | #1005 E38 stil uyumu: hangi stil (06.12.2026 çelişen iki cevap) | Yalnız tarifin kendi beyan ettiği stil; başka stil 404. Ana daldaki sunucu davranışı değişmez (Önerilen) | cevap (18.12.2026) |
+| K38 | #887 BE-03 `loop:needs-owner` | Alt işlerle sürer; karar etiketi kalkar, şemsiye issue açık kalır (11.12.2026 kararıyla uyumlu) (Önerilen) | cevap (18.12.2026) |
+| K39 | #1334 E51 ikinci aşama kayıt alanları | Her sonuç için formül kimliği/adı ve girdi değerleri; ara adım ve uyarı yok (Önerilen) | cevap (18.12.2026) |
+| K40 | #1512 E53 iPad su analiz raporu kaydı | Web gibi su profili olarak kaydedilir (`water_profiles_create`); ayrı su raporu API'si yok (Önerilen) | cevap (18.12.2026) |
 | K41 | #1321 E54 iPhone: "bu partiden öğren" | Sunucunun son 3 partiden ürettiği hazır öneri parti özetinde gösterilir; kullanıcı onaylayınca uygulanır. Tek partiden öneri üretilmez (plan › Kalibrasyon asistanı) | cevap (18.12.2026) |
 | K42 | #1302 E34 iPhone boş, çevrimdışı ve hata durumları | Şimdilik mevcut `PhoneStateView` kullanılır; #803 beklenmez. iPad Kit `StateView` ile birleştirme ayrı, sonraki iş | cevap (18.12.2026) |
 
