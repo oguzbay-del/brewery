@@ -27,9 +27,27 @@ struct RecipeBatchListView: View {
     var stages: [RecipeBatchFilterOption] = []
     var onSelect: (RecipeBatchListRow) -> Void
 
-    @State private var request = RecipeBatchListRequest()
+    @State private var request: RecipeBatchListRequest
     @State private var pageRequest = 0
     @State private var reloadRequest = 0
+
+    /// `initialKind` selects the list that opens first: the Recipes tab opens recipes, the
+    /// Batches tab opens batches. The user can still switch in the sidebar.
+    init(
+        store: RecipeBatchListStore,
+        labels: RecipeBatchListLabels,
+        kinds: [RecipeBatchFilterOption] = [],
+        stages: [RecipeBatchFilterOption] = [],
+        initialKind: RecipeBatchListKind = .recipes,
+        onSelect: @escaping (RecipeBatchListRow) -> Void
+    ) {
+        self.store = store
+        self.labels = labels
+        self.kinds = kinds
+        self.stages = stages
+        self.onSelect = onSelect
+        _request = State(initialValue: RecipeBatchListRequest(kind: initialKind))
+    }
 
     private var search: Binding<String> {
         Binding {
