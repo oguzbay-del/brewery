@@ -83,7 +83,7 @@ struct AccountAccessView: View {
     }
 
     private var emailSection: some View {
-    Section(text.emailTitle) {
+        Section(text.emailTitle) {
             Text(text.emailPrompt)
                 .foregroundStyle(DemlemeColor.label2)
             TextField(text.emailPlaceholder, text: $email)
@@ -105,6 +105,7 @@ struct AccountAccessView: View {
                 AccountVerifiedView(result: result, text: text)
             }
         }
+        .accessibilityIdentifier("account.email.section")
     }
 
     private func providerSection(_ startProvider: @escaping (SignInProvider) -> Void) -> some View {
@@ -116,6 +117,7 @@ struct AccountAccessView: View {
                 .accessibilityIdentifier("account.provider.\(provider.rawValue)")
             }
         }
+        .accessibilityIdentifier("account.providers")
     }
 
     private var methodsSection: some View {
@@ -132,6 +134,7 @@ struct AccountAccessView: View {
                 }
             }
         }
+        .accessibilityIdentifier("account.methods")
     }
 
     private var sessionsSection: some View {
@@ -144,6 +147,7 @@ struct AccountAccessView: View {
                 }
             }
         }
+        .accessibilityIdentifier("account.sessions")
     }
 
     private var passkeysSection: some View {
@@ -156,6 +160,7 @@ struct AccountAccessView: View {
                     .accessibilityIdentifier("account.passkey.add")
             }
         }
+        .accessibilityIdentifier("account.passkeys")
     }
 
     @ViewBuilder
