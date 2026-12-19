@@ -15,7 +15,12 @@ export const ROUTE_MODULES: Record<AppRoute, string | null> = {
 };
 
 export type ScreenRouteId =
+  | 'E01'
   | 'E02'
+  | 'E06'
+  | 'E07'
+  | 'E08'
+  | 'E09'
   | 'E14'
   | 'E16'
   | 'E18'
@@ -23,9 +28,14 @@ export type ScreenRouteId =
   | 'E28'
   | 'E29'
   | 'E30'
+  | 'E31'
   | 'E32'
+  | 'E33'
+  | 'E36'
+  | 'E38'
   | 'E41'
   | 'E42'
+  | 'E46'
   | 'E47'
   | 'E52'
   | 'E53'
@@ -52,6 +62,16 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E14', pattern: '/import', moduleId: 'core' },
   { key: 'E16', pattern: '/tools', moduleId: null },
   { key: 'E18', pattern: '/recipes/compare', moduleId: 'core' },
+  // Fixed `/recipes/new...` paths before `/recipes/:recipeId...`, so that the fixed segment wins.
+  { key: 'E01', pattern: '/recipes/new', moduleId: 'core' },
+  { key: 'E33', pattern: '/recipes/new/alternative', moduleId: 'core' },
+  { key: 'E06', pattern: '/batches/:batchId/fermentation', moduleId: 'core' },
+  { key: 'E07', pattern: '/stock/inventory', moduleId: 'stock' },
+  { key: 'E31', pattern: '/stock/receiving', moduleId: 'stock' },
+  { key: 'E08', pattern: '/settings/connected-apps', moduleId: null },
+  { key: 'E09', pattern: '/production', moduleId: 'production' },
+  { key: 'E36', pattern: '/search', moduleId: 'core' },
+  { key: 'E38', pattern: '/style-guides/compare', moduleId: 'core' },
   { key: 'E27', pattern: '/fermentation-profiles', moduleId: 'core' },
   { key: 'E28', pattern: '/settings/alert-rules', moduleId: null },
   { key: 'E29', pattern: '/settings/equipment', moduleId: 'core' },
@@ -60,6 +80,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E41', pattern: '/settings/invite', moduleId: 'team' },
   { key: 'E42', pattern: '/settings/audit', moduleId: 'core' },
   { key: 'E47', pattern: '/recipes/:versionId/scale', moduleId: 'core' },
+  { key: 'E46', pattern: '/recipes/:recipeId/start-batch', moduleId: 'core' },
   // After `/recipes/compare`, so that the fixed segment wins.
   { key: 'E02', pattern: '/recipes/:recipeId', moduleId: 'core' },
   { key: 'E52', pattern: '/ingredients/new', moduleId: 'core' },

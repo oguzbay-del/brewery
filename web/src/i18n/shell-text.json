@@ -77,7 +77,13 @@
     "cip.ended_at": "Ended at",
     "cip.submit": "Record CIP run",
     "cip.required": "This field is required.",
-    "cip.end_before_start": "The end must not be before the start."
+    "cip.end_before_start": "The end must not be before the start.",
+    "connected_apps.loading": "Loading connected apps…",
+    "connected_apps.retry": "Try again",
+    "connected_apps.app_name": "App",
+    "connected_apps.workspace": "Workspace",
+    "connected_apps.scopes": "Permissions",
+    "connected_apps.removing": "Removing…"
   },
   "tr": {
     "shell.actions": "Uygulama kontrolleri",
@@ -157,6 +163,12 @@
     "cip.ended_at": "Bitiş",
     "cip.submit": "CIP kaydı ekle",
     "cip.required": "Bu alan zorunludur.",
-    "cip.end_before_start": "Bitiş, başlangıçtan önce olamaz."
+    "cip.end_before_start": "Bitiş, başlangıçtan önce olamaz.",
+    "connected_apps.loading": "Bağlı uygulamalar yükleniyor…",
+    "connected_apps.retry": "Yeniden dene",
+    "connected_apps.app_name": "Uygulama",
+    "connected_apps.workspace": "Çalışma alanı",
+    "connected_apps.scopes": "İzinler",
+    "connected_apps.removing": "Kaldırılıyor…"
   }
 }

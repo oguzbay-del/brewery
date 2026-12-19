@@ -37,6 +37,40 @@ describe('matchScreenRoute', () => {
     expect(matchScreenRoute('#/recipes/compare')?.route.key).toBe('E18');
   });
 
+  it('matches the wired product screens with their parameters', () => {
+    expect(matchScreenRoute('#/recipes/new')?.route.key).toBe('E01');
+    expect(matchScreenRoute('#/recipes/new/alternative')?.route.key).toBe('E33');
+    expect(matchScreenRoute('#/recipes/r%201/start-batch')).toEqual({
+      route: expect.objectContaining({ key: 'E46', moduleId: 'core' }),
+      params: { recipeId: 'r 1' },
+    });
+    expect(matchScreenRoute('#/batches/b-1/fermentation')).toEqual({
+      route: expect.objectContaining({ key: 'E06', moduleId: 'core' }),
+      params: { batchId: 'b-1' },
+    });
+    expect(matchScreenRoute('#/style-guides/compare?bjcpGuideId=a&baGuideId=b')?.params).toEqual({
+      bjcpGuideId: 'a',
+      baGuideId: 'b',
+    });
+    expect(matchScreenRoute('#/stock/inventory')?.route.moduleId).toBe('stock');
+    expect(matchScreenRoute('#/stock/receiving')?.route.moduleId).toBe('stock');
+    expect(matchScreenRoute('#/production')?.route.moduleId).toBe('production');
+    expect(matchScreenRoute('#/search')?.route.moduleId).toBe('core');
+    expect(matchScreenRoute('#/settings/connected-apps')?.route.moduleId).toBeNull();
+  });
+
+  it('keeps the fixed new recipe paths before the recipe parameter', () => {
+    const keys = SCREEN_ROUTES.map((route) => route.key);
+    expect(keys.indexOf('E01')).toBeLessThan(keys.indexOf('E02'));
+    expect(keys.indexOf('E33')).toBeLessThan(keys.indexOf('E46'));
+    expect(matchScreenRoute('#/recipes/new')?.params).toEqual({});
+  });
+
+  it('does not capture a batch path that has no screen', () => {
+    expect(matchScreenRoute('#/batches/b-1')).toBeNull();
+    expect(matchScreenRoute('#/batches/b-1/fermentation/extra')).toBeNull();
+  });
+
   it('returns the module of the route', () => {
     expect(matchScreenRoute('#/operator')?.route.moduleId).toBe('production');
     expect(matchScreenRoute('#/tools')?.route.moduleId).toBeNull();

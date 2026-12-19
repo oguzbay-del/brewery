@@ -1,0 +1,45 @@
+import type { SearchHit } from '../search/api';
+
+/**
+ * Hash links of the screen routes in `SCREEN_ROUTES`. Screens and the shell use these
+ * builders, so that a link and its route pattern stay the same.
+ */
+
+export const NEW_RECIPE_HASH = '#/recipes/new';
+export const NEW_ALTERNATIVE_RECIPE_HASH = '#/recipes/new/alternative';
+export const SEARCH_HASH = '#/search';
+export const STYLE_GUIDE_COMPARE_HASH = '#/style-guides/compare';
+export const PRODUCTION_BOARD_HASH = '#/production';
+export const INVENTORY_HASH = '#/stock/inventory';
+export const STOCK_RECEIVING_HASH = '#/stock/receiving';
+export const CONNECTED_APPS_HASH = '#/settings/connected-apps';
+export const RECIPES_HASH = '#/recipes';
+export const BATCHES_HASH = '#/batches';
+
+/** The hash route of one recipe (E02 reader). */
+export function recipeHash(recipeId: string): string {
+  return `#/recipes/${encodeURIComponent(recipeId)}`;
+}
+
+/** The hash route that starts a batch from a recipe (E46). */
+export function startBatchHash(recipeId: string): string {
+  return `${recipeHash(recipeId)}/start-batch`;
+}
+
+/** The hash route of the fermentation readings of a batch (E06). */
+export function fermentationHash(batchId: string): string {
+  return `#/batches/${encodeURIComponent(batchId)}/fermentation`;
+}
+
+/** The route of a search hit. Batches have no route of their own, so a batch opens the list. */
+export function searchHitHash(hit: Pick<SearchHit, 'type' | 'id'>): string {
+  switch (hit.type) {
+    case 'recipe':
+      return recipeHash(hit.id);
+    case 'batch':
+      return BATCHES_HASH;
+    case 'ingredient':
+    case 'stock':
+      return INVENTORY_HASH;
+  }
+}

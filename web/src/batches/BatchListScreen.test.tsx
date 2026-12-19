@@ -14,7 +14,10 @@ const brewDayApi = vi.hoisted(() => ({
 
 vi.mock('./api', () => api);
 vi.mock('./brew-day/api', () => brewDayApi);
-vi.mock('../i18n/catalog', () => ({ resolveLocale: () => 'en' }));
+vi.mock('../i18n/catalog', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../i18n/catalog')>()),
+  resolveLocale: () => 'en',
+}));
 
 import BatchListScreen from './BatchListScreen';
 
@@ -182,6 +185,10 @@ describe('BatchListScreen', () => {
     expect(await screen.findByText('3 / 7')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Summary' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Fermentation readings' })).toHaveAttribute(
+      'href',
+      '#/batches/batch-1/fermentation',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByText('Summary')).not.toBeInTheDocument();
   });

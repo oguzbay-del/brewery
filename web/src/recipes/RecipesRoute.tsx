@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useTranslate } from '../i18n/useText';
+import {
+  NEW_ALTERNATIVE_RECIPE_HASH,
+  NEW_RECIPE_HASH,
+  recipeHash,
+  SEARCH_HASH,
+  STYLE_GUIDE_COMPARE_HASH,
+} from '../shell/screenLinks';
 import { WorkspaceGate } from '../workspace/WorkspaceGate';
 import RecipeList, { type RecipeListLabels } from './list/RecipeList';
 import { listFolders, listTags } from './list/api';
 
 type Option = { id: string; label: string };
 
-/** The hash route of one recipe (E02 reader). */
-export function recipeHash(recipeId: string): string {
-  return `#/recipes/${encodeURIComponent(recipeId)}`;
-}
+export { recipeHash };
 
 function useRecipeListLabels(): RecipeListLabels {
   const t = useTranslate();
@@ -75,6 +79,18 @@ function useFilterOptions(workspaceId: string): { folders: Option[]; tags: Optio
   return options?.workspaceId === workspaceId ? options : { folders: [], tags: [] };
 }
 
+function RecipeListActions() {
+  const t = useTranslate();
+  return (
+    <>
+      <a href={NEW_RECIPE_HASH}>{t('ui.recipe_wizard.title')}</a>
+      <a href={NEW_ALTERNATIVE_RECIPE_HASH}>{t('ui.alternative_recipe.title')}</a>
+      <a href={SEARCH_HASH}>{t('ui.search.title')}</a>
+      <a href={STYLE_GUIDE_COMPARE_HASH}>{t('ui.style_comparison.title')}</a>
+    </>
+  );
+}
+
 function RecipeListForWorkspace({ workspaceId }: { workspaceId: string }) {
   const labels = useRecipeListLabels();
   const { folders, tags } = useFilterOptions(workspaceId);
@@ -84,6 +100,7 @@ function RecipeListForWorkspace({ workspaceId }: { workspaceId: string }) {
       labels={labels}
       folders={folders}
       tags={tags}
+      actions={<RecipeListActions />}
       onSelect={(recipe) => {
         window.location.hash = recipeHash(recipe.id);
       }}

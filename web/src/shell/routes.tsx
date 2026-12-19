@@ -1,6 +1,6 @@
 import { lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react';
 import { StateView } from '../kit/StateView/StateView';
-import { useText } from '../i18n/useText';
+import { useText, useTranslate } from '../i18n/useText';
 import { PageHeader } from '../kit/PageHeader/PageHeader';
 import type { ShellLabels } from './AppShell';
 import { ModulesList } from '../settings/ModulesList';
@@ -16,6 +16,12 @@ import { ScreenRouteContent } from './ScreenRouteContent';
 import { matchSignInHash, SIGNIN_HASH } from './signInLink';
 import { SignedOutRedirect } from '../workspace/WorkspaceGate';
 import { matchScreenRoute } from './screenRoutes';
+import {
+  CONNECTED_APPS_HASH,
+  INVENTORY_HASH,
+  PRODUCTION_BOARD_HASH,
+  STOCK_RECEIVING_HASH,
+} from './screenLinks';
 
 // Route screens are separate chunks; the browser loads each one when its route opens.
 const SignInScreen = lazy(() => import('../signin/SignInScreen'));
@@ -116,8 +122,41 @@ function Lazy({ children, heading }: { children: ReactNode; heading?: string }) 
   );
 }
 
+/** Links from a navigation page to the screens under it. */
+function RouteActions({ route }: { route: AppRoute }) {
+  const translate = useTranslate();
+  if (route === '/stock') {
+    return (
+      <>
+        <a href={INVENTORY_HASH}>{translate('ui.inventory.inventory')}</a>
+        <a href={STOCK_RECEIVING_HASH}>{translate('ui.stock_receiving.title')}</a>
+      </>
+    );
+  }
+  if (route === '/containers') {
+    return <a href={PRODUCTION_BOARD_HASH}>{translate('ui.production_board.title')}</a>;
+  }
+  return null;
+}
+
+/** The page heading of a navigation page. */
+function RouteHeader({ title, route }: { title: string; route: AppRoute }) {
+  const access = useModuleAccess(ROUTE_MODULES[route]);
+  // Links to the screens under a page show only when the module of the page is usable.
+  const showActions =
+    (route === '/stock' || route === '/containers') && (access === 'on' || access === 'read_only');
+  return (
+    <PageHeader
+      title={title}
+      headingId="app-route-heading"
+      actions={showActions ? <RouteActions route={route} /> : null}
+    />
+  );
+}
+
 function RouteSwitch({ labels }: { labels: ShellLabels }) {
   const hash = useHashLocation();
+  const translate = useTranslate();
   // Sign-in needs no workspace and no module, so it renders outside ModuleGate.
   // It is not in ROUTES because it is not a navigation entry.
   const signIn = matchSignInHash(hash);
@@ -167,7 +206,7 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
       {wp01Match || screenMatch ? null : route === '/batches' || route === '/recipes' ? (
         <OwnScreenHeading title={title[route]} route={route} />
       ) : (
-        <PageHeader title={title[route]} headingId="app-route-heading" />
+        <RouteHeader title={title[route]} route={route} />
       )}
       <ModuleNotice />
       {wp01Match ? (
@@ -205,6 +244,9 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
             {route === '/settings' && (
               <>
                 <ModulesList />
+                <p>
+                  <a href={CONNECTED_APPS_HASH}>{translate('ui.connected_apps.title')}</a>
+                </p>
                 <p>
                   <a href={ACCOUNT_DELETION_HASH}>{e48Text().sectionTitle}</a>
                 </p>
