@@ -31,6 +31,7 @@ const NotificationInbox = lazy(() => import('../notifications/inbox/Notification
 const E42Route = lazy(() => import('../screens/e42').then((m) => ({ default: m.E42Route })));
 const SecurityScreen = lazy(() => import('../security/SecurityScreen'));
 const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E18Route })));
+const E19Route = lazy(() => import('../screens/e19').then((m) => ({ default: m.E19Route })));
 const E27Route = lazy(() => import('../screens/e27').then((m) => ({ default: m.E27Route })));
 const E47Route = lazy(() => import('../screens/e47').then((m) => ({ default: m.E47Route })));
 const E53Route = lazy(() => import('../screens/e53').then((m) => ({ default: m.E53Route })));
@@ -125,6 +126,14 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           workspaceId={workspaceId}
           versionId={params.versionId}
           otherVersionId={params.otherVersionId}
+        />
+      );
+    case 'E19':
+      return (
+        <E19Route
+          workspaceId={workspaceId}
+          locale={locale}
+          onOpenBatches={() => go(BATCHES_HASH)}
         />
       );
     case 'E27':

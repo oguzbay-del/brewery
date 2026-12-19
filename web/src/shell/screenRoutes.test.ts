@@ -56,6 +56,9 @@ describe('matchScreenRoute', () => {
     expect(matchScreenRoute('#/stock/receiving')?.route.moduleId).toBe('stock');
     expect(matchScreenRoute('#/production')?.route.moduleId).toBe('production');
     expect(matchScreenRoute('#/search')?.route.moduleId).toBe('core');
+    expect(matchScreenRoute('#/today')?.route).toEqual(
+      expect.objectContaining({ key: 'E19', moduleId: 'core' }),
+    );
     expect(matchScreenRoute('#/settings/connected-apps')?.route.moduleId).toBeNull();
   });
 
