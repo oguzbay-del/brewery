@@ -1,1 +1,1 @@
-[{"body_sha": "dd3697f3715a6b5d8c2bf1f404024a0fd34124da375f056e37b989b9f216ed51", "branch": "deepseek/issue-1516", "expected_head": "0000000000000000000000000000000000000000", "issue": 1516, "paths": ["ios/Demleme/Support", "ios/DemlemeTests"], "run_id": 50459713910}]
+[{"body_sha": "1b7613469ff94733d8bbc8487b0a7c9ceed4f37ad401850b0b0700d501259f79", "branch": "deepseek/issue-1252", "expected_head": "0000000000000000000000000000000000000000", "issue": 1252, "paths": ["ios/Demleme/Screens", "ios/DemlemeTests"], "run_id": 50493354545}]
