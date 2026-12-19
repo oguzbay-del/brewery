@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { StateView } from '../../kit';
 import { listRecipes, type Recipe, type RecipeQuery } from './api';
 import './recipe-list.css';
@@ -33,6 +33,8 @@ export interface RecipeListProps {
   folders: Option[];
   tags: Option[];
   onSelect: (recipe: Recipe) => void;
+  /** Links or buttons that the host shows under the heading. */
+  actions?: ReactNode;
 }
 
 type State =
@@ -68,7 +70,14 @@ export default function RecipeList(props: RecipeListProps) {
   return <RecipeListForWorkspace key={props.workspaceId} {...props} />;
 }
 
-function RecipeListForWorkspace({ workspaceId, labels, folders, tags, onSelect }: RecipeListProps) {
+function RecipeListForWorkspace({
+  workspaceId,
+  labels,
+  folders,
+  tags,
+  onSelect,
+  actions,
+}: RecipeListProps) {
   const id = useId();
   const [q, setQ] = useState('');
   const [folder, setFolder] = useState('');
@@ -178,6 +187,7 @@ function RecipeListForWorkspace({ workspaceId, labels, folders, tags, onSelect }
   return (
     <section className="recipe-list" aria-labelledby={`${id}-title`}>
       <h1 id={`${id}-title`}>{labels.title}</h1>
+      {actions != null && <div className="recipe-list__actions">{actions}</div>}
       <div className="recipe-list__filters">
         <label>
           {labels.search}

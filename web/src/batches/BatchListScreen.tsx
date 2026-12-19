@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useText } from '../i18n/useText';
+import { fermentationHash } from '../shell/screenLinks';
 import { getBatchSummary, listBatches, type Batch, type BatchSummaryData } from './api';
 import BatchSummary from './BatchSummary';
 import BrewDayHost from './BrewDayHost';
@@ -46,6 +48,7 @@ function BatchSummaryRequest({
   >({ kind: 'loading' });
   const [reload, setReload] = useState(0);
   const summaryRef = useRef<HTMLDivElement>(null);
+  const fermentationTitle = useText('ui.fermentation.title');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,6 +78,7 @@ function BatchSummaryRequest({
         <button className="batches__open-brew-day" type="button" onClick={onOpenBrewDay}>
           {strings.openBrewDay}
         </button>
+        <a href={fermentationHash(batchId)}>{fermentationTitle}</a>
       </div>
     );
   }

@@ -59,3 +59,10 @@
   outline: var(--focus-ring-width) solid var(--blue);
   outline-offset: var(--focus-ring-offset);
 }
+
+.recipe-list__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}

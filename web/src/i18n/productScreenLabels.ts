@@ -19,6 +19,7 @@ import type { StartBatchLabels } from '../batches/start/StartBatchForm';
 import type { WaterProfileText } from '../recipes/water/text';
 import type { EquipmentText } from '../equipment/text';
 import type { BatchText } from '../batches/text';
+import type { ConnectedAppsLabels } from '../connected/ConnectedAppsScreen';
 import type { RecipeStyleValues, Style } from '../recipes/style-comparison/api';
 import type { TextKey, TextParams } from './catalog';
 
@@ -902,5 +903,25 @@ export function batchListLabels(translate: Translate): BatchText {
       actualStart: translate('ui.batches.brew_day_actual_start'),
       actualEnd: translate('ui.batches.brew_day_actual_end'),
     },
+  };
+}
+
+export function connectedAppsLabels(translate: Translate): ConnectedAppsLabels {
+  return {
+    title: translate('ui.connected_apps.title'),
+    loading: translate('ui.connected_apps.loading'),
+    loadError: translate('ui.connected_apps.error_title'),
+    retry: translate('ui.connected_apps.retry'),
+    empty: translate('ui.connected_apps.empty_title'),
+    appName: translate('ui.connected_apps.app_name'),
+    workspace: translate('ui.connected_apps.workspace'),
+    scopes: translate('ui.connected_apps.scopes'),
+    lastUsed: translate('ui.connected_apps.last_used'),
+    neverUsed: translate('ui.connected_apps.never_used'),
+    remove: translate('ui.connected_apps.remove'),
+    confirm: translate('ui.connected_apps.confirm_remove'),
+    cancel: translate('ui.connected_apps.confirm_cancel'),
+    removing: translate('ui.connected_apps.removing'),
+    removeError: translate('ui.connected_apps.error_revoke'),
   };
 }

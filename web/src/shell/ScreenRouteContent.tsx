@@ -1,10 +1,19 @@
 import { lazy } from 'react';
 import { invitationLabels, recipeVersionReaderLabels } from '../i18n/productScreenLabels';
+import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { WorkspaceStatus } from '../workspace/WorkspaceGate';
 import type { ScreenRouteMatch } from './screenRoutes';
+import {
+  BATCHES_HASH,
+  INVENTORY_HASH,
+  RECIPES_HASH,
+  recipeHash,
+  searchHitHash,
+  startBatchHash,
+} from './screenLinks';
 
 // Each screen is a separate chunk; the browser loads it when the route opens.
 const InvitationScreen = lazy(() =>
@@ -40,27 +49,71 @@ const OperatorScreen = lazy(() =>
 const ToolsScreen = lazy(() =>
   import('../tools/ToolsScreen').then((m) => ({ default: m.ToolsScreen })),
 );
+const NewRecipeRoute = lazy(() => import('../recipes/wizard/NewRecipeRoute'));
+const AlternativeRecipeRoute = lazy(() => import('../recipes/alternative/AlternativeRecipeRoute'));
+const E06Route = lazy(() =>
+  import('../batches/fermentation/E06Route').then((m) => ({ default: m.E06Route })),
+);
+const InventoryRoute = lazy(() => import('../inventory/InventoryRoute'));
+const ConnectedAppsRoute = lazy(() => import('../connected/ConnectedAppsRoute'));
+const E09Route = lazy(() =>
+  import('../production/board/E09Route').then((m) => ({ default: m.E09Route })),
+);
+const StockReceivingRoute = lazy(() => import('../stock/receiving/StockReceivingRoute'));
+const SearchRoute = lazy(() =>
+  import('../search/SearchRoute').then((m) => ({ default: m.SearchRoute })),
+);
+const StyleGuideCompareRoute = lazy(() => import('../screens/e38/StyleGuideCompareRoute'));
+const StartBatchRoute = lazy(() => import('../batches/start/StartBatchRoute'));
+
+function go(hash: string): void {
+  window.location.hash = hash;
+}
 
 export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
   const workspace = useWorkspace();
   const access = useModuleAccess(match.route.moduleId);
   const translate = useTranslate();
+  const locale = useLocale();
   if (workspace.status !== 'ready') return <WorkspaceStatus />;
 
   const canWrite = access === 'on';
+  const canRead = access === 'on' || access === 'read_only';
   const workspaceId = workspace.workspaceId;
   const { params } = match;
 
   switch (match.route.key) {
+    case 'E01':
+      return (
+        <NewRecipeRoute
+          workspaceId={workspaceId}
+          onCreated={(recipe) => go(recipeHash(recipe.id))}
+          onCancel={() => go(RECIPES_HASH)}
+        />
+      );
     case 'E02':
       if (!params.recipeId) return null;
       return (
-        <RecipeVersionReader
-          workspaceId={workspaceId}
-          recipeId={params.recipeId}
-          labels={recipeVersionReaderLabels(translate)}
-        />
+        <>
+          <RecipeVersionReader
+            workspaceId={workspaceId}
+            recipeId={params.recipeId}
+            labels={recipeVersionReaderLabels(translate)}
+          />
+          <p>
+            <a href={startBatchHash(params.recipeId)}>{translate('ui.start_batch.title')}</a>
+          </p>
+        </>
       );
+    case 'E06':
+      if (!params.batchId) return null;
+      return <E06Route workspaceId={workspaceId} batchId={params.batchId} />;
+    case 'E07':
+      return <InventoryRoute workspaceId={workspaceId} canRead={canRead} />;
+    case 'E08':
+      return <ConnectedAppsRoute />;
+    case 'E09':
+      return <E09Route workspaceId={workspaceId} allowed={canRead} />;
     case 'E14':
       return <ImportScreen workspaceId={workspaceId} />;
     case 'E16':
@@ -82,8 +135,40 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <EquipmentScreen workspaceId={workspaceId} />;
     case 'E30':
       return <DevicesScreen workspaceId={workspaceId} />;
+    case 'E31':
+      return (
+        <StockReceivingRoute
+          workspaceId={workspaceId}
+          canWrite={canWrite}
+          onSaved={() => go(INVENTORY_HASH)}
+        />
+      );
     case 'E32':
       return <CalendarScreen workspaceId={workspaceId} />;
+    case 'E33':
+      return (
+        <AlternativeRecipeRoute
+          workspaceId={workspaceId}
+          canWrite={canWrite}
+          onCreated={(recipe) => go(recipeHash(recipe.id))}
+        />
+      );
+    case 'E36':
+      return (
+        <SearchRoute
+          workspaceId={workspaceId}
+          locale={locale}
+          onSelect={(hit) => go(searchHitHash(hit))}
+        />
+      );
+    case 'E38':
+      return (
+        <StyleGuideCompareRoute
+          workspaceId={workspaceId}
+          bjcpGuideId={params.bjcpGuideId}
+          baGuideId={params.baGuideId}
+        />
+      );
     case 'E41':
       return (
         <InvitationScreen
@@ -94,6 +179,16 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       );
     case 'E42':
       return <E42Route workspaceId={workspaceId} />;
+    case 'E46':
+      if (!params.recipeId) return null;
+      return (
+        <StartBatchRoute
+          workspaceId={workspaceId}
+          recipeId={params.recipeId}
+          canWrite={canWrite}
+          onCreated={() => go(BATCHES_HASH)}
+        />
+      );
     case 'E47':
       if (!params.versionId) return null;
       return <E47Route workspaceId={workspaceId} versionId={params.versionId} />;
