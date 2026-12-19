@@ -57,4 +57,49 @@ struct PhoneStateTests {
         #expect(content.actionTitle == "Reload")
         #expect(content.accessibilityIdentifier == "phone.state.conflict")
     }
+
+    @Test("Empty state has no action")
+    func emptyStateHasNoAction() {
+        let content = PhoneStateContent(
+            kind: .empty,
+            title: "Nothing here yet",
+            message: "New items will appear here."
+        )
+
+        #expect(content.kind == .empty)
+        #expect(content.accessibilityIdentifier == "phone.state.empty")
+        #expect(content.kind.systemImage == "tray")
+        #expect(content.message == "New items will appear here.")
+        #expect(content.actionTitle == nil)
+    }
+
+    @Test("Offline state offers a retry action")
+    func offlineStateOffersRetry() {
+        let content = PhoneStateContent(
+            kind: .offline,
+            title: "Connection unavailable",
+            message: "Check the connection and try again.",
+            actionTitle: "Retry"
+        )
+
+        #expect(content.kind == .offline)
+        #expect(content.accessibilityIdentifier == "phone.state.offline")
+        #expect(content.kind.systemImage == "wifi.slash")
+        #expect(content.actionTitle == "Retry")
+    }
+
+    @Test("Error state can omit the action")
+    func errorStateCanOmitAction() {
+        let content = PhoneStateContent(
+            kind: .error,
+            title: "Could not load",
+            message: "Try again later."
+        )
+
+        #expect(content.kind == .error)
+        #expect(content.accessibilityIdentifier == "phone.state.error")
+        #expect(content.kind.systemImage == "exclamationmark.triangle")
+        #expect(content.message == "Try again later.")
+        #expect(content.actionTitle == nil)
+    }
 }
