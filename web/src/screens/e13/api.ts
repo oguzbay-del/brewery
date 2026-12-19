@@ -70,32 +70,18 @@ export interface RecipeVersionDto {
   mash_snapshot?: RecipeVersionMashSnapshot | null;
 }
 
-function methodLabel(kind: string): string {
-  switch (kind) {
-    case 'infusion':
-      return 'Infusion';
-    case 'decoction':
-      return 'Decoction';
-    case 'temperature':
-      return 'Temperature';
-    default:
-      return kind;
-  }
+/** Catalog text for the rows: `ui.mash_profiles.kind_*` and a minutes unit. */
+export interface MashStepRowLabels {
+  methods: Record<MashStepDto['kind'], string>;
+  minutes: string;
 }
 
-function stepName(step: MashStepDto): string {
-  if (step.name) {
-    return step.name;
-  }
-  return methodLabel(step.kind);
+function methodLabel(kind: MashStepDto['kind'], labels: MashStepRowLabels): string {
+  return labels.methods[kind] ?? kind;
 }
 
 function formatTemperature(celsius: number): string {
   return `${celsius} °C`;
-}
-
-function formatDuration(minutes: number): string {
-  return `${minutes} min`;
 }
 
 function formatWater(litres: number | null | undefined): string {
@@ -105,14 +91,15 @@ function formatWater(litres: number | null | undefined): string {
 /** Turns the mash snapshot of a recipe version into table rows. */
 export function mashStepsFromSnapshot(
   snapshot: RecipeVersionMashSnapshot | null | undefined,
+  labels: MashStepRowLabels,
 ): MashStepRow[] {
   const steps = snapshot?.steps ?? [];
   return steps.map((step, index) => ({
     id: `${index}-${step.kind}`,
-    name: stepName(step),
-    method: methodLabel(step.kind),
+    name: step.name || methodLabel(step.kind, labels),
+    method: methodLabel(step.kind, labels),
     temperature: formatTemperature(step.temp_c),
-    duration: formatDuration(step.time_min),
+    duration: `${step.time_min} ${labels.minutes}`,
     water: formatWater(step.infusion_l),
   }));
 }
