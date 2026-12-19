@@ -14,12 +14,13 @@ enum AccountAccessFailure: Equatable, Sendable {
             return
         }
         switch code {
-        // An expired email link is not a valid credential. The user requests a new link.
-        case "unauthenticated", "expired", "token_expired", "link_expired":
+        // The server returns `unauthenticated` (field issue `invalid_or_expired`) for an
+        // expired or used email link. The user requests a new link.
+        case "unauthenticated":
             self = .unauthenticated(requestID: requestID)
         case "forbidden", "step_up_required":
             self = .forbidden(requestID: requestID)
-        case "conflict", "not_found", "email_in_use":
+        case "conflict", "not_found":
             self = .conflict(requestID: requestID)
         default:
             self = .unavailable(requestID: requestID)

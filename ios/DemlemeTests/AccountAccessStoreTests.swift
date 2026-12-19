@@ -145,7 +145,7 @@ struct AccountAccessStoreTests {
     @Test func expiredLinkTokenIsRejectedAsUnauthenticated() async {
         let service = StubAccountAccessService()
         await service.setFailure(APIError.problem(
-            code: "token_expired",
+            code: "unauthenticated",
             status: 401,
             requestId: "req-expired",
             title: nil
@@ -179,7 +179,7 @@ struct AccountAccessStoreTests {
     @Test func sameEmailConflictErrorMapsToConflict() async {
         let service = StubAccountAccessService()
         await service.setFailure(APIError.problem(
-            code: "email_in_use",
+            code: "conflict",
             status: 409,
             requestId: "req-conflict",
             title: nil
