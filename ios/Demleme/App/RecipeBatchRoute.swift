@@ -38,7 +38,8 @@ struct RecipeBatchRoute: View {
                 labels: RecipeBatchRouteText.labels,
                 stages: RecipeBatchRouteText.stages,
                 initialKind: kind,
-                onSelect: { _ in }
+                onSelect: { _ in },
+                detail: batchSummary
             )
         case .noWorkspace:
             ContentUnavailableView(UiText.text("modules.empty"), systemImage: "tray")
@@ -56,6 +57,14 @@ struct RecipeBatchRoute: View {
             ContentUnavailableView(RecipeBatchRouteText.unavailable, systemImage: "icloud.slash")
                 .accessibilityIdentifier("recipe_batch_route.unavailable")
         }
+    }
+
+    /// E15 (`pane-bs`) for a selected batch on the iPad, with the live batch summary service.
+    /// A recipe has no detail here yet; its editor (E02) is in the brewing workspace route.
+    private func batchSummary(_ row: RecipeBatchListRow) -> AnyView? {
+        guard let live, case .batch(let item) = row else { return nil }
+        let service = LiveIPadE15BatchSummaryService(api: live.api, workspace: live.workspace)
+        return AnyView(IPadE15BatchSummaryView(service: service, batchID: item.id))
     }
 
     /// Finds the workspace once. A ready list is kept when the tab appears again.

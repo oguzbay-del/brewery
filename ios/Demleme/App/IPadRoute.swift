@@ -1,0 +1,170 @@
+import Foundation
+
+/// Sidebar groups for `IPadRoute`.
+enum IPadRouteSection: String, CaseIterable, Identifiable, Sendable {
+    case recipes
+    case production
+    case workspace
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .recipes: UiText.text("nav.recipes")
+        case .production: UiText.text("module.production")
+        case .workspace: UiText.text("nav.settings")
+        }
+    }
+}
+
+/// iPad sidebar routes (#803). Each route opens an existing screen that has a live service
+/// and needs no record id. The iPhone does not show these routes (plan › iPhone kapsamı).
+/// The device split is a user interface rule only; the server checks the permission.
+enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
+    case brewing // E01–E10
+    case waterMash // E12
+    case mashYeast // E13
+    case tools // E16
+    case recipeKinds // E33
+    case search // E36
+    case fermentationProfiles // E27
+    case today // E19
+    case approvals // E20
+    case yeast // E25
+    case reports // E26
+    case receiving // E31
+    case vesselMove // E39
+    case calendar // E32
+    case alertRules // E28
+    case equipment // E29
+    case devices // E30
+    case invitations // E41
+    case account // E62
+
+    var id: String { rawValue }
+
+    /// Tab selection value. The prefix keeps it different from every `AppTab` raw value.
+    var tabValue: String { "ipad.\(rawValue)" }
+
+    var screenKeys: String { info.screenKeys }
+    var section: IPadRouteSection { info.section }
+    var systemImage: String { info.systemImage }
+    /// Module that the screen needs, as in `SCREEN_ROUTES` (`web/src/shell/navigation.ts`).
+    /// `nil` means no module, or a screen that the web map does not list yet.
+    var moduleID: String? { info.moduleID }
+    /// True when the screen has its own `NavigationStack` or `NavigationSplitView`.
+    var ownsNavigation: Bool { info.ownsNavigation }
+
+    func title(locale: KatalogLocale = .device) -> String {
+        let fallback = locale == .tr ? info.turkish : info.english
+        return UiText.text(info.titleKey ?? "", locale: locale, fallback: fallback)
+    }
+
+    static func route(forTabValue value: String) -> IPadRoute? {
+        allCases.first { $0.tabValue == value }
+    }
+
+    private var info: IPadRouteInfo { Self.infos[self] ?? IPadRouteInfo.missing }
+
+    // A table, not a switch: one switch with 19 cases is over the SwiftLint complexity limit.
+    private static let infos: [IPadRoute: IPadRouteInfo] = [
+        .brewing: IPadRouteInfo(
+            screenKeys: "E01–E10", section: .recipes, systemImage: "square.grid.2x2", moduleID: "core",
+            titleKey: nil, english: "Brewing workspace", turkish: "Demleme çalışma alanı", ownsNavigation: true
+        ),
+        .waterMash: IPadRouteInfo(
+            screenKeys: "E12", section: .recipes, systemImage: "drop.triangle", moduleID: "core",
+            titleKey: "water_profiles.title", english: "Water and mash", turkish: "Su ve mash"
+        ),
+        .mashYeast: IPadRouteInfo(
+            screenKeys: "E13", section: .recipes, systemImage: "thermometer.medium", moduleID: "core",
+            titleKey: nil, english: "Mash and yeast", turkish: "Mash ve maya"
+        ),
+        .tools: IPadRouteInfo(
+            screenKeys: "E16", section: .recipes, systemImage: "function", moduleID: nil,
+            titleKey: nil, english: "Tools", turkish: "Araçlar"
+        ),
+        .recipeKinds: IPadRouteInfo(
+            screenKeys: "E33", section: .recipes, systemImage: "wineglass", moduleID: "core",
+            titleKey: "alternative_recipe.title",
+            english: "New alternative drink", turkish: "Yeni alternatif içecek",
+            ownsNavigation: true
+        ),
+        .search: IPadRouteInfo(
+            screenKeys: "E36", section: .recipes, systemImage: "magnifyingglass", moduleID: "core",
+            titleKey: "search.title", english: "Search", turkish: "Ara"
+        ),
+        .fermentationProfiles: IPadRouteInfo(
+            screenKeys: "E27", section: .recipes, systemImage: "chart.line.uptrend.xyaxis", moduleID: "core",
+            titleKey: nil, english: "Fermentation profiles", turkish: "Fermantasyon profilleri"
+        ),
+        .today: IPadRouteInfo(
+            screenKeys: "E19", section: .production, systemImage: "sun.max", moduleID: nil,
+            titleKey: nil, english: "Today", turkish: "Bugün"
+        ),
+        .approvals: IPadRouteInfo(
+            screenKeys: "E20", section: .production, systemImage: "checkmark.seal", moduleID: nil,
+            titleKey: "approvals.title", english: "Approvals", turkish: "Onaylar"
+        ),
+        .yeast: IPadRouteInfo(
+            screenKeys: "E25", section: .production, systemImage: "allergens", moduleID: nil,
+            titleKey: "yeast.title", english: "Yeast management", turkish: "Maya yönetimi"
+        ),
+        .reports: IPadRouteInfo(
+            screenKeys: "E26", section: .production, systemImage: "chart.bar.doc.horizontal", moduleID: nil,
+            titleKey: "reports.title", english: "Reports", turkish: "Raporlar"
+        ),
+        .receiving: IPadRouteInfo(
+            screenKeys: "E31", section: .production, systemImage: "tray.and.arrow.down", moduleID: "stock",
+            titleKey: "stock_receiving.title",
+            english: "Stock receiving", turkish: "Mal kabul ve stok sayımı",
+            ownsNavigation: true
+        ),
+        .vesselMove: IPadRouteInfo(
+            screenKeys: "E39", section: .production, systemImage: "arrow.left.arrow.right", moduleID: "production",
+            titleKey: "tank_movement.title", english: "Tank movement", turkish: "Tank hareketi", ownsNavigation: true
+        ),
+        .calendar: IPadRouteInfo(
+            screenKeys: "E32", section: .production, systemImage: "calendar", moduleID: "core",
+            titleKey: nil, english: "Calendar", turkish: "Takvim"
+        ),
+        .alertRules: IPadRouteInfo(
+            screenKeys: "E28", section: .workspace, systemImage: "bell.badge", moduleID: nil,
+            titleKey: nil, english: "Alert rules", turkish: "Alarm kuralları"
+        ),
+        .equipment: IPadRouteInfo(
+            screenKeys: "E29", section: .workspace, systemImage: "wrench.and.screwdriver", moduleID: "core",
+            titleKey: "equipment.title", english: "Equipment", turkish: "Ekipman"
+        ),
+        .devices: IPadRouteInfo(
+            screenKeys: "E30", section: .workspace, systemImage: "sensor", moduleID: nil,
+            titleKey: nil, english: "Paired devices", turkish: "Eşleşmiş cihazlar"
+        ),
+        .invitations: IPadRouteInfo(
+            screenKeys: "E41", section: .workspace, systemImage: "person.badge.plus", moduleID: "team",
+            titleKey: "invitation.title", english: "Invite user", turkish: "Kullanıcı davet et"
+        ),
+        .account: IPadRouteInfo(
+            screenKeys: "E62", section: .workspace, systemImage: "person.crop.circle", moduleID: nil,
+            titleKey: "account.title", english: "Account", turkish: "Hesap"
+        ),
+    ]
+}
+
+/// Static data for one `IPadRoute`.
+struct IPadRouteInfo: Sendable {
+    static let missing = IPadRouteInfo(
+        screenKeys: "", section: .recipes, systemImage: "questionmark", moduleID: nil,
+        titleKey: nil, english: "", turkish: ""
+    )
+
+    let screenKeys: String
+    let section: IPadRouteSection
+    let systemImage: String
+    let moduleID: String?
+    /// Catalog key for the title. `nil` when the catalog has no title for the screen yet.
+    let titleKey: String?
+    let english: String
+    let turkish: String
+    var ownsNavigation = false
+}

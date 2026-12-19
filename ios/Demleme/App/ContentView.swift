@@ -11,10 +11,13 @@ struct ContentView: View {
     @SceneStorage("app.selectedTab") private var tabRaw = AppTab.home.rawValue
     @SceneStorage("app.selectedModule") private var selectedModule: String?
 
-    private var selection: Binding<AppTab> {
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// The selected tab or iPad route value. An unknown or hidden value selects Home.
+    private var selection: Binding<String> {
         Binding(
-            get: { AppTab(rawValue: tabRaw) ?? .home },
-            set: { tabRaw = $0.rawValue }
+            get: { visibleValues.contains(tabRaw) ? tabRaw : AppTab.home.rawValue },
+            set: { tabRaw = $0 }
         )
     }
 
@@ -24,14 +27,42 @@ struct ContentView: View {
         AppTab.allCases.filter { $0.isVisible(for: store.access(for: $0.moduleID)) }
     }
 
+    /// iPad sidebar routes (#803) with the same module rule. The iPhone shows none of them
+    /// (plan › iPhone kapsamı); this is a user interface rule, not a permission check.
+    private var visibleRoutes: [IPadRoute] {
+        guard isPad else { return [] }
+        return IPadRoute.allCases.filter { store.access(for: $0.moduleID) != .off }
+    }
+
+    /// Sidebar sections that have at least one visible route.
+    private var routeSections: [IPadRouteSection] {
+        IPadRouteSection.allCases.filter { section in visibleRoutes.contains { $0.section == section } }
+    }
+
+    private var visibleValues: [String] {
+        visibleTabs.map(\.rawValue) + visibleRoutes.map(\.tabValue)
+    }
+
     var body: some View {
         TabView(selection: selection) {
             ForEach(visibleTabs) { tab in
-                Tab(value: tab) {
+                Tab(value: tab.rawValue) {
                     tabContent(for: tab)
                 } label: {
                     Label(UiText.text(tab.titleKey), systemImage: tab.systemImage)
                         .accessibilityIdentifier("shell.tab.\(tab.rawValue)")
+                }
+            }
+            ForEach(routeSections) { section in
+                TabSection(section.title) {
+                    ForEach(visibleRoutes.filter { $0.section == section }) { route in
+                        Tab(value: route.tabValue) {
+                            routeContent(route)
+                        } label: {
+                            Label(route.title(), systemImage: route.systemImage)
+                                .accessibilityIdentifier("shell.route.\(route.rawValue)")
+                        }
+                    }
                 }
             }
         }
@@ -40,8 +71,8 @@ struct ContentView: View {
         .modifier(PhoneAppearanceModifier())
         .dynamicTypeSize(.xSmall ... .accessibility5)
         .task { await store.load() }
-        .onChange(of: visibleTabs) { _, tabs in
-            if !tabs.contains(selection.wrappedValue) { selection.wrappedValue = .home }
+        .onChange(of: visibleValues) { _, values in
+            if !values.contains(tabRaw) { tabRaw = AppTab.home.rawValue }
         }
     }
 
@@ -83,12 +114,7 @@ struct ContentView: View {
                 case .settings:
                     settings
                 case .containers:
-                    ModuleWriteButton(
-                        moduleID: "production",
-                        store: store,
-                        title: UiText.text("containers.create_title"),
-                        action: {}
-                    )
+                    containers
                 case .recipes:
                     RecipeBatchRoute(live: live, kind: .recipes)
                 case .batches:
@@ -100,10 +126,40 @@ struct ContentView: View {
         .background(DemlemeColor.bg.ignoresSafeArea())
     }
 
+    /// Kegs: the iPad shows E23 (`pane-keg`) with the live keg service. The iPhone and the
+    /// UI test fixtures keep the write button only.
+    @ViewBuilder
+    private var containers: some View {
+        if isPad, let live {
+            IPadE23ContainerView(
+                store: IPadE23ContainerStore(service: LiveKegService(api: live.api, workspace: live.workspace))
+            )
+        } else {
+            ModuleWriteButton(
+                moduleID: "production",
+                store: store,
+                title: UiText.text("containers.create_title"),
+                action: {}
+            )
+        }
+    }
+
+    /// One iPad route with the same module notice and gate as the tabs.
+    private func routeContent(_ route: IPadRoute) -> some View {
+        VStack(spacing: 0) {
+            ModuleNoticeView(store: store)
+            ModuleGate(moduleID: route.moduleID, store: store) {
+                IPadRouteDestination(route: route, live: live)
+            }
+            .frame(maxHeight: .infinity)
+        }
+        .background(DemlemeColor.bg.ignoresSafeArea())
+    }
+
     @ViewBuilder
     private var settings: some View {
         if UIDevice.current.userInterfaceIdiom == .phone {
-            PhoneSettingsView()
+            PhoneSettingsView(loadSubscription: live?.subscriptionLoad ?? PhoneSubscriptionLoader.unconfigured)
         } else {
             ModulesSplitView(store: store, selection: $selectedModule)
                 .foregroundStyle(DemlemeColor.label)
