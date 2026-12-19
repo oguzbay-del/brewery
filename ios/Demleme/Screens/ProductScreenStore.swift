@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OpenAPIRuntime
 
 enum ProductScreenPhase<Value: Equatable>: Equatable {
     case idle
@@ -75,6 +76,10 @@ final class ProductScreenStore<Value: Equatable & Sendable> {
     }
 
     private static func isOffline(_ error: any Error) -> Bool {
+        // The generated client wraps a transport error in a `ClientError`.
+        if let clientError = error as? ClientError {
+            return isOffline(clientError.underlyingError)
+        }
         let code: URLError.Code?
         if let urlError = error as? URLError {
             code = urlError.code

@@ -1,5 +1,6 @@
 @testable import Demleme
 import Foundation
+import OpenAPIRuntime
 import Testing
 
 private struct StubBatchStartService: BatchStartService {
@@ -122,6 +123,21 @@ struct ProductScreenStoreTests {
         let store = ProductScreenStore<BatchStartResult>()
         await store.run {
             throw URLError(.notConnectedToInternet)
+        }
+        #expect(store.phase == .failed(requestID: nil))
+        #expect(store.failureKind == .offline)
+    }
+
+    @Test func batchStartOfflineErrorInsideClientErrorBecomesOffline() async {
+        let store = ProductScreenStore<BatchStartResult>()
+        await store.run {
+            throw ClientError(
+                operationID: "batch_create",
+                operationInput: (),
+                baseURL: URL(string: "https://api.example.test") ?? URL(fileURLWithPath: "/"),
+                causeDescription: "transport failure",
+                underlyingError: URLError(.notConnectedToInternet)
+            )
         }
         #expect(store.phase == .failed(requestID: nil))
         #expect(store.failureKind == .offline)
