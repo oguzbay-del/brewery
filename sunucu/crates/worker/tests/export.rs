@@ -760,3 +760,122 @@ async fn object_write_failure_marks_export_failed_and_new_request_succeeds(base:
     );
     assert_eq!(worker::export::run_pending(&pool, &store).await.unwrap(), 0);
 }
+
+/// Report run (#1602): the production summary counts the batches of the range by stage, adds
+/// the volume (actual, else target; not cancelled) and writes the widgets and the file.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn report_run_builds_the_production_summary(base: PgPool) {
+    let s = seed(&base).await;
+    let pool = worker_pool(&base).await;
+    let store = MemoryStore::default();
+    let version: Uuid = sqlx::query_scalar("SELECT approved_version_id FROM recipes WHERE id = $1")
+        .bind(s.recipe)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    // The seed batch has no dates: its day is its creation day (today), outside the range.
+    for (code, stage, planned, started, target, actual) in [
+        (
+            "R-1",
+            "completed",
+            Some("2026-03-02"),
+            Some("2026-03-05T12:00:00Z"),
+            20.0,
+            Some(18.5),
+        ),
+        ("R-2", "fermenting", Some("2026-03-10"), None, 25.0, None),
+        ("R-3", "cancelled", Some("2026-03-12"), None, 30.0, None),
+        // Started in the range in New York (01:00 UTC on 1 April is 31 March local).
+        (
+            "R-4",
+            "brewing",
+            None,
+            Some("2026-04-01T01:00:00Z"),
+            10.0,
+            None,
+        ),
+        ("R-5", "planned", Some("2026-04-02"), None, 40.0, None),
+    ] {
+        sqlx::query(
+            "INSERT INTO batches (id, workspace_id, code, recipe_version_id, stage, planned_date,
+                started_at, target_volume_l, actual_volume_l)
+             VALUES (gen_random_uuid(), $1, $2, $3, $4, $5::date, $6::timestamptz, $7, $8)",
+        )
+        .bind(s.ws)
+        .bind(code)
+        .bind(version)
+        .bind(stage)
+        .bind(planned)
+        .bind(started)
+        .bind(target)
+        .bind(actual)
+        .execute(&base)
+        .await
+        .unwrap();
+    }
+    let params = serde_json::json!({"definition_id": "production-summary",
+        "parameters": {"from": "2026-03-01", "to": "2026-03-31"}});
+    let json_job = queue(&base, &s, "report", None, "json", params.clone()).await;
+    let csv_job = queue(&base, &s, "report", None, "csv", params).await;
+    let bad = queue(
+        &base,
+        &s,
+        "report",
+        None,
+        "json",
+        serde_json::json!({"definition_id": "regulatory", "parameters": {}}),
+    )
+    .await;
+    assert_eq!(worker::export::run_pending(&pool, &store).await.unwrap(), 3);
+
+    let (st, key) = status(&base, json_job).await;
+    assert_eq!(st, "done");
+    let widgets: serde_json::Value =
+        sqlx::query_scalar("SELECT result FROM export_jobs WHERE id = $1")
+            .bind(json_job)
+            .fetch_one(&base)
+            .await
+            .unwrap();
+    assert_eq!(widgets[0]["id"], "batch_count");
+    assert_eq!(widgets[0]["value"], 4);
+    assert_eq!(widgets[1]["id"], "total_volume_l");
+    assert_eq!(widgets[1]["value"], 18.5 + 25.0 + 10.0);
+    let counts: Vec<(String, i64)> = widgets[2]["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| {
+            (
+                i["status"].as_str().unwrap().to_owned(),
+                i["count"].as_i64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        counts,
+        [
+            ("planned", 0),
+            ("brewing", 1),
+            ("fermenting", 1),
+            ("conditioning", 0),
+            ("packaging", 0),
+            ("completed", 1),
+            ("cancelled", 1)
+        ]
+        .map(|(a, b)| (a.to_owned(), b))
+    );
+    let file: serde_json::Value =
+        serde_json::from_slice(&store.get_bytes(&key.unwrap()).unwrap()).unwrap();
+    assert_eq!(file["widgets"], widgets);
+
+    let (st, key) = status(&base, csv_job).await;
+    assert_eq!(st, "done");
+    let csv = String::from_utf8(store.get_bytes(&key.unwrap()).unwrap()).unwrap();
+    assert!(csv.starts_with("section,key,value"), "{csv}");
+    assert!(csv.contains("summary,batch_count,4"), "{csv}");
+    assert!(csv.contains("summary,total_volume_l,53.5"), "{csv}");
+    assert!(csv.contains("status,cancelled,1"), "{csv}");
+
+    let (st, _) = status(&base, bad).await;
+    assert_eq!(st, "failed");
+}

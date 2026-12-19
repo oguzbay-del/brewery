@@ -341,3 +341,237 @@ async fn export_requests_are_validated(pool: PgPool) {
     assert_eq!(r.status, StatusCode::FORBIDDEN);
     let _: Value = r.body;
 }
+
+// --- report runs (#1602) -------------------------------------------------------------------
+
+fn summary_run(from: &str, to: &str, format: &str) -> Value {
+    json!({"definition_id": "production-summary", "format": format,
+           "parameters": {"from": from, "to": to}})
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn report_definitions_list_only_the_production_summary(pool: PgPool) {
+    let w = exporter_world(&pool).await;
+    let r = get(&w, "/report-definitions").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(
+        r.body,
+        json!({"items": [{"id": "production-summary", "kind": "dashboard",
+            "title": "Production summary",
+            "parameters": [{"name": "from", "type": "date", "required": true},
+                           {"name": "to", "type": "date", "required": true}],
+            "formats": ["json", "csv"]}]})
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn report_run_is_queued_and_returns_widgets_when_done(pool: PgPool) {
+    let w = exporter_world(&pool).await;
+    let r = post(
+        &w,
+        "/report-runs",
+        summary_run("2026-01-01", "2026-12-31", "json"),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::ACCEPTED, "{}", r.body);
+    assert_eq!(r.body["definition_id"], "production-summary");
+    assert_eq!(r.body["format"], "json");
+    assert_eq!(r.body["status"], "queued");
+    assert!(r.body["widgets"].is_null());
+    assert!(r.body["download"].is_null());
+    let id = r.body["id"].as_str().unwrap().to_owned();
+    assert_eq!(
+        r.headers["location"].to_str().unwrap(),
+        format!("/v1/workspaces/{}/report-runs/{id}", w.ws)
+    );
+
+    // The job is in the export queue with the definition and the parameters.
+    let (scope, params): (String, Value) =
+        sqlx::query_as("SELECT scope, params FROM export_jobs WHERE id = $1::uuid")
+            .bind(&id)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(scope, "report");
+    assert_eq!(
+        params,
+        json!({"definition_id": "production-summary",
+               "parameters": {"from": "2026-01-01", "to": "2026-12-31"}})
+    );
+
+    let queued = get(&w, &format!("/report-runs/{id}")).await;
+    assert_eq!(queued.status, StatusCode::OK, "{}", queued.body);
+    assert_eq!(queued.body["status"], "queued");
+
+    // The worker finishes the run (tested in `crates/worker/tests/export.rs`).
+    let widgets = json!([{"id": "batch_count", "kind": "metric", "title": "Batches", "value": 2}]);
+    sqlx::query(
+        "UPDATE export_jobs SET status = 'done', result = $2, size_bytes = 10, \
+         expires_at = now() + interval '1 day' WHERE id = $1::uuid",
+    )
+    .bind(&id)
+    .bind(&widgets)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let done = get(&w, &format!("/report-runs/{id}")).await;
+    assert_eq!(done.status, StatusCode::OK, "{}", done.body);
+    assert_eq!(done.body["status"], "done");
+    assert_eq!(done.body["widgets"], widgets);
+    assert_eq!(done.body["size_bytes"], 10);
+
+    // A report run is not an export job.
+    let as_export = get(&w, &format!("/exports/{id}")).await;
+    assert_eq!(
+        as_export.status,
+        StatusCode::NOT_FOUND,
+        "{}",
+        as_export.body
+    );
+    // An export job is not a report run.
+    let (recipe, _) = published_recipe(&w, ipa()).await;
+    let e = post(
+        &w,
+        "/exports",
+        json!({"scope": "recipe", "scope_id": recipe, "format": "json"}),
+    )
+    .await;
+    assert_eq!(e.status, StatusCode::ACCEPTED, "{}", e.body);
+    let e_id = e.body["id"].as_str().unwrap();
+    let as_run = get(&w, &format!("/report-runs/{e_id}")).await;
+    assert_eq!(as_run.status, StatusCode::NOT_FOUND, "{}", as_run.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn report_run_requests_are_validated(pool: PgPool) {
+    let w = exporter_world(&pool).await;
+    let cases = [
+        (
+            json!({"definition_id": "nope", "format": "json",
+                   "parameters": {"from": "2026-01-01", "to": "2026-01-31"}}),
+            "/definition_id",
+        ),
+        (
+            json!({"definition_id": "regulatory-ttb", "format": "json",
+                   "parameters": {"from": "2026-01-01", "to": "2026-01-31"}}),
+            "/definition_id",
+        ),
+        (summary_run("2026-01-01", "2026-01-31", "pdf"), "/format"),
+        (summary_run("2026-01-01", "2026-01-31", "zip"), "/format"),
+        (
+            json!({"definition_id": "production-summary", "format": "json",
+                   "parameters": {"to": "2026-01-31"}}),
+            "/parameters/from",
+        ),
+        (
+            json!({"definition_id": "production-summary", "format": "json",
+                   "parameters": {"from": "2026-01-01", "to": null}}),
+            "/parameters/to",
+        ),
+        (
+            summary_run("01/02/2026", "2026-01-31", "json"),
+            "/parameters/from",
+        ),
+        (
+            summary_run("2026-01-01", "2026-02-30", "json"),
+            "/parameters/to",
+        ),
+        (
+            json!({"definition_id": "production-summary", "format": "json",
+                   "parameters": {"from": 20_260_101, "to": "2026-01-31"}}),
+            "/parameters/from",
+        ),
+        (
+            summary_run("2026-02-01", "2026-01-31", "json"),
+            "/parameters/from",
+        ),
+        (
+            json!({"definition_id": "production-summary", "format": "json",
+                   "parameters": {"from": "2026-01-01", "to": "2026-01-31", "site": "x"}}),
+            "/parameters/site",
+        ),
+        (
+            json!({"definition_id": "production-summary", "format": "json",
+                   "parameters": ["2026-01-01"]}),
+            "/parameters",
+        ),
+    ];
+    for (body, pointer) in cases {
+        let r = post(&w, "/report-runs", body.clone()).await;
+        assert_eq!(
+            r.status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{body}: {}",
+            r.body
+        );
+        assert_eq!(r.body["errors"][0]["field"], pointer, "{body}: {}", r.body);
+    }
+    // The same day as `from` and `to` is a valid range.
+    let one_day = post(
+        &w,
+        "/report-runs",
+        summary_run("2026-03-01", "2026-03-01", "csv"),
+    )
+    .await;
+    assert_eq!(one_day.status, StatusCode::ACCEPTED, "{}", one_day.body);
+    let count: i64 = sqlx::query_scalar("SELECT count(*) FROM export_jobs WHERE scope = 'report'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(count, 1, "an invalid request queued a run");
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn report_run_of_another_workspace_or_missing_is_not_found(pool: PgPool) {
+    let w = exporter_world(&pool).await;
+    let missing = get(&w, &format!("/report-runs/{}", uuid::Uuid::now_v7())).await;
+    assert_eq!(missing.status, StatusCode::NOT_FOUND, "{}", missing.body);
+
+    let other_ws = uuid::Uuid::now_v7();
+    support::insert_workspace(&pool, other_ws).await;
+    let foreign = uuid::Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO export_jobs (id, workspace_id, scope, format, params) \
+         VALUES ($1, $2, 'report', 'json', $3)",
+    )
+    .bind(foreign)
+    .bind(other_ws)
+    .bind(json!({"definition_id": "production-summary",
+                 "parameters": {"from": "2026-01-01", "to": "2026-01-31"}}))
+    .execute(&pool)
+    .await
+    .unwrap();
+    let r = get(&w, &format!("/report-runs/{foreign}")).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn report_operations_need_the_export_permission(pool: PgPool) {
+    let w = exporter_world(&pool).await;
+    let run = post(
+        &w,
+        "/report-runs",
+        summary_run("2026-01-01", "2026-01-31", "json"),
+    )
+    .await;
+    assert_eq!(run.status, StatusCode::ACCEPTED, "{}", run.body);
+    let id = run.body["id"].as_str().unwrap().to_owned();
+
+    // `other` has every domain permission except `reports.export`.
+    w.auth.add(w.other, w.ws, domain::ALL);
+    let list = call_as(&w, w.other, "GET", "/report-definitions", None, &[]).await;
+    assert_eq!(list.status, StatusCode::FORBIDDEN, "{}", list.body);
+    let key = uuid::Uuid::now_v7().to_string();
+    let create = call_as(
+        &w,
+        w.other,
+        "POST",
+        "/report-runs",
+        Some(summary_run("2026-01-01", "2026-01-31", "json")),
+        &[("idempotency-key", &key)],
+    )
+    .await;
+    assert_eq!(create.status, StatusCode::FORBIDDEN, "{}", create.body);
+    let read = call_as(&w, w.other, "GET", &format!("/report-runs/{id}"), None, &[]).await;
+    assert_eq!(read.status, StatusCode::FORBIDDEN, "{}", read.body);
+}

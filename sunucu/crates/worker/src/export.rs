@@ -9,6 +9,8 @@
 //!   `batches.csv`, `stock_lots.csv`, `equipment.json`, `ingredients.json` (own ingredients),
 //!   `measurements/<batch code>-<year>.csv` (one file for each batch and year) and
 //!   `manifest.json`. CSV cells are escaped against formula injection.
+//! - scope `report` (report run, #1602): see `crate::report`. The widgets also go to
+//!   `export_jobs.result`.
 //!
 //! The file is built in memory (limit 512 MiB). TODO: stream the ZIP for very large accounts.
 //! TODO: water profiles, devices, support requests, documents and photos come with the account
@@ -58,6 +60,7 @@ struct Job {
     format: String,
     from: Option<DateTime<Utc>>,
     to: Option<DateTime<Utc>>,
+    params: Value,
 }
 
 const SECTIONS: &[(&str, &str)] = &[
@@ -749,38 +752,49 @@ async fn load_job(tx: &mut PgConnection, id: Uuid) -> Result<Job> {
         format: row.get("format"),
         from: time("from"),
         to: time("to"),
+        params,
     })
 }
 
 /// Builds the file of one claimed job and finishes the job row.
 pub async fn process(pool: &PgPool, store: &dyn ObjectStore, id: Uuid, ws: Uuid) -> Result<()> {
-    let outcome: Result<(String, usize)> = async {
+    // The report widgets (scope `report`, #1602) go to `export_jobs.result`.
+    let outcome: Result<(String, usize, Option<Value>)> = async {
         let mut tx = db::begin(pool, &context(ws)).await?;
         let job = load_job(&mut tx, id).await?;
+        let mut widgets = None;
         let built = match job.scope.as_str() {
             "recipe" => build_recipe(&mut tx, &job).await?,
             "batch" => build_batch(&mut tx, &job).await?,
             "workspace" => build_workspace_with_limit(&mut tx, ws, store, MAX_BYTES).await?,
+            "report" => {
+                let (built, items) =
+                    crate::report::build(&mut tx, ws, &job.format, &job.params).await?;
+                widgets = Some(Value::Array(items));
+                built
+            }
             other => return Err(format_err(format!("scope {other} is not supported"))),
         };
         tx.commit().await.map_err(db::Error::from)?;
         let key = format!("{ws}/exports/{id}.{}", built.ext);
         let size = built.bytes.len();
         store.put(&key, built.content_type, built.bytes).await?;
-        Ok((key, size))
+        Ok((key, size, widgets))
     }
     .await;
     let mut tx = db::begin(pool, &context(ws)).await?;
     match &outcome {
-        Ok((key, size)) => {
+        Ok((key, size, widgets)) => {
             sqlx::query(
                 "UPDATE export_jobs SET status = 'done', result_object_key = $2, size_bytes = $3, \
-                 expires_at = now() + make_interval(secs => $4), error = NULL WHERE id = $1",
+                 expires_at = now() + make_interval(secs => $4), error = NULL, result = $5 \
+                 WHERE id = $1",
             )
             .bind(id)
             .bind(key)
             .bind(i64::try_from(*size).unwrap_or(i64::MAX))
             .bind(KEEP.as_secs_f64())
+            .bind(widgets)
             .execute(&mut *tx)
             .await
             .map_err(db::Error::from)?;
