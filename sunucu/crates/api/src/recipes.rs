@@ -2384,10 +2384,299 @@ pub struct ReviewedVersion {
     pub review_history: Vec<ReviewEvent>,
 }
 
+/// Longest note or reason of a review step, in characters (the `recipe_review_events` check).
+const REVIEW_NOTE_MAX: usize = 2000;
+/// Most reviewers in one submission.
+const REVIEWERS_MAX: usize = 50;
+
+/// One review step with its validated input.
+enum ReviewAction {
+    Submit(SubmitReviewBody),
+    Approve(ApproveBody),
+    Reject(RejectBody),
+    Release(ReleaseBody),
+}
+
+impl ReviewAction {
+    /// Permission of the step (K35: no second approver, the role permissions stay).
+    fn permission(&self) -> &'static str {
+        match self {
+            Self::Submit(_) => WRITE_PERMISSION,
+            Self::Approve(_) | Self::Reject(_) | Self::Release(_) => APPROVE_PERMISSION,
+        }
+    }
+
+    /// The status the version must have before the step.
+    fn required_status(&self) -> &'static str {
+        match self {
+            Self::Submit(_) => "draft",
+            Self::Approve(_) | Self::Reject(_) => "in_review",
+            Self::Release(_) => "approved",
+        }
+    }
+
+    /// The status after the step.
+    fn to_status(&self) -> &'static str {
+        match self {
+            Self::Submit(_) => "in_review",
+            Self::Approve(_) => "approved",
+            Self::Reject(_) => "rejected",
+            Self::Release(_) => "released",
+        }
+    }
+
+    /// The note of the history entry. A reject needs a reason that is not blank.
+    fn note(&self) -> ApiResult<Option<String>> {
+        let (field, raw, required) = match self {
+            Self::Submit(b) => ("/note", b.note.as_deref(), false),
+            Self::Approve(b) => ("/note", b.note.as_deref(), false),
+            Self::Reject(b) => ("/reason", Some(b.reason.as_str()), true),
+            Self::Release(_) => ("/note", None, false),
+        };
+        let note = raw.map(str::trim).filter(|n| !n.is_empty());
+        match note {
+            None if required => Err(issue(field, "required")),
+            Some(n) if n.chars().count() > REVIEW_NOTE_MAX => Err(issue(field, "too_long")),
+            _ => Ok(note.map(str::to_owned)),
+        }
+    }
+
+    fn effective_from(&self) -> Option<chrono::NaiveDate> {
+        match self {
+            Self::Release(b) => b.effective_from,
+            _ => None,
+        }
+    }
+}
+
+fn state_of(status: &str) -> ReviewState {
+    match status {
+        "in_review" => ReviewState::InReview,
+        "approved" => ReviewState::Approved,
+        "rejected" => ReviewState::Rejected,
+        "released" => ReviewState::Released,
+        _ => ReviewState::Draft,
+    }
+}
+
+/// The version with its review state and history (oldest first).
+async fn reviewed_version(tx: &mut PgConnection, id: Uuid) -> ApiResult<ReviewedVersion> {
+    let version = version_json(tx, id).await?;
+    let rows: Vec<(String, Uuid, Option<String>, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT state, actor_id, note, created_at FROM recipe_review_events \
+         WHERE recipe_version_id = $1 ORDER BY created_at, id",
+    )
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let review_state = state_of(text(&version, "status"));
+    let review_history = rows
+        .into_iter()
+        .map(|(state, actor_id, note, at)| ReviewEvent {
+            state: state_of(&state),
+            actor_id,
+            note,
+            at,
+        })
+        .collect();
+    Ok(ReviewedVersion {
+        version,
+        review_state,
+        review_history,
+    })
+}
+
+/// Checks that each reviewer is an active member of the workspace. The list is not stored:
+/// K35 has no second approver, so a reviewer gets no task.
+async fn check_reviewers(tx: &mut PgConnection, ids: &[Uuid]) -> ApiResult<()> {
+    if ids.len() > REVIEWERS_MAX {
+        return Err(issue("/reviewer_ids", "too_many_items"));
+    }
+    for (i, reviewer) in ids.iter().enumerate() {
+        let found: Option<i32> = sqlx::query_scalar(
+            "SELECT 1 FROM workspace_members \
+             WHERE user_id = $1 AND status = 'active' AND deleted_at IS NULL",
+        )
+        .bind(reviewer)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if found.is_none() {
+            return Err(issue(&format!("/reviewer_ids/{i}"), "not_found"));
+        }
+    }
+    Ok(())
+}
+
+/// Runs one review step: checks the permission, `If-Match` and the current status, changes the
+/// status, appends a `recipe_review_events` row and writes the audit and outbox events.
+/// An invalid transition gives `409` (`/status` `invalid_transition`).
+async fn review_transition(
+    state: &AppState,
+    ctx: &RequestContext,
+    id: Uuid,
+    headers: &HeaderMap,
+    action: ReviewAction,
+) -> ApiResult<Response> {
+    ctx.require(action.permission())?;
+    let ws = workspace(ctx)?;
+    let user = ctx.identity.user_id;
+    let note = action.note()?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let (status, recipe_id, equipment_id): (String, Uuid, Option<Uuid>) = sqlx::query_as(
+        "SELECT status, recipe_id, equipment_id FROM recipe_versions \
+         WHERE id = $1 AND deleted_at IS NULL FOR UPDATE",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(not_found)?;
+    let current = version_json(&mut tx, id).await?;
+    let row_version = current["version"].as_i64().unwrap_or(0);
+    check_if_match(Concurrency::Optimistic, headers, row_version, || {
+        current.clone()
+    })?;
+    if status != action.required_status() {
+        return Err(conflict("/status", "invalid_transition"));
+    }
+    recipe_row_lock(&mut tx, recipe_id).await?;
+    match &action {
+        ReviewAction::Submit(body) => {
+            check_reviewers(&mut tx, body.reviewer_ids.as_deref().unwrap_or_default()).await?;
+            if lines(&current, "fermentables").is_empty() {
+                return Err(issue("/fermentables", "too_few_items"));
+            }
+            // The version is immutable after this step (guard of migration 0260), so the
+            // equipment snapshot and the summary are stored now, as in `recipe_version_publish`.
+            let mut v = current.clone();
+            if let Some(eq) = equipment_id {
+                v["equipment_snapshot"] = equipment_snapshot(&mut tx, eq).await?;
+            }
+            let (summary, _) =
+                calculate_json(state, &mut tx, ctx, ws, &v, CalcTarget::RecipeVersion(id)).await?;
+            let engine_version = summary["engine_version"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned();
+            sqlx::query(
+                "UPDATE recipe_versions SET status = 'in_review', submitted_by = $2, \
+                     submitted_at = now(), engine_version = $3, calculated_at = now(), \
+                     calc_summary = $4, equipment_snapshot = $5, updated_by = $2 WHERE id = $1",
+            )
+            .bind(id)
+            .bind(user)
+            .bind(&engine_version)
+            .bind(&summary)
+            .bind(&v["equipment_snapshot"])
+            .execute(&mut *tx)
+            .await
+            .map_err(constraint_error)?;
+        }
+        ReviewAction::Approve(_) => {
+            sqlx::query(
+                "UPDATE recipe_versions SET status = 'approved', approved_by = $2, \
+                     approved_at = now(), updated_by = $2 WHERE id = $1",
+            )
+            .bind(id)
+            .bind(user)
+            .execute(&mut *tx)
+            .await
+            .map_err(constraint_error)?;
+            sqlx::query(
+                "UPDATE recipes SET approved_version_id = $2, draft_version_id = \
+                     CASE WHEN draft_version_id = $2 THEN NULL ELSE draft_version_id END, \
+                     updated_by = $3 WHERE id = $1",
+            )
+            .bind(recipe_id)
+            .bind(id)
+            .bind(user)
+            .execute(&mut *tx)
+            .await
+            .map_err(constraint_error)?;
+        }
+        ReviewAction::Reject(_) | ReviewAction::Release(_) => {
+            sqlx::query("UPDATE recipe_versions SET status = $2, updated_by = $3 WHERE id = $1")
+                .bind(id)
+                .bind(action.to_status())
+                .bind(user)
+                .execute(&mut *tx)
+                .await
+                .map_err(constraint_error)?;
+            if matches!(action, ReviewAction::Reject(_)) {
+                // A rejected version is immutable; the author starts a new draft from it.
+                sqlx::query(
+                    "UPDATE recipes SET draft_version_id = NULL, updated_by = $3 \
+                     WHERE id = $1 AND draft_version_id = $2",
+                )
+                .bind(recipe_id)
+                .bind(id)
+                .bind(user)
+                .execute(&mut *tx)
+                .await
+                .map_err(constraint_error)?;
+            }
+        }
+    }
+    let effective_from = action.effective_from();
+    sqlx::query(
+        "INSERT INTO recipe_review_events \
+             (id, workspace_id, recipe_version_id, state, actor_id, note, effective_from) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ws)
+    .bind(id)
+    .bind(action.to_status())
+    .bind(user)
+    .bind(&note)
+    .bind(effective_from)
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    if !matches!(action, ReviewAction::Submit(_)) {
+        // K35: the actor and the time of each decision go to the audit trail.
+        db::append_audit(
+            &mut tx,
+            ws,
+            &NewAuditEntry {
+                actor_kind: ctx.identity.actor_kind,
+                actor_id: Some(user),
+                event: AuditEvent::RecipeApprove,
+                record_kind: "recipe_version".to_owned(),
+                record_id: Some(id),
+                previous_value: Some(json!({"status": status})),
+                new_value: Some(json!({
+                    "recipe_id": recipe_id,
+                    "number": current["number"],
+                    "status": action.to_status(),
+                    "effective_from": effective_from,
+                })),
+                reason: note.clone(),
+            },
+        )
+        .await?;
+    }
+    recipe_event(
+        &mut tx,
+        ws,
+        "recipe.review_changed",
+        recipe_id,
+        0,
+        Some(json!({"version_id": id, "state": action.to_status()})),
+    )
+    .await?;
+    let out = reviewed_version(&mut tx, id).await?;
+    tx.commit().await?;
+    let version = out.version["version"].as_i64().unwrap_or(1);
+    let body = serde_json::to_value(&out).map_err(|_| ApiError::new(ErrorCode::Internal))?;
+    Ok(concurrency::record_response(StatusCode::OK, version, &body))
+}
+
 macro_rules! review_op {
-    ($name:ident, $path:literal, $body:ty, $summary:literal) => {
+    ($name:ident, $path:literal, $body:ty, $summary:literal, $action:path) => {
         #[doc = $summary]
         /// TODO: state machine and storage (contract only). An invalid transition gives 409.
+        // The doc line above is part of the published contract text (`summary`). The handler is
+        // real (#1605, #1606); change the text with the next contract update.
         #[utoipa::path(
             post,
             path = concat!("/v1/workspaces/{workspace_id}/recipe-versions/{id}/", $path),
@@ -2408,17 +2697,13 @@ macro_rules! review_op {
                         "at": "2026-12-01T09:00:00Z"}]})))
         )]
         pub async fn $name(
-            State(_state): State<AppState>,
+            State(state): State<AppState>,
             ctx: RequestContext,
-            Path((_ws, _id)): Path<(Uuid, Uuid)>,
-            ApiJson(_body): ApiJson<$body>,
-        ) -> ApiResult<Json<ReviewedVersion>> {
-            ctx.require(if stringify!($name) == "recipe_version_submit_review" {
-                WRITE_PERMISSION
-            } else {
-                APPROVE_PERMISSION
-            })?;
-            Err(ApiError::unavailable(60))
+            Path((_ws, id)): Path<(Uuid, Uuid)>,
+            headers: HeaderMap,
+            ApiJson(body): ApiJson<$body>,
+        ) -> ApiResult<Response> {
+            review_transition(&state, &ctx, id, &headers, $action(body)).await
         }
     };
 }
@@ -2427,25 +2712,29 @@ review_op!(
     recipe_version_submit_review,
     "submit-review",
     SubmitReviewBody,
-    "Submits a draft for review (Business mode)."
+    "Submits a draft for review (Business mode).",
+    ReviewAction::Submit
 );
 review_op!(
     recipe_version_approve,
     "approve",
     ApproveBody,
-    "Approves a version in review (Business mode)."
+    "Approves a version in review (Business mode).",
+    ReviewAction::Approve
 );
 review_op!(
     recipe_version_reject,
     "reject",
     RejectBody,
-    "Rejects a version in review with a reason (Business mode)."
+    "Rejects a version in review with a reason (Business mode).",
+    ReviewAction::Reject
 );
 review_op!(
     recipe_version_release,
     "release",
     ReleaseBody,
-    "Releases an approved version (Business mode)."
+    "Releases an approved version (Business mode).",
+    ReviewAction::Release
 );
 
 // --- routes -------------------------------------------------------------------------------
