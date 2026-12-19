@@ -1,14 +1,11 @@
-import { useSyncExternalStore } from 'react';
+import { lazy, Suspense, useSyncExternalStore, type ReactNode } from 'react';
+import { StateView } from '../kit/StateView/StateView';
+import { useText } from '../i18n/useText';
 import { PageHeader } from '../kit/PageHeader/PageHeader';
 import type { ShellLabels } from './AppShell';
 import { ModulesList } from '../settings/ModulesList';
-import SignInScreen from '../signin/SignInScreen';
-import InviteAcceptanceScreen from '../invites/InviteAcceptanceScreen';
-import { E48Route } from '../screens/e48';
 import { e48Text } from '../screens/e48/text';
 
-import { ContainersScreen } from '../containers/ContainersScreen';
-import BatchRoute from '../batches/BatchRoute';
 import { StockRoute } from '../inventory/StockRoute';
 import { ModuleGate, ModuleNotice } from '../modules/ModuleGate';
 import { useModuleAccess } from '../modules/ModulesProvider';
@@ -17,9 +14,18 @@ import { matchWp01Route, Wp01RouteContent } from '../screen-delivery/wp01/routes
 import { ROUTE_MODULES, ROUTES, type AppRoute } from './navigation';
 import { ScreenRouteContent } from './ScreenRouteContent';
 import { matchSignInHash, SIGNIN_HASH } from './signInLink';
-import RecipesRoute from '../recipes/RecipesRoute';
 import { SignedOutRedirect } from '../workspace/WorkspaceGate';
 import { matchScreenRoute } from './screenRoutes';
+
+// Route screens are separate chunks; the browser loads each one when its route opens.
+const SignInScreen = lazy(() => import('../signin/SignInScreen'));
+const InviteAcceptanceScreen = lazy(() => import('../invites/InviteAcceptanceScreen'));
+const E48Route = lazy(() => import('../screens/e48').then((m) => ({ default: m.E48Route })));
+const BatchRoute = lazy(() => import('../batches/BatchRoute'));
+const RecipesRoute = lazy(() => import('../recipes/RecipesRoute'));
+const ContainersScreen = lazy(() =>
+  import('../containers/ContainersScreen').then((m) => ({ default: m.ContainersScreen })),
+);
 
 export { ROUTES, type AppRoute };
 
@@ -87,16 +93,56 @@ export function matchInviteHash(hash: string): string | null {
 }
 
 export function RouteContent({ labels }: { labels: ShellLabels }) {
+  return <RouteSwitch labels={labels} />;
+}
+
+/**
+ * Shows a loading state while the chunk of a lazy screen loads. A screen that draws the
+ * page heading itself passes `heading`, so the page keeps a heading while it loads.
+ */
+function Lazy({ children, heading }: { children: ReactNode; heading?: string }) {
+  const loading = useText('ui.shell.loading');
+  return (
+    <Suspense
+      fallback={
+        <>
+          {heading && <h1>{heading}</h1>}
+          <StateView kind="loading" title={loading} />
+        </>
+      }
+    >
+      {children}
+    </Suspense>
+  );
+}
+
+function RouteSwitch({ labels }: { labels: ShellLabels }) {
   const hash = useHashLocation();
   // Sign-in needs no workspace and no module, so it renders outside ModuleGate.
   // It is not in ROUTES because it is not a navigation entry.
   const signIn = matchSignInHash(hash);
   if (signIn) {
-    return <SignInScreen key={hash} token={signIn.token} providerError={signIn.error} />;
+    return (
+      <Lazy>
+        <SignInScreen key={hash} token={signIn.token} providerError={signIn.error} />
+      </Lazy>
+    );
   }
-  if (hash === ACCOUNT_DELETION_HASH) return <E48Route />;
+  if (hash === ACCOUNT_DELETION_HASH) {
+    return (
+      <Lazy>
+        <E48Route />
+      </Lazy>
+    );
+  }
   const inviteToken = matchInviteHash(hash);
-  if (inviteToken !== null) return <InviteAcceptanceScreen token={inviteToken} />;
+  if (inviteToken !== null) {
+    return (
+      <Lazy>
+        <InviteAcceptanceScreen token={inviteToken} />
+      </Lazy>
+    );
+  }
   const wp01Match = matchWp01Route(hash);
   const screenMatch = wp01Match ? null : matchScreenRoute(hash);
   const route = readHashRoute(hash);
@@ -126,20 +172,36 @@ export function RouteContent({ labels }: { labels: ShellLabels }) {
       <ModuleNotice />
       {wp01Match ? (
         <ModuleGate moduleId={wp01Match.moduleId}>
-          <Wp01RouteContent match={wp01Match} />
+          <Lazy>
+            <Wp01RouteContent match={wp01Match} />
+          </Lazy>
         </ModuleGate>
       ) : screenMatch ? (
         <ModuleGate moduleId={screenMatch.route.moduleId}>
-          <ScreenRouteContent match={screenMatch} />
+          <Lazy>
+            <ScreenRouteContent match={screenMatch} />
+          </Lazy>
         </ModuleGate>
       ) : (
         <>
           <ModuleGate moduleId={ROUTE_MODULES[route]}>
             {route === '/' && <HomeShoppingList />}
-            {route === '/recipes' && <RecipesRoute />}
-            {route === '/batches' && <BatchRoute />}
+            {route === '/recipes' && (
+              <Lazy heading={title[route]}>
+                <RecipesRoute />
+              </Lazy>
+            )}
+            {route === '/batches' && (
+              <Lazy heading={title[route]}>
+                <BatchRoute />
+              </Lazy>
+            )}
             {route === '/stock' && <StockRoute />}
-            {route === '/containers' && <ContainersScreen />}
+            {route === '/containers' && (
+              <Lazy>
+                <ContainersScreen />
+              </Lazy>
+            )}
             {route === '/settings' && (
               <>
                 <ModulesList />

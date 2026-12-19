@@ -15,10 +15,12 @@ afterEach(() => {
 });
 
 describe('RouteContent /signin', () => {
-  it('renders the sign-in screen at #/signin without a workspace', () => {
+  it('renders the sign-in screen at #/signin without a workspace', async () => {
     window.location.hash = '#/signin';
     render(<RouteContent labels={{} as ShellLabels} />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Sign in with email' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Sign in with email' }),
+    ).toBeTruthy();
     expect(screen.getByLabelText('Email address')).toBeTruthy();
   });
 });

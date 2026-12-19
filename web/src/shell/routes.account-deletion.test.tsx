@@ -19,9 +19,11 @@ afterEach(() => {
 });
 
 describe('RouteContent account deletion', () => {
-  it('renders the account deletion screen at its hash without a module gate', () => {
+  it('renders the account deletion screen at its hash without a module gate', async () => {
     window.location.hash = ACCOUNT_DELETION_HASH;
     render(<RouteContent labels={{} as ShellLabels} />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Account deletion screen' })).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Account deletion screen' }),
+    ).toBeTruthy();
   });
 });
