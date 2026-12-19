@@ -873,3 +873,218 @@ async fn cip_log_list_pages_with_a_cursor(pool: PgPool) {
     created.sort_unstable();
     assert_eq!(got, created);
 }
+
+/// A batch over HTTP (from a published recipe).
+async fn batch_http(w: &World) -> Uuid {
+    let (_, version) = published_recipe(w, ipa()).await;
+    let batch = post(w, "/batches", json!({"recipe_version_id": version})).await;
+    assert_eq!(batch.status, StatusCode::CREATED, "{}", batch.body);
+    batch.body["id"].as_str().unwrap().parse().unwrap()
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn packaging_run_create_get_totals_validation_and_replay(pool: PgPool) {
+    let w = container_world(&pool).await;
+    let pt = package_type(&pool, w.ws, "Keg 30 L").await;
+    let batch = batch_http(&w).await;
+
+    // Create: 201 with zero totals, no lot, the caller as operator.
+    let created = post(
+        &w,
+        "/packaging-runs",
+        json!({"batch_id": batch, "package_type_id": pt, "planned_volume": 100.0}),
+    )
+    .await;
+    assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
+    let run: Uuid = created.body["id"].as_str().unwrap().parse().unwrap();
+    assert_eq!(created.body["batch_id"], json!(batch));
+    assert_eq!(created.body["package_type_id"], json!(pt));
+    assert_eq!(created.body["planned_volume"], 100.0);
+    assert_eq!(created.body["filled_count"], 0);
+    assert_eq!(created.body["filled_volume"], 0.0);
+    assert_eq!(created.body["loss_volume"], 100.0);
+    assert!(created.body["lot_id"].is_null());
+    assert_eq!(created.body["container_ids"], json!([]));
+    assert_eq!(created.body["operator_id"], json!(w.admin));
+    assert!(
+        created
+            .header("location")
+            .ends_with(&format!("/packaging-runs/{run}"))
+    );
+
+    // Totals after a line of the run and two fills from it.
+    let (ids, _) = create(&w, pt, 3).await;
+    let (lot, _, _) = lot_and_line(&w, pt, 3).await;
+    let line = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO packaging_run_lines (id, workspace_id, run_id, batch_id, package_type_id,
+             quantity, volume_l, lot_code) VALUES ($1, $2, $3, $4, $5, 3, 90, 'P-2')",
+    )
+    .bind(line)
+    .bind(w.ws)
+    .bind(run)
+    .bind(batch)
+    .bind(pt)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let fill = post(
+        &w,
+        "/containers/fill",
+        json!({"packaging_run_line_id": line, "lot_id": lot, "container_ids": [ids[0], ids[1]]}),
+    )
+    .await;
+    assert_eq!(fill.status, StatusCode::OK, "{}", fill.body);
+    let got = get(&w, &format!("/packaging-runs/{run}")).await;
+    assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+    assert_eq!(got.body["filled_count"], 3);
+    assert_eq!(got.body["filled_volume"], 90.0);
+    assert_eq!(got.body["loss_volume"], 10.0);
+    assert_eq!(got.body["lot_id"], json!(lot));
+    let mut want = vec![ids[0].clone(), ids[1].clone()];
+    want.sort_unstable();
+    assert_eq!(got.body["container_ids"], json!(want));
+
+    // Loss never goes below zero.
+    sqlx::query("UPDATE packaging_runs SET planned_volume_l = 50 WHERE id = $1")
+        .bind(run)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let over = get(&w, &format!("/packaging-runs/{run}")).await;
+    assert_eq!(over.body["loss_volume"], 0.0);
+
+    // Missing batch or package type: 404. A volume of 0 or less: 422 with a pointer.
+    for body in [
+        json!({"batch_id": Uuid::now_v7(), "package_type_id": pt, "planned_volume": 10.0}),
+        json!({"batch_id": batch, "package_type_id": Uuid::now_v7(), "planned_volume": 10.0}),
+    ] {
+        let missing = post(&w, "/packaging-runs", body).await;
+        assert_eq!(missing.status, StatusCode::NOT_FOUND, "{}", missing.body);
+    }
+    for volume in [0.0, -1.0] {
+        let bad = post(
+            &w,
+            "/packaging-runs",
+            json!({"batch_id": batch, "package_type_id": pt, "planned_volume": volume}),
+        )
+        .await;
+        assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.body);
+        assert_eq!(bad.body["errors"][0]["field"], "/planned_volume");
+    }
+    // A package type of another workspace is not visible: 404.
+    let foreign_ws = Uuid::now_v7();
+    support::insert_workspace(&pool, foreign_ws).await;
+    let foreign_pt = package_type(&pool, foreign_ws, "Foreign keg").await;
+    let hidden = post(
+        &w,
+        "/packaging-runs",
+        json!({"batch_id": batch, "package_type_id": foreign_pt, "planned_volume": 10.0}),
+    )
+    .await;
+    assert_eq!(hidden.status, StatusCode::NOT_FOUND, "{}", hidden.body);
+
+    // A run of another workspace and an unknown run: 404.
+    let foreign_run = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO packaging_runs (id, workspace_id, package_type_id, planned_volume_l,
+             created_by) VALUES ($1, $2, $3, 10, $4)",
+    )
+    .bind(foreign_run)
+    .bind(foreign_ws)
+    .bind(foreign_pt)
+    .bind(w.admin)
+    .execute(&pool)
+    .await
+    .unwrap();
+    for id in [foreign_run, Uuid::now_v7()] {
+        let r = get(&w, &format!("/packaging-runs/{id}")).await;
+        assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    }
+
+    // Permissions: field.view reads but cannot create; without field.view no read.
+    let denied = call_as(
+        &w,
+        w.other,
+        "POST",
+        "/packaging-runs",
+        Some(json!({"batch_id": batch, "package_type_id": pt, "planned_volume": 10.0})),
+        &[("idempotency-key", &Uuid::now_v7().to_string())],
+    )
+    .await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+    let seen = call_as(
+        &w,
+        w.other,
+        "GET",
+        &format!("/packaging-runs/{run}"),
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(seen.status, StatusCode::OK, "{}", seen.body);
+    w.auth.add(w.other, w.ws, &["recipe.view"]);
+    let blind = call_as(
+        &w,
+        w.other,
+        "GET",
+        &format!("/packaging-runs/{run}"),
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(blind.status, StatusCode::FORBIDDEN);
+
+    // Idempotent replay returns the same run and stores one row.
+    let key = [("idempotency-key", "pr-replay-1")];
+    let body = json!({"batch_id": batch, "package_type_id": pt, "planned_volume": 20.0});
+    let first = call_as(
+        &w,
+        w.admin,
+        "POST",
+        "/packaging-runs",
+        Some(body.clone()),
+        &key,
+    )
+    .await;
+    let again = call_as(&w, w.admin, "POST", "/packaging-runs", Some(body), &key).await;
+    assert_eq!(first.status, StatusCode::CREATED, "{}", first.body);
+    assert_eq!(again.status, StatusCode::CREATED, "{}", again.body);
+    assert_eq!(first.body["id"], again.body["id"]);
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM packaging_runs WHERE planned_volume_l = 20 AND workspace_id = $1",
+    )
+    .bind(w.ws)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(count, 1);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn packaging_run_without_plan_columns_reads_its_lines(pool: PgPool) {
+    let w = container_world(&pool).await;
+    let pt = package_type(&pool, w.ws, "Keg 30 L").await;
+    // `lot_and_line` writes a run with no plan columns and one line (3 x, 30 L).
+    let (_, line, batch) = lot_and_line(&w, pt, 3).await;
+    let run: Uuid = sqlx::query_scalar("SELECT run_id FROM packaging_run_lines WHERE id = $1")
+        .bind(line)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE packaging_run_lines SET created_by = $2 WHERE id = $1")
+        .bind(line)
+        .bind(w.admin)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let got = get(&w, &format!("/packaging-runs/{run}")).await;
+    assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+    assert_eq!(got.body["batch_id"], json!(batch));
+    assert_eq!(got.body["package_type_id"], json!(pt));
+    assert_eq!(got.body["planned_volume"], 30.0);
+    assert_eq!(got.body["filled_count"], 3);
+    assert_eq!(got.body["loss_volume"], 0.0);
+    assert_eq!(got.body["operator_id"], json!(w.admin));
+    assert!(got.body["lot_id"].is_null());
+}
