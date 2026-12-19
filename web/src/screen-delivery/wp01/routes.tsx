@@ -1,5 +1,4 @@
-import { InvitationScreen } from '../../access';
-import { PaperTransfer } from '../../batches/paper/PaperTransfer';
+import { lazy } from 'react';
 import {
   batchDeviationsLabels,
   boilProgramLabels,
@@ -12,13 +11,25 @@ import {
 import { useLocale } from '../../i18n/locale';
 import { useTranslate } from '../../i18n/useText';
 import { useModuleAccess } from '../../modules/ModulesProvider';
-import LotTraceability from '../../production/traceability/LotTraceability';
-import BatchDeviations from '../../quality/deviations/BatchDeviations';
-import { BoilProgram } from '../../recipes/boil/BoilProgram';
-import HowCalculated from '../../recipes/explanation/HowCalculated';
-import { MashScreen } from '../../recipes/mash/MashScreen';
 import { useWorkspace } from '../../workspace/useWorkspace';
 import { WorkspaceStatus } from '../../workspace/WorkspaceGate';
+
+// Each screen is a separate chunk; the browser loads it when the route opens.
+const InvitationScreen = lazy(() =>
+  import('../../access').then((m) => ({ default: m.InvitationScreen })),
+);
+const PaperTransfer = lazy(() =>
+  import('../../batches/paper/PaperTransfer').then((m) => ({ default: m.PaperTransfer })),
+);
+const LotTraceability = lazy(() => import('../../production/traceability/LotTraceability'));
+const BatchDeviations = lazy(() => import('../../quality/deviations/BatchDeviations'));
+const BoilProgram = lazy(() =>
+  import('../../recipes/boil/BoilProgram').then((m) => ({ default: m.BoilProgram })),
+);
+const HowCalculated = lazy(() => import('../../recipes/explanation/HowCalculated'));
+const MashScreen = lazy(() =>
+  import('../../recipes/mash/MashScreen').then((m) => ({ default: m.MashScreen })),
+);
 
 export type Wp01Route =
   | 'boil'

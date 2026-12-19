@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getBatchSummary, listBatches, type Batch, type BatchSummaryData } from './api';
 import BatchSummary from './BatchSummary';
 import BrewDayHost from './BrewDayHost';
@@ -60,7 +60,9 @@ function BatchSummaryRequest({
     return () => controller.abort();
   }, [workspaceId, batchId, reload]);
 
-  useEffect(() => {
+  // A layout effect moves focus before the browser paints the new summary, so focus
+  // never stays on the page body between the render and a later passive effect.
+  useLayoutEffect(() => {
     summaryRef.current
       ?.querySelector<HTMLButtonElement>('.batches__summary-header button')
       ?.focus();

@@ -1,30 +1,45 @@
-import { InvitationScreen } from '../access';
-import AlertRulesScreen from '../alerts/AlertRulesScreen';
-import CalendarScreen from '../calendar/CalendarScreen';
-import DevicesScreen from '../devices/DevicesScreen';
-import EquipmentScreen from '../equipment/EquipmentScreen';
+import { lazy } from 'react';
 import { invitationLabels, recipeVersionReaderLabels } from '../i18n/productScreenLabels';
-import { RecipeVersionReader } from '../recipes/editor/RecipeVersionReader';
 import { useTranslate } from '../i18n/useText';
-import ImportScreen from '../imports/ImportScreen';
 import { useModuleAccess } from '../modules/ModulesProvider';
-import NotificationInbox from '../notifications/inbox/NotificationInbox';
-import { E42Route } from '../screens/e42';
-import SecurityScreen from '../security/SecurityScreen';
-import { E18Route } from '../screens/e18';
-import { E27Route } from '../screens/e27';
-import { E47Route } from '../screens/e47';
-import { E53Route } from '../screens/e53';
-import {
-  CalibrationScreen,
-  CustomIngredientScreen,
-  NotificationRoutingScreen,
-  OperatorScreen,
-} from '../screens/web-06';
-import { ToolsScreen } from '../tools/ToolsScreen';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { WorkspaceStatus } from '../workspace/WorkspaceGate';
 import type { ScreenRouteMatch } from './screenRoutes';
+
+// Each screen is a separate chunk; the browser loads it when the route opens.
+const InvitationScreen = lazy(() =>
+  import('../access').then((m) => ({ default: m.InvitationScreen })),
+);
+const AlertRulesScreen = lazy(() => import('../alerts/AlertRulesScreen'));
+const CalendarScreen = lazy(() => import('../calendar/CalendarScreen'));
+const DevicesScreen = lazy(() => import('../devices/DevicesScreen'));
+const EquipmentScreen = lazy(() => import('../equipment/EquipmentScreen'));
+const RecipeVersionReader = lazy(() =>
+  import('../recipes/editor/RecipeVersionReader').then((m) => ({ default: m.RecipeVersionReader })),
+);
+const ImportScreen = lazy(() => import('../imports/ImportScreen'));
+const NotificationInbox = lazy(() => import('../notifications/inbox/NotificationInbox'));
+const E42Route = lazy(() => import('../screens/e42').then((m) => ({ default: m.E42Route })));
+const SecurityScreen = lazy(() => import('../security/SecurityScreen'));
+const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E18Route })));
+const E27Route = lazy(() => import('../screens/e27').then((m) => ({ default: m.E27Route })));
+const E47Route = lazy(() => import('../screens/e47').then((m) => ({ default: m.E47Route })));
+const E53Route = lazy(() => import('../screens/e53').then((m) => ({ default: m.E53Route })));
+const CalibrationScreen = lazy(() =>
+  import('../screens/web-06').then((m) => ({ default: m.CalibrationScreen })),
+);
+const CustomIngredientScreen = lazy(() =>
+  import('../screens/web-06').then((m) => ({ default: m.CustomIngredientScreen })),
+);
+const NotificationRoutingScreen = lazy(() =>
+  import('../screens/web-06').then((m) => ({ default: m.NotificationRoutingScreen })),
+);
+const OperatorScreen = lazy(() =>
+  import('../screens/web-06').then((m) => ({ default: m.OperatorScreen })),
+);
+const ToolsScreen = lazy(() =>
+  import('../tools/ToolsScreen').then((m) => ({ default: m.ToolsScreen })),
+);
 
 export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
   const workspace = useWorkspace();
