@@ -38,8 +38,8 @@ struct PhoneScreenScopeTests {
         #expect(
             PhoneScreenScope.definition(for: .e15).apiDependency ==
                 .partial(
-                    operations: ["batch_summary"],
-                    missing: ["tasting note write", "calibration acceptance"]
+                    operations: ["batch_summary", "equipment_calibrate"],
+                    missing: ["tasting note write"]
                 )
         )
         #expect(

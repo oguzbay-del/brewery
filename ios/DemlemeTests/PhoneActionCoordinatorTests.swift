@@ -78,6 +78,65 @@ struct PhoneActionCoordinatorTests {
         #expect(!PhoneInputPolicy.hasText(" \n"))
         #expect(PhoneInputPolicy.hasText("value"))
     }
+
+    @Test("Only the batch summary allows calibration acceptance")
+    func calibrationAcceptanceIsBatchSummaryOnly() {
+        #expect(PhoneScreenScope.allows(.acceptCalibration, for: .e15))
+
+        for screen in PhoneScreenKey.allCases where screen != .e15 {
+            #expect(!PhoneScreenScope.allows(.acceptCalibration, for: screen))
+        }
+    }
+
+    @Test("Calibration acceptance runs only after the user confirms")
+    func calibrationAcceptanceRequiresConfirmation() async {
+        let coordinator = PhoneActionCoordinator()
+        let gate = ActionGate()
+        let suggestion = PhoneCalibrationSuggestion(
+            id: "calibration-1",
+            summary: "Apply the suggestion from the last 3 batches.",
+            batchCount: 3
+        )
+
+        coordinator.requestCalibrationAcceptance(
+            for: .e15,
+            suggestion: suggestion,
+            title: "Accept calibration",
+            errorText: { _ in "Try again" },
+            calibrate: { gate.calls += 1 }
+        )
+
+        #expect(coordinator.pendingConfirmation != nil)
+        #expect(gate.calls == 0)
+
+        await coordinator.confirm()
+
+        #expect(coordinator.pendingConfirmation == nil)
+        #expect(coordinator.errorMessage == nil)
+        #expect(gate.calls == 1)
+    }
+
+    @Test("A one-batch suggestion does not show a confirmation")
+    func oneBatchSuggestionIsIgnored() {
+        let coordinator = PhoneActionCoordinator()
+        let gate = ActionGate()
+        let suggestion = PhoneCalibrationSuggestion(
+            id: "calibration-1",
+            summary: "Too few batches.",
+            batchCount: 1
+        )
+
+        coordinator.requestCalibrationAcceptance(
+            for: .e15,
+            suggestion: suggestion,
+            title: "Accept calibration",
+            errorText: { _ in "Try again" },
+            calibrate: { gate.calls += 1 }
+        )
+
+        #expect(coordinator.pendingConfirmation == nil)
+        #expect(gate.calls == 0)
+    }
 }
 
 @MainActor

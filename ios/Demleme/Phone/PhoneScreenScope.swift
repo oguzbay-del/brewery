@@ -138,13 +138,15 @@ private enum PhoneScreenDefinitions {
         apiDependency: .documented(["mash_profiles_list", "mash_profiles_get"])
     )
 
+    /// E15 batch summary. It owns the E54 calibration suggestion (`pane-cl`) accept
+    /// action. The user confirms before the host calls `equipment_calibrate`.
     static let e15 = PhoneScreenDefinition(
         screen: .e15,
         conceptPanel: "pane-bs",
         mode: .shortActions,
         apiDependency: .partial(
-            operations: ["batch_summary"],
-            missing: ["tasting note write", "calibration acceptance"]
+            operations: ["batch_summary", "equipment_calibrate"],
+            missing: ["tasting note write"]
         )
     )
 
