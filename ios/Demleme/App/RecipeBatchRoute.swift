@@ -1,0 +1,136 @@
+import SwiftUI
+
+/// E11 (`pane-rl`) in the Recipes and Batches tabs.
+///
+/// `RecipeBatchListStore` needs the workspace id. This view finds the workspace first,
+/// then shows `RecipeBatchListView` with the live `recipe_list`, `batch_list`,
+/// `folder_list` and `tag_list` operations.
+struct RecipeBatchRoute: View {
+    let live: AppLive?
+    let kind: RecipeBatchListKind
+
+    @State private var phase: Phase = .loading
+    @State private var attempt = 0
+
+    private enum Phase {
+        case loading
+        case ready(RecipeBatchListStore)
+        case noWorkspace
+        case failed
+        case unavailable
+    }
+
+    var body: some View {
+        content
+            .task(id: attempt) { await resolve() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch phase {
+        case .loading:
+            ProgressView(RecipeBatchRouteText.labels.loading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityIdentifier("recipe_batch_route.loading")
+        case .ready(let store):
+            RecipeBatchListView(
+                store: store,
+                labels: RecipeBatchRouteText.labels,
+                stages: RecipeBatchRouteText.stages,
+                initialKind: kind,
+                onSelect: { _ in }
+            )
+        case .noWorkspace:
+            ContentUnavailableView(UiText.text("modules.empty"), systemImage: "tray")
+                .accessibilityIdentifier("recipe_batch_route.no_workspace")
+        case .failed:
+            Callout(
+                tone: .error,
+                title: RecipeBatchRouteText.labels.error,
+                action: CalloutAction(title: RecipeBatchRouteText.labels.retry) { attempt += 1 }
+            )
+            .padding(DemlemeMetric.space4)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .accessibilityIdentifier("recipe_batch_route.error")
+        case .unavailable:
+            ContentUnavailableView(RecipeBatchRouteText.unavailable, systemImage: "icloud.slash")
+                .accessibilityIdentifier("recipe_batch_route.unavailable")
+        }
+    }
+
+    /// Finds the workspace once. A ready list is kept when the tab appears again.
+    private func resolve() async {
+        if case .ready = phase { return }
+        guard let live else {
+            phase = .unavailable
+            return
+        }
+        phase = .loading
+        do {
+            guard let workspaceID = try await live.workspace.workspaceID() else {
+                phase = .noWorkspace
+                return
+            }
+            let service = LiveRecipeBatchListService(api: live.api)
+            phase = .ready(RecipeBatchListStore(service: service, workspaceID: workspaceID))
+        } catch is CancellationError {
+            return
+        } catch {
+            phase = .failed
+        }
+    }
+}
+
+/// Text for `RecipeBatchRoute`. Catalog keys are used where the catalog has the text.
+/// The other texts are in the table below until the catalog has `recipe_list.*` keys.
+enum RecipeBatchRouteText {
+    static var labels: RecipeBatchListLabels {
+        RecipeBatchListLabels(
+            search: UiText.text("search.title"),
+            favorites: local("favorites"),
+            folder: local("folder"),
+            tag: local("tag"),
+            kind: UiText.text("recipe_reader.recipe_kind"),
+            stage: UiText.text("batches.stage"),
+            loading: UiText.text("search.loading"),
+            empty: UiText.text("search.empty"),
+            error: local("error"),
+            retry: UiText.text("search.retry"),
+            more: UiText.text("batches.load_more"),
+            selectItem: local("select_item"),
+            unknownStage: UiText.text("recipe_reader.water_stage_unknown"),
+            stageNames: Dictionary(uniqueKeysWithValues: stageCodes.map { ($0, UiText.text("batches.\($0)")) })
+        )
+    }
+
+    /// Batch stage filter. The codes are the `batch_list` `stage` values.
+    static var stages: [RecipeBatchFilterOption] {
+        stageCodes.map { RecipeBatchFilterOption(id: $0, label: UiText.text("batches.\($0)")) }
+    }
+
+    static var unavailable: String { local("unavailable") }
+
+    private static let stageCodes = [
+        "planned", "brewing", "fermenting", "conditioning", "packaging", "completed", "cancelled",
+    ]
+
+    private static func local(_ key: String, locale: KatalogLocale = .device) -> String {
+        let english = [
+            "favorites": "Favorites only",
+            "folder": "Folder",
+            "tag": "Tag",
+            "error": "The list could not be loaded.",
+            "select_item": "Select an item",
+            "unavailable": "The server connection is not configured.",
+        ]
+        let turkish = [
+            "favorites": "Yalnız favoriler",
+            "folder": "Klasör",
+            "tag": "Etiket",
+            "error": "Liste yüklenemedi.",
+            "select_item": "Bir kayıt seç",
+            "unavailable": "Sunucu bağlantısı ayarlı değil.",
+        ]
+        return (locale == .tr ? turkish : english)[key] ?? key
+    }
+}
