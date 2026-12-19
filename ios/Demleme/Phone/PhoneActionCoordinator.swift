@@ -8,23 +8,104 @@ final class PhoneActionCoordinator {
     private(set) var pendingActionID: String?
     private(set) var errorMessage: String?
 
+    private var pending: PendingConfirmation?
+
+    var pendingConfirmation: PhoneConfirmation? {
+        pending?.info
+    }
+
     func run(
         id: String,
         errorText: (any Error) -> String,
         operation: () async throws -> Void
     ) async {
-        guard pendingActionID == nil else { return }
+        guard pendingActionID == nil, pending == nil else { return }
 
         pendingActionID = id
         errorMessage = nil
+        await perform(errorText: errorText, operation: operation)
+        pendingActionID = nil
+    }
+
+    func requestConfirmation(
+        id: String,
+        title: String,
+        message: String,
+        errorText: @escaping (any Error) -> String,
+        operation: @escaping () async throws -> Void
+    ) {
+        guard pendingActionID == nil, pending == nil else { return }
+
+        errorMessage = nil
+        pending = PendingConfirmation(
+            info: PhoneConfirmation(id: id, title: title, message: message),
+            errorText: errorText,
+            operation: operation
+        )
+    }
+
+    func confirm() async {
+        guard let pending else { return }
+
+        self.pending = nil
+        pendingActionID = pending.info.id
+        errorMessage = nil
+        await perform(errorText: pending.errorText, operation: pending.operation)
+        pendingActionID = nil
+    }
+
+    func cancelConfirmation() {
+        pending = nil
+    }
+
+    /// Shows the server suggestion from the last three batches.
+    /// The host calls `equipment_calibrate` only after the user confirms.
+    func requestCalibrationAcceptance(
+        for screen: PhoneScreenKey,
+        suggestion: PhoneCalibrationSuggestion,
+        title: String,
+        errorText: @escaping (any Error) -> String,
+        calibrate: @escaping () async throws -> Void
+    ) {
+        guard PhoneScreenScope.allows(.acceptCalibration, for: screen),
+              suggestion.batchCount >= 3 else { return }
+        requestConfirmation(
+            id: suggestion.id,
+            title: title,
+            message: suggestion.summary,
+            errorText: errorText,
+            operation: calibrate
+        )
+    }
+
+    private func perform(
+        errorText: (any Error) -> String,
+        operation: () async throws -> Void
+    ) async {
         do {
             try await operation()
         } catch {
             errorMessage = errorText(error)
         }
-        pendingActionID = nil
     }
+}
 
+struct PhoneConfirmation: Sendable, Equatable {
+    let id: String
+    let title: String
+    let message: String
+}
+
+struct PhoneCalibrationSuggestion: Sendable, Equatable {
+    let id: String
+    let summary: String
+    let batchCount: Int
+}
+
+private struct PendingConfirmation {
+    let info: PhoneConfirmation
+    let errorText: (any Error) -> String
+    let operation: () async throws -> Void
 }
 
 enum PhoneActionRole: Sendable, Equatable {
