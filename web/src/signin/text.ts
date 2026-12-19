@@ -30,6 +30,8 @@ export interface SignInText {
   linkConflict: string;
   linkStepUp: string;
   linkError: string;
+  continue: string;
+  providerError: string;
 }
 
 const en: SignInText = {
@@ -62,6 +64,8 @@ const en: SignInText = {
   linkConflict: 'This sign-in method is already linked to another account.',
   linkStepUp: 'Verify your identity before you link another method.',
   linkError: 'The sign-in method could not be linked.',
+  continue: 'Continue',
+  providerError: 'The sign-in with Apple or Google did not complete. Try again or use email.',
 };
 
 const tr: SignInText = {
@@ -95,6 +99,9 @@ const tr: SignInText = {
   linkConflict: 'Bu giriş yöntemi başka bir hesaba bağlı.',
   linkStepUp: 'Başka bir yöntem bağlamadan önce kimliğini doğrula.',
   linkError: 'Giriş yöntemi bağlanamadı.',
+  continue: 'Devam et',
+  providerError:
+    'Apple veya Google ile giriş tamamlanmadı. Tekrar dene ya da e-postayla giriş yap.',
 };
 
 export function signInText(): SignInText {

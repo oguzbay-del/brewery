@@ -11,6 +11,9 @@ async function mockApi(page: Page, core: { enabled: boolean; read_only: boolean 
   await page.route('**/v1/meta?*', async (route) => {
     await route.fulfill({ json: { modules: [{ id: 'core', ...core }] } });
   });
+  await page.route(/\/v1\/workspaces\/[^/]+\/(recipes|folders|tags)(\?.*)?$/, async (route) => {
+    await route.fulfill({ json: { items: [], next_cursor: null } });
+  });
 }
 
 test('module on: navigation shows the entries without a mark', async ({ page }) => {
@@ -28,7 +31,8 @@ test('module read only: entries stay with text and the screen shows a banner', a
   await page.goto('/#/recipes');
   const nav = page.getByRole('navigation');
   await expect(nav.getByRole('link', { name: /Recipes\s*\(Read only\)/ })).toBeVisible();
-  await expect(page.getByRole('status')).toContainText(/read only/i);
+  // The recipe list has its own status region, so look for the module banner by its text.
+  await expect(page.getByRole('status').filter({ hasText: /read only/i })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations).toEqual([]);
 });

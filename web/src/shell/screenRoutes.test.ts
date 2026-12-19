@@ -24,10 +24,17 @@ describe('matchScreenRoute', () => {
 
   it('does not capture unknown, partial or malformed paths', () => {
     expect(matchScreenRoute('#/')).toBeNull();
-    expect(matchScreenRoute('#/recipes/v-1')).toBeNull();
+    expect(matchScreenRoute('#/recipes/v-1/extra')).toBeNull();
     expect(matchScreenRoute('#/recipes//scale')).toBeNull();
     expect(matchScreenRoute('#/recipes/%E0%A4%A/scale')).toBeNull();
     expect(matchScreenRoute('#/import/extra')).toBeNull();
+  });
+
+  it('matches one recipe (E02) and keeps the fixed compare route first', () => {
+    const recipe = matchScreenRoute('#/recipes/r%201');
+    expect(recipe?.route.key).toBe('E02');
+    expect(recipe?.params).toEqual({ recipeId: 'r 1' });
+    expect(matchScreenRoute('#/recipes/compare')?.route.key).toBe('E18');
   });
 
   it('returns the module of the route', () => {

@@ -15,6 +15,7 @@ export const ROUTE_MODULES: Record<AppRoute, string | null> = {
 };
 
 export type ScreenRouteId =
+  | 'E02'
   | 'E14'
   | 'E16'
   | 'E18'
@@ -59,6 +60,8 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E41', pattern: '/settings/invite', moduleId: 'team' },
   { key: 'E42', pattern: '/settings/audit', moduleId: 'core' },
   { key: 'E47', pattern: '/recipes/:versionId/scale', moduleId: 'core' },
+  // After `/recipes/compare`, so that the fixed segment wins.
+  { key: 'E02', pattern: '/recipes/:recipeId', moduleId: 'core' },
   { key: 'E52', pattern: '/ingredients/new', moduleId: 'core' },
   { key: 'E53', pattern: '/water-reports', moduleId: 'core' },
   { key: 'E54', pattern: '/calibration', moduleId: 'core' },
