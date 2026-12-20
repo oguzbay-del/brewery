@@ -5,12 +5,14 @@ struct DemlemeApp: App {
     @State private var store: ModulesStore
     @State private var scanStore: ScanStore
     @State private var batchStore: BatchScanStore
+    private let live: AppLive?
 
     init() {
-        let (modules, scan) = DemlemeApp.makeServices()
-        _store = State(initialValue: ModulesStore(service: modules))
-        _scanStore = State(initialValue: ScanStore(service: scan))
-        _batchStore = State(initialValue: BatchScanStore(service: scan))
+        let services = DemlemeApp.makeServices()
+        _store = State(initialValue: ModulesStore(service: services.modules))
+        _scanStore = State(initialValue: ScanStore(service: services.scan))
+        _batchStore = State(initialValue: BatchScanStore(service: services.scan))
+        live = services.live
     }
 
     var body: some Scene {
@@ -23,32 +25,43 @@ struct DemlemeApp: App {
             } else if ProcessInfo.processInfo.arguments.contains("-PhoneDeliveryPreview") {
                 PhoneDeliveryPreview()
             } else {
-                ContentView(store: store, scanStore: scanStore, batchStore: batchStore)
+                ContentView(store: store, scanStore: scanStore, batchStore: batchStore, live: live)
             }
             #else
-            ContentView(store: store, scanStore: scanStore, batchStore: batchStore)
+            ContentView(store: store, scanStore: scanStore, batchStore: batchStore, live: live)
             #endif
         }
     }
 
-    private static func makeServices() -> (any ModulesService, any ScanService) {
+    /// The modules and scan services, and the live API objects for the other screens.
+    /// UI test fixtures and a missing API configuration give no live objects.
+    private static func makeServices() -> AppServices {
         #if DEBUG
         let environment = ProcessInfo.processInfo.environment
         if let spec = environment["GRISTORA_UITEST_MODULES"] {
             let granted = environment["GRISTORA_UITEST_PERMISSIONS"] ?? "container.status,container.manage,field.view"
             let permissions = Set(granted.split(separator: ",").map(String.init))
-            return (FixtureModulesService(spec: spec), FixtureScanService(granted: permissions))
+            return AppServices(
+                modules: FixtureModulesService(spec: spec),
+                scan: FixtureScanService(granted: permissions),
+                live: nil
+            )
         }
         #endif
         do {
             let api = try APIClient()
             let workspace = WorkspaceResolver(api: api)
-            return (
-                LiveModulesService(api: api, workspace: workspace),
-                LiveScanService(api: api, workspace: workspace)
+            return AppServices(
+                modules: LiveModulesService(api: api, workspace: workspace),
+                scan: LiveScanService(api: api, workspace: workspace),
+                live: AppLive(api: api, workspace: workspace)
             )
         } catch {
-            return (UnavailableModulesService(error: error), UnavailableScanService(error: error))
+            return AppServices(
+                modules: UnavailableModulesService(error: error),
+                scan: UnavailableScanService(error: error),
+                live: nil
+            )
         }
     }
 }

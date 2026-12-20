@@ -1,0 +1,95 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../api/errors';
+
+const api = vi.hoisted(() => ({ listYeasts: vi.fn(), calculateYeastStarter: vi.fn() }));
+vi.mock('./starterApi', () => api);
+
+import { YeastStarter } from './YeastStarter';
+import { starterLabels } from './starterLabels.fixture';
+
+const yeast = { id: 'y-1', name: 'US-05', manufacturer: 'Fermentis', kind: 'yeast' };
+const plan = {
+  viability_pct: 78,
+  required_cells_billion: 200,
+  steps: [{ volume_l: 1.5, dme_g: 150, expected_cells_billion: 190 }],
+  total_dme_g: 150,
+  warnings: ['target_not_reached'],
+};
+
+function renderStarter() {
+  render(<YeastStarter workspaceId="w" labels={starterLabels} locale="en" today="2026-12-19" />);
+}
+
+async function fillForm() {
+  fireEvent.change(await screen.findByLabelText('Yeast'), { target: { value: 'y-1' } });
+  fireEvent.change(screen.getByLabelText('Wort volume (L)'), { target: { value: '20' } });
+  fireEvent.change(screen.getByLabelText('Original gravity (SG)'), { target: { value: '1.05' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Calculate starter' }));
+}
+
+afterEach(() => {
+  cleanup();
+  vi.resetAllMocks();
+});
+
+describe('YeastStarter', () => {
+  it('sends the inputs to the server and shows the plan', async () => {
+    api.listYeasts.mockResolvedValue({ items: [yeast], next_cursor: null });
+    api.calculateYeastStarter.mockResolvedValue(plan);
+    renderStarter();
+    await fillForm();
+    await waitFor(() =>
+      expect(api.calculateYeastStarter).toHaveBeenCalledWith('w', {
+        yeast_id: 'y-1',
+        quantity: 1,
+        packaged_on: '2026-12-19',
+        method: 'stir_plate',
+        volume_l: 20,
+        og_sg: 1.05,
+        target_cells_billion: null,
+      }),
+    );
+    expect(await screen.findByText('78 %')).toBeInTheDocument();
+    expect(screen.getByText('200 billion cells')).toBeInTheDocument();
+    expect(screen.getAllByText('150 g')).toHaveLength(2);
+    expect(screen.getByText('1.5 L')).toBeInTheDocument();
+    expect(screen.getByText('Target not reached')).toBeInTheDocument();
+  });
+
+  it('shows the validation answer of the server', async () => {
+    api.listYeasts.mockResolvedValue({ items: [yeast], next_cursor: null });
+    api.calculateYeastStarter.mockRejectedValue(new ApiError(422, null));
+    renderStarter();
+    await fillForm();
+    expect(await screen.findByText('Check the values')).toBeInTheDocument();
+  });
+
+  it('shows the permission answer for 403', async () => {
+    api.listYeasts.mockResolvedValue({ items: [yeast], next_cursor: null });
+    api.calculateYeastStarter.mockRejectedValue(new ApiError(403, null));
+    renderStarter();
+    await fillForm();
+    expect(await screen.findByText('No permission')).toBeInTheDocument();
+  });
+
+  it('shows the empty state without yeasts', async () => {
+    api.listYeasts.mockResolvedValue({ items: [], next_cursor: null });
+    renderStarter();
+    expect(await screen.findByText('No yeasts')).toBeInTheDocument();
+    expect(api.calculateYeastStarter).not.toHaveBeenCalled();
+  });
+
+  it('shows an error when the yeasts do not load', async () => {
+    api.listYeasts.mockRejectedValue(new ApiError(500, null));
+    renderStarter();
+    expect(await screen.findByText('Yeasts failed')).toBeInTheDocument();
+  });
+
+  it('does not calculate on render', async () => {
+    api.listYeasts.mockResolvedValue({ items: [yeast], next_cursor: null });
+    renderStarter();
+    expect(await screen.findByLabelText('Yeast')).toBeInTheDocument();
+    expect(api.calculateYeastStarter).not.toHaveBeenCalled();
+  });
+});

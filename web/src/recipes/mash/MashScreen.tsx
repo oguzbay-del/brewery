@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { resolveLocale } from '../../i18n/catalog';
 import { ApiError } from '../../api/errors';
 import { StateView } from '../../kit';
 import {
@@ -10,6 +11,7 @@ import {
   type MashProfileCreate,
   type MashStep,
 } from './api';
+import { YeastStarter, type YeastStarterLabels } from './YeastStarter';
 import './mash.css';
 
 export interface MashScreenLabels {
@@ -47,12 +49,17 @@ export interface MashScreenLabels {
   edit: string;
   cancel: string;
   readOnly: string;
+  /** Shown when the selected profile has no steps. */
+  emptySteps?: string;
+  /** E13 yeast starter part. The section shows only when these labels are given. */
+  starter?: YeastStarterLabels;
 }
 
 export interface MashScreenProps {
   workspaceId: string;
   canWrite: boolean;
   labels: MashScreenLabels;
+  locale?: 'tr' | 'en';
 }
 
 type LoadState =
@@ -433,7 +440,12 @@ export function MashScreen(props: MashScreenProps) {
   return <MashScreenForWorkspace key={props.workspaceId} {...props} />;
 }
 
-function MashScreenForWorkspace({ workspaceId, canWrite, labels }: MashScreenProps) {
+function MashScreenForWorkspace({
+  workspaceId,
+  canWrite,
+  labels,
+  locale = resolveLocale(),
+}: MashScreenProps) {
   const [state, setState] = useState<LoadState>({ kind: 'loading' });
   const [selected, setSelected] = useState<MashProfile | null>(null);
   const [editing, setEditing] = useState(false);
@@ -630,6 +642,9 @@ function MashScreenForWorkspace({ workspaceId, canWrite, labels }: MashScreenPro
             <div className="mash-profile-detail">
               <h2>{selected.name ?? selected.id}</h2>
               {selected.notes && <p>{selected.notes}</p>}
+              {(selected.steps ?? []).length === 0 && labels.emptySteps && (
+                <p>{labels.emptySteps}</p>
+              )}
               <ol>
                 {(selected.steps ?? []).map((step, index) => (
                   <li key={index}>
@@ -649,6 +664,9 @@ function MashScreenForWorkspace({ workspaceId, canWrite, labels }: MashScreenPro
           )}
         </section>
       </div>
+      {labels.starter && (
+        <YeastStarter workspaceId={workspaceId} labels={labels.starter} locale={locale} />
+      )}
     </section>
   );
 }
