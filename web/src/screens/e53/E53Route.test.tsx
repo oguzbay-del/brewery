@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -18,6 +18,16 @@ function fill(label: string, value: string): void {
 
 function submit(): void {
   fireEvent.click(screen.getByRole('button', { name: text.submit }));
+}
+
+function sentKeys(): unknown[] {
+  return api.createWaterProfile.mock.calls.map((call) => call[2]);
+}
+
+async function waitForSubmitEnabled(): Promise<void> {
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: text.submit })).toBeEnabled();
+  });
 }
 
 afterEach(() => {
@@ -75,5 +85,60 @@ describe('E53Route', () => {
     fill(text.name, 'Tap');
     submit();
     expect(await screen.findByText(text.forbiddenTitle)).toBeInTheDocument();
+  });
+
+  it('uses a fresh idempotency key when a rejected payload is corrected', async () => {
+    api.createWaterProfile
+      .mockRejectedValueOnce(
+        Object.assign(new ApiError(422, null), {
+          errors: [{ field: '/calcium_mg_l', code: 'out_of_range' }],
+        }),
+      )
+      .mockResolvedValueOnce({ id: 'p1' });
+    render(<E53Route workspaceId="w" />);
+    fill(text.name, 'Tap');
+    submit();
+    expect(await screen.findByText(text.invalidValue)).toBeInTheDocument();
+    await waitForSubmitEnabled();
+    fill(text.calcium, '50');
+    submit();
+    expect(await screen.findByText(text.saved)).toBeInTheDocument();
+    expect(api.createWaterProfile).toHaveBeenCalledTimes(2);
+    const [, firstPayload, firstKey] = api.createWaterProfile.mock.calls[0];
+    const [, secondPayload, secondKey] = api.createWaterProfile.mock.calls[1];
+    expect(firstPayload).toEqual({ kind: 'source', name: 'Tap' });
+    expect(secondPayload).toEqual({ kind: 'source', name: 'Tap', calcium_mg_l: 50 });
+    expect(secondKey).not.toBe(firstKey);
+  });
+
+  it('keeps the idempotency key for an unchanged retry after a field rejection', async () => {
+    api.createWaterProfile.mockRejectedValue(
+      Object.assign(new ApiError(422, null), {
+        errors: [{ field: '/calcium_mg_l', code: 'out_of_range' }],
+      }),
+    );
+    render(<E53Route workspaceId="w" />);
+    fill(text.name, 'Tap');
+    submit();
+    expect(await screen.findByText(text.invalidValue)).toBeInTheDocument();
+    await waitForSubmitEnabled();
+    submit();
+    await waitFor(() => expect(api.createWaterProfile).toHaveBeenCalledTimes(2));
+    const [firstKey, secondKey] = sentKeys();
+    expect(secondKey).toBe(firstKey);
+  });
+
+  it('does not rotate the idempotency key after an ambiguous server failure', async () => {
+    api.createWaterProfile.mockRejectedValue(new ApiError(500, null));
+    render(<E53Route workspaceId="w" />);
+    fill(text.name, 'Tap');
+    submit();
+    expect(await screen.findByText(text.saveError)).toBeInTheDocument();
+    await waitForSubmitEnabled();
+    fill(text.calcium, '50');
+    submit();
+    await waitFor(() => expect(api.createWaterProfile).toHaveBeenCalledTimes(2));
+    const [firstKey, secondKey] = sentKeys();
+    expect(secondKey).toBe(firstKey);
   });
 });
