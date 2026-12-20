@@ -39,6 +39,7 @@ export type ScreenRouteId =
   | 'E44'
   | 'E46'
   | 'E47'
+  | 'E50'
   | 'E52'
   | 'E53'
   | 'E54'
@@ -72,6 +73,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E06', pattern: '/batches/:batchId/fermentation', moduleId: 'core' },
   { key: 'E07', pattern: '/stock/inventory', moduleId: 'stock' },
   { key: 'E31', pattern: '/stock/receiving', moduleId: 'stock' },
+  { key: 'E50', pattern: '/stock/trace', moduleId: 'stock' },
   { key: 'E08', pattern: '/settings/connected-apps', moduleId: null },
   { key: 'E09', pattern: '/production', moduleId: 'production' },
   { key: 'E36', pattern: '/search', moduleId: 'core' },
