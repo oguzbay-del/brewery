@@ -25,6 +25,7 @@ export type ScreenRouteId =
   | 'E16'
   | 'E18'
   | 'E19'
+  | 'E20'
   | 'E21'
   | 'E27'
   | 'E28'
@@ -68,6 +69,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E16', pattern: '/tools', moduleId: null },
   { key: 'E18', pattern: '/recipes/compare', moduleId: 'core' },
   { key: 'E19', pattern: '/today', moduleId: 'core' },
+  { key: 'E20', pattern: '/approvals', moduleId: 'core' },
   // Fixed `/recipes/new...` paths before `/recipes/:recipeId...`, so that the fixed segment wins.
   { key: 'E01', pattern: '/recipes/new', moduleId: 'core' },
   { key: 'E33', pattern: '/recipes/new/alternative', moduleId: 'core' },
