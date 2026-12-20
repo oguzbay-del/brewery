@@ -38,7 +38,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E23 | Existing | `container_*`, `label_print`, `scan_resolve`, `package_type_*` | production; container permissions, `field.view` | No | Frontend and print-device integration remain. |
 | E24 | Existing | `scan_resolve`, `scan_status`, `scan_status_batch` | production; `field.view`, field update permissions | No | Serial-scan UI is a platform integration. |
 | E25 | Missing | None | — | No | Needs approved yeast harvest/generation data and behavior. |
-| E26 | Covered | `report_definition_list`, `report_run_create`, `report_run_get`; related: `export_create`, `export_get` | core; `reports.export` | No | v1 has one report definition, the production summary (batch count, volume, count for each status; owner decision 2026-12-06 in #1002). A run is a worker job in `export_jobs` (scope `report`). Regulatory definitions come in a later version. |
+| E26 | Partial | `export_create`, `export_get` | core; export permission | No | No dashboard or regulatory-report definitions. |
 | E27 | Existing | `fermentation_profiles_*` | core; settings permissions | No | None in the endpoint contract. |
 | E28 | Existing | `alertrule_*` | core; notification permissions | No | Shift and escalation semantics need product verification. |
 | E29 | Existing | `equipment_wizard`, `equipment_*` | core; equipment permissions | No | None in the endpoint contract. |
