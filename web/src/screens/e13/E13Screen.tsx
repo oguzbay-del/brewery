@@ -33,6 +33,8 @@ export type E13ScreenProps = {
         sparge?: SelectFieldProps;
         columns: Record<Exclude<keyof MashStep, 'id'>, string>;
         steps: MashStep[];
+        /** Shown when `steps` is empty (catalog key `ui.mash_profiles.empty_steps`). */
+        emptyTitle: string;
         temperatureProfile?: SummaryCardProps[];
         note?: { title: string; detail: string };
       };
@@ -65,7 +67,7 @@ export function E13Screen(props: E13ScreenProps) {
             <SelectField {...props.mash.profile} />
             {props.mash.sparge && <SelectField {...props.mash.sparge} />}
             {props.mash.steps.length === 0 ? (
-              <p className="e13-mash-empty">No mash steps yet.</p>
+              <p className="e13-mash-empty">{props.mash.emptyTitle}</p>
             ) : (
               <DataTable
                 aria-label={props.mash.title}
