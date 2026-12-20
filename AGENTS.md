@@ -18,6 +18,7 @@ Rules for each Codex task:
 - Do not add a dependency without a Claude review.
 - Write the screen key, the concept panel ID, the platform, the mode, the API dependency and the acceptance evidence in the issue or the PR body of a product screen task. Do not edit an approved issue body; write the screen reference in a comment.
 - Do not make a new screen, a different navigation or a new account rule. Claude resolves a plan and concept gap. A screen is complete only when the required platforms, the API link, the acceptance tests, the required CI and review, the main merge and the real visual evidence pass. The matrix is an index, not a task queue.
+- Write the plan of the change first: the `## Plan` section of the PR body (`belgeler/sablonlar/plan.md`). Review a PR by `REVIEW.md`.
 - Run the checks of the changed area. Report the real result.
 - Write notes, `TODO` text and PR text in ASD-STE100 (root `CLAUDE.md` › Yazım standardı).
 

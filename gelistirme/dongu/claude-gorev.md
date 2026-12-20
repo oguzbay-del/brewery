@@ -22,7 +22,7 @@ Do one loop pass now.
    - Skip class A and B PRs. ChatGPT reviews and merges eligible class A and B PRs. Review class C PRs under README › 7 and 12.
    - If it has a ChatGPT `fix-done` marker for the current head and the checks are green: for class A remove `loop:fix-requested` (ChatGPT merges); for class C review it now.
    - Skip it if CI is still running. If CI is red, do README › 6.4.
-   - Review the diff: scope, permission class, security, tests, files named by the issue, ASD-STE100 in notes.
+   - Review the diff by `REVIEW.md` (three passes, severity, limits) and against the plan of the change (README › 11.8): scope, permission class, security, tests, files named by the issue, ASD-STE100 in notes.
    - Select the model by README › 7b. Use an Opus subagent only for class C security paths; use Sonnet for the other reviews. Run the local test of the changed crate when the change is in `sunucu/` (`sunucu/CLAUDE.md`). Filter the output.
    - Good: write a `review` marker comment, merge (squash) by README › 7 in the same run (README › 7a), close the issue, write a `merge` marker. Do not wait for owner approval.
    - Not good: do README › 6.3. Respect the round limit.
