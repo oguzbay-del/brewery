@@ -13,6 +13,10 @@ export interface E20ApprovalItem {
   requestedAt: string;
   statusLabel: string;
   statusTone: E20ApprovalTone;
+  /** Label of the approve button for this row. The default is `labels.approve`. */
+  approveLabel?: string;
+  /** False hides the reject button (for example a release step). The default is true. */
+  canReject?: boolean;
 }
 
 export interface E20Labels {
@@ -77,11 +81,13 @@ export function E20Screen({
       render: (row) => (
         <div className="e20-screen__actions">
           <Button size="sm" onPress={() => onApprove?.(row.id)}>
-            {labels.approve}
+            {row.approveLabel ?? labels.approve}
           </Button>
-          <Button size="sm" variant="secondary" onPress={() => onReject?.(row.id)}>
-            {labels.reject}
-          </Button>
+          {row.canReject !== false && (
+            <Button size="sm" variant="secondary" onPress={() => onReject?.(row.id)}>
+              {labels.reject}
+            </Button>
+          )}
         </div>
       ),
     },

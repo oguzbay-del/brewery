@@ -1201,7 +1201,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Records the release decision of a batch. */
+        /**
+         * Records the release decision of a batch. `held` and `rejected` need a reason. A current
+         *     result with outcome `fail` blocks `released` (`409`).
+         */
         post: operations["batchquality_release"];
         delete?: never;
         options?: never;
@@ -1218,8 +1221,10 @@ export interface paths {
         };
         get?: never;
         /**
-         * Records a laboratory result (create or replace). A value outside the spec opens a deviation
-         *     record (`ingredient_amount`).
+         * Records a laboratory result. A new result for the same parameter supersedes the current one;
+         *     the old result stays for audit. `outcome` compares the value with the recipe limit. The unit
+         *     must be the unit of the parameter (`sg`, `%`, `IBU`, `SRM`, `pH`); the server does not
+         *     convert it. `method` is `lab`, `in_house` (default) or `tasting`.
          */
         put: operations["batchquality_result_put"];
         post?: never;
@@ -2431,6 +2436,26 @@ export interface paths {
          *     container is listed once.
          */
         get: operations["recall_containers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/recipe-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the versions that wait for an approver (Business mode, E20): versions in review and
+         *     approved versions that are not released. Oldest request first, at most 200.
+         */
+        get: operations["recipe_review_queue"];
         put?: never;
         post?: never;
         delete?: never;
@@ -8988,6 +9013,11 @@ export interface components {
             parameter: string;
             unit: string;
         };
+        /**
+         * @description The state of a laboratory result against the recipe limit.
+         * @enum {string}
+         */
+        QualityOutcome: "pass" | "fail" | "unknown";
         /** @description The release record of a batch. */
         QualityRelease: {
             /** Format: date-time */
@@ -9008,16 +9038,19 @@ export interface components {
         QualityResult: {
             /**
              * Format: uuid
-             * @description Deviation record opened by an out-of-spec value.
+             * @description Deviation record opened by an out-of-spec value. Always empty in this version.
              */
             deviation_id?: string | null;
             /** Format: date-time */
             measured_at: string;
             method?: string | null;
             note?: string | null;
+            /**
+             * @description The value against the recipe limit: `pass`, `fail`, or `unknown` when the recipe has no
+             *     limit for the parameter.
+             */
+            outcome: components["schemas"]["QualityOutcome"];
             parameter: string;
-            /** @description Whether the value is inside the spec limit. */
-            pass: boolean;
             unit: string;
             /** Format: double */
             value: number;
@@ -9310,6 +9343,48 @@ export interface components {
             note?: string | null;
             /** @description State after the event. */
             state: components["schemas"]["ReviewState"];
+        };
+        /** @description The approval box: versions in review and approved versions that wait for release. */
+        ReviewQueue: {
+            /** @description Oldest request first. */
+            items: components["schemas"]["ReviewQueueItem"][];
+        };
+        /** @description One version that waits for an approver (E20 approval box). */
+        ReviewQueueItem: {
+            /**
+             * Format: int32
+             * @description Version number.
+             */
+            number: number;
+            /**
+             * Format: uuid
+             * @description Recipe of the version.
+             */
+            recipe_id: string;
+            /** @description Name of the recipe. */
+            recipe_name: string;
+            /**
+             * Format: date-time
+             * @description Time of the last review step.
+             */
+            requested_at: string;
+            /**
+             * Format: uuid
+             * @description Member who sent the version to review. The owner rule hides member names.
+             */
+            requested_by?: string | null;
+            /** @description `in_review` waits for approve or reject; `approved` waits for release. */
+            review_state: components["schemas"]["ReviewState"];
+            /**
+             * Format: int64
+             * @description Row version for `If-Match` of the next step.
+             */
+            version: number;
+            /**
+             * Format: uuid
+             * @description Recipe version.
+             */
+            version_id: string;
         };
         /**
          * @description Review state of a recipe version in Business mode.
@@ -20788,12 +20863,12 @@ export interface operations {
                      *       "release_state": "pending",
                      *       "results": [
                      *         {
-                     *           "deviation_id": "0192f1c07a3b7000800000000000000d",
+                     *           "deviation_id": null,
                      *           "measured_at": "2026-12-01T09:00:00Z",
-                     *           "method": "hydrometer",
+                     *           "method": "lab",
                      *           "note": null,
+                     *           "outcome": "fail",
                      *           "parameter": "og",
-                     *           "pass": false,
                      *           "unit": "sg",
                      *           "value": 1.056
                      *         }
@@ -21063,12 +21138,12 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "deviation_id": "0192f1c07a3b7000800000000000000d",
+                     *       "deviation_id": null,
                      *       "measured_at": "2026-12-01T09:00:00Z",
-                     *       "method": "hydrometer",
+                     *       "method": "lab",
                      *       "note": null,
+                     *       "outcome": "fail",
                      *       "parameter": "og",
-                     *       "pass": false,
                      *       "unit": "sg",
                      *       "value": 1.056
                      *     }
@@ -35083,6 +35158,121 @@ export interface operations {
             };
             /** @description Validation failed */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_review_queue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The approval box */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "number": 3,
+                     *           "recipe_id": "0192f1c07a3b7000800000000000000c",
+                     *           "recipe_name": "Pale Ale",
+                     *           "requested_at": "2026-12-01T09:00:00Z",
+                     *           "requested_by": "0192f1c07a3b7000800000000000000d",
+                     *           "review_state": "in_review",
+                     *           "version": 4,
+                     *           "version_id": "0192f1c07a3b7000800000000000000e"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ReviewQueue"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

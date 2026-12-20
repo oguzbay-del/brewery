@@ -1063,3 +1063,50 @@ async fn home_author_reviews_own_version(pool: PgPool) {
         assert_eq!(r.body["review_state"], state);
     }
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn approval_box_lists_versions_that_wait_for_an_approver(pool: PgPool) {
+    let w = world(&pool).await;
+    set_mode(&w, "business").await;
+    let editor = new_user(&w, &["recipe.view", "recipe.edit"]).await;
+    let (recipe, v1) = draft_recipe(&w).await;
+    let (_, v2) = draft_recipe(&w).await;
+
+    let empty = call_as(&w, w.admin, "GET", "/recipe-reviews", None, &[]).await;
+    assert_eq!(empty.status, StatusCode::OK, "{}", empty.body);
+    assert_eq!(empty.body["items"], json!([]));
+
+    let submitted = step(&w, editor, &v1, "submit-review", json!({})).await;
+    assert_eq!(submitted.status, StatusCode::OK, "{}", submitted.body);
+    approve_version(&w, &v2).await;
+
+    let queue = call_as(&w, w.admin, "GET", "/recipe-reviews", None, &[]).await;
+    assert_eq!(queue.status, StatusCode::OK, "{}", queue.body);
+    let items = queue.body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2, "{}", queue.body);
+    assert_eq!(items[0]["version_id"].as_str(), Some(v1.as_str()));
+    assert_eq!(items[0]["recipe_id"].as_str(), Some(recipe.as_str()));
+    assert_eq!(items[0]["review_state"], "in_review");
+    assert_eq!(items[0]["requested_by"], json!(editor));
+    assert_eq!(items[1]["version_id"].as_str(), Some(v2.as_str()));
+    assert_eq!(items[1]["review_state"], "approved");
+    // The listed row version is the `If-Match` of the next step.
+    let etag = format!("\"{}\"", items[0]["version"]);
+    assert_eq!(etag, etag_of(&w, &v1).await);
+
+    // A released version leaves the box.
+    let released = step(&w, w.admin, &v2, "release", json!({})).await;
+    assert_eq!(released.status, StatusCode::OK, "{}", released.body);
+    let after = call_as(&w, w.admin, "GET", "/recipe-reviews", None, &[]).await;
+    let ids: Vec<&str> = after.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["version_id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, [v1.as_str()]);
+
+    // Only an approver sees the box.
+    let denied = call_as(&w, editor, "GET", "/recipe-reviews", None, &[]).await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN, "{}", denied.body);
+}

@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **310** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **311** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -87,8 +87,8 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Lists the measurements of a batch in time order. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Sends measurements. An item with a known `id` is not stored again, so the client can repeat the request after a lost answer. An item that names a package is checked against the package. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/quality` | Reads the quality specification, laboratory results and release state of a batch. | recipe.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/batches/{id}/quality/release` | Records the release decision of a batch. | batch.record | required |  |
-| PUT | `/v1/workspaces/{workspace_id}/batches/{id}/quality/results/{parameter}` | Records a laboratory result (create or replace). A value outside the spec opens a deviation record (`ingredient_amount`). | batch.record |  |  |
+| POST | `/v1/workspaces/{workspace_id}/batches/{id}/quality/release` | Records the release decision of a batch. `held` and `rejected` need a reason. A current result with outcome `fail` blocks `released` (`409`). | batch.record | required |  |
+| PUT | `/v1/workspaces/{workspace_id}/batches/{id}/quality/results/{parameter}` | Records a laboratory result. A new result for the same parameter supersedes the current one; the old result stays for audit. `outcome` compares the value with the recipe limit. The unit must be the unit of the parameter (`sg`, `%`, `IBU`, `SRM`, `pH`); the server does not convert it. `method` is `lab`, `in_house` (default) or `tasting`. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/steps` | Lists the steps of a batch in order. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/steps/{step_id}` | Records a step: start, end, status and input source. The newest write wins for each field. | batch.record |  | optional |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/summary` | Plan against actual for a batch: gravities, volume, alcohol, ingredient deviations, step times and the stage history. | recipe.view |  |  |
@@ -300,6 +300,7 @@ Recipes, versions, folders, tags, favorites and the edit session
 | POST | `/v1/workspaces/{workspace_id}/folders` | Creates a folder. | recipe.edit | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/folders/{id}` | Deletes an empty folder (soft delete). A folder with subfolders or recipes answers `409`. | recipe.edit |  | optional |
 | PATCH | `/v1/workspaces/{workspace_id}/folders/{id}` | Renames or moves a folder. | recipe.edit |  | optional |
+| GET | `/v1/workspaces/{workspace_id}/recipe-reviews` | Lists the versions that wait for an approver (Business mode, E20): versions in review and approved versions that are not released. Oldest request first, at most 200. | recipe.approve |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}` | Reads a version with its lines, snapshots and (when published) the calculation summary. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/recipe-versions/{id}` | Changes a draft. Arrays replace the lines of their section. A stale `If-Match` answers `412` with the current version and `conflicting_fields` (the fields of the patch that differ). | recipe.edit |  | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/approve` | Approves a version in review (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |

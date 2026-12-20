@@ -2791,6 +2791,111 @@ review_op!(
     ReviewAction::Release
 );
 
+/// One version that waits for an approver (E20 approval box).
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ReviewQueueItem {
+    /// Recipe version.
+    pub version_id: Uuid,
+    /// Recipe of the version.
+    pub recipe_id: Uuid,
+    /// Name of the recipe.
+    pub recipe_name: String,
+    /// Version number.
+    pub number: i32,
+    /// `in_review` waits for approve or reject; `approved` waits for release.
+    pub review_state: ReviewState,
+    /// Member who sent the version to review. The owner rule hides member names.
+    pub requested_by: Option<Uuid>,
+    /// Time of the last review step.
+    pub requested_at: DateTime<Utc>,
+    /// Row version for `If-Match` of the next step.
+    pub version: i64,
+}
+
+/// The approval box: versions in review and approved versions that wait for release.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ReviewQueue {
+    /// Oldest request first.
+    pub items: Vec<ReviewQueueItem>,
+}
+
+/// Most entries in the approval box.
+const REVIEW_QUEUE_MAX: i64 = 200;
+
+/// Lists the versions that wait for an approver (Business mode, E20): versions in review and
+/// approved versions that are not released. Oldest request first, at most 200.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/recipe-reviews",
+    tag = "recipes",
+    operation_id = "recipe_review_queue",
+    params(("workspace_id" = Uuid, Path, description = "Workspace")),
+    responses((status = 200, description = "The approval box", body = ReviewQueue,
+        example = json!({"items": [{"version_id": "0192f1c07a3b7000800000000000000e",
+            "recipe_id": "0192f1c07a3b7000800000000000000c", "recipe_name": "Pale Ale",
+            "number": 3, "review_state": "in_review",
+            "requested_by": "0192f1c07a3b7000800000000000000d",
+            "requested_at": "2026-12-01T09:00:00Z", "version": 4}]})))
+)]
+pub async fn recipe_review_queue(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+) -> ApiResult<Json<ReviewQueue>> {
+    type Row = (
+        Uuid,
+        Uuid,
+        String,
+        i32,
+        String,
+        Option<Uuid>,
+        DateTime<Utc>,
+        i64,
+    );
+    ctx.require(APPROVE_PERMISSION)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let rows: Vec<Row> = sqlx::query_as(
+        "SELECT v.id, v.recipe_id, r.name, v.number, v.status, v.submitted_by, \
+             COALESCE((SELECT max(e.created_at) FROM recipe_review_events e \
+                 WHERE e.recipe_version_id = v.id), v.submitted_at, v.updated_at) AS requested_at, \
+             v.version \
+         FROM recipe_versions v JOIN recipes r ON r.id = v.recipe_id \
+         WHERE v.status IN ('in_review', 'approved') AND v.deleted_at IS NULL \
+           AND r.deleted_at IS NULL \
+         ORDER BY requested_at, v.id LIMIT $1",
+    )
+    .bind(REVIEW_QUEUE_MAX)
+    .fetch_all(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    let items = rows
+        .into_iter()
+        .map(
+            |(
+                version_id,
+                recipe_id,
+                recipe_name,
+                number,
+                status,
+                requested_by,
+                requested_at,
+                version,
+            )| {
+                ReviewQueueItem {
+                    version_id,
+                    recipe_id,
+                    recipe_name,
+                    number,
+                    review_state: state_of(&status),
+                    requested_by,
+                    requested_at,
+                    version,
+                }
+            },
+        )
+        .collect();
+    Ok(Json(ReviewQueue { items }))
+}
+
 // --- routes -------------------------------------------------------------------------------
 
 /// The recipe routes, wrapped with the sign-in and idempotency layers.
@@ -2831,6 +2936,7 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             &format!("{WS}/recipe-versions/{{id}}/calculation-explanation"),
             get(recipe_version_calculation_explain),
         )
+        .route(&format!("{WS}/recipe-reviews"), get(recipe_review_queue))
         .route(
             &format!("{WS}/recipe-versions/{{id}}/submit-review"),
             axum::routing::post(recipe_version_submit_review),
@@ -3007,6 +3113,7 @@ mod spec {
             Some(Concurrency::Optimistic),
             PUBLISH,
         ),
+        file_op("recipe_review_queue", Some("recipe.approve"), None, READ),
         file_op(
             "recipe_version_submit_review",
             Some("recipe.edit"),
@@ -3052,6 +3159,7 @@ mod spec {
         recipe_version_calculate,
         recipe_version_calculation_explain,
         recipe_version_publish,
+        recipe_review_queue,
         recipe_version_submit_review,
         recipe_version_approve,
         recipe_version_reject,
@@ -3067,6 +3175,8 @@ mod spec {
         ReleaseBody,
         ReviewEvent,
         ReviewedVersion,
+        ReviewQueueItem,
+        ReviewQueue,
         Recipe,
         NewRecipe,
         RecipePatch,

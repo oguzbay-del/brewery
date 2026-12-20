@@ -10,6 +10,8 @@ struct ContentView: View {
     // Kept in scene storage, not in a layout-dependent view: a size or orientation change keeps them.
     @SceneStorage("app.selectedTab") private var tabRaw = AppTab.home.rawValue
     @SceneStorage("app.selectedModule") private var selectedModule: String?
+    /// True when the role of the caller opens the field (Saha) view (#391). iPhone only.
+    @State private var fieldView = false
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
@@ -24,7 +26,9 @@ struct ContentView: View {
     /// Tabs whose module is off are not shown. While the state loads or when it cannot be
     /// loaded, nothing is hidden: the server still enforces the module state.
     private var visibleTabs: [AppTab] {
-        AppTab.allCases.filter { $0.isVisible(for: store.access(for: $0.moduleID)) }
+        AppTab.allCases.filter { tab in
+            tab.isVisible(for: store.access(for: tab.moduleID)) && (isPad || !fieldView || tab.isInFieldView)
+        }
     }
 
     /// iPad sidebar routes (#803) with the same module rule. The iPhone shows none of them
@@ -32,6 +36,13 @@ struct ContentView: View {
     private var visibleRoutes: [IPadRoute] {
         guard isPad else { return [] }
         return IPadRoute.allCases.filter { store.access(for: $0.moduleID) != .off }
+    }
+
+    /// Reads the role landing screen once. A failed read keeps the full tab set.
+    private func loadFieldView() async {
+        guard !isPad, let live else { return }
+        let context = try? await live.workspace.context()
+        fieldView = context?.opensFieldView ?? false
     }
 
     /// Sidebar sections that have at least one visible route.
@@ -70,7 +81,10 @@ struct ContentView: View {
         .tint(DemlemeColor.tint)
         .modifier(PhoneAppearanceModifier())
         .dynamicTypeSize(.xSmall ... .accessibility5)
-        .task { await store.load() }
+        .task {
+            await store.load()
+            await loadFieldView()
+        }
         .onChange(of: visibleValues) { _, values in
             if !values.contains(tabRaw) { tabRaw = AppTab.home.rawValue }
         }
