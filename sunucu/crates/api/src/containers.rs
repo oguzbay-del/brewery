@@ -364,6 +364,10 @@ pub struct FillBody {
     pub container_ids: Option<Vec<Uuid>>,
     /// Containers by scanned text.
     pub codes: Option<Vec<String>>,
+    /// Reason to fill containers whose latest CIP run failed (owner decision K25). Without it
+    /// such a container gives `409 cip_failed`. With it the fill goes on, and the reason is kept
+    /// in the fill event and the audit log. 1 to 500 characters.
+    pub cip_override_reason: Option<String>,
 }
 
 /// One target of a label request.
@@ -1418,13 +1422,36 @@ pub async fn container_fill(
     if rows.len() != ids.len() {
         return Err(not_found());
     }
+    let override_reason = body.cip_override_reason.as_deref().map(str::trim);
+    if override_reason.is_some_and(|r| r.is_empty() || r.chars().count() > 500) {
+        return Err(issue("/cip_override_reason", "invalid_length"));
+    }
     let failed_cip = failed_cip_runs(&mut tx, &ids).await?;
     let mut problems = Vec::new();
     for c in &rows {
         let status = ContainerStatus::parse(&c.status);
         if let Some(run) = failed_cip.get(&c.id) {
-            // K25 (owner, 2026-12-13): a failed CIP blocks the fill with a warning. The pass with
-            // a reason needs a request field that the contract does not have yet (#885).
+            // K25 (owner, 2026-12-13): a failed CIP blocks the fill with a warning. A reason in
+            // `cip_override_reason` passes the block; the dirty status of the failed run is
+            // part of that block, so only the other fill checks apply.
+            if override_reason.is_some() {
+                if status == Some(ContainerStatus::Filled) {
+                    problems.push(
+                        FieldIssue::new("/container_ids", "already_filled").with_params(
+                            json!({"container_id": c.id, "serial_number": c.serial_number,
+                               "status": c.status}),
+                        ),
+                    );
+                } else if c.package_type_id != line.package_type_id {
+                    problems.push(
+                        FieldIssue::new("/container_ids", "package_type_mismatch").with_params(
+                            json!({"container_id": c.id, "serial_number": c.serial_number,
+                                   "status": c.status}),
+                        ),
+                    );
+                }
+                continue;
+            }
             problems.push(
                 FieldIssue::new("/container_ids", "cip_failed").with_params(json!({
                     "container_id": c.id, "serial_number": c.serial_number, "status": c.status,
@@ -1466,6 +1493,35 @@ pub async fn container_fill(
         );
     }
     for c in &rows {
+        let overridden = failed_cip.contains_key(&c.id);
+        let mut from_status = c.status.as_str();
+        if overridden && from_status != "clean" {
+            // The database refuses a fill from `dirty`. The override first records a status
+            // change to `clean` with the reason, then the fill follows (K25).
+            sqlx::query("UPDATE container SET status = 'clean', updated_by = $2 WHERE id = $1")
+                .bind(c.id)
+                .bind(user)
+                .execute(&mut *tx)
+                .await
+                .map_err(constraint_error)?;
+            insert_event(
+                &mut tx,
+                ws,
+                user,
+                &NewEvent {
+                    container: c,
+                    event_type: "status_changed",
+                    scan_code_id: None,
+                    old_status: Some(from_status),
+                    new_status: Some("clean"),
+                    line: None,
+                    lot: None,
+                    note: override_reason,
+                },
+            )
+            .await?;
+            from_status = "clean";
+        }
         sqlx::query(
             "UPDATE container SET status = 'filled', last_fill_line_id = $2, last_lot_id = $3, \
                  out_note = NULL, updated_by = $4 WHERE id = $1",
@@ -1485,11 +1541,11 @@ pub async fn container_fill(
                 container: c,
                 event_type: "fill",
                 scan_code_id: None,
-                old_status: Some(&c.status),
+                old_status: Some(from_status),
                 new_status: Some("filled"),
                 line: Some(body.packaging_run_line_id),
                 lot: body.lot_id,
-                note: None,
+                note: overridden.then_some(override_reason).flatten(),
             },
         )
         .await?;
@@ -1501,9 +1557,10 @@ pub async fn container_fill(
             &after,
             AuditEvent::ContainerFill,
             "container.filled",
-            json!({"status": c.status}),
+            json!({"status": from_status}),
             json!({"status": "filled", "packaging_run_line_id": body.packaging_run_line_id,
-                   "lot_id": body.lot_id}),
+                   "lot_id": body.lot_id,
+                   "cip_override_reason": overridden.then_some(override_reason).flatten()}),
         )
         .await?;
     }

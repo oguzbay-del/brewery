@@ -6241,6 +6241,12 @@ export interface components {
         };
         /** @description Fill containers from a packaging run line. */
         FillBody: {
+            /**
+             * @description Reason to fill containers whose latest CIP run failed (owner decision K25). Without it
+             *     such a container gives `409 cip_failed`. With it the fill goes on, and the reason is kept
+             *     in the fill event and the audit log. 1 to 500 characters.
+             */
+            cip_override_reason?: string | null;
             /** @description Containers by scanned text. */
             codes?: string[] | null;
             /** @description Containers by identifier. */

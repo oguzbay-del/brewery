@@ -828,6 +828,67 @@ async fn failed_cip_blocks_fill_and_vessel_status_follows_the_result(pool: PgPoo
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn failed_cip_fill_passes_with_a_reason_and_keeps_it(pool: PgPool) {
+    let w = container_world(&pool).await;
+    let pt = package_type(&pool, w.ws, "Keg 30 L").await;
+    let (ids, _) = create(&w, pt, 2).await;
+    let (lot, line, _) = lot_and_line(&w, pt, 2).await;
+    let fail = post(&w, "/cip-runs", cip_body("container", &[&ids[0]], "fail")).await;
+    assert_eq!(fail.status, StatusCode::CREATED, "{}", fail.body);
+
+    // A blank or too long reason is refused before any check.
+    for reason in ["   ".to_owned(), "x".repeat(501)] {
+        let bad = post(
+            &w,
+            "/containers/fill",
+            json!({"packaging_run_line_id": line, "container_ids": [ids[0]],
+                   "cip_override_reason": reason}),
+        )
+        .await;
+        assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.body);
+        assert_eq!(bad.body["errors"][0]["field"], "/cip_override_reason");
+    }
+
+    // K25: with a reason the fill goes on; the reason is in the fill event and the audit log.
+    let filled = post(
+        &w,
+        "/containers/fill",
+        json!({"packaging_run_line_id": line, "lot_id": lot, "container_ids": [ids[0], ids[1]],
+               "cip_override_reason": "  Re-rinsed by hand, checked by QA  "}),
+    )
+    .await;
+    assert_eq!(filled.status, StatusCode::OK, "{}", filled.body);
+    assert_eq!(filled.body["items"][0]["status"], "filled");
+    let notes: Vec<Option<String>> = sqlx::query_scalar(
+        "SELECT note FROM container_event WHERE event_type = 'fill' ORDER BY container_id",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    let mut want = vec![
+        (
+            ids[0].clone(),
+            Some("Re-rinsed by hand, checked by QA".to_owned()),
+        ),
+        (ids[1].clone(), None),
+    ];
+    want.sort();
+    assert_eq!(notes, want.into_iter().map(|(_, n)| n).collect::<Vec<_>>());
+    let audited: Vec<Option<String>> = sqlx::query_scalar(
+        "SELECT new_value ->> 'cip_override_reason' FROM audit_log \
+         WHERE action = 'container.fill' ORDER BY record_id",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert!(
+        audited.contains(&Some("Re-rinsed by hand, checked by QA".to_owned())),
+        "{audited:?}"
+    );
+    assert!(audited.contains(&None), "{audited:?}");
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn cip_run_create_sets_containers_clean_and_list_filters(pool: PgPool) {
     let w = container_world(&pool).await;
     let pt = package_type(&pool, w.ws, "Keg 30 L").await;
