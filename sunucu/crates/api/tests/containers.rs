@@ -684,6 +684,210 @@ fn encode_query(value: &str) -> String {
         .collect()
 }
 
+/// A CIP run body for containers or vessels.
+fn cip_body(kind: &str, targets: &[&str], result: &str) -> Value {
+    json!({
+        "target_kind": kind,
+        "target_ids": targets,
+        "program": "caustic-rinse",
+        "started_at": "2026-12-03T08:00:00Z",
+        "ended_at": "2026-12-03T08:30:00Z",
+        "result": result
+    })
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn failed_cip_blocks_fill_and_vessel_status_follows_the_result(pool: PgPool) {
+    let w = container_world(&pool).await;
+    let pt = package_type(&pool, w.ws, "Keg 30 L").await;
+    let (ids, tokens) = create(&w, pt, 3).await;
+    let (lot, line, _) = lot_and_line(&w, pt, 3).await;
+
+    // A failed CIP: the container is dirty and the fill gives 409 `cip_failed` with the run.
+    let fail = post(&w, "/cip-runs", cip_body("container", &[&ids[0]], "fail")).await;
+    assert_eq!(fail.status, StatusCode::CREATED, "{}", fail.body);
+    let blocked = post(
+        &w,
+        "/containers/fill",
+        json!({"packaging_run_line_id": line, "lot_id": lot, "container_ids": [ids[0]]}),
+    )
+    .await;
+    assert_eq!(blocked.status, StatusCode::CONFLICT, "{}", blocked.body);
+    assert_eq!(blocked.body["errors"][0]["code"], "cip_failed");
+    assert_eq!(
+        blocked.body["errors"][0]["params"]["cip_run_id"],
+        fail.body["id"]
+    );
+    assert_eq!(blocked.body["errors"][0]["params"]["overridable"], true);
+
+    // A manual status change does not clear the block: only a new passing run does.
+    let clean = scan(
+        &w,
+        w.admin,
+        "/scan/status",
+        json!({"code": tokens[0], "status": "clean"}),
+    )
+    .await;
+    assert_eq!(clean.status, StatusCode::OK, "{}", clean.body);
+    let still = post(
+        &w,
+        "/containers/fill",
+        json!({"packaging_run_line_id": line, "container_ids": [ids[0]]}),
+    )
+    .await;
+    assert_eq!(still.status, StatusCode::CONFLICT, "{}", still.body);
+    assert_eq!(still.body["errors"][0]["code"], "cip_failed");
+    let pass = post(&w, "/cip-runs", cip_body("container", &[&ids[0]], "pass")).await;
+    assert_eq!(pass.status, StatusCode::CREATED, "{}", pass.body);
+    let filled = post(
+        &w,
+        "/containers/fill",
+        json!({"packaging_run_line_id": line, "lot_id": lot, "container_ids": [ids[0]]}),
+    )
+    .await;
+    assert_eq!(filled.status, StatusCode::OK, "{}", filled.body);
+
+    // A CIP run on a filled container is a conflict, and nothing is stored.
+    let busy = post(
+        &w,
+        "/cip-runs",
+        cip_body("container", &[&ids[1], &ids[0]], "pass"),
+    )
+    .await;
+    assert_eq!(busy.status, StatusCode::CONFLICT, "{}", busy.body);
+    assert_eq!(busy.body["errors"][0]["code"], "container_in_use");
+    assert_eq!(busy.body["errors"][0]["field"], "/target_ids/1");
+    let runs: i64 = sqlx::query_scalar("SELECT count(*) FROM cip_run")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(runs, 2);
+
+    // Vessels: a pass sets clean with the end time, a fail sets dirty.
+    let vessel = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO vessels (id, workspace_id, code, kind, capacity_l, cleaning_status)
+         VALUES ($1, $2, 'FV-1', 'fermenter', 100, 'dirty')",
+    )
+    .bind(vessel)
+    .bind(w.ws)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let v = vessel.to_string();
+    let ok = post(&w, "/cip-runs", cip_body("vessel", &[&v], "pass")).await;
+    assert_eq!(ok.status, StatusCode::CREATED, "{}", ok.body);
+    let (status, cleaned): (String, Option<chrono::DateTime<chrono::Utc>>) =
+        sqlx::query_as("SELECT cleaning_status, cleaned_at FROM vessels WHERE id = $1")
+            .bind(vessel)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(status, "clean");
+    assert_eq!(cleaned.unwrap().to_rfc3339(), "2026-12-03T08:30:00+00:00");
+    let bad = post(&w, "/cip-runs", cip_body("vessel", &[&v], "fail")).await;
+    assert_eq!(bad.status, StatusCode::CREATED, "{}", bad.body);
+    let status: String = sqlx::query_scalar("SELECT cleaning_status FROM vessels WHERE id = $1")
+        .bind(vessel)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(status, "dirty");
+
+    // Permissions: field.view cannot write a run; without field.view no list.
+    let denied = call_as(
+        &w,
+        w.other,
+        "POST",
+        "/cip-runs",
+        Some(cip_body("container", &[&ids[2]], "pass")),
+        &[("idempotency-key", &Uuid::now_v7().to_string())],
+    )
+    .await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+    let seen = call_as(&w, w.other, "GET", "/cip-runs", None, &[]).await;
+    assert_eq!(seen.status, StatusCode::OK, "{}", seen.body);
+    w.auth.add(w.other, w.ws, &["recipe.view"]);
+    let blind = call_as(&w, w.other, "GET", "/cip-runs", None, &[]).await;
+    assert_eq!(blind.status, StatusCode::FORBIDDEN);
+
+    // Idempotent replay returns the same run and stores one row.
+    let key = [("idempotency-key", "cip-replay-1")];
+    let body = cip_body("container", &[&ids[2]], "fail");
+    let first = call_as(&w, w.admin, "POST", "/cip-runs", Some(body.clone()), &key).await;
+    let again = call_as(&w, w.admin, "POST", "/cip-runs", Some(body), &key).await;
+    assert_eq!(first.status, StatusCode::CREATED, "{}", first.body);
+    assert_eq!(again.status, StatusCode::CREATED, "{}", again.body);
+    assert_eq!(first.body["id"], again.body["id"]);
+    let same: i64 = sqlx::query_scalar("SELECT count(*) FROM cip_run WHERE $1 = ANY(target_ids)")
+        .bind(ids[2].parse::<Uuid>().unwrap())
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(same, 1);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn failed_cip_fill_passes_with_a_reason_and_keeps_it(pool: PgPool) {
+    let w = container_world(&pool).await;
+    let pt = package_type(&pool, w.ws, "Keg 30 L").await;
+    let (ids, _) = create(&w, pt, 2).await;
+    let (lot, line, _) = lot_and_line(&w, pt, 2).await;
+    let fail = post(&w, "/cip-runs", cip_body("container", &[&ids[0]], "fail")).await;
+    assert_eq!(fail.status, StatusCode::CREATED, "{}", fail.body);
+
+    // A blank or too long reason is refused before any check.
+    for reason in ["   ".to_owned(), "x".repeat(501)] {
+        let bad = post(
+            &w,
+            "/containers/fill",
+            json!({"packaging_run_line_id": line, "container_ids": [ids[0]],
+                   "cip_override_reason": reason}),
+        )
+        .await;
+        assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.body);
+        assert_eq!(bad.body["errors"][0]["field"], "/cip_override_reason");
+    }
+
+    // K25: with a reason the fill goes on; the reason is in the fill event and the audit log.
+    let filled = post(
+        &w,
+        "/containers/fill",
+        json!({"packaging_run_line_id": line, "lot_id": lot, "container_ids": [ids[0], ids[1]],
+               "cip_override_reason": "  Re-rinsed by hand, checked by QA  "}),
+    )
+    .await;
+    assert_eq!(filled.status, StatusCode::OK, "{}", filled.body);
+    assert_eq!(filled.body["items"][0]["status"], "filled");
+    let notes: Vec<Option<String>> = sqlx::query_scalar(
+        "SELECT note FROM container_event WHERE event_type = 'fill' ORDER BY container_id",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    let mut want = vec![
+        (
+            ids[0].clone(),
+            Some("Re-rinsed by hand, checked by QA".to_owned()),
+        ),
+        (ids[1].clone(), None),
+    ];
+    want.sort();
+    assert_eq!(notes, want.into_iter().map(|(_, n)| n).collect::<Vec<_>>());
+    let audited: Vec<Option<String>> = sqlx::query_scalar(
+        "SELECT new_value ->> 'cip_override_reason' FROM audit_log \
+         WHERE action = 'container.fill' ORDER BY record_id",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert!(
+        audited.contains(&Some("Re-rinsed by hand, checked by QA".to_owned())),
+        "{audited:?}"
+    );
+    assert!(audited.contains(&None), "{audited:?}");
+}
+
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn cip_run_create_sets_containers_clean_and_list_filters(pool: PgPool) {
     let w = container_world(&pool).await;
@@ -730,7 +934,7 @@ async fn cip_run_create_sets_containers_clean_and_list_filters(pool: PgPool) {
     assert_eq!(detail.body["events"][0]["old_status"], "dirty");
     assert_eq!(detail.body["events"][0]["new_status"], "clean");
 
-    // A fail run leaves the status and writes no history row.
+    // K25: a fail run sets the container dirty and writes one history row.
     let fail = post(
         &w,
         "/cip-runs",
@@ -746,8 +950,9 @@ async fn cip_run_create_sets_containers_clean_and_list_filters(pool: PgPool) {
     .await;
     assert_eq!(fail.status, StatusCode::CREATED, "{}", fail.body);
     let after = get(&w, &format!("/containers/{}", ids[2])).await;
-    assert_eq!(after.body["container"]["status"], "clean");
-    assert!(after.body["events"].as_array().unwrap().is_empty());
+    assert_eq!(after.body["container"]["status"], "dirty");
+    assert_eq!(after.body["events"].as_array().unwrap().len(), 1);
+    assert_eq!(after.body["events"][0]["new_status"], "dirty");
 
     // The list returns the runs in creation order and applies both filters.
     let list = get(&w, "/cip-runs").await;
