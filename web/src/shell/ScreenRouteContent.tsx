@@ -35,6 +35,7 @@ const E63Route = lazy(() => import('../screens/e63').then((m) => ({ default: m.E
 const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E18Route })));
 const E50Route = lazy(() => import('../screens/e50').then((m) => ({ default: m.E50Route })));
 const E20Route = lazy(() => import('../screens/e20').then((m) => ({ default: m.E20Route })));
+const E21Route = lazy(() => import('../screens/e21').then((m) => ({ default: m.E21Route })));
 const E19Route = lazy(() => import('../screens/e19').then((m) => ({ default: m.E19Route })));
 const E27Route = lazy(() => import('../screens/e27').then((m) => ({ default: m.E27Route })));
 const E47Route = lazy(() => import('../screens/e47').then((m) => ({ default: m.E47Route })));
@@ -113,6 +114,9 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E06':
       if (!params.batchId) return null;
       return <E06Route workspaceId={workspaceId} batchId={params.batchId} />;
+    case 'E21':
+      if (!params.batchId) return null;
+      return <E21Route workspaceId={workspaceId} batchId={params.batchId} />;
     case 'E07':
       return <InventoryRoute workspaceId={workspaceId} canRead={canRead} />;
     case 'E08':

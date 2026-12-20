@@ -1,3 +1,4 @@
+export { E21Route } from './E21Route';
 export { E21Screen } from './E21Screen';
 export type {
   E21LabResultStatus,

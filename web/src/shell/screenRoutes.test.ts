@@ -72,6 +72,10 @@ describe('matchScreenRoute', () => {
     expect(matchScreenRoute('#/approvals')?.route).toEqual(
       expect.objectContaining({ key: 'E20', moduleId: 'core' }),
     );
+    expect(matchScreenRoute('#/batches/b%201/quality')).toEqual({
+      route: expect.objectContaining({ key: 'E21', moduleId: 'core' }),
+      params: { batchId: 'b 1' },
+    });
     expect(matchScreenRoute('#/settings/connected-apps')?.route.moduleId).toBeNull();
   });
 

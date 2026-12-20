@@ -1,0 +1,141 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Callout } from '../../kit';
+import { ApiError } from '../../api/errors';
+import { getBatch, type Batch } from '../../batches/api';
+import {
+  E21Screen,
+  type E21LabRow,
+  type E21ReleaseRow,
+  type E21ReleaseStatus,
+  type E21SpecRow,
+  type E21ViewState,
+} from './E21Screen';
+import { decideRelease, getBatchQuality, type BatchQuality, type QualityDecision } from './api';
+import { e21Text, type E21RouteText } from './text';
+
+export interface E21RouteProps {
+  workspaceId: string;
+  batchId: string;
+}
+
+type Load =
+  | { kind: 'loading' }
+  | { kind: 'ready'; quality: BatchQuality; batch: Batch }
+  | { kind: 'failed'; status: number | null };
+
+const RELEASE_STATES: E21ReleaseStatus[] = ['pending', 'released', 'held', 'rejected'];
+
+function formatDate(iso: string | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+}
+
+function number(value: number | null | undefined): string {
+  return value === null || value === undefined ? '' : String(value);
+}
+
+function rows(text: E21RouteText, quality: BatchQuality, batch: Batch) {
+  const name = (parameter: string) => text.parameters[parameter] ?? parameter;
+  const specs: E21SpecRow[] = quality.limits.map((limit) => ({
+    id: limit.parameter,
+    parameter: name(limit.parameter),
+    target: '',
+    min: number(limit.min),
+    max: number(limit.max),
+    unit: limit.unit,
+  }));
+  const labResults: E21LabRow[] = quality.results.map((result) => ({
+    id: result.parameter,
+    lot: batch.code,
+    parameter: name(result.parameter),
+    value: String(result.value),
+    unit: result.unit,
+    status: result.outcome === 'unknown' ? 'pending' : result.outcome,
+    measuredOn: formatDate(result.measured_at),
+  }));
+  const state = RELEASE_STATES.find((s) => s === quality.release_state) ?? 'pending';
+  const releases: E21ReleaseRow[] = [
+    {
+      id: quality.batch_id,
+      lot: batch.code,
+      product: batch.name,
+      status: state,
+      decidedOn: formatDate(quality.release?.decided_at),
+    },
+  ];
+  return { specs, labResults, releases };
+}
+
+function E21Body({ workspaceId, batchId }: E21RouteProps) {
+  const text = e21Text();
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [notice, setNotice] = useState<string | null>(null);
+  const [canDecide, setCanDecide] = useState(true);
+  const requestId = useRef(0);
+
+  const fetchQuality = useCallback(() => {
+    requestId.current += 1;
+    const current = requestId.current;
+    Promise.all([getBatchQuality(workspaceId, batchId), getBatch(workspaceId, batchId)])
+      .then(([quality, batch]) => {
+        if (current === requestId.current) setLoad({ kind: 'ready', quality, batch });
+      })
+      .catch((error: unknown) => {
+        if (current !== requestId.current) return;
+        setLoad({ kind: 'failed', status: error instanceof ApiError ? error.status : null });
+      });
+  }, [workspaceId, batchId]);
+
+  const refresh = useCallback(() => {
+    setLoad({ kind: 'loading' });
+    fetchQuality();
+  }, [fetchQuality]);
+
+  useEffect(() => {
+    fetchQuality();
+  }, [fetchQuality]);
+
+  const decide = (decision: QualityDecision) => {
+    setNotice(null);
+    decideRelease(workspaceId, batchId, decision)
+      .then(() => fetchQuality())
+      .catch((error: unknown) => {
+        const forbidden = error instanceof ApiError && error.status === 403;
+        if (forbidden) setCanDecide(false);
+        setNotice(forbidden ? text.actionForbidden : text.actionFailed);
+      });
+  };
+
+  const data = useMemo(
+    () => (load.kind === 'ready' ? rows(text, load.quality, load.batch) : null),
+    [load, text],
+  );
+
+  let state: E21ViewState = 'ready';
+  if (load.kind === 'loading') state = 'loading';
+  else if (load.kind === 'failed') state = load.status === 403 ? 'permission' : 'error';
+
+  return (
+    <>
+      {notice && <Callout tone="warning" title={notice} />}
+      <E21Screen
+        text={text}
+        state={state}
+        specs={data?.specs}
+        labResults={data?.labResults}
+        releases={data?.releases}
+        canDecide={canDecide}
+        onRetry={refresh}
+        onRelease={() => decide('released')}
+        onHold={() => decide('held')}
+      />
+    </>
+  );
+}
+
+/** E21 quality and release of one batch. A new workspace or batch starts with a fresh state. */
+export function E21Route({ workspaceId, batchId }: E21RouteProps) {
+  return <E21Body key={`${workspaceId}/${batchId}`} workspaceId={workspaceId} batchId={batchId} />;
+}

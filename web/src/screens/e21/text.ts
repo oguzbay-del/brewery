@@ -1,0 +1,117 @@
+import { resolveLocale } from '../../i18n/catalog';
+import type { E21Text } from './E21Screen';
+
+export type E21Locale = 'tr' | 'en';
+
+export interface E21RouteText extends E21Text {
+  parameters: Record<string, string>;
+  actionFailed: string;
+  actionForbidden: string;
+}
+
+const text: Record<E21Locale, E21RouteText> = {
+  en: {
+    title: 'Quality and release',
+    description: 'Spec limits, laboratory results and the release decision of the batch.',
+    loadingTitle: 'Loading…',
+    errorTitle: 'The quality data could not be loaded.',
+    errorDescription: 'Check the connection and try again.',
+    retryLabel: 'Try again',
+    permissionTitle: 'You cannot see the quality data.',
+    permissionDescription: 'Ask a workspace admin for access to recipes.',
+    specTitle: 'Specification',
+    specTableLabel: 'Spec limits',
+    specEmptyTitle: 'The recipe has no spec limits.',
+    specEmptyDescription: 'Add targets to the recipe to get limits.',
+    labTitle: 'Laboratory results',
+    labTableLabel: 'Laboratory results',
+    labEmptyTitle: 'No laboratory result yet.',
+    labEmptyDescription: 'Results show here when they are recorded.',
+    releaseTitle: 'Release',
+    releaseTableLabel: 'Release decision',
+    releaseEmptyTitle: 'No release decision.',
+    releaseEmptyDescription: 'The batch waits for a decision.',
+    searchLabel: 'Search',
+    statusFilterLabel: 'Status',
+    statusFilterAll: 'All',
+    releaseAction: 'Release',
+    holdAction: 'Hold',
+    columns: {
+      parameter: 'Parameter',
+      target: 'Target',
+      min: 'Min',
+      max: 'Max',
+      unit: 'Unit',
+      lot: 'Batch',
+      value: 'Value',
+      result: 'Result',
+      measuredOn: 'Measured',
+      product: 'Product',
+      status: 'Status',
+      decidedOn: 'Decided',
+      actions: 'Actions',
+    },
+    releaseStatus: { pending: 'Pending', released: 'Released', held: 'Held', rejected: 'Rejected' },
+    labStatus: { pass: 'In spec', fail: 'Out of spec', pending: 'No limit' },
+    parameters: { og: 'OG', fg: 'FG', abv: 'ABV', ibu: 'IBU', color: 'Color', ph: 'pH' },
+    actionFailed: 'The decision could not be saved. Try again.',
+    actionForbidden: 'You cannot record a release decision.',
+  },
+  tr: {
+    title: 'Kalite ve serbest bırakma',
+    description:
+      'Partinin spesifikasyon sınırları, laboratuvar sonuçları ve serbest bırakma kararı.',
+    loadingTitle: 'Yükleniyor…',
+    errorTitle: 'Kalite verisi yüklenemedi.',
+    errorDescription: 'Bağlantıyı kontrol edip yeniden deneyin.',
+    retryLabel: 'Yeniden dene',
+    permissionTitle: 'Kalite verisini görme yetkiniz yok.',
+    permissionDescription: 'Tarif erişimi için çalışma alanı yöneticisine başvurun.',
+    specTitle: 'Spesifikasyon',
+    specTableLabel: 'Spesifikasyon sınırları',
+    specEmptyTitle: 'Tarifte spesifikasyon sınırı yok.',
+    specEmptyDescription: 'Sınır için tarife hedef ekleyin.',
+    labTitle: 'Laboratuvar sonuçları',
+    labTableLabel: 'Laboratuvar sonuçları',
+    labEmptyTitle: 'Henüz laboratuvar sonucu yok.',
+    labEmptyDescription: 'Sonuçlar kaydedilince burada görünür.',
+    releaseTitle: 'Serbest bırakma',
+    releaseTableLabel: 'Serbest bırakma kararı',
+    releaseEmptyTitle: 'Serbest bırakma kararı yok.',
+    releaseEmptyDescription: 'Parti karar bekliyor.',
+    searchLabel: 'Ara',
+    statusFilterLabel: 'Durum',
+    statusFilterAll: 'Tümü',
+    releaseAction: 'Serbest bırak',
+    holdAction: 'Beklet',
+    columns: {
+      parameter: 'Parametre',
+      target: 'Hedef',
+      min: 'En az',
+      max: 'En çok',
+      unit: 'Birim',
+      lot: 'Parti',
+      value: 'Değer',
+      result: 'Sonuç',
+      measuredOn: 'Ölçüm',
+      product: 'Ürün',
+      status: 'Durum',
+      decidedOn: 'Karar',
+      actions: 'İşlemler',
+    },
+    releaseStatus: {
+      pending: 'Bekliyor',
+      released: 'Serbest',
+      held: 'Bekletiliyor',
+      rejected: 'Reddedildi',
+    },
+    labStatus: { pass: 'Sınırda', fail: 'Sınır dışı', pending: 'Sınır yok' },
+    parameters: { og: 'OG', fg: 'FG', abv: 'ABV', ibu: 'IBU', color: 'Renk', ph: 'pH' },
+    actionFailed: 'Karar kaydedilemedi. Yeniden deneyin.',
+    actionForbidden: 'Serbest bırakma kararı kaydetme yetkiniz yok.',
+  },
+};
+
+export function e21Text(locale: E21Locale = resolveLocale()): E21RouteText {
+  return text[locale];
+}
