@@ -146,7 +146,8 @@ private struct QualityOverviewDTO: Decodable {
         let unit: String
         let value: Double
         let measuredAt: String
-        let pass: Bool
+        /// `pass`, `fail` or `unknown` (K28). Only `fail` blocks the release (K29).
+        let outcome: String
         let method: String?
         let note: String?
     }
@@ -175,7 +176,7 @@ private struct QualityOverviewDTO: Decodable {
                     unit: $0.unit,
                     value: $0.value,
                     measuredAt: $0.measuredAt,
-                    passed: $0.pass,
+                    passed: $0.outcome != "fail",
                     method: $0.method,
                     note: $0.note
                 )

@@ -2677,6 +2677,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             .route(
                 &format!("{WS}/batches/{{id}}/actuals"),
                 post(batchactual_create),
+            )
+            .route(
+                &format!("{WS}/batches/{{id}}/quality/release"),
+                post(batchquality_release),
             ),
     );
     let others = Router::new()
@@ -2708,6 +2712,14 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         )
         .route(&format!("{WS}/batches/{{id}}/summary"), get(batch_summary))
         .route(
+            &format!("{WS}/batches/{{id}}/quality"),
+            get(batchquality_get),
+        )
+        .route(
+            &format!("{WS}/batches/{{id}}/quality/results/{{parameter}}"),
+            put(batchquality_result_put),
+        )
+        .route(
             &format!("{WS}/batches/{{id}}/deviations"),
             get(batchdeviation_list),
         )
@@ -2721,8 +2733,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
     crate::authenticated(state, creates.merge(others))
 }
 
-// --- contract: quality and release (API-GAP E21, #995) -------------------------------------
-// Contract only. The handlers come with the server work of the issue.
+// --- quality and release (API-GAP E21, #995) ----------------------------------------------
+// Owner decisions: K24 (a new result supersedes the old one; the old row stays for audit),
+// K28 (`outcome` in place of `pass`), K29 (a `fail` result blocks the release). A result is
+// checked against the recipe limits only; a parameter without a limit gives `unknown`.
 
 /// A spec limit of one quality parameter.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
@@ -2734,6 +2748,18 @@ pub struct QualityLimit {
     pub unit: String,
 }
 
+/// The state of a laboratory result against the recipe limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum QualityOutcome {
+    /// The value is inside the recipe limit.
+    Pass,
+    /// The value is outside the recipe limit.
+    Fail,
+    /// The recipe has no limit for the parameter.
+    Unknown,
+}
+
 /// A laboratory result of a batch.
 #[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
 pub struct QualityResult {
@@ -2743,9 +2769,10 @@ pub struct QualityResult {
     pub method: Option<String>,
     pub measured_at: DateTime<Utc>,
     pub note: Option<String>,
-    /// Whether the value is inside the spec limit.
-    pub pass: bool,
-    /// Deviation record opened by an out-of-spec value.
+    /// The value against the recipe limit: `pass`, `fail`, or `unknown` when the recipe has no
+    /// limit for the parameter.
+    pub outcome: QualityOutcome,
+    /// Deviation record opened by an out-of-spec value. Always empty in this version.
     pub deviation_id: Option<Uuid>,
 }
 
@@ -2788,6 +2815,115 @@ pub struct QualityReleaseBody {
     pub reason: Option<String>,
 }
 
+/// Quality parameters of the API: the API name, the `lab_results.parameter` name and the unit.
+/// The server does not convert units: a result in another unit is refused.
+const QUALITY_PARAMETERS: &[(&str, &str, &str)] = &[
+    ("og", "og", "sg"),
+    ("fg", "fg", "sg"),
+    ("abv", "abv_pct", "%"),
+    ("ibu", "ibu", "IBU"),
+    ("color", "srm", "SRM"),
+    ("ph", "ph", "pH"),
+];
+/// `lab_results.source` values that `method` can name. No `method` gives `in_house`.
+const QUALITY_METHODS: &[&str] = &["lab", "in_house", "tasting"];
+/// Longest note of a laboratory result, in characters.
+const QUALITY_NOTE_MAX: usize = 4000;
+
+/// The API name and unit of a stored parameter. Other stored parameters (for example
+/// `co2_vols`) are not in the contract and are not shown.
+fn quality_parameter(stored: &str) -> Option<(String, String)> {
+    QUALITY_PARAMETERS
+        .iter()
+        .find(|(_, db, _)| *db == stored)
+        .map(|(api, _, unit)| ((*api).to_owned(), (*unit).to_owned()))
+}
+
+fn quality_outcome(value: f64, min: Option<f64>, max: Option<f64>) -> QualityOutcome {
+    if min.is_none() && max.is_none() {
+        QualityOutcome::Unknown
+    } else if min.is_some_and(|m| value < m) || max.is_some_and(|m| value > m) {
+        QualityOutcome::Fail
+    } else {
+        QualityOutcome::Pass
+    }
+}
+
+/// A current laboratory result with the recipe limit of its parameter.
+#[derive(Debug, FromRow)]
+struct LabRow {
+    parameter: String,
+    value: f64,
+    source: String,
+    measured_at: DateTime<Utc>,
+    notes: Option<String>,
+    min_value: Option<f64>,
+    max_value: Option<f64>,
+}
+
+impl LabRow {
+    fn result(self) -> Option<QualityResult> {
+        let (parameter, unit) = quality_parameter(&self.parameter)?;
+        Some(QualityResult {
+            parameter,
+            value: self.value,
+            unit,
+            method: Some(self.source),
+            measured_at: self.measured_at,
+            note: self.notes,
+            outcome: quality_outcome(self.value, self.min_value, self.max_value),
+            deviation_id: None,
+        })
+    }
+}
+
+/// The current results: rows that no other row corrects. `$1` is the batch.
+const CURRENT_LAB_SQL: &str = "SELECT l.parameter, l.value, l.source, l.measured_at, l.notes, \
+            q.min_value, q.max_value \
+     FROM lab_results l \
+     JOIN batches b ON b.workspace_id = l.workspace_id AND b.id = l.batch_id \
+     JOIN recipe_versions rv ON rv.workspace_id = b.workspace_id AND rv.id = b.recipe_version_id \
+     LEFT JOIN quality_specs q ON q.workspace_id = l.workspace_id AND q.recipe_id = rv.recipe_id \
+                              AND q.parameter = l.parameter AND q.deleted_at IS NULL \
+     WHERE l.batch_id = $1 \
+       AND NOT EXISTS (SELECT 1 FROM lab_results c \
+                       WHERE c.workspace_id = l.workspace_id AND c.corrects_id = l.id)";
+
+async fn current_results(tx: &mut PgConnection, batch_id: Uuid) -> ApiResult<Vec<QualityResult>> {
+    let rows: Vec<LabRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{CURRENT_LAB_SQL} ORDER BY l.parameter"
+    )))
+    .bind(batch_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut results: Vec<QualityResult> = rows.into_iter().filter_map(LabRow::result).collect();
+    results.sort_by(|a, b| a.parameter.cmp(&b.parameter));
+    Ok(results)
+}
+
+/// The latest release decision of a batch.
+async fn latest_release(
+    tx: &mut PgConnection,
+    batch_id: Uuid,
+) -> ApiResult<Option<QualityRelease>> {
+    let row: Option<(String, Option<String>, Uuid, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT decision, reason, decided_by, decided_at FROM releases
+         WHERE batch_id = $1
+         ORDER BY decided_at DESC, created_at DESC, id DESC LIMIT 1",
+    )
+    .bind(batch_id)
+    .fetch_optional(&mut *tx)
+    .await?;
+    Ok(row.map(
+        |(decision, reason, decided_by, decided_at)| QualityRelease {
+            decision,
+            reason,
+            decided_by,
+            decided_at,
+        },
+    ))
+}
+
 /// Reads the quality specification, laboratory results and release state of a batch.
 #[utoipa::path(
     get,
@@ -2801,15 +2937,56 @@ pub struct QualityReleaseBody {
     responses((status = 200, description = "The quality of the batch", body = BatchQuality,
         example = json!({"batch_id": "0192f1c07a3b7000800000000000000a",
             "limits": [{"parameter": "og", "min": 1.048, "max": 1.054, "unit": "sg"}],
-            "results": [{"parameter": "og", "value": 1.056, "unit": "sg", "method": "hydrometer",
-                "measured_at": "2026-12-01T09:00:00Z", "note": null, "pass": false,
-                "deviation_id": "0192f1c07a3b7000800000000000000d"}],
+            "results": [{"parameter": "og", "value": 1.056, "unit": "sg", "method": "lab",
+                "measured_at": "2026-12-01T09:00:00Z", "note": null, "outcome": "fail",
+                "deviation_id": null}],
             "release_state": "pending", "release": null})))
 )]
-pub fn batchquality_get() {}
+pub async fn batchquality_get(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<BatchQuality>> {
+    ctx.require(READ_PERMISSION)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let batch = fetch_batch(&mut tx, id, false).await?;
+    let limits: Vec<(String, Option<f64>, Option<f64>)> = sqlx::query_as(
+        "SELECT parameter, min_value, max_value FROM quality_specs
+         WHERE recipe_id = $1 AND deleted_at IS NULL ORDER BY parameter",
+    )
+    .bind(batch.recipe_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let mut limits: Vec<QualityLimit> = limits
+        .into_iter()
+        .filter_map(|(stored, min, max)| {
+            let (parameter, unit) = quality_parameter(&stored)?;
+            Some(QualityLimit {
+                parameter,
+                min,
+                max,
+                unit,
+            })
+        })
+        .collect();
+    limits.sort_by(|a, b| a.parameter.cmp(&b.parameter));
+    let results = current_results(&mut tx, id).await?;
+    let release = latest_release(&mut tx, id).await?;
+    Ok(Json(BatchQuality {
+        batch_id: id,
+        limits,
+        results,
+        release_state: release
+            .as_ref()
+            .map_or_else(|| "pending".to_owned(), |r| r.decision.clone()),
+        release,
+    }))
+}
 
-/// Records a laboratory result (create or replace). A value outside the spec opens a deviation
-/// record (`ingredient_amount`).
+/// Records a laboratory result. A new result for the same parameter supersedes the current one;
+/// the old result stays for audit. `outcome` compares the value with the recipe limit. The unit
+/// must be the unit of the parameter (`sg`, `%`, `IBU`, `SRM`, `pH`); the server does not
+/// convert it. `method` is `lab`, `in_house` (default) or `tasting`.
 #[utoipa::path(
     put,
     path = "/v1/workspaces/{workspace_id}/batches/{id}/quality/results/{parameter}",
@@ -2822,13 +2999,103 @@ pub fn batchquality_get() {}
     ),
     request_body = QualityResultBody,
     responses((status = 200, description = "The laboratory result", body = QualityResult,
-        example = json!({"parameter": "og", "value": 1.056, "unit": "sg", "method": "hydrometer",
-            "measured_at": "2026-12-01T09:00:00Z", "note": null, "pass": false,
-            "deviation_id": "0192f1c07a3b7000800000000000000d"})))
+        example = json!({"parameter": "og", "value": 1.056, "unit": "sg", "method": "lab",
+            "measured_at": "2026-12-01T09:00:00Z", "note": null, "outcome": "fail",
+            "deviation_id": null})))
 )]
-pub fn batchquality_result_put() {}
+pub async fn batchquality_result_put(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((ws, id, parameter)): Path<(Uuid, Uuid, String)>,
+    ApiJson(body): ApiJson<QualityResultBody>,
+) -> ApiResult<Json<QualityResult>> {
+    ctx.require(RECORD_PERMISSION)?;
+    let Some(&(_, stored, unit)) = QUALITY_PARAMETERS
+        .iter()
+        .find(|(api, _, _)| *api == parameter)
+    else {
+        return Err(issue("/parameter", "invalid_value"));
+    };
+    let mut issues = Vec::new();
+    if !body.value.is_finite() {
+        issues.push(FieldIssue::new("/value", "invalid_value"));
+    }
+    if !body.unit.trim().eq_ignore_ascii_case(unit) {
+        issues.push(FieldIssue::new("/unit", "unit_mismatch").with_params(json!({"unit": unit})));
+    }
+    let source = body.method.as_deref().unwrap_or("in_house");
+    if !QUALITY_METHODS.contains(&source) {
+        issues.push(FieldIssue::new("/method", "invalid_value"));
+    }
+    if body
+        .note
+        .as_deref()
+        .is_some_and(|n| n.chars().count() > QUALITY_NOTE_MAX)
+    {
+        issues.push(FieldIssue::new("/note", "length_out_of_range"));
+    }
+    if !issues.is_empty() {
+        return Err(ApiError::validation(issues));
+    }
+    let mut tx = ctx.begin(&state.db).await?;
+    // The batch lock orders writers of one batch, so one row stays current per parameter.
+    let batch = fetch_batch(&mut tx, id, true).await?;
+    let current: Option<Uuid> = sqlx::query_scalar(
+        "SELECT l.id FROM lab_results l
+         WHERE l.batch_id = $1 AND l.parameter = $2
+           AND NOT EXISTS (SELECT 1 FROM lab_results c
+                           WHERE c.workspace_id = l.workspace_id AND c.corrects_id = l.id)
+         ORDER BY l.created_at DESC, l.id DESC LIMIT 1",
+    )
+    .bind(id)
+    .bind(stored)
+    .fetch_optional(&mut *tx)
+    .await?;
+    let row_id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO lab_results (id, workspace_id, batch_id, spec_id, parameter, value, source,
+                                  measured_at, corrects_id, notes, created_by)
+         SELECT $1, $2, $3,
+                (SELECT q.id FROM quality_specs q
+                 WHERE q.recipe_id = $4 AND q.parameter = $5 AND q.deleted_at IS NULL),
+                $5, $6, $7, $8, $9, $10, $11",
+    )
+    .bind(row_id)
+    .bind(ws)
+    .bind(id)
+    .bind(batch.recipe_id)
+    .bind(stored)
+    .bind(body.value)
+    .bind(source)
+    .bind(body.measured_at)
+    .bind(current)
+    .bind(&body.note)
+    .bind(ctx.identity.user_id)
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    let row: LabRow = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "{CURRENT_LAB_SQL} AND l.id = $2"
+    )))
+    .bind(id)
+    .bind(row_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    batch_event(
+        &mut tx,
+        ws,
+        "batch.quality_result_recorded",
+        id,
+        batch.version,
+        Some(json!({"parameter": parameter})),
+    )
+    .await?;
+    tx.commit().await?;
+    row.result().map(Json).ok_or_else(not_found)
+}
 
-/// Records the release decision of a batch.
+/// Records the release decision of a batch. `held` and `rejected` need a reason. A current
+/// result with outcome `fail` blocks `released` (`409`).
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/batches/{id}/quality/release",
@@ -2845,7 +3112,76 @@ pub fn batchquality_result_put() {}
             "decided_by": "0192f1c07a3b7000800000000000000e",
             "decided_at": "2026-12-02T10:00:00Z"})))
 )]
-pub fn batchquality_release() {}
+pub async fn batchquality_release(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((ws, id)): Path<(Uuid, Uuid)>,
+    ApiJson(body): ApiJson<QualityReleaseBody>,
+) -> ApiResult<Response> {
+    ctx.require(RECORD_PERMISSION)?;
+    if !matches!(body.decision.as_str(), "released" | "held" | "rejected") {
+        return Err(issue("/decision", "invalid_value"));
+    }
+    let reason = body
+        .reason
+        .as_deref()
+        .map(str::trim)
+        .filter(|r| !r.is_empty());
+    if body.decision != "released" && reason.is_none() {
+        return Err(issue("/reason", "required"));
+    }
+    if reason.is_some_and(|r| r.chars().count() > QUALITY_NOTE_MAX) {
+        return Err(issue("/reason", "length_out_of_range"));
+    }
+    let user = ctx.identity.user_id;
+    let mut tx = ctx.begin(&state.db).await?;
+    let batch = fetch_batch(&mut tx, id, true).await?;
+    if body.decision == "released" {
+        let results = current_results(&mut tx, id).await?;
+        let failed: Vec<&str> = results
+            .iter()
+            .filter(|r| r.outcome == QualityOutcome::Fail)
+            .map(|r| r.parameter.as_str())
+            .collect();
+        if !failed.is_empty() {
+            return Err(ApiError::new(ErrorCode::Conflict).with_errors(vec![
+                FieldIssue::new("/decision", "quality_result_failed")
+                    .with_params(json!({"parameters": failed})),
+            ]));
+        }
+    }
+    let release: QualityRelease = sqlx::query_as::<_, (String, Option<String>, Uuid, DateTime<Utc>)>(
+        "INSERT INTO releases (id, workspace_id, batch_id, decision, decided_by, reason, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $5)
+         RETURNING decision, reason, decided_by, decided_at",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ws)
+    .bind(id)
+    .bind(&body.decision)
+    .bind(user)
+    .bind(reason)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(constraint_error)
+    .map(|(decision, reason, decided_by, decided_at)| QualityRelease {
+        decision,
+        reason,
+        decided_by,
+        decided_at,
+    })?;
+    batch_event(
+        &mut tx,
+        ws,
+        "batch.release_decided",
+        id,
+        batch.version,
+        Some(json!({"decision": release.decision})),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, Json(release)).into_response())
+}
 
 // --- operator Today (API-GAP E19, #997) ----------------------------------------------------
 
@@ -3281,6 +3617,7 @@ mod spec {
         UnplannedActual,
         BackwardPlan,
         QualityLimit,
+        QualityOutcome,
         QualityResult,
         QualityRelease,
         BatchQuality,
