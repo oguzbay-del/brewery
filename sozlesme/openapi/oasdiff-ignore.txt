@@ -5,3 +5,8 @@ GET /v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation r
 GET /v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation removed the required property `metrics/items/inputs` from the response with the `200` status
 GET /v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation removed the required property `metrics/items/steps` from the response with the `200` status
 GET /v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation removed the required property `metrics/items/warnings` from the response with the `200` status
+# Issue #1607, owner decision K28 (2026-12-14): QualityResult.pass (bool) becomes outcome
+# (pass/fail/unknown). The handlers were doc-only stubs (not routed) and the only client (iPad E21)
+# changes in the same PR, so the removal breaks nobody.
+GET /v1/workspaces/{workspace_id}/batches/{id}/quality removed the required property `results/items/pass` from the response with the `200` status
+PUT /v1/workspaces/{workspace_id}/batches/{id}/quality/results/{parameter} removed the required property `pass` from the response with the `200` status

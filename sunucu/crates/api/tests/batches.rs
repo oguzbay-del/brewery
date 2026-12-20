@@ -881,6 +881,284 @@ async fn batchdeviation_list_reads_open_and_legacy_resolved_records(pool: PgPool
     );
 }
 
+// --- quality and release (E21, #1607, #1608) ------------------------------------------------
+
+async fn quality_spec(pool: &PgPool, ws: Uuid, recipe: &str, parameter: &str, min: f64, max: f64) {
+    sqlx::query(
+        "INSERT INTO quality_specs (id, workspace_id, recipe_id, parameter, min_value, max_value) \
+         VALUES ($1, $2, $3::uuid, $4, $5, $6)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ws)
+    .bind(recipe)
+    .bind(parameter)
+    .bind(min)
+    .bind(max)
+    .execute(pool)
+    .await
+    .unwrap();
+}
+
+async fn put_result(w: &World, batch: &str, parameter: &str, body: Value) -> support::Reply {
+    call_as(
+        w,
+        w.admin,
+        "PUT",
+        &format!("/batches/{batch}/quality/results/{parameter}"),
+        Some(body),
+        &[],
+    )
+    .await
+}
+
+fn lab(value: f64, unit: &str) -> Value {
+    json!({"value": value, "unit": unit, "measured_at": "2026-12-01T09:00:00Z"})
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batchquality_results_give_outcome_and_supersede(pool: PgPool) {
+    let w = world(&pool).await;
+    let (recipe, version) = published_recipe(&w, ipa()).await;
+    let batch = start_batch(&w, &version, json!({})).await;
+    let id = batch["id"].as_str().unwrap();
+    quality_spec(&pool, w.ws, &recipe, "og", 1.048, 1.054).await;
+    quality_spec(&pool, w.ws, &recipe, "srm", 6.0, 9.0).await;
+
+    let empty = get(&w, &format!("/batches/{id}/quality")).await;
+    assert_eq!(empty.status, StatusCode::OK, "{}", empty.body);
+    assert_eq!(
+        empty.body,
+        json!({"batch_id": id, "limits": [
+            {"parameter": "color", "min": 6.0, "max": 9.0, "unit": "SRM"},
+            {"parameter": "og", "min": 1.048, "max": 1.054, "unit": "sg"}],
+            "results": [], "release_state": "pending", "release": null})
+    );
+
+    let inside = put_result(&w, id, "og", lab(1.050, "sg")).await;
+    assert_eq!(inside.status, StatusCode::OK, "{}", inside.body);
+    assert_eq!(
+        inside.body,
+        json!({"parameter": "og", "value": 1.05, "unit": "sg", "method": "in_house",
+            "measured_at": "2026-12-01T09:00:00Z", "note": null, "outcome": "pass",
+            "deviation_id": null})
+    );
+    let mut outside = lab(10.5, "SRM");
+    outside["method"] = json!("lab");
+    outside["note"] = json!("Darker than planned");
+    let outside = put_result(&w, id, "color", outside).await;
+    assert_eq!(outside.status, StatusCode::OK, "{}", outside.body);
+    assert_eq!(outside.body["outcome"], "fail");
+    assert_eq!(outside.body["method"], "lab");
+    assert_eq!(outside.body["note"], "Darker than planned");
+    // No recipe limit: `unknown`, not `pass`.
+    let no_limit = put_result(&w, id, "ph", lab(4.3, "pH")).await;
+    assert_eq!(no_limit.status, StatusCode::OK, "{}", no_limit.body);
+    assert_eq!(no_limit.body["outcome"], "unknown");
+
+    // A second result for `og` supersedes the first; the first stays for audit.
+    let second = put_result(&w, id, "og", lab(1.058, "sg")).await;
+    assert_eq!(second.body["outcome"], "fail", "{}", second.body);
+    let q = get(&w, &format!("/batches/{id}/quality")).await;
+    let results = q.body["results"].as_array().unwrap();
+    let params: Vec<&str> = results
+        .iter()
+        .map(|r| r["parameter"].as_str().unwrap())
+        .collect();
+    assert_eq!(params, ["color", "og", "ph"], "{}", q.body);
+    assert_eq!(results[1]["value"], 1.058);
+    let rows: Vec<(f64, Option<Uuid>)> = sqlx::query_as(
+        "SELECT value, corrects_id FROM lab_results WHERE batch_id = $1::uuid \
+         AND parameter = 'og' ORDER BY created_at, id",
+    )
+    .bind(id)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0].1, None);
+    assert!(rows[1].1.is_some());
+    let color: String = sqlx::query_scalar(
+        "SELECT parameter FROM lab_results WHERE batch_id = $1::uuid AND value = 10.5",
+    )
+    .bind(id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(color, "srm");
+
+    for (parameter, body, field) in [
+        ("co2", lab(2.4, "vol"), "/parameter"),
+        ("og", lab(12.0, "plato"), "/unit"),
+        (
+            "og",
+            json!({"value": 1.05, "unit": "sg", "method": "hydrometer",
+            "measured_at": "2026-12-01T09:00:00Z"}),
+            "/method",
+        ),
+    ] {
+        let r = put_result(&w, id, parameter, body).await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+        assert_eq!(r.body["errors"][0]["field"], field, "{}", r.body);
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batchquality_permissions_missing_batch_and_second_workspace(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let batch = start_batch(&w, &version, json!({})).await;
+    let id = batch["id"].as_str().unwrap();
+    assert_eq!(
+        put_result(&w, id, "og", lab(1.05, "sg")).await.status,
+        StatusCode::OK
+    );
+
+    w.auth.add(w.other, w.ws, &["recipe.view"]);
+    let path = format!("/batches/{id}/quality/results/og");
+    let denied = call_as(&w, w.other, "PUT", &path, Some(lab(1.05, "sg")), &[]).await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN, "{}", denied.body);
+    let key = Uuid::now_v7().to_string();
+    let denied = call_as(
+        &w,
+        w.other,
+        "POST",
+        &format!("/batches/{id}/quality/release"),
+        Some(json!({"decision": "released"})),
+        &[("idempotency-key", &key)],
+    )
+    .await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN, "{}", denied.body);
+    let viewer = call_as(
+        &w,
+        w.other,
+        "GET",
+        &format!("/batches/{id}/quality"),
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(viewer.status, StatusCode::OK, "{}", viewer.body);
+    w.auth.add(w.other, w.ws, &["batch.record"]);
+    let denied = call_as(
+        &w,
+        w.other,
+        "GET",
+        &format!("/batches/{id}/quality"),
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN, "{}", denied.body);
+
+    let missing = Uuid::now_v7();
+    assert_eq!(
+        get(&w, &format!("/batches/{missing}/quality")).await.status,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        put_result(&w, &missing.to_string(), "og", lab(1.05, "sg"))
+            .await
+            .status,
+        StatusCode::NOT_FOUND
+    );
+    assert_eq!(
+        post(
+            &w,
+            &format!("/batches/{missing}/quality/release"),
+            json!({"decision": "released"})
+        )
+        .await
+        .status,
+        StatusCode::NOT_FOUND
+    );
+
+    let foreign = world(&pool).await;
+    let theirs = get(&foreign, &format!("/batches/{id}/quality")).await;
+    assert_eq!(theirs.status, StatusCode::NOT_FOUND, "{}", theirs.body);
+    let theirs = put_result(&foreign, id, "og", lab(1.05, "sg")).await;
+    assert_eq!(theirs.status, StatusCode::NOT_FOUND, "{}", theirs.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batchquality_release_rules_and_idempotency(pool: PgPool) {
+    let w = world(&pool).await;
+    let (recipe, version) = published_recipe(&w, ipa()).await;
+    let batch = start_batch(&w, &version, json!({})).await;
+    let id = batch["id"].as_str().unwrap();
+    let path = format!("/batches/{id}/quality/release");
+    quality_spec(&pool, w.ws, &recipe, "og", 1.048, 1.054).await;
+
+    let held = post(&w, &path, json!({"decision": "held"})).await;
+    assert_eq!(
+        held.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        held.body
+    );
+    assert_eq!(held.body["errors"][0]["field"], "/reason");
+    let blank = post(&w, &path, json!({"decision": "rejected", "reason": "  "})).await;
+    assert_eq!(blank.status, StatusCode::UNPROCESSABLE_ENTITY);
+    let unknown = post(&w, &path, json!({"decision": "approved"})).await;
+    assert_eq!(unknown.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(unknown.body["errors"][0]["field"], "/decision");
+
+    // A `fail` result blocks the release (K29); `held` stays possible.
+    put_result(&w, id, "og", lab(1.060, "sg")).await;
+    let blocked = post(&w, &path, json!({"decision": "released"})).await;
+    assert_eq!(blocked.status, StatusCode::CONFLICT, "{}", blocked.body);
+    assert_eq!(blocked.body["errors"][0]["code"], "quality_result_failed");
+    assert_eq!(
+        post(
+            &w,
+            &path,
+            json!({"decision": "held", "reason": "OG too high"})
+        )
+        .await
+        .status,
+        StatusCode::CREATED
+    );
+    let q = get(&w, &format!("/batches/{id}/quality")).await;
+    assert_eq!(q.body["release_state"], "held", "{}", q.body);
+    assert_eq!(q.body["release"]["reason"], "OG too high");
+
+    // A new passing result supersedes the failed one; the release goes through.
+    put_result(&w, id, "og", lab(1.050, "sg")).await;
+    let key = Uuid::now_v7().to_string();
+    let headers = [("idempotency-key", key.as_str())];
+    let body = json!({"decision": "released"});
+    let released = call_as(&w, w.admin, "POST", &path, Some(body.clone()), &headers).await;
+    assert_eq!(released.status, StatusCode::CREATED, "{}", released.body);
+    assert_eq!(released.body["decision"], "released");
+    assert_eq!(released.body["reason"], Value::Null);
+    assert_eq!(released.body["decided_by"], json!(w.admin));
+    let again = call_as(&w, w.admin, "POST", &path, Some(body), &headers).await;
+    assert_eq!(again.status, StatusCode::CREATED, "{}", again.body);
+    assert_eq!(again.body, released.body);
+    let count: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM releases WHERE batch_id = $1::uuid AND decision = 'released'",
+    )
+    .bind(id)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(count, 1);
+    let q = get(&w, &format!("/batches/{id}/quality")).await;
+    assert_eq!(q.body["release_state"], "released", "{}", q.body);
+
+    // A later `rejected` replaces `released`.
+    let rejected = post(
+        &w,
+        &path,
+        json!({"decision": "rejected", "reason": "Infection"}),
+    )
+    .await;
+    assert_eq!(rejected.status, StatusCode::CREATED, "{}", rejected.body);
+    let q = get(&w, &format!("/batches/{id}/quality")).await;
+    assert_eq!(q.body["release_state"], "rejected", "{}", q.body);
+    assert_eq!(q.body["release"]["decision"], "rejected");
+    assert_eq!(q.body["release"]["reason"], "Infection");
+}
+
 async fn post_m(
     w: &World,
     id: &str,

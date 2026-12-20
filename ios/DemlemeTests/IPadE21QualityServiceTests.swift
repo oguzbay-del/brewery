@@ -77,16 +77,16 @@ private actor QualityTransport: ClientTransport {
         "release":null,"release_state":"pending",\
         "results":[\
         {"deviation_id":null,"measured_at":"2026-12-01T09:00:00Z","method":null,"note":null,\
-        "parameter":"og","pass":true,"unit":"sg","value":1.05},\
+        "parameter":"og","outcome":"pass","unit":"sg","value":1.05},\
         {"deviation_id":"0192f1c0-7a3b-7000-8000-00000000000d","measured_at":"2026-12-02T09:00:00Z",\
-        "method":"hydrometer","note":null,"parameter":"og","pass":false,"unit":"sg","value":1.056}]}
+        "method":"hydrometer","note":null,"parameter":"og","outcome":"fail","unit":"sg","value":1.056}]}
         """
     }
 
     private var resultJSON: String {
         """
         {"deviation_id":null,"measured_at":"2026-12-03T09:00:00Z","method":null,"note":null,\
-        "parameter":"og","pass":true,"unit":"sg","value":1.051}
+        "parameter":"og","outcome":"pass","unit":"sg","value":1.051}
         """
     }
 
