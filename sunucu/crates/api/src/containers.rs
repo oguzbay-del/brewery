@@ -1508,6 +1508,21 @@ pub async fn recall_containers(
         parse_status(status, "status")?;
     }
     let paging = paging(&params, &["id"], "id")?;
+    let mut tx = ctx.begin(&state.db).await?;
+    fetch_lot(&mut tx, lot_id).await?;
+    let page = recall_page(&mut tx, lot_id, filter.status.as_deref(), &paging).await?;
+    Ok(Json(page))
+}
+
+/// One page of the containers filled from a stock lot (`recall_containers`, `lot_trace_get`).
+/// A container matches when its last fill names the lot, or when its last fill line belongs to a
+/// batch that consumed the lot. Without `status`, the page has `filled` and `out` containers.
+pub(crate) async fn recall_page(
+    tx: &mut PgConnection,
+    lot_id: Uuid,
+    status: Option<&str>,
+    paging: &crate::library::Paging,
+) -> ApiResult<Page<RecallContainer>> {
     let (cmp, dir) = paging.dir();
     let sql = sqlx::AssertSqlSafe(format!(
         "SELECT c.id, c.serial_number, p.name AS package_type_name, p.volume_l, c.status, \
@@ -1526,21 +1541,16 @@ pub async fn recall_containers(
            AND ($3::uuid IS NULL OR c.id {cmp} $3) \
          ORDER BY c.id {dir} LIMIT $4"
     ));
-    let mut tx = ctx.begin(&state.db).await?;
-    fetch_lot(&mut tx, lot_id).await?;
     let rows: Vec<RecallContainer> = sqlx::query_as(sql)
         .bind(lot_id)
-        .bind(&filter.status)
+        .bind(status)
         .bind(paging.id)
         .bind(i64::from(paging.limit) + 1)
         .fetch_all(&mut *tx)
         .await?;
-    Ok(Json(Page::from_rows(
-        rows,
-        paging.limit,
-        &paging.sort,
-        |r| id_cursor(r.id),
-    )))
+    Ok(Page::from_rows(rows, paging.limit, &paging.sort, |r| {
+        id_cursor(r.id)
+    }))
 }
 
 // --- labels -------------------------------------------------------------------------------
