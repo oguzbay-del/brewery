@@ -10,3 +10,9 @@ GET /v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation r
 # changes in the same PR, so the removal breaks nobody.
 GET /v1/workspaces/{workspace_id}/batches/{id}/quality removed the required property `results/items/pass` from the response with the `200` status
 PUT /v1/workspaces/{workspace_id}/batches/{id}/quality/results/{parameter} removed the required property `pass` from the response with the `200` status
+# Issue #1004, owner decision 2026-12-20 (keeps the 2026-12-06 decision): no server onboarding
+# session. The three onboarding operations were stubs (not routed, never served) and no client calls
+# them, so the removal breaks nobody.
+GET /v1/me/onboarding API path removed without deprecation
+PUT /v1/me/onboarding API path removed without deprecation
+POST /v1/me/onboarding/complete API path removed without deprecation

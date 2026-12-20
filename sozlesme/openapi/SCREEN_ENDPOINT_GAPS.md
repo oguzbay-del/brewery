@@ -22,7 +22,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E07 | Existing | `stock_*`, `shopping_*` | stock; `stock.view`, `stock.manage` | No | None in the endpoint contract. |
 | E08 | Existing | `settings_*`, `workspace_mcp_*`, `connected_app_*` | core; settings and workspace permissions | No | Connected Apps and settings are separate surfaces. |
 | E09 | Covered | `production_board_get`, `batch_list`, `vessels_list`, `batch_summary` | core; `recipe.view` | No | `production_board_get` is bound at `/v1/workspaces/{workspace_id}/production/board` with handler tests (Business only, K21; `next_step` from the batch plan, K22). A batch total row needs a contract field (to be verified). |
-| E10 | Partial | `equipment_wizard`, `workspaces_create`, auth operations | core; signed-in or public by operation | No | No single onboarding-session contract. |
+| E10 | Existing | `equipment_wizard`, `workspaces_create`, auth operations | core; signed-in or public by operation | No | The client orders the calls (owner decision 2026-12-06 and 2026-12-20, #1004): sign-in, `workspaces_create` with the mode, then the optional `equipment_wizard`. A user who has a workspace has finished onboarding. There is no server onboarding session. |
 | E11 | Existing | `recipe_list`, `batch_list`, `folder_*`, `tag_*`, `search` | core; `recipe.view` | No | Pagination and frontend route remain. |
 | E12 | Existing | `water_profiles_*`, `mash_profiles_*`, tool operations | core; settings permissions | No | Profile-match composition remains frontend work. |
 | E13 | Partial | `mash_profiles_*`, `recipe_version_get` | core; settings and recipe permissions | No | No dedicated yeast-starter workflow operation. |
