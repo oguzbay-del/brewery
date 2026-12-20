@@ -16,3 +16,18 @@ struct AppServices {
     let scan: any ScanService
     let live: AppLive?
 }
+
+extension AppLive {
+    /// E35 (`pane-sub`) on the iPhone: `subscription_get` for the current workspace.
+    /// A user without a workspace gets the `404` state of the screen.
+    var subscriptionLoad: PhoneSubscriptionLoad {
+        let api = api
+        let workspace = workspace
+        return {
+            guard let workspaceID = try await workspace.workspaceID() else {
+                throw PhoneSubscriptionError.notFound
+            }
+            return try await PhoneSubscriptionLoader.server(workspaceID: workspaceID, client: api.client)()
+        }
+    }
+}
