@@ -1201,7 +1201,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Records the release decision of a batch. */
+        /**
+         * Records the release decision of a batch. `held` and `rejected` need a reason. A current
+         *     result with outcome `fail` blocks `released` (`409`).
+         */
         post: operations["batchquality_release"];
         delete?: never;
         options?: never;
@@ -1218,8 +1221,10 @@ export interface paths {
         };
         get?: never;
         /**
-         * Records a laboratory result (create or replace). A value outside the spec opens a deviation
-         *     record (`ingredient_amount`).
+         * Records a laboratory result. A new result for the same parameter supersedes the current one;
+         *     the old result stays for audit. `outcome` compares the value with the recipe limit. The unit
+         *     must be the unit of the parameter (`sg`, `%`, `IBU`, `SRM`, `pH`); the server does not
+         *     convert it. `method` is `lab`, `in_house` (default) or `tasting`.
          */
         put: operations["batchquality_result_put"];
         post?: never;
@@ -8988,6 +8993,11 @@ export interface components {
             parameter: string;
             unit: string;
         };
+        /**
+         * @description The state of a laboratory result against the recipe limit.
+         * @enum {string}
+         */
+        QualityOutcome: "pass" | "fail" | "unknown";
         /** @description The release record of a batch. */
         QualityRelease: {
             /** Format: date-time */
@@ -9008,16 +9018,19 @@ export interface components {
         QualityResult: {
             /**
              * Format: uuid
-             * @description Deviation record opened by an out-of-spec value.
+             * @description Deviation record opened by an out-of-spec value. Always empty in this version.
              */
             deviation_id?: string | null;
             /** Format: date-time */
             measured_at: string;
             method?: string | null;
             note?: string | null;
+            /**
+             * @description The value against the recipe limit: `pass`, `fail`, or `unknown` when the recipe has no
+             *     limit for the parameter.
+             */
+            outcome: components["schemas"]["QualityOutcome"];
             parameter: string;
-            /** @description Whether the value is inside the spec limit. */
-            pass: boolean;
             unit: string;
             /** Format: double */
             value: number;
@@ -20788,12 +20801,12 @@ export interface operations {
                      *       "release_state": "pending",
                      *       "results": [
                      *         {
-                     *           "deviation_id": "0192f1c07a3b7000800000000000000d",
+                     *           "deviation_id": null,
                      *           "measured_at": "2026-12-01T09:00:00Z",
-                     *           "method": "hydrometer",
+                     *           "method": "lab",
                      *           "note": null,
+                     *           "outcome": "fail",
                      *           "parameter": "og",
-                     *           "pass": false,
                      *           "unit": "sg",
                      *           "value": 1.056
                      *         }
@@ -21063,12 +21076,12 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "deviation_id": "0192f1c07a3b7000800000000000000d",
+                     *       "deviation_id": null,
                      *       "measured_at": "2026-12-01T09:00:00Z",
-                     *       "method": "hydrometer",
+                     *       "method": "lab",
                      *       "note": null,
+                     *       "outcome": "fail",
                      *       "parameter": "og",
-                     *       "pass": false,
                      *       "unit": "sg",
                      *       "value": 1.056
                      *     }

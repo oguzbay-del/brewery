@@ -10369,6 +10369,15 @@
         ],
         "type": "object"
       },
+      "QualityOutcome": {
+        "description": "The state of a laboratory result against the recipe limit.",
+        "enum": [
+          "pass",
+          "fail",
+          "unknown"
+        ],
+        "type": "string"
+      },
       "QualityRelease": {
         "description": "The release record of a batch.",
         "properties": {
@@ -10421,7 +10430,7 @@
         "description": "A laboratory result of a batch.",
         "properties": {
           "deviation_id": {
-            "description": "Deviation record opened by an out-of-spec value.",
+            "description": "Deviation record opened by an out-of-spec value. Always empty in this version.",
             "format": "uuid",
             "type": [
               "string",
@@ -10444,12 +10453,12 @@
               "null"
             ]
           },
+          "outcome": {
+            "$ref": "#/components/schemas/QualityOutcome",
+            "description": "The value against the recipe limit: `pass`, `fail`, or `unknown` when the recipe has no\nlimit for the parameter."
+          },
           "parameter": {
             "type": "string"
-          },
-          "pass": {
-            "description": "Whether the value is inside the spec limit.",
-            "type": "boolean"
           },
           "unit": {
             "type": "string"
@@ -10464,7 +10473,7 @@
           "value",
           "unit",
           "measured_at",
-          "pass"
+          "outcome"
         ],
         "type": "object"
       },
@@ -36674,12 +36683,12 @@
                   "release_state": "pending",
                   "results": [
                     {
-                      "deviation_id": "0192f1c07a3b7000800000000000000d",
+                      "deviation_id": null,
                       "measured_at": "2026-12-01T09:00:00Z",
-                      "method": "hydrometer",
+                      "method": "lab",
                       "note": null,
+                      "outcome": "fail",
                       "parameter": "og",
-                      "pass": false,
                       "unit": "sg",
                       "value": 1.056
                     }
@@ -37301,7 +37310,7 @@
             "bearer": []
           }
         ],
-        "summary": "Records the release decision of a batch.",
+        "summary": "Records the release decision of a batch. `held` and `rejected` need a reason. A current\nresult with outcome `fail` blocks `released` (`409`).",
         "tags": [
           "batches"
         ],
@@ -37359,12 +37368,12 @@
             "content": {
               "application/json": {
                 "example": {
-                  "deviation_id": "0192f1c07a3b7000800000000000000d",
+                  "deviation_id": null,
                   "measured_at": "2026-12-01T09:00:00Z",
-                  "method": "hydrometer",
+                  "method": "lab",
                   "note": null,
+                  "outcome": "fail",
                   "parameter": "og",
-                  "pass": false,
                   "unit": "sg",
                   "value": 1.056
                 },
@@ -37682,7 +37691,7 @@
             "bearer": []
           }
         ],
-        "summary": "Records a laboratory result (create or replace). A value outside the spec opens a deviation\nrecord (`ingredient_amount`).",
+        "summary": "Records a laboratory result. A new result for the same parameter supersedes the current one;\nthe old result stays for audit. `outcome` compares the value with the recipe limit. The unit\nmust be the unit of the parameter (`sg`, `%`, `IBU`, `SRM`, `pH`); the server does not\nconvert it. `method` is `lab`, `in_house` (default) or `tasting`.",
         "tags": [
           "batches"
         ],
