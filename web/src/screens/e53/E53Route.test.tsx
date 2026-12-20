@@ -104,11 +104,21 @@ describe('E53Route', () => {
     submit();
     expect(await screen.findByText(text.saved)).toBeInTheDocument();
     expect(api.createWaterProfile).toHaveBeenCalledTimes(2);
-    const [, firstPayload, firstKey] = api.createWaterProfile.mock.calls[0];
-    const [, secondPayload, secondKey] = api.createWaterProfile.mock.calls[1];
-    expect(firstPayload).toEqual({ kind: 'source', name: 'Tap' });
-    expect(secondPayload).toEqual({ kind: 'source', name: 'Tap', calcium_mg_l: 50 });
-    expect(secondKey).not.toBe(firstKey);
+    expect(api.createWaterProfile).toHaveBeenNthCalledWith(
+      1,
+      'w',
+      { kind: 'source', name: 'Tap' },
+      expect.any(String),
+    );
+    expect(api.createWaterProfile).toHaveBeenNthCalledWith(
+      2,
+      'w',
+      { kind: 'source', name: 'Tap', calcium_mg_l: 50 },
+      expect.any(String),
+    );
+    const keys = sentKeys();
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).not.toBe(keys[0]);
   });
 
   it('keeps the idempotency key for an unchanged retry after a field rejection', async () => {
@@ -124,8 +134,36 @@ describe('E53Route', () => {
     await waitForSubmitEnabled();
     submit();
     await waitFor(() => expect(api.createWaterProfile).toHaveBeenCalledTimes(2));
-    const [firstKey, secondKey] = sentKeys();
-    expect(secondKey).toBe(firstKey);
+    const keys = sentKeys();
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
+  });
+
+  it('does not rotate the key after a rejected payload, a 5xx retry and a correction', async () => {
+    api.createWaterProfile
+      .mockRejectedValueOnce(
+        Object.assign(new ApiError(422, null), {
+          errors: [{ field: '/calcium_mg_l', code: 'out_of_range' }],
+        }),
+      )
+      .mockRejectedValueOnce(new ApiError(500, null))
+      .mockResolvedValueOnce({ id: 'p1' });
+    render(<E53Route workspaceId="w" />);
+    fill(text.name, 'Tap');
+    submit();
+    expect(await screen.findByText(text.invalidValue)).toBeInTheDocument();
+    await waitForSubmitEnabled();
+    submit();
+    expect(await screen.findByText(text.saveError)).toBeInTheDocument();
+    await waitForSubmitEnabled();
+    fill(text.calcium, '50');
+    submit();
+    expect(await screen.findByText(text.saved)).toBeInTheDocument();
+    expect(api.createWaterProfile).toHaveBeenCalledTimes(3);
+    const keys = sentKeys();
+    expect(keys).toHaveLength(3);
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).toBe(keys[0]);
   });
 
   it('does not rotate the idempotency key after an ambiguous server failure', async () => {
@@ -138,7 +176,8 @@ describe('E53Route', () => {
     fill(text.calcium, '50');
     submit();
     await waitFor(() => expect(api.createWaterProfile).toHaveBeenCalledTimes(2));
-    const [firstKey, secondKey] = sentKeys();
-    expect(secondKey).toBe(firstKey);
+    const keys = sentKeys();
+    expect(keys).toHaveLength(2);
+    expect(keys[1]).toBe(keys[0]);
   });
 });

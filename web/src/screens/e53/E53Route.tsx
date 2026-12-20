@@ -53,13 +53,14 @@ export function E53Route({ workspaceId, onSaved }: E53RouteProps) {
     // payload gets a fresh key, an unchanged retry keeps the rejected one.
     if (rejectedPayload.current !== null && rejectedPayload.current !== payload) {
       idempotencyKey.current = crypto.randomUUID();
-      rejectedPayload.current = null;
     }
+    // Clear the old evidence before the request. A new verified field rejection
+    // records it again, so an ambiguous failure cannot keep stale evidence.
+    rejectedPayload.current = null;
     setIsSubmitting(true);
     createWaterProfile(workspaceId, body, idempotencyKey.current)
       .then((profile) => {
         idempotencyKey.current = crypto.randomUUID();
-        rejectedPayload.current = null;
         setNotice(text.saved);
         onSaved?.(profile);
       })
