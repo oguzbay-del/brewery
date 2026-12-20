@@ -2788,6 +2788,7 @@ export interface paths {
         /**
          * Compares the stored results of a recipe with the ranges of a style.
          *     Uses the published version, or the draft if there is no published version.
+         *     `style_id` must be the style declared on that recipe version; another style returns `404`.
          *     A missing stored calculation returns `404`.
          */
         get: operations["style_fit_get"];
@@ -39268,7 +39269,7 @@ export interface operations {
     style_fit_get: {
         parameters: {
             query: {
-                /** @description Style to compare with */
+                /** @description Style to compare with: the style declared on the recipe version */
                 style_id: string;
             };
             header?: never;

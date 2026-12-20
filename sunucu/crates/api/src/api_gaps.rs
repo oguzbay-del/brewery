@@ -534,6 +534,7 @@ pub struct StyleFit {
 
 /// Compares the stored results of a recipe with the ranges of a style.
 /// Uses the published version, or the draft if there is no published version.
+/// `style_id` must be the style declared on that recipe version; another style returns `404`.
 /// A missing stored calculation returns `404`.
 #[utoipa::path(
     get,
@@ -543,7 +544,7 @@ pub struct StyleFit {
     params(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
         ("recipe_id" = Uuid, Path, description = "Recipe"),
-        ("style_id" = Uuid, Query, description = "Style to compare with")
+        ("style_id" = Uuid, Query, description = "Style to compare with: the style declared on the recipe version")
     ),
     responses((status = 200, description = "Fit per metric", body = StyleFit,
         example = json!({"style_id": "0192f1c07a3b7000800000000000000a",
