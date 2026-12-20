@@ -76,8 +76,7 @@ function AuditWorkspace({ workspaceId, text }: { workspaceId: string; text: Audi
   function entries(): ReturnType<typeof toAuditEntry>[] {
     return (page?.items ?? []).map((raw) => {
       const entry = toAuditEntry(raw);
-      if (entry.actor.display_name.trim()) return entry;
-      return { ...entry, actor: { ...entry.actor, display_name: text.unknownActor } };
+      return entry.actor.trim() ? entry : { ...entry, actor: text.unknownActor };
     });
   }
 
