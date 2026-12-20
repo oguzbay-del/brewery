@@ -67,7 +67,7 @@ ChatGPT bağımsız A/B incelemesi, mevcut yetkiler dahilinde yeşil CI ve guard
 
 ## Kaptan, DeepSeek and ChatGPT — peer coding roles (owner decision, 2026-12-11)
 
-Source: https://github.com/oguzbay-del/brewery/issues/1488#issuecomment-7601361833 . The owner authorized the Kaptan workflow integration and bulk task routing. Kaptan is a peer coding worker, with the same task scope and A/B/C technical gates as DeepSeek. Its selected model is `Qwen/Qwen3.8-27B-FP8` at `https://kaptan.isnet.net.tr/api/v1/inference/v1`. This is a role decision, not a measured claim that all models have equal capability.
+Source: https://github.com/oguzbay-del/brewery/issues/1488#issuecomment-7601361833 . The owner authorized the Kaptan workflow integration and bulk task routing. Kaptan is a peer coding worker, with the same task scope and A/B/C technical gates as DeepSeek. As of 2026-12-20, its selected model is `Qwen/Qwen4-35B-A3B-FP8` at `https://kaptan.isnet.net.tr/api/v1/inference/v1`. This is a role decision, not a measured claim that all models have equal capability.
 
 Prefer DeepSeek or Kaptan as the author of an independent ready task. ChatGPT coordinates the queue, can write eligible tasks and independently reviews provider-authored PRs. A different actor reviews the complete current-head diff before merge. The author cannot approve its own delivery. ChatGPT and Codex remain one contributor. A/B manual merge remains with an eligible authorized reviewer after all checks; C remains with Claude or the owner. Dependencies, protected controls and production rules are unchanged.
 
@@ -88,3 +88,7 @@ Source: [direct owner instruction recorded in #344](https://github.com/oguzbay-d
 - Build a queue of substantive existing work across screen, API, UIQ and E2E layers. Queue assignment is not a provider start or a completed delivery. Dispatch only ready, unclaimed, independent scopes. Retain precise blockers; do not create filler work to reach a count.
 - The writing watchdog and review/merge watchdog check each other's GitHub checkpoints. Resume eligible unclaimed work when one fails. Do not recursively create automations or automatically retry a paid failure. Preserve one action per head, quiet time and fix-round limits.
 - A screen is complete only with live integration, required states, acceptance tests, UIQ/visual evidence and main merge. Keep partial source issues open. Record actual run, commit, review and merge links.
+
+## Kaptan model update — owner decision, 2026-12-20
+
+The owner requested immediate use of `Qwen/Qwen4-35B-A3B-FP8` for Kaptan coding and peer review. Source: [#1719](https://github.com/oguzbay-del/brewery/issues/1719). This replaces `Qwen/Qwen3.8-27B-FP8` in the active integration. It changes no endpoint, secret, retry, scope, review, CI or production rule. DeepSeek continues to use `deepseek-flash`.
