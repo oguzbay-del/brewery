@@ -1623,9 +1623,15 @@ pub async fn recipe_version_create(
         .bind(id)
         .fetch_optional(&mut *tx)
         .await?,
+        // Default source: the current approved or released version of the recipe
+        // (`recipes.approved_version_id`), then the newest approved or released version, then
+        // the newest version. Release keeps the pointer, so a release never makes an older
+        // approved version the default.
         None => sqlx::query_scalar(
-            "SELECT id FROM recipe_versions WHERE recipe_id = $1 AND deleted_at IS NULL \
-             ORDER BY (status = 'approved') DESC, number DESC LIMIT 1",
+            "SELECT v.id FROM recipe_versions v JOIN recipes r ON r.id = v.recipe_id \
+             WHERE v.recipe_id = $1 AND v.deleted_at IS NULL \
+             ORDER BY COALESCE(v.id = r.approved_version_id, false) DESC, \
+                      (v.status::text IN ('approved', 'released')) DESC, v.number DESC LIMIT 1",
         )
         .bind(id)
         .fetch_optional(&mut *tx)

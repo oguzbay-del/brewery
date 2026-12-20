@@ -781,6 +781,43 @@ async fn business_review_submit_approve_release(pool: PgPool) {
     assert_eq!(release_again.status, StatusCode::CONFLICT);
 }
 
+/// Approves `version` through the review steps (submit, approve) as the admin.
+async fn approve_version(w: &domain::World, version: &str) {
+    for op in ["submit-review", "approve"] {
+        let r = step(w, w.admin, version, op, json!({})).await;
+        assert_eq!(r.status, StatusCode::OK, "{op}: {}", r.body);
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn new_draft_copies_the_released_version_not_an_older_approved_one(pool: PgPool) {
+    let w = world(&pool).await;
+    set_mode(&w, "business").await;
+    let (recipe, v1) = draft_recipe(&w).await;
+    approve_version(&w, &v1).await;
+
+    // v2 starts from v1, gets its own boil time, then is approved and released.
+    let v2 = post(&w, &format!("/recipes/{recipe}/versions"), json!({})).await;
+    assert_eq!(v2.status, StatusCode::CREATED, "{}", v2.body);
+    let v2 = v2.body["id"].as_str().unwrap().to_owned();
+    let edit = patch(
+        &w,
+        &format!("/recipe-versions/{v2}"),
+        json!({"boil_time_min": 75.0}),
+        &etag_of(&w, &v2).await,
+    )
+    .await;
+    assert_eq!(edit.status, StatusCode::OK, "{}", edit.body);
+    approve_version(&w, &v2).await;
+    let released = step(&w, w.admin, &v2, "release", json!({})).await;
+    assert_eq!(released.status, StatusCode::OK, "{}", released.body);
+
+    // A new draft without `from_version_id` copies v2 (the released version), not v1.
+    let v3 = post(&w, &format!("/recipes/{recipe}/versions"), json!({})).await;
+    assert_eq!(v3.status, StatusCode::CREATED, "{}", v3.body);
+    assert_eq!(v3.body["boil_time_min"], 75.0, "{}", v3.body);
+}
+
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn review_reject_needs_a_reason_and_allows_a_new_draft(pool: PgPool) {
     let w = world(&pool).await;
