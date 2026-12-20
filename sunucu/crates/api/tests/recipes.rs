@@ -269,6 +269,102 @@ async fn recipe_to_calculation_to_publish_keeps_old_version(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn calculation_explanation_phase_one_totals(pool: PgPool) {
+    // #1338, owner decision K6: totals from the engine, existing fields, each time.
+    let w = world(&pool).await;
+    let r = post(&w, "/recipes", ipa()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let draft = r.body["draft_version_id"].as_str().unwrap().to_owned();
+    let path = format!("/recipe-versions/{draft}/calculation-explanation");
+
+    // A draft is calculated by the engine; five metrics in a fixed order.
+    let e = get(&w, &path).await;
+    assert_eq!(e.status, StatusCode::OK, "{}", e.body);
+    assert_eq!(e.body["source"], "engine");
+    assert_eq!(e.body["schema_version"], 1);
+    assert!(!e.body["engine_version"].as_str().unwrap().is_empty());
+    let metrics = e.body["metrics"].as_array().unwrap();
+    let names: Vec<&str> = metrics
+        .iter()
+        .map(|m| m["metric"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["og", "fg", "abv", "ibu", "color"]);
+    let units: Vec<&str> = metrics
+        .iter()
+        .map(|m| m["unit"].as_str().unwrap())
+        .collect();
+    assert_eq!(units, ["SG", "SG", "%", "IBU", "SRM"]);
+    let precision: Vec<i64> = metrics
+        .iter()
+        .map(|m| m["precision"].as_i64().unwrap())
+        .collect();
+    assert_eq!(precision, [3, 3, 1, 1, 1]);
+    let calc = post(
+        &w,
+        &format!("/recipe-versions/{draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(calc.status, StatusCode::OK, "{}", calc.body);
+    assert_eq!(metrics[0]["value"], calc.body["og_sg"]);
+    assert_eq!(metrics[3]["value"], calc.body["ibu"]);
+    assert!(metrics[0]["value"].as_f64().unwrap() > 1.0);
+
+    // `metric=ibu` gives one entry.
+    let ibu = get(&w, &format!("{path}?metric=ibu")).await;
+    assert_eq!(ibu.status, StatusCode::OK, "{}", ibu.body);
+    assert_eq!(ibu.body["metrics"].as_array().unwrap().len(), 1);
+    assert_eq!(ibu.body["metrics"][0]["metric"], "ibu");
+    let bad = get(&w, &format!("{path}?metric=sugar")).await;
+    assert_eq!(bad.status, StatusCode::BAD_REQUEST, "{}", bad.body);
+
+    // A published version uses its stored summary.
+    let etag = get(&w, &format!("/recipe-versions/{draft}"))
+        .await
+        .header("etag")
+        .to_owned();
+    let published = post_with(
+        &w,
+        &format!("/recipe-versions/{draft}/publish"),
+        json!({}),
+        &[("if-match", &etag)],
+    )
+    .await;
+    assert_eq!(published.status, StatusCode::OK, "{}", published.body);
+    let stored = get(&w, &path).await;
+    assert_eq!(stored.status, StatusCode::OK, "{}", stored.body);
+    assert_eq!(stored.body["source"], "stored");
+    assert_eq!(
+        stored.body["metrics"][0]["value"],
+        published.body["calc_summary"]["og_sg"]
+    );
+    assert_eq!(
+        stored.body["metrics"][4]["value"],
+        published.body["calc_summary"]["color_srm"]
+    );
+
+    // Read access is required; an unknown version is `404`.
+    let none = Uuid::now_v7();
+    sqlx::query("INSERT INTO users (id, display_name) VALUES ($1, 'N')")
+        .bind(none)
+        .execute(&pool)
+        .await
+        .unwrap();
+    w.auth.add(none, w.ws, &[]);
+    let denied = call_as(&w, none, "GET", &path, None, &[]).await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+    let missing = get(
+        &w,
+        &format!(
+            "/recipe-versions/{}/calculation-explanation",
+            Uuid::now_v7()
+        ),
+    )
+    .await;
+    assert_eq!(missing.status, StatusCode::NOT_FOUND);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn library_snapshot_and_mead(pool: PgPool) {
     let w = world(&pool).await;
     let honey = post(

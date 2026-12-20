@@ -1957,18 +1957,66 @@ pub struct CalculationExplanation {
                 {"metric": "ibu", "value": 40.0, "unit": "IBU", "precision": 1},
                 {"metric": "color", "value": 8.0, "unit": "SRM", "precision": 1}]})))
 )]
-// contract only, see #991-#994
-#[allow(clippy::unused_async)]
 pub async fn recipe_version_calculation_explain(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     ctx: RequestContext,
-    Path((_ws, _id)): Path<(Uuid, Uuid)>,
-    ApiQuery(_query): ApiQuery<ExplainQuery>,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+    ApiQuery(query): ApiQuery<ExplainQuery>,
 ) -> ApiResult<Json<CalculationExplanation>> {
     ctx.require(READ_PERMISSION)?;
-    // TODO(API-GAP E51): contract only. The engine explanation and its test vectors come in a
-    // later step.
-    Err(ApiError::unavailable(60))
+    let ws = workspace(&ctx)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let v = version_json(&mut tx, id).await?;
+    // Phase 1 (#1338, owner decision K6): the totals come from the engine summary, with the
+    // existing fields. A published version uses its stored summary; a draft is calculated now.
+    let (summary, source) = if let Some(stored) = v.get("calc_summary").filter(|s| s.is_object()) {
+        (stored.clone(), "stored")
+    } else {
+        let (summary, _) = calculate_json(&state, &mut tx, &ctx, ws, &v, CalcTarget::None).await?;
+        (summary, "engine")
+    };
+    tx.commit().await?;
+    Ok(Json(explanation(
+        &summary,
+        source,
+        query.metric.unwrap_or_default(),
+    )))
+}
+
+/// The explained metrics in response order: metric, `calc_summary` key, unit, decimal places.
+const EXPLAINED: &[(ExplainMetric, &str, &str, &str, i32)] = &[
+    (ExplainMetric::Og, "og", "og_sg", "SG", 3),
+    (ExplainMetric::Fg, "fg", "fg_sg", "SG", 3),
+    (ExplainMetric::Abv, "abv", "abv_pct", "%", 1),
+    (ExplainMetric::Ibu, "ibu", "ibu", "IBU", 1),
+    (ExplainMetric::Color, "color", "color_srm", "SRM", 1),
+];
+
+/// Maps an engine summary to the phase 1 explanation. `value` is the engine value as stored;
+/// `precision` is the number of decimal places to show. A metric without a value is left out.
+fn explanation(summary: &Value, source: &str, metric: ExplainMetric) -> CalculationExplanation {
+    let metrics = EXPLAINED
+        .iter()
+        .filter(|(m, ..)| metric == ExplainMetric::All || *m == metric)
+        .filter_map(|&(_, name, key, unit, precision)| {
+            opt_num(summary, key).map(|value| MetricExplanation {
+                metric: name.to_owned(),
+                value,
+                unit: unit.to_owned(),
+                precision,
+            })
+        })
+        .collect();
+    CalculationExplanation {
+        engine_version: text(summary, "engine_version").to_owned(),
+        schema_version: summary
+            .get("schema_version")
+            .and_then(Value::as_i64)
+            .and_then(|n| i32::try_from(n).ok())
+            .unwrap_or(1),
+        source: source.to_owned(),
+        metrics,
+    }
 }
 
 /// Publishes a draft: refreshes the equipment snapshot, calculates, stores the summary and makes
@@ -2778,6 +2826,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         .route(
             &format!("{WS}/recipe-versions/{{id}}/calculate"),
             axum::routing::post(recipe_version_calculate),
+        )
+        .route(
+            &format!("{WS}/recipe-versions/{{id}}/calculation-explanation"),
+            get(recipe_version_calculation_explain),
         )
         .route(
             &format!("{WS}/recipe-versions/{{id}}/submit-review"),
