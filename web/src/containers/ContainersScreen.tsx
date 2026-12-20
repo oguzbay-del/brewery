@@ -3,6 +3,7 @@ import { ApiError } from '../api/errors';
 import { resolveLocale } from '../i18n/catalog';
 import { useText, useTranslate } from '../i18n/useText';
 import { ModuleWriteButton } from '../modules/ModuleGate';
+import { containerLabelHash } from '../shell/screenLinks';
 import { useWorkspace } from '../workspace/useWorkspace';
 import {
   CONTAINER_STATUSES,
@@ -188,6 +189,11 @@ function Detail({
               <StatusBadge status={current.detail.container.status} />
             </dd>
           </dl>
+          <p>
+            <a href={containerLabelHash(current.detail.container.id)}>
+              {t('ui.containers.label_info')}
+            </a>
+          </p>
           <h3>{eventsTitle}</h3>
           {current.detail.events.length === 0 ? (
             <p>{eventsEmpty}</p>
