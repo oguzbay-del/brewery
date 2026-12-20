@@ -27,6 +27,11 @@ export function startBatchHash(recipeId: string): string {
   return `${recipeHash(recipeId)}/start-batch`;
 }
 
+/** The hash route of the label information of a keg (E44). */
+export function containerLabelHash(containerId: string): string {
+  return `#/containers/${encodeURIComponent(containerId)}/label`;
+}
+
 /** The hash route of the fermentation readings of a batch (E06). */
 export function fermentationHash(batchId: string): string {
   return `#/batches/${encodeURIComponent(batchId)}/fermentation`;

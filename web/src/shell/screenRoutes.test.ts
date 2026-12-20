@@ -59,6 +59,10 @@ describe('matchScreenRoute', () => {
     expect(matchScreenRoute('#/help')?.route).toEqual(
       expect.objectContaining({ key: 'E63', moduleId: 'core' }),
     );
+    expect(matchScreenRoute('#/containers/c%201/label')).toEqual({
+      route: expect.objectContaining({ key: 'E44', moduleId: 'production' }),
+      params: { containerId: 'c 1' },
+    });
     expect(matchScreenRoute('#/today')?.route).toEqual(
       expect.objectContaining({ key: 'E19', moduleId: 'core' }),
     );

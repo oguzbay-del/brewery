@@ -121,7 +121,8 @@
     "connected_apps.app_name": "App",
     "connected_apps.workspace": "Workspace",
     "connected_apps.scopes": "Permissions",
-    "connected_apps.removing": "Removing…"
+    "connected_apps.removing": "Removing…",
+    "containers.label_info": "Label information"
   },
   "tr": {
     "shell.actions": "Uygulama kontrolleri",
@@ -245,6 +246,7 @@
     "connected_apps.app_name": "Uygulama",
     "connected_apps.workspace": "Çalışma alanı",
     "connected_apps.scopes": "İzinler",
-    "connected_apps.removing": "Kaldırılıyor…"
+    "connected_apps.removing": "Kaldırılıyor…",
+    "containers.label_info": "Etiket bilgisi"
   }
 }
