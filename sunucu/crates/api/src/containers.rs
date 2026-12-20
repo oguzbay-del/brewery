@@ -1996,7 +1996,8 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             .route(&format!("{WS}/containers"), post(container_create))
             .route(&format!("{WS}/containers/fill"), post(container_fill))
             .route(&format!("{WS}/package-types"), post(package_type_create))
-            .route(&format!("{WS}/cip-runs"), post(cip_log_create)),
+            .route(&format!("{WS}/cip-runs"), post(cip_log_create))
+            .route(&format!("{WS}/packaging-runs"), post(packagingrun_create)),
     );
     let others = Router::new()
         .route(&format!("{WS}/containers"), get(container_list))
@@ -2014,7 +2015,11 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             get(recall_containers),
         )
         .route(&format!("{WS}/labels"), post(label_print))
-        .route(&format!("{WS}/cip-runs"), get(cip_log_list));
+        .route(&format!("{WS}/cip-runs"), get(cip_log_list))
+        .route(
+            &format!("{WS}/packaging-runs/{{id}}"),
+            get(packagingrun_get),
+        );
     crate::authenticated(state, creates.merge(others))
 }
 
@@ -2297,6 +2302,88 @@ pub async fn cip_log_list(
     }))
 }
 
+/// The stored row of a packaging run with the totals of its lines.
+#[derive(FromRow)]
+struct PackagingRunRow {
+    id: Uuid,
+    batch_id: Option<Uuid>,
+    package_type_id: Option<Uuid>,
+    planned_volume_l: Option<f64>,
+    operator_id: Option<Uuid>,
+    created_at: DateTime<Utc>,
+    filled_count: i64,
+    filled_volume: f64,
+}
+
+/// Reads a packaging run and computes its totals from its lines and filled containers. A run
+/// without plan columns (written before migration `0265`) takes the batch, the package type and
+/// the operator of its first line, and its filled volume as the planned volume. RLS limits the
+/// read to the workspace of the request, so a run of another workspace is `404`.
+async fn fetch_packaging_run(tx: &mut PgConnection, id: Uuid) -> ApiResult<PackagingRun> {
+    let row: PackagingRunRow = sqlx::query_as(
+        "SELECT r.id, \
+             COALESCE(r.batch_id, f.batch_id) AS batch_id, \
+             COALESCE(r.package_type_id, f.package_type_id) AS package_type_id, \
+             r.planned_volume_l, \
+             COALESCE(r.created_by, f.created_by) AS operator_id, \
+             r.created_at, \
+             COALESCE(t.filled_count, 0)::bigint AS filled_count, \
+             COALESCE(t.filled_volume, 0)::double precision AS filled_volume \
+         FROM packaging_runs r \
+         LEFT JOIN LATERAL ( \
+             SELECT l.batch_id, l.package_type_id, l.created_by FROM packaging_run_lines l \
+             WHERE l.run_id = r.id AND l.deleted_at IS NULL ORDER BY l.created_at, l.id LIMIT 1 \
+         ) f ON true \
+         LEFT JOIN LATERAL ( \
+             SELECT sum(l.quantity) AS filled_count, sum(l.volume_l) AS filled_volume \
+             FROM packaging_run_lines l WHERE l.run_id = r.id AND l.deleted_at IS NULL \
+         ) t ON true \
+         WHERE r.id = $1 AND r.deleted_at IS NULL",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(not_found)?;
+    let (Some(batch_id), Some(package_type_id), Some(operator_id)) =
+        (row.batch_id, row.package_type_id, row.operator_id)
+    else {
+        return Err(not_found());
+    };
+    let containers: Vec<(Uuid, Option<Uuid>)> = sqlx::query_as(
+        "SELECT c.id, c.last_lot_id FROM container c \
+         JOIN packaging_run_lines l ON l.id = c.last_fill_line_id AND l.deleted_at IS NULL \
+         WHERE l.run_id = $1 AND c.deleted_at IS NULL ORDER BY c.id",
+    )
+    .bind(id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let lots: BTreeSet<Option<Uuid>> = containers.iter().map(|(_, lot)| *lot).collect();
+    let lot_id = match lots.into_iter().collect::<Vec<_>>().as_slice() {
+        [Some(lot)] => Some(*lot),
+        _ => None,
+    };
+    let planned_volume = row.planned_volume_l.unwrap_or(row.filled_volume);
+    // A run with no fill has no loss yet (#1604: a new run starts with zero totals).
+    let loss_volume = if row.filled_count == 0 {
+        0.0
+    } else {
+        (planned_volume - row.filled_volume).max(0.0)
+    };
+    Ok(PackagingRun {
+        id: row.id,
+        batch_id,
+        lot_id,
+        package_type_id,
+        planned_volume,
+        filled_count: row.filled_count,
+        filled_volume: row.filled_volume,
+        loss_volume,
+        container_ids: containers.into_iter().map(|(c, _)| c).collect(),
+        operator_id,
+        created_at: row.created_at,
+    })
+}
+
 /// Reads a packaging run with its totals.
 #[utoipa::path(
     get,
@@ -2316,7 +2403,17 @@ pub async fn cip_log_list(
             "container_ids": [], "operator_id": "0192f1c07a3b7000800000000000000e",
             "created_at": "2026-12-03T09:00:00Z"})))
 )]
-pub fn packagingrun_get() {}
+pub async fn packagingrun_get(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<PackagingRun>> {
+    ctx.require(READ_PERMISSION)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let run = fetch_packaging_run(&mut tx, id).await?;
+    tx.commit().await?;
+    Ok(Json(run))
+}
 
 /// Opens a packaging run for a batch. `container_fill` then attaches to a run line.
 #[utoipa::path(
@@ -2337,7 +2434,62 @@ pub fn packagingrun_get() {}
             "container_ids": [], "operator_id": "0192f1c07a3b7000800000000000000e",
             "created_at": "2026-12-03T09:00:00Z"})))
 )]
-pub fn packagingrun_create() {}
+pub async fn packagingrun_create(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    ApiJson(body): ApiJson<PackagingRunBody>,
+) -> ApiResult<Response> {
+    ctx.require(STATUS_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let user = ctx.identity.user_id;
+    if !body.planned_volume.is_finite() || body.planned_volume <= 0.0 {
+        return Err(ApiError::validation(vec![FieldIssue::new(
+            "/planned_volume",
+            "invalid_value",
+        )]));
+    }
+    let mut tx = ctx.begin(&state.db).await?;
+    let batch: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM batches WHERE id = $1 AND deleted_at IS NULL")
+            .bind(body.batch_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    if batch.is_none() {
+        return Err(not_found());
+    }
+    let package_type: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM package_types WHERE id = $1 AND deleted_at IS NULL \
+           AND (workspace_id IS NULL OR workspace_id = $2)",
+    )
+    .bind(body.package_type_id)
+    .bind(ws)
+    .fetch_optional(&mut *tx)
+    .await?;
+    if package_type.is_none() {
+        return Err(not_found());
+    }
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO packaging_runs (id, workspace_id, batch_id, package_type_id, \
+             planned_volume_l, created_by, updated_by) VALUES ($1, $2, $3, $4, $5, $6, $6)",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(body.batch_id)
+    .bind(body.package_type_id)
+    .bind(body.planned_volume)
+    .bind(user)
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    let run = fetch_packaging_run(&mut tx, id).await?;
+    tx.commit().await?;
+    Ok(created_response(
+        &format!("/v1/workspaces/{ws}/packaging-runs/{id}"),
+        1,
+        &run,
+    ))
+}
 
 // --- registry entry ----------------------------------------------------------------------
 
