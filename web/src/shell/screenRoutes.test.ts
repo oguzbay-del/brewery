@@ -54,6 +54,9 @@ describe('matchScreenRoute', () => {
     });
     expect(matchScreenRoute('#/stock/inventory')?.route.moduleId).toBe('stock');
     expect(matchScreenRoute('#/stock/receiving')?.route.moduleId).toBe('stock');
+    expect(matchScreenRoute('#/stock/trace')?.route).toEqual(
+      expect.objectContaining({ key: 'E50', moduleId: 'stock' }),
+    );
     expect(matchScreenRoute('#/production')?.route.moduleId).toBe('production');
     expect(matchScreenRoute('#/search')?.route.moduleId).toBe('core');
     expect(matchScreenRoute('#/help')?.route).toEqual(

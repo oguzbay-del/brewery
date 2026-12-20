@@ -33,6 +33,7 @@ const E44Route = lazy(() => import('../screens/e44').then((m) => ({ default: m.E
 const SecurityScreen = lazy(() => import('../security/SecurityScreen'));
 const E63Route = lazy(() => import('../screens/e63').then((m) => ({ default: m.E63Route })));
 const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E18Route })));
+const E50Route = lazy(() => import('../screens/e50').then((m) => ({ default: m.E50Route })));
 const E19Route = lazy(() => import('../screens/e19').then((m) => ({ default: m.E19Route })));
 const E27Route = lazy(() => import('../screens/e27').then((m) => ({ default: m.E27Route })));
 const E47Route = lazy(() => import('../screens/e47').then((m) => ({ default: m.E47Route })));
@@ -138,6 +139,9 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           onOpenBatches={() => go(BATCHES_HASH)}
         />
       );
+    case 'E50':
+      // The key drops the search and the trace of the old workspace on a workspace change.
+      return <E50Route key={workspaceId} workspaceId={workspaceId} />;
     case 'E27':
       return <E27Route workspaceId={workspaceId} />;
     case 'E28':
