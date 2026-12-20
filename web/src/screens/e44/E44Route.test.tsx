@@ -120,4 +120,19 @@ describe('E44Route', () => {
   it('has Turkish text', () => {
     expect(e44Text('tr').title).toBe('Etiket bilgisi');
   });
+  it('hides and cannot print the old container while the new container loads', async () => {
+    api.getContainer.mockResolvedValueOnce({ container, events: [] });
+    const view = render(
+      <E44Route workspaceId="w" containerId="c-1" canWrite locale="en" paper="a4" />,
+    );
+    expect(await screen.findByText('K-0042')).toBeInTheDocument();
+
+    api.getContainer.mockReturnValue(new Promise(() => undefined));
+    view.rerender(<E44Route workspaceId="w" containerId="c-2" canWrite locale="en" paper="a4" />);
+
+    expect(screen.queryByText('K-0042')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: text.printLabel })).not.toBeInTheDocument();
+    expect(api.getContainer).toHaveBeenLastCalledWith('w', 'c-2', expect.anything());
+    expect(api.printLabels).not.toHaveBeenCalled();
+  });
 });

@@ -72,8 +72,16 @@ export function labelFields(
   return fields;
 }
 
-/** E44 / pane-lb: label information of one keg, with an explicit print action (label_print). */
-export function E44Route({
+/**
+ * E44 / pane-lb: label information of one keg, with an explicit print action (label_print).
+ * The key resets the load and print state when the workspace or the container changes, so
+ * the label of the previous container can never be shown or printed for the new route.
+ */
+export function E44Route(props: E44RouteProps) {
+  return <E44RouteBody key={`${props.workspaceId}/${props.containerId}`} {...props} />;
+}
+
+function E44RouteBody({
   workspaceId,
   containerId,
   canWrite,
