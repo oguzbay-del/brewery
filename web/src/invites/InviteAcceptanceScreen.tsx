@@ -52,7 +52,15 @@ function statusOf(error: unknown): number | null {
   return typeof status === 'number' ? status : null;
 }
 
-export default function InviteAcceptanceScreen({ token = null }: InviteAcceptanceScreenProps) {
+/**
+ * The key resets every token-bound state (preview, accept result, PIN) when the token changes,
+ * so the data and actions of the previous invitation never show for a new link.
+ */
+export default function InviteAcceptanceScreen(props: InviteAcceptanceScreenProps) {
+  return <InviteAcceptanceBody key={props.token ?? ''} {...props} />;
+}
+
+function InviteAcceptanceBody({ token = null }: InviteAcceptanceScreenProps) {
   const strings = inviteText();
   const [preview, setPreview] = useState<PreviewState>({ kind: 'loading' });
   const [previewAttempt, setPreviewAttempt] = useState(0);

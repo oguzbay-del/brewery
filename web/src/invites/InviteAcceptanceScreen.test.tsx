@@ -112,6 +112,26 @@ describe('InviteAcceptanceScreen', () => {
     expect(screen.getByText('Shared-device PIN saved.')).toBeInTheDocument();
   });
 
+  it('drops the preview and the accepted state of the old token on a new link', async () => {
+    api.acceptInvitation.mockResolvedValue({
+      workspace_id: 'ws-1',
+      member_id: 'm-1',
+      role_id: 'role-1',
+    });
+    const view = render(<InviteAcceptanceScreen token="token-a" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept invitation' }));
+    expect(await screen.findByLabelText('Shared-device PIN')).toBeInTheDocument();
+
+    api.previewInvitation.mockReturnValue(new Promise(() => undefined));
+    view.rerender(<InviteAcceptanceScreen token="token-b" />);
+
+    expect(screen.getByText('Loading the invitation…')).toBeInTheDocument();
+    expect(screen.queryByText('Riverside Brewing')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Shared-device PIN')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accept invitation' })).not.toBeInTheDocument();
+    expect(api.previewInvitation).toHaveBeenLastCalledWith('token-b', expect.anything());
+  });
+
   it('does not send an invalid shared-device PIN', async () => {
     api.acceptInvitation.mockResolvedValue({
       workspace_id: 'ws-1',
