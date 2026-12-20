@@ -569,3 +569,110 @@ async fn device_key_ignores_foreign_workspace_and_batch_fields(pool: PgPool) {
     assert_eq!(foreign_count, 0);
     s.finish().await;
 }
+
+// --- tests without NATS: the consumer runs `devices::apply::apply` directly -----------------
+
+/// A pool with the role of the worker consumer (`app_worker`).
+async fn worker_pool(base: &PgPool) -> PgPool {
+    PgPoolOptions::new()
+        .max_connections(2)
+        .after_connect(|conn, _| {
+            Box::pin(async move {
+                sqlx::query("SET ROLE app_worker").execute(conn).await?;
+                Ok(())
+            })
+        })
+        .connect_with((*base.connect_options()).clone())
+        .await
+        .unwrap()
+}
+
+/// A batch and a device paired with it. Returns (batch id, device id, ingest key).
+async fn paired_device(w: &World, kind: &str) -> (String, String, String) {
+    let mut perms: Vec<&str> = ALL.to_vec();
+    perms.push("devices.manage");
+    w.auth.add(w.admin, w.ws, &perms);
+    let (_, version) = published_recipe(w, ipa()).await;
+    let batch = post(w, "/batches", json!({"recipe_version_id": version})).await;
+    assert_eq!(batch.status, StatusCode::CREATED, "{}", batch.body);
+    let batch_id = batch.body["id"].as_str().unwrap().to_owned();
+    let created = call_as(
+        w,
+        w.admin,
+        "POST",
+        "/devices",
+        Some(json!({"kind": kind, "name": "Paired", "batch_id": batch_id})),
+        &[],
+    )
+    .await;
+    assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
+    (
+        batch_id,
+        created.body["id"].as_str().unwrap().to_owned(),
+        created.body["ingest_key"].as_str().unwrap().to_owned(),
+    )
+}
+
+/// Runs the consumer step for one reading of `device` in `ws`.
+async fn apply_reading(
+    worker: &PgPool,
+    ws: Uuid,
+    device: &str,
+    readings: &[(&str, f64)],
+    at: chrono::DateTime<chrono::Utc>,
+) -> u32 {
+    let batch = devices::ReadingBatch {
+        schema_version: devices::SCHEMA_VERSION,
+        device_id: device.parse().unwrap(),
+        workspace_id: ws,
+        received_at: at,
+        readings: readings
+            .iter()
+            .map(|(kind, value)| devices::Reading {
+                kind: (*kind).to_owned(),
+                value: *value,
+            })
+            .collect(),
+    };
+    let mut tx = worker.begin().await.unwrap();
+    let n = devices::apply::apply(&mut tx, &batch).await.unwrap();
+    tx.commit().await.unwrap();
+    n
+}
+
+/// #1541: the kinds of the newer device formats are stored and the measurement read endpoint
+/// shows them.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn new_device_measurement_kinds_are_stored_and_read(pool: PgPool) {
+    let w = world(&pool).await;
+    let worker = worker_pool(&pool).await;
+    let (batch, device, _) = paired_device(&w, "other").await;
+    let values = [
+        ("aux_temp_c", 18.5),
+        ("ext_temp_c", 4.0),
+        ("battery_pct", 88.0),
+        ("bpm", 60.0),
+    ];
+    let at = chrono::Utc::now() - chrono::Duration::minutes(1);
+    assert_eq!(apply_reading(&worker, w.ws, &device, &values, at).await, 4);
+
+    for (kind, value) in values {
+        let r = get(&w, &format!("/batches/{batch}/measurements?kind={kind}")).await;
+        assert_eq!(r.status, StatusCode::OK, "{kind}: {}", r.body);
+        let items = r.body["items"].as_array().unwrap();
+        assert_eq!(items.len(), 1, "{kind}: {}", r.body);
+        assert_eq!(items[0]["kind"], kind);
+        assert_eq!(items[0]["value"], value);
+        assert_eq!(items[0]["source"], "device");
+    }
+    // An unknown kind is still refused by the database.
+    let bad = sqlx::query(
+        "INSERT INTO measurements (id, workspace_id, batch_id, kind, value, measured_at, source)
+         VALUES (gen_random_uuid(), $1, $2::uuid, 'humidity_pct', 50, now(), 'manual')",
+    )
+    .bind(w.ws)
+    .bind(&batch)
+    .execute(&pool)
+    .await;
+    assert!(bad.is_err());
+}
