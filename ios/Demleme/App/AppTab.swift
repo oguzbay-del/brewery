@@ -15,6 +15,13 @@ enum AppTab: String, CaseIterable, Identifiable, Sendable {
         access != .off
     }
 
+    /// True when the tab is part of the iPhone field (Saha) view (#391): scan, batches, kegs and
+    /// settings. Recipe design is not field work (plan › iPhone kapsamı). This is a layout rule only;
+    /// the server still checks every permission.
+    var isInFieldView: Bool {
+        self != .recipes
+    }
+
     /// Module the screen needs. `nil` means no module (Home, and Settings where modules are shown).
     var moduleID: String? {
         switch self {
