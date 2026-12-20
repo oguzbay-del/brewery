@@ -45,7 +45,8 @@ export type ScreenRouteId =
   | 'E55'
   | 'E57'
   | 'E61'
-  | 'E62';
+  | 'E62'
+  | 'E63';
 
 export interface ScreenRoute {
   key: ScreenRouteId;
@@ -94,4 +95,5 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E57', pattern: '/settings/notifications', moduleId: 'core' },
   { key: 'E61', pattern: '/notifications', moduleId: null },
   { key: 'E62', pattern: '/settings/security', moduleId: null },
+  { key: 'E63', pattern: '/help', moduleId: 'core' },
 ];

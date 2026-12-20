@@ -26,10 +26,33 @@ struct RecipeBatchListView: View {
     var kinds: [RecipeBatchFilterOption] = []
     var stages: [RecipeBatchFilterOption] = []
     var onSelect: (RecipeBatchListRow) -> Void
+    /// The detail screen for a selected row, or `nil` when the row has no detail here.
+    var detail: ((RecipeBatchListRow) -> AnyView?)?
 
     @State private var request: RecipeBatchListRequest
     @State private var pageRequest = 0
     @State private var reloadRequest = 0
+    @State private var selected: RecipeBatchListRow?
+
+    /// `initialKind` selects the list that opens first: the Recipes tab opens recipes, the
+    /// Batches tab opens batches. The user can still switch in the sidebar.
+    init(
+        store: RecipeBatchListStore,
+        labels: RecipeBatchListLabels,
+        kinds: [RecipeBatchFilterOption] = [],
+        stages: [RecipeBatchFilterOption] = [],
+        initialKind: RecipeBatchListKind = .recipes,
+        onSelect: @escaping (RecipeBatchListRow) -> Void,
+        detail: ((RecipeBatchListRow) -> AnyView?)? = nil
+    ) {
+        self.store = store
+        self.labels = labels
+        self.kinds = kinds
+        self.stages = stages
+        self.onSelect = onSelect
+        self.detail = detail
+        _request = State(initialValue: RecipeBatchListRequest(kind: initialKind))
+    }
 
     /// `initialKind` selects the list that opens first: the Recipes tab opens recipes, the
     /// Batches tab opens batches. The user can still switch in the sidebar.
@@ -93,13 +116,18 @@ struct RecipeBatchListView: View {
             .navigationTitle(title)
             .task { await store.loadFilters() }
         } detail: {
-            ContentUnavailableView(labels.selectItem, systemImage: "book.closed")
+            if let selected, let view = detail?(selected) {
+                view.id(selected.id)
+            } else {
+                ContentUnavailableView(labels.selectItem, systemImage: "book.closed")
+            }
         }
         .task(id: LoadRequest(request: request, count: reloadRequest)) { await store.load(request) }
         .task(id: pageRequest) {
             if pageRequest > 0 { await store.loadNext(for: request) }
         }
         .onChange(of: request) { _, _ in pageRequest = 0 }
+        .onChange(of: request.kind) { _, _ in selected = nil }
     }
 
     @ViewBuilder
@@ -163,7 +191,10 @@ struct RecipeBatchListView: View {
         case .ready:
             List {
                 ForEach(store.rows) { row in
-                    Button { onSelect(row) } label: {
+                    Button {
+                        selected = row
+                        onSelect(row)
+                    } label: {
                         HStack(spacing: DemlemeMetric.space2) {
                             rowLabel(row)
                             Spacer(minLength: DemlemeMetric.space2)
