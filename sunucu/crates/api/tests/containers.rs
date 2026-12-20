@@ -902,7 +902,7 @@ async fn packaging_run_create_get_totals_validation_and_replay(pool: PgPool) {
     assert_eq!(created.body["planned_volume"], 100.0);
     assert_eq!(created.body["filled_count"], 0);
     assert_eq!(created.body["filled_volume"], 0.0);
-    assert_eq!(created.body["loss_volume"], 100.0);
+    assert_eq!(created.body["loss_volume"], 0.0);
     assert!(created.body["lot_id"].is_null());
     assert_eq!(created.body["container_ids"], json!([]));
     assert_eq!(created.body["operator_id"], json!(w.admin));
@@ -911,6 +911,12 @@ async fn packaging_run_create_get_totals_validation_and_replay(pool: PgPool) {
             .header("location")
             .ends_with(&format!("/packaging-runs/{run}"))
     );
+
+    // GET before any fill also has zero totals.
+    let unfilled = get(&w, &format!("/packaging-runs/{run}")).await;
+    assert_eq!(unfilled.status, StatusCode::OK, "{}", unfilled.body);
+    assert_eq!(unfilled.body["filled_count"], 0);
+    assert_eq!(unfilled.body["loss_volume"], 0.0);
 
     // Totals after a line of the run and two fills from it.
     let (ids, _) = create(&w, pt, 3).await;
@@ -1051,6 +1057,8 @@ async fn packaging_run_create_get_totals_validation_and_replay(pool: PgPool) {
     assert_eq!(first.status, StatusCode::CREATED, "{}", first.body);
     assert_eq!(again.status, StatusCode::CREATED, "{}", again.body);
     assert_eq!(first.body["id"], again.body["id"]);
+    assert_eq!(first.body["loss_volume"], 0.0);
+    assert_eq!(again.body["loss_volume"], 0.0);
     let count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM packaging_runs WHERE planned_volume_l = 20 AND workspace_id = $1",
     )

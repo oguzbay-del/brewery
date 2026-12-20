@@ -2363,6 +2363,12 @@ async fn fetch_packaging_run(tx: &mut PgConnection, id: Uuid) -> ApiResult<Packa
         _ => None,
     };
     let planned_volume = row.planned_volume_l.unwrap_or(row.filled_volume);
+    // A run with no fill has no loss yet (#1604: a new run starts with zero totals).
+    let loss_volume = if row.filled_count == 0 {
+        0.0
+    } else {
+        (planned_volume - row.filled_volume).max(0.0)
+    };
     Ok(PackagingRun {
         id: row.id,
         batch_id,
@@ -2371,7 +2377,7 @@ async fn fetch_packaging_run(tx: &mut PgConnection, id: Uuid) -> ApiResult<Packa
         planned_volume,
         filled_count: row.filled_count,
         filled_volume: row.filled_volume,
-        loss_volume: (planned_volume - row.filled_volume).max(0.0),
+        loss_volume,
         container_ids: containers.into_iter().map(|(c, _)| c).collect(),
         operator_id,
         created_at: row.created_at,
