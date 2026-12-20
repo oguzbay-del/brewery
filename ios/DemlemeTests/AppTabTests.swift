@@ -137,3 +137,12 @@ struct AppTabTests {
         #expect(RecipeBatchRouteText.stages.allSatisfy { !$0.label.hasPrefix("batches.") })
     }
 }
+
+/// The iPhone field (Saha) view keeps the field tabs only (#391).
+struct AppTabFieldViewTests {
+    @Test("The field view hides recipes and keeps scan, batches, kegs and settings")
+    func fieldViewTabs() {
+        let field = AppTab.allCases.filter(\.isInFieldView)
+        #expect(field == [.home, .batches, .containers, .settings])
+    }
+}
