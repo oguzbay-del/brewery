@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **311** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **308** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -43,9 +43,6 @@ Contract-only operations for screen gaps
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
-| GET | `/v1/me/onboarding` | Returns the onboarding progress of the signed-in user. |  |  |  |
-| PUT | `/v1/me/onboarding` | Records one onboarding step and runs the workspace and equipment logic for it. |  |  |  |
-| POST | `/v1/me/onboarding/complete` | Ends onboarding and returns the workspace. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/audit-entries` | Lists the audit entries of the workspace. The list is read-only. | workspace.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipes/{recipe_id}/style-fit` | Compares the stored results of a recipe with the ranges of a style. Uses the published version, or the draft if there is no published version. `style_id` must be the style declared on that recipe version; another style returns `404`. A missing stored calculation returns `404`. | recipe.view |  |  |
 
