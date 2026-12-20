@@ -1,1 +1,1 @@
-[{"body_sha": "f56f71adf3a2aa6e4e774e4d372357c13c9976c51f2037a7e1912362bf214565", "branch": "deepseek/issue-1732", "expected_head": "0000000000000000000000000000000000000000", "issue": 1732, "paths": ["web/src/screens/e53"], "run_id": 50660120746}]
+[{"body_sha": "3129d9db11675082c1202a89e59388d48844373c62aaae26532ae12700c38411", "branch": "kaptan/issue-1721", "expected_head": "0000000000000000000000000000000000000000", "issue": 1721, "paths": ["web/src/production/board"], "run_id": 50666780567}]
