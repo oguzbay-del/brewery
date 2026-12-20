@@ -26,6 +26,15 @@ enum AppTab: String, CaseIterable, Identifiable, Sendable {
 
     var titleKey: String { "nav.\(rawValue)" }
 
+    /// True when the screen owns a `NavigationSplitView`: Settings on iPad (modules) and the
+    /// recipe and batch list (E11). The shell does not wrap such a screen in a `NavigationStack`.
+    var ownsNavigation: Bool {
+        switch self {
+        case .recipes, .batches, .settings: true
+        case .home, .containers: false
+        }
+    }
+
     var systemImage: String {
         switch self {
         case .home: "house"

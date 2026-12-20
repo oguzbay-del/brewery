@@ -149,6 +149,36 @@ struct ProductScreenServiceTests {
         )
     }
 
+    @Test func batchStartFromRecipeVersionDoesNotSendClientCalculation() async throws {
+        let transport = ProductScreenTransport()
+        let service = LiveBatchStartService(
+            api: APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        )
+        let result = try await service.start(
+            BatchStartRequest(recipeVersionID: "0192f1c0-7a3b-7000-8000-00000000000d")
+        )
+
+        #expect(result.code == "B-0002")
+        let records = await transport.records
+        let create = try #require(records.last)
+        #expect(create.path.hasSuffix("/batches"))
+        #expect(create.idempotencyKey != nil)
+        let body = try #require(create.body.data(using: .utf8))
+        let json = try #require(
+            JSONSerialization.jsonObject(with: body) as? [String: Any]
+        )
+        #expect(
+            json["recipe_version_id"] as? String
+                == "0192f1c0-7a3b-7000-8000-00000000000d"
+        )
+        #expect(json["name"] == nil || json["name"] is NSNull)
+        #expect(json["target_volume_l"] == nil || json["target_volume_l"] is NSNull)
+        #expect(json["equipment_id"] == nil || json["equipment_id"] is NSNull)
+        #expect(json["notes"] == nil || json["notes"] is NSNull)
+        #expect(json["og_sg"] == nil)
+        #expect(json["ibu"] == nil)
+    }
+
     @Test func scaleDisplaysServerAmountsWithoutClientCalculation() async throws {
         let transport = ProductScreenTransport()
         let service = LiveRecipeScaleService(

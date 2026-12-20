@@ -117,4 +117,23 @@ struct AppTabTests {
     func storedTabRoundTrip(tab: AppTab) {
         #expect(AppTab(rawValue: tab.rawValue) == tab)
     }
+
+    /// The recipe and batch list (E11) and Settings own a split view; the shell must not wrap them.
+    @Test("Only split-view tabs own their navigation")
+    func ownsNavigation() {
+        #expect(AppTab.allCases.filter(\.ownsNavigation) == [.recipes, .batches, .settings])
+    }
+
+    /// Text for the E11 route comes from the catalog or the local table, never a raw key.
+    @MainActor
+    @Test("The E11 route labels are not raw keys")
+    func recipeBatchRouteLabels() {
+        let labels = RecipeBatchRouteText.labels
+        for text in [labels.search, labels.favorites, labels.folder, labels.tag, labels.stage] {
+            #expect(!text.isEmpty)
+            #expect(!text.contains("."))
+        }
+        #expect(RecipeBatchRouteText.stages.map(\.id).first == "planned")
+        #expect(RecipeBatchRouteText.stages.allSatisfy { !$0.label.hasPrefix("batches.") })
+    }
 }

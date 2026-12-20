@@ -60,3 +60,22 @@
   font: inherit;
   letter-spacing: 0.5em;
 }
+
+.invite-screen__details {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+}
+
+.invite-screen__details dt {
+  color: var(--label2);
+}
+
+.invite-screen__details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

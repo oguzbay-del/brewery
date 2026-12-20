@@ -60,6 +60,9 @@ describe('matchScreenRoute', () => {
       route: expect.objectContaining({ key: 'E44', moduleId: 'production' }),
       params: { containerId: 'c 1' },
     });
+    expect(matchScreenRoute('#/today')?.route).toEqual(
+      expect.objectContaining({ key: 'E19', moduleId: 'core' }),
+    );
     expect(matchScreenRoute('#/settings/connected-apps')?.route.moduleId).toBeNull();
   });
 
