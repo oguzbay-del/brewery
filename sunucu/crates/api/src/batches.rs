@@ -23,6 +23,7 @@ use axum::{
     routing::{get, post, put},
 };
 use chrono::{DateTime, Duration, NaiveDate, Utc};
+use notifier::alert::Condition;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::{FromRow, PgConnection};
@@ -1893,16 +1894,224 @@ pub struct TankTour {
                 "kind": "ferment", "planned_end_at": "2027-01-12T08:00:00Z"},
             "alerts": [{"code": "stale_measurement", "severity": "warning"}]}]})))
 )]
-// contract only, see #991-#994
-#[allow(clippy::unused_async)]
 pub async fn tank_tour_get(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     ctx: RequestContext,
-    ApiQuery(_query): ApiQuery<TankTourQuery>,
+    Path(ws): Path<Uuid>,
+    ApiQuery(query): ApiQuery<TankTourQuery>,
 ) -> ApiResult<Json<TankTour>> {
     ctx.require(READ_PERMISSION)?;
-    // TODO(API-GAP E45): contract only. The read model and its tests come in a later step.
-    Err(ApiError::unavailable(60))
+    let mut tx = ctx.begin(&state.db).await?;
+    // The end of the tour date in the workspace time zone (owner decision on #993, 11.12.2026).
+    // Measurements and alerts use the earlier of that time and now.
+    let (end_of_day, as_of): (DateTime<Utc>, DateTime<Utc>) = sqlx::query_as(
+        "SELECT eod, LEAST(eod, now())
+         FROM (SELECT ($2::date + 1)::timestamp AT TIME ZONE time_zone AS eod
+               FROM workspaces WHERE id = $1) calendar",
+    )
+    .bind(ws)
+    .bind(query.date)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(not_found)?;
+    let rows: Vec<TankTourRow> = sqlx::query_as(
+        "SELECT v.id AS vessel_id, v.code AS vessel_name,
+                b.id AS batch_id, COALESCE(NULLIF(b.name, ''), b.code) AS batch_name, b.stage,
+                floor(extract(epoch FROM $3 - lower(o.period)) / 86400)::int AS days_in_vessel,
+                m.kind AS m_kind, m.value AS m_value, m.measured_at AS m_at,
+                fresh.at AS fresh_at, t.value AS temp_c,
+                task.id AS task_id, task.name AS task_name, task.kind AS task_kind,
+                task.planned_end_at AS task_end,
+                COALESCE(overdue.yes, false) AS overdue
+         FROM vessels v
+         LEFT JOIN vessel_occupancies o
+           ON o.workspace_id = v.workspace_id AND o.vessel_id = v.id AND o.status = 'actual'
+          AND o.deleted_at IS NULL AND o.period @> $3
+          AND EXISTS (SELECT 1 FROM batches x WHERE x.workspace_id = o.workspace_id
+                      AND x.id = o.batch_id AND x.deleted_at IS NULL)
+         LEFT JOIN batches b ON b.workspace_id = o.workspace_id AND b.id = o.batch_id
+         LEFT JOIN LATERAL (
+             SELECT kind, value, measured_at FROM measurements
+             WHERE workspace_id = b.workspace_id AND batch_id = b.id
+               AND kind IN ('sg', 'temp_c', 'ph') AND measured_at <= $4
+             ORDER BY measured_at DESC, id DESC LIMIT 1
+         ) m ON b.id IS NOT NULL
+         LEFT JOIN LATERAL (
+             SELECT max(measured_at) AS at FROM measurements
+             WHERE workspace_id = b.workspace_id AND batch_id = b.id AND measured_at <= $4
+         ) fresh ON b.id IS NOT NULL
+         LEFT JOIN LATERAL (
+             SELECT value FROM measurements
+             WHERE workspace_id = b.workspace_id AND batch_id = b.id
+               AND kind = 'temp_c' AND measured_at <= $4
+             ORDER BY measured_at DESC, id DESC LIMIT 1
+         ) t ON b.id IS NOT NULL
+         LEFT JOIN LATERAL (
+             SELECT s.id, COALESCE(NULLIF(s.name, ''), s.kind) AS name, s.kind,
+                    s.planned_end_at
+             FROM batch_steps s
+             WHERE s.workspace_id = b.workspace_id AND s.batch_id = b.id
+               AND s.deleted_at IS NULL AND s.status IN ('pending', 'running')
+               AND s.planned_end_at IS NOT NULL
+             ORDER BY s.position LIMIT 1
+         ) task ON b.id IS NOT NULL
+         LEFT JOIN LATERAL (
+             SELECT true AS yes FROM batch_steps s
+             WHERE s.workspace_id = b.workspace_id AND s.batch_id = b.id
+               AND s.deleted_at IS NULL AND s.status IN ('pending', 'running')
+               AND s.planned_end_at < $4
+             LIMIT 1
+         ) overdue ON b.id IS NOT NULL
+         WHERE v.workspace_id = $1 AND v.deleted_at IS NULL
+           AND ($2::uuid IS NULL OR v.area_id = $2)
+         ORDER BY v.code, v.id",
+    )
+    .bind(ws)
+    .bind(query.site_id)
+    .bind(end_of_day)
+    .bind(as_of)
+    .fetch_all(&mut *tx)
+    .await?;
+    // Temperature rules: enabled, not muted, for the workspace, the batch or the vessel.
+    let rules: Vec<(Value, i16, Option<String>, Option<Uuid>)> = sqlx::query_as(
+        "SELECT condition, priority, scope_kind, scope_id FROM alert_rules
+         WHERE workspace_id = $1 AND enabled AND deleted_at IS NULL
+           AND (muted_until IS NULL OR muted_until <= $2)
+           AND condition ->> 'measurement' = 'temp_c'
+           AND (scope_kind IS NULL OR scope_kind IN ('batch', 'vessel'))",
+    )
+    .bind(ws)
+    .bind(as_of)
+    .fetch_all(&mut *tx)
+    .await?;
+    let rules: Vec<(Condition, i16, Option<String>, Option<Uuid>)> = rules
+        .into_iter()
+        .filter_map(|(raw, priority, kind, id)| {
+            Condition::parse(&raw)
+                .ok()
+                .map(|condition| (condition, priority, kind, id))
+        })
+        .collect();
+    let stale_after = Duration::hours(TOUR_STALE_HOURS);
+    let items = rows
+        .into_iter()
+        .map(|row| {
+            let mut alerts = Vec::new();
+            if let Some(batch_id) = row.batch_id {
+                // Freshness uses the newest measurement of any kind (owner decision on #993,
+                // 2026-12-06). The shown measurement is the newest displayable kind
+                // (`sg`, `temp_c`, `ph`), because the contract allows only those kinds.
+                if row.fresh_at.is_none_or(|at| as_of - at > stale_after) {
+                    alerts.push(tour_alert("stale_measurement", TOUR_DEFAULT_PRIORITY));
+                }
+                let fired = row.temp_c.and_then(|temp| {
+                    rules
+                        .iter()
+                        .filter(|(condition, _, kind, id)| {
+                            let in_scope = match kind.as_deref() {
+                                Some("batch") => *id == Some(batch_id),
+                                Some("vessel") => *id == Some(row.vessel_id),
+                                _ => true,
+                            };
+                            in_scope && condition.fires(temp)
+                        })
+                        .map(|(_, priority, _, _)| *priority)
+                        .min()
+                });
+                if let Some(priority) = fired {
+                    alerts.push(tour_alert("temperature_out_of_range", priority));
+                }
+                if row.overdue {
+                    alerts.push(tour_alert("overdue_task", TOUR_DEFAULT_PRIORITY));
+                }
+            }
+            let last_measurement =
+                row.m_kind
+                    .zip(row.m_value)
+                    .zip(row.m_at)
+                    .map(|((kind, value), at)| TankTourMeasurement {
+                        unit: measurement_unit(&kind).to_owned(),
+                        kind,
+                        value,
+                        at,
+                    });
+            let next_task = match (row.task_id, row.task_name, row.task_kind, row.task_end) {
+                (Some(step_id), Some(name), Some(kind), Some(planned_end_at)) => {
+                    Some(TankTourTask {
+                        step_id,
+                        name,
+                        kind,
+                        planned_end_at,
+                    })
+                }
+                _ => None,
+            };
+            TankTourItem {
+                vessel_id: row.vessel_id,
+                vessel_name: row.vessel_name,
+                batch_id: row.batch_id,
+                batch_name: row.batch_name,
+                status: row.stage.unwrap_or_else(|| "empty".to_owned()),
+                days_in_vessel: row.days_in_vessel,
+                last_measurement,
+                next_task,
+                alerts,
+            }
+        })
+        .collect();
+    Ok(Json(TankTour {
+        date: query.date,
+        items,
+    }))
+}
+
+/// One row of the tank tour query.
+#[derive(Debug, FromRow)]
+struct TankTourRow {
+    vessel_id: Uuid,
+    vessel_name: String,
+    batch_id: Option<Uuid>,
+    batch_name: Option<String>,
+    stage: Option<String>,
+    days_in_vessel: Option<i32>,
+    m_kind: Option<String>,
+    m_value: Option<f64>,
+    m_at: Option<DateTime<Utc>>,
+    fresh_at: Option<DateTime<Utc>>,
+    temp_c: Option<f64>,
+    task_id: Option<Uuid>,
+    task_name: Option<String>,
+    task_kind: Option<String>,
+    task_end: Option<DateTime<Utc>>,
+    overdue: bool,
+}
+
+/// Hours after the last measurement that give a `stale_measurement` alert (owner decision on
+/// #993, 11.12.2026: 24 hours by default). A setting for each workspace needs a later contract.
+const TOUR_STALE_HOURS: i64 = 24;
+/// Priority of a tour alert that no alert rule gives: the `alert_rules.priority` default (2).
+const TOUR_DEFAULT_PRIORITY: i16 = 2;
+
+/// Severity of an `alert_rules.priority` (owner decision on #993: 1 critical, 2 warning, 3 info).
+fn tour_alert(code: &str, priority: i16) -> TankTourAlert {
+    let severity = match priority {
+        1 => "critical",
+        3 => "info",
+        _ => "warning",
+    };
+    TankTourAlert {
+        code: code.to_owned(),
+        severity: severity.to_owned(),
+    }
+}
+
+/// Unit of a stored tour measurement kind (owner decision on #993, 11.12.2026).
+fn measurement_unit(kind: &str) -> &'static str {
+    match kind {
+        "temp_c" => "°C",
+        "ph" => "pH",
+        _ => "SG",
+    }
 }
 
 // --- yeast harvests, production board and deviations (API-GAP batch C) ---------------------
@@ -1995,6 +2204,24 @@ pub struct ProductionBoard {
     pub columns: Vec<BoardColumn>,
     /// Vessels that hold no batch.
     pub unassigned_vessels: Vec<BoardVessel>,
+}
+
+/// Default number of batches on the production board.
+const BOARD_DEFAULT_LIMIT: u32 = 100;
+/// Largest number of batches on the production board.
+const BOARD_MAX_LIMIT: u32 = 500;
+
+/// One row of the production board query.
+#[derive(Debug, FromRow)]
+struct BoardRow {
+    batch_id: Uuid,
+    stage: String,
+    recipe_name: String,
+    vessel_id: Option<Uuid>,
+    vessel_name: Option<String>,
+    day: i32,
+    next_step: Option<String>,
+    due_at: Option<DateTime<Utc>>,
 }
 
 /// Filter of the production board.
@@ -2190,16 +2417,133 @@ pub async fn yeast_harvest_list(
             "next_step": "Dry hop", "due_at": "2026-11-30T09:00:00Z"}]}],
             "unassigned_vessels": []})))
 )]
-// contract only, see #995-#998
-#[allow(clippy::needless_pass_by_value)]
-pub fn production_board_get(
-    State(_state): State<AppState>,
+pub async fn production_board_get(
+    State(state): State<AppState>,
     ctx: RequestContext,
-    Path(_ws): Path<Uuid>,
-    ApiQuery(_query): ApiQuery<BoardQuery>,
+    Path(ws): Path<Uuid>,
+    ApiQuery(query): ApiQuery<BoardQuery>,
 ) -> ApiResult<Json<ProductionBoard>> {
     ctx.require(READ_PERMISSION)?;
-    Err(contract_only())
+    let limit = query.limit.unwrap_or(BOARD_DEFAULT_LIMIT);
+    if !(1..=BOARD_MAX_LIMIT).contains(&limit) {
+        return Err(ApiError::validation(vec![
+            FieldIssue::new("limit", "out_of_range")
+                .with_params(json!({"min": 1, "max": BOARD_MAX_LIMIT})),
+        ]));
+    }
+    // `active` (default): every stage but `completed` and `cancelled`; `all`: every stage; or
+    // one stage name.
+    let status = query.status.as_deref().unwrap_or("active");
+    let stage_filter = match status {
+        "active" | "all" => None,
+        s if STAGES.contains(&s) => Some(s),
+        _ => return Err(issue("status", "invalid_value")),
+    };
+    let mut tx = ctx.begin(&state.db).await?;
+    // The board is for Business workspaces only (owner decision K21, 13.12.2026).
+    let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
+        .bind(ws)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(not_found)?;
+    if mode != "business" {
+        return Err(ApiError::new(ErrorCode::Forbidden)
+            .with_errors(vec![FieldIssue::new("/", "business_only")]));
+    }
+    // One row for each open vessel occupancy of a batch; a batch without a vessel gives one row.
+    // `next_step` and `due_at` come from the batch plan only (owner decision K22, 13.12.2026).
+    let rows: Vec<BoardRow> = sqlx::query_as(
+        "WITH picked AS (
+             SELECT b.id, b.code, b.stage, b.created_at, r.name AS recipe_name
+             FROM batches b
+             JOIN recipe_versions rv ON rv.workspace_id = b.workspace_id
+                                    AND rv.id = b.recipe_version_id
+             JOIN recipes r ON r.workspace_id = rv.workspace_id AND r.id = rv.recipe_id
+             WHERE b.workspace_id = $1 AND b.deleted_at IS NULL
+               AND ($2 = 'all' OR $3::text IS NOT NULL
+                    OR b.stage NOT IN ('completed', 'cancelled'))
+               AND ($3::text IS NULL OR b.stage = $3)
+               AND ($4::uuid IS NULL OR EXISTS (
+                   SELECT 1 FROM vessel_occupancies o
+                   WHERE o.workspace_id = b.workspace_id AND o.batch_id = b.id
+                     AND o.vessel_id = $4 AND o.status = 'actual'
+                     AND o.deleted_at IS NULL AND o.period @> now()))
+             ORDER BY array_position($5::text[], b.stage), b.code, b.id
+             LIMIT $6
+         )
+         SELECT p.id AS batch_id, p.stage, p.recipe_name,
+                v.id AS vessel_id, v.code AS vessel_name,
+                floor(extract(epoch FROM now() - COALESCE(
+                    (SELECT max(e.occurred_at) FROM stage_events e
+                     WHERE e.workspace_id = $1 AND e.batch_id = p.id),
+                    p.created_at)) / 86400)::int AS day,
+                step.next_step, step.due_at
+         FROM picked p
+         LEFT JOIN vessel_occupancies o
+           ON o.workspace_id = $1 AND o.batch_id = p.id AND o.status = 'actual'
+          AND o.deleted_at IS NULL AND o.period @> now()
+          AND ($4::uuid IS NULL OR o.vessel_id = $4)
+         LEFT JOIN vessels v ON v.workspace_id = o.workspace_id AND v.id = o.vessel_id
+         LEFT JOIN LATERAL (
+             SELECT COALESCE(NULLIF(s.name, ''), s.kind) AS next_step,
+                    s.planned_start_at AS due_at
+             FROM batch_steps s
+             WHERE s.workspace_id = $1 AND s.batch_id = p.id AND s.deleted_at IS NULL
+               AND s.status IN ('pending', 'running')
+             ORDER BY s.position LIMIT 1
+         ) step ON true
+         ORDER BY array_position($5::text[], p.stage), p.code, p.id, v.code",
+    )
+    .bind(ws)
+    .bind(status)
+    .bind(stage_filter)
+    .bind(query.vessel_id)
+    .bind(STAGES)
+    .bind(i64::from(limit))
+    .fetch_all(&mut *tx)
+    .await?;
+    let unassigned_vessels = sqlx::query_as::<_, (Uuid, String)>(
+        "SELECT v.id, v.code FROM vessels v
+         WHERE v.workspace_id = $1 AND v.deleted_at IS NULL AND v.kind <> 'keg_store'
+           AND ($2::uuid IS NULL OR v.id = $2)
+           AND NOT EXISTS (
+               SELECT 1 FROM vessel_occupancies o
+               WHERE o.workspace_id = v.workspace_id AND o.vessel_id = v.id
+                 AND o.status = 'actual' AND o.deleted_at IS NULL AND o.period @> now())
+         ORDER BY v.code, v.id",
+    )
+    .bind(ws)
+    .bind(query.vessel_id)
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .map(|(id, name)| BoardVessel { id, name })
+    .collect();
+    let mut columns: Vec<BoardColumn> = Vec::new();
+    for row in rows {
+        let batch = BoardBatch {
+            batch_id: row.batch_id,
+            recipe_name: row.recipe_name,
+            vessel: row
+                .vessel_id
+                .zip(row.vessel_name)
+                .map(|(id, name)| BoardVessel { id, name }),
+            day: row.day,
+            next_step: row.next_step,
+            due_at: row.due_at,
+        };
+        match columns.last_mut() {
+            Some(column) if column.stage == row.stage => column.batches.push(batch),
+            _ => columns.push(BoardColumn {
+                stage: row.stage,
+                batches: vec![batch],
+            }),
+        }
+    }
+    Ok(Json(ProductionBoard {
+        columns,
+        unassigned_vessels,
+    }))
 }
 
 /// Lists the deviation records of a batch.
@@ -2367,8 +2711,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             &format!("{WS}/batches/{{id}}/deviations"),
             get(batchdeviation_list),
         )
+        .route(&format!("{WS}/tank-tour"), get(tank_tour_get))
         .route(&format!("{WS}/yeast-harvests"), get(yeast_harvest_list))
         .route(&format!("{WS}/production/today"), get(production_today))
+        .route(&format!("{WS}/production/board"), get(production_board_get))
         .route(&format!("{WS}/today"), get(today_get))
         .route(&format!("{WS}/calendar"), get(calendar_list))
         .route(&format!("{WS}/calendar/backward-plan"), post(calendar_plan));

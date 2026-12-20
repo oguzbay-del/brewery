@@ -5,6 +5,8 @@ struct ContentView: View {
     let store: ModulesStore
     let scanStore: ScanStore
     let batchStore: BatchScanStore
+    /// Live API objects for the screens. `nil` in previews, UI test fixtures and without configuration.
+    var live: AppLive?
     // Kept in scene storage, not in a layout-dependent view: a size or orientation change keeps them.
     @SceneStorage("app.selectedTab") private var tabRaw = AppTab.home.rawValue
     @SceneStorage("app.selectedModule") private var selectedModule: String?
@@ -43,10 +45,10 @@ struct ContentView: View {
         }
     }
 
-    /// Settings owns a `NavigationSplitView`, so it is not wrapped in a `NavigationStack`.
+    /// A tab whose screen owns a `NavigationSplitView` is not wrapped in a `NavigationStack`.
     @ViewBuilder
     private func tabContent(for tab: AppTab) -> some View {
-        if tab == .settings {
+        if tab.ownsNavigation {
             screen(for: tab)
         } else {
             NavigationStack {
@@ -87,8 +89,10 @@ struct ContentView: View {
                         title: UiText.text("containers.create_title"),
                         action: {}
                     )
-                case .recipes, .batches:
-                    Color.clear
+                case .recipes:
+                    RecipeBatchRoute(live: live, kind: .recipes)
+                case .batches:
+                    RecipeBatchRoute(live: live, kind: .batches)
                 }
             }
             .frame(maxHeight: .infinity)

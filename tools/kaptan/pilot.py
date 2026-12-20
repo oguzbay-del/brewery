@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 
 ENDPOINT = "https://kaptan.isnet.net.tr/api/v1/inference/v1/chat/completions"
-MODEL = "Qwen/Qwen3.8-27B-FP8"
+MODEL = "Qwen/Qwen4-35B-A3B-FP8"
 MAX_INPUT_BYTES = 65536
 MAX_RESPONSE_BYTES = 1048576
 MAX_OUTPUT_TOKENS = 4096

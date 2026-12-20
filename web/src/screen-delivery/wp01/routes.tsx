@@ -144,6 +144,7 @@ export function Wp01RouteContent({ match }: { match: Wp01RouteMatch }) {
           workspaceId={workspaceId}
           canWrite={canWrite}
           labels={mashScreenLabels(translate)}
+          locale={locale}
         />
       );
     case 'paper-transfer':

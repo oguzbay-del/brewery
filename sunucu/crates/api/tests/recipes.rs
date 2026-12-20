@@ -581,3 +581,389 @@ async fn permissions_and_isolation(pool: PgPool) {
     .await;
     assert_eq!(p.status, StatusCode::UNPROCESSABLE_ENTITY);
 }
+
+// --- E20 review flow (#1605, #1606; owner decisions K19, K27, K35) ---------------------------
+
+async fn set_mode(w: &domain::World, mode: &str) {
+    sqlx::query("UPDATE workspaces SET mode = $2 WHERE id = $1")
+        .bind(w.ws)
+        .bind(mode)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+}
+
+async fn add_member(w: &domain::World, user: Uuid) {
+    sqlx::query("INSERT INTO workspace_members (id, workspace_id, user_id) VALUES ($1, $2, $3)")
+        .bind(Uuid::now_v7())
+        .bind(w.ws)
+        .bind(user)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+}
+
+async fn new_user(w: &domain::World, perms: &[&str]) -> Uuid {
+    let user = Uuid::now_v7();
+    sqlx::query("INSERT INTO users (id, display_name) VALUES ($1, 'R')")
+        .bind(user)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    w.auth.add(user, w.ws, perms);
+    user
+}
+
+/// A new recipe; returns (recipe id, draft version id).
+async fn draft_recipe(w: &domain::World) -> (String, String) {
+    let r = post(w, "/recipes", ipa()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    (
+        r.body["id"].as_str().unwrap().to_owned(),
+        r.body["draft_version_id"].as_str().unwrap().to_owned(),
+    )
+}
+
+async fn etag_of(w: &domain::World, version: &str) -> String {
+    get(w, &format!("/recipe-versions/{version}"))
+        .await
+        .header("etag")
+        .to_owned()
+}
+
+/// Runs one review step as `user` with the current `ETag`.
+async fn step(
+    w: &domain::World,
+    user: Uuid,
+    version: &str,
+    op: &str,
+    body: Value,
+) -> support::Reply {
+    let etag = etag_of(w, version).await;
+    call_as(
+        w,
+        user,
+        "POST",
+        &format!("/recipe-versions/{version}/{op}"),
+        Some(body),
+        &[("if-match", &etag)],
+    )
+    .await
+}
+
+/// A valid body for each review step.
+fn body_for(op: &str) -> Value {
+    if op == "reject" {
+        json!({"reason": "x"})
+    } else {
+        json!({})
+    }
+}
+
+fn states(reply: &support::Reply) -> Vec<String> {
+    reply.body["review_history"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| e["state"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn business_review_submit_approve_release(pool: PgPool) {
+    let w = world(&pool).await;
+    set_mode(&w, "business").await;
+    add_member(&w, w.other).await;
+    let (recipe, v) = draft_recipe(&w).await;
+
+    let submitted = step(
+        &w,
+        w.admin,
+        &v,
+        "submit-review",
+        json!({"note": "Please check hops", "reviewer_ids": [w.other]}),
+    )
+    .await;
+    assert_eq!(submitted.status, StatusCode::OK, "{}", submitted.body);
+    assert_eq!(submitted.body["review_state"], "in_review");
+    assert_eq!(submitted.body["version"]["status"], "in_review");
+    assert!(submitted.body["version"]["calc_summary"].is_object());
+    assert_eq!(states(&submitted), ["in_review"]);
+    let first = &submitted.body["review_history"][0];
+    assert_eq!(first["actor_id"], json!(w.admin));
+    assert_eq!(first["note"], "Please check hops");
+    assert_eq!(
+        submitted.header("etag"),
+        format!("\"{}\"", submitted.body["version"]["version"])
+    );
+
+    // The version in review is immutable.
+    let edit = patch(
+        &w,
+        &format!("/recipe-versions/{v}"),
+        json!({"boil_time_min": 90.0}),
+        &etag_of(&w, &v).await,
+    )
+    .await;
+    assert_eq!(edit.status, StatusCode::CONFLICT, "{}", edit.body);
+
+    // A stale `If-Match` gives `412`.
+    let stale = call_as(
+        &w,
+        w.admin,
+        "POST",
+        &format!("/recipe-versions/{v}/approve"),
+        Some(json!({})),
+        &[("if-match", "\"1\"")],
+    )
+    .await;
+    assert_eq!(
+        stale.status,
+        StatusCode::PRECONDITION_FAILED,
+        "{}",
+        stale.body
+    );
+
+    // K35: the submitter approves their own version in Business mode.
+    let approved = step(&w, w.admin, &v, "approve", json!({"note": "OK"})).await;
+    assert_eq!(approved.status, StatusCode::OK, "{}", approved.body);
+    assert_eq!(approved.body["review_state"], "approved");
+    assert_eq!(states(&approved), ["in_review", "approved"]);
+    let r = get(&w, &format!("/recipes/{recipe}")).await;
+    assert_eq!(r.body["approved_version_id"].as_str(), Some(v.as_str()));
+    assert!(r.body["draft_version_id"].is_null(), "{}", r.body);
+
+    let again = step(&w, w.admin, &v, "approve", json!({})).await;
+    assert_eq!(again.status, StatusCode::CONFLICT, "{}", again.body);
+    assert_eq!(again.body["errors"][0]["code"], "invalid_transition");
+
+    // K19: release is a separate step.
+    let released = step(
+        &w,
+        w.admin,
+        &v,
+        "release",
+        json!({"effective_from": "2026-12-20"}),
+    )
+    .await;
+    assert_eq!(released.status, StatusCode::OK, "{}", released.body);
+    assert_eq!(released.body["review_state"], "released");
+    assert_eq!(released.body["version"]["status"], "released");
+    assert_eq!(states(&released), ["in_review", "approved", "released"]);
+    let vid = Uuid::parse_str(&v).unwrap();
+    let effective: Option<chrono::NaiveDate> = sqlx::query_scalar(
+        "SELECT effective_from FROM recipe_review_events \
+         WHERE recipe_version_id = $1 AND state = 'released'",
+    )
+    .bind(vid)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(
+        effective.map(|d| d.to_string()).as_deref(),
+        Some("2026-12-20")
+    );
+    // Approve and release are in the audit trail with the actor.
+    let audit: Vec<(String, Option<Uuid>)> =
+        sqlx::query_as("SELECT action, actor_id FROM audit_log WHERE record_id = $1 ORDER BY seq")
+            .bind(vid)
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(
+        audit,
+        vec![
+            ("recipe.approve".to_owned(), Some(w.admin)),
+            ("recipe.approve".to_owned(), Some(w.admin)),
+        ]
+    );
+    let release_again = step(&w, w.admin, &v, "release", json!({})).await;
+    assert_eq!(release_again.status, StatusCode::CONFLICT);
+}
+
+/// Approves `version` through the review steps (submit, approve) as the admin.
+async fn approve_version(w: &domain::World, version: &str) {
+    for op in ["submit-review", "approve"] {
+        let r = step(w, w.admin, version, op, json!({})).await;
+        assert_eq!(r.status, StatusCode::OK, "{op}: {}", r.body);
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn new_draft_copies_the_released_version_not_an_older_approved_one(pool: PgPool) {
+    let w = world(&pool).await;
+    set_mode(&w, "business").await;
+    let (recipe, v1) = draft_recipe(&w).await;
+    approve_version(&w, &v1).await;
+
+    // v2 starts from v1, gets its own boil time, then is approved and released.
+    let v2 = post(&w, &format!("/recipes/{recipe}/versions"), json!({})).await;
+    assert_eq!(v2.status, StatusCode::CREATED, "{}", v2.body);
+    let v2 = v2.body["id"].as_str().unwrap().to_owned();
+    let edit = patch(
+        &w,
+        &format!("/recipe-versions/{v2}"),
+        json!({"boil_time_min": 75.0}),
+        &etag_of(&w, &v2).await,
+    )
+    .await;
+    assert_eq!(edit.status, StatusCode::OK, "{}", edit.body);
+    approve_version(&w, &v2).await;
+    let released = step(&w, w.admin, &v2, "release", json!({})).await;
+    assert_eq!(released.status, StatusCode::OK, "{}", released.body);
+
+    // A new draft without `from_version_id` copies v2 (the released version), not v1.
+    let v3 = post(&w, &format!("/recipes/{recipe}/versions"), json!({})).await;
+    assert_eq!(v3.status, StatusCode::CREATED, "{}", v3.body);
+    assert_eq!(v3.body["boil_time_min"], 75.0, "{}", v3.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn review_reject_needs_a_reason_and_allows_a_new_draft(pool: PgPool) {
+    let w = world(&pool).await;
+    set_mode(&w, "business").await;
+    let (recipe, v) = draft_recipe(&w).await;
+    let submitted = step(&w, w.admin, &v, "submit-review", json!({})).await;
+    assert_eq!(submitted.status, StatusCode::OK, "{}", submitted.body);
+
+    let blank = step(&w, w.admin, &v, "reject", json!({"reason": "   "})).await;
+    assert_eq!(
+        blank.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        blank.body
+    );
+    assert_eq!(blank.body["errors"][0]["field"], "/reason");
+    // `reason` is a required field of the body.
+    let missing = step(&w, w.admin, &v, "reject", json!({})).await;
+    assert_eq!(missing.status, StatusCode::BAD_REQUEST, "{}", missing.body);
+
+    let rejected = step(&w, w.admin, &v, "reject", json!({"reason": "Too bitter"})).await;
+    assert_eq!(rejected.status, StatusCode::OK, "{}", rejected.body);
+    assert_eq!(rejected.body["review_state"], "rejected");
+    assert_eq!(states(&rejected), ["in_review", "rejected"]);
+    assert_eq!(rejected.body["review_history"][1]["note"], "Too bitter");
+
+    // A rejected version is final.
+    for op in ["approve", "release", "submit-review", "reject"] {
+        let r = step(&w, w.admin, &v, op, body_for(op)).await;
+        assert_eq!(r.status, StatusCode::CONFLICT, "{op}: {}", r.body);
+    }
+    // The author starts a new draft; it copies the rejected version.
+    let next = post(&w, &format!("/recipes/{recipe}/versions"), json!({})).await;
+    assert_eq!(next.status, StatusCode::CREATED, "{}", next.body);
+    assert_eq!(next.body["status"], "draft");
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn review_rejects_wrong_transitions_and_bad_input(pool: PgPool) {
+    let w = world(&pool).await;
+    set_mode(&w, "business").await;
+    let (_, v) = draft_recipe(&w).await;
+    for op in ["approve", "reject", "release"] {
+        let r = step(&w, w.admin, &v, op, body_for(op)).await;
+        assert_eq!(r.status, StatusCode::CONFLICT, "{op}: {}", r.body);
+    }
+    // A reviewer must be an active member of the workspace.
+    let stranger = step(
+        &w,
+        w.admin,
+        &v,
+        "submit-review",
+        json!({"reviewer_ids": [Uuid::now_v7()]}),
+    )
+    .await;
+    assert_eq!(
+        stranger.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        stranger.body
+    );
+    assert_eq!(stranger.body["errors"][0]["field"], "/reviewer_ids/0");
+    let unknown = step(&w, w.admin, &v, "submit-review", json!({"other": 1})).await;
+    assert_ne!(unknown.status, StatusCode::OK, "{}", unknown.body);
+
+    let submitted = step(&w, w.admin, &v, "submit-review", json!({})).await;
+    assert_eq!(submitted.status, StatusCode::OK, "{}", submitted.body);
+    let release = step(&w, w.admin, &v, "release", json!({})).await;
+    assert_eq!(release.status, StatusCode::CONFLICT, "{}", release.body);
+    let resubmit = step(&w, w.admin, &v, "submit-review", json!({})).await;
+    assert_eq!(resubmit.status, StatusCode::CONFLICT, "{}", resubmit.body);
+
+    // A draft without a fermentable cannot go to review.
+    let empty = post(
+        &w,
+        "/recipes",
+        json!({"name": "Empty", "version": {"batch_volume_l": 10.0, "efficiency_pct": 70.0}}),
+    )
+    .await;
+    let e = empty.body["draft_version_id"].as_str().unwrap();
+    let r = step(&w, w.admin, e, "submit-review", json!({})).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn review_permissions(pool: PgPool) {
+    let w = world(&pool).await;
+    set_mode(&w, "business").await;
+    let viewer = new_user(&w, &["recipe.view"]).await;
+    let editor = new_user(&w, &["recipe.view", "recipe.edit"]).await;
+    let (_, v) = draft_recipe(&w).await;
+
+    let denied = step(&w, viewer, &v, "submit-review", json!({})).await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN, "{}", denied.body);
+    let submitted = step(&w, editor, &v, "submit-review", json!({})).await;
+    assert_eq!(submitted.status, StatusCode::OK, "{}", submitted.body);
+    for op in ["approve", "reject", "release"] {
+        let r = step(&w, editor, &v, op, body_for(op)).await;
+        assert_eq!(r.status, StatusCode::FORBIDDEN, "{op}: {}", r.body);
+    }
+    // An authorized user approves; the history keeps both actors.
+    let approved = step(&w, w.admin, &v, "approve", json!({})).await;
+    assert_eq!(approved.status, StatusCode::OK, "{}", approved.body);
+    assert_eq!(
+        approved.body["review_history"][0]["actor_id"],
+        json!(editor)
+    );
+    assert_eq!(
+        approved.body["review_history"][1]["actor_id"],
+        json!(w.admin)
+    );
+    // Another workspace cannot see the version.
+    let outsider = Uuid::now_v7();
+    sqlx::query("INSERT INTO users (id, display_name) VALUES ($1, 'O')")
+        .bind(outsider)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let r = call_as(
+        &w,
+        outsider,
+        "POST",
+        &format!("/recipe-versions/{v}/release"),
+        Some(json!({})),
+        &[("if-match", "\"1\"")],
+    )
+    .await;
+    assert!(
+        matches!(r.status, StatusCode::FORBIDDEN | StatusCode::NOT_FOUND),
+        "{}",
+        r.status
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn home_author_reviews_own_version(pool: PgPool) {
+    // K35: the same flow works in Home mode; the author approves and releases.
+    let w = world(&pool).await;
+    let (_, v) = draft_recipe(&w).await;
+    for (op, state) in [
+        ("submit-review", "in_review"),
+        ("approve", "approved"),
+        ("release", "released"),
+    ] {
+        let r = step(&w, w.admin, &v, op, json!({})).await;
+        assert_eq!(r.status, StatusCode::OK, "{op}: {}", r.body);
+        assert_eq!(r.body["review_state"], state);
+    }
+}

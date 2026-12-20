@@ -9,6 +9,13 @@ import {
   updateMashProfile,
   type MashProfile,
 } from './api';
+import { listYeasts } from './starterApi';
+import { starterLabels } from './starterLabels.fixture';
+
+vi.mock('./starterApi', () => ({
+  listYeasts: vi.fn(),
+  calculateYeastStarter: vi.fn(),
+}));
 
 vi.mock('./api', () => ({
   listMashProfiles: vi.fn(),
@@ -392,4 +399,36 @@ it('retries load errors and aborts an obsolete workspace request', async () => {
   expect(obsoleteSignal?.aborted).toBe(true);
   await act(async () => obsolete.resolve({ items: [], next_cursor: null }));
   expect(await screen.findByRole('button', { name: 'Single infusion' })).toBeInTheDocument();
+});
+
+it('binds the E13 yeast starter section when its labels are given', async () => {
+  vi.mocked(listMashProfiles).mockResolvedValue({ items: [profile], next_cursor: null });
+  vi.mocked(listYeasts).mockResolvedValue({ items: [], next_cursor: null });
+  render(
+    <MashScreen
+      workspaceId="workspace-1"
+      canWrite
+      labels={{ ...labels, starter: starterLabels }}
+      locale="en"
+    />,
+  );
+  expect(await screen.findByRole('heading', { name: 'Yeast starter' })).toBeInTheDocument();
+  expect(await screen.findByText('No yeasts')).toBeInTheDocument();
+  expect(listYeasts).toHaveBeenCalledWith('workspace-1', expect.anything());
+});
+
+it('shows the empty-steps text for a profile without steps', async () => {
+  vi.mocked(listMashProfiles).mockResolvedValue({
+    items: [{ ...profile, steps: [] }],
+    next_cursor: null,
+  });
+  render(
+    <MashScreen
+      workspaceId="workspace-1"
+      canWrite
+      labels={{ ...labels, emptySteps: 'No mash steps yet.' }}
+    />,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Single infusion' }));
+  expect(screen.getByText('No mash steps yet.')).toBeInTheDocument();
 });

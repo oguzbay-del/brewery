@@ -17,6 +17,7 @@ const props = {
       duration: 'Duration',
       water: 'Water',
     },
+    emptyTitle: 'No mash steps yet.',
     steps: [
       {
         id: 'a',
@@ -83,10 +84,16 @@ describe('E13Screen', () => {
   });
 
   it('maps a recipe version mash snapshot to table rows', () => {
-    const rows = mashStepsFromSnapshot({
-      biab: false,
-      steps: [{ kind: 'infusion', temp_c: 66, time_min: 60, infusion_l: 15 }],
-    });
+    const rows = mashStepsFromSnapshot(
+      {
+        biab: false,
+        steps: [{ kind: 'infusion', temp_c: 66, time_min: 60, infusion_l: 15 }],
+      },
+      {
+        methods: { infusion: 'Infusion', decoction: 'Decoction', temperature: 'Temperature' },
+        minutes: 'min',
+      },
+    );
 
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({
