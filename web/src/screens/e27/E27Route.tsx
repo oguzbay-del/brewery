@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { E27Screen, type E27ScreenState, type E27Step } from './E27Screen';
 import {
@@ -46,7 +46,11 @@ function toWire(steps: DraftStep[]): FermentationStep[] {
   }));
 }
 
-export function E27Route({ workspaceId, profileId, onSaved }: E27RouteProps) {
+export function E27Route(props: E27RouteProps) {
+  return <E27Editor key={JSON.stringify([props.workspaceId, props.profileId])} {...props} />;
+}
+
+function E27Editor({ workspaceId, profileId, onSaved }: E27RouteProps) {
   const text = e27Text();
   const counter = useRef(0);
   const nextId = useCallback(() => `step-${(counter.current += 1)}`, []);
@@ -62,11 +66,20 @@ export function E27Route({ workspaceId, profileId, onSaved }: E27RouteProps) {
   const [isSaving, setIsSaving] = useState(false);
   const idempotencyKey = useRef<string>(crypto.randomUUID());
 
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (!profileId) return;
     const controller = new AbortController();
     getFermentationProfile(workspaceId, profileId, controller.signal)
       .then((profile) => {
+        if (controller.signal.aborted) return;
         setName(profile.name ?? '');
         setSteps(toDraft(profile.steps ?? [], nextId));
         setLoad({ kind: 'ready', profile });
@@ -121,12 +134,14 @@ export function E27Route({ workspaceId, profileId, onSaved }: E27RouteProps) {
     }
     request
       .then((saved) => {
+        if (!mounted.current) return;
         setLoad({ kind: 'ready', profile: saved });
         setNotice(text.saved);
         idempotencyKey.current = crypto.randomUUID();
         onSaved?.(saved);
       })
       .catch((error: unknown) => {
+        if (!mounted.current) return;
         const status = error instanceof ApiError ? error.status : null;
         if (status === 403) setFormError(text.saveForbidden);
         else if (status === 409 || status === 412) setFormError(text.conflict);
@@ -134,7 +149,9 @@ export function E27Route({ workspaceId, profileId, onSaved }: E27RouteProps) {
           setNameError(text.nameRequired);
         else setFormError(text.saveError);
       })
-      .finally(() => setIsSaving(false));
+      .finally(() => {
+        if (mounted.current) setIsSaving(false);
+      });
   }, [name, steps, load, profileId, workspaceId, onSaved, text]);
 
   let state: E27ScreenState | undefined;
