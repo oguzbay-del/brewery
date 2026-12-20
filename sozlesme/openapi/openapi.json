@@ -2014,11 +2014,16 @@
       "CardType": {
         "description": "The cards that a client may place. A closed list: the client cannot invent a card.",
         "enum": [
-          "today_steps",
-          "active_batches",
-          "stock_alerts",
+          "tasks",
+          "overdue",
+          "shift_handover",
           "vessels",
-          "calendar"
+          "alerts",
+          "pending_approvals",
+          "fermentation_chart",
+          "tank_calendar",
+          "low_stock",
+          "tax_period"
         ],
         "type": "string"
       },
@@ -14389,8 +14394,7 @@
       "ViewScope": {
         "description": "Who sees a view.",
         "enum": [
-          "user",
-          "workspace"
+          "user"
         ],
         "type": "string"
       },
@@ -45795,7 +45799,7 @@
                     {
                       "cards": [
                         {
-                          "card_type": "today_steps",
+                          "card_type": "tasks",
                           "config": {},
                           "position": 0
                         }
@@ -46019,7 +46023,7 @@
             "bearer": []
           }
         ],
-        "summary": "Lists the saved views of the caller and the views shared with the workspace.",
+        "summary": "Lists the saved views of the caller.",
         "tags": [
           "dashboard-views"
         ],
@@ -46067,7 +46071,7 @@
                 "example": {
                   "cards": [
                     {
-                      "card_type": "today_steps",
+                      "card_type": "tasks",
                       "config": {},
                       "position": 0
                     }
@@ -46422,7 +46426,7 @@
             "bearer": []
           }
         ],
-        "summary": "Creates a saved view. A `workspace` view needs `workspace.manage`.",
+        "summary": "Creates a personal saved view. Only Business mode edits the layout.",
         "tags": [
           "dashboard-views"
         ],
@@ -46824,7 +46828,7 @@
             "bearer": []
           }
         ],
-        "summary": "Deletes a saved view. A `workspace` view needs `workspace.manage`.",
+        "summary": "Deletes a personal saved view.",
         "tags": [
           "dashboard-views"
         ],
@@ -46882,7 +46886,7 @@
                 "example": {
                   "cards": [
                     {
-                      "card_type": "today_steps",
+                      "card_type": "tasks",
                       "config": {},
                       "position": 0
                     }
@@ -47256,7 +47260,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changes a saved view (merge patch). A `workspace` view needs `workspace.manage`.",
+        "summary": "Changes a personal saved view (merge patch). Only Business mode edits the layout.",
         "tags": [
           "dashboard-views"
         ],

@@ -10,3 +10,15 @@ GET /v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation r
 # changes in the same PR, so the removal breaks nobody.
 GET /v1/workspaces/{workspace_id}/batches/{id}/quality removed the required property `results/items/pass` from the response with the `200` status
 PUT /v1/workspaces/{workspace_id}/batches/{id}/quality/results/{parameter} removed the required property `pass` from the response with the `200` status
+# Issue #1341, owner decisions 2026-12-06 (#994, personal views only) and 2026-12-20 (K44, card set
+# of pane-dz). The dashboardview_* operations are contract only (not routed) and no client sends
+# `workspace` or the old card types, so the removal breaks nobody.
+POST /v1/workspaces/{workspace_id}/dashboard-views removed the enum value `workspace` of the request property `scope`
+POST /v1/workspaces/{workspace_id}/dashboard-views removed the enum value `today_steps` of the request property `cards/items/card_type`
+POST /v1/workspaces/{workspace_id}/dashboard-views removed the enum value `active_batches` of the request property `cards/items/card_type`
+POST /v1/workspaces/{workspace_id}/dashboard-views removed the enum value `stock_alerts` of the request property `cards/items/card_type`
+POST /v1/workspaces/{workspace_id}/dashboard-views removed the enum value `calendar` of the request property `cards/items/card_type`
+PATCH /v1/workspaces/{workspace_id}/dashboard-views/{view_id} removed the enum value `today_steps` of the request property `cards/items/card_type`
+PATCH /v1/workspaces/{workspace_id}/dashboard-views/{view_id} removed the enum value `active_batches` of the request property `cards/items/card_type`
+PATCH /v1/workspaces/{workspace_id}/dashboard-views/{view_id} removed the enum value `stock_alerts` of the request property `cards/items/card_type`
+PATCH /v1/workspaces/{workspace_id}/dashboard-views/{view_id} removed the enum value `calendar` of the request property `cards/items/card_type`
