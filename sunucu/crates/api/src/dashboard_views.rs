@@ -1,5 +1,7 @@
 //! Dashboard layouts and saved views (API-GAP E56): the card layout of the Dashboard and Today
-//! pages, personal or shared with the workspace.
+//! pages. Views are personal only (owner decision 2026-12-06, #994). Only Business mode edits the
+//! layout; Home mode shows a fixed layout. The card set is the concept pane `pane-dz` (owner
+//! decision 2026-12-20, #1341, SORU-KAYDI K44).
 //!
 //! Contract only. The handlers check the permission and answer `503`; storage, `ETag` handling and
 //! tests come in a later step.
@@ -25,10 +27,8 @@ use crate::{
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, ToSchema, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum ViewScope {
-    /// Only the caller. Needs no permission.
+    /// Only the caller. Needs no permission. Views are not shared with the workspace.
     User,
-    /// Every member of the workspace. Writing needs `workspace.manage`.
-    Workspace,
 }
 
 /// The page that a view lays out.
@@ -45,16 +45,26 @@ pub enum ViewPage {
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, ToSchema, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub enum CardType {
-    /// Open steps for today.
-    TodaySteps,
-    /// Batches in progress.
-    ActiveBatches,
-    /// Low stock and expiring lots.
-    StockAlerts,
-    /// Vessels and their status.
+    /// Tasks by time, for all batches (Görevler).
+    Tasks,
+    /// Late readings and late steps (Gecikenler).
+    Overdue,
+    /// Open alerts and the notes of the previous shift (Vardiya devri).
+    ShiftHandover,
+    /// Temperature and gravity summary of the vessels (Tanklar).
     Vessels,
-    /// Upcoming brew days.
-    Calendar,
+    /// Alerts by priority (Uyarılar).
+    Alerts,
+    /// Recipe approvals and batch releases that wait (Onay bekleyenler).
+    PendingApprovals,
+    /// Fermentation chart of the selected vessels (Fermantasyon grafiği).
+    FermentationChart,
+    /// Vessel calendar for this week (Tank takvimi).
+    TankCalendar,
+    /// Ingredients with low stock (Stok azalanlar).
+    LowStock,
+    /// Tax period summary (Vergi dönemi). Needs the Reports permission.
+    TaxPeriod,
 }
 
 /// One card of a view.
@@ -122,12 +132,12 @@ fn view_example() -> Value {
     json!({
         "id": "0192f1c07a3b70008000000000000020", "name": "Brew day", "scope": "user",
         "page": "today",
-        "cards": [{"card_type": "today_steps", "position": 0, "config": {}}],
+        "cards": [{"card_type": "tasks", "position": 0, "config": {}}],
         "is_default": true, "version": 1
     })
 }
 
-/// Lists the saved views of the caller and the views shared with the workspace.
+/// Lists the saved views of the caller.
 #[utoipa::path(
     get,
     path = "/v1/workspaces/{workspace_id}/dashboard-views",
@@ -147,7 +157,7 @@ pub async fn dashboardview_list(
     Err(ApiError::unavailable(60))
 }
 
-/// Creates a saved view. A `workspace` view needs `workspace.manage`.
+/// Creates a personal saved view. Only Business mode edits the layout.
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/dashboard-views",
@@ -165,17 +175,14 @@ pub async fn dashboardview_list(
 #[allow(clippy::unused_async)]
 pub async fn dashboardview_create(
     State(_state): State<AppState>,
-    ctx: RequestContext,
-    ApiJson(body): ApiJson<NewDashboardView>,
+    _ctx: RequestContext,
+    ApiJson(_body): ApiJson<NewDashboardView>,
 ) -> ApiResult<Response> {
-    if body.scope == ViewScope::Workspace {
-        ctx.require("workspace.manage")?;
-    }
     // TODO(API-GAP E56): contract only.
     Err(ApiError::unavailable(60))
 }
 
-/// Changes a saved view (merge patch). A `workspace` view needs `workspace.manage`.
+/// Changes a personal saved view (merge patch). Only Business mode edits the layout.
 #[utoipa::path(
     patch,
     path = "/v1/workspaces/{workspace_id}/dashboard-views/{view_id}",
@@ -203,7 +210,7 @@ pub async fn dashboardview_update(
     Err(ApiError::unavailable(60))
 }
 
-/// Deletes a saved view. A `workspace` view needs `workspace.manage`.
+/// Deletes a personal saved view.
 #[utoipa::path(
     delete,
     path = "/v1/workspaces/{workspace_id}/dashboard-views/{view_id}",
@@ -287,8 +294,7 @@ mod spec {
         Unavailable,
     ];
 
-    // Permission `none`: personal views need none. The handlers require `workspace.manage` for
-    // a `workspace` view.
+    // Permission `none`: personal views need no permission code.
     pub(super) const OPERATIONS: &[OperationSpec] = &[
         file_op("dashboardview_list", None, None, READ),
         file_op(

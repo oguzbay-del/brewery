@@ -1537,10 +1537,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists the saved views of the caller and the views shared with the workspace. */
+        /** Lists the saved views of the caller. */
         get: operations["dashboardview_list"];
         put?: never;
-        /** Creates a saved view. A `workspace` view needs `workspace.manage`. */
+        /** Creates a personal saved view. Only Business mode edits the layout. */
         post: operations["dashboardview_create"];
         delete?: never;
         options?: never;
@@ -1558,11 +1558,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Deletes a saved view. A `workspace` view needs `workspace.manage`. */
+        /** Deletes a personal saved view. */
         delete: operations["dashboardview_delete"];
         options?: never;
         head?: never;
-        /** Changes a saved view (merge patch). A `workspace` view needs `workspace.manage`. */
+        /** Changes a personal saved view (merge patch). Only Business mode edits the layout. */
         patch: operations["dashboardview_update"];
         trace?: never;
     };
@@ -5140,7 +5140,7 @@ export interface components {
          * @description The cards that a client may place. A closed list: the client cannot invent a card.
          * @enum {string}
          */
-        CardType: "today_steps" | "active_batches" | "stock_alerts" | "vessels" | "calendar";
+        CardType: "tasks" | "overdue" | "shift_handover" | "vessels" | "alerts" | "pending_approvals" | "fermentation_chart" | "tank_calendar" | "low_stock" | "tax_period";
         /** @description A `WebAuthn` ceremony to run on the client. */
         CeremonyStart: {
             /**
@@ -10887,7 +10887,7 @@ export interface components {
          * @description Who sees a view.
          * @enum {string}
          */
-        ViewScope: "user" | "workspace";
+        ViewScope: "user";
         /** @description A water addition line. */
         WaterAdditionLine: {
             /** @description Salt or acid (`gypsum`, `calcium_chloride`, `epsom_salt`, `baking_soda`, `chalk`, ...). */
@@ -24176,7 +24176,7 @@ export interface operations {
                      *         {
                      *           "cards": [
                      *             {
-                     *               "card_type": "today_steps",
+                     *               "card_type": "tasks",
                      *               "config": {},
                      *               "position": 0
                      *             }
@@ -24301,7 +24301,7 @@ export interface operations {
                      * @example {
                      *       "cards": [
                      *         {
-                     *           "card_type": "today_steps",
+                     *           "card_type": "tasks",
                      *           "config": {},
                      *           "position": 0
                      *         }
@@ -24620,7 +24620,7 @@ export interface operations {
                      * @example {
                      *       "cards": [
                      *         {
-                     *           "card_type": "today_steps",
+                     *           "card_type": "tasks",
                      *           "config": {},
                      *           "position": 0
                      *         }

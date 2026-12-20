@@ -68,7 +68,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E53 | Existing | `scanned_document_*`, `water_profiles_*` | core; document and settings permissions | No | Frontend maps report fields into a water profile. |
 | E54 | Existing | `equipment_calibrate`, `equipment_history` | core; equipment permissions | No | "Learn from this batch" input semantics need product verification. |
 | E55 | Partial | Operations for E04, E09, E19, E49 | core, production | No | Composition is frontend-only; the E19 `today_get` aggregate is bound at `/v1/workspaces/{workspace_id}/today`. |
-| E56 | Partial | `settings_get`, `settings_update`, `user_settings_*` | core; settings permissions | Yes | No explicit saved-view or dashboard-layout schema. |
+| E56 | Partial | `dashboardview_*`, `settings_get`, `settings_update`, `user_settings_*` | core; `dashboardview_*` need no permission code | No | Saved views are personal only (`scope` is `user`); only Business mode edits the layout, Home shows a fixed layout. Card set from `pane-dz` (K44). The `dashboardview_*` handlers are contract only (not routed). |
 | E57 | Partial | `notificationpreference_*`, `alertrule_*` | core; notification permissions | No | Shift and escalation fields are not explicit in the current contract. |
 | E58 | Existing | `meta_modules_get`, `settings_*` | core; public metadata, settings permission for writes | Yes | UI mode gating is client composition over module metadata. |
 | E59 | Existing | `container_*`, `package_type_*` | production; container permissions | No | None in the endpoint contract. |
