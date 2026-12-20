@@ -48,3 +48,10 @@ Source: <spec, ADR or plan section that this change implements>
 ## When the work leaves the plan
 
 Update the plan in the same push as the code. Add a `## Plan deviation` section to the pull request body: what changed and why. A changed file that the plan does not name, and that has no deviation note, is a review finding.
+
+## Later (not active)
+
+Two playbook items wait until the release is near. They are notes, not rules:
+
+- Agent evals: a small set of fixed tasks that a CI job gives to each agent configuration (`CLAUDE.md`, skills, task templates). The job checks that the result still passes after a configuration change.
+- Production gate hook: a `PreToolUse` hook that blocks a production deploy command without a recorded owner approval. Production approval stays with the owner (root `CLAUDE.md` › Soru kuralı).

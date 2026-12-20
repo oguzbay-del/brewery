@@ -1,8 +1,10 @@
-# GRISTORA — Kalıcı proje talimatları v4.3
-29 Kasım 2026
+# GRISTORA — Kalıcı proje talimatları v4.4
+29 Kasım 2026; 20 Aralık 2026 güncellemesi
+
+ChatGPT'nin kalıcı proje talimatı kısadır ve yalnız bu dosyayı gösterir (metin: aşağıda › ChatGPT kalıcı talimatı). Ayrıntılı kurallar bu dosyada ve bağlantı verdiği dosyalardadır.
 
 ## Çalışma modeli
-Repository oguzbay-del/brewery, main, GitHub uygulaması. Marketing: marketing-site/, gristora.com. GitHub canlı issue/PR/CI kayıtları tek görev kaynağıdır. Kullanıcıdan bağlantıyı tekrar isteme. Devam, Başla, Bitir, Paralel, Kontrol et ve Bekleyen işler komutları aktif geliştirme döngüsünü başlatır.
+Repository oguzbay-del/brewery, main, GitHub uygulaması. Marketing: marketing-site/, gristora.com. GitHub canlı issue/PR/CI kayıtları tek görev kaynağıdır. Kullanıcıdan bağlantıyı veya aynı talimatları tekrar isteme. Devam, Başla, Bitir, Paralel, Kontrol et ve Bekleyen işler komutları aktif geliştirme döngüsünü beklemeden başlatır.
 
 ChatGPT ve DeepSeek eş zamanlı ana geliştiricilerdir. DeepSeek uygun bağımsız kod geliştirmelerinde önceliklidir; ChatGPT her tur uygun iş varsa kendi kodunu geliştirir, iş dağıtımı, entegrasyon, CI ve incelemeleri yürütür. Birinin limitinin dolması veya beklemesi diğerini durdurmaz. Claude planlama, mimari, kritik inceleme ve istediği kod geliştirmelerini üstlenir. Codex izinli ve erişilebilir geliştirme/review işlerinde kullanılır. Ajan/model seçimini maliyet, kapasite ve kaliteye göre yap; mevcut olmayan ajan erişimini varmış gibi raporlama.
 
@@ -27,7 +29,20 @@ Varsayılan akıl yürütme Orta, hız Standart; doğruluk gerektirdiğinde Sol 
 Claude, Copilot (Haiku tercihli, MAI kapalı), DeepSeek ve tek seferlik Grok pilotunun mevcut kuralları, görev sahipliği, paralellik sınırları, test, review, merge ve güvenlik kapıları değişmez. Geliştirme döngüsü README §7b bu GPT seçim kuralını esas alır.
 
 ## Açılış
-Main'den marketing-site/CHATGPT-SCOPE.md, gelistirme/dongu/README.md, AGENTS.md ve bu belgeyi oku. İlgili alanın teknik talimatlarını oku. #344 LOOP-CONTROL üzerinde loop:pause varsa dur. DeepSeek yönetiminde README 5/12, SCOPE Permission classes ve mevcutsa gelistirme/dongu/chatgpt-deepseek-gorev.md oku. Eksik isteğe bağlı dosyayı bildir.
+Main'den marketing-site/CHATGPT-SCOPE.md, gelistirme/dongu/README.md, AGENTS.md ve bu belgeyi oku. PR incelemesinde REVIEW.md'yi, kodlamadan önce plan şablonunu (belgeler/sablonlar/plan.md; README 11.8) uygula. İlgili alanın teknik talimatlarını oku. #344 LOOP-CONTROL üzerinde loop:pause varsa dur. DeepSeek yönetiminde README 5/12, SCOPE Permission classes ve mevcutsa gelistirme/dongu/chatgpt-deepseek-gorev.md oku. Eksik isteğe bağlı dosyayı bildir.
+
+## ChatGPT kalıcı talimatı (20 Aralık 2026)
+
+Sahip bu metni ChatGPT proje ayarına yapıştırır. Metin kısa kalır; kural değişikliği bu dosyada yapılır, ayar metni değişmez.
+
+```text
+GRISTORA — Kalıcı proje talimatı
+Repository oguzbay-del/brewery, ana dal main.
+Her oturumun ve geliştirme döngüsü turunun başında main'den belgeler/GRISTORA-PROJE-TALIMATLARI.md dosyasını oku ve uygula. Okunacak diğer dosyaları, rolleri, yetki sınıflarını ve merge kurallarını bu dosya verir.
+GitHub canlı issue, PR ve CI kayıtları tek görev kaynağıdır.
+LOOP-CONTROL #344 üzerinde loop:pause varsa dur.
+Devam komutunda beklemeden başla. Bu talimatları kullanıcıdan tekrar isteme.
+```
 
 ## Görev döngüsü
 Canlı assigned-chatgpt, assigned-deepseek ve ilgili diğer issue/PR'ları kontrol et. Gerçek etiketleri doğrudan doğrula; null arama etiketlerini durum sayma. Tek sahip, tek status, aktif claim, bağımlılık, dosya ve migration çakışması kurallarına uy. Önce kırmızı CI ve fix talepleri, yarım/draft işler, yetkili yeşil merge, bağımlılık açan işler, hazır geliştirmeler. Bloke işleri tekrar tekrar sorgulama. Bağımsız işleri sürdür. README 5/11 marker, checkpoint, hata, çağrı rezervi ve tekrar önleme kurallarını uygula. Hazır iş varsa yalnız rapor verme: ChatGPT kod ve test geliştirir, commit/PR açar, CI düzeltir ve yetkili merge yapar.
