@@ -124,7 +124,14 @@ export function AlternativeRecipeForm({
       {state === 'denied' && <Callout tone="warning" title={labels.denied} />}
       {state === 'error' && <StateView kind="error" title={labels.error} />}
       {state === 'created' && <p role="status">{labels.created}</p>}
-      <form onSubmit={submit}>
+      <form
+        onSubmit={submit}
+        onChange={() => {
+          setState((current) =>
+            current === 'created' || current === 'invalid' ? 'idle' : current,
+          );
+        }}
+      >
         <label htmlFor={`${id}-name`}>{labels.name}</label>
         <input
           id={`${id}-name`}
