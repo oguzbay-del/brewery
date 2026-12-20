@@ -96,7 +96,7 @@ describe('ProductionBoard', () => {
   });
 
   it('aborts and ignores a pending response belonging to the previous workspace', async () => {
-    let resolveOld = (_value: typeof board) => {};
+    let resolveOld: (value: typeof board) => void = () => {};
     apiFetch.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
