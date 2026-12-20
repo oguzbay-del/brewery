@@ -328,7 +328,7 @@ jobs:
       GIT_CONFIG_KEY_0: core.hooksPath
       GIT_CONFIG_VALUE_0: /dev/null
       GIT_OPTIONAL_LOCKS: '0'
-      DEEPSEEK_MODEL: ${{ needs.resolve.outputs.actor == 'kaptan' && 'Qwen/Qwen3.8-27B-FP8' || 'deepseek-flash' }}
+      DEEPSEEK_MODEL: ${{ needs.resolve.outputs.actor == 'kaptan' && 'Qwen/Qwen4-35B-A3B-FP8' || 'deepseek-flash' }}
       DEEPSEEK_BASE_URL: ${{ needs.resolve.outputs.actor == 'kaptan' && 'https://kaptan.isnet.net.tr/api/v1/inference/v1' || 'https://api.deepseek.com' }}
     steps:
       - name: Check out repository
@@ -587,7 +587,7 @@ jobs:
           mapfile -t files < "$WORK/targets.txt"
           model_flags=()
           if [[ "$AGENT_ACTOR" == "kaptan" ]]; then
-            printf '%s\n' '- name: openai/Qwen/Qwen3.8-27B-FP8' '  edit_format: diff' '  weak_model_name: openai/Qwen/Qwen3.8-27B-FP8' '  extra_params:' '    max_tokens: 8192' > "$WORK/model-settings.yml"
+            printf '%s\n' '- name: openai/Qwen/Qwen4-35B-A3B-FP8' '  edit_format: diff' '  weak_model_name: openai/Qwen/Qwen4-35B-A3B-FP8' '  extra_params:' '    max_tokens: 8192' > "$WORK/model-settings.yml"
             model_flags=(--model-settings-file "$WORK/model-settings.yml")
           fi
 
@@ -967,10 +967,10 @@ jobs:
             fi
           done
 
-      - name: Check out the fixed pilot helper
+      - name: Check out the helper from this workflow commit
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          ref: 46f12e2019457162b3d200e6d3317d0e0aa1c2d4
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Prepare an isolated fixture
@@ -1120,7 +1120,7 @@ jobs:
           git add example.py
           git commit -qm "Fixture"
           printf '%s\n' 'Fix only the arithmetic bug in example.py. Keep its exact signature. Do not add imports, annotations, docstrings or any other file. Change return a - b to return a + b. Do not run commands.' > "$RUNNER_TEMP/kaptan-aider-prompt.txt"
-          printf '%s\n' '- name: openai/Qwen/Qwen3.8-27B-FP8' '  edit_format: diff' '  weak_model_name: openai/Qwen/Qwen3.8-27B-FP8' '  extra_params:' '    max_tokens: 8192' > "$RUNNER_TEMP/kaptan-aider-model.yml"
+          printf '%s\n' '- name: openai/Qwen/Qwen4-35B-A3B-FP8' '  edit_format: diff' '  weak_model_name: openai/Qwen/Qwen4-35B-A3B-FP8' '  extra_params:' '    max_tokens: 8192' > "$RUNNER_TEMP/kaptan-aider-model.yml"
 
       - name: Run one bounded coding session
         env:
@@ -1136,8 +1136,8 @@ jobs:
           chmod -R a-w .git
           trap 'chmod -R u+w .git' EXIT
           timeout 180s aider \
-            --model openai/Qwen/Qwen3.8-27B-FP8 \
-            --weak-model openai/Qwen/Qwen3.8-27B-FP8 \
+            --model openai/Qwen/Qwen4-35B-A3B-FP8 \
+            --weak-model openai/Qwen/Qwen4-35B-A3B-FP8 \
             --model-settings-file "$RUNNER_TEMP/kaptan-aider-model.yml" \
             --map-tokens 0 --yes-always --no-auto-commits --no-auto-lint \
             --no-suggest-shell-commands --no-detect-urls --no-check-update \
