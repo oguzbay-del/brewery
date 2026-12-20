@@ -99,6 +99,25 @@ describe('E19Route', () => {
     expect(await screen.findByText(text.permissionTitle)).toBeInTheDocument();
   });
 
+  it('hides the rows of the old workspace while the new workspace loads', async () => {
+    api.getOperatorToday.mockResolvedValueOnce(today);
+    batches.listBatches.mockResolvedValueOnce({
+      items: [{ id: BATCH, code: 'B-13', name: 'Weizen #13' }],
+      next_cursor: null,
+    });
+    const view = render(<E19Route workspaceId="a" locale="en" />);
+    expect(await screen.findByText('B-13 · Weizen #13')).toBeInTheDocument();
+
+    api.getOperatorToday.mockReturnValue(new Promise(() => undefined));
+    batches.listBatches.mockReturnValue(new Promise(() => undefined));
+    view.rerender(<E19Route workspaceId="b" locale="en" />);
+
+    expect(screen.getByText(text.loadingTitle)).toBeInTheDocument();
+    expect(screen.queryByText('B-13 · Weizen #13')).not.toBeInTheDocument();
+    expect(screen.queryByText('Next: Mash in')).not.toBeInTheDocument();
+    expect(api.getOperatorToday).toHaveBeenLastCalledWith('b', undefined, expect.anything());
+  });
+
   it('has Turkish text', () => {
     expect(e19Text('tr').title).toBe('Bugün');
   });

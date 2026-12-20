@@ -111,8 +111,16 @@ async function loadBatchNames(workspaceId: string, signal: AbortSignal): Promise
   }
 }
 
-/** E19 / pane-td: the operator Today screen on the web (API: today_get). */
-export function E19Route({ workspaceId, locale = resolveLocale(), onOpenBatches }: E19RouteProps) {
+/**
+ * E19 / pane-td: the operator Today screen on the web (API: today_get).
+ * The key resets all workspace-bound state when the workspace changes, so rows of the
+ * previous workspace never show while the new request is pending.
+ */
+export function E19Route(props: E19RouteProps) {
+  return <E19RouteBody key={props.workspaceId} {...props} />;
+}
+
+function E19RouteBody({ workspaceId, locale = resolveLocale(), onOpenBatches }: E19RouteProps) {
   const text = e19Text(locale);
   const format = useMemo(() => formatters(locale), [locale]);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
