@@ -5,13 +5,17 @@ Refs #1488. Owner selected the endpoint and model in direct conversation on 2026
 | Setting | Value |
 | --- | --- |
 | Base URL | `https://kaptan.isnet.net.tr/api/v1/inference/v1` |
-| Model | `Qwen/Qwen3.8-27B-FP8` |
+| Model | `Qwen/Qwen4-35B-A3B-FP8` |
 | Secret | `KAPTAN_API_KEY` |
 | Transport | OpenAI-compatible `POST /chat/completions` |
 | Request limit | One request per helper invocation; no retry or provider fallback |
 | Prompt limit | 65536 UTF-8 bytes, including supplied task and source context |
 | Output limit | 4096 tokens per request, 1 MiB response bytes |
 | Timeout | 90 seconds for the provider connection/read operation |
+
+## Model change (2026-12-20)
+
+The owner requested the switch to `Qwen/Qwen4-35B-A3B-FP8` in direct conversation. Source: [#1719](https://github.com/oguzbay-del/brewery/issues/1719). Coding, direct-edit, pilot and peer-review calls use this model. Endpoint, credential isolation, token limits, scope gates and retry rules are unchanged. The historical smoke tests below used `Qwen/Qwen3.8-27B-FP8`; they do not verify the new model.
 
 ## Verified smoke-test result (2026-12-11)
 

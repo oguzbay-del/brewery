@@ -14,10 +14,16 @@ enum AccountAccessFailure: Equatable, Sendable {
             return
         }
         switch code {
-        case "unauthenticated": self = .unauthenticated(requestID: requestID)
-        case "forbidden", "step_up_required": self = .forbidden(requestID: requestID)
-        case "conflict", "not_found": self = .conflict(requestID: requestID)
-        default: self = .unavailable(requestID: requestID)
+        // The server returns `unauthenticated` (field issue `invalid_or_expired`) for an
+        // expired or used email link. The user requests a new link.
+        case "unauthenticated":
+            self = .unauthenticated(requestID: requestID)
+        case "forbidden", "step_up_required":
+            self = .forbidden(requestID: requestID)
+        case "conflict", "not_found":
+            self = .conflict(requestID: requestID)
+        default:
+            self = .unavailable(requestID: requestID)
         }
     }
 }
@@ -98,6 +104,8 @@ final class AccountAccessStore {
         }
     }
 
+    /// Verifies an email link. A failed verification, for example an expired token, sets
+    /// `failure` and leaves `signInResult` empty.
     func verifyEmailLink(token: String, deviceName: String? = nil) async -> Bool {
         guard !isSaving, !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return false

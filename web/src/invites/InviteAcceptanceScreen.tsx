@@ -1,7 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Callout } from '../kit/Callout/Callout';
 import { StateView } from '../kit/StateView/StateView';
-import { acceptInvitation, setMemberPin, type AcceptedInvitation } from './api';
+import {
+  acceptInvitation,
+  previewInvitation,
+  setMemberPin,
+  type AcceptedInvitation,
+  type InvitationPreview,
+} from './api';
+import { resolveLocale } from '../i18n/catalog';
 import { inviteText, type InviteText } from './text';
 import './invite.css';
 
@@ -15,6 +22,11 @@ type AcceptState =
   | { kind: 'accepted'; invitation: AcceptedInvitation }
   | { kind: 'error'; code: number | null };
 
+type PreviewState =
+  | { kind: 'loading' }
+  | { kind: 'ready'; preview: InvitationPreview }
+  | { kind: 'error'; code: number | null };
+
 type PinState = { kind: 'idle' } | { kind: 'pending' } | { kind: 'saved' } | { kind: 'error' };
 
 export function invitationErrorTitle(
@@ -26,12 +38,51 @@ export function invitationErrorTitle(
   return strings.error;
 }
 
-export default function InviteAcceptanceScreen({ token = null }: InviteAcceptanceScreenProps) {
+function formatExpiry(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(resolveLocale(), {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(date);
+}
+
+function statusOf(error: unknown): number | null {
+  const status = (error as { status?: unknown } | null)?.status;
+  return typeof status === 'number' ? status : null;
+}
+
+/**
+ * The key resets every token-bound state (preview, accept result, PIN) when the token changes,
+ * so the data and actions of the previous invitation never show for a new link.
+ */
+export default function InviteAcceptanceScreen(props: InviteAcceptanceScreenProps) {
+  return <InviteAcceptanceBody key={props.token ?? ''} {...props} />;
+}
+
+function InviteAcceptanceBody({ token = null }: InviteAcceptanceScreenProps) {
   const strings = inviteText();
+  const [preview, setPreview] = useState<PreviewState>({ kind: 'loading' });
+  const [previewAttempt, setPreviewAttempt] = useState(0);
   const [state, setState] = useState<AcceptState>({ kind: 'idle' });
   const [pin, setPin] = useState('');
   const [pinState, setPinState] = useState<PinState>({ kind: 'idle' });
   const [pinInvalid, setPinInvalid] = useState(false);
+
+  // E64 reads the invitation before the user accepts it (`invitations_preview`).
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    previewInvitation(token, controller.signal).then(
+      (result) => {
+        if (!controller.signal.aborted) setPreview({ kind: 'ready', preview: result });
+      },
+      (error: unknown) => {
+        if (!controller.signal.aborted) setPreview({ kind: 'error', code: statusOf(error) });
+      },
+    );
+    return () => controller.abort();
+  }, [token, previewAttempt]);
 
   if (!token) {
     return (
@@ -48,8 +99,7 @@ export default function InviteAcceptanceScreen({ token = null }: InviteAcceptanc
       const invitation = await acceptInvitation(token);
       setState({ kind: 'accepted', invitation });
     } catch (error) {
-      const status = (error as { status?: unknown } | null)?.status;
-      setState({ kind: 'error', code: typeof status === 'number' ? status : null });
+      setState({ kind: 'error', code: statusOf(error) });
     }
   }
 
@@ -71,6 +121,11 @@ export default function InviteAcceptanceScreen({ token = null }: InviteAcceptanc
       setPinState({ kind: 'error' });
     }
   }
+
+  // The server answers `404` for an unknown, used or revoked token, and `expired` after the end.
+  const unusable =
+    (preview.kind === 'ready' && preview.preview.status === 'expired') ||
+    (preview.kind === 'error' && preview.code === 404);
 
   return (
     <section className="invite-screen" aria-labelledby="invite-title">
@@ -105,8 +160,39 @@ export default function InviteAcceptanceScreen({ token = null }: InviteAcceptanc
             </button>
           </form>
         </>
+      ) : preview.kind === 'loading' ? (
+        <StateView kind="loading" title={strings.previewLoading} />
+      ) : unusable ? (
+        <Callout tone="warning" title={strings.expired} />
       ) : (
         <>
+          {preview.kind === 'ready' && (
+            <dl className="invite-screen__details" aria-label={strings.detailsLabel}>
+              <dt>{strings.workspace}</dt>
+              <dd>{preview.preview.workspace_name}</dd>
+              <dt>{strings.role}</dt>
+              <dd>{preview.preview.role_name}</dd>
+              <dt>{strings.expires}</dt>
+              <dd>{formatExpiry(preview.preview.expires_at)}</dd>
+            </dl>
+          )}
+          {preview.kind === 'error' && (
+            <Callout
+              tone="error"
+              title={strings.previewError}
+              action={
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPreview({ kind: 'loading' });
+                    setPreviewAttempt((n) => n + 1);
+                  }}
+                >
+                  {strings.retry}
+                </button>
+              }
+            />
+          )}
           <button type="button" disabled={state.kind === 'pending'} onClick={() => void accept()}>
             {state.kind === 'pending' ? strings.accepting : strings.accept}
           </button>
@@ -116,11 +202,9 @@ export default function InviteAcceptanceScreen({ token = null }: InviteAcceptanc
               title={invitationErrorTitle(state.code, strings)}
             />
           )}
+          <p>{strings.pinAfterAccept}</p>
         </>
       )}
-      <Callout tone="info" title={strings.detailsBlocked}>
-        {strings.pinAfterAccept}
-      </Callout>
     </section>
   );
 }

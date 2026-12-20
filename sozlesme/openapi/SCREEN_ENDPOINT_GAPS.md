@@ -21,7 +21,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E06 | Existing | `measurement_*`, `fermentation_profiles_*` | core; `batch.measure` | No | None in the endpoint contract. |
 | E07 | Existing | `stock_*`, `shopping_*` | stock; `stock.view`, `stock.manage` | No | None in the endpoint contract. |
 | E08 | Existing | `settings_*`, `workspace_mcp_*`, `connected_app_*` | core; settings and workspace permissions | No | Connected Apps and settings are separate surfaces. |
-| E09 | Partial | `batch_list`, `vessels_list`, `batch_summary` | core, production; view permissions | No | No production-board aggregate operation. |
+| E09 | Covered | `production_board_get`, `batch_list`, `vessels_list`, `batch_summary` | core; `recipe.view` | No | `production_board_get` is bound at `/v1/workspaces/{workspace_id}/production/board` with handler tests (Business only, K21; `next_step` from the batch plan, K22). A batch total row needs a contract field (to be verified). |
 | E10 | Partial | `equipment_wizard`, `workspaces_create`, auth operations | core; signed-in or public by operation | No | No single onboarding-session contract. |
 | E11 | Existing | `recipe_list`, `batch_list`, `folder_*`, `tag_*`, `search` | core; `recipe.view` | No | Pagination and frontend route remain. |
 | E12 | Existing | `water_profiles_*`, `mash_profiles_*`, tool operations | core; settings permissions | No | Profile-match composition remains frontend work. |

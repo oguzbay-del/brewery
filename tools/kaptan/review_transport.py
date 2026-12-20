@@ -8,7 +8,7 @@ from peer_review import ReviewError, parse_findings
 
 PROVIDERS = {
     "kaptan": ("https://kaptan.isnet.net.tr/api/v1/inference/v1/chat/completions",
-               "Qwen/Qwen3.8-27B-FP8"),
+               "Qwen/Qwen4-35B-A3B-FP8"),
     "deepseek": ("https://api.deepseek.com/chat/completions", "deepseek-flash"),
 }
 MAX_INPUT = 65536

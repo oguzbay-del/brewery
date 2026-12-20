@@ -59,6 +59,9 @@ describe('matchScreenRoute', () => {
     expect(matchScreenRoute('#/help')?.route).toEqual(
       expect.objectContaining({ key: 'E63', moduleId: 'core' }),
     );
+    expect(matchScreenRoute('#/today')?.route).toEqual(
+      expect.objectContaining({ key: 'E19', moduleId: 'core' }),
+    );
     expect(matchScreenRoute('#/settings/connected-apps')?.route.moduleId).toBeNull();
   });
 

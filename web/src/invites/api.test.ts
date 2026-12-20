@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../api/client', () => ({ apiFetch: vi.fn() }));
 
 import { apiFetch } from '../api/client';
-import { acceptInvitation, setMemberPin } from './api';
+import { acceptInvitation, previewInvitation, setMemberPin } from './api';
 
 afterEach(() => vi.clearAllMocks());
 
@@ -13,6 +13,16 @@ describe('invitation API', () => {
     await acceptInvitation('token');
     expect(apiFetch).toHaveBeenCalledWith('/v1/invitations/accept', {
       body: { token: 'token' },
+    });
+  });
+
+  it('previews an invitation token before accept', async () => {
+    vi.mocked(apiFetch).mockResolvedValue({});
+    await previewInvitation('token');
+    expect(apiFetch).toHaveBeenCalledWith('/v1/invitations/preview', {
+      method: 'POST',
+      body: { token: 'token' },
+      signal: undefined,
     });
   });
 
