@@ -18,6 +18,7 @@ import { SignedOutRedirect } from '../workspace/WorkspaceGate';
 import { matchScreenRoute } from './screenRoutes';
 import {
   CONNECTED_APPS_HASH,
+  HELP_HASH,
   INVENTORY_HASH,
   PRODUCTION_BOARD_HASH,
   STOCK_RECEIVING_HASH,
@@ -246,6 +247,9 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
                 <ModulesList />
                 <p>
                   <a href={CONNECTED_APPS_HASH}>{translate('ui.connected_apps.title')}</a>
+                </p>
+                <p>
+                  <a href={HELP_HASH}>{translate('ui.help.title')}</a>
                 </p>
                 <p>
                   <a href={ACCOUNT_DELETION_HASH}>{e48Text().sectionTitle}</a>

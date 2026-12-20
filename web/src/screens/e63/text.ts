@@ -1,0 +1,175 @@
+export interface E63RouteText {
+  title: string;
+  description: string;
+  helpTitle: string;
+  helpSearch: string;
+  helpClear: string;
+  helpUnavailable: string;
+  requestsTitle: string;
+  requestsEmpty: string;
+  requestsEmptyDetail: string;
+  newRequest: string;
+  draftTitle: string;
+  topic: string;
+  message: string;
+  access: string;
+  accessDetail: string;
+  noticeTitle: string;
+  noticeDetail: string;
+  cancel: string;
+  send: string;
+  reply: string;
+  replySend: string;
+  resolve: string;
+  revokeAccess: string;
+  accessUntil: string;
+  accessUntilDetail: string;
+  you: string;
+  support: string;
+  retracted: string;
+  threadLoading: string;
+  loadingTitle: string;
+  errorTitle: string;
+  errorDetail: string;
+  permissionTitle: string;
+  permissionDetail: string;
+  retry: string;
+  workspace: string;
+  failure: Record<'403' | '409' | '429' | 'other', { title: string; detail: string }>;
+  topics: Record<string, string>;
+  statuses: Record<string, string>;
+}
+
+const text: Record<'tr' | 'en', E63RouteText> = {
+  en: {
+    title: 'Help and support',
+    description: 'Open a support request, follow the replies and control support access.',
+    helpTitle: 'Help',
+    helpSearch: 'Search help',
+    helpClear: 'Clear search',
+    helpUnavailable: 'Help articles are not available yet. Open a support request below.',
+    requestsTitle: 'My requests',
+    requestsEmpty: 'No support requests yet',
+    requestsEmptyDetail: 'Open a request when you need help.',
+    newRequest: 'New request',
+    draftTitle: 'New support request',
+    topic: 'Topic',
+    message: 'Message',
+    access: 'Give support access for 72 hours',
+    accessDetail: 'Support can read the content of this workspace until the time limit.',
+    noticeTitle: 'The start of the message becomes the title of the request.',
+    noticeDetail: 'Do not write passwords or card numbers in the message.',
+    cancel: 'Cancel',
+    send: 'Send request',
+    reply: 'Reply',
+    replySend: 'Send reply',
+    resolve: 'Mark as resolved',
+    revokeAccess: 'Revoke access',
+    accessUntil: 'Support access is open',
+    accessUntilDetail: 'Until {time}',
+    you: 'You',
+    support: 'Support',
+    retracted: 'Message removed',
+    threadLoading: 'Loading the request…',
+    loadingTitle: 'Loading support…',
+    errorTitle: 'Support could not be loaded.',
+    errorDetail: 'Check the connection and try again.',
+    permissionTitle: 'You do not have permission to use support here.',
+    permissionDetail: 'Ask an owner of the workspace for access.',
+    retry: 'Try again',
+    workspace: 'Select a workspace first.',
+    failure: {
+      '403': {
+        title: 'Support access is not allowed',
+        detail: 'Your role does not allow this support action.',
+      },
+      '409': {
+        title: 'The support request is in a conflicting state',
+        detail: 'The request changed. Reload it and try the action again.',
+      },
+      '429': {
+        title: 'Too many support requests',
+        detail: 'Wait a moment before you try the support action again.',
+      },
+      other: { title: 'The support action failed', detail: 'Try the support action again.' },
+    },
+    topics: {
+      account: 'Account',
+      subscription: 'Subscription',
+      recipes: 'Recipes',
+      device: 'Device',
+      other: 'Other',
+    },
+    statuses: { open: 'Open', answered: 'Answered', resolved: 'Resolved', closed: 'Closed' },
+  },
+  tr: {
+    title: 'Yardım ve destek',
+    description: 'Destek talebi açın, yanıtları izleyin ve destek erişimini yönetin.',
+    helpTitle: 'Yardım',
+    helpSearch: 'Yardımda ara',
+    helpClear: 'Aramayı temizle',
+    helpUnavailable: 'Yardım makaleleri henüz yok. Aşağıdan destek talebi açın.',
+    requestsTitle: 'Taleplerim',
+    requestsEmpty: 'Henüz destek talebi yok',
+    requestsEmptyDetail: 'Yardım gerektiğinde talep açın.',
+    newRequest: 'Yeni talep',
+    draftTitle: 'Yeni destek talebi',
+    topic: 'Konu',
+    message: 'Mesaj',
+    access: '72 saat destek erişimi ver',
+    accessDetail: 'Destek ekibi süre bitene kadar bu çalışma alanının içeriğini okuyabilir.',
+    noticeTitle: 'Mesajın başı talebin başlığı olur.',
+    noticeDetail: 'Mesaja şifre veya kart numarası yazmayın.',
+    cancel: 'Vazgeç',
+    send: 'Talebi gönder',
+    reply: 'Yanıt',
+    replySend: 'Yanıtı gönder',
+    resolve: 'Çözüldü olarak işaretle',
+    revokeAccess: 'Erişimi geri al',
+    accessUntil: 'Destek erişimi açık',
+    accessUntilDetail: '{time} saatine kadar',
+    you: 'Siz',
+    support: 'Destek',
+    retracted: 'Mesaj kaldırıldı',
+    threadLoading: 'Talep yükleniyor…',
+    loadingTitle: 'Destek yükleniyor…',
+    errorTitle: 'Destek yüklenemedi.',
+    errorDetail: 'Bağlantıyı kontrol edip tekrar deneyin.',
+    permissionTitle: 'Burada desteği kullanma yetkiniz yok.',
+    permissionDetail: 'Erişim için çalışma alanı sahibine başvurun.',
+    retry: 'Tekrar dene',
+    workspace: 'Önce bir çalışma alanı seçin.',
+    failure: {
+      '403': {
+        title: 'Destek erişimine izin yok',
+        detail: 'Rolünüz bu destek işlemine izin vermiyor.',
+      },
+      '409': {
+        title: 'Destek talebi çakışan bir durumda',
+        detail: 'Talep değişti. Yeniden yükleyip işlemi tekrar deneyin.',
+      },
+      '429': {
+        title: 'Çok fazla destek isteği',
+        detail: 'Destek işlemini tekrar denemeden önce biraz bekleyin.',
+      },
+      other: { title: 'Destek işlemi başarısız oldu', detail: 'Destek işlemini tekrar deneyin.' },
+    },
+    topics: {
+      account: 'Hesap',
+      subscription: 'Abonelik',
+      recipes: 'Tarifler',
+      device: 'Cihaz',
+      other: 'Diğer',
+    },
+    statuses: {
+      open: 'Açık',
+      answered: 'Yanıtlandı',
+      resolved: 'Çözüldü',
+      closed: 'Kapandı',
+    },
+  },
+};
+
+export function e63Text(locale: 'tr' | 'en'): E63RouteText {
+  return text[locale];
+}

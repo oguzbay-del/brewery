@@ -5,6 +5,7 @@ import {
   createSupportRequest,
   getSupportRequest,
   listSupportRequests,
+  resolveSupportRequest,
   supportFailure,
   supportFailureForStatus,
 } from './api';
@@ -40,6 +41,21 @@ describe('listSupportRequests', () => {
     expect(typeof url).toBe('string');
     expect((url as string).endsWith('/v1/workspaces/ws%201/support/requests')).toBe(true);
     expect(init?.method).toBe('GET');
+  });
+});
+
+describe('resolveSupportRequest', () => {
+  it('posts to the resolve path of the request', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ request: {}, messages: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await resolveSupportRequest('ws 1', 'r/1');
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect((url as string).endsWith('/v1/workspaces/ws%201/support/requests/r%2F1/resolve')).toBe(
+      true,
+    );
+    expect(init?.method).toBe('POST');
   });
 });
 
