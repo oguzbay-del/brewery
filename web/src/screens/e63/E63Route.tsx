@@ -75,8 +75,17 @@ export function titleFromMessage(message: string): string {
     .join('');
 }
 
-/** E63 / pane-yd: help and support on the web (support requests, messages and access grants). */
-export function E63Route({
+/**
+ * E63 / pane-yd: help and support on the web (support requests, messages and access grants).
+ * The key resets every workspace-bound state (list, thread, grants, drafts, busy and alert)
+ * when the workspace changes, so no request, thread or grant of the old workspace stays visible
+ * or can be sent with the new workspace id.
+ */
+export function E63Route(props: E63RouteProps) {
+  return <E63RouteBody key={props.workspaceId} {...props} />;
+}
+
+function E63RouteBody({
   workspaceId,
   locale = resolveLocale(),
   newKey = () => crypto.randomUUID(),

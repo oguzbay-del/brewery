@@ -181,6 +181,27 @@ describe('E63Route', () => {
     expect(await screen.findByText(text.requestsEmpty)).toBeInTheDocument();
   });
 
+  it('drops the requests, thread and grants of the old workspace on a workspace change', async () => {
+    stub();
+    const view = render(<E63Route workspaceId="a" locale="en" newKey={() => 'key-1'} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cannot publish a version' }));
+    expect(await screen.findByText('We look at it')).toBeInTheDocument();
+
+    api.listSupportRequests.mockReturnValue(new Promise(() => undefined));
+    grantsApi.listSupportAccessHistory.mockReturnValue(new Promise(() => undefined));
+    api.getSupportRequest.mockClear();
+    view.rerender(<E63Route workspaceId="b" locale="en" newKey={() => 'key-1'} />);
+
+    expect(screen.getByText(text.loadingTitle)).toBeInTheDocument();
+    expect(screen.queryByText('We look at it')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Cannot publish a version' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(text.accessUntil)).not.toBeInTheDocument();
+    expect(api.listSupportRequests).toHaveBeenLastCalledWith('b');
+    expect(api.getSupportRequest).not.toHaveBeenCalled();
+  });
+
   it('shows loading first', () => {
     stub();
     api.listSupportRequests.mockReturnValue(new Promise(() => undefined));
