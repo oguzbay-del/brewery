@@ -14,6 +14,9 @@
 //! when the file is ready, a presigned download link with its expiry time. A user starts one
 //! full export (scope `workspace`) in 24 hours. Recipe and batch exports have no limit.
 //!
+//! Report runs (`/report-definitions`, `/report-runs`, #1602) use the same job table with scope
+//! `report`. `GET /exports/{id}` does not return them.
+//!
 //! TODO: `.bsmx` (`BeerSmith`) import needs a sample file (T2.26).
 
 #![allow(clippy::too_many_lines)]
@@ -781,32 +784,48 @@ struct ExportRow {
 const SELECT_EXPORT: &str = "SELECT id, scope, scope_id, format, status, error, size_bytes, \
     expires_at, created_at, result_object_key FROM export_jobs WHERE id = $1 AND deleted_at IS NULL";
 
-fn export_job(row: ExportRow, state: &AppState) -> ApiResult<ExportJob> {
-    let now = Utc::now();
-    let mut status = row.status.clone();
-    if status == "done" && row.expires_at.is_some_and(|t| t <= now) {
-        "expired".clone_into(&mut status);
+/// The status the client sees: a `done` job whose file is past its expiry time is `expired`.
+fn visible_status(status: &str, expires_at: Option<DateTime<Utc>>) -> String {
+    if status == "done" && expires_at.is_some_and(|t| t <= Utc::now()) {
+        "expired".to_owned()
+    } else {
+        status.to_owned()
     }
-    let download = match (
-        status.as_str(),
-        &row.result_object_key,
-        &state.store,
-        row.expires_at,
-    ) {
-        ("done", Some(key), Some(store), Some(expires)) => {
-            let remaining = (expires - now).to_std().unwrap_or(Duration::ZERO);
-            let ttl = remaining.min(LINK_TTL);
-            let link = store.presign_get(key, ttl).map_err(|e| {
-                tracing::error!(error = %e, "presign of an export failed");
-                ApiError::new(ErrorCode::Internal)
-            })?;
-            Some(DownloadLink {
-                url: link.url,
-                expires_at: link.expires_at,
-            })
-        }
-        _ => None,
+}
+
+/// A presigned link to the finished file of a job (export or report run), when there is one.
+fn download_link(
+    status: &str,
+    key: Option<&str>,
+    expires_at: Option<DateTime<Utc>>,
+    state: &AppState,
+) -> ApiResult<Option<DownloadLink>> {
+    let (Some(key), Some(store), Some(expires)) = (key, &state.store, expires_at) else {
+        return Ok(None);
     };
+    if status != "done" {
+        return Ok(None);
+    }
+    let remaining = (expires - Utc::now()).to_std().unwrap_or(Duration::ZERO);
+    let ttl = remaining.min(LINK_TTL);
+    let link = store.presign_get(key, ttl).map_err(|e| {
+        tracing::error!(error = %e, "presign of an export failed");
+        ApiError::new(ErrorCode::Internal)
+    })?;
+    Ok(Some(DownloadLink {
+        url: link.url,
+        expires_at: link.expires_at,
+    }))
+}
+
+fn export_job(row: ExportRow, state: &AppState) -> ApiResult<ExportJob> {
+    let status = visible_status(&row.status, row.expires_at);
+    let download = download_link(
+        &status,
+        row.result_object_key.as_deref(),
+        row.expires_at,
+        state,
+    )?;
     Ok(ExportJob {
         id: row.id,
         scope: row.scope,
@@ -969,14 +988,24 @@ pub async fn export_get(
         .fetch_optional(&mut *tx)
         .await?
         .ok_or_else(not_found)?;
+    // A report run is in the same table; it is read only through `report_run_get`.
+    if row.scope == REPORT_SCOPE {
+        return Err(not_found());
+    }
     Ok(Json(export_job(row, &state)?))
 }
 
-// --- routes -------------------------------------------------------------------------------
+// --- report runs (#1602, K23) ---------------------------------------------------------------
+// A report run is a separate endpoint (`export_create` does not change), but it uses the same
+// queue: a row in `export_jobs` with scope `report` (migration 0267). The worker builds the
+// result (`worker::report`): the dashboard widgets go to `export_jobs.result` (format `json`),
+// the CSV file goes to the object store like an export file. In v1 the definitions are fixed in
+// code and only the production summary exists (owner decision 2026-12-06 in #1002).
 
-// --- contract-only operations (API-GAP batch C) -------------------------------------------
-// The operations below are in the contract only. They have no route and no database access
-// yet. Each handler checks the permission and answers `503` until the server task binds it.
+/// The `export_jobs.scope` of a report run.
+pub const REPORT_SCOPE: &str = "report";
+/// The only report definition of v1.
+pub const PRODUCTION_SUMMARY: &str = "production-summary";
 
 /// A parameter of a report definition.
 #[derive(Debug, Clone, Serialize, ToSchema)]
@@ -1049,8 +1078,115 @@ pub struct ReportRun {
     pub widgets: Option<Vec<Value>>,
 }
 
-fn contract_only() -> ApiError {
-    ApiError::unavailable(60)
+/// The report definitions of v1, fixed in code. Regulatory definitions come in a later version.
+fn definitions() -> Vec<ReportDefinition> {
+    let date = |name: &str| ReportParameter {
+        name: name.to_owned(),
+        param_type: "date".to_owned(),
+        required: true,
+    };
+    vec![ReportDefinition {
+        id: PRODUCTION_SUMMARY.to_owned(),
+        kind: "dashboard".to_owned(),
+        title: "Production summary".to_owned(),
+        parameters: vec![date("from"), date("to")],
+        formats: vec!["json".to_owned(), "csv".to_owned()],
+    }]
+}
+
+/// Checks the body of a run against its definition. Returns the normalized parameters.
+fn validate_run(body: &NewReportRun) -> ApiResult<Value> {
+    let defs = definitions();
+    let def = defs
+        .iter()
+        .find(|d| d.id == body.definition_id)
+        .ok_or_else(|| issue("/definition_id", "invalid_value"))?;
+    if !def.formats.iter().any(|f| f == &body.format) {
+        return Err(issue("/format", "invalid_value"));
+    }
+    let given = body
+        .parameters
+        .as_object()
+        .ok_or_else(|| issue("/parameters", "invalid_value"))?;
+    if let Some(unknown) = given
+        .keys()
+        .find(|k| !def.parameters.iter().any(|p| &p.name == *k))
+    {
+        return Err(issue(&format!("/parameters/{unknown}"), "not_allowed"));
+    }
+    let mut dates = HashMap::new();
+    let mut out = serde_json::Map::new();
+    for p in &def.parameters {
+        let pointer = format!("/parameters/{}", p.name);
+        match given.get(&p.name) {
+            None | Some(Value::Null) if p.required => return Err(issue(&pointer, "required")),
+            None | Some(Value::Null) => {}
+            Some(v) => {
+                let day = v
+                    .as_str()
+                    .and_then(|t| chrono::NaiveDate::parse_from_str(t, "%Y-%m-%d").ok())
+                    .ok_or_else(|| issue(&pointer, "invalid_value"))?;
+                dates.insert(p.name.as_str(), day);
+                out.insert(p.name.clone(), json!(day.format("%Y-%m-%d").to_string()));
+            }
+        }
+    }
+    if let (Some(from), Some(to)) = (dates.get("from"), dates.get("to"))
+        && from > to
+    {
+        return Err(issue("/parameters/from", "invalid_value"));
+    }
+    Ok(Value::Object(out))
+}
+
+#[derive(FromRow)]
+struct ReportRow {
+    id: Uuid,
+    format: String,
+    status: String,
+    error: Option<String>,
+    size_bytes: Option<i64>,
+    expires_at: Option<DateTime<Utc>>,
+    created_at: DateTime<Utc>,
+    result_object_key: Option<String>,
+    params: Value,
+    result: Option<Value>,
+}
+
+const SELECT_REPORT: &str = "SELECT id, format, status, error, size_bytes, expires_at, \
+    created_at, result_object_key, params, result FROM export_jobs \
+    WHERE id = $1 AND scope = 'report' AND deleted_at IS NULL";
+
+fn report_run(row: ReportRow, state: &AppState) -> ApiResult<ReportRun> {
+    let status = visible_status(&row.status, row.expires_at);
+    let download = download_link(
+        &status,
+        row.result_object_key.as_deref(),
+        row.expires_at,
+        state,
+    )?;
+    let widgets = match (status.as_str(), row.result) {
+        ("done", Some(Value::Array(items))) => Some(items),
+        _ => None,
+    };
+    let definition_id = row
+        .params
+        .get("definition_id")
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+        .to_owned();
+    Ok(ReportRun {
+        id: row.id,
+        definition_id,
+        format: row.format,
+        status,
+        error: row.error,
+        size_bytes: row.size_bytes,
+        expires_at: row.expires_at,
+        created_at: row.created_at,
+        download,
+        widgets,
+    })
 }
 
 /// Lists the report and dashboard definitions.
@@ -1065,14 +1201,14 @@ fn contract_only() -> ApiError {
             "title": "Batch summary", "parameters": [{"name": "from", "type": "date", "required": true}],
             "formats": ["json", "csv"]}]})))
 )]
-#[allow(clippy::needless_pass_by_value)]
-pub fn report_definition_list(
-    State(_state): State<AppState>,
+pub async fn report_definition_list(
     ctx: RequestContext,
     Path(_ws): Path<Uuid>,
 ) -> ApiResult<Json<ReportDefinitionList>> {
     ctx.require(EXPORT_PERMISSION)?;
-    Err(contract_only())
+    Ok(Json(ReportDefinitionList {
+        items: definitions(),
+    }))
 }
 
 /// Starts a report run.
@@ -1089,15 +1225,42 @@ pub fn report_definition_list(
             "error": null, "size_bytes": null, "expires_at": null,
             "created_at": "2026-11-21T10:00:00Z", "download": null, "widgets": null})))
 )]
-#[allow(clippy::needless_pass_by_value)]
-pub fn report_run_create(
-    State(_state): State<AppState>,
+pub async fn report_run_create(
+    State(state): State<AppState>,
     ctx: RequestContext,
     Path(_ws): Path<Uuid>,
-    ApiJson(_body): ApiJson<NewReportRun>,
+    ApiJson(body): ApiJson<NewReportRun>,
 ) -> ApiResult<Response> {
     ctx.require(EXPORT_PERMISSION)?;
-    Err(contract_only())
+    let ws = workspace(&ctx)?;
+    let user = ctx.identity.user_id;
+    let parameters = validate_run(&body)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO export_jobs (id, workspace_id, scope, format, params, created_by, updated_by) \
+         VALUES ($1, $2, 'report', $3, $4, $5, $5)",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(&body.format)
+    .bind(json!({"definition_id": body.definition_id, "parameters": parameters}))
+    .bind(user)
+    .execute(&mut *tx)
+    .await?;
+    let row: ReportRow = sqlx::query_as(SELECT_REPORT)
+        .bind(id)
+        .fetch_one(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    let run = report_run(row, &state)?;
+    let mut response = (StatusCode::ACCEPTED, Json(run)).into_response();
+    if let Ok(v) = format!("/v1/workspaces/{ws}/report-runs/{id}").parse() {
+        response
+            .headers_mut()
+            .insert(axum::http::header::LOCATION, v);
+    }
+    Ok(response)
 }
 
 /// Returns a report run, with the download link or the dashboard widgets when it is done.
@@ -1118,15 +1281,22 @@ pub fn report_run_create(
             "download": {"url": "https://files.example.test/x?sig=abc", "expires_at": "2026-11-21T10:30:00Z"},
             "widgets": null})))
 )]
-#[allow(clippy::needless_pass_by_value)]
-pub fn report_run_get(
-    State(_state): State<AppState>,
+pub async fn report_run_get(
+    State(state): State<AppState>,
     ctx: RequestContext,
-    Path((_ws, _id)): Path<(Uuid, Uuid)>,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
 ) -> ApiResult<Json<ReportRun>> {
     ctx.require(EXPORT_PERMISSION)?;
-    Err(contract_only())
+    let mut tx = ctx.begin(&state.db).await?;
+    let row: ReportRow = sqlx::query_as(SELECT_REPORT)
+        .bind(id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(not_found)?;
+    Ok(Json(report_run(row, &state)?))
 }
+
+// --- routes -------------------------------------------------------------------------------
 
 /// The routes, wrapped with the sign-in layer. The import upload has its own body limit.
 pub fn routes(state: &AppState) -> Router<AppState> {
@@ -1138,7 +1308,13 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         .route(&format!("{WS}/imports/{{id}}"), get(import_get))
         .route(&format!("{WS}/imports/{{id}}/apply"), post(import_apply))
         .route(&format!("{WS}/exports"), post(export_create))
-        .route(&format!("{WS}/exports/{{id}}"), get(export_get));
+        .route(&format!("{WS}/exports/{{id}}"), get(export_get))
+        .route(
+            &format!("{WS}/report-definitions"),
+            get(report_definition_list),
+        )
+        .route(&format!("{WS}/report-runs"), post(report_run_create))
+        .route(&format!("{WS}/report-runs/{{id}}"), get(report_run_get));
     crate::authenticated(state, upload.merge(others))
 }
 

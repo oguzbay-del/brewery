@@ -1586,18 +1586,70 @@ pub struct LotTrace {
             "generated_at": "2026-11-27T08:00:00Z"
         })))
 )]
-// contract only, see #991-#994
-#[allow(clippy::unused_async)]
 pub async fn lot_trace_get(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     ctx: RequestContext,
-    Path((_ws, _lot_id)): Path<(Uuid, Uuid)>,
-    ApiQuery(_query): ApiQuery<LotTraceQuery>,
+    Path((_ws, lot_id)): Path<(Uuid, Uuid)>,
+    ApiQuery(query): ApiQuery<LotTraceQuery>,
 ) -> ApiResult<Json<LotTrace>> {
     ctx.require(READ_PERMISSION)?;
     ctx.require("field.view")?;
-    // TODO(API-GAP E50): contract only. The handler and its tests come in a later step.
-    Err(ApiError::unavailable(60))
+    // Owner decisions (#991, 2026-12-06 and 2026-12-11; K5): forward trace only, no chain;
+    // `movements` is the full ledger of the lot in `id` order; only `consume` rows count for
+    // a batch; `backward` gives empty `batches` and `containers`.
+    let forward = query.direction.unwrap_or_default() != TraceDirection::Backward;
+    let params = ListParams {
+        limit: query.limit,
+        cursor: query.cursor.clone(),
+        ..ListParams::default()
+    };
+    let paging = paging(&params, &["id"], "id")?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let mut lot = fetch_lot(&mut tx, lot_id, false).await?;
+    hide_cost(&ctx, &mut lot);
+    let movements: Vec<StockMovement> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT {MOVEMENT_COLUMNS} FROM stock_movements WHERE lot_id = $1 ORDER BY id"
+    )))
+    .bind(lot_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let (batches, containers) = if forward {
+        let rows: Vec<(Uuid, f64, DateTime<Utc>)> = sqlx::query_as(
+            "SELECT batch_id, sum(-quantity)::double precision, max(occurred_at) \
+             FROM stock_movements \
+             WHERE lot_id = $1 AND kind = 'consume' AND batch_id IS NOT NULL \
+             GROUP BY batch_id ORDER BY max(occurred_at), batch_id",
+        )
+        .bind(lot_id)
+        .fetch_all(&mut *tx)
+        .await?;
+        let batches = rows
+            .into_iter()
+            .map(|(batch_id, quantity, consumed_at)| LotTraceBatch {
+                batch_id,
+                quantity,
+                consumed_at,
+            })
+            .collect();
+        let containers = crate::containers::recall_page(&mut tx, lot_id, None, &paging).await?;
+        (batches, containers)
+    } else {
+        (
+            Vec::new(),
+            Page {
+                items: Vec::new(),
+                next_cursor: None,
+            },
+        )
+    };
+    tx.commit().await?;
+    Ok(Json(LotTrace {
+        lot,
+        movements,
+        batches,
+        containers,
+        generated_at: Utc::now(),
+    }))
 }
 
 // --- routes -------------------------------------------------------------------------------
@@ -1634,6 +1686,7 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         )
         .route(&format!("{WS}/stock/movements"), get(stock_movement_list))
         .route(&format!("{WS}/stock/totals"), get(stock_totals))
+        .route(&format!("{WS}/stock/lots/{{id}}/trace"), get(lot_trace_get))
         .route(&format!("{WS}/shopping-list"), get(shopping_list))
         .route(
             &format!("{WS}/shopping-list/{{id}}"),
