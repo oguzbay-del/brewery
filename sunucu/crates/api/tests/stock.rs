@@ -394,3 +394,239 @@ async fn shopping_list_from_recipe_subtracts_stock(pool: PgPool) {
     assert_eq!(p.status, StatusCode::OK, "{}", p.body);
     assert_eq!(p.body["checked"], true);
 }
+
+/// A Business workspace with the Production module, for the lot trace.
+async fn trace_world(pool: &PgPool) -> World {
+    let w = world(pool).await;
+    sqlx::query("UPDATE workspaces SET mode = 'business' WHERE id = $1")
+        .bind(w.ws)
+        .execute(pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO entitlements (id, workspace_id, feature, source, valid_from, valid_until)
+         VALUES ($1, $2, $3, 'promo', now() - interval '1 day', now() + interval '1 day')",
+    )
+    .bind(uuid::Uuid::now_v7())
+    .bind(w.ws)
+    .bind(billing::PAID_FEATURE)
+    .execute(pool)
+    .await
+    .unwrap();
+    let mut perms: Vec<&str> = domain::ALL.to_vec();
+    perms.extend([
+        "stock.move",
+        "cost.view",
+        "field.view",
+        "container.status",
+        "container.manage",
+    ]);
+    w.auth.add(w.admin, w.ws, &perms);
+    w.auth.add(w.other, w.ws, &["recipe.view"]);
+    w
+}
+
+async fn new_batch(w: &World, version: &str) -> String {
+    let r = post(w, "/batches", json!({"recipe_version_id": version})).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    r.body["id"].as_str().unwrap().to_owned()
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn lot_trace_lists_ledger_batches_and_containers(pool: PgPool) {
+    let w = trace_world(&pool).await;
+    let malt_id = malt(&w, "Pale").await;
+    let lot = receive(&w, &malt_id, 20.0).await["lot"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let first = new_batch(&w, &version).await;
+    let second = new_batch(&w, &version).await;
+    for (kind, quantity, batch) in [
+        ("consume", 3.0, &first),
+        ("consume", 2.0, &first),
+        ("consume", 4.0, &second),
+        ("adjust", -1.0, &second),
+    ] {
+        let r = movement(
+            &w,
+            &lot,
+            json!({"kind": kind, "quantity": quantity, "batch_id": batch,
+                   "reason": "trace test"}),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    }
+
+    // Two containers filled from a line of the first batch.
+    let pt = uuid::Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO package_types (id, workspace_id, kind, name, volume_l)
+         VALUES ($1, $2, 'keg', 'Keg 30 L', 30)",
+    )
+    .bind(pt)
+    .bind(w.ws)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let created = post(
+        &w,
+        "/containers",
+        json!({"package_type_id": pt, "prefix": "KEG-", "count": 3}),
+    )
+    .await;
+    assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
+    let ids: Vec<String> = created.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| i["container"]["id"].as_str().unwrap().to_owned())
+        .collect();
+    let (run, line) = (uuid::Uuid::now_v7(), uuid::Uuid::now_v7());
+    sqlx::query("INSERT INTO packaging_runs (id, workspace_id) VALUES ($1, $2)")
+        .bind(run)
+        .bind(w.ws)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO packaging_run_lines (id, workspace_id, run_id, batch_id, package_type_id,
+             quantity, volume_l, lot_code) VALUES ($1, $2, $3, $4, $5, 3, 90, 'P-1')",
+    )
+    .bind(line)
+    .bind(w.ws)
+    .bind(run)
+    .bind(first.parse::<uuid::Uuid>().unwrap())
+    .bind(pt)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let fill = post(
+        &w,
+        "/containers/fill",
+        json!({"packaging_run_line_id": line, "container_ids": [ids[0], ids[1]]}),
+    )
+    .await;
+    assert_eq!(fill.status, StatusCode::OK, "{}", fill.body);
+
+    let trace = get(&w, &format!("/stock/lots/{lot}/trace")).await;
+    assert_eq!(trace.status, StatusCode::OK, "{}", trace.body);
+    assert_eq!(trace.body["lot"]["id"], lot.as_str());
+    let kinds: Vec<&str> = trace.body["movements"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["kind"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        kinds,
+        ["receive", "consume", "consume", "consume", "adjust"]
+    );
+    // Only `consume` rows count; the adjust row of the second batch does not.
+    let batches = trace.body["batches"].as_array().unwrap();
+    assert_eq!(batches.len(), 2);
+    assert_eq!(batches[0]["batch_id"], first.as_str());
+    assert_eq!(batches[0]["quantity"], 5.0);
+    assert_eq!(batches[1]["batch_id"], second.as_str());
+    assert_eq!(batches[1]["quantity"], 4.0);
+    assert!(batches[0]["consumed_at"].is_string());
+    let items = trace.body["containers"]["items"].as_array().unwrap();
+    let mut got: Vec<&str> = items.iter().map(|i| i["id"].as_str().unwrap()).collect();
+    got.sort_unstable();
+    let mut want = vec![ids[0].as_str(), ids[1].as_str()];
+    want.sort_unstable();
+    assert_eq!(got, want);
+    assert!(trace.body["containers"]["next_cursor"].is_null());
+    assert!(trace.body["generated_at"].is_string());
+
+    // The container page uses `limit` and `cursor`.
+    let page = get(
+        &w,
+        &format!("/stock/lots/{lot}/trace?direction=forward&limit=1"),
+    )
+    .await;
+    assert_eq!(page.status, StatusCode::OK, "{}", page.body);
+    assert_eq!(
+        page.body["containers"]["items"].as_array().unwrap().len(),
+        1
+    );
+    let cursor = page.body["containers"]["next_cursor"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let next = get(
+        &w,
+        &format!(
+            "/stock/lots/{lot}/trace?limit=1&cursor={}",
+            cursor
+                .replace('=', "%3D")
+                .replace('+', "%2B")
+                .replace('/', "%2F")
+        ),
+    )
+    .await;
+    assert_eq!(next.status, StatusCode::OK, "{}", next.body);
+    let second_page = next.body["containers"]["items"].as_array().unwrap();
+    assert_eq!(second_page.len(), 1);
+    assert_ne!(
+        second_page[0]["id"],
+        page.body["containers"]["items"][0]["id"]
+    );
+
+    // Backward: the ledger only.
+    let back = get(&w, &format!("/stock/lots/{lot}/trace?direction=backward")).await;
+    assert_eq!(back.status, StatusCode::OK, "{}", back.body);
+    assert_eq!(back.body["batches"], json!([]));
+    assert_eq!(back.body["containers"]["items"], json!([]));
+    assert_eq!(back.body["movements"].as_array().unwrap().len(), 5);
+
+    // Unknown lot: 404. A bad direction: 422 or 400.
+    let missing = get(&w, &format!("/stock/lots/{}/trace", uuid::Uuid::now_v7())).await;
+    assert_eq!(missing.status, StatusCode::NOT_FOUND, "{}", missing.body);
+    let bad = get(&w, &format!("/stock/lots/{lot}/trace?direction=sideways")).await;
+    assert!(bad.status.is_client_error(), "{}", bad.body);
+
+    // `recipe.view` without `field.view` and `field.view` without `recipe.view`: 403.
+    let denied = call_as(
+        &w,
+        w.other,
+        "GET",
+        &format!("/stock/lots/{lot}/trace"),
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+    w.auth.add(w.other, w.ws, &["field.view"]);
+    let denied = call_as(
+        &w,
+        w.other,
+        "GET",
+        &format!("/stock/lots/{lot}/trace"),
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn lot_trace_needs_field_view_in_home_mode(pool: PgPool) {
+    let w = stock_world(&pool).await;
+    let malt_id = malt(&w, "Pale").await;
+    let lot = receive(&w, &malt_id, 5.0).await["lot"]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let denied = call_as(
+        &w,
+        w.other,
+        "GET",
+        &format!("/stock/lots/{lot}/trace"),
+        None,
+        &[],
+    )
+    .await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN, "{}", denied.body);
+}
