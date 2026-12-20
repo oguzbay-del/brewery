@@ -80827,7 +80827,7 @@
             }
           },
           {
-            "description": "Style to compare with",
+            "description": "Style to compare with: the style declared on the recipe version",
             "in": "query",
             "name": "style_id",
             "required": true,
@@ -81065,7 +81065,7 @@
             "bearer": []
           }
         ],
-        "summary": "Compares the stored results of a recipe with the ranges of a style.\nUses the published version, or the draft if there is no published version.\nA missing stored calculation returns `404`.",
+        "summary": "Compares the stored results of a recipe with the ranges of a style.\nUses the published version, or the draft if there is no published version.\n`style_id` must be the style declared on that recipe version; another style returns `404`.\nA missing stored calculation returns `404`.",
         "tags": [
           "api gaps"
         ],
