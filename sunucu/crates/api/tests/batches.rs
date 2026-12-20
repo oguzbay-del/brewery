@@ -678,6 +678,33 @@ async fn tank_tour_gives_the_three_alerts(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn tank_tour_freshness_uses_any_kind_but_shows_a_displayable_kind(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let batch = tour_batch(&w, &version, "fermenting").await;
+    let vessel = tour_vessel(&pool, w.ws, "FV-1", None).await;
+    tour_fill(&pool, w.ws, batch, vessel, "2026-01-08 10:00:00+00").await;
+    // The gravity is older than 24 hours, but the device sent a reading today.
+    tour_measure(&pool, w.ws, batch, "sg", 1.030, "2026-01-08 12:00:00+00").await;
+    tour_measure(&pool, w.ws, batch, "battery_v", 3.0, "2026-01-10 20:00:00+00").await;
+
+    let r = get(&w, "/tank-tour?date=2026-01-10").await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let item = &r.body["items"][0];
+    assert_eq!(item["last_measurement"]["kind"], "sg", "{}", r.body);
+    assert_eq!(tour_codes(item), [], "{}", r.body);
+
+    // Without a recent reading of any kind, the vessel is stale.
+    let r = get(&w, "/tank-tour?date=2026-01-12").await;
+    assert_eq!(
+        tour_codes(&r.body["items"][0]),
+        [("stale_measurement".to_owned(), "warning".to_owned())],
+        "{}",
+        r.body
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn tank_tour_filters_by_site_and_checks_access(pool: PgPool) {
     let w = world(&pool).await;
     let cellar = tour_area(&pool, w.ws, "Cellar").await;

@@ -1919,7 +1919,7 @@ pub async fn tank_tour_get(
                 b.id AS batch_id, COALESCE(NULLIF(b.name, ''), b.code) AS batch_name, b.stage,
                 floor(extract(epoch FROM $3 - lower(o.period)) / 86400)::int AS days_in_vessel,
                 m.kind AS m_kind, m.value AS m_value, m.measured_at AS m_at,
-                t.value AS temp_c,
+                fresh.at AS fresh_at, t.value AS temp_c,
                 task.id AS task_id, task.name AS task_name, task.kind AS task_kind,
                 task.planned_end_at AS task_end,
                 COALESCE(overdue.yes, false) AS overdue
@@ -1936,6 +1936,10 @@ pub async fn tank_tour_get(
                AND kind IN ('sg', 'temp_c', 'ph') AND measured_at <= $4
              ORDER BY measured_at DESC, id DESC LIMIT 1
          ) m ON b.id IS NOT NULL
+         LEFT JOIN LATERAL (
+             SELECT max(measured_at) AS at FROM measurements
+             WHERE workspace_id = b.workspace_id AND batch_id = b.id AND measured_at <= $4
+         ) fresh ON b.id IS NOT NULL
          LEFT JOIN LATERAL (
              SELECT value FROM measurements
              WHERE workspace_id = b.workspace_id AND batch_id = b.id
@@ -1994,7 +1998,10 @@ pub async fn tank_tour_get(
         .map(|row| {
             let mut alerts = Vec::new();
             if let Some(batch_id) = row.batch_id {
-                if row.m_at.is_none_or(|at| as_of - at > stale_after) {
+                // Freshness uses the newest measurement of any kind (owner decision on #993,
+                // 2026-12-06). The shown measurement is the newest displayable kind
+                // (`sg`, `temp_c`, `ph`), because the contract allows only those kinds.
+                if row.fresh_at.is_none_or(|at| as_of - at > stale_after) {
                     alerts.push(tour_alert("stale_measurement", TOUR_DEFAULT_PRIORITY));
                 }
                 let fired = row.temp_c.and_then(|temp| {
@@ -2070,6 +2077,7 @@ struct TankTourRow {
     m_kind: Option<String>,
     m_value: Option<f64>,
     m_at: Option<DateTime<Utc>>,
+    fresh_at: Option<DateTime<Utc>>,
     temp_c: Option<f64>,
     task_id: Option<Uuid>,
     task_name: Option<String>,

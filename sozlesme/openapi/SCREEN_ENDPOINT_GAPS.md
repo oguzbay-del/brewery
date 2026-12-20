@@ -21,7 +21,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E06 | Existing | `measurement_*`, `fermentation_profiles_*` | core; `batch.measure` | No | None in the endpoint contract. |
 | E07 | Existing | `stock_*`, `shopping_*` | stock; `stock.view`, `stock.manage` | No | None in the endpoint contract. |
 | E08 | Existing | `settings_*`, `workspace_mcp_*`, `connected_app_*` | core; settings and workspace permissions | No | Connected Apps and settings are separate surfaces. |
-| E09 | Partial | `batch_list`, `vessels_list`, `batch_summary` | core, production; view permissions | No | No production-board aggregate operation. |
+| E09 | Covered | `production_board_get`, `batch_list`, `vessels_list`, `batch_summary` | core; `recipe.view` | No | `production_board_get` is bound at `/v1/workspaces/{workspace_id}/production/board` with handler tests (Business only, K21; `next_step` from the batch plan, K22). A batch total row needs a contract field (to be verified). |
 | E10 | Partial | `equipment_wizard`, `workspaces_create`, auth operations | core; signed-in or public by operation | No | No single onboarding-session contract. |
 | E11 | Existing | `recipe_list`, `batch_list`, `folder_*`, `tag_*`, `search` | core; `recipe.view` | No | Pagination and frontend route remain. |
 | E12 | Existing | `water_profiles_*`, `mash_profiles_*`, tool operations | core; settings permissions | No | Profile-match composition remains frontend work. |
@@ -57,7 +57,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E42 | Contract only | `audit_list` | core; `workspace.manage` | No | The audit-read handler is a stub and no route is bound. |
 | E43 | Partial | `batchactual_*`, `batch_summary`, `stock_movement_list` | core, stock | No | No quality-deviation record lifecycle endpoint. |
 | E44 | Existing | `scan_resolve`, `label_print` | production; `field.view`, `container.manage` | No | The earlier "label info absent" claim is not accurate: scan resolution returns target and actions. |
-| E45 | Covered | `tank_tour_get` | core; `recipe.view` | No | `tank_tour_get` is bound at `/v1/workspaces/{workspace_id}/tank-tour` with handler tests: one row per vessel, `next_task`, stored kinds `sg`, `temp_c`, `ph`, and the three alerts of K7 (`stale_measurement`, `temperature_out_of_range`, `overdue_task`). A workspace setting for the 24 hour stale threshold needs a later contract (to be verified). |
+| E45 | Contract only | `tank_tour_get` | core; `recipe.view` | No | The handler returns 503 and no route is bound. `production_today` is not a tank tour. The contract has `next_task` and the stored measurement kinds `sg`, `temp_c`, `ph`. |
 | E46 | Existing | `batch_create`, `recipe_version_publish` | core; batch/recipe permissions | No | None in the endpoint contract. |
 | E47 | Existing | `recipe_version_scale` | core; recipe permission | No | None in the endpoint contract. |
 | E48 | Existing | `account_deletion_*`, `me_identities_*`, `me_passkeys_*`, `me_sessions_*` | core; step-up and session rules | No | Account identity behavior remains a protected owner area. |
