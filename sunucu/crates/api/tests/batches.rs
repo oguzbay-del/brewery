@@ -686,7 +686,15 @@ async fn tank_tour_freshness_uses_any_kind_but_shows_a_displayable_kind(pool: Pg
     tour_fill(&pool, w.ws, batch, vessel, "2026-01-08 10:00:00+00").await;
     // The gravity is older than 24 hours, but the device sent a reading today.
     tour_measure(&pool, w.ws, batch, "sg", 1.030, "2026-01-08 12:00:00+00").await;
-    tour_measure(&pool, w.ws, batch, "battery_v", 3.0, "2026-01-10 20:00:00+00").await;
+    tour_measure(
+        &pool,
+        w.ws,
+        batch,
+        "battery_v",
+        3.0,
+        "2026-01-10 20:00:00+00",
+    )
+    .await;
 
     let r = get(&w, "/tank-tour?date=2026-01-10").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
