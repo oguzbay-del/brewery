@@ -1,1 +1,1 @@
-[{"body_sha": "1559e7cf4331d95712d03102d0bea05b7cfc2ec30f0718dbd5f27ca53ec68464", "branch": "kaptan/issue-1727", "expected_head": "0000000000000000000000000000000000000000", "issue": 1727, "paths": ["web/src/screens/e27"], "run_id": 50659350530}]
+[{"body_sha": "66b4427653209868272f3b35b830cd4e4a0a77e6efa1911fbe083b68a71a1a31", "branch": "kaptan/issue-1733", "expected_head": "0000000000000000000000000000000000000000", "issue": 1733, "paths": ["web/src/recipes/alternative"], "run_id": 50659802480}]
