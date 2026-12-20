@@ -50,6 +50,7 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K40 | #1512 E53 iPad su analiz raporu kaydı | Web gibi su profili olarak kaydedilir (`water_profiles_create`); ayrı su raporu API'si yok (Önerilen) | cevap (18.12.2026) |
 | K41 | #1321 E54 iPhone: "bu partiden öğren" | Sunucunun son 3 partiden ürettiği hazır öneri parti özetinde gösterilir; kullanıcı onaylayınca uygulanır. Tek partiden öneri üretilmez (plan › Kalibrasyon asistanı) | cevap (18.12.2026) |
 | K42 | #1302 E34 iPhone boş, çevrimdışı ve hata durumları | Şimdilik mevcut `PhoneStateView` kullanılır; #803 beklenmez. iPad Kit `StateView` ile birleştirme ayrı, sonraki iş | cevap (18.12.2026) |
+| K43 | #1716 / #1602 E26 rapor çalıştırma: issue göç yasaklıyordu | Göç onaylandı: 0267 (`export_jobs` içinde `scope=report` ve `result` sütunu) ve worker değişikliği bu PR ile girer (Önerilen) | cevap (20.12.2026, sahip mesajı "Göçü onayla") |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 
