@@ -69,6 +69,10 @@ describe('matchScreenRoute', () => {
     expect(matchScreenRoute('#/today')?.route).toEqual(
       expect.objectContaining({ key: 'E19', moduleId: 'core' }),
     );
+    expect(matchScreenRoute('#/batches/b%201/quality')).toEqual({
+      route: expect.objectContaining({ key: 'E21', moduleId: 'core' }),
+      params: { batchId: 'b 1' },
+    });
     expect(matchScreenRoute('#/settings/connected-apps')?.route.moduleId).toBeNull();
   });
 
