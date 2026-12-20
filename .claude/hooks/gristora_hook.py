@@ -179,7 +179,7 @@ def pre_bash(data):
             if forced or plus_ref:
                 return block(
                     "Blocked: force push rewrites history. Do not rewrite pushed history "
-                    "(root CLAUDE.md › Git). Merge the remote branch, or use --force-with-lease "
+                    "(root CLAUDE.md › Git, plan ve inceleme). Merge the remote branch, or use --force-with-lease "
                     "only on your own branch after its PR merged."
                 )
         if len(w) >= 2 and w[0] == "terraform" and any(x in ("apply", "destroy", "import") for x in w[1:3]):
