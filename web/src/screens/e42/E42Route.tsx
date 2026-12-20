@@ -72,12 +72,21 @@ function AuditWorkspace({ workspaceId, text }: { workspaceId: string; text: Audi
     setQuery({ actor_id: actor.trim() || undefined, action: action || undefined });
   }
 
+  // A redacted actor has an empty display name. Show a neutral label instead of a blank row.
+  function entries(): ReturnType<typeof toAuditEntry>[] {
+    return (page?.items ?? []).map((raw) => {
+      const entry = toAuditEntry(raw);
+      if (entry.actor.display_name.trim()) return entry;
+      return { ...entry, actor: { ...entry.actor, display_name: text.unknownActor } };
+    });
+  }
+
   return (
     <>
       <E42Screen
         text={text}
         state={state}
-        entries={page?.items.map(toAuditEntry) ?? []}
+        entries={entries()}
         actorQuery={actor}
         onActorQueryChange={setActor}
         actionOptions={[

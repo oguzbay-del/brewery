@@ -6,6 +6,7 @@ export interface AuditRouteText extends E42Text {
   next: string;
   retry: string;
   reset: string;
+  unknownActor: string;
   workspace: string;
 }
 
@@ -30,6 +31,7 @@ const text: Record<'tr' | 'en', AuditRouteText> = {
     next: 'Next page',
     retry: 'Try again',
     reset: 'Clear filters',
+    unknownActor: 'Actor name not shown',
     workspace: 'Select a workspace to view the audit log.',
   },
   tr: {
@@ -56,6 +58,7 @@ const text: Record<'tr' | 'en', AuditRouteText> = {
     next: 'Sonraki sayfa',
     retry: 'Tekrar dene',
     reset: 'Filtreleri temizle',
+    unknownActor: 'Kullanıcı adı gösterilmiyor',
     workspace: 'Denetim kaydını görmek için bir çalışma alanı seçin.',
   },
 };
