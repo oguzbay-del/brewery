@@ -12,7 +12,7 @@ Rules for each Codex task:
 - The task source is GitHub, queried live (`gelistirme/dongu/README.md` › 11). Do not use a chat history or `gelistirme/ISLER.md` as the list of tasks. Read all pages of the issues with `assigned-chatgpt`.
 - Work only on the issue or PR that started the task. Push to the branch of that PR, or open a new branch `codex/<issue>-<name>`.
 - Start each PR body and each comment with the loop marker (`gelistirme/dongu/README.md` › 4) with `actor=codex`.
-- Do not merge. Do not change `.github/workflows/`, `.github/scripts/`, `adr/`, `gelistirme/ISLER.md`, `gelistirme/DURUM.md`, `AGENTS.md` or any `CLAUDE.md` file.
+- Do not merge. Do not change `.github/workflows/`, `.github/scripts/`, `adr/`, `gelistirme/ISLER.md`, `gelistirme/DURUM.md`, `AGENTS.md`, `REVIEW.md`, `.claude/` or any `CLAUDE.md` file.
 - The DeepSeek agent writes branches `deepseek/issue-<N>`. Its class C work needs no `/c-onay` since 2026-12-06; a Claude or owner review and merge is required (`gelistirme/dongu/README.md` › 12). Dependency files still need `/c-onay <hash> bagimlilik`. Do not edit its branch or its issue text.
 - Do not put calculation code in `web/` or `ios/`. The calculation engine runs only on the server.
 - Do not add a dependency without a Claude review.

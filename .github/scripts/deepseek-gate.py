@@ -59,6 +59,8 @@ HARD_DENY = [
     "CLAUDE.md",
     "**/CLAUDE.md",
     "AGENTS.md",
+    "REVIEW.md",
+    ".claude/**",
     "OTURUM.md",
     "adr/**",
     "gelistirme/**",
