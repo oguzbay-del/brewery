@@ -676,3 +676,297 @@ async fn new_device_measurement_kinds_are_stored_and_read(pool: PgPool) {
     .await;
     assert!(bad.is_err());
 }
+
+/// A hard vessel deletion clears its device link and keeps the workspace and device.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn deleting_a_vessel_detaches_its_device(pool: PgPool) {
+    let w = world(&pool).await;
+    let worker = worker_pool(&pool).await;
+    let (_, device, _) = paired_device(&w, "other").await;
+    let vessel = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO vessels (id, workspace_id, code, kind, capacity_l)
+         VALUES ($1, $2, 'FV-DELETE', 'fermenter', 100)",
+    )
+    .bind(vessel)
+    .bind(w.ws)
+    .execute(&pool)
+    .await
+    .unwrap();
+    // Set the existing schema link directly; this test does not depend on API pairing.
+    sqlx::query("UPDATE devices SET batch_id = NULL, vessel_id = $2 WHERE id = $1::uuid")
+        .bind(&device)
+        .bind(vessel)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM vessels WHERE id = $1")
+        .bind(vessel)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let (workspace, link, deleted): (Uuid, Option<Uuid>, bool) = sqlx::query_as(
+        "SELECT workspace_id, vessel_id, deleted_at IS NOT NULL FROM devices WHERE id = $1::uuid",
+    )
+    .bind(&device)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(workspace, w.ws);
+    assert_eq!(link, None);
+    assert!(!deleted);
+    assert_eq!(
+        apply_reading(
+            &worker,
+            w.ws,
+            &device,
+            &[("temp_c", 20.0)],
+            chrono::Utc::now(),
+        )
+        .await,
+        0,
+    );
+    assert!(device_measurements(&pool, &device).await.is_empty());
+}
+
+async fn test_vessel(pool: &PgPool, ws: Uuid, code: &str) -> Uuid {
+    let id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO vessels (id, workspace_id, code, kind, capacity_l)
+         VALUES ($1, $2, $3, 'fermenter', 100)",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(code)
+    .execute(pool)
+    .await
+    .unwrap();
+    id
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn vessel_pairing_validates_workspace_and_requires_explicit_target_switch(pool: PgPool) {
+    let w = world(&pool).await;
+    let (batch, device, _) = paired_device(&w, "other").await;
+    let vessel = test_vessel(&pool, w.ws, "FV-PAIR").await;
+    let other_ws = Uuid::now_v7();
+    support::insert_workspace(&pool, other_ws).await;
+    let foreign = test_vessel(&pool, other_ws, "FV-FOREIGN").await;
+    for target in [foreign, Uuid::now_v7()] {
+        let created = call_as(
+            &w,
+            w.admin,
+            "POST",
+            "/devices",
+            Some(json!({"kind": "other", "name": "Invalid", "vessel_id": target})),
+            &[],
+        )
+        .await;
+        assert_eq!(
+            created.status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{}",
+            created.body
+        );
+        let patched = call_as(
+            &w,
+            w.admin,
+            "PATCH",
+            &format!("/devices/{device}"),
+            Some(json!({"batch_id": null, "vessel_id": target})),
+            &[],
+        )
+        .await;
+        assert_eq!(
+            patched.status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{}",
+            patched.body
+        );
+    }
+    let both = call_as(
+        &w,
+        w.admin,
+        "POST",
+        "/devices",
+        Some(json!({"kind": "other", "name": "Both", "batch_id": batch, "vessel_id": vessel})),
+        &[],
+    )
+    .await;
+    assert_eq!(both.status, StatusCode::UNPROCESSABLE_ENTITY);
+    let implicit = call_as(
+        &w,
+        w.admin,
+        "PATCH",
+        &format!("/devices/{device}"),
+        Some(json!({"vessel_id": vessel})),
+        &[],
+    )
+    .await;
+    assert_eq!(implicit.status, StatusCode::UNPROCESSABLE_ENTITY);
+    let switched = call_as(
+        &w,
+        w.admin,
+        "PATCH",
+        &format!("/devices/{device}"),
+        Some(json!({"batch_id": null, "vessel_id": vessel})),
+        &[],
+    )
+    .await;
+    assert_eq!(switched.status, StatusCode::OK, "{}", switched.body);
+    assert_eq!(switched.body["vessel_id"], vessel.to_string());
+    assert!(switched.body["batch_id"].is_null());
+    let implicit_back = call_as(
+        &w,
+        w.admin,
+        "PATCH",
+        &format!("/devices/{device}"),
+        Some(json!({"batch_id": batch})),
+        &[],
+    )
+    .await;
+    assert_eq!(implicit_back.status, StatusCode::UNPROCESSABLE_ENTITY);
+    let back = call_as(
+        &w,
+        w.admin,
+        "PATCH",
+        &format!("/devices/{device}"),
+        Some(json!({"batch_id": batch, "vessel_id": null})),
+        &[],
+    )
+    .await;
+    assert_eq!(back.status, StatusCode::OK, "{}", back.body);
+    assert!(back.body["vessel_id"].is_null());
+    let created = call_as(
+        &w,
+        w.admin,
+        "POST",
+        "/devices",
+        Some(json!({"kind": "other", "name": "Tank", "vessel_id": vessel})),
+        &[],
+    )
+    .await;
+    assert_eq!(created.status, StatusCode::CREATED, "{}", created.body);
+    assert_eq!(created.body["vessel_id"], vessel.to_string());
+    sqlx::query("UPDATE vessels SET deleted_at = now() WHERE id = $1")
+        .bind(vessel)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let deleted = call_as(
+        &w,
+        w.admin,
+        "PATCH",
+        &format!("/devices/{device}"),
+        Some(json!({"batch_id": null, "vessel_id": vessel})),
+        &[],
+    )
+    .await;
+    assert_eq!(deleted.status, StatusCode::UNPROCESSABLE_ENTITY);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn vessel_readings_follow_actual_occupancy_and_stop_after_deletion(pool: PgPool) {
+    let w = world(&pool).await;
+    let worker = worker_pool(&pool).await;
+    let (batch, device, _) = paired_device(&w, "other").await;
+    let vessel = test_vessel(&pool, w.ws, "FV-READ").await;
+    let paired = call_as(
+        &w,
+        w.admin,
+        "PATCH",
+        &format!("/devices/{device}"),
+        Some(json!({"batch_id": null, "vessel_id": vessel})),
+        &[],
+    )
+    .await;
+    assert_eq!(paired.status, StatusCode::OK, "{}", paired.body);
+    let at = chrono::Utc::now() - chrono::Duration::minutes(10);
+    let occupancy = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO vessel_occupancies
+         (id, workspace_id, batch_id, vessel_id, status, period, volume_l)
+         VALUES ($1, $2, $3::uuid, $4, 'planned', tstzrange($5, $6, '[)'), 80)",
+    )
+    .bind(occupancy)
+    .bind(w.ws)
+    .bind(&batch)
+    .bind(vessel)
+    .bind(at)
+    .bind(at + chrono::Duration::minutes(5))
+    .execute(&pool)
+    .await
+    .unwrap();
+    let values = [("temp_c", 20.0)];
+    // A plan is not an actual occupancy.
+    assert_eq!(apply_reading(&worker, w.ws, &device, &values, at).await, 0);
+    sqlx::query("UPDATE vessel_occupancies SET status = 'actual' WHERE id = $1")
+        .bind(occupancy)
+        .execute(&pool)
+        .await
+        .unwrap();
+    // The range is half-open. A reading at its upper boundary has no target.
+    assert_eq!(
+        apply_reading(
+            &worker,
+            w.ws,
+            &device,
+            &values,
+            at + chrono::Duration::minutes(5)
+        )
+        .await,
+        0
+    );
+    assert_eq!(apply_reading(&worker, w.ws, &device, &values, at).await, 1);
+    let stored: Vec<Uuid> =
+        sqlx::query_scalar("SELECT batch_id FROM measurements WHERE device_id = $1::uuid")
+            .bind(&device)
+            .fetch_all(&pool)
+            .await
+            .unwrap();
+    assert_eq!(stored, vec![batch.parse::<Uuid>().unwrap()]);
+    sqlx::query("UPDATE vessel_occupancies SET deleted_at = now() WHERE id = $1")
+        .bind(occupancy)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        apply_reading(
+            &worker,
+            w.ws,
+            &device,
+            &values,
+            at + chrono::Duration::seconds(1)
+        )
+        .await,
+        0
+    );
+    sqlx::query("UPDATE vessel_occupancies SET deleted_at = NULL WHERE id = $1")
+        .bind(occupancy)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE vessels SET deleted_at = now() WHERE id = $1")
+        .bind(vessel)
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        apply_reading(
+            &worker,
+            w.ws,
+            &device,
+            &values,
+            at + chrono::Duration::seconds(2)
+        )
+        .await,
+        0
+    );
+    let count: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM measurements WHERE device_id = $1::uuid")
+            .bind(&device)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(count, 1);
+}

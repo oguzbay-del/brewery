@@ -1,7 +1,8 @@
 //! Worker side (role `app_worker`): turns a stored reading into `measurements` rows.
 //!
 //! - The device must still exist. A deleted device drops the reading.
-//! - A device that is not paired with a batch only gets `last_data_at`; its values are dropped.
+//! - A vessel target uses the actual occupancy at the reading timestamp.
+//! - A device without an active target only gets `last_data_at`; its values are dropped.
 //! - A batch in stage `completed` or `cancelled` takes no new values.
 //! - Each value becomes one measurement with source `device`. The event
 //!   `batch.measurement_added` then reaches the SSE stream.
@@ -108,17 +109,35 @@ pub async fn apply(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<u32, H
     db::set_workspace_id(tx, batch.workspace_id)
         .await
         .map_err(|e| HandlerError::Retry(e.to_string()))?;
-    let device: Option<(Option<Uuid>,)> = sqlx::query_as(
+    let device: Option<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
         "UPDATE devices SET last_data_at = $2 WHERE id = $1 AND deleted_at IS NULL
-         RETURNING batch_id",
+         RETURNING batch_id, vessel_id",
     )
     .bind(batch.device_id)
     .bind(batch.received_at)
     .fetch_optional(&mut *tx)
     .await
     .map_err(dberr)?;
-    let Some((Some(batch_id),)) = device else {
-        tracing::info!(device_id = %batch.device_id, "reading dropped: no device or no batch");
+    let batch_id = match device {
+        Some((Some(id), None)) => Some(id),
+        Some((None, Some(vessel_id))) => sqlx::query_scalar(
+            "SELECT o.batch_id FROM vessel_occupancies o
+                 JOIN vessels v ON v.id = o.vessel_id AND v.workspace_id = o.workspace_id
+                 WHERE o.vessel_id = $1 AND o.workspace_id = $2
+                   AND o.status = 'actual' AND o.deleted_at IS NULL
+                   AND v.deleted_at IS NULL AND o.period @> $3::timestamptz",
+        )
+        .bind(vessel_id)
+        .bind(batch.workspace_id)
+        .bind(batch.received_at)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(dberr)?,
+        // Fail closed for legacy rows with two targets. Do not resume a stale batch link.
+        _ => None,
+    };
+    let Some(batch_id) = batch_id else {
+        tracing::info!(device_id = %batch.device_id, "reading dropped: no active target");
         return Ok(0);
     };
     let row: Option<(String, i64)> =
