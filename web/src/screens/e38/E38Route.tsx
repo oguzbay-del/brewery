@@ -40,7 +40,16 @@ function rowsFor(text: E38Text, bjcp: Style | undefined, ba: Style | undefined):
     .filter((row) => row.bjcp !== '' || row.ba !== '');
 }
 
-export function E38Route({ workspaceId, bjcpGuideId, baGuideId }: E38RouteProps) {
+export function E38Route(props: E38RouteProps) {
+  return (
+    <E38RouteContent
+      key={JSON.stringify([props.workspaceId, props.bjcpGuideId, props.baGuideId])}
+      {...props}
+    />
+  );
+}
+
+function E38RouteContent({ workspaceId, bjcpGuideId, baGuideId }: E38RouteProps) {
   const text = e38Text();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -53,9 +62,10 @@ export function E38Route({ workspaceId, bjcpGuideId, baGuideId }: E38RouteProps)
       listGuideStyles(workspaceId, baGuideId, controller.signal),
       listStyleMappings(workspaceId, bjcpGuideId, baGuideId, controller.signal),
     ])
-      .then(([bjcp, ba, mappings]) =>
-        setLoad({ kind: 'ready', bjcp: bjcp.items, ba: ba.items, mappings: mappings.items }),
-      )
+      .then(([bjcp, ba, mappings]) => {
+        if (controller.signal.aborted) return;
+        setLoad({ kind: 'ready', bjcp: bjcp.items, ba: ba.items, mappings: mappings.items });
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         setLoad({ kind: 'failed', status: error instanceof ApiError ? error.status : null });
