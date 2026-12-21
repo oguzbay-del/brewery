@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -91,5 +91,58 @@ describe('YeastStarter', () => {
     renderStarter();
     expect(await screen.findByLabelText('Yeast')).toBeInTheDocument();
     expect(api.calculateYeastStarter).not.toHaveBeenCalled();
+  });
+
+  it('clears the plan when an input changes after a successful calculation', async () => {
+    api.listYeasts.mockResolvedValue({ items: [yeast], next_cursor: null });
+    api.calculateYeastStarter.mockResolvedValue(plan);
+    renderStarter();
+    await fillForm();
+    expect(await screen.findByText('78 %')).toBeInTheDocument();
+    expect(screen.getByText('Target not reached')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Wort volume (L)'), { target: { value: '25' } });
+
+    expect(screen.queryByText('78 %')).not.toBeInTheDocument();
+    expect(screen.queryByText('200 billion cells')).not.toBeInTheDocument();
+    expect(screen.queryByText('150 g')).not.toBeInTheDocument();
+    expect(screen.queryByText('Target not reached')).not.toBeInTheDocument();
+  });
+
+  it('ignores a pending answer after an input change and shows the new plan', async () => {
+    api.listYeasts.mockResolvedValue({ items: [yeast], next_cursor: null });
+    let resolvePending: (value: typeof plan) => void = () => {};
+    const pendingPlan = new Promise<typeof plan>((resolve) => {
+      resolvePending = resolve;
+    });
+    api.calculateYeastStarter.mockReturnValueOnce(pendingPlan);
+    renderStarter();
+    await fillForm();
+    expect(api.calculateYeastStarter).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(screen.getByLabelText('Wort volume (L)'), { target: { value: '25' } });
+    await act(async () => {
+      resolvePending(plan);
+      await pendingPlan;
+    });
+    expect(screen.queryByText('78 %')).not.toBeInTheDocument();
+    expect(screen.queryByText('Target not reached')).not.toBeInTheDocument();
+
+    const nextPlan = { ...plan, viability_pct: 81, required_cells_billion: 210 };
+    api.calculateYeastStarter.mockResolvedValue(nextPlan);
+    fireEvent.click(screen.getByRole('button', { name: 'Calculate starter' }));
+
+    expect(await screen.findByText('81 %')).toBeInTheDocument();
+    expect(screen.getByText('210 billion cells')).toBeInTheDocument();
+    expect(api.calculateYeastStarter).toHaveBeenCalledTimes(2);
+    expect(api.calculateYeastStarter).toHaveBeenLastCalledWith('w', {
+      yeast_id: 'y-1',
+      quantity: 1,
+      packaged_on: '2026-12-19',
+      method: 'stir_plate',
+      volume_l: 25,
+      og_sg: 1.05,
+      target_cells_billion: null,
+    });
   });
 });
