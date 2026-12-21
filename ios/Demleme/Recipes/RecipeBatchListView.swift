@@ -33,6 +33,9 @@ struct RecipeBatchListView: View {
     @State private var pageRequest = 0
     @State private var reloadRequest = 0
     @State private var selected: RecipeBatchListRow?
+    @State private var columnVisibility = NavigationSplitViewVisibility.automatic
+    /// The column on top when the split view collapses (iPhone). A row tap moves to the detail.
+    @State private var compactColumn = NavigationSplitViewColumn.content
 
     /// `initialKind` selects the list that opens first: the Recipes tab opens recipes, the
     /// Batches tab opens batches. The user can still switch in the sidebar.
@@ -89,10 +92,11 @@ struct RecipeBatchListView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility, preferredCompactColumn: $compactColumn) {
             List {
                 Button {
                     request.kind = .recipes
+                    compactColumn = .content
                 } label: {
                     Label(UiText.text("nav.recipes"), systemImage: "book")
                 }
@@ -100,6 +104,7 @@ struct RecipeBatchListView: View {
                 .accessibilityIdentifier("recipe_batch_list.recipes")
                 Button {
                     request.kind = .batches
+                    compactColumn = .content
                 } label: {
                     Label(UiText.text("nav.batches"), systemImage: "list.bullet")
                 }
@@ -194,6 +199,7 @@ struct RecipeBatchListView: View {
                     Button {
                         selected = row
                         onSelect(row)
+                        if detail?(row) != nil { compactColumn = .detail }
                     } label: {
                         HStack(spacing: DemlemeMetric.space2) {
                             rowLabel(row)
