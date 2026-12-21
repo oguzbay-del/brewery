@@ -25,12 +25,7 @@
       "Bash(git show:*)",
       "Bash(ls:*)",
       "Bash(grep:*)",
-      "Bash(curl http://localhost:*)",
-      "Bash(curl -s http://localhost:*)",
-      "Bash(curl -sf http://localhost:*)",
-      "Bash(curl http://127.0.0.1:*)",
-      "Bash(curl -s http://127.0.0.1:*)",
-      "Bash(curl -sf http://127.0.0.1:*)"
+      "Bash(curl:*)"
     ],
     "deny": [
       "Bash(git push --force:*)",
