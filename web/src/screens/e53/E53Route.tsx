@@ -31,6 +31,7 @@ export function E53Route({ workspaceId, onSaved }: E53RouteProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [forbidden, setForbidden] = useState(false);
   const idempotencyKey = useRef(crypto.randomUUID());
+  const rejectedPayload = useRef<string | null>(null);
 
   const onSubmit = useCallback(() => {
     setNameError(undefined);
@@ -47,6 +48,15 @@ export function E53Route({ workspaceId, onSaved }: E53RouteProps) {
       const value = values[id];
       if (typeof value === 'number') body[field] = value;
     }
+    const payload = JSON.stringify(body);
+    // Only a verified field-validation rejection releases the key: a corrected
+    // payload gets a fresh key, an unchanged retry keeps the rejected one.
+    if (rejectedPayload.current !== null && rejectedPayload.current !== payload) {
+      idempotencyKey.current = crypto.randomUUID();
+    }
+    // Clear the old evidence before the request. A new verified field rejection
+    // records it again, so an ambiguous failure cannot keep stale evidence.
+    rejectedPayload.current = null;
     setIsSubmitting(true);
     createWaterProfile(workspaceId, body, idempotencyKey.current)
       .then((profile) => {
@@ -75,7 +85,10 @@ export function E53Route({ workspaceId, onSaved }: E53RouteProps) {
             }
           }
           setIonErrors(nextIons);
-          if (handled) return;
+          if (handled) {
+            rejectedPayload.current = payload;
+            return;
+          }
         }
         setFormError(text.saveError);
       })
