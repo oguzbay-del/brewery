@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -65,6 +65,47 @@ describe('E27Route', () => {
       { name: 'New', steps: [] },
       expect.any(String),
     );
+  });
+
+  it('starts a blank draft when moving from edit to create', async () => {
+    api.getFermentationProfile.mockResolvedValue(profile);
+    api.createFermentationProfile.mockResolvedValue({ ...profile, id: 'new' });
+    const { rerender } = render(<E27Route workspaceId="w" profileId="p1" />);
+    expect(await screen.findByLabelText(text.name)).toHaveValue('Ale');
+    rerender(<E27Route workspaceId="w" />);
+    const input = screen.getByLabelText(text.name);
+    expect(input).toHaveValue('');
+    expect(screen.queryByLabelText(text.stepName)).not.toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'New' } });
+    fireEvent.click(screen.getByRole('button', { name: text.save }));
+    await waitFor(() =>
+      expect(api.createFermentationProfile).toHaveBeenCalledWith(
+        'w',
+        { name: 'New', steps: [] },
+        expect.any(String),
+      ),
+    );
+    expect(api.updateFermentationProfile).not.toHaveBeenCalled();
+  });
+
+  it('does not publish a save completed after navigating to a new draft', async () => {
+    api.getFermentationProfile.mockResolvedValue(profile);
+    let finishSave: (value: typeof profile) => void = () => {};
+    api.updateFermentationProfile.mockReturnValue(
+      new Promise<typeof profile>((resolve) => {
+        finishSave = resolve;
+      }),
+    );
+    const onSaved = vi.fn();
+    const { rerender } = render(<E27Route workspaceId="w" profileId="p1" onSaved={onSaved} />);
+    fireEvent.change(await screen.findByLabelText(text.name), { target: { value: 'Lager' } });
+    fireEvent.click(screen.getByRole('button', { name: text.save }));
+    expect(api.updateFermentationProfile).toHaveBeenCalledTimes(1);
+    rerender(<E27Route workspaceId="w" onSaved={onSaved} />);
+    await act(async () => finishSave({ ...profile, name: 'Lager' }));
+    expect(screen.getByLabelText(text.name)).toHaveValue('');
+    expect(screen.queryByText(text.saved)).not.toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
   });
 
   it('updates the created profile on the next save', async () => {

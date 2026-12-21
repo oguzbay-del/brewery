@@ -26,7 +26,7 @@ Read this file before you write an issue for the DeepSeek agent. Rules: `gelisti
 - Do not write `/c-onay` yourself. Only Claude or the owner approves class C, after a design check. The approval comment holds the hash of the issue text.
 - Do not edit the issue text after the approval. The approval ends and the run is refused.
 - A dependency needs the extra word `bagimlilik` in the approval. Claude gives it after an architecture review.
-- These paths are always closed: `.github/**`, `adr/**`, `gelistirme/**`, `CLAUDE.md` files, `AGENTS.md`, baselines and snapshots, secrets.
+- These paths are always closed: `.github/**`, `adr/**`, `gelistirme/**`, `CLAUDE.md` files, `AGENTS.md`, `REVIEW.md`, `.claude/**`, baselines and snapshots, secrets.
 
 ## After the run
 

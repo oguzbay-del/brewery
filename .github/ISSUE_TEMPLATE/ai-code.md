@@ -26,6 +26,7 @@ No approval opens .github, adr, gelistirme, CLAUDE.md, AGENTS.md, baselines or s
 ## Teknik Uygulama Talimatları
 
 <!-- Adım adım, net. Hangi bileşen, hangi davranış, hangi mevcut dosyayı örnek al. -->
+<!-- İsteğe bağlı plan (belgeler/sablonlar/plan.md): iş sırası, riskler ve kanıt testi. Eksik olması işin alınmasını durdurmaz. -->
 
 ## Kabul Kriterleri
 

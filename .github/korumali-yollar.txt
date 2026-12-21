@@ -19,6 +19,8 @@ gelistirme/ISLER.md
 gelistirme/DURUM.md
 CLAUDE.md
 **/CLAUDE.md
+REVIEW.md
+.claude/**
 .github/scripts/**
 sunucu/crates/api/src/billing_api.rs
 sunucu/crates/support/src/webhook.rs

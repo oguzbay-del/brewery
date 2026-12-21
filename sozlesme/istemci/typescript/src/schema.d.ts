@@ -551,41 +551,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/me/onboarding": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Returns the onboarding progress of the signed-in user. */
-        get: operations["onboarding_get"];
-        /** Records one onboarding step and runs the workspace and equipment logic for it. */
-        put: operations["onboarding_update"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/me/onboarding/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Ends onboarding and returns the workspace. */
-        post: operations["onboarding_complete"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/me/passkeys": {
         parameters: {
             query?: never;
@@ -1572,10 +1537,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists the saved views of the caller and the views shared with the workspace. */
+        /** Lists the saved views of the caller. */
         get: operations["dashboardview_list"];
         put?: never;
-        /** Creates a saved view. A `workspace` view needs `workspace.manage`. */
+        /** Creates a personal saved view. Only Business mode edits the layout. */
         post: operations["dashboardview_create"];
         delete?: never;
         options?: never;
@@ -1593,11 +1558,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Deletes a saved view. A `workspace` view needs `workspace.manage`. */
+        /** Deletes a personal saved view. */
         delete: operations["dashboardview_delete"];
         options?: never;
         head?: never;
-        /** Changes a saved view (merge patch). A `workspace` view needs `workspace.manage`. */
+        /** Changes a personal saved view (merge patch). Only Business mode edits the layout. */
         patch: operations["dashboardview_update"];
         trace?: never;
     };
@@ -5175,7 +5140,7 @@ export interface components {
          * @description The cards that a client may place. A closed list: the client cannot invent a card.
          * @enum {string}
          */
-        CardType: "today_steps" | "active_batches" | "stock_alerts" | "vessels" | "calendar";
+        CardType: "tasks" | "overdue" | "shift_handover" | "vessels" | "alerts" | "pending_approvals" | "fermentation_chart" | "tank_calendar" | "low_stock" | "tax_period";
         /** @description A `WebAuthn` ceremony to run on the client. */
         CeremonyStart: {
             /**
@@ -7586,44 +7551,6 @@ export interface components {
         NotificationShiftsBody: {
             /** @description The shifts. An element without `id` is new. */
             shifts: components["schemas"]["NotificationShift"][];
-        };
-        /** @description Progress of the signed-in user through onboarding. */
-        Onboarding: {
-            /** @description Steps that are done. */
-            completed_steps: string[];
-            /**
-             * Format: uuid
-             * @description Equipment profile that onboarding created.
-             */
-            equipment_id?: string | null;
-            /** @description Chosen mode, `home` or `business`. */
-            mode?: string | null;
-            /** @description Current step. */
-            step: string;
-            /**
-             * Format: uuid
-             * @description Workspace that onboarding created.
-             */
-            workspace_id?: string | null;
-        };
-        /** @description Result of the end of onboarding. */
-        OnboardingDone: {
-            /**
-             * Format: uuid
-             * @description Workspace of the user.
-             */
-            workspace_id: string;
-        };
-        /** @description Request to record one onboarding step. A retry of the same step is idempotent. */
-        OnboardingUpdate: {
-            /** @description Answers of the equipment wizard. */
-            equipment_answers?: Record<string, never> | null;
-            /** @description Mode, `home` or `business`. */
-            mode?: string | null;
-            /** @description Step that this call completes. */
-            step: string;
-            /** @description Name of the workspace to create. */
-            workspace_name?: string | null;
         };
         /** @description An active batch of the Today view. */
         OperatorActiveBatch: {
@@ -10960,7 +10887,7 @@ export interface components {
          * @description Who sees a view.
          * @enum {string}
          */
-        ViewScope: "user" | "workspace";
+        ViewScope: "user";
         /** @description A water addition line. */
         WaterAdditionLine: {
             /** @description Salt or acid (`gypsum`, `calcium_chloride`, `epsom_salt`, `baking_soda`, `chalk`, ...). */
@@ -14409,399 +14336,6 @@ export interface operations {
             /** @description Internal error */
             500: {
                 headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    onboarding_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Onboarding progress */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "completed_steps": [
-                     *         "mode",
-                     *         "workspace"
-                     *       ],
-                     *       "equipment_id": null,
-                     *       "mode": "home",
-                     *       "step": "equipment",
-                     *       "workspace_id": "0192f1c07a3b7000800000000000000a"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["Onboarding"];
-                };
-            };
-            /** @description Malformed request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Upgrade required */
-            426: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Rate limited */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Service unavailable */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    onboarding_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OnboardingUpdate"];
-            };
-        };
-        responses: {
-            /** @description Onboarding progress after the step */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "completed_steps": [
-                     *         "mode",
-                     *         "workspace"
-                     *       ],
-                     *       "equipment_id": null,
-                     *       "mode": "home",
-                     *       "step": "equipment",
-                     *       "workspace_id": "0192f1c07a3b7000800000000000000a"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["Onboarding"];
-                };
-            };
-            /** @description Malformed request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Payload too large */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unsupported media type */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Validation failed */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Upgrade required */
-            426: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Rate limited */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Service unavailable */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    onboarding_complete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The workspace of the user */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "workspace_id": "0192f1c07a3b7000800000000000000a"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["OnboardingDone"];
-                };
-            };
-            /** @description Malformed request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Payload too large */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unsupported media type */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Validation failed */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Upgrade required */
-            426: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Rate limited */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Service unavailable */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -24642,7 +24176,7 @@ export interface operations {
                      *         {
                      *           "cards": [
                      *             {
-                     *               "card_type": "today_steps",
+                     *               "card_type": "tasks",
                      *               "config": {},
                      *               "position": 0
                      *             }
@@ -24767,7 +24301,7 @@ export interface operations {
                      * @example {
                      *       "cards": [
                      *         {
-                     *           "card_type": "today_steps",
+                     *           "card_type": "tasks",
                      *           "config": {},
                      *           "position": 0
                      *         }
@@ -25086,7 +24620,7 @@ export interface operations {
                      * @example {
                      *       "cards": [
                      *         {
-                     *           "card_type": "today_steps",
+                     *           "card_type": "tasks",
                      *           "config": {},
                      *           "position": 0
                      *         }

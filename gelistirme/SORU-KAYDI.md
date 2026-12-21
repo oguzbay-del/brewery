@@ -51,6 +51,8 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K41 | #1321 E54 iPhone: "bu partiden öğren" | Sunucunun son 3 partiden ürettiği hazır öneri parti özetinde gösterilir; kullanıcı onaylayınca uygulanır. Tek partiden öneri üretilmez (plan › Kalibrasyon asistanı) | cevap (18.12.2026) |
 | K42 | #1302 E34 iPhone boş, çevrimdışı ve hata durumları | Şimdilik mevcut `PhoneStateView` kullanılır; #803 beklenmez. iPad Kit `StateView` ile birleştirme ayrı, sonraki iş | cevap (18.12.2026) |
 | K43 | #1716 / #1602 E26 rapor çalıştırma: issue göç yasaklıyordu | Göç onaylandı: 0267 (`export_jobs` içinde `scope=report` ve `result` sütunu) ve worker değişikliği bu PR ile girer (Önerilen) | cevap (20.12.2026, sahip mesajı "Göçü onayla") |
+| K44 | #1341 E56 pano kart adları (`to be verified` idi) | Konsept `pane-dz` kart seti onaylandı: Bugün kartları Görevler, Gecikenler, Vardiya devri, Tanklar; eklenebilir Uyarılar, Onay bekleyenler, Fermantasyon grafiği, Tank takvimi, Stok azalanlar, Vergi dönemi (Raporlar yetkisi) | cevap (20.12.2026, sahip mesajı "2. Ok") |
+| K45 | #1004 E10 onboarding: sunucu oturumu mu, istemci sırası mı | 06.12 kararı korunur: sunucu onboarding oturumu yok; üç taslak uç (`onboarding_get/update/complete`) sözleşmeden kaldırılır (PR #1750); #1157 kapatıldı (Önerilen) | cevap (20.12.2026, sahip mesajı "Kaldır ve kapat") |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 

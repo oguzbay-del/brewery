@@ -11,14 +11,8 @@ import { E09Route } from './E09Route';
 
 const labels = productionBoardLabels((key) => key);
 
-const vessel = { id: 'v1', name: 'Kettle 1', code: 'K-001', cleaning_status: 'clean' };
-const batch = { id: 'b1', name: 'Batch 1', code: 'B-001', stage: 'brewing' };
-
-function mockLists(): void {
-  api.apiFetch.mockImplementation((url: string) =>
-    Promise.resolve(url.includes('/vessels') ? { items: [vessel] } : { items: [batch] }),
-  );
-}
+const vessel = { id: 'v1', name: 'Kettle 1' };
+const batch = { batch_id: 'b1', recipe_name: 'Batch 1', day: 1 };
 
 afterEach(() => {
   cleanup();
@@ -26,11 +20,18 @@ afterEach(() => {
 });
 
 describe('E09Route', () => {
-  it('shows the vessel and batch lists when allowed', async () => {
-    mockLists();
+  it('shows the aggregate production board when allowed', async () => {
+    api.apiFetch.mockResolvedValue({
+      columns: [{ stage: 'brewing', batches: [batch] }],
+      unassigned_vessels: [vessel],
+    });
     render(<E09Route workspaceId="w" allowed />);
     expect(await screen.findByText('Kettle 1')).toBeInTheDocument();
     expect(await screen.findByText('Batch 1')).toBeInTheDocument();
+    expect(api.apiFetch).toHaveBeenCalledTimes(1);
+    expect(api.apiFetch).toHaveBeenCalledWith('/v1/workspaces/w/production/board', {
+      signal: expect.any(AbortSignal),
+    });
   });
 
   it('shows the denied state and does not fetch when not allowed', () => {

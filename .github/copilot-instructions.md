@@ -47,3 +47,4 @@
 ## Ambiguity
 - Ask at most one brief question when requirements are genuinely ambiguous.
 - If the answer is implied by existing code or convention, choose the safe default and proceed.
+- Write the plan of the change in the PR body first (`belgeler/sablonlar/plan.md`). When you review a pull request, apply `REVIEW.md`.
