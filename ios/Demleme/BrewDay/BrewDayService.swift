@@ -86,15 +86,18 @@ struct LiveBrewDayService: BrewDayService {
             input_source: "manual",
             status: change.status.rawValue
         )
+        // The generated header parameter percent-encodes the quotes of the entity tag, so the
+        // middleware sets `If-Match` as it is.
         let ifMatch = version.map { "\"\($0)\"" }
         let data = try await capture {
-            let output = try await api.client.batchstep_update(
-                .init(
-                    path: .init(workspace_id: workspaceID, id: batchID, step_id: change.stepID),
-                    headers: .init(If_hyphen_Match: ifMatch),
-                    body: .application_merge_hyphen_patch_plus_json(patch)
+            let output = try await APIClient.withHeaders(ifMatch: ifMatch) {
+                try await api.client.batchstep_update(
+                    .init(
+                        path: .init(workspace_id: workspaceID, id: batchID, step_id: change.stepID),
+                        body: .application_merge_hyphen_patch_plus_json(patch)
+                    )
                 )
-            )
+            }
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
         return try BrewDayDecoding.step(data: data)
