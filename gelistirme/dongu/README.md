@@ -105,6 +105,7 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 
 ### 6.3 Review and task comments
 
+- Each reviewer (Claude, ChatGPT/Codex, Copilot and the provider peer review) applies `REVIEW.md`: three passes (bug, security, compliance), severity P0 to P3, at most 5 nits and no report of what CI already finds. The compliance pass compares the diff with the plan of the change (11.8).
 - Claude reviews a ChatGPT PR. If changes are necessary, Claude writes one review with all points, then one `fix-request` comment: "Fix the review points in the latest Claude review on this PR. Push to this branch." Use the Codex task trigger only under this section. Claude sets `loop:fix-requested`.
 - When the head SHA changes, Claude reviews again (new `ref`, round + 1). When the PR is good, Claude removes `loop:fix-requested` and merges by section 7.
 - Codex reviews Claude PRs automatically (Codex setting). Codex reports only P0 and P1 points. Claude fixes each valid point on its branch and writes one `fix-done` marker with the list. Claude does not answer a point that it rejects more than once; it writes the reason in the `fix-done` comment.
@@ -294,6 +295,16 @@ A product screen task writes five items in its issue or PR: the screen key (`E01
 - Do not make a new screen, a different navigation or a new account rule. Claude resolves a plan and concept gap.
 - A screen is complete only when the required platforms, the API link, the acceptance tests, the required CI and review, the main merge and the real visual evidence pass. A draft, an open PR, a green CI or a one-platform merge is not a complete screen.
 - This section changes no merge, security, production or permission rule.
+
+### 11.8 Plan before code (owner decision, 2026-12-20)
+
+Write the plan of a change before the code. The template and the place of the plan are in `belgeler/sablonlar/plan.md`.
+
+- The plan names the files that change, the order of work, the risks and the proof (tests or evidence).
+- The plan does not keep a status or an owner. The `assigned-*` and `status:*` labels stay the only task state (section 3).
+- A pull request of Claude, ChatGPT/Codex or Copilot has the plan in its body (`.github/pull_request_template.md`). For a DeepSeek or Kaptan task, the issue body is the plan. A missing plan line does not stop the pickup of a ready task (section 12).
+- When the work leaves the plan, update the plan in the same push and write a `## Plan deviation` section.
+- This section changes no pickup, label, merge, security, production or permission rule.
 
 ## 12. DeepSeek agent (owner approval 2026-11-29)
 

@@ -37,6 +37,7 @@ class Classify(unittest.TestCase):
     def test_hard_paths(self):
         for path in [".github/workflows/deepseek-agent.yml", ".github/scripts/deepseek-gate.py",
                      ".github/korumali-yollar.txt", "CLAUDE.md", "web/CLAUDE.md", "AGENTS.md",
+                     "REVIEW.md", ".claude/settings.json", ".claude/hooks/gristora_hook.py",
                      "adr/0017-x.md", "gelistirme/ISLER.md", "gelistirme/dongu/README.md",
                      "marketing-site/CHATGPT-SCOPE.md", "web/e2e/a-snapshots/x.png",
                      "ios/DemlemeUITests/Baselines/a.png", "web/.env"]:
