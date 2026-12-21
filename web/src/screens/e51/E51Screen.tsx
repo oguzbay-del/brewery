@@ -9,6 +9,7 @@ import {
   SummaryCard,
   type SummaryCardProps,
 } from '../../kit';
+import { e51Text } from './text';
 import './E51Screen.css';
 
 interface Contribution {
@@ -43,19 +44,26 @@ export type E51ScreenProps = {
 );
 
 function CalculationView({ calculation }: { calculation: CalculationExplanation }) {
+  const text = e51Text();
+  const { source } = calculation;
+  const sourceName =
+    source === 'stored' || source === 'engine' ? text.source[source] : text.source.unknown;
   return (
     <section className="e51-panel">
       <p className="e51-calculation-meta">
-        {`${calculation.source} · schema v${calculation.schema_version} · engine ${calculation.engine_version}`}
+        {`${text.sourceLabel}: ${sourceName} · ${text.schema} v${calculation.schema_version} · ${text.engine} ${calculation.engine_version}`}
       </p>
       {calculation.metrics.map((metric) => (
         <div key={metric.metric} className="e51-metric">
           <h2>
             {metric.metric} = {metric.value} {metric.unit}
           </h2>
-          <p className="e51-precision">precision {metric.precision}</p>
+          <p className="e51-precision">
+            {text.precision}: {metric.precision}
+          </p>
         </div>
       ))}
+      <p>{text.detailsUnavailable}</p>
     </section>
   );
 }

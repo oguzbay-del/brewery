@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
+import { setSessionLocale } from '../../i18n/catalog';
 import { getCalculationExplanation, type CalculationExplanation } from './api';
 import { E51Route } from './E51Route';
 import { e51Text } from './text';
@@ -8,7 +9,7 @@ import { e51Text } from './text';
 vi.mock('./api');
 
 const get = vi.mocked(getCalculationExplanation);
-const text = e51Text();
+const text = e51Text('en');
 
 function result(source: 'stored' | 'engine', value: number): CalculationExplanation {
   return {
@@ -20,16 +21,49 @@ function result(source: 'stored' | 'engine', value: number): CalculationExplanat
 }
 
 describe('E51Route', () => {
-  beforeEach(() => get.mockReset());
-  afterEach(cleanup);
+  beforeEach(() => {
+    get.mockReset();
+    setSessionLocale('en');
+  });
+  afterEach(() => {
+    cleanup();
+    setSessionLocale(null);
+  });
 
   it('shows loading and the server value and source', async () => {
     get.mockResolvedValueOnce(result('stored', 38));
     render(<E51Route workspaceId="w" versionId="v" metric="ibu" />);
     expect(screen.getByRole('status')).toHaveTextContent(text.loading);
     expect(await screen.findByRole('heading', { name: 'ibu = 38 IBU' })).toBeVisible();
-    expect(screen.getByText('stored · schema v1 · engine 0.1.0')).toBeVisible();
+    expect(
+      screen.getByText('Source: Saved result · Schema v1 · Calculation engine 0.1.0'),
+    ).toBeVisible();
     expect(get).toHaveBeenCalledExactlyOnceWith('w', 'v', 'ibu', expect.any(AbortSignal));
+  });
+
+  it.each([
+    ['stored', 'Kayıtlı sonuç'],
+    ['engine', 'Motorun hesapladığı sonuç'],
+  ] as const)(
+    'localizes the %s source in Turkish without changing the result',
+    async (source, label) => {
+      setSessionLocale('tr');
+      get.mockResolvedValueOnce(result(source, 38));
+      render(<E51Route workspaceId="w" versionId="v" />);
+      expect(await screen.findByRole('heading', { name: 'ibu = 38 IBU' })).toBeVisible();
+      expect(screen.getByText(`Kaynak: ${label} · Şema v1 · Hesaplama motoru 0.1.0`)).toBeVisible();
+      expect(screen.getByText('Hassasiyet: 1')).toBeVisible();
+      expect(screen.getByText('Bu yanıtta formül adı ve girdiler yer almıyor.')).toBeVisible();
+    },
+  );
+
+  it('shows an unknown source without misidentifying a new server value', async () => {
+    get.mockResolvedValueOnce({ ...result('stored', 38), source: 'future-source' });
+    render(<E51Route workspaceId="w" versionId="v" />);
+    expect(await screen.findByRole('heading', { name: 'ibu = 38 IBU' })).toBeVisible();
+    expect(
+      screen.getByText('Source: Unknown · Schema v1 · Calculation engine 0.1.0'),
+    ).toBeVisible();
   });
 
   it('shows an empty state for a server response with no metrics', async () => {
