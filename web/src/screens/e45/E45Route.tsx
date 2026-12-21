@@ -19,6 +19,16 @@ function localDate(now: Date): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
+function tourDate(value: string, locale: ReturnType<typeof resolveLocale>) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return undefined;
+  const day = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== value) return undefined;
+  return {
+    value,
+    label: new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(day),
+  };
+}
+
 function rows(tour: TankTour, locale: ReturnType<typeof resolveLocale>): E45TankTourRow[] {
   const formatter = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
@@ -86,6 +96,7 @@ function E45RouteContent({ workspaceId, date }: { workspaceId: string; date: str
   return (
     <E45Screen
       text={text}
+      tourDate={load.kind === 'ready' ? tourDate(load.tour.date, locale) : undefined}
       state={load.kind}
       rows={load.kind === 'ready' ? rows(load.tour, locale) : []}
       onPrint={() => window.print()}

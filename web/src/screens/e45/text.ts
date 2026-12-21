@@ -7,6 +7,7 @@ const text: Record<'tr' | 'en', E45Text> = {
     description: 'Review tank occupancy, recent measurements and alerts.',
     tableLabel: 'Tanks on this tour',
     printLabel: 'Print',
+    tourDateLabel: 'Tour date',
     columns: {
       vessel: 'Tank',
       batch: 'Batch',
@@ -27,6 +28,7 @@ const text: Record<'tr' | 'en', E45Text> = {
     description: 'Tank doluluğunu, son ölçümleri ve uyarıları inceleyin.',
     tableLabel: 'Turdaki tanklar',
     printLabel: 'Yazdır',
+    tourDateLabel: 'Tur tarihi',
     columns: {
       vessel: 'Tank',
       batch: 'Parti',

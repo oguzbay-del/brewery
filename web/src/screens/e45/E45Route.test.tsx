@@ -1,12 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
+import { setSessionLocale } from '../../i18n/catalog';
 import { getTankTour, type TankTour } from './api';
 import { E45Route } from './E45Route';
 import { e45Text } from './text';
 
 vi.mock('./api');
-const text = e45Text();
+const text = e45Text('en');
 const get = vi.mocked(getTankTour);
 const date = '2026-12-21';
 
@@ -35,9 +36,13 @@ function tour(vessel_name: string): TankTour {
 }
 
 describe('E45 daily tank tour', () => {
-  beforeEach(() => get.mockReset());
+  beforeEach(() => {
+    get.mockReset();
+    setSessionLocale('en');
+  });
   afterEach(() => {
     cleanup();
+    setSessionLocale(null);
     vi.restoreAllMocks();
   });
 
@@ -61,6 +66,30 @@ describe('E45 daily tank tour', () => {
     expect(get).toHaveBeenCalledExactlyOnceWith('w', date, expect.any(AbortSignal));
     fireEvent.click(screen.getByRole('button', { name: text.printLabel }));
     expect(print).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['en', /Tour date: December 22, 2026/],
+    ['tr', /Tur tarihi: 22 Aralık 2026/],
+  ] as const)(
+    'shows the server calendar date in %s without moving it across time zones',
+    async (locale, label) => {
+      setSessionLocale(locale);
+      get.mockResolvedValueOnce({ ...tour('Tank A'), date: '2026-12-22' });
+      render(<E45Route workspaceId="w" date={date} />);
+      expect(screen.queryByText(/Tour date:|Tur tarihi:/)).not.toBeInTheDocument();
+      await screen.findByRole('rowheader', { name: 'Tank A' });
+      const dateLine = screen.getByText(locale === 'tr' ? 'Tur tarihi:' : 'Tour date:');
+      expect(dateLine).toHaveTextContent(label);
+      expect(dateLine.querySelector('time')).toHaveAttribute('datetime', '2026-12-22');
+    },
+  );
+
+  it('does not print a misleading date when the server date is malformed', async () => {
+    get.mockResolvedValueOnce({ ...tour('Tank A'), date: '2026-02-31' });
+    render(<E45Route workspaceId="w" date={date} />);
+    expect(await screen.findByRole('rowheader', { name: 'Tank A' })).toBeVisible();
+    expect(screen.queryByText(/Tour date:/)).not.toBeInTheDocument();
   });
 
   it('does not invent missing tasks or render a malformed planned end as a date', async () => {
@@ -122,6 +151,7 @@ describe('E45 daily tank tour', () => {
     expect(await screen.findByRole('rowheader', { name: 'Tank A' })).toBeVisible();
     rerender(<E45Route workspaceId="b" date={date} />);
     expect(screen.getByText(text.loadingTitle)).toBeVisible();
+    expect(screen.queryByText('Tour date:')).not.toBeInTheDocument();
     expect(screen.queryByRole('rowheader', { name: 'Tank A' })).not.toBeInTheDocument();
     rerender(<E45Route workspaceId="b" date="2026-12-22" />);
     expect(await screen.findByRole('rowheader', { name: 'Tank C' })).toBeVisible();
