@@ -129,11 +129,29 @@ describe('E53Route', () => {
     );
     render(<E53Route workspaceId="w" />);
     fill(text.name, 'Tap');
+    fill(text.calcium, '50');
     submit();
     expect(await screen.findByText(text.invalidValue)).toBeInTheDocument();
     await waitForSubmitEnabled();
+    // The rejected field stays invalid until the user edits it. Restore the
+    // exact rejected value with an intermediate edit so the retry is unchanged.
+    fill(text.calcium, '60');
+    fill(text.calcium, '50');
     submit();
-    await waitFor(() => expect(api.createWaterProfile).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText(text.invalidValue)).toBeInTheDocument();
+    expect(api.createWaterProfile).toHaveBeenCalledTimes(2);
+    expect(api.createWaterProfile).toHaveBeenNthCalledWith(
+      1,
+      'w',
+      { kind: 'source', name: 'Tap', calcium_mg_l: 50 },
+      expect.any(String),
+    );
+    expect(api.createWaterProfile).toHaveBeenNthCalledWith(
+      2,
+      'w',
+      { kind: 'source', name: 'Tap', calcium_mg_l: 50 },
+      expect.any(String),
+    );
     const keys = sentKeys();
     expect(keys).toHaveLength(2);
     expect(keys[1]).toBe(keys[0]);
@@ -150,16 +168,38 @@ describe('E53Route', () => {
       .mockResolvedValueOnce({ id: 'p1' });
     render(<E53Route workspaceId="w" />);
     fill(text.name, 'Tap');
+    fill(text.calcium, '50');
     submit();
     expect(await screen.findByText(text.invalidValue)).toBeInTheDocument();
     await waitForSubmitEnabled();
+    // Clear the rejected field error while restoring the exact rejected value.
+    fill(text.calcium, '60');
+    fill(text.calcium, '50');
     submit();
     expect(await screen.findByText(text.saveError)).toBeInTheDocument();
     await waitForSubmitEnabled();
-    fill(text.calcium, '50');
+    fill(text.calcium, '60');
     submit();
     expect(await screen.findByText(text.saved)).toBeInTheDocument();
     expect(api.createWaterProfile).toHaveBeenCalledTimes(3);
+    expect(api.createWaterProfile).toHaveBeenNthCalledWith(
+      1,
+      'w',
+      { kind: 'source', name: 'Tap', calcium_mg_l: 50 },
+      expect.any(String),
+    );
+    expect(api.createWaterProfile).toHaveBeenNthCalledWith(
+      2,
+      'w',
+      { kind: 'source', name: 'Tap', calcium_mg_l: 50 },
+      expect.any(String),
+    );
+    expect(api.createWaterProfile).toHaveBeenNthCalledWith(
+      3,
+      'w',
+      { kind: 'source', name: 'Tap', calcium_mg_l: 60 },
+      expect.any(String),
+    );
     const keys = sentKeys();
     expect(keys).toHaveLength(3);
     expect(keys[1]).toBe(keys[0]);
