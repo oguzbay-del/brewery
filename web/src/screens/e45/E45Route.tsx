@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/errors';
+import { resolveLocale } from '../../i18n/catalog';
 import { getTankTour, type TankTour } from './api';
 import { E45Screen, type E45TankTourRow } from './E45Screen';
 import { e45Text } from './text';
@@ -18,7 +19,15 @@ function localDate(now: Date): string {
   return `${now.getFullYear()}-${month}-${day}`;
 }
 
-function rows(tour: TankTour): E45TankTourRow[] {
+function rows(tour: TankTour, locale: ReturnType<typeof resolveLocale>): E45TankTourRow[] {
+  const formatter = new Intl.DateTimeFormat(locale, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  });
   return tour.items.map((item) => ({
     id: item.vessel_id,
     vesselName: item.vessel_name,
@@ -27,7 +36,19 @@ function rows(tour: TankTour): E45TankTourRow[] {
     daysInVessel: item.days_in_vessel,
     lastMeasurement: item.last_measurement,
     alerts: item.alerts,
+    nextTask: item.next_task
+      ? {
+          name: item.next_task.name,
+          plannedEndAt: item.next_task.planned_end_at,
+          plannedEndLabel: plannedEndLabel(item.next_task.planned_end_at, formatter),
+        }
+      : null,
   }));
+}
+
+function plannedEndLabel(value: string, formatter: Intl.DateTimeFormat): string | undefined {
+  const end = new Date(value);
+  return Number.isNaN(end.getTime()) ? undefined : formatter.format(end);
 }
 
 export function E45Route({ workspaceId, date = localDate(new Date()) }: E45RouteProps) {
@@ -41,7 +62,8 @@ export function E45Route({ workspaceId, date = localDate(new Date()) }: E45Route
 }
 
 function E45RouteContent({ workspaceId, date }: { workspaceId: string; date: string }) {
-  const text = e45Text();
+  const locale = resolveLocale();
+  const text = e45Text(locale);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -65,7 +87,7 @@ function E45RouteContent({ workspaceId, date }: { workspaceId: string; date: str
     <E45Screen
       text={text}
       state={load.kind}
-      rows={load.kind === 'ready' ? rows(load.tour) : []}
+      rows={load.kind === 'ready' ? rows(load.tour, locale) : []}
       onPrint={() => window.print()}
       onRetry={() => {
         setLoad({ kind: 'loading' });
