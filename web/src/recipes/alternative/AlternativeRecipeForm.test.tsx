@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 import { AlternativeRecipeForm, type AlternativeRecipeLabels } from './AlternativeRecipeForm';
@@ -83,6 +83,31 @@ describe('AlternativeRecipeForm', () => {
     },
   );
 
+  it('clears the previous success when editing and waits for the next server result', async () => {
+    const first = { id: 'recipe-1', name: 'Dry cider' };
+    const second = { id: 'recipe-2', name: 'New cider' };
+    let resolveSecond: (recipe: typeof second) => void = () => {};
+    const pending = new Promise<typeof second>((resolve) => {
+      resolveSecond = resolve;
+    });
+    createRecipe.mockResolvedValueOnce(first).mockReturnValueOnce(pending);
+    const onCreated = show();
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: labels.create }));
+    expect(await screen.findByText(labels.created)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(labels.name), { target: { value: second.name } });
+    expect(screen.queryByText(labels.created)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: labels.create }));
+    expect(screen.queryByText(labels.created)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: labels.creating })).toBeDisabled();
+    expect(onCreated).toHaveBeenCalledTimes(1);
+
+    await act(async () => resolveSecond(second));
+    expect(screen.getByText(labels.created)).toBeInTheDocument();
+    expect(onCreated).toHaveBeenLastCalledWith(second);
+  });
+
   it('offers only the documented recipe kinds', () => {
     show();
     const select = screen.getByLabelText(labels.kind) as HTMLSelectElement;
@@ -98,6 +123,8 @@ describe('AlternativeRecipeForm', () => {
     fireEvent.click(screen.getByRole('button', { name: labels.create }));
     expect(screen.getByText(labels.invalidForm)).toBeInTheDocument();
     expect(createRecipe).not.toHaveBeenCalled();
+    fill();
+    expect(screen.queryByText(labels.invalidForm)).not.toBeInTheDocument();
   });
 
   it('fails closed for read-only access', () => {
