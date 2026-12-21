@@ -60,6 +60,11 @@ private struct WireBoard: Decodable {
         let day: Int
         let nextStep: String?
 
+        var rowID: String {
+            if let vessel { return "batch:\(id):vessel:\(vessel.id)" }
+            return "batch:\(id)"
+        }
+
         enum CodingKeys: String, CodingKey {
             case id = "batch_id"
             case name = "recipe_name"
@@ -77,7 +82,7 @@ private struct WireBoard: Decodable {
         let active = columns.flatMap { column in
             column.batches.map { batch in
                 OperatorTank(
-                    id: "batch:\(batch.id)",
+                    id: batch.rowID,
                     vessel: batch.vessel?.name ?? "",
                     batch: batch.name,
                     stage: DeliveryText(key: "production_board.batch_stage_\(column.stage)", fallback: column.stage)

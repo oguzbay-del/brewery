@@ -12,6 +12,8 @@ struct OperatorBoardLiveServiceTests {
         {"columns":[{"stage":"fermenting","batches":[
           {"batch_id":"0192f1c0-7a3b-7000-8000-000000000001","recipe_name":"Pale Ale",
            "day":0,"vessel":{"id":"0192f1c0-7a3b-7000-8000-000000000011","name":"FV-1"},"next_step":"Dry hop"},
+          {"batch_id":"0192f1c0-7a3b-7000-8000-000000000001","recipe_name":"Pale Ale",
+           "day":0,"vessel":{"id":"0192f1c0-7a3b-7000-8000-000000000013","name":"FV-3"},"next_step":"Dry hop"},
           {"batch_id":"0192f1c0-7a3b-7000-8000-000000000002","recipe_name":"Stout",
            "day":3,"vessel":null,"next_step":null}
         ]}],"unassigned_vessels":[{"id":"0192f1c0-7a3b-7000-8000-000000000012","name":"FV-2"}]}
@@ -21,9 +23,9 @@ struct OperatorBoardLiveServiceTests {
 
         #expect(await transport.requests == ["GET /v1/workspaces/\(workspace)/production/board"])
         #expect(board.operatorName == "Operator A")
-        #expect(board.tanks.map(\.vessel) == ["FV-1", "", "FV-2"])
-        #expect(board.tanks.map(\.batch) == ["Pale Ale", "Stout", ""])
-        #expect(Set(board.tanks.map(\.id)).count == 3)
+        #expect(board.tanks.map(\.vessel) == ["FV-1", "FV-3", "", "FV-2"])
+        #expect(board.tanks.map(\.batch) == ["Pale Ale", "Pale Ale", "Stout", ""])
+        #expect(Set(board.tanks.map(\.id)).count == 4)
         #expect(board.tanks.first?.values.first?.value == "0")
         #expect(board.tanks.first?.task == "Dry hop")
         #expect(board.tanks.allSatisfy { $0.alertPriority == nil })
