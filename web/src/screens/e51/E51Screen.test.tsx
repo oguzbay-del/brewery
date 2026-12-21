@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setSessionLocale } from '../../i18n/catalog';
 import { E51Screen, type E51ScreenProps } from './index';
 
 const breakdownProps = {
@@ -31,6 +32,9 @@ const calculationProps = {
 } satisfies E51ScreenProps;
 
 describe('E51Screen', () => {
+  beforeEach(() => setSessionLocale('en'));
+  afterEach(() => setSessionLocale(null));
+
   it('renders the supplied breakdown data and forwards actions', () => {
     render(<E51Screen {...breakdownProps} />);
     expect(screen.getByRole('heading', { name: breakdownProps.title })).toBeVisible();

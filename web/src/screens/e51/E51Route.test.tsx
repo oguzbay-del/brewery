@@ -9,7 +9,7 @@ import { e51Text } from './text';
 vi.mock('./api');
 
 const get = vi.mocked(getCalculationExplanation);
-const text = e51Text();
+const text = e51Text('en');
 
 function result(source: 'stored' | 'engine', value: number): CalculationExplanation {
   return {
