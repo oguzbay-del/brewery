@@ -2225,17 +2225,21 @@ async fn batchdeviation_resolve_requires_note_and_permission_and_cannot_reopen(p
         reopen.body
     );
     assert_eq!(reopen.body["errors"][0]["field"], "/status");
-    assert_eq!(get(&w, &list_path).await.body["items"][0], resolved.body);
-    assert_eq!(
-        post(
-            &w,
-            &list_path,
-            json!({"kind": "gravity_miss", "note": "Manual"})
-        )
-        .await
-        .status,
-        StatusCode::METHOD_NOT_ALLOWED
-    );
+    let before_manual = get(&w, &list_path).await;
+    assert_eq!(before_manual.status, StatusCode::OK);
+    assert_eq!(before_manual.body["items"][0], resolved.body);
+    // The router uses the same structured 404 for missing handlers and methods.
+    let manual = post(
+        &w,
+        &list_path,
+        json!({"kind": "gravity_miss", "note": "Manual"}),
+    )
+    .await;
+    assert_eq!(manual.status, StatusCode::NOT_FOUND, "{}", manual.body);
+    assert_eq!(manual.body["code"], "not_found");
+    let after_manual = get(&w, &list_path).await;
+    assert_eq!(after_manual.status, StatusCode::OK);
+    assert_eq!(after_manual.body["items"], before_manual.body["items"]);
     let other_batch = start_batch(&w, &version, json!({})).await;
     let wrong_batch = format!(
         "/batches/{}/deviations/{deviation}",
