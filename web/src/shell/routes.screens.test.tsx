@@ -37,6 +37,9 @@ function mockApi(extra: Handler = () => undefined) {
     const answer = extra(path, init);
     if (answer !== undefined) return Promise.resolve(answer);
     if (path === '/v1/me/session') return Promise.resolve({ workspaces: [{ id: 'w1' }] });
+    if (path === '/v1/workspaces/w1/production/board') {
+      return Promise.resolve({ columns: [], unassigned_vessels: [] });
+    }
     if (path.startsWith('/v1/meta')) {
       return Promise.resolve({
         modules: ['core', 'stock', 'production'].map((id) => ({
@@ -78,12 +81,23 @@ describe('newly routed screens', () => {
     ['#/batches/b1/fermentation', 'Fermentation readings'],
     ['#/stock/receiving', 'Stock receiving'],
     ['#/settings/connected-apps', 'Connected apps'],
-    ['#/production', 'Production board'],
     ['#/search', 'Search'],
   ])('shows the screen of %s', async (hash, heading) => {
     mockApi();
     renderAt(hash);
     expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeTruthy();
+  });
+
+  it('shows the production board after the aggregate response loads', async () => {
+    mockApi();
+    renderAt('#/production');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Production board' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'No batches.' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'No vessels.' })).toBeTruthy();
+    expect(apiFetch).toHaveBeenCalledWith(
+      '/v1/workspaces/w1/production/board',
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
   });
 
   it('shows the inventory read view', async () => {
