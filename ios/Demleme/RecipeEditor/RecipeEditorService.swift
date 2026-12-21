@@ -59,7 +59,7 @@ struct LiveRecipeEditorService: RecipeEditorService {
     func startDraft(recipeID: String) async throws -> RecipeVersionDocument {
         let workspaceID = try await requireWorkspace()
         let key = UUID().uuidString.lowercased()
-        let response = try await capture {
+        let response = try await capture(idempotencyKey: key) {
             let output = try await api.client.recipe_version_create(
                 .init(
                     path: .init(workspace_id: workspaceID, id: recipeID),
@@ -79,7 +79,7 @@ struct LiveRecipeEditorService: RecipeEditorService {
     ) async throws -> RecipeVersionDocument {
         let workspaceID = try await requireWorkspace()
         let body = try RecipeVersionPatch.make(lines)
-        let response = try await capture {
+        let response = try await capture(ifMatch: etag) {
             let output = try await api.client.recipe_version_update(
                 .init(
                     path: .init(workspace_id: workspaceID, id: versionID),
@@ -95,7 +95,7 @@ struct LiveRecipeEditorService: RecipeEditorService {
     func publish(versionID: String, etag: String, changeNote: String?) async throws -> RecipeVersionDocument {
         let workspaceID = try await requireWorkspace()
         let key = UUID().uuidString.lowercased()
-        let response = try await capture {
+        let response = try await capture(idempotencyKey: key, ifMatch: etag) {
             let output = try await api.client.recipe_version_publish(
                 .init(
                     path: .init(workspace_id: workspaceID, id: versionID),
@@ -162,10 +162,20 @@ private extension LiveRecipeEditorService {
 
     /// Runs one operation and keeps the raw body and the `ETag`. The generated types drop the
     /// version body (`type: object`), so the editor reads the JSON itself.
-    func capture(_ operation: @escaping @Sendable () async throws -> Void) async throws -> Captured {
+    ///
+    /// The generated client percent-encodes header values (an `ETag` has quotes), so the
+    /// `If-Match` and `Idempotency-Key` values also go through `APIClient.withHeaders`: the
+    /// middleware then sends them as they are.
+    func capture(
+        idempotencyKey: String? = nil,
+        ifMatch: String? = nil,
+        _ operation: @escaping @Sendable () async throws -> Void
+    ) async throws -> Captured {
         let response = APIResponseCapture()
-        try await APIClient.capturing(response) {
-            try await operation()
+        try await APIClient.withHeaders(idempotencyKey: idempotencyKey, ifMatch: ifMatch) {
+            try await APIClient.capturing(response) {
+                try await operation()
+            }
         }
         guard let data = response.data else { throw RecipeEditorServiceError.unreadableResponse }
         return Captured(data: data, etag: response.etag)
