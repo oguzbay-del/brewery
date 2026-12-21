@@ -10,7 +10,13 @@ struct BrewDayActiveStepCard: View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
             if let step = store.currentStep {
                 header(step)
+                if step.stepStatus == .running {
+                    BrewDayTimerPanel(store: store, large: large)
+                }
                 times(step)
+                if step.stepStatus == .running {
+                    BrewDayTimerControls(store: store, controlHeight: controlHeight)
+                }
                 controls(step)
                 if let next = store.nextStep {
                     Text("\(BrewDayText.nextStep): \(next.name)")

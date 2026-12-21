@@ -67,6 +67,7 @@ actor FakeBrewDayService: BrewDayService {
 final class MemoryBrewDayLocalStore: BrewDayLocalStoring {
     private let snapshots = Mutex<[String: BrewDaySnapshot]>([:])
     private let writes = Mutex<[String: [BrewDayPendingWrite]]>([:])
+    private let timers = Mutex<[String: BrewDayTimerState]>([:])
 
     func snapshot(batchID: String) -> BrewDaySnapshot? {
         snapshots.withLock { $0[batchID] }
@@ -82,6 +83,25 @@ final class MemoryBrewDayLocalStore: BrewDayLocalStoring {
 
     func savePending(_ writes: [BrewDayPendingWrite], batchID: String) {
         self.writes.withLock { $0[batchID] = writes }
+    }
+
+    func timerState(batchID: String) -> BrewDayTimerState? {
+        timers.withLock { $0[batchID] }
+    }
+
+    func saveTimerState(_ state: BrewDayTimerState?, batchID: String) {
+        timers.withLock { $0[batchID] = state }
+    }
+}
+
+/// Keeps the last alarm list of each batch.
+actor FakeBrewDayAlarms: BrewDayAlarmScheduling {
+    private(set) var scheduled: [String: [BrewDayAlarm]] = [:]
+    private(set) var calls = 0
+
+    func replace(batchID: String, alarms: [BrewDayAlarm]) async {
+        scheduled[batchID] = alarms
+        calls += 1
     }
 }
 
