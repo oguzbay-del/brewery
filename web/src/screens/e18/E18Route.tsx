@@ -75,34 +75,36 @@ export function mapRows(data: RecipeCompare, text: E18Text): E18DiffRow[] {
   return rows;
 }
 
-export function E18Route({ workspaceId, versionId, otherVersionId }: E18RouteProps) {
-  const text = e18Text();
-  const [result, setResult] = useState<{ key: string; load: Load } | null>(null);
-  const [attempt, setAttempt] = useState(0);
-
-  const key = JSON.stringify([workspaceId, versionId, otherVersionId, attempt]);
-  const load = useMemo<Load>(
-    () => (result?.key === key ? result.load : { kind: 'loading' }),
-    [key, result],
+export function E18Route(props: E18RouteProps) {
+  return (
+    <E18RouteContent
+      key={JSON.stringify([props.workspaceId, props.versionId, props.otherVersionId])}
+      {...props}
+    />
   );
+}
+
+function E18RouteContent({ workspaceId, versionId, otherVersionId }: E18RouteProps) {
+  const text = e18Text();
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
     compareRecipeVersions(workspaceId, versionId, otherVersionId, controller.signal)
       .then((data) => {
-        if (!controller.signal.aborted) setResult({ key, load: { kind: 'ready', data } });
+        if (controller.signal.aborted) return;
+        setLoad({ kind: 'ready', data });
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        setResult({
-          key,
-          load: { kind: 'failed', status: error instanceof ApiError ? error.status : null },
-        });
+        setLoad({ kind: 'failed', status: error instanceof ApiError ? error.status : null });
       });
     return () => controller.abort();
-  }, [workspaceId, versionId, otherVersionId, key]);
+  }, [workspaceId, versionId, otherVersionId, attempt]);
 
   const retry = useCallback(() => {
+    setLoad({ kind: 'loading' });
     setAttempt((n) => n + 1);
   }, []);
 
