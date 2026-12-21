@@ -76,7 +76,7 @@ enum IPadScreenKey: String, CaseIterable, Identifiable, Hashable, Sendable {
         case .e05:
             ["scanned_document_list", "scanned_document_get"]
         case .e06:
-            ["batch_list", "measurement_list"]
+            ["batch_list", "measurement_list", "batch_get", "batchstep_list", "recipe_version_get"]
         case .e07:
             ["stock_totals", "stock_lot_list", "shopping_list"]
         case .e08:
@@ -146,6 +146,8 @@ struct IPadScreenSection: Equatable, Identifiable, Sendable {
 
 struct IPadScreenSnapshot: Equatable, Sendable {
     let sections: [IPadScreenSection]
+    /// E06 batch detail: gravity and temperature chart with the profile target (T3.19).
+    var fermentationChart: FermentationChartData?
 
     var isEmpty: Bool { sections.allSatisfy(\.records.isEmpty) }
     var recordCount: Int { sections.reduce(0) { $0 + $1.records.count } }
