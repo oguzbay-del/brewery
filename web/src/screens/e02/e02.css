@@ -1,0 +1,81 @@
+.e02 {
+  display: grid;
+  gap: var(--space-5);
+  min-inline-size: 0;
+}
+
+.e02__draft {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+}
+
+.e02__no-draft {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+}
+
+.e02__no-draft p,
+.e02__calculation p {
+  margin: 0;
+  color: var(--label2);
+}
+
+.e02__no-draft button,
+.e02__retry button {
+  min-block-size: var(--tap-min);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--fill2);
+  color: var(--label);
+  font: inherit;
+  cursor: pointer;
+}
+
+.e02__no-draft button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.e02__no-draft button:focus-visible,
+.e02__retry button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.e02__calculation {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.e02__calculation h2 {
+  margin: 0;
+  font-size: var(--t-headline-size);
+  line-height: var(--t-headline-line);
+}
+
+.e02__calculation dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.e02__calculation dt {
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+}
+
+.e02__calculation dd {
+  margin: 0;
+  font-size: var(--t-title-3-size, var(--t-headline-size));
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}

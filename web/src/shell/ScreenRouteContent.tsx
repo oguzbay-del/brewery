@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { invitationLabels, recipeVersionReaderLabels } from '../i18n/productScreenLabels';
+import { invitationLabels } from '../i18n/productScreenLabels';
 import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
 import { useModuleAccess } from '../modules/ModulesProvider';
@@ -12,7 +12,6 @@ import {
   RECIPES_HASH,
   recipeHash,
   searchHitHash,
-  startBatchHash,
 } from './screenLinks';
 
 // Each screen is a separate chunk; the browser loads it when the route opens.
@@ -23,9 +22,7 @@ const AlertRulesScreen = lazy(() => import('../alerts/AlertRulesScreen'));
 const CalendarScreen = lazy(() => import('../calendar/CalendarScreen'));
 const DevicesScreen = lazy(() => import('../devices/DevicesScreen'));
 const EquipmentScreen = lazy(() => import('../equipment/EquipmentScreen'));
-const RecipeVersionReader = lazy(() =>
-  import('../recipes/editor/RecipeVersionReader').then((m) => ({ default: m.RecipeVersionReader })),
-);
+const E02Route = lazy(() => import('../screens/e02').then((m) => ({ default: m.E02Route })));
 const ImportScreen = lazy(() => import('../imports/ImportScreen'));
 const NotificationInbox = lazy(() => import('../notifications/inbox/NotificationInbox'));
 const E42Route = lazy(() => import('../screens/e42').then((m) => ({ default: m.E42Route })));
@@ -103,18 +100,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       );
     case 'E02':
       if (!params.recipeId) return null;
-      return (
-        <>
-          <RecipeVersionReader
-            workspaceId={workspaceId}
-            recipeId={params.recipeId}
-            labels={recipeVersionReaderLabels(translate)}
-          />
-          <p>
-            <a href={startBatchHash(params.recipeId)}>{translate('ui.start_batch.title')}</a>
-          </p>
-        </>
-      );
+      return <E02Route workspaceId={workspaceId} recipeId={params.recipeId} />;
     case 'E06':
       if (!params.batchId) return null;
       return <E06Route workspaceId={workspaceId} batchId={params.batchId} />;
