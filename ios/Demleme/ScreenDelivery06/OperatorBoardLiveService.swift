@@ -39,6 +39,26 @@ struct OperatorBoardLiveService: OperatorBoardService {
     }
 }
 
+private struct WireBoardBatch: Decodable {
+    let id: String
+    let name: String
+    let vessel: WireBoard.Vessel?
+    let day: Int
+    let nextStep: String?
+
+    var rowID: String {
+        if let vessel { return "batch:\(id):vessel:\(vessel.id)" }
+        return "batch:\(id)"
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id = "batch_id"
+        case name = "recipe_name"
+        case vessel, day
+        case nextStep = "next_step"
+    }
+}
+
 private struct WireBoard: Decodable {
     let columns: [Column]
     let unassignedVessels: [Vessel]
@@ -50,27 +70,7 @@ private struct WireBoard: Decodable {
 
     struct Column: Decodable {
         let stage: String
-        let batches: [Batch]
-    }
-
-    struct Batch: Decodable {
-        let id: String
-        let name: String
-        let vessel: Vessel?
-        let day: Int
-        let nextStep: String?
-
-        var rowID: String {
-            if let vessel { return "batch:\(id):vessel:\(vessel.id)" }
-            return "batch:\(id)"
-        }
-
-        enum CodingKeys: String, CodingKey {
-            case id = "batch_id"
-            case name = "recipe_name"
-            case vessel, day
-            case nextStep = "next_step"
-        }
+        let batches: [WireBoardBatch]
     }
 
     struct Vessel: Decodable {
