@@ -27,7 +27,12 @@ vi.mock('../../recipes/draft/api', () => ({
   newIdempotencyKey: vi.fn(() => 'key-1'),
 }));
 vi.mock('../../recipes/draft/lines/api', () => ({ searchIngredients: vi.fn() }));
-vi.mock('./api', () => ({ getVersionWithEtag: vi.fn(), createDraft: vi.fn() }));
+vi.mock('./api', () => ({
+  getVersionWithEtag: vi.fn(),
+  createDraft: vi.fn(),
+  publishVersion: vi.fn(),
+  submitForReview: vi.fn(),
+}));
 vi.mock('../../recipes/editor/RecipeVersionReader', async () => {
   const React = await import('react');
   return {
@@ -42,7 +47,7 @@ vi.mock('../../recipes/editor/RecipeVersionReader', async () => {
 
 import { calculateRecipeDraft, updateRecipeDraft } from '../../recipes/draft/api';
 import { getRecipe } from '../../recipes/editor/api';
-import { createDraft, getVersionWithEtag } from './api';
+import { createDraft, getVersionWithEtag, publishVersion } from './api';
 import { E02Route, editPermission, versionInputOf } from './E02Route';
 
 const text = e02Text('en');
@@ -93,6 +98,7 @@ beforeEach(() => {
   vi.mocked(createDraft).mockReset();
   vi.mocked(updateRecipeDraft).mockReset();
   vi.mocked(calculateRecipeDraft).mockReset();
+  vi.mocked(publishVersion).mockReset();
   mocks.workspace = {
     status: 'ready',
     workspaceId: 'ws-1',
@@ -145,6 +151,34 @@ describe('E02Route', () => {
     expect(result).toHaveTextContent('1.052');
     expect(result).toHaveTextContent('38');
     expect(result).toHaveTextContent('5.4');
+  });
+
+  it('publishes the saved draft and then offers the batch start', async () => {
+    vi.mocked(getRecipe)
+      .mockResolvedValueOnce(recipe('version-1'))
+      .mockResolvedValueOnce(recipe(null));
+    vi.mocked(getVersionWithEtag).mockResolvedValue({ version: draftVersion, etag: '"3"' });
+    vi.mocked(updateRecipeDraft).mockResolvedValue({ body: {}, etag: '"4"' });
+    vi.mocked(publishVersion).mockResolvedValue({ ...draftVersion, status: 'approved' });
+    renderRoute();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: `${lines.addLine}: ${lines.fermentables}` }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: draftLabels.save }));
+    await waitFor(() => expect(updateRecipeDraft).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: draftLabels.save })).toBeDisabled(),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: text.publish }));
+
+    expect(await screen.findByText(text.published)).toBeInTheDocument();
+    expect(publishVersion).toHaveBeenCalledWith('ws-1', 'version-1', '"4"');
+    expect(await screen.findByText(text.noDraft)).toBeInTheDocument();
+    const links = screen.getAllByRole('link', { name: translate('ui.start_batch.title', 'en') });
+    expect(links.length).toBeGreaterThan(1);
+    expect(links[0]).toHaveAttribute('href', '#/recipes/recipe-1/start-batch');
   });
 
   it('starts a new draft when the recipe has none', async () => {

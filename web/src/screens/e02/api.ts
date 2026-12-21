@@ -37,3 +37,28 @@ export function createDraft(
     { method: 'POST', body: {}, idempotencyKey, signal },
   );
 }
+
+/** `recipe_version_publish`: calculates and approves the draft (Home mode, or an approver). */
+export function publishVersion(
+  workspaceId: string,
+  versionId: string,
+  etag: string,
+  idempotencyKey: string = newUuid(),
+): Promise<RecipeVersion> {
+  return apiFetch<RecipeVersion>(
+    `${workspacePath(workspaceId)}/recipe-versions/${encodeURIComponent(versionId)}/publish`,
+    { method: 'POST', body: {}, ifMatch: etag, idempotencyKey },
+  );
+}
+
+/** `recipe_version_submit_review`: sends the draft to the approvers (Business mode, E20). */
+export function submitForReview(
+  workspaceId: string,
+  versionId: string,
+  etag: string,
+): Promise<{ review_state: string }> {
+  return apiFetch<{ review_state: string }>(
+    `${workspacePath(workspaceId)}/recipe-versions/${encodeURIComponent(versionId)}/submit-review`,
+    { method: 'POST', body: {}, ifMatch: etag },
+  );
+}

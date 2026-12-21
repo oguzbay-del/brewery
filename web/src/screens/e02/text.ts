@@ -13,6 +13,23 @@ export interface E02Text {
   newDraftFailed: string;
   calculationHeading: string;
   calculationSource: string;
+  publishHeading: string;
+  publishHint: string;
+  reviewHint: string;
+  publish: string;
+  publishing: string;
+  approveAndPublish: string;
+  submitReview: string;
+  submitting: string;
+  published: string;
+  inReview: string;
+  openApprovals: string;
+  needFermentable: string;
+  publishConflict: string;
+  notDraft: string;
+  publishDenied: string;
+  publishFailed: string;
+  reload: string;
 }
 
 const text: Record<E02Locale, E02Text> = {
@@ -27,6 +44,24 @@ const text: Record<E02Locale, E02Text> = {
     newDraftFailed: 'The draft could not be started.',
     calculationHeading: 'Calculated values',
     calculationSource: 'The server calculated these values from the saved draft.',
+    publishHeading: 'Approve the version',
+    publishHint:
+      'Save your changes first. A published version does not change; batches start from it.',
+    reviewHint: 'In Business mode an approver checks the version in the approval box.',
+    publish: 'Publish',
+    publishing: 'Publishing…',
+    approveAndPublish: 'Approve and publish',
+    submitReview: 'Send for review',
+    submitting: 'Sending…',
+    published: 'The version is published. You can start a batch from it.',
+    inReview: 'The version waits for approval in the approval box.',
+    openApprovals: 'Open the approval box',
+    needFermentable: 'Add at least one fermentable line, save, and then publish.',
+    publishConflict: 'The draft changed elsewhere. Load it again and try again.',
+    notDraft: 'This version is no longer a draft.',
+    publishDenied: 'You do not have the permission for this step.',
+    publishFailed: 'The step failed. Try again.',
+    reload: 'Load again',
   },
   tr: {
     editHeading: 'Tarifi düzenle',
@@ -39,6 +74,24 @@ const text: Record<E02Locale, E02Text> = {
     newDraftFailed: 'Taslak başlatılamadı.',
     calculationHeading: 'Hesaplanan değerler',
     calculationSource: 'Bu değerleri sunucu kaydedilen taslaktan hesapladı.',
+    publishHeading: 'Sürümü onayla',
+    publishHint:
+      'Önce değişikliklerini kaydet. Yayınlanan sürüm değişmez; partiler bu sürümden başlar.',
+    reviewHint: 'İşletme modunda sürümü onay kutusunda bir onaylayan kontrol eder.',
+    publish: 'Yayınla',
+    publishing: 'Yayınlanıyor…',
+    approveAndPublish: 'Onayla ve yayınla',
+    submitReview: 'İncelemeye gönder',
+    submitting: 'Gönderiliyor…',
+    published: 'Sürüm yayınlandı. Bu sürümden parti başlatabilirsin.',
+    inReview: 'Sürüm onay kutusunda onay bekliyor.',
+    openApprovals: 'Onay kutusunu aç',
+    needFermentable: 'En az bir fermente edilebilir satır ekle, kaydet, sonra yayınla.',
+    publishConflict: 'Taslak başka yerde değişti. Yeniden yükleyip tekrar dene.',
+    notDraft: 'Bu sürüm artık taslak değil.',
+    publishDenied: 'Bu adım için yetkin yok.',
+    publishFailed: 'Adım tamamlanamadı. Yeniden dene.',
+    reload: 'Yeniden yükle',
   },
 };
 

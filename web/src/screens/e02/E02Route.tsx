@@ -20,8 +20,11 @@ import {
 import { getRecipe, type Recipe, type RecipeVersion } from '../../recipes/editor/api';
 import { RecipeVersionReader } from '../../recipes/editor/RecipeVersionReader';
 import { startBatchHash } from '../../shell/screenLinks';
+
+const APPROVALS_HASH = '#/approvals';
 import { useWorkspace } from '../../workspace/useWorkspace';
 import { createDraft, getVersionWithEtag } from './api';
+import { PublishPanel, type PublishOutcome } from './PublishPanel';
 import { e02Text, type E02Text } from './text';
 import './e02.css';
 
@@ -141,9 +144,12 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
   const workspace = useWorkspace();
   const moduleAccess = useModuleAccess('core');
   const permissions = workspace.status === 'ready' ? workspace.permissions : undefined;
+  const mode = workspace.status === 'ready' ? workspace.mode : undefined;
   const [token, setToken] = useState(0);
   const [state, setState] = useState<{ key: string; draft: DraftState } | null>(null);
   const [creating, setCreating] = useState<'idle' | 'pending' | 'failed'>('idle');
+  const [savedEtag, setSavedEtag] = useState<{ key: string; etag: string } | null>(null);
+  const [outcome, setOutcome] = useState<PublishOutcome | null>(null);
   const key = JSON.stringify([workspaceId, recipeId, token]);
 
   useEffect(() => {
@@ -186,6 +192,7 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
   function startDraft(): void {
     if (creating === 'pending') return;
     setCreating('pending');
+    setOutcome(null);
     createDraft(workspaceId, recipeId).then(
       () => {
         setCreating('idle');
@@ -206,6 +213,24 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
 
   return (
     <section className="e02__draft" aria-label={text.editHeading}>
+      {outcome === 'approved' && (
+        <Callout
+          tone="success"
+          title={text.published}
+          action={<a href={startBatchHash(recipeId)}>{translate('ui.start_batch.title')}</a>}
+        >
+          {null}
+        </Callout>
+      )}
+      {outcome === 'in_review' && (
+        <Callout
+          tone="info"
+          title={text.inReview}
+          action={<a href={APPROVALS_HASH}>{text.openApprovals}</a>}
+        >
+          {null}
+        </Callout>
+      )}
       {current.kind === 'loading' && <p role="status">{text.loadingDraft}</p>}
       {current.kind === 'failed' && (
         <div role="alert" className="e02__retry">
@@ -233,32 +258,52 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
         </div>
       )}
       {current.kind === 'ready' && (
-        <RecipeDraftEditor
-          key={`${current.version.id}-${token}`}
-          mode="edit"
-          workspaceId={workspaceId}
-          versionId={current.version.id}
-          etag={current.etag}
-          initialDraft={versionInputOf(current.version)}
-          moduleAccess={moduleAccess}
-          permission={permission}
-          labels={recipeDraftEditorLabels(translate)}
-          kindOptions={kindOptions}
-          renderLineSections={(draft, onChange, disabled) => (
-            <RecipeLineEditor
-              workspaceId={workspaceId}
-              draft={draft}
-              disabled={disabled}
-              text={lineEditorText(locale)}
-              onChange={onChange}
-            />
-          )}
-          renderCalculation={(result) => (
-            <CalculationResult result={result} text={text} labels={readerLabels} />
-          )}
-          onSaved={() => onChanged()}
-          onCancel={reload}
-        />
+        <>
+          <RecipeDraftEditor
+            key={`${current.version.id}-${token}`}
+            mode="edit"
+            workspaceId={workspaceId}
+            versionId={current.version.id}
+            etag={current.etag}
+            initialDraft={versionInputOf(current.version)}
+            moduleAccess={moduleAccess}
+            permission={permission}
+            labels={recipeDraftEditorLabels(translate)}
+            kindOptions={kindOptions}
+            renderLineSections={(draft, onChange, disabled) => (
+              <RecipeLineEditor
+                workspaceId={workspaceId}
+                draft={draft}
+                disabled={disabled}
+                text={lineEditorText(locale)}
+                onChange={onChange}
+              />
+            )}
+            renderCalculation={(result) => (
+              <CalculationResult result={result} text={text} labels={readerLabels} />
+            )}
+            onSaved={(_body, etag) => {
+              setSavedEtag({ key, etag });
+              onChanged();
+            }}
+            onCancel={reload}
+          />
+          <PublishPanel
+            workspaceId={workspaceId}
+            versionId={current.version.id}
+            etag={savedEtag?.key === key ? savedEtag.etag : current.etag}
+            mode={mode}
+            permissions={permissions}
+            moduleAccess={moduleAccess}
+            text={text}
+            onDone={(result) => {
+              setOutcome(result);
+              reload();
+              onChanged();
+            }}
+            onReload={reload}
+          />
+        </>
       )}
     </section>
   );

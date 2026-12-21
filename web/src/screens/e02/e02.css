@@ -79,3 +79,57 @@
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
+
+.e02__publish {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.e02__publish h2 {
+  margin: 0;
+  font-size: var(--t-headline-size);
+  line-height: var(--t-headline-line);
+}
+
+.e02__publish p {
+  margin: 0;
+  color: var(--label2);
+}
+
+.e02__publish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.e02__publish button {
+  min-block-size: var(--tap-min);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--fill2);
+  color: var(--label);
+  font: inherit;
+  cursor: pointer;
+}
+
+.e02__publish button.e02__primary {
+  border-color: var(--tint);
+  background: var(--tint);
+  color: var(--tint-ink);
+  font-weight: 600;
+}
+
+.e02__publish button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.e02__publish button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
