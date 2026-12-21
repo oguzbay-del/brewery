@@ -183,6 +183,27 @@ describe('E39Route', () => {
     expect(list).toHaveBeenCalledTimes(2);
   });
 
+  it('never resends an expired intent and unlocks only after manual reconciliation', async () => {
+    vi.useFakeTimers();
+    list.mockResolvedValue(page);
+    move.mockRejectedValueOnce(new Error('network'));
+    render(<E39Route actorId="operator" workspaceId="expired" />);
+    await act(async () => {});
+    fillReady();
+    fireEvent.click(screen.getByRole('button', { name: text.submit }));
+    await act(async () => {});
+    vi.setSystemTime(Date.now() + 24 * 60 * 60 * 1_000);
+    fireEvent.click(screen.getByRole('button', { name: text.check }));
+    expect(screen.getByText(text.expired)).toBeVisible();
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('textbox', { name: text.volumeLabel })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: text.acknowledgeExpired }));
+    await act(async () => {});
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('textbox', { name: text.volumeLabel })).toBeEnabled();
+    expect(screen.getByRole('button', { name: text.submit })).toBeDisabled();
+  });
+
   it('shows list error and retries into the empty state', async () => {
     list
       .mockRejectedValueOnce(new ApiError(500, null))

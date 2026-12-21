@@ -202,9 +202,22 @@ function E39RouteContent({ workspaceId, scope }: { workspaceId: string; scope: s
       {load.kind === 'ready' && <p>{text.limits}</p>}
       {message && (
         <Callout tone="warning" title={message}>
-          {intent && !submitting && !expired && (
-            <Button onPress={() => void send(intent)}>{text.check}</Button>
-          )}
+          {intent &&
+            !submitting &&
+            (expired ? (
+              <Button
+                onPress={() => {
+                  unresolved.delete(scope);
+                  setIntent(undefined);
+                  setNotice(undefined);
+                  refresh();
+                }}
+              >
+                {text.acknowledgeExpired}
+              </Button>
+            ) : (
+              <Button onPress={() => void send(intent)}>{text.check}</Button>
+            ))}
         </Callout>
       )}
       {succeeded && <Callout tone="success" title={text.successTitle} />}
