@@ -216,3 +216,61 @@ async fn mode_change_does_not_restart_the_trial(pool: PgPool) {
     let mut tx = db::begin(&api, &ctx).await.unwrap();
     assert!(require_paid_write(&mut tx, ws).await.is_err());
 }
+
+/// Exercise the database predicates through the same guard used by paid handlers.
+/// Keep invalid entitlements in the table: their mere presence must not unlock writes.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn paid_write_guard_checks_entitlement_lifecycle(pool: PgPool) {
+    let api = support::app_pool(&pool).await;
+    for (name, source, starts_in_days, ends_in_days, deleted, allowed) in [
+        ("expired", "promo", -20, Some(-1), false, false),
+        ("future", "promo", 1, Some(20), false, false),
+        ("deleted", "manual", -1, Some(20), true, false),
+        ("promo", "promo", -1, Some(20), false, true),
+        ("manual", "manual", -1, Some(20), false, true),
+        ("open-ended", "manual", -1, None, false, true),
+    ] {
+        let (ws, user) = (Uuid::now_v7(), Uuid::now_v7());
+        insert_workspace(&pool, ws).await;
+        insert_user(&pool, user).await;
+        sqlx::query("UPDATE workspaces SET created_at = now() - interval '1 year' WHERE id = $1")
+            .bind(ws)
+            .execute(&pool)
+            .await
+            .unwrap();
+        sqlx::query(
+            "INSERT INTO entitlements
+             (id, workspace_id, feature, source, valid_from, valid_until, deleted_at)
+             VALUES ($1, $2, $3, $4, now() + make_interval(days => $5),
+                     now() + make_interval(days => $6),
+                     CASE WHEN $7 THEN now() ELSE NULL END)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(ws)
+        .bind(billing::PAID_FEATURE)
+        .bind(source)
+        .bind(starts_in_days)
+        .bind(ends_in_days)
+        .bind(deleted)
+        .execute(&pool)
+        .await
+        .unwrap();
+        let ctx = DbContext {
+            user_id: Some(user),
+            workspace_id: Some(ws),
+            actor_kind: ActorKind::User,
+        };
+        let mut tx = db::begin(&api, &ctx).await.unwrap();
+        let result = require_paid_write(&mut tx, ws).await;
+        if allowed {
+            result.unwrap_or_else(|err| panic!("{name}: {err:?}"));
+        } else {
+            assert_eq!(
+                result.unwrap_err().code(),
+                ErrorCode::EntitlementRequired,
+                "{name}"
+            );
+        }
+    }
+}
+
