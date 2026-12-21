@@ -1,0 +1,144 @@
+.workspace-setup {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  max-inline-size: 40rem;
+  margin-inline: auto;
+  color: var(--label);
+  font-family: var(--font-sys);
+  font-size: var(--t-body-size);
+  line-height: var(--t-body-line);
+}
+
+.workspace-setup *,
+.workspace-setup *::before,
+.workspace-setup *::after {
+  box-sizing: border-box;
+}
+
+.workspace-setup__header h1 {
+  margin: 0;
+  font-size: var(--t-title-1-size);
+  line-height: var(--t-title-1-line);
+  font-weight: var(--t-title-1-weight);
+}
+
+.workspace-setup__header p {
+  margin: var(--space-1) 0 0;
+  color: var(--label2);
+}
+
+.workspace-setup__form {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-lg);
+  background: var(--card);
+}
+
+.workspace-setup__fieldset {
+  display: grid;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.workspace-setup__field {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.workspace-setup__field > span,
+.workspace-setup__choice legend {
+  font-size: var(--t-subheadline-size);
+  line-height: var(--t-subheadline-line);
+  font-weight: 600;
+}
+
+.workspace-setup__field input,
+.workspace-setup__field select {
+  inline-size: 100%;
+  min-block-size: var(--tap-min);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  color: var(--label);
+  font: inherit;
+}
+
+.workspace-setup__choice {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+}
+
+.workspace-setup__hint {
+  margin: 0;
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+}
+
+.workspace-setup__option {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  min-block-size: var(--tap-min);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.workspace-setup__option span {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.workspace-setup__option small {
+  color: var(--label2);
+}
+
+.workspace-setup__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.workspace-setup__actions button {
+  min-block-size: var(--tap-min);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-sm);
+  background: var(--fill2);
+  color: var(--label);
+  font: inherit;
+  cursor: pointer;
+}
+
+.workspace-setup__actions button[type='submit'] {
+  border-color: var(--tint);
+  background: var(--tint);
+  color: var(--tint-ink);
+  font-weight: 600;
+}
+
+.workspace-setup__actions button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.workspace-setup input:focus-visible,
+.workspace-setup select:focus-visible,
+.workspace-setup button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
