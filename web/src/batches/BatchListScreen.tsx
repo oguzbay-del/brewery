@@ -6,6 +6,7 @@ import BatchSummary from './BatchSummary';
 import BrewDayHost from './BrewDayHost';
 import { batchText } from './text';
 import './batches.css';
+import { ExportAction } from '../exports/ExportAction';
 
 type State =
   | { kind: 'loading' }
@@ -75,6 +76,7 @@ function BatchSummaryRequest({
     return (
       <div ref={summaryRef} className="batches__summary-flow">
         <BatchSummary summary={state.summary} strings={strings} onClose={onClose} />
+        <ExportAction workspaceId={workspaceId} scope="batch" scopeId={batchId} />
         <button className="batches__open-brew-day" type="button" onClick={onOpenBrewDay}>
           {strings.openBrewDay}
         </button>
