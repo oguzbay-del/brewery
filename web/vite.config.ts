@@ -1,4 +1,4 @@
-import { mkdir, readdir, rename } from 'node:fs/promises';
+import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -13,6 +13,7 @@ function isolateSourceMaps(): Plugin {
       const output = resolve(dir);
       // Keep maps out of the public artifact and in an already ignored directory.
       const privateOutput = resolve(output, '../node_modules/.cache/gristora-sourcemaps');
+      await rm(privateOutput, { recursive: true, force: true });
       for (const file of await readdir(output, { recursive: true, withFileTypes: true })) {
         if (!file.isFile() || !file.name.endsWith('.map')) continue;
         const source = resolve(file.parentPath, file.name);
