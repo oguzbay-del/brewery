@@ -222,6 +222,17 @@ async fn mode_change_does_not_restart_the_trial(pool: PgPool) {
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn paid_write_guard_checks_entitlement_lifecycle(pool: PgPool) {
     let api = support::app_pool(&pool).await;
+    let staff_id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO staff_users (id, google_subject, email, role)
+         VALUES ($1, $2, $3, 'support')",
+    )
+    .bind(staff_id)
+    .bind("paid-write-lifecycle-staff")
+    .bind("paid-write-lifecycle@example.test")
+    .execute(&pool)
+    .await
+    .unwrap();
     for (name, source, starts_in_days, ends_in_days, deleted, allowed) in [
         ("expired", "promo", -20, Some(-1), false, false),
         ("future", "promo", 1, Some(20), false, false),
@@ -240,10 +251,13 @@ async fn paid_write_guard_checks_entitlement_lifecycle(pool: PgPool) {
             .unwrap();
         sqlx::query(
             "INSERT INTO entitlements
-             (id, workspace_id, feature, source, valid_from, valid_until, deleted_at)
+             (id, workspace_id, feature, source, valid_from, valid_until, deleted_at,
+              reason, corrected_by_staff_id)
              VALUES ($1, $2, $3, $4, now() + make_interval(days => $5),
                      now() + make_interval(days => $6),
-                     CASE WHEN $7 THEN now() ELSE NULL END)",
+                     CASE WHEN $7 THEN now() ELSE NULL END,
+                     CASE WHEN $4 = 'manual' THEN 'Test support correction' ELSE NULL END,
+                     $8)",
         )
         .bind(Uuid::now_v7())
         .bind(ws)
@@ -252,6 +266,7 @@ async fn paid_write_guard_checks_entitlement_lifecycle(pool: PgPool) {
         .bind(starts_in_days)
         .bind(ends_in_days)
         .bind(deleted)
+        .bind((source == "manual").then_some(staff_id))
         .execute(&pool)
         .await
         .unwrap();
