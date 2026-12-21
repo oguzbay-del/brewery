@@ -97,7 +97,7 @@ struct RecipeEditorServiceTests {
         let saved = try await service.save(versionID: document.id, etag: document.etag, lines: lines)
         #expect(saved.etag == "\"2\"")
 
-        let write = try #require(transport.sent.first { $0.operationID == "recipe_version_update" })
+        let write = try #require(transport.sent.first(where: { $0.operationID == "recipe_version_update" }))
         #expect(write.headers[HTTPField.Name("If-Match")!] == "\"1\"")
         #expect(write.headers[.contentType]?.hasPrefix("application/merge-patch+json") == true)
         let fermentable = try #require((write.body["fermentables"] as? [[String: Any]])?.first)
@@ -119,7 +119,7 @@ struct RecipeEditorServiceTests {
         let transport = RecipeTransport()
         let published = try await service(transport).publish(versionID: "v1", etag: "\"2\"", changeNote: "Ready")
         #expect(published.status == "approved")
-        let write = try #require(transport.sent.first { $0.operationID == "recipe_version_publish" })
+        let write = try #require(transport.sent.first(where: { $0.operationID == "recipe_version_publish" }))
         #expect(write.headers[HTTPField.Name("If-Match")!] == "\"2\"")
         #expect(write.headers[HTTPField.Name("Idempotency-Key")!]?.isEmpty == false)
         #expect(write.body["change_note"] as? String == "Ready")
