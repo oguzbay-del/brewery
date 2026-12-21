@@ -17,8 +17,8 @@ struct IPadE20ApprovalView: View {
     }
 
     @MainActor
-    init(api: APIClient, recipes: [IPadE20RecipeRef] = []) {
-        self.init(service: LiveIPadE20ApprovalService(api: api, recipes: recipes))
+    init(api: APIClient) {
+        self.init(service: LiveIPadE20ApprovalService(api: api))
     }
 
     var body: some View {

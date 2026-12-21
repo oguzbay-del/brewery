@@ -19,12 +19,6 @@ enum IPadE20Action: String, CaseIterable, Equatable, Sendable {
     case release
 }
 
-/// A recipe whose versions the approval box reads.
-struct IPadE20RecipeRef: Equatable, Sendable {
-    let id: String
-    let name: String
-}
-
 protocol IPadE20ApprovalService: Sendable {
     func pendingVersions() async throws -> [IPadE20PendingVersion]
     func submitReview(versionID: String) async throws
@@ -43,29 +37,22 @@ enum IPadE20ApprovalServiceError: Error, Equatable, Sendable {
 struct LiveIPadE20ApprovalService: IPadE20ApprovalService {
     let api: APIClient
     let workspace: WorkspaceResolver
-    // NOTE: The spec has no global approval-queue read, so the caller passes the recipes to read.
-    // Replace this list with the global approval-queue read when the API adds it (#1009).
-    let recipes: [IPadE20RecipeRef]
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil, recipes: [IPadE20RecipeRef] = []) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
-        self.recipes = recipes
     }
 
+    /// Versions in review and approved versions that wait for release (`recipe_review_queue`, #1171).
     func pendingVersions() async throws -> [IPadE20PendingVersion] {
         let workspaceID = try await requireWorkspace()
-        var versions: [IPadE20PendingVersion] = []
-        for recipe in recipes {
-            let data = try await read {
-                let output = try await api.client.recipe_version_list(
-                    .init(path: .init(workspace_id: workspaceID, id: recipe.id))
-                )
-                guard case .ok = output else { throw APIError.unexpected(status: 0) }
-            }
-            versions += try Self.decodePendingVersions(data, recipeName: recipe.name)
+        let data = try await read {
+            let output = try await api.client.recipe_review_queue(
+                .init(path: .init(workspace_id: workspaceID))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        return versions
+        return try Self.decodeQueue(data)
     }
 
     func submitReview(versionID: String) async throws {
@@ -189,56 +176,29 @@ private extension LiveIPadE20ApprovalService {
 }
 
 private extension LiveIPadE20ApprovalService {
-    private static func decodePendingVersions(_ data: Data, recipeName: String) throws -> [IPadE20PendingVersion] {
-        let object = try JSONSerialization.jsonObject(with: data)
-        let records: [[String: Any]]
-        if let page = object as? [String: Any] {
-            guard let items = firstArray(in: page) else {
-                throw IPadE20ApprovalServiceError.unreadableResponse
-            }
-            records = items
-        } else if let items = object as? [[String: Any]] {
-            records = items
-        } else {
+    /// Reads the `items` of `ReviewQueue`. An entry without a version ID is skipped.
+    private static func decodeQueue(_ data: Data) throws -> [IPadE20PendingVersion] {
+        guard
+            let page = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+            let items = page["items"] as? [[String: Any]]
+        else {
             throw IPadE20ApprovalServiceError.unreadableResponse
         }
-        return records.compactMap { IPadE20PendingVersion(json: $0, recipeName: recipeName) }
-    }
-
-    /// A page names its records with one of these keys.
-    private static func firstArray(in page: [String: Any]) -> [[String: Any]]? {
-        for key in ["items", "versions", "recipe_versions"] {
-            if let records = page[key] as? [[String: Any]] {
-                return records
-            }
-        }
-        return nil
+        return items.compactMap(IPadE20PendingVersion.init(queueItem:))
     }
 }
 
 private extension IPadE20PendingVersion {
-    private static let versionKeys = ["version", "version_number", "content_version"]
-    private static let statusKeys = ["review_status", "status", "stage"]
-    private static let dateKeys = ["updated_at", "approved_at", "reviewed_at", "created_at"]
-
-    init?(json object: [String: Any], recipeName: String) {
-        guard let id = Self.text(object["id"]) else { return nil }
+    /// One `ReviewQueueItem`: `review_state` is `in_review` or `approved`.
+    init?(queueItem object: [String: Any]) {
+        guard let id = Self.text(object["version_id"]) else { return nil }
         self.init(
             id: id,
-            recipeName: recipeName,
-            version: Self.first(object, keys: Self.versionKeys) ?? "",
-            status: Self.first(object, keys: Self.statusKeys) ?? "",
-            updatedAt: Self.first(object, keys: Self.dateKeys)
+            recipeName: Self.text(object["recipe_name"]) ?? "",
+            version: Self.text(object["number"]) ?? "",
+            status: Self.text(object["review_state"]) ?? "",
+            updatedAt: Self.text(object["requested_at"])
         )
-    }
-
-    private static func first(_ object: [String: Any], keys: [String]) -> String? {
-        for key in keys {
-            if let value = text(object[key]) {
-                return value
-            }
-        }
-        return nil
     }
 
     /// Display text only. This is no calculation.
