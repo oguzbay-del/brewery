@@ -5,7 +5,7 @@ import Foundation
 /// the Dynamic Island. The app and the widget extension both compile this file. The app sends all
 /// text already in the user's language, so the extension needs no text catalog.
 struct BrewDayActivityAttributes: ActivityAttributes {
-    struct ContentState: Codable, Hashable {
+    struct ContentState: Codable, Hashable, Sendable {
         var stepName: String
         /// Place of the step, for example "4/7".
         var stepPosition: String
