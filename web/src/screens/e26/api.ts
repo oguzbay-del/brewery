@@ -1,5 +1,5 @@
 import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
-import { apiFetch } from '../../api/client';
+import { apiFetch, newUuid } from '../../api/client';
 
 export type ReportDefinition = components['schemas']['ReportDefinition'];
 export type ReportDefinitionList = components['schemas']['ReportDefinitionList'];
@@ -35,14 +35,14 @@ export function listReportDefinitions(
 export function createReportRun(
   workspaceId: string,
   body: NewReportRun,
-  options: ReportRequestOptions = {},
+  options: ReportRequestOptions & { idempotencyKey?: string } = {},
 ): Promise<ReportRun> {
-  const { signal } = options;
+  const { signal, idempotencyKey = newUuid() } = options;
   const path = `/v1/workspaces/${encodeURIComponent(workspaceId)}/report-runs`;
   return apiFetch(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+    body,
+    idempotencyKey,
     signal,
   });
 }
