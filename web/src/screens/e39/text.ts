@@ -5,6 +5,7 @@ type RouteText = E39Text & {
   limits: string;
   requestError: string;
   uncertain: string;
+  expired: string;
   check: string;
   fieldErrors: Record<string, string>;
 };
@@ -42,6 +43,8 @@ const text: Record<'tr' | 'en', RouteText> = {
     requestError: 'The movement could not be recorded.',
     uncertain:
       'The server may have received this movement. Check the same request before starting another.',
+    expired:
+      'The retry window has ended. Verify the movement history before attempting another transfer.',
     check: 'Check the same request',
     fieldErrors: {
       split_needs_remaining_volume: 'A split must leave liquid in the source tank.',
@@ -81,6 +84,7 @@ const text: Record<'tr' | 'en', RouteText> = {
     requestError: 'Hareket kaydedilemedi.',
     uncertain:
       'İstek sunucuya ulaşmış olabilir. Yeni hareket başlatmadan önce aynı isteği kontrol edin.',
+    expired: 'Tekrar deneme süresi doldu. Yeni transferden önce hareket geçmişini doğrulayın.',
     check: 'Aynı isteği kontrol et',
     fieldErrors: {
       split_needs_remaining_volume: 'Bölmede kaynak tankta sıvı kalmalıdır.',

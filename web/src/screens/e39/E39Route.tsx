@@ -7,7 +7,14 @@ import { E39Screen, type E39Request, type E39Vessel } from './E39Screen';
 import { e39Text } from './text';
 
 type Load = { kind: 'loading' | 'error' | 'forbidden' } | { kind: 'ready'; vessels: E39Vessel[] };
-type Intent = { key: string; source: string; body: NewVesselTransfer };
+type Intent = { key: string; source: string; body: NewVesselTransfer; startedAt: number };
+
+// Retain unresolved writes across SPA route/workspace navigation without persisting transfer notes
+// to browser storage. A different signed-in actor never receives another actor's pending form.
+const unresolved = new Map<string, Intent>();
+const POST_TIMEOUT_MS = 30_000;
+// The server expires idempotency keys after 24 h. Stop resending well before that window ends.
+const REPLAY_LIMIT_MS = 23 * 60 * 60 * 1_000;
 
 async function listAll(workspaceId: string, signal: AbortSignal): Promise<E39Vessel[]> {
   const vessels = new Map<string, E39Vessel>();
@@ -35,17 +42,24 @@ function definitive(error: unknown): error is ApiError {
   );
 }
 
-export function E39Route({ workspaceId }: { workspaceId: string }) {
-  return <E39RouteContent key={workspaceId} workspaceId={workspaceId} />;
+export interface E39RouteProps {
+  workspaceId: string;
+  /** Authenticated user ID from the app session. */
+  actorId: string;
 }
 
-function E39RouteContent({ workspaceId }: { workspaceId: string }) {
+export function E39Route({ workspaceId, actorId }: E39RouteProps) {
+  const scope = JSON.stringify([actorId, workspaceId]);
+  return <E39RouteContent key={scope} workspaceId={workspaceId} scope={scope} />;
+}
+
+function E39RouteContent({ workspaceId, scope }: { workspaceId: string; scope: string }) {
   const text = e39Text();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [succeeded, setSucceeded] = useState(false);
-  const [intent, setIntent] = useState<Intent>();
+  const [intent, setIntent] = useState<Intent | undefined>(() => unresolved.get(scope));
   const [notice, setNotice] = useState<string>();
   const active = useRef<AbortController | null>(null);
 
@@ -79,25 +93,51 @@ function E39RouteContent({ workspaceId }: { workspaceId: string }) {
   }
 
   async function send(next: Intent) {
-    if (active.current) return;
+    if (active.current || (unresolved.has(scope) && unresolved.get(scope)?.key !== next.key))
+      return;
+    if (Date.now() - next.startedAt >= REPLAY_LIMIT_MS) {
+      setNotice(text.expired);
+      return;
+    }
     const controller = new AbortController();
     active.current = controller;
+    unresolved.set(scope, next);
     setIntent(next);
     setSubmitting(true);
     setSucceeded(false);
     setNotice(undefined);
+    const timeout = setTimeout(() => {
+      active.current = null;
+      controller.abort();
+      setNotice(text.uncertain);
+      setSubmitting(false);
+    }, POST_TIMEOUT_MS);
+    controller.signal.addEventListener('abort', () => clearTimeout(timeout), { once: true });
+    function acknowledge() {
+      unresolved.delete(scope);
+      setIntent(undefined);
+      setSucceeded(true);
+      refresh();
+    }
     try {
       await createVesselTransfer(workspaceId, next.source, next.body, {
         idempotencyKey: next.key,
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
-      setIntent(undefined);
-      setSucceeded(true);
-      refresh();
+      acknowledge();
     } catch (error: unknown) {
       if (controller.signal.aborted) return;
-      if (definitive(error)) {
+      if (
+        error instanceof ApiError &&
+        error.status === 409 &&
+        error.errors.some(
+          (issue) => issue.field === 'Idempotency-Key' && issue.code === 'work_already_committed',
+        )
+      ) {
+        acknowledge();
+      } else if (definitive(error)) {
+        unresolved.delete(scope);
         setIntent(undefined);
         const info = error.problem?.title?.trim();
         const fields = error.errors
@@ -109,6 +149,7 @@ function E39RouteContent({ workspaceId }: { workspaceId: string }) {
         setNotice(text.uncertain);
       }
     } finally {
+      clearTimeout(timeout);
       if (active.current === controller) {
         active.current = null;
         setSubmitting(false);
@@ -118,6 +159,11 @@ function E39RouteContent({ workspaceId }: { workspaceId: string }) {
 
   function submit(request: E39Request) {
     if (intent || active.current || load.kind !== 'ready') return;
+    const retained = unresolved.get(scope);
+    if (retained) {
+      setIntent(retained);
+      return;
+    }
     const [source] = request.sourceIds;
     const [target] = request.destinationIds;
     const volume = Number(request.volumeLiters.replace(',', '.'));
@@ -138,6 +184,7 @@ function E39RouteContent({ workspaceId }: { workspaceId: string }) {
     void send({
       key: newUuid(),
       source,
+      startedAt: Date.now(),
       body: {
         kind: request.mode,
         target_vessel_id: target,
@@ -148,12 +195,16 @@ function E39RouteContent({ workspaceId }: { workspaceId: string }) {
     });
   }
 
+  const expired = intent !== undefined && notice === text.expired;
+  const message = notice ?? (intent && !submitting ? text.uncertain : undefined);
   return (
     <>
       {load.kind === 'ready' && <p>{text.limits}</p>}
-      {notice && (
-        <Callout tone="warning" title={notice}>
-          {intent && !submitting && <Button onPress={() => void send(intent)}>{text.check}</Button>}
+      {message && (
+        <Callout tone="warning" title={message}>
+          {intent && !submitting && !expired && (
+            <Button onPress={() => void send(intent)}>{text.check}</Button>
+          )}
         </Callout>
       )}
       {succeeded && <Callout tone="success" title={text.successTitle} />}
