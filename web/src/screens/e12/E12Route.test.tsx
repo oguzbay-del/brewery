@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -199,13 +199,15 @@ describe('E12Route', () => {
     expect(await screen.findByText('5.25')).toBeInTheDocument();
     expect(screen.getByText('RO', { selector: 'strong' })).toBeInTheDocument();
 
-    resolveFirst({
-      water_ph: 7.4,
-      mash_ph: { estimated_ph: 5.49 },
-      warnings: ['chalk_solubility'],
+    await act(async () => {
+      resolveFirst({
+        water_ph: 7.4,
+        mash_ph: { estimated_ph: 5.49 },
+        warnings: ['chalk_solubility'],
+      });
     });
 
-    await waitFor(() => expect(screen.getByRole('button', { name: text.calculate })).toBeEnabled());
+    expect(screen.getByRole('button', { name: text.calculate })).toBeEnabled();
     expect(screen.queryByText('5.49')).not.toBeInTheDocument();
     expect(screen.queryByText(text.warningChalk)).not.toBeInTheDocument();
     expect(screen.getByText('5.25')).toBeInTheDocument();
