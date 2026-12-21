@@ -34,6 +34,36 @@ it.each(['tr', 'en'] as const)('requires a workspace and loads %s text', async (
   expect(screen.getByRole('heading', { name: text.title })).toBeInTheDocument();
 });
 
+it.each(['tr', 'en'] as const)(
+  'shows a localized fallback for empty and blank actor names (%s)',
+  async (locale) => {
+    const emptyName = {
+      ...entry,
+      id: 'entry-2',
+      actor: { id: '11111111-2222-3333-4444-555555555555', display_name: '' },
+      summary: 'Redacted entry',
+    };
+    const blankName = {
+      ...entry,
+      id: 'entry-3',
+      actor: { id: '66666666-7777-8888-9999-000000000000', display_name: '   ' },
+      summary: 'Whitespace entry',
+    };
+    api.getAuditEntries.mockResolvedValue({ items: [entry, emptyName, blankName] });
+    const text = auditText(locale);
+    render(<E42Route workspaceId="ws-1" locale={locale} />);
+    await screen.findByText('Ada');
+    expect(screen.getAllByText(text.unknownActor)).toHaveLength(2);
+    expect(screen.queryByText(/11111111-2222-3333-4444-555555555555/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/66666666-7777-8888-9999-000000000000/)).not.toBeInTheDocument();
+    expect(screen.queryByText('actor-1')).not.toBeInTheDocument();
+    const headers = screen.getAllByRole('rowheader');
+    expect(headers.length).toBeGreaterThan(0);
+    for (const header of headers) expect(header.textContent?.trim()).not.toBe('');
+    expect(screen.getByText('Recipe approved')).toBeInTheDocument();
+  },
+);
+
 it('applies server filters explicitly and resets the cursor when filters change', async () => {
   api.getAuditEntries.mockResolvedValue({ items: [entry], next_cursor: 'next-page' });
   render(<E42Route workspaceId="ws-1" locale="en" />);
