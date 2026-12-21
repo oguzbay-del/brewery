@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -69,6 +69,38 @@ describe('E38Route', () => {
     mockOk();
     fireEvent.click(screen.getByRole('button', { name: text.retry }));
     await waitFor(() => expect(screen.getByText('1.045–1.06')).toBeInTheDocument());
+  });
+
+  it('clears the old comparison and ignores a late response after a guide change', async () => {
+    let resolveOld!: (value: typeof bjcp) => void;
+    const oldResponse = new Promise<typeof bjcp>((resolve) => {
+      resolveOld = resolve;
+    });
+    api.listGuideStyles.mockImplementation((_w: string, guide: string) => {
+      if (guide === 'pending') return oldResponse;
+      if (guide === 'g1') return Promise.resolve(bjcp);
+      if (guide === 'g3') {
+        return Promise.resolve({
+          items: [{ id: 'new', name: 'New', og_min_sg: 1.1, og_max_sg: 1.2 }],
+        });
+      }
+      return Promise.resolve(ba);
+    });
+    api.listStyleMappings.mockResolvedValue({ items: [] });
+    const { rerender } = view();
+    expect(await screen.findByText('1.045–1.06')).toBeInTheDocument();
+    rerender(<E38Route workspaceId="w" bjcpGuideId="pending" baGuideId="g2" />);
+    expect(screen.getByText(text.loading)).toBeInTheDocument();
+    expect(screen.queryByText('1.045–1.06')).toBeNull();
+    rerender(<E38Route workspaceId="w" bjcpGuideId="g3" baGuideId="g2" />);
+    expect(screen.getByText(text.loading)).toBeInTheDocument();
+    expect(await screen.findByText('1.1–1.2')).toBeInTheDocument();
+    await act(async () => {
+      resolveOld(bjcp);
+      await oldResponse;
+    });
+    expect(screen.getByText('1.1–1.2')).toBeInTheDocument();
+    expect(screen.queryByText('1.045–1.06')).toBeNull();
   });
 
   it('shows a forbidden state on 403', async () => {

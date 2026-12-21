@@ -42,9 +42,15 @@ function rowsFor(text: E38Text, bjcp: Style | undefined, ba: Style | undefined):
 
 export function E38Route({ workspaceId, bjcpGuideId, baGuideId }: E38RouteProps) {
   const text = e38Text();
-  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [result, setResult] = useState<{ key: string; load: Load } | null>(null);
   const [attempt, setAttempt] = useState(0);
-  const [selected, setSelected] = useState<string>('');
+  const key = JSON.stringify([workspaceId, bjcpGuideId, baGuideId, attempt]);
+  const [selection, setSelection] = useState({ key, value: '' });
+  const selected = selection.key === key ? selection.value : '';
+  const load = useMemo<Load>(
+    () => (result?.key === key ? result.load : { kind: 'loading' }),
+    [key, result],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -53,18 +59,24 @@ export function E38Route({ workspaceId, bjcpGuideId, baGuideId }: E38RouteProps)
       listGuideStyles(workspaceId, baGuideId, controller.signal),
       listStyleMappings(workspaceId, bjcpGuideId, baGuideId, controller.signal),
     ])
-      .then(([bjcp, ba, mappings]) =>
-        setLoad({ kind: 'ready', bjcp: bjcp.items, ba: ba.items, mappings: mappings.items }),
-      )
+      .then(([bjcp, ba, mappings]) => {
+        if (controller.signal.aborted) return;
+        setResult({
+          key,
+          load: { kind: 'ready', bjcp: bjcp.items, ba: ba.items, mappings: mappings.items },
+        });
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
-        setLoad({ kind: 'failed', status: error instanceof ApiError ? error.status : null });
+        setResult({
+          key,
+          load: { kind: 'failed', status: error instanceof ApiError ? error.status : null },
+        });
       });
     return () => controller.abort();
-  }, [workspaceId, bjcpGuideId, baGuideId, attempt]);
+  }, [workspaceId, bjcpGuideId, baGuideId, key]);
 
   const retry = useCallback(() => {
-    setLoad({ kind: 'loading' });
     setAttempt((n) => n + 1);
   }, []);
 
@@ -104,7 +116,7 @@ export function E38Route({ workspaceId, bjcpGuideId, baGuideId }: E38RouteProps)
       styleLabel={text.style}
       styleOptions={options}
       styleId={styleId}
-      onStyleChange={setSelected}
+      onStyleChange={(value) => setSelection({ key, value })}
       metricHeader={text.metric}
       bjcpHeader={text.bjcp}
       baHeader={text.ba}
