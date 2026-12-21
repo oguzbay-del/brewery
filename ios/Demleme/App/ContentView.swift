@@ -54,7 +54,34 @@ struct ContentView: View {
         visibleTabs.map(\.rawValue) + visibleRoutes.map(\.tabValue)
     }
 
+    /// True when the signed-in user has no workspace yet (T3.7). Fixtures and previews never show it.
+    private var needsWorkspaceSetup: Bool {
+        live != nil && store.phase == .noWorkspace
+    }
+
     var body: some View {
+        Group {
+            if needsWorkspaceSetup, let live {
+                WorkspaceSetupView(
+                    store: WorkspaceSetupStore(service: LiveWorkspaceSetupService(workspace: live.workspace)),
+                    onCreated: { _ in
+                        Task {
+                            await store.load()
+                            await loadFieldView()
+                        }
+                    }
+                )
+            } else {
+                tabs
+            }
+        }
+        .task {
+            await store.load()
+            await loadFieldView()
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: selection) {
             ForEach(visibleTabs) { tab in
                 Tab(value: tab.rawValue) {
@@ -81,10 +108,6 @@ struct ContentView: View {
         .tint(DemlemeColor.tint)
         .modifier(PhoneAppearanceModifier())
         .dynamicTypeSize(.xSmall ... .accessibility5)
-        .task {
-            await store.load()
-            await loadFieldView()
-        }
         .onChange(of: visibleValues) { _, values in
             if !values.contains(tabRaw) { tabRaw = AppTab.home.rawValue }
         }
