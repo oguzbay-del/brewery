@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/errors';
 import { StateView } from '../../kit/StateView/StateView';
 import {
@@ -91,6 +91,8 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
   const [og, setOg] = useState('');
   const [target, setTarget] = useState('');
   const [result, setResult] = useState<Result>({ kind: 'idle' });
+  /** Number of input changes. A response counts only when its revision is current. */
+  const revision = useRef(0);
   const number = useMemo(
     () => new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
     [locale],
@@ -109,6 +111,17 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
     return () => controller.abort();
   }, [workspaceId]);
 
+  /**
+   * Drop the plan of the last calculation and make a pending answer obsolete.
+   * An error message stays on screen until the next submit.
+   */
+  function invalidatePlan() {
+    revision.current += 1;
+    setResult((current) =>
+      current.kind === 'ready' || current.kind === 'pending' ? { kind: 'idle' } : current,
+    );
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (result.kind === 'pending' || yeastId === '') return;
@@ -121,12 +134,15 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
       og_sg: numberOrNull(og),
       target_cells_billion: numberOrNull(target),
     };
+    const requestRevision = revision.current;
     setResult({ kind: 'pending' });
     try {
       const plan = await calculateYeastStarter(workspaceId, body);
-      setResult({ kind: 'ready', plan });
+      if (revision.current === requestRevision) setResult({ kind: 'ready', plan });
     } catch (error) {
-      setResult({ kind: 'error', status: error instanceof ApiError ? error.status : null });
+      if (revision.current === requestRevision) {
+        setResult({ kind: 'error', status: error instanceof ApiError ? error.status : null });
+      }
     }
   }
 
@@ -157,7 +173,10 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                 <select
                   required
                   value={yeastId}
-                  onChange={(event) => setYeastId(event.target.value)}
+                  onChange={(event) => {
+                    invalidatePlan();
+                    setYeastId(event.target.value);
+                  }}
                 >
                   <option value="">{labels.yeastPlaceholder}</option>
                   {yeasts.items.map((yeast) => (
@@ -175,7 +194,10 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                   step="1"
                   required
                   value={packs}
-                  onChange={(event) => setPacks(event.target.value)}
+                  onChange={(event) => {
+                    invalidatePlan();
+                    setPacks(event.target.value);
+                  }}
                 />
               </label>
               <label>
@@ -184,14 +206,20 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                   type="date"
                   required
                   value={packagedOn}
-                  onChange={(event) => setPackagedOn(event.target.value)}
+                  onChange={(event) => {
+                    invalidatePlan();
+                    setPackagedOn(event.target.value);
+                  }}
                 />
               </label>
               <label>
                 {labels.method}
                 <select
                   value={method}
-                  onChange={(event) => setMethod(event.target.value as StarterMethod)}
+                  onChange={(event) => {
+                    invalidatePlan();
+                    setMethod(event.target.value as StarterMethod);
+                  }}
                 >
                   {METHODS.map((value) => (
                     <option key={value} value={value}>
@@ -208,7 +236,10 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                   step="any"
                   required
                   value={volume}
-                  onChange={(event) => setVolume(event.target.value)}
+                  onChange={(event) => {
+                    invalidatePlan();
+                    setVolume(event.target.value);
+                  }}
                 />
               </label>
               <label>
@@ -219,7 +250,10 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                   step="any"
                   required
                   value={og}
-                  onChange={(event) => setOg(event.target.value)}
+                  onChange={(event) => {
+                    invalidatePlan();
+                    setOg(event.target.value);
+                  }}
                 />
               </label>
               <label>
@@ -229,7 +263,10 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                   min="0"
                   step="any"
                   value={target}
-                  onChange={(event) => setTarget(event.target.value)}
+                  onChange={(event) => {
+                    invalidatePlan();
+                    setTarget(event.target.value);
+                  }}
                 />
               </label>
             </div>
