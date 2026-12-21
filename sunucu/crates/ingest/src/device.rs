@@ -6,7 +6,8 @@
 //! the address names one (`ispindel`, `rapt`, `brewfather`). Formats and ranges: `devices::formats`.
 //!
 //! Answers: `200 {"status":"accepted"}`, `400 malformed`, `401 invalid_key`, `413` for a body over
-//! 8 KiB, `422 rejected` with the fields out of range, `503 unavailable` (the sender retries).
+//! 8 KiB, `415` for an unsupported Content-Type, `422 rejected` with the fields out of range, `503
+//! unavailable` (the sender retries).
 //!
 //! Rate limits (T2.54, `ratelimit.rs`): `429` with `Retry-After` over the limit for a device key or
 //! for failed requests of one client IP.
@@ -15,7 +16,7 @@ use axum::{
     Json,
     body::Bytes,
     extract::{Extension, Path, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode, header::CONTENT_TYPE},
     response::{IntoResponse, Response},
 };
 use chrono::Utc;
@@ -39,14 +40,27 @@ fn reply(status: StatusCode, text: &str) -> Reply {
     (status, Json(json!({ "status": text }))).into_response()
 }
 
+fn is_supported_media_type(content_type: Option<&str>) -> bool {
+    let Some(value) = content_type else {
+        return false;
+    };
+    let media_type = value.split(';').next().map_or("", str::trim);
+    media_type.eq_ignore_ascii_case("application/json")
+        || media_type.eq_ignore_ascii_case("text/plain")
+}
+
 pub(crate) async fn ingest_default(
     state: State<IngestState>,
     Extension(limiter): Extension<DeviceLimiter>,
     caller: Caller,
     Path(key): Path<String>,
+    headers: HeaderMap,
     body: Bytes,
 ) -> Reply {
-    handle(&state, &limiter, &caller, &key, None, &body).await
+    let content_type = headers
+        .get(CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok());
+    handle(&state, &limiter, &caller, &key, None, content_type, &body).await
 }
 
 pub(crate) async fn ingest_format(
@@ -54,12 +68,25 @@ pub(crate) async fn ingest_format(
     Extension(limiter): Extension<DeviceLimiter>,
     caller: Caller,
     Path((key, format)): Path<(String, String)>,
+    headers: HeaderMap,
     body: Bytes,
 ) -> Reply {
     let Some(format) = Format::from_name(&format) else {
         return reply(StatusCode::NOT_FOUND, "unknown_format");
     };
-    handle(&state, &limiter, &caller, &key, Some(format), &body).await
+    let content_type = headers
+        .get(CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok());
+    handle(
+        &state,
+        &limiter,
+        &caller,
+        &key,
+        Some(format),
+        content_type,
+        &body,
+    )
+    .await
 }
 
 /// `401`, or `429` when this failure is over the limit of the client IP.
@@ -76,6 +103,7 @@ async fn handle(
     caller: &Caller,
     key: &str,
     format: Option<Format>,
+    content_type: Option<&str>,
     body: &[u8],
 ) -> Reply {
     if let Err(limited) = limiter.check_ip_blocked(caller).await {
@@ -94,6 +122,9 @@ async fn handle(
     };
     if let Err(limited) = limiter.check_device(key).await {
         return limited.into_response();
+    }
+    if !is_supported_media_type(content_type) {
+        return reply(StatusCode::UNSUPPORTED_MEDIA_TYPE, "unsupported_media_type");
     }
     let format = format.unwrap_or_else(|| Format::for_kind(&device.kind));
     let unit = GravityUnit::from_calibration(device.calibration.as_ref());
