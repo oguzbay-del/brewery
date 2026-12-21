@@ -445,6 +445,46 @@ describe('AlertRulesScreen', () => {
     ).toBeInTheDocument();
   });
 
+  it('reloads stale alert-rule rows on retry without resending delete until confirmed again', async () => {
+    const { StaleVersionError } = await import('../api/errors');
+    const staleRule = {
+      id: 'r-1',
+      name: 'Too warm',
+      condition: {},
+      priority: 1,
+      enabled: true,
+      version: 2,
+    };
+    const freshRule = { ...staleRule, version: 3 };
+    api.listAlertRules
+      .mockResolvedValueOnce([staleRule])
+      .mockResolvedValueOnce([freshRule])
+      .mockResolvedValueOnce([]);
+    api.deleteAlertRule
+      .mockRejectedValueOnce(new StaleVersionError(412, null))
+      .mockResolvedValueOnce(undefined);
+
+    render(<AlertRulesScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Changed by someone else. Reload the rules.');
+    const retryButton = screen.getByRole('button', { name: 'Retry' });
+    expect(retryButton).toHaveAttribute('type', 'button');
+    expect(api.deleteAlertRule).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(retryButton);
+
+    await waitFor(() => expect(api.listAlertRules).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(api.deleteAlertRule).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+
+    await waitFor(() => expect(api.deleteAlertRule).toHaveBeenCalledWith('ws-1', 'r-1', 3));
+    expect(await screen.findByText('No alert rules.')).toBeInTheDocument();
+  });
+
   it('shows an accessible error when the remove request fails', async () => {
     api.listAlertRules.mockResolvedValue([
       { id: 'r-1', name: 'Too warm', condition: {}, priority: 1, enabled: true, version: 2 },
