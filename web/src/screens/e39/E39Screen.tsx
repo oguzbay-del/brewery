@@ -58,6 +58,8 @@ export interface E39ScreenProps {
   succeeded?: boolean;
   onSubmit?: (request: E39Request) => void;
   onRetry?: () => void;
+  liveTwoVesselContract?: boolean;
+  locked?: boolean;
 }
 
 const MODES: E39Mode[] = ['transfer', 'split', 'merge'];
@@ -71,6 +73,8 @@ export function E39Screen({
   succeeded = false,
   onSubmit,
   onRetry,
+  liveTwoVesselContract = false,
+  locked = false,
 }: E39ScreenProps) {
   const [mode, setMode] = useState<E39Mode>('transfer');
   const [source, setSource] = useState<string | null>(null);
@@ -127,13 +131,15 @@ export function E39Screen({
 
   const options = vessels.map((v) => ({ value: v.id, label: v.label }));
   const sources = mode === 'merge' ? [source, source2] : [source];
-  const dests = mode === 'split' ? [dest, dest2] : [dest];
+  const needsSecondDestination = mode === 'split' && !liveTwoVesselContract;
+  const dests = needsSecondDestination ? [dest, dest2] : [dest];
+  const modes = liveTwoVesselContract ? MODES.filter((value) => value !== 'merge') : MODES;
   const picked = [...sources, ...dests].filter((x): x is string => !!x);
   const duplicate = new Set(picked).size !== picked.length;
   const volumeValid =
     /^\d+([.,]\d+)?$/.test(volume.trim()) && Number(volume.trim().replace(',', '.')) > 0;
   const complete = sources.every(Boolean) && dests.every(Boolean);
-  const canSubmit = apiAvailable && !submitting && complete && !duplicate && volumeValid;
+  const canSubmit = apiAvailable && !locked && !submitting && complete && !duplicate && volumeValid;
 
   const submit = () => {
     setAttempted(true);
@@ -168,7 +174,8 @@ export function E39Screen({
           label={text.modeLabel}
           value={mode}
           onChange={(v) => setMode(v as E39Mode)}
-          options={MODES.map((m) => ({ value: m, label: text.modeOptions[m] }))}
+          isDisabled={locked || submitting}
+          options={modes.map((m) => ({ value: m, label: text.modeOptions[m] }))}
         />
         <div className="e39-row">
           <SelectField
@@ -177,6 +184,7 @@ export function E39Screen({
             value={source}
             onChange={setSource}
             options={options}
+            isDisabled={locked || submitting}
           />
           {mode === 'merge' && (
             <SelectField
@@ -185,6 +193,7 @@ export function E39Screen({
               value={source2}
               onChange={setSource2}
               options={options}
+              isDisabled={locked || submitting}
             />
           )}
         </div>
@@ -195,14 +204,16 @@ export function E39Screen({
             value={dest}
             onChange={setDest}
             options={options}
+            isDisabled={locked || submitting}
           />
-          {mode === 'split' && (
+          {needsSecondDestination && (
             <SelectField
               label={text.secondDestinationLabel}
               placeholder={text.placeholder}
               value={dest2}
               onChange={setDest2}
               options={options}
+              isDisabled={locked || submitting}
             />
           )}
         </div>
@@ -210,11 +221,17 @@ export function E39Screen({
           label={text.volumeLabel}
           value={volume}
           onChange={setVolume}
+          isDisabled={locked || submitting}
           inputMode="decimal"
           isInvalid={attempted && !volumeValid}
           errorMessage={text.volumeError}
         />
-        <TextField label={text.noteLabel} value={note} onChange={setNote} />
+        <TextField
+          label={text.noteLabel}
+          value={note}
+          onChange={setNote}
+          isDisabled={locked || submitting}
+        />
         <div className="e39-actions">
           <Button type="submit" isDisabled={!canSubmit}>
             {submitting ? text.submitting : text.submit}
