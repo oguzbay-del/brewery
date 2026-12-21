@@ -178,10 +178,13 @@ struct OperatorView: View {
 struct OperatorScreen: View {
     let store: OperatorStore
     let copy: OperatorView.Copy
+    let liveRefresh: Bool
+    @Environment(\.scenePhase) private var scenePhase
 
-    init(store: OperatorStore, copy: OperatorView.Copy = .init()) {
+    init(store: OperatorStore, copy: OperatorView.Copy = .init(), liveRefresh: Bool = false) {
         self.store = store
         self.copy = copy
+        self.liveRefresh = liveRefresh
     }
 
     var body: some View {
@@ -192,8 +195,13 @@ struct OperatorScreen: View {
                 Task { await store.acknowledge(alert) }
             }
         )
-        .task {
-            await store.load()
+        .task(id: liveRefresh ? scenePhase : .active) {
+            if liveRefresh {
+                guard scenePhase == .active else { return }
+                await store.monitor { try await Task.sleep(for: .seconds(30)) }
+            } else {
+                await store.load()
+            }
         }
     }
 }
@@ -220,7 +228,7 @@ struct LiveOperatorBoardScreen: View {
         }
 
         var body: some View {
-            OperatorScreen(store: store)
+            OperatorScreen(store: store, liveRefresh: true)
         }
     }
 }

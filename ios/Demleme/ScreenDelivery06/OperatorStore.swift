@@ -27,17 +27,44 @@ final class OperatorStore {
     }
 
     func load() async {
+        _ = await readBoard(showLoading: true)
+    }
+
+    /// The live board refreshes sequentially and stops when its view task is cancelled.
+    /// A signed-out or forbidden response stops polling rather than retrying indefinitely.
+    func monitor(wait: @Sendable () async throws -> Void) async {
+        guard await readBoard(showLoading: true) else { return }
+        while !Task.isCancelled {
+            do {
+                try await wait()
+            } catch {
+                return
+            }
+            guard await readBoard(showLoading: false) else { return }
+        }
+    }
+
+    private func readBoard(showLoading: Bool) async -> Bool {
+        guard !Task.isCancelled else { return false }
+        let previous = phase
         generation += 1
         let current = generation
-        phase = .loading
+        if showLoading { phase = .loading }
         do {
             let board = try await service.board()
             try Task.checkCancellation()
-            guard current == generation else { return }
+            guard current == generation else { return false }
             phase = board.isEmpty ? .empty : .ready(board)
+            return true
         } catch {
-            guard current == generation else { return }
+            guard current == generation else { return false }
+            if Task.isCancelled || error is CancellationError {
+                phase = previous
+                return false
+            }
             apply(error)
+            let status = APIError.unwrap(error)?.status
+            return status != 401 && status != 403
         }
     }
 
