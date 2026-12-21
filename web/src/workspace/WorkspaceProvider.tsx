@@ -5,12 +5,13 @@ interface WorkspaceSummary {
   id: string;
 }
 interface SessionInfo {
+  user?: { id: string };
   workspaces: WorkspaceSummary[];
 }
 
 export type WorkspaceState =
   | { status: 'loading'; workspaceId: null }
-  | { status: 'ready'; workspaceId: string }
+  | { status: 'ready'; workspaceId: string; userId?: string }
   | { status: 'empty'; workspaceId: null }
   | { status: 'error'; workspaceId: null; error: unknown };
 
@@ -53,7 +54,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           return;
         }
         saveWorkspaceId(selected.id);
-        setState({ status: 'ready', workspaceId: selected.id });
+        setState({ status: 'ready', workspaceId: selected.id, userId: session.user?.id });
       },
       (error: unknown) => {
         if (!controller.signal.aborted) setState({ status: 'error', workspaceId: null, error });

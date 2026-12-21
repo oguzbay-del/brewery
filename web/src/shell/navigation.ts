@@ -27,6 +27,10 @@ export type ScreenRouteId =
   | 'E19'
   | 'E20'
   | 'E21'
+  | 'E26'
+  | 'E39'
+  | 'E45'
+  | 'E51'
   | 'E27'
   | 'E28'
   | 'E29'
@@ -91,6 +95,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E42', pattern: '/settings/audit', moduleId: 'core' },
   { key: 'E44', pattern: '/containers/:containerId/label', moduleId: 'production' },
   { key: 'E47', pattern: '/recipes/:versionId/scale', moduleId: 'core' },
+  { key: 'E51', pattern: '/recipes/:versionId/explanation', moduleId: 'core' },
   { key: 'E46', pattern: '/recipes/:recipeId/start-batch', moduleId: 'core' },
   // After `/recipes/compare`, so that the fixed segment wins.
   { key: 'E02', pattern: '/recipes/:recipeId', moduleId: 'core' },
@@ -98,6 +103,9 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E53', pattern: '/water-reports', moduleId: 'core' },
   { key: 'E54', pattern: '/calibration', moduleId: 'core' },
   { key: 'E55', pattern: '/operator', moduleId: 'production' },
+  { key: 'E26', pattern: '/reports', moduleId: 'core' },
+  { key: 'E39', pattern: '/vessels/moves', moduleId: 'production' },
+  { key: 'E45', pattern: '/production/tank-tour', moduleId: 'production' },
   { key: 'E57', pattern: '/settings/notifications', moduleId: 'core' },
   { key: 'E61', pattern: '/notifications', moduleId: null },
   { key: 'E62', pattern: '/settings/security', moduleId: null },

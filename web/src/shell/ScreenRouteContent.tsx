@@ -34,6 +34,10 @@ const SecurityScreen = lazy(() => import('../security/SecurityScreen'));
 const E63Route = lazy(() => import('../screens/e63').then((m) => ({ default: m.E63Route })));
 const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E18Route })));
 const E50Route = lazy(() => import('../screens/e50').then((m) => ({ default: m.E50Route })));
+const E26Route = lazy(() => import('../screens/e26').then((m) => ({ default: m.E26Route })));
+const E39Route = lazy(() => import('../screens/e39').then((m) => ({ default: m.E39Route })));
+const E45Route = lazy(() => import('../screens/e45').then((m) => ({ default: m.E45Route })));
+const E51Route = lazy(() => import('../screens/e51').then((m) => ({ default: m.E51Route })));
 const E20Route = lazy(() => import('../screens/e20').then((m) => ({ default: m.E20Route })));
 const E21Route = lazy(() => import('../screens/e21').then((m) => ({ default: m.E21Route })));
 const E19Route = lazy(() => import('../screens/e19').then((m) => ({ default: m.E19Route })));
@@ -144,6 +148,15 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           onOpenBatches={() => go(BATCHES_HASH)}
         />
       );
+    case 'E26':
+      return <E26Route workspaceId={workspaceId} />;
+    case 'E39':
+      return <E39Route workspaceId={workspaceId} actorId={workspace.userId ?? ''} />;
+    case 'E45':
+      return <E45Route workspaceId={workspaceId} />;
+    case 'E51':
+      if (!params.versionId) return null;
+      return <E51Route workspaceId={workspaceId} versionId={params.versionId} />;
     case 'E20':
       return <E20Route workspaceId={workspaceId} />;
     case 'E50':
