@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -104,5 +104,46 @@ describe('E47Route', () => {
     api.getRecipeVersion.mockRejectedValue(new ApiError(403, null));
     fireEvent.click(screen.getByRole('button', { name: text.retry }));
     expect(await screen.findByText(text.forbiddenTitle)).toBeInTheDocument();
+  });
+
+  it('discards a pending preview when switching modes and accepts a fresh preview', async () => {
+    api.getRecipeVersion.mockResolvedValue(version);
+    let resolveObsolete!: (value: typeof scaled) => void;
+    const freshScaled = {
+      factor: 1.5,
+      batch_volume_l: 30,
+      fermentables: [{ name: 'Pale malt', amount_kg: 6 }],
+      hops: [{ name: 'Cascade', amount_kg: 0.045 }],
+    };
+    api.scaleRecipeVersion
+      .mockReturnValueOnce(
+        new Promise<typeof scaled>((resolve) => {
+          resolveObsolete = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(freshScaled);
+
+    view();
+    await setFactor('2');
+    fireEvent.click(screen.getByRole('button', { name: text.preview }));
+    expect(screen.getByRole('button', { name: text.preview })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('radio', { name: text.volumeMode }));
+    expect(screen.getByRole('button', { name: text.preview })).toBeEnabled();
+
+    await act(async () => {
+      resolveObsolete(scaled);
+    });
+
+    expect(screen.queryByText('8 kg')).not.toBeInTheDocument();
+    expect(screen.queryByText('40')).not.toBeInTheDocument();
+
+    const volume = await screen.findByLabelText(new RegExp(text.volume));
+    fireEvent.change(volume, { target: { value: '30' } });
+    fireEvent.blur(volume);
+    fireEvent.click(screen.getByRole('button', { name: text.preview }));
+
+    expect(await screen.findByText('6 kg')).toBeInTheDocument();
+    expect(screen.getByText('30')).toBeInTheDocument();
   });
 });
