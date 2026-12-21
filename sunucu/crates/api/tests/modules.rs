@@ -59,7 +59,10 @@ async fn real_team_routes_reach_input_validation_and_keep_reads_open(pool: PgPoo
         let auth = Arc::new(FakeAuth::default());
         auth.add(user, workspace, &["users.manage"]);
         let state = state_with(
-            &pool, Redis::disabled(), auth, support::config("postgres://unused"),
+            &pool,
+            Redis::disabled(),
+            auth,
+            support::config("postgres://unused"),
         )
         .await;
         let app = api::build(with_team_services(state), Router::new());
@@ -81,7 +84,9 @@ async fn real_team_routes_reach_input_validation_and_keep_reads_open(pool: PgPoo
         }
         let reply = send(
             &app,
-            support::req("GET", &path, Some(user)).body(Body::empty()).unwrap(),
+            support::req("GET", &path, Some(user))
+                .body(Body::empty())
+                .unwrap(),
         )
         .await;
         assert_eq!(reply.status, StatusCode::OK, "{access}: {}", reply.body);
@@ -98,7 +103,10 @@ async fn expired_workspace_can_queue_and_read_a_real_export(pool: PgPool) {
     let auth = Arc::new(FakeAuth::default());
     auth.add(user, workspace, &["reports.export"]);
     let state = state_with(
-        &pool, Redis::disabled(), auth, support::config("postgres://unused"),
+        &pool,
+        Redis::disabled(),
+        auth,
+        support::config("postgres://unused"),
     )
     .await;
     // The existing FakeAuth fixture does not exercise step-up; export itself is real.
@@ -108,7 +116,9 @@ async fn expired_workspace_can_queue_and_read_a_real_export(pool: PgPool) {
     let reply = send(
         &app,
         support::json_post(
-            &path, user, Some(&key),
+            &path,
+            user,
+            Some(&key),
             &serde_json::json!({"scope": "workspace", "format": "zip"}),
         ),
     )
@@ -118,7 +128,8 @@ async fn expired_workspace_can_queue_and_read_a_real_export(pool: PgPool) {
     let reply = send(
         &app,
         support::req("GET", &format!("{path}/{id}"), Some(user))
-            .body(Body::empty()).unwrap(),
+            .body(Body::empty())
+            .unwrap(),
     )
     .await;
     assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
@@ -415,8 +426,7 @@ async fn export_routes_remain_available_without_a_paid_entitlement(pool: PgPool)
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn production_creates_and_reads_follow_trial_and_entitlement(pool: PgPool) {
     for access in ["trial", "expired", "entitled"] {
-        let (workspace, user, package_type) =
-            (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
+        let (workspace, user, package_type) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
         insert_user(&pool, user).await;
         insert_workspace(&pool, workspace).await;
         if access != "trial" {
@@ -456,13 +466,14 @@ async fn production_creates_and_reads_follow_trial_and_entitlement(pool: PgPool)
         ] {
             let path = format!("/v1/workspaces/{workspace}/{resource}");
             let key = Uuid::now_v7().to_string();
-            let reply = send(
-                &app,
-                support::json_post(&path, user, Some(&key), &body),
-            )
-            .await;
+            let reply = send(&app, support::json_post(&path, user, Some(&key), &body)).await;
             if access == "expired" {
-                assert_eq!(reply.status, StatusCode::FORBIDDEN, "{resource}: {}", reply.body);
+                assert_eq!(
+                    reply.status,
+                    StatusCode::FORBIDDEN,
+                    "{resource}: {}",
+                    reply.body
+                );
                 assert_eq!(reply.body["code"], "module_disabled", "{resource}");
             } else {
                 assert_eq!(
@@ -476,7 +487,12 @@ async fn production_creates_and_reads_follow_trial_and_entitlement(pool: PgPool)
                 .body(Body::empty())
                 .unwrap();
             let reply = send(&app, request).await;
-            assert_eq!(reply.status, StatusCode::OK, "{access} {resource}: {}", reply.body);
+            assert_eq!(
+                reply.status,
+                StatusCode::OK,
+                "{access} {resource}: {}",
+                reply.body
+            );
             if access == "expired" && resource == "containers" {
                 assert!(reply.body["items"].as_array().unwrap().is_empty());
             }
@@ -493,7 +509,11 @@ async fn every_registered_paid_workspace_write_is_blocked_after_expiry(pool: PgP
     insert_workspace(&pool, workspace).await;
     expire_trial(&pool, workspace).await;
     let auth = Arc::new(FakeAuth::default());
-    auth.add(user, workspace, &["container.manage", "container.status", "field.view"]);
+    auth.add(
+        user,
+        workspace,
+        &["container.manage", "container.status", "field.view"],
+    );
     let state = state_with(
         &pool,
         Redis::disabled(),
@@ -510,7 +530,8 @@ async fn every_registered_paid_workspace_write_is_blocked_after_expiry(pool: PgP
         };
         if !template.starts_with("/v1/workspaces/")
             || modules::is_free_module(module_id)
-            || modules::is_export_path(template) {
+            || modules::is_export_path(template)
+        {
             continue;
         }
         for method in ["post", "put", "patch", "delete"] {
@@ -535,6 +556,8 @@ async fn every_registered_paid_workspace_write_is_blocked_after_expiry(pool: PgP
             checked += 1;
         }
     }
-    assert!(checked > 0, "the paid workspace write inventory must not be empty");
+    assert!(
+        checked > 0,
+        "the paid workspace write inventory must not be empty"
+    );
 }
-
