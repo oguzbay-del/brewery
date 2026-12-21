@@ -69,6 +69,19 @@ describe('matchScreenRoute', () => {
     expect(matchScreenRoute('#/today')?.route).toEqual(
       expect.objectContaining({ key: 'E19', moduleId: 'core' }),
     );
+    expect(matchScreenRoute('#/reports')?.route).toEqual(
+      expect.objectContaining({ key: 'E26', moduleId: 'core' }),
+    );
+    expect(matchScreenRoute('#/vessels/moves')?.route).toEqual(
+      expect.objectContaining({ key: 'E39', moduleId: 'production' }),
+    );
+    expect(matchScreenRoute('#/production/tank-tour')?.route).toEqual(
+      expect.objectContaining({ key: 'E45', moduleId: 'production' }),
+    );
+    expect(matchScreenRoute('#/recipes/v%201/explanation')).toEqual({
+      route: expect.objectContaining({ key: 'E51', moduleId: 'core' }),
+      params: { versionId: 'v 1' },
+    });
     expect(matchScreenRoute('#/approvals')?.route).toEqual(
       expect.objectContaining({ key: 'E20', moduleId: 'core' }),
     );
