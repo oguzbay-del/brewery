@@ -118,6 +118,27 @@ describe('E26Route', () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  it('validates a custom range before sending the exact calendar dates', async () => {
+    list.mockResolvedValue(definitions);
+    create.mockResolvedValueOnce(done);
+    render(<E26Route workspaceId="w" />);
+    await screen.findByRole('button', { name: text.regulatoryAction });
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(text.periodLabel) }));
+    fireEvent.click(screen.getByRole('option', { name: text.custom }));
+    const button = screen.getByRole('button', { name: text.regulatoryAction });
+    expect(button).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(text.dateFrom), { target: { value: '2026-12-20' } });
+    fireEvent.change(screen.getByLabelText(text.dateTo), { target: { value: '2026-12-19' } });
+    expect(screen.getByText(text.invalidRange)).toBeVisible();
+    expect(button).toBeDisabled();
+    expect(create).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(text.dateTo), { target: { value: '2026-12-24' } });
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(await screen.findByText('Batches')).toBeVisible();
+    expect(create.mock.calls[0]?.[1]?.parameters).toEqual({ from: '2026-12-20', to: '2026-12-24' });
+  });
+
   it('shows an empty state when there is no supported production summary', async () => {
     list.mockResolvedValueOnce({ items: [] });
     render(<E26Route workspaceId="w" />);

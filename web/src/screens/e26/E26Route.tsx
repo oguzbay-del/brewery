@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { newUuid } from '../../api/client';
 import { ApiError } from '../../api/errors';
-import { StateView } from '../../kit';
+import { StateView, TextField } from '../../kit';
 import {
   createReportRun,
   getReportRun,
@@ -20,7 +20,8 @@ type Load =
 type Dates = { from: string; to: string };
 type VisibleRun = { value: ReportRun; dates: Dates };
 type Candidate = { key: string; dateRange: Dates; definitionId: string; format: string };
-type Period = 'today' | 'week';
+type Preset = 'today' | 'week';
+type Period = Preset | 'custom';
 
 function dateString(day: Date): string {
   const month = String(day.getMonth() + 1).padStart(2, '0');
@@ -28,11 +29,17 @@ function dateString(day: Date): string {
   return `${day.getFullYear()}-${month}-${date}`;
 }
 
-function datesFor(period: Period): Dates {
+function datesFor(period: Preset): Dates {
   const to = new Date();
   const from = new Date(to);
   if (period === 'week') from.setDate(from.getDate() - 6);
   return { from: dateString(from), to: dateString(to) };
+}
+
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
+  const parsed = new Date(value + 'T00:00:00Z');
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
 function isPending(run: ReportRun): boolean {
@@ -140,6 +147,7 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [period, setPeriod] = useState<Period>('today');
+  const [customDates, setCustomDates] = useState<Dates>({ from: '', to: '' });
   const [run, setRun] = useState<VisibleRun | null>(null);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
@@ -193,16 +201,23 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
       (p) => !p.required || (p.type === 'date' && (p.name === 'from' || p.name === 'to')),
     );
   const resumable = run && isPending(run.value);
+  const customValid =
+    validDate(customDates.from) && validDate(customDates.to) && customDates.from <= customDates.to;
+  const locked = busy || !!candidate || !!resumable;
+  const invalidRange = period === 'custom' && !customValid;
+  const canGenerate = !busy && (resumable || candidate || !invalidRange);
 
   async function start() {
-    if (!definition || !format || !canRun || active.current) return;
+    if (!definition || !format || !canRun || active.current || !canGenerate) return;
     const controller = new AbortController();
     const { signal } = controller;
     active.current = controller;
     setBusy(true);
     setNotice(undefined);
     let intent = candidate;
-    const dates = resumable ? run.dates : (intent?.dateRange ?? datesFor(period));
+    const dates = resumable
+      ? run.dates
+      : (intent?.dateRange ?? (period === 'custom' ? customDates : datesFor(period)));
     let timedOut = false;
     const deadline = setTimeout(() => {
       timedOut = true;
@@ -315,14 +330,41 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
         periodOptions={[
           { value: 'today', label: text.today },
           { value: 'week', label: text.week },
+          { value: 'custom', label: text.custom },
         ].filter((option) => !candidate || option.value === period)}
         period={period}
+        periodDisabled={busy || !!resumable}
+        generateDisabled={!canGenerate}
+        periodDetails={
+          period === 'custom' && (
+            <fieldset disabled={locked}>
+              <legend>{text.custom}</legend>
+              <TextField
+                label={text.dateFrom}
+                type="date"
+                value={customDates.from}
+                onChange={(from) => {
+                  if (!locked) setCustomDates((current) => ({ ...current, from }));
+                }}
+              />
+              <TextField
+                label={text.dateTo}
+                type="date"
+                value={customDates.to}
+                onChange={(to) => {
+                  if (!locked) setCustomDates((current) => ({ ...current, to }));
+                }}
+              />
+              {invalidRange && <p>{text.invalidRange}</p>}
+            </fieldset>
+          )
+        }
         onPeriodChange={(value) => {
           if (
             !active.current &&
             !resumable &&
             !candidate &&
-            (value === 'today' || value === 'week')
+            (value === 'today' || value === 'week' || value === 'custom')
           )
             setPeriod(value);
         }}
