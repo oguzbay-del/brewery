@@ -53,6 +53,7 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K43 | #1716 / #1602 E26 rapor çalıştırma: issue göç yasaklıyordu | Göç onaylandı: 0267 (`export_jobs` içinde `scope=report` ve `result` sütunu) ve worker değişikliği bu PR ile girer (Önerilen) | cevap (20.12.2026, sahip mesajı "Göçü onayla") |
 | K44 | #1341 E56 pano kart adları (`to be verified` idi) | Konsept `pane-dz` kart seti onaylandı: Bugün kartları Görevler, Gecikenler, Vardiya devri, Tanklar; eklenebilir Uyarılar, Onay bekleyenler, Fermantasyon grafiği, Tank takvimi, Stok azalanlar, Vergi dönemi (Raporlar yetkisi) | cevap (20.12.2026, sahip mesajı "2. Ok") |
 | K45 | #1004 E10 onboarding: sunucu oturumu mu, istemci sırası mı | 06.12 kararı korunur: sunucu onboarding oturumu yok; üç taslak uç (`onboarding_get/update/complete`) sözleşmeden kaldırılır (PR #1750); #1157 kapatıldı (Önerilen) | cevap (20.12.2026, sahip mesajı "Kaldır ve kapat") |
+| K46 | #1160 / #1007 E57 yükseltme hedefi `group` neyi gösterir | `group` = çalışma alanı nöbet çizelgesindeki bir vardiya penceresinin nöbetçileri (`target_id` vardiya id); konsept `pane-nt` uyarıyı "o anki vardiyaya" yolluyor ve başka grup kavramı yok (Önerilen). Alternatif: ayrı üye grupları (yeni tablo ve ekran gerekir) | otomatik kabul (21.12.2026, PR #1783; yalnız sözleşme, geri alınabilir); sahip itiraz ederse değişir |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 
