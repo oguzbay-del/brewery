@@ -105,6 +105,15 @@ actor FakeBrewDayAlarms: BrewDayAlarmScheduling {
     }
 }
 
+/// Keeps the last Live Activity content of each batch. `nil` means the activity ended.
+actor FakeBrewDayActivity: BrewDayActivityShowing {
+    private(set) var shown: [String: BrewDayActivitySnapshot?] = [:]
+
+    func show(_ snapshot: BrewDayActivitySnapshot?, batchID: String) async {
+        shown[batchID] = .some(snapshot)
+    }
+}
+
 /// A clock that the test moves.
 final class FakeClock: Sendable {
     private let value: Mutex<Date>

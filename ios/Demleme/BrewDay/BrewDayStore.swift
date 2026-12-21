@@ -41,6 +41,7 @@ final class BrewDayStore {
     private let service: any BrewDayService
     private let local: any BrewDayLocalStoring
     private let alarms: any BrewDayAlarmScheduling
+    private let activity: any BrewDayActivityShowing
     private let now: @Sendable () -> Date
     private let makeID: @Sendable () -> String
     private var isSending = false
@@ -50,6 +51,7 @@ final class BrewDayStore {
         service: any BrewDayService,
         local: any BrewDayLocalStoring,
         alarms: any BrewDayAlarmScheduling = NoBrewDayAlarms(),
+        activity: any BrewDayActivityShowing = NoBrewDayActivity(),
         now: @escaping @Sendable () -> Date = { Date() },
         makeID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }
     ) {
@@ -57,6 +59,7 @@ final class BrewDayStore {
         self.service = service
         self.local = local
         self.alarms = alarms
+        self.activity = activity
         self.now = now
         self.makeID = makeID
     }
@@ -368,7 +371,31 @@ extension BrewDayStore {
         if let current = timerState, current.stepID != runningStep?.id {
             saveTimer(nil)
         }
-        await alarms.replace(batchID: batchID, alarms: plannedAlarms(at: now()))
+        let date = now()
+        await alarms.replace(batchID: batchID, alarms: plannedAlarms(at: date))
+        await activity.show(activitySnapshot(at: date), batchID: batchID)
+    }
+
+    /// The Live Activity content of the running step at `date`, or `nil` when no step runs.
+    func activitySnapshot(at date: Date) -> BrewDayActivitySnapshot? {
+        guard let step = runningStep else { return nil }
+        let reading = clock(at: date)
+        let next = additions(at: date).first { $0.dueAt > date }
+        let running = reading.flatMap { $0.isPaused ? nil : $0 }
+        let state = BrewDayActivityAttributes.ContentState(
+            stepName: step.name,
+            stepPosition: currentStepNumber.map { "\($0)/\(steps.count)" } ?? "",
+            timerStart: running?.endsAt.map { $0.addingTimeInterval(-(running?.total ?? 0)) },
+            timerEnd: running?.endsAt,
+            pausedText: reading?.isPaused == true ? reading.map { BrewDayTimerMath.format($0.remaining) } : nil,
+            nextAddition: next?.label,
+            nextAdditionAt: next?.dueAt
+        )
+        return BrewDayActivitySnapshot(
+            batchName: dayPackage?.batchName ?? BrewDayText.title,
+            nextLabel: BrewDayText.nextAddition,
+            state: state
+        )
     }
 
     func plannedAlarms(at date: Date) -> [BrewDayAlarm] {

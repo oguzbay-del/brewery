@@ -2,6 +2,7 @@ included:
   - Demleme
   - DemlemeTests
   - DemlemeUITests
+  - DemlemeWidgets
 excluded:
   - Demleme/Design/Tokens.swift # generated
 disabled_rules:
