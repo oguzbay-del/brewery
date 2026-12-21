@@ -195,8 +195,14 @@ describe('E26Route', () => {
     create.mockRejectedValueOnce(new Error('connection reset')).mockResolvedValueOnce(done);
     render(<E26Route workspaceId="w" />);
     fireEvent.click(await screen.findByRole('button', { name: text.regulatoryAction }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(text.failed);
-    fireEvent.click(screen.getByRole('button', { name: text.regulatoryAction }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(text.retryPending);
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(text.periodLabel) }));
+    expect(screen.queryByRole('option', { name: text.week })).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('option', { name: text.today }), { key: 'Escape' });
+    expect(screen.getByRole('button', { name: new RegExp(text.periodLabel) })).toHaveTextContent(
+      text.today,
+    );
+    fireEvent.click(screen.getByRole('button', { name: text.retry }));
     expect(await screen.findByText('Batches')).toBeVisible();
     expect(create.mock.calls[0]?.[2]?.idempotencyKey).toBe(
       create.mock.calls[1]?.[2]?.idempotencyKey,

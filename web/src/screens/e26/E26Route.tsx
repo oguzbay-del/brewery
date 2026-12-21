@@ -19,7 +19,7 @@ type Load =
   { kind: 'loading' | 'error' | 'permission' } | { kind: 'ready'; definition?: ReportDefinition };
 type Dates = { from: string; to: string };
 type VisibleRun = { value: ReportRun; dates: Dates };
-type Candidate = { key: string; identity: string };
+type Candidate = { key: string; dateRange: Dates; definitionId: string; format: string };
 type Period = 'today' | 'week';
 
 function dateString(day: Date): string {
@@ -144,7 +144,7 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
   const active = useRef<AbortController | null>(null);
-  const candidate = useRef<Candidate | undefined>(undefined);
+  const [candidate, setCandidate] = useState<Candidate>();
   const details = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -201,12 +201,13 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
     active.current = controller;
     setBusy(true);
     setNotice(undefined);
-    const dates = resumable ? run.dates : datesFor(period);
+    let intent = candidate;
+    const dates = resumable ? run.dates : (intent?.dateRange ?? datesFor(period));
     let timedOut = false;
     const deadline = setTimeout(() => {
       timedOut = true;
       controller.abort();
-      setNotice(text.timeout);
+      setNotice(intent ? text.retryPending : text.timeout);
       setBusy(false);
     }, LIMIT_MS);
     signal.addEventListener('abort', () => clearTimeout(deadline), { once: true });
@@ -216,15 +217,26 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
         value = await getReportRun(workspaceId, run.value.id, { signal });
       } else {
         setRun(null);
-        const identity = JSON.stringify([definition.id, format, dates]);
-        if (candidate.current?.identity !== identity)
-          candidate.current = { identity, key: newUuid() };
+        intent ??= {
+          key: newUuid(),
+          dateRange: dates,
+          definitionId: definition.id,
+          format,
+        };
+        setCandidate(intent);
         value = await createReportRun(
           workspaceId,
-          { definition_id: definition.id, parameters: dates, format },
-          { signal, idempotencyKey: candidate.current.key },
+          {
+            definition_id: intent.definitionId,
+            parameters: intent.dateRange,
+            format: intent.format,
+          },
+          { signal, idempotencyKey: intent.key },
         );
-        if (!signal.aborted) candidate.current = undefined;
+        if (!signal.aborted) {
+          intent = undefined;
+          setCandidate(undefined);
+        }
       }
       while (!signal.aborted) {
         setRun({ value, dates });
@@ -233,10 +245,19 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
         value = await getReportRun(workspaceId, value.id, { signal });
       }
     } catch (error: unknown) {
-      if (!signal.aborted)
+      if (!signal.aborted) {
+        if (error instanceof ApiError && [400, 401, 403, 404, 422].includes(error.status)) {
+          intent = undefined;
+          setCandidate(undefined);
+        }
         setNotice(
-          error instanceof ApiError && error.status === 403 ? text.permissionTitle : text.failed,
+          error instanceof ApiError && error.status === 403
+            ? text.permissionTitle
+            : intent
+              ? text.retryPending
+              : text.failed,
         );
+      }
     } finally {
       clearTimeout(deadline);
       if (active.current === controller) {
@@ -268,7 +289,13 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
       <E26Screen
         text={{
           ...text,
-          regulatoryAction: busy ? text.running : resumable ? text.check : text.regulatoryAction,
+          regulatoryAction: busy
+            ? text.running
+            : resumable
+              ? text.check
+              : candidate
+                ? text.retry
+                : text.regulatoryAction,
         }}
         state={load.kind}
         metrics={widgets(current)}
@@ -288,10 +315,15 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
         periodOptions={[
           { value: 'today', label: text.today },
           { value: 'week', label: text.week },
-        ]}
+        ].filter((option) => !candidate || option.value === period)}
         period={period}
         onPeriodChange={(value) => {
-          if (!active.current && !resumable && (value === 'today' || value === 'week'))
+          if (
+            !active.current &&
+            !resumable &&
+            !candidate &&
+            (value === 'today' || value === 'week')
+          )
             setPeriod(value);
         }}
         onGenerateRegulatory={() => void start()}

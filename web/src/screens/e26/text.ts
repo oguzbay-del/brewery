@@ -36,6 +36,8 @@ const en = {
   failed: 'The report failed.',
   expired: 'The report has expired.',
   timeout: 'The report is taking longer than expected.',
+  retryPending:
+    'The request may have reached the server. Retry it before choosing a different period.',
   check: 'Check status',
   download: 'Download report',
   details: 'Report result',
@@ -76,6 +78,7 @@ const tr: typeof en = {
   failed: 'Rapor hazırlanamadı.',
   expired: 'Raporun süresi doldu.',
   timeout: 'Rapor beklenenden uzun sürüyor.',
+  retryPending: 'İstek sunucuya ulaşmış olabilir. Başka bir dönem seçmeden önce tekrar deneyin.',
   check: 'Durumu kontrol et',
   download: 'Raporu indir',
   details: 'Rapor sonucu',
