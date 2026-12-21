@@ -1,15 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
-import {
-  alcohol,
-  carbonation,
-  dilution,
-  extractFieldErrors,
-  gravityConvert,
-  hydrometerCorrect,
-  refractometerFermenting,
-  refractometerUnfermented,
-} from './api';
+import openapiSource from '../../../sozlesme/openapi/openapi.json?raw';
+import { extractFieldErrors, runTool } from './api';
+import { TOOLS } from './definitions';
+import type { ToolId } from './definitions';
 
 let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -61,120 +55,72 @@ afterEach(() => {
 });
 
 describe('tools api', () => {
-  it('posts refractometer-unfermented to the encoded workspace URL', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ specific_gravity: 1.048 }));
+  it('posts a tool body to the encoded workspace URL', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ og_sg: 1.048 }));
 
-    const result = await refractometerUnfermented('ws 1', { brix: 12 });
+    const result = await runTool('ws 1', 'refractometer-unfermented', { brix: 12 });
 
-    expect(result).toEqual({ specific_gravity: 1.048 });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ og_sg: 1.048 });
     expect(calledUrl(firstCall())).toContain(
       '/v1/workspaces/ws%201/tools/refractometer-unfermented',
     );
+    expect((firstCall()[1] as RequestInit).method).toBe('POST');
     expect(calledBody(firstCall())).toEqual({ brix: 12 });
   });
+});
 
-  it('posts refractometer-fermenting', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ specific_gravity: 1.012 }));
+type Operation = {
+  requestBody?: { content?: { 'application/json'?: { example?: Record<string, unknown> } } };
+};
 
-    const result = await refractometerFermenting('ws-1', {
-      brix: 8,
-      original_gravity: 1.06,
-    });
+const contract = JSON.parse(openapiSource) as { paths: Record<string, { post?: Operation }> };
 
-    expect(result).toEqual({ specific_gravity: 1.012 });
-    expect(calledUrl(firstCall())).toContain('/v1/workspaces/ws-1/tools/refractometer-fermenting');
-    expect(calledBody(firstCall())).toEqual({
-      brix: 8,
-      original_gravity: 1.06,
-    });
-  });
+/** Request field names of the example of a tool operation in the contract. */
+function exampleKeys(endpoint: string): string[] {
+  const operation = contract.paths[`/v1/workspaces/{workspace_id}/tools/${endpoint}`]?.post;
+  const example = operation?.requestBody?.content?.['application/json']?.example;
+  if (!example) throw new Error(`No contract example for ${endpoint}`);
+  return Object.keys(example);
+}
 
-  it('posts carbonation', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ volumes_co2: 2.4 }));
+/**
+ * Optional server fields that the screen does not offer: the tun data (mass and
+ * heat capacity), the refractometer zero reading and the sugar of a forced keg.
+ */
+const NOT_OFFERED: Partial<Record<ToolId, string[]>> = {
+  'refractometer-unfermented': ['zero_brix'],
+  'keg-pressure': ['agent'],
+  'strike-temp': ['tun'],
+  'infusion-temp': ['tun'],
+  'infusion-amount': ['tun'],
+};
 
-    const result = await carbonation('ws-1', {
-      temperature_c: 18,
-      pressure_kpa: 150,
-    });
+describe('tool definitions against the contract', () => {
+  it.each(TOOLS.map((tool) => [tool.id, tool] as const))(
+    '%s offers every field of the contract example',
+    (_id, tool) => {
+      const sent = new Set([
+        ...tool.fields.map((field) => field.name),
+        ...Object.keys(tool.fixed ?? {}),
+        ...(NOT_OFFERED[tool.id] ?? []),
+      ]);
+      for (const key of exampleKeys(tool.endpoint)) {
+        expect(sent, `${tool.id} must send ${key}`).toContain(key);
+      }
+    },
+  );
 
-    expect(result).toEqual({ volumes_co2: 2.4 });
-    expect(calledUrl(firstCall())).toContain('/v1/workspaces/ws-1/tools/carbonation');
-    expect(calledBody(firstCall())).toEqual({
-      temperature_c: 18,
-      pressure_kpa: 150,
-    });
-  });
-
-  it('posts dilution', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ water_l: 1.5 }));
-
-    const result = await dilution('ws-1', {
-      current_gravity: 1.06,
-      current_volume_l: 20,
-      target_gravity: 1.05,
-    });
-
-    expect(result).toEqual({ water_l: 1.5 });
-    expect(calledUrl(firstCall())).toContain('/v1/workspaces/ws-1/tools/dilution');
-    expect(calledBody(firstCall())).toEqual({
-      current_gravity: 1.06,
-      current_volume_l: 20,
-      target_gravity: 1.05,
-    });
-  });
-
-  it('posts gravity-convert', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ value: 1.048 }));
-
-    const result = await gravityConvert('ws-1', {
-      value: 12,
-      from: 'plato',
-      to: 'sg',
-    });
-
-    expect(result).toEqual({ value: 1.048 });
-    expect(calledUrl(firstCall())).toContain('/v1/workspaces/ws-1/tools/gravity-convert');
-    expect(calledBody(firstCall())).toEqual({
-      value: 12,
-      from: 'plato',
-      to: 'sg',
-    });
-  });
-
-  it('posts hydrometer-correct', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ corrected: 1.051 }));
-
-    const result = await hydrometerCorrect('ws-1', {
-      reading: 1.05,
-      temperature_c: 25,
-      calibration_temperature_c: 20,
-    });
-
-    expect(result).toEqual({ corrected: 1.051 });
-    expect(calledUrl(firstCall())).toContain('/v1/workspaces/ws-1/tools/hydrometer-correct');
-    expect(calledBody(firstCall())).toEqual({
-      reading: 1.05,
-      temperature_c: 25,
-      calibration_temperature_c: 20,
-    });
-  });
-
-  it('posts alcohol', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ abv: 6.3 }));
-
-    const result = await alcohol('ws-1', {
-      original_gravity: 1.06,
-      final_gravity: 1.012,
-    });
-
-    expect(result).toEqual({ abv: 6.3 });
-    expect(calledUrl(firstCall())).toContain('/v1/workspaces/ws-1/tools/alcohol');
-    expect(calledBody(firstCall())).toEqual({
-      original_gravity: 1.06,
-      final_gravity: 1.012,
-    });
-  });
+  it.each(TOOLS.map((tool) => [tool.id, tool] as const))(
+    '%s sends no required field that the contract example does not name',
+    (_id, tool) => {
+      const known = new Set(exampleKeys(tool.endpoint));
+      for (const field of tool.fields) {
+        if (!field.optional) {
+          expect(known, `${tool.id} sends ${field.name}`).toContain(field.name);
+        }
+      }
+    },
+  );
 });
 
 describe('extractFieldErrors', () => {

@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { extractFieldErrors } from './api';
-import type { ToolResult } from './api';
+import type { ToolBody, ToolResult } from './api';
 import type { Messages } from './text';
 
 export type ToolFieldOption = {
@@ -10,13 +10,15 @@ export type ToolFieldOption = {
 };
 
 export type ToolField = {
-  kind: 'number' | 'select';
+  kind: 'number' | 'select' | 'checkbox';
   name: string;
   label: string;
   unit?: string;
   step?: string;
   min?: string;
   max?: string;
+  /** An empty optional number is not sent. */
+  optional?: boolean;
   options?: ToolFieldOption[];
 };
 
@@ -31,17 +33,27 @@ export type ToolFormText = Pick<
   | 'invalidNumber'
   | 'fieldInvalid'
   | 'unitsNote'
->;
+> &
+  Partial<Pick<Messages, 'optional' | 'yes' | 'no' | 'warningsNone'>>;
 
-export type ToolFormSubmit = (values: Record<string, number | string>) => Promise<ToolResult>;
+export type ToolFormSubmit = (values: ToolBody) => Promise<ToolResult>;
 
 export type ToolFormProps = {
   fields: ToolField[];
   text: ToolFormText;
   onSubmit: ToolFormSubmit;
+  /** Answer fields to show, in this order. Without it all answer fields show. */
+  resultKeys?: readonly string[];
+  /** Label of an answer field. Without it the field name shows. */
+  resultLabel?: (key: string) => string | undefined;
+  /** Text of a warning code. Without it the code shows. */
+  warningLabel?: (code: string) => string | undefined;
 };
 
 type Status = 'idle' | 'submitting' | 'error' | 'success';
+
+/** Answer fields that describe the call, not the result. */
+const META_KEYS = new Set(['engine_version', 'source']);
 
 function initialValues(fields: ToolField[]): Record<string, string> {
   return Object.fromEntries(
@@ -56,13 +68,30 @@ function formatResultKey(key: string): string {
   return key.replace(/_/g, ' ');
 }
 
-function formatResultValue(value: number | string): string {
-  return typeof value === 'number' ? String(value) : value;
+/** Rounds only for display; the server value is not changed or used again. */
+function formatNumber(value: number): string {
+  return String(Number(value.toFixed(4)));
 }
 
-export function ToolForm({ fields, text, onSubmit }: ToolFormProps) {
+function warningCode(item: unknown): string {
+  if (typeof item === 'string') return item;
+  if (item && typeof item === 'object' && 'code' in item) {
+    return String((item as { code: unknown }).code);
+  }
+  return String(item);
+}
+
+export function ToolForm({
+  fields,
+  text,
+  onSubmit,
+  resultKeys,
+  resultLabel,
+  warningLabel,
+}: ToolFormProps) {
   const formId = useId();
   const [values, setValues] = useState<Record<string, string>>(() => initialValues(fields));
+  const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [result, setResult] = useState<ToolResult | null>(null);
@@ -72,13 +101,45 @@ export function ToolForm({ fields, text, onSubmit }: ToolFormProps) {
     setValues((current) => ({ ...current, [name]: value }));
   }
 
+  function formatValue(value: unknown): string | null {
+    if (value === null || value === undefined) return null;
+    if (typeof value === 'number') return formatNumber(value);
+    if (typeof value === 'boolean') return value ? (text.yes ?? 'true') : (text.no ?? 'false');
+    if (Array.isArray(value)) {
+      if (value.length === 0) return text.warningsNone ?? '';
+      return value
+        .map((item) => {
+          const code = warningCode(item);
+          return warningLabel?.(code) ?? code;
+        })
+        .join(' ');
+    }
+    if (typeof value === 'string') return value;
+    return null;
+  }
+
+  function resultRows(output: ToolResult): Array<[string, string]> {
+    const keys = resultKeys ?? Object.keys(output).filter((key) => !META_KEYS.has(key));
+    const rows: Array<[string, string]> = [];
+    for (const key of keys) {
+      const shown = formatValue(output[key]);
+      if (shown !== null) rows.push([key, shown]);
+    }
+    return rows;
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const nextErrors: Record<string, string> = {};
-    const payload: Record<string, number | string> = {};
+    const payload: ToolBody = {};
 
     for (const field of fields) {
+      if (field.kind === 'checkbox') {
+        payload[field.name] = checked[field.name] === true;
+        continue;
+      }
+
       const raw = values[field.name] ?? '';
 
       if (field.kind === 'select') {
@@ -87,7 +148,9 @@ export function ToolForm({ fields, text, onSubmit }: ToolFormProps) {
       }
 
       if (raw.trim() === '') {
-        nextErrors[field.name] = text.requiredField;
+        if (!field.optional) {
+          nextErrors[field.name] = text.requiredField;
+        }
         continue;
       }
 
@@ -126,6 +189,8 @@ export function ToolForm({ fields, text, onSubmit }: ToolFormProps) {
     }
   }
 
+  const rows = result ? resultRows(result) : [];
+
   return (
     <form className="tool-form" noValidate onSubmit={handleSubmit}>
       <p className="tool-form__units">{text.unitsNote}</p>
@@ -137,11 +202,39 @@ export function ToolForm({ fields, text, onSubmit }: ToolFormProps) {
           const error = errors[field.name];
           const describedBy = error ? errorId : undefined;
 
+          if (field.kind === 'checkbox') {
+            return (
+              <div className="tool-field tool-field--checkbox" key={field.name}>
+                <input
+                  id={inputId}
+                  type="checkbox"
+                  checked={checked[field.name] === true}
+                  onChange={(event) =>
+                    setChecked((current) => ({ ...current, [field.name]: event.target.checked }))
+                  }
+                  aria-describedby={describedBy}
+                  aria-invalid={error ? true : undefined}
+                />
+                <label className="tool-field__label" htmlFor={inputId}>
+                  {field.label}
+                </label>
+                {error ? (
+                  <p className="tool-field__error" id={errorId}>
+                    {error}
+                  </p>
+                ) : null}
+              </div>
+            );
+          }
+
           return (
             <div className="tool-field" key={field.name}>
               <label className="tool-field__label" htmlFor={inputId}>
                 {field.label}
                 {field.unit ? <span className="tool-field__unit"> ({field.unit})</span> : null}
+                {field.optional && text.optional ? (
+                  <span className="tool-field__unit"> · {text.optional}</span>
+                ) : null}
               </label>
 
               {field.kind === 'select' ? (
@@ -199,10 +292,10 @@ export function ToolForm({ fields, text, onSubmit }: ToolFormProps) {
         <h4 className="tool-result__title">{text.resultTitle}</h4>
         {result ? (
           <dl className="tool-result__list">
-            {Object.entries(result).map(([key, value]) => (
+            {rows.map(([key, value]) => (
               <div className="tool-result__row" key={key}>
-                <dt>{formatResultKey(key)}</dt>
-                <dd>{formatResultValue(value)}</dd>
+                <dt>{resultLabel?.(key) ?? formatResultKey(key)}</dt>
+                <dd>{value}</dd>
               </div>
             ))}
           </dl>
