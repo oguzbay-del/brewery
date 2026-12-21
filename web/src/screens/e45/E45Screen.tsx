@@ -22,6 +22,7 @@ export interface E45TankTourRow {
   daysInVessel?: number | null;
   lastMeasurement?: E45TankTourMeasurement | null;
   alerts?: E45TankTourAlert[];
+  nextTask?: { name: string; plannedEndAt: string; plannedEndLabel?: string } | null;
 }
 
 export interface E45Summary {
@@ -43,6 +44,7 @@ export interface E45Text {
     lastMeasurement: string;
     status: string;
     alerts: string;
+    nextTask?: string;
   };
   loadingTitle: string;
   emptyTitle: string;
@@ -155,6 +157,29 @@ export function E45Screen({
             },
             { id: 'status', header: text.columns.status, render: (r) => r.status },
             { id: 'alerts', header: text.columns.alerts, render: (r) => alertsLabel(r.alerts) },
+            ...(text.columns.nextTask
+              ? [
+                  {
+                    id: 'nextTask',
+                    header: text.columns.nextTask,
+                    render: (row: E45TankTourRow) => {
+                      const task = row.nextTask;
+                      if (!task) return '–';
+                      return (
+                        <>
+                          <span>{task.name}</span>
+                          {task.plannedEndLabel && (
+                            <>
+                              <br />
+                              <time dateTime={task.plannedEndAt}>{task.plannedEndLabel}</time>
+                            </>
+                          )}
+                        </>
+                      );
+                    },
+                  },
+                ]
+              : []),
           ]}
           emptyState={
             <StateView kind="empty" title={text.emptyTitle} description={text.emptyDescription} />

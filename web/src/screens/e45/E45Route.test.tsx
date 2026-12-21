@@ -22,6 +22,12 @@ function tour(vessel_name: string): TankTour {
         batch_name: 'Pale Ale',
         days_in_vessel: 0,
         alerts: [{ code: 'temperature_high', severity: 'warning' }],
+        next_task: {
+          step_id: 'task-a',
+          kind: 'conditioning',
+          name: 'Check fermentation',
+          planned_end_at: '2026-12-21T17:30:00Z',
+        },
         last_measurement: { kind: 'temp_c', value: 21.3, unit: '°C', at: '2026-12-21T08:00:00Z' },
       },
     ],
@@ -46,9 +52,37 @@ describe('E45 daily tank tour', () => {
     expect(table.getByText('0')).toBeVisible();
     expect(table.getByText('21.3 °C (temp_c)')).toBeVisible();
     expect(table.getByText('warning: temperature_high')).toBeVisible();
+    expect(table.getByRole('columnheader', { name: text.columns.nextTask })).toBeVisible();
+    const task = table.getByText('Check fermentation');
+    expect(task).toBeVisible();
+    const time = task.parentElement?.querySelector('time');
+    expect(time).toHaveAttribute('datetime', '2026-12-21T17:30:00Z');
+    expect(time).not.toBeEmptyDOMElement();
     expect(get).toHaveBeenCalledExactlyOnceWith('w', date, expect.any(AbortSignal));
     fireEvent.click(screen.getByRole('button', { name: text.printLabel }));
     expect(print).toHaveBeenCalledOnce();
+  });
+
+  it('does not invent missing tasks or render a malformed planned end as a date', async () => {
+    const value = tour('Tank A');
+    const item = value.items[0]!;
+    get.mockResolvedValueOnce({
+      ...value,
+      items: [
+        { ...item, next_task: null },
+        {
+          ...item,
+          vessel_id: 'v2',
+          vessel_name: 'Tank B',
+          next_task: { ...item.next_task!, planned_end_at: 'not-a-date' },
+        },
+      ],
+    });
+    render(<E45Route workspaceId="w" date={date} />);
+    expect(await screen.findByText('Check fermentation')).toBeVisible();
+    const first = screen.getByRole('row', { name: /Tank A/ });
+    expect(within(first).getByText('–')).toBeVisible();
+    expect(screen.getByText('Check fermentation').parentElement?.querySelector('time')).toBeNull();
   });
 
   it('shows the empty tour without Print', async () => {
