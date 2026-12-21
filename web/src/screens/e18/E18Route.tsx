@@ -75,7 +75,16 @@ export function mapRows(data: RecipeCompare, text: E18Text): E18DiffRow[] {
   return rows;
 }
 
-export function E18Route({ workspaceId, versionId, otherVersionId }: E18RouteProps) {
+export function E18Route(props: E18RouteProps) {
+  return (
+    <E18RouteContent
+      key={JSON.stringify([props.workspaceId, props.versionId, props.otherVersionId])}
+      {...props}
+    />
+  );
+}
+
+function E18RouteContent({ workspaceId, versionId, otherVersionId }: E18RouteProps) {
   const text = e18Text();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -83,7 +92,10 @@ export function E18Route({ workspaceId, versionId, otherVersionId }: E18RoutePro
   useEffect(() => {
     const controller = new AbortController();
     compareRecipeVersions(workspaceId, versionId, otherVersionId, controller.signal)
-      .then((data) => setLoad({ kind: 'ready', data }))
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        setLoad({ kind: 'ready', data });
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         setLoad({ kind: 'failed', status: error instanceof ApiError ? error.status : null });
