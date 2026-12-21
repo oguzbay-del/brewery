@@ -856,11 +856,13 @@ async fn batchdeviation_list_reads_open_and_legacy_resolved_records(pool: PgPool
     assert_eq!(resolved["actual"], Value::Null);
     assert_eq!(resolved["percent"], Value::Null);
 
-    for status in ["open", "acknowledged"] {
-        let empty = get(&w, &format!("{path}?status={status}")).await;
-        assert_eq!(empty.status, StatusCode::OK, "{}", empty.body);
-        assert_eq!(empty.body["items"], json!([]));
-    }
+    let empty = get(&w, &format!("{path}?status=open")).await;
+    assert_eq!(empty.status, StatusCode::OK, "{}", empty.body);
+    assert_eq!(empty.body["items"], json!([]));
+    assert_eq!(
+        get(&w, &format!("{path}?status=acknowledged")).await.status,
+        StatusCode::BAD_REQUEST
+    );
     assert_eq!(
         get(&w, &format!("{path}?status=invalid")).await.status,
         StatusCode::BAD_REQUEST
@@ -2138,4 +2140,72 @@ async fn production_board_is_business_only_and_needs_recipe_view(pool: PgPool) {
         .add(missing.admin, missing.ws, &["recipe.view"]);
     let r = get(&missing, "/production/board").await;
     assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+}
+
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batchdeviation_resolve_requires_note_and_permission_and_cannot_reopen(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let version_body = get(&w, &format!("/recipe-versions/{version}")).await.body;
+    let malt = version_body["fermentables"][0]["id"].as_str().unwrap();
+    let batch = start_batch(&w, &version, json!({})).await;
+    let id = batch["id"].as_str().unwrap();
+    assert_eq!(put_actual(&w, id, malt, 4.95).await.status, StatusCode::OK);
+    let list_path = format!("/batches/{id}/deviations");
+    let list = get(&w, &list_path).await;
+    let deviation = list.body["items"][0]["id"].as_str().unwrap();
+    let path = format!("{list_path}/{deviation}");
+    w.auth.add(w.other, w.ws, &["recipe.view"]);
+    let forbidden = call_as(
+        &w, w.other, "PATCH", &path,
+        Some(json!({"status": "resolved", "note": "Verified"})),
+        &[],
+    ).await;
+    assert_eq!(forbidden.status, StatusCode::FORBIDDEN, "{}", forbidden.body);
+    for body in [json!({"status": "resolved"}), json!({"status": "resolved", "note": " \n\t"})] {
+        let invalid = deviation_patch(&w, &path, body).await;
+        assert_eq!(invalid.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", invalid.body);
+        assert_eq!(invalid.body["errors"][0]["field"], "/note");
+    }
+    for status in ["acknowledged", "closed", "invalid"] {
+        let invalid = deviation_patch(&w, &path, json!({"status": status})).await;
+        assert_eq!(invalid.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", invalid.body);
+        assert_eq!(invalid.body["errors"][0]["field"], "/status");
+    }
+    let noted = deviation_patch(&w, &path, json!({"note": " Check scale "})).await;
+    assert_eq!(noted.status, StatusCode::OK, "{}", noted.body);
+    assert_eq!(noted.body["note"], "Check scale");
+    assert_eq!(noted.body["status"], "open");
+    assert_eq!(noted.body["resolved_at"], Value::Null);
+    assert_eq!(noted.body["resolved_by"], Value::Null);
+    let resolved = deviation_patch(&w, &path, json!({"status": "resolved", "note": " Verified "})).await;
+    assert_eq!(resolved.status, StatusCode::OK, "{}", resolved.body);
+    assert_eq!(resolved.body["status"], "resolved");
+    assert_eq!(resolved.body["note"], "Verified");
+    assert_eq!(resolved.body["resolved_by"], json!(w.admin));
+    assert!(resolved.body["resolved_at"].is_string());
+    let persisted = get(&w, &format!("{list_path}?status=resolved")).await;
+    assert_eq!(persisted.body["items"][0], resolved.body);
+    let repeated = deviation_patch(&w, &path, json!({"status": "resolved", "note": "Verified"})).await;
+    assert_eq!(repeated.status, StatusCode::OK, "{}", repeated.body);
+    assert_eq!(repeated.body, resolved.body);
+    let reopen = deviation_patch(&w, &path, json!({"status": "open", "note": "Change"})).await;
+    assert_eq!(reopen.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", reopen.body);
+    assert_eq!(reopen.body["errors"][0]["field"], "/status");
+    assert_eq!(get(&w, &list_path).await.body["items"][0], resolved.body);
+    assert_eq!(post(&w, &list_path, json!({"kind": "gravity_miss", "note": "Manual"})).await.status, StatusCode::METHOD_NOT_ALLOWED);
+    let other_batch = start_batch(&w, &version, json!({})).await;
+    let wrong_batch = format!("/batches/{}/deviations/{deviation}", other_batch["id"].as_str().unwrap());
+    assert_eq!(deviation_patch(&w, &wrong_batch, json!({"note": "Wrong batch"})).await.status, StatusCode::NOT_FOUND);
+    let foreign = world(&pool).await;
+    assert_eq!(deviation_patch(&foreign, &path, json!({"note": "Wrong tenant"})).await.status, StatusCode::NOT_FOUND);
+    sqlx::query("UPDATE deviations SET deleted_at = now() WHERE id = $1")
+        .bind(Uuid::parse_str(deviation).unwrap())
+        .execute(&pool).await.unwrap();
+    assert_eq!(deviation_patch(&w, &path, json!({"note": "Deleted"})).await.status, StatusCode::NOT_FOUND);
+}
+
+async fn deviation_patch(w: &World, path: &str, body: Value) -> support::Reply {
+    call_as(w, w.admin, "PATCH", path, Some(body), &[]).await
 }
