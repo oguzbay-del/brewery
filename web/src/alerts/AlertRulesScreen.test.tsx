@@ -456,9 +456,13 @@ describe('AlertRulesScreen', () => {
       version: 2,
     };
     const freshRule = { ...staleRule, version: 3 };
+    let resolveRefresh!: (items: (typeof freshRule)[]) => void;
+    const pendingRefresh = new Promise<(typeof freshRule)[]>((resolve) => {
+      resolveRefresh = resolve;
+    });
     api.listAlertRules
       .mockResolvedValueOnce([staleRule])
-      .mockResolvedValueOnce([freshRule])
+      .mockReturnValueOnce(pendingRefresh)
       .mockResolvedValueOnce([]);
     api.deleteAlertRule
       .mockRejectedValueOnce(new StaleVersionError(412, null))
@@ -479,7 +483,11 @@ describe('AlertRulesScreen', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(api.deleteAlertRule).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    expect(screen.queryByRole('button', { name: 'Remove' })).not.toBeInTheDocument();
+    expect(api.deleteAlertRule).toHaveBeenCalledTimes(1);
+
+    await act(async () => resolveRefresh([freshRule]));
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove' }));
 
     await waitFor(() => expect(api.deleteAlertRule).toHaveBeenCalledWith('ws-1', 'r-1', 3));
     expect(await screen.findByText('No alert rules.')).toBeInTheDocument();

@@ -70,6 +70,7 @@ function AlertRulesScreenForWorkspace({ workspaceId }: AlertRulesScreenProps) {
               type="button"
               onClick={() => {
                 setStale(false);
+                setState({ kind: 'loading' });
                 setReload((value) => value + 1);
               }}
             >
