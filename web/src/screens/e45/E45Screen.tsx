@@ -37,6 +37,7 @@ export interface E45Text {
   description: string;
   tableLabel: string;
   printLabel: string;
+  tourDateLabel?: string;
   columns: {
     vessel: string;
     batch: string;
@@ -61,6 +62,7 @@ export interface E45ScreenProps {
   state?: 'ready' | 'loading' | 'error' | 'permission';
   rows?: E45TankTourRow[];
   summaries?: E45Summary[];
+  tourDate?: { value: string; label: string };
   onPrint?: () => void;
   onRetry?: () => void;
 }
@@ -80,6 +82,7 @@ export function E45Screen({
   state = 'ready',
   rows = [],
   summaries = [],
+  tourDate,
   onPrint,
   onRetry,
 }: E45ScreenProps) {
@@ -192,6 +195,11 @@ export function E45Screen({
   return (
     <main className="e45-screen" data-screen="E45" data-pane="pane-tt">
       {header}
+      {state === 'ready' && tourDate && text.tourDateLabel && (
+        <p>
+          {text.tourDateLabel}: <time dateTime={tourDate.value}>{tourDate.label}</time>
+        </p>
+      )}
       {body}
     </main>
   );
