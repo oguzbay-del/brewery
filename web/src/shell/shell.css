@@ -91,7 +91,28 @@
 
 .app-shell__navigation {
   display: grid;
+  gap: var(--space-3);
+}
+
+.app-shell__nav-group {
+  display: grid;
   gap: var(--space-1);
+}
+
+.app-shell__nav-heading {
+  margin: 0;
+  padding-inline: var(--space-3);
+  color: var(--label2);
+  font-size: var(--t-caption-1-size);
+  font-weight: var(--t-headline-weight);
+}
+
+.app-shell__settings-list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .app-shell > .kit-inspector-panel {
