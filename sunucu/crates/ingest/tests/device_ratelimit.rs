@@ -360,9 +360,7 @@ async fn unsupported_content_types_are_rejected_without_storing(base: PgPool) {
         (Some("ispindel"), Some("application/jsonx")),
     ];
     for &(format, content_type) in cases {
-        let (status, _, body) = w
-            .post_with(&key, format, content_type, "10.0.0.1")
-            .await;
+        let (status, _, body) = w.post_with(&key, format, content_type, "10.0.0.1").await;
         assert_eq!(
             status,
             StatusCode::UNSUPPORTED_MEDIA_TYPE,
