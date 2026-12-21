@@ -66,19 +66,19 @@ enum BrewDayDecoding {
 
     /// A `BrewDayPackage` with its `content` (`schema_version` 1).
     static func dayPackage(_ data: Data) throws -> BrewDayPackage {
-        let object = try object(data)
-        guard let id = object["id"] as? String,
-              let batchID = object["batch_id"] as? String
+        let root = try object(data)
+        guard let id = root["id"] as? String,
+              let batchID = root["batch_id"] as? String
         else { throw DecodingError.unreadable }
-        let content = object["content"] as? [String: Any] ?? [:]
+        let content = root["content"] as? [String: Any] ?? [:]
         let batch = content["batch"] as? [String: Any] ?? [:]
         let steps = (content["steps"] as? [[String: Any]] ?? []).compactMap { packageStep($0) }
         return BrewDayPackage(
             id: id,
             batchID: batchID,
-            contentVersion: int(object["content_version"]) ?? 0,
-            expiresAt: date(object["expires_at"]),
-            revokedAt: date(object["revoked_at"]),
+            contentVersion: int(root["content_version"]) ?? 0,
+            expiresAt: date(root["expires_at"]),
+            revokedAt: date(root["revoked_at"]),
             batchName: batch["name"] as? String,
             batchCode: batch["code"] as? String,
             steps: steps.sorted { $0.position < $1.position }
