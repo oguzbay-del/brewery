@@ -146,4 +146,47 @@ describe('E47Route', () => {
     expect(await screen.findByText('6 kg')).toBeInTheDocument();
     expect(screen.getByText('30')).toBeInTheDocument();
   });
+
+  it('clears the prior version while loading and ignores an obsolete version response', async () => {
+    let resolveObsolete!: (value: typeof version) => void;
+    let resolveCurrent!: (value: typeof version) => void;
+    api.getRecipeVersion
+      .mockResolvedValueOnce(version)
+      .mockImplementationOnce(
+        () =>
+          new Promise<typeof version>((resolve) => {
+            resolveObsolete = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<typeof version>((resolve) => {
+            resolveCurrent = resolve;
+          }),
+      );
+    api.scaleRecipeVersion.mockResolvedValue(scaled);
+
+    const { rerender } = view();
+    await setFactor('2');
+    fireEvent.click(screen.getByRole('button', { name: text.preview }));
+    expect(await screen.findByText('8 kg')).toBeInTheDocument();
+
+    rerender(<E47Route workspaceId="w" versionId="obsolete" />);
+    expect(screen.getByText(text.loading)).toBeInTheDocument();
+    expect(screen.queryByText('Pale malt')).not.toBeInTheDocument();
+    expect(screen.queryByText('40')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: text.preview })).not.toBeInTheDocument();
+
+    rerender(<E47Route workspaceId="other" versionId="current" />);
+    const current = { ...version, fermentables: [{ name: 'Wheat malt', amount_kg: 4 }] };
+    await act(async () => resolveCurrent(current));
+    expect(screen.getByText('Wheat malt')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: text.preview }));
+    expect(await screen.findByText(text.valueRequired)).toBeInTheDocument();
+    expect(api.scaleRecipeVersion).toHaveBeenCalledTimes(1);
+
+    await act(async () => resolveObsolete(version));
+    expect(screen.getByText('Wheat malt')).toBeInTheDocument();
+    expect(screen.queryByText('Pale malt')).not.toBeInTheDocument();
+  });
 });

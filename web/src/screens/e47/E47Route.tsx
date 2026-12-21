@@ -49,7 +49,11 @@ function buildLines(text: E47Text, original: LineSections, scaled: LineSections 
   return lines;
 }
 
-export function E47Route({ workspaceId, versionId }: E47RouteProps) {
+export function E47Route(props: E47RouteProps) {
+  return <E47RouteContent key={JSON.stringify([props.workspaceId, props.versionId])} {...props} />;
+}
+
+function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
   const text = e47Text();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -70,6 +74,7 @@ export function E47Route({ workspaceId, versionId }: E47RouteProps) {
     const controller = new AbortController();
     getRecipeVersion(workspaceId, versionId, controller.signal)
       .then((version) => {
+        if (controller.signal.aborted) return;
         setScaled(null);
         setValueError(undefined);
         setForbidden(false);
@@ -82,7 +87,6 @@ export function E47Route({ workspaceId, versionId }: E47RouteProps) {
     return () => {
       controller.abort();
       previewRequestId.current += 1;
-      setIsPreviewing(false);
     };
   }, [workspaceId, versionId, attempt]);
 
