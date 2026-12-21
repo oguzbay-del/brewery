@@ -6019,14 +6019,14 @@ export interface components {
             channel: components["schemas"]["EscalationChannel"];
             /** @description Kind of the target. */
             notify: components["schemas"]["EscalationTarget"];
-            /** @description User id (UUID) or role code, as `notify` says. */
+            /** @description User id (UUID), role code or shift id (UUID), as `notify` says. */
             target_id: string;
         };
         /**
          * @description Who an escalation step notifies.
          * @enum {string}
          */
-        EscalationTarget: "user" | "role";
+        EscalationTarget: "user" | "role" | "group";
         /**
          * @description Metric selector of `recipe_version_calculation_explain`.
          * @enum {string}
@@ -7547,10 +7547,30 @@ export interface components {
             /** @description IANA time zone. */
             timezone: string;
         };
+        /** @description A shift window in the body of `notificationshift_put`. */
+        NotificationShiftInput: {
+            /** @description Days of the week, 0 (Sunday) to 6 (Saturday). */
+            days: number[];
+            /** @description End, `HH:MM`. */
+            end: string;
+            /**
+             * Format: uuid
+             * @description Identifier of a stored shift. Leave it out for a new shift.
+             */
+            id?: string | null;
+            /** @description Members on call. */
+            member_ids: string[];
+            /** @description Name. */
+            name: string;
+            /** @description Start, `HH:MM`. */
+            start: string;
+            /** @description IANA time zone. */
+            timezone: string;
+        };
         /** @description Body of `notificationshift_put`: the full list replaces the stored one. */
         NotificationShiftsBody: {
             /** @description The shifts. An element without `id` is new. */
-            shifts: components["schemas"]["NotificationShift"][];
+            shifts: components["schemas"]["NotificationShiftInput"][];
         };
         /** @description An active batch of the Today view. */
         OperatorActiveBatch: {

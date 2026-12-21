@@ -4124,7 +4124,7 @@
             "description": "Kind of the target."
           },
           "target_id": {
-            "description": "User id (UUID) or role code, as `notify` says.",
+            "description": "User id (UUID), role code or shift id (UUID), as `notify` says.",
             "type": "string"
           }
         },
@@ -4140,7 +4140,8 @@
         "description": "Who an escalation step notifies.",
         "enum": [
           "user",
-          "role"
+          "role",
+          "group"
         ],
         "type": "string"
       },
@@ -7430,13 +7431,67 @@
         ],
         "type": "object"
       },
+      "NotificationShiftInput": {
+        "description": "A shift window in the body of `notificationshift_put`.",
+        "properties": {
+          "days": {
+            "description": "Days of the week, 0 (Sunday) to 6 (Saturday).",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "end": {
+            "description": "End, `HH:MM`.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Identifier of a stored shift. Leave it out for a new shift.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "member_ids": {
+            "description": "Members on call.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Name.",
+            "type": "string"
+          },
+          "start": {
+            "description": "Start, `HH:MM`.",
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA time zone.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "days",
+          "start",
+          "end",
+          "timezone",
+          "member_ids"
+        ],
+        "type": "object"
+      },
       "NotificationShiftsBody": {
         "description": "Body of `notificationshift_put`: the full list replaces the stored one.",
         "properties": {
           "shifts": {
             "description": "The shifts. An element without `id` is new.",
             "items": {
-              "$ref": "#/components/schemas/NotificationShift"
+              "$ref": "#/components/schemas/NotificationShiftInput"
             },
             "type": "array"
           }
