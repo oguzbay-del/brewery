@@ -2620,7 +2620,11 @@ pub async fn batchdeviation_update(
 ) -> ApiResult<Json<BatchDeviation>> {
     ctx.require(RECORD_PERMISSION)?;
     let ws = workspace(&ctx)?;
-    if patch.status.as_deref().is_some_and(|s| !matches!(s, "open" | "resolved")) {
+    if patch
+        .status
+        .as_deref()
+        .is_some_and(|s| !matches!(s, "open" | "resolved"))
+    {
         return Err(issue("/status", "invalid_value"));
     }
     let mut tx = ctx.begin(&state.db).await?;
@@ -3654,4 +3658,3 @@ pub const MODULE: crate::modules::Module = crate::modules::Module {
     operations: spec::OPERATIONS,
     openapi: <ModuleDoc as utoipa::OpenApi>::openapi,
 };
-
