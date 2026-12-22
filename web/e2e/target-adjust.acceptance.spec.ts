@@ -1,0 +1,203 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import { collectGeometryFindings } from './visual/geometry';
+
+const recipe = '/v1/workspaces/workspace-1/recipes/recipe-1';
+const versionPath = '/v1/workspaces/workspace-1/recipe-versions/version-1';
+const initial = {
+  id: 'version-1',
+  recipe_id: 'recipe-1',
+  number: 1,
+  status: 'draft',
+  kind: 'all_grain',
+  batch_volume_l: 20,
+  version: 3,
+  created_at: '2026-12-01T00:00:00Z',
+  updated_at: '2026-12-01T00:00:00Z',
+  approved_at: null,
+  fermentables: [{ id: 'malt-1', name: 'Pale malt', amount_kg: 4 }],
+  hops: [{ id: 'hop-1', name: 'Cascade', amount_kg: 0.02 }],
+  yeasts: [],
+  miscs: [],
+  water_additions: [],
+  calc_summary: null,
+};
+const proposed = {
+  target: 'og',
+  value: 1.06,
+  status: 'adjusted',
+  reached: true,
+  color_min_srm: null,
+  color_max_srm: null,
+  fermentables: [{ name: 'Pale malt', amount_kg: 5 }],
+  hops: [{ name: 'Cascade', amount_kg: 0.025 }],
+  summary: { og_sg: 1.06, ibu: 35 },
+};
+async function fixture(page: Page, permissions: string[]) {
+  let version = structuredClone(initial);
+  let etag = '"3"';
+  const events: { method: string; path: string; body: unknown; ifMatch?: string }[] = [];
+  await page.route('**/v1/**', async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const method = request.method();
+    events.push({
+      method,
+      path,
+      body: request.postDataJSON(),
+      ifMatch: request.headers()['if-match'],
+    });
+    if (path === '/v1/me/session')
+      return route.fulfill({
+        json: { workspaces: [{ id: 'workspace-1', mode: 'home', permissions }] },
+      });
+    if (path === '/v1/meta')
+      return route.fulfill({
+        json: { modules: [{ id: 'core', enabled: true, read_only: false }] },
+      });
+    if (path === recipe)
+      return route.fulfill({
+        json: {
+          id: 'recipe-1',
+          name: 'Citra Pale Ale',
+          draft_version_id: 'version-1',
+          approved_version_id: null,
+          is_favorite: false,
+          is_locked: false,
+          tag_ids: [],
+          version: 1,
+        },
+      });
+    if (path === `${recipe}/versions`)
+      return route.fulfill({ json: { items: [version], next_cursor: null } });
+    if (path === `${versionPath}/adjust` && method === 'POST')
+      return route.fulfill({ json: proposed });
+    if (path === versionPath && method === 'PATCH') {
+      version = {
+        ...version,
+        ...(request.postDataJSON() as Pick<typeof initial, 'fermentables' | 'hops'>),
+        version: 4,
+      };
+      etag = '"4"';
+      return route.fulfill({ json: version, headers: { ETag: etag } });
+    }
+    if (path === versionPath && method === 'GET')
+      return route.fulfill({ json: version, headers: { ETag: etag } });
+    return route.fulfill({
+      status: 403,
+      json: { code: 'forbidden', status: 403, title: 'Forbidden', type: '/errors/forbidden' },
+    });
+  });
+  return events;
+}
+const labels = {
+  en: {
+    panel: 'Adjust to target',
+    value: 'Target OG',
+    preview: 'Preview adjustment',
+    save: 'Save to draft',
+    table: 'Proposed amounts',
+  },
+  tr: {
+    panel: 'Hedefle ayarla',
+    value: 'Hedef OG',
+    preview: 'Ayarı önizle',
+    save: 'Taslağa kaydet',
+    table: 'Önerilen miktarlar',
+  },
+} as const;
+for (const locale of ['en', 'tr'] as const) {
+  for (const theme of ['light', 'dark', 'contrast', 'contrast-dark'] as const) {
+    for (const viewport of [
+      { name: 'desktop', width: 1366, height: 1024 },
+      { name: 'ipad', width: 820, height: 1180 },
+    ] as const) {
+      test(`${locale} ${theme} ${viewport.name} adjustment preview`, async ({ page }, testInfo) => {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await page.emulateMedia({
+          colorScheme: theme === 'dark' || theme === 'contrast-dark' ? 'dark' : 'light',
+        });
+        await page.addInitScript(
+          ({ locale, theme }) => {
+            localStorage.setItem('demleme.locale', locale);
+            localStorage.setItem(
+              'demleme.theme',
+              theme.startsWith('contrast') ? 'high-contrast' : theme,
+            );
+          },
+          { locale, theme },
+        );
+        const events = await fixture(page, ['recipe.edit']);
+        await page.goto('/#/recipes/recipe-1');
+        const panel = page.getByRole('region', { name: labels[locale].panel });
+        await expect(panel).toBeVisible();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await panel.getByRole('textbox', { name: labels[locale].value }).fill('1.06');
+        await panel.getByRole('button', { name: labels[locale].preview }).click();
+        await expect(panel.getByRole('table', { name: labels[locale].table })).toContainText(
+          'Pale malt',
+        );
+        expect(
+          events
+            .filter((event) => event.path === `${versionPath}/adjust`)
+            .map((event) => event.body),
+        ).toEqual([{ target: 'og', value: 1.06 }]);
+        await testInfo.attach(`e02-${locale}-${theme}-${viewport.name}.png`, {
+          body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
+          contentType: 'image/png',
+        });
+        expect((await collectGeometryFindings(page)).findings).toEqual([]);
+        expect(
+          (
+            await new AxeBuilder({ page })
+              .include('.target-adjust')
+              .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+              .analyze()
+          ).violations,
+        ).toEqual([]);
+      });
+    }
+  }
+}
+test('save reloads the version and uses its new ETag', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('demleme.locale', 'en'));
+  const events = await fixture(page, ['recipe.edit']);
+  await page.goto('/#/recipes/recipe-1');
+  const panel = page.getByRole('region', { name: labels.en.panel });
+  await panel.getByRole('textbox', { name: labels.en.value }).fill('1.06');
+  await panel.getByRole('button', { name: labels.en.preview }).click();
+  await expect(panel.getByRole('table', { name: labels.en.table })).toBeVisible();
+  await panel.getByRole('button', { name: labels.en.save }).click();
+  await expect.poll(() => events.filter((event) => event.method === 'PATCH').length).toBe(1);
+  const patch = events.find((event) => event.method === 'PATCH');
+  expect(patch?.ifMatch).toBe('"3"');
+  expect(patch?.body).toEqual({
+    fermentables: [{ id: 'malt-1', name: 'Pale malt', amount_kg: 5 }],
+    hops: [{ id: 'hop-1', name: 'Cascade', amount_kg: 0.025 }],
+  });
+  const index = events.findIndex((event) => event.method === 'PATCH');
+  await expect
+    .poll(
+      () =>
+        events
+          .slice(index + 1)
+          .filter((event) => event.method === 'GET' && event.path === versionPath).length,
+    )
+    .toBeGreaterThanOrEqual(2);
+  await expect(panel.getByRole('table', { name: labels.en.table })).toHaveCount(0);
+  await panel.getByRole('textbox', { name: labels.en.value }).fill('1.06');
+  await panel.getByRole('button', { name: labels.en.preview }).click();
+  await panel.getByRole('button', { name: labels.en.save }).click();
+  await expect.poll(() => events.filter((event) => event.method === 'PATCH').length).toBe(2);
+  expect(events.filter((event) => event.method === 'PATCH')[1]?.ifMatch).toBe('"4"');
+});
+test('the panel is absent without recipe.edit', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('demleme.locale', 'en'));
+  const events = await fixture(page, ['recipe.view']);
+  await page.goto('/#/recipes/recipe-1');
+  await expect
+    .poll(() => events.some((event) => event.method === 'GET' && event.path === versionPath))
+    .toBe(true);
+  await expect(page.getByRole('region', { name: labels.en.panel })).toHaveCount(0);
+  expect(events.filter((event) => event.path === `${versionPath}/adjust`)).toEqual([]);
+});
