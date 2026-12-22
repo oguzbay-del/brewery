@@ -75,6 +75,24 @@ if curl -s -D - -o /dev/null -m 5 -H "Host: app.demleme.local" "http://127.0.0.1
 else
   bad "app konağı / content-security-policy başlığı yok"
 fi
+# OAuth (ADR-0015): only the exact paths.
+code=$(edge_code auth.demleme.local /.well-known/oauth-authorization-server)
+if [ "$code" = 200 ]; then ok "auth konağı yetki sunucusu üst verisi (200)"; else bad "auth konağı yetki sunucusu üst verisi ($code; 200 olmalıydı)"; fi
+code=$(edge_code demleme.local /.well-known/oauth-protected-resource/mcp)
+if [ "$code" = 200 ]; then ok "api konağı korunan kaynak üst verisi (200)"; else bad "api konağı korunan kaynak üst verisi ($code; 200 olmalıydı)"; fi
+code=$(edge_code auth.demleme.local /internal/v1/workspaces)
+if [ "$code" = 404 ]; then ok "auth konağı /internal/v1/... 404"; else bad "auth konağı /internal/v1/... ($code; 404 olmalıydı)"; fi
+code=$(edge_code demleme.local /authorize)
+if [ "$code" = 404 ]; then ok "api konağı /authorize sunmaz (404)"; else bad "api konağı /authorize ($code; 404 olmalıydı)"; fi
+# Device endpoint (T2.54): a false X-Forwarded-For does not give a new bucket, so 45 bad keys
+# reach the limit of 20 per minute in one of the two windows. This also needs ingest -> Redis.
+limited=0
+for n in $(seq 1 45); do
+  code=$(curl -s -o /dev/null -m 5 -X POST -H "Host: demleme.local" -H "X-Forwarded-For: 198.51.100.$n" \
+    -w '%{http_code}' "http://127.0.0.1:18088/v1/ingest/kind-smoke-bad-key")
+  [ "$code" = 429 ] && { limited=1; break; }
+done
+if [ "$limited" = 1 ]; then ok "cihaz ucu geçersiz anahtarları sınırlar; sahte X-Forwarded-For yeni kova açmaz (429)"; else bad "cihaz ucu hız sınırı çalışmadı (son yanıt $code)"; fi
 kill "$pf" 2>/dev/null; wait "$pf" 2>/dev/null
 
 echo "engine-service (gRPC)"
@@ -138,6 +156,7 @@ check_data_access() { # kaynak hedef port beklenen-sonuç
 }
 check_data_access api postgres 5432 yanit
 check_data_access api redis 6379 yanit
+check_data_access ingest redis 6379 yanit
 check_data_access api nats 4222 yanit
 check_data_access engine-service postgres 5432 red
 check_data_access engine-service redis 6379 red
@@ -184,7 +203,7 @@ kubectl --context kind-demleme delete namespace "$OUT_NS" --wait=false >/dev/nul
 if [ "${NETPOL:-1}" = 0 ] || ! kubectl -n kube-system get ds calico-node >/dev/null 2>&1; then
   echo "  UYARI: politikayı uygulayan CNI yok (calico-node bulunamadı) ya da NETPOL=0; ağ politikası denetimi atlandı"
 else
-  # Ağ politikası (ikinci katman): Redis'e yalnız api erişir; worker mesh kimliği olsa da erişemez.
+  # Ağ politikası (ikinci katman): Redis'e yalnız api ve ingest erişir; worker mesh kimliği olsa da erişemez.
   want_refuse worker redis 6379 "ağ politikası"
 fi
 [ "$fail" = 0 ] && echo "TAMAM" || echo "BAŞARISIZ"

@@ -210,34 +210,27 @@ impl RateLimiter {
     }
 }
 
-fn client_ip(req: &Request, trust_forwarded: bool) -> String {
+fn client_ip(req: &Request, proxy_hops: u8) -> String {
     client_ip_of(
         req.headers(),
         req.extensions()
             .get::<ConnectInfo<SocketAddr>>()
             .map(|c| c.0),
-        trust_forwarded,
+        proxy_hops,
     )
 }
 
-/// The caller's IP: the first `X-Forwarded-For` entry when behind a trusted proxy, else the
-/// socket address.
+/// The caller's IP: the `X-Forwarded-For` entry of the outermost trusted proxy
+/// ([`common::forwarded`]), else the socket address.
 pub(crate) fn client_ip_of(
     headers: &axum::http::HeaderMap,
     peer: Option<SocketAddr>,
-    trust_forwarded: bool,
+    proxy_hops: u8,
 ) -> String {
-    if trust_forwarded
-        && let Some(first) = headers
-            .get("x-forwarded-for")
-            .and_then(|v| v.to_str().ok())
-            .and_then(|v| v.split(',').next())
-            .map(str::trim)
-            .filter(|v| !v.is_empty())
-    {
-        return first.to_owned();
-    }
-    peer.map_or_else(|| "unknown".to_owned(), |a| a.ip().to_string())
+    let values = headers.get_all("x-forwarded-for");
+    let values = values.iter().map(axum::http::HeaderValue::as_bytes);
+    common::forwarded::client_ip(values, proxy_hops)
+        .unwrap_or_else(|| peer.map_or_else(|| "unknown".to_owned(), |a| a.ip().to_string()))
 }
 
 /// Middleware: per-IP limit, installs the [`Slot`] for later checks and writes the
@@ -248,7 +241,7 @@ pub async fn layer(State(state): State<AppState>, mut req: Request, next: Next) 
     }
     let slot = Slot::default();
     req.extensions_mut().insert(slot.clone());
-    let ip = client_ip(&req, state.rate.config().trust_forwarded_for);
+    let ip = client_ip(&req, state.rate.config().proxy_hops);
     let limit = state.rate.config().ip_per_minute;
     let mut response = match state.rate.check(&slot, "ip", &ip, limit).await {
         Ok(()) => next.run(req).await,

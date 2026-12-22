@@ -17,5 +17,10 @@ images:
   - { name: demleme/worker, newName: KAYIT-DEFTERI/demleme/worker, newTag: SURUM }
   - { name: demleme/ingest, newName: KAYIT-DEFTERI/demleme/ingest, newTag: SURUM }
   - { name: demleme/migrate, newName: KAYIT-DEFTERI/demleme/migrate, newTag: SURUM }
+configMapGenerator:
+  - name: demleme-config
+    behavior: merge
+    literals:
+      - SENTRY_ENVIRONMENT=test
 patches:
   - path: kopyalar.yaml

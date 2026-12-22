@@ -1056,7 +1056,7 @@
             "type": "string"
           },
           "kind": {
-            "description": "Kind, for example `ingredient_amount` or a manual quality kind.",
+            "description": "Kind, for example `ingredient_amount`.",
             "type": "string"
           },
           "line_ref": {
@@ -1111,7 +1111,7 @@
             ]
           },
           "status": {
-            "description": "`open`, `acknowledged` or `resolved`.",
+            "description": "`open` or `resolved`.",
             "type": "string"
           }
         },
@@ -1151,7 +1151,7 @@
             ]
           },
           "status": {
-            "description": "`open`, `acknowledged` or `resolved`. Reopen is allowed.",
+            "description": "`open` or `resolved`. A resolved record cannot be reopened.",
             "type": [
               "string",
               "null"
@@ -3408,6 +3408,14 @@
             "description": "Version (`ETag`).",
             "format": "int64",
             "type": "integer"
+          },
+          "vessel_id": {
+            "description": "The paired vessel. A device has a batch or a vessel, not both.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -4801,6 +4809,30 @@
           "created_at",
           "updated_at",
           "version"
+        ],
+        "type": "object"
+      },
+      "FormulaInputValue": {
+        "description": "One input value of the formula of a metric.",
+        "properties": {
+          "name": {
+            "description": "Input name, for example `batch_volume_l`.",
+            "type": "string"
+          },
+          "unit": {
+            "description": "Unit: `L`, `%`, `min`, `m` or `SG`.",
+            "type": "string"
+          },
+          "value": {
+            "description": "Input value.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "unit"
         ],
         "type": "object"
       },
@@ -6289,8 +6321,29 @@
         "type": "object"
       },
       "MetricExplanation": {
-        "description": "The total of one metric with its precision.",
+        "description": "The total of one metric with its precision and, from phase 2 (owner decision K39), the\nformula in `formuller/` that produced it with its input values. No intermediate values,\nsteps or warnings.",
         "properties": {
+          "formula_id": {
+            "description": "Spec file number and section of the formula, for example `01 §3.3`. `null` when a\nstored summary was saved before the record existed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formula_name": {
+            "description": "Function name in the spec, for example `RecipeOGFunc`. `null` as `formula_id`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inputs": {
+            "description": "Scalar input values of the formula, metric units; the ingredient lines are not\nrepeated. Empty as `formula_id`.",
+            "items": {
+              "$ref": "#/components/schemas/FormulaInputValue"
+            },
+            "type": "array"
+          },
           "metric": {
             "description": "The metric: `ibu`, `og`, `fg`, `abv` or `color`.",
             "type": "string"
@@ -6314,7 +6367,8 @@
           "metric",
           "value",
           "unit",
-          "precision"
+          "precision",
+          "inputs"
         ],
         "type": "object"
       },
@@ -6694,33 +6748,6 @@
         ],
         "type": "object"
       },
-      "NewBatchDeviation": {
-        "additionalProperties": false,
-        "description": "Body that logs a manual deviation.",
-        "properties": {
-          "kind": {
-            "description": "Kind of the deviation.",
-            "type": "string"
-          },
-          "measured_value": {
-            "description": "Measured value.",
-            "format": "double",
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "note": {
-            "description": "Note.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "note"
-        ],
-        "type": "object"
-      },
       "NewDashboardView": {
         "description": "Body of `dashboardview_create`.",
         "properties": {
@@ -6777,6 +6804,14 @@
           "name": {
             "description": "Name (1 to 200 characters).",
             "type": "string"
+          },
+          "vessel_id": {
+            "description": "Vessel to pair with. Cannot be combined with `batch_id`.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -7504,7 +7539,7 @@
         "type": "object"
       },
       "NotificationShift": {
-        "description": "A shift window of the on-call schedule.",
+        "description": "A shift window of the on-call schedule. An `end` before `start` crosses midnight.",
         "properties": {
           "days": {
             "description": "Days of the week, 0 (Sunday) to 6 (Saturday).",
@@ -7524,7 +7559,7 @@
             "type": "string"
           },
           "member_ids": {
-            "description": "Members on call.",
+            "description": "Workspace member ids (`MemberResponse.id`) on call.",
             "items": {
               "format": "uuid",
               "type": "string"
@@ -7579,7 +7614,7 @@
             ]
           },
           "member_ids": {
-            "description": "Members on call.",
+            "description": "Workspace member ids (`MemberResponse.id`) on call, 1..=50, active members only.",
             "items": {
               "format": "uuid",
               "type": "string"
@@ -7613,7 +7648,7 @@
         "description": "Body of `notificationshift_put`: the full list replaces the stored one.",
         "properties": {
           "shifts": {
-            "description": "The shifts. An element without `id` is new.",
+            "description": "The shifts, at most 20. An element without `id` is new. A stored shift that is not in\nthe list is deleted.",
             "items": {
               "$ref": "#/components/schemas/NotificationShiftInput"
             },
@@ -8272,6 +8307,14 @@
                   "description": "Version (`ETag`).",
                   "format": "int64",
                   "type": "integer"
+                },
+                "vessel_id": {
+                  "description": "The paired vessel. A device has a batch or a vessel, not both.",
+                  "format": "uuid",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -11055,6 +11098,14 @@
         },
         "type": "object"
       },
+      "RecipeScaleMode": {
+        "description": "Scaling mode of a scaling preview (formuller/07 §4.1, §4.2).",
+        "enum": [
+          "target",
+          "ratio"
+        ],
+        "type": "string"
+      },
       "RecipeTemplate": {
         "allOf": [
           {
@@ -11694,7 +11745,7 @@
         "description": "Body of a scaling preview.",
         "properties": {
           "batch_volume_l": {
-            "description": "Or: the new batch volume, L (the factor is the ratio to the current volume).",
+            "description": "Or: the new batch volume, L. With `equipment_id` and neither field, the batch volume\nof the equipment.",
             "format": "double",
             "type": [
               "number",
@@ -11708,12 +11759,31 @@
               "null"
             ]
           },
+          "equipment_id": {
+            "description": "Target equipment profile: its efficiency, losses, altitude and hop utilisation are used.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "factor": {
-            "description": "Multiply all amounts by this factor.",
+            "description": "The volume ratio: the new batch volume is the current volume times this factor.",
             "format": "double",
             "type": [
               "number",
               "null"
+            ]
+          },
+          "mode": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/RecipeScaleMode",
+                "description": "`target` (default with `equipment_id`) or `ratio` (default without it)."
+              },
+              {
+                "type": "null"
+              }
             ]
           }
         },
@@ -34363,7 +34433,7 @@
             }
           },
           {
-            "description": "`open`, `acknowledged` or `resolved`",
+            "description": "`open` or `resolved`",
             "in": "query",
             "name": "status",
             "required": false,
@@ -34610,408 +34680,6 @@
         "x-concurrency": "none",
         "x-module": "core",
         "x-permission": "recipe.view"
-      },
-      "post": {
-        "operationId": "batchdeviation_create",
-        "parameters": [
-          {
-            "description": "Workspace",
-            "in": "path",
-            "name": "workspace_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Batch",
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewBatchDeviation"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "example": {
-                  "actual": 1.046,
-                  "id": "0192f1c07a3b7000800000000000000b",
-                  "kind": "gravity_miss",
-                  "line_ref": null,
-                  "note": "Mash too short",
-                  "opened_at": "2026-11-28T12:00:00Z",
-                  "percent": null,
-                  "planned": 1.052,
-                  "resolved_at": null,
-                  "resolved_by": null,
-                  "status": "open"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/BatchDeviation"
-                }
-              }
-            },
-            "description": "The created record"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "malformed_request": {
-                    "summary": "Malformed request",
-                    "value": {
-                      "code": "malformed_request",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 400,
-                      "title": "Malformed request",
-                      "type": "/errors/malformed_request"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Malformed request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "unauthenticated": {
-                    "summary": "Unauthenticated",
-                    "value": {
-                      "code": "unauthenticated",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 401,
-                      "title": "Unauthenticated",
-                      "type": "/errors/unauthenticated"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Unauthenticated"
-          },
-          "403": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "forbidden": {
-                    "summary": "Forbidden",
-                    "value": {
-                      "code": "forbidden",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 403,
-                      "title": "Forbidden",
-                      "type": "/errors/forbidden"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "not_found": {
-                    "summary": "Not found",
-                    "value": {
-                      "code": "not_found",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 404,
-                      "title": "Not found",
-                      "type": "/errors/not_found"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Not found"
-          },
-          "409": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "conflict": {
-                    "summary": "Conflict",
-                    "value": {
-                      "code": "conflict",
-                      "errors": [
-                        {
-                          "code": "last_admin",
-                          "field": "/role_id"
-                        }
-                      ],
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 409,
-                      "title": "Conflict",
-                      "type": "/errors/conflict"
-                    }
-                  },
-                  "idempotency_in_progress": {
-                    "summary": "Request with this idempotency key is in progress",
-                    "value": {
-                      "code": "idempotency_in_progress",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 409,
-                      "title": "Request with this idempotency key is in progress",
-                      "type": "/errors/idempotency_in_progress"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Conflict; Request with this idempotency key is in progress",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before retrying",
-                "schema": {
-                  "minimum": 0,
-                  "type": "integer"
-                }
-              }
-            }
-          },
-          "413": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "payload_too_large": {
-                    "summary": "Payload too large",
-                    "value": {
-                      "code": "payload_too_large",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 413,
-                      "title": "Payload too large",
-                      "type": "/errors/payload_too_large"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Payload too large"
-          },
-          "415": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "unsupported_media_type": {
-                    "summary": "Unsupported media type",
-                    "value": {
-                      "code": "unsupported_media_type",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 415,
-                      "title": "Unsupported media type",
-                      "type": "/errors/unsupported_media_type"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Unsupported media type"
-          },
-          "422": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "idempotency_mismatch": {
-                    "summary": "Idempotency key reused with a different request",
-                    "value": {
-                      "code": "idempotency_mismatch",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 422,
-                      "title": "Idempotency key reused with a different request",
-                      "type": "/errors/idempotency_mismatch"
-                    }
-                  },
-                  "validation_failed": {
-                    "summary": "Validation failed",
-                    "value": {
-                      "code": "validation_failed",
-                      "errors": [
-                        {
-                          "code": "out_of_range",
-                          "field": "/fermentables/0/amount_kg",
-                          "params": {
-                            "max": 1000,
-                            "min": 0
-                          }
-                        }
-                      ],
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 422,
-                      "title": "Validation failed",
-                      "type": "/errors/validation_failed"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Validation failed; Idempotency key reused with a different request"
-          },
-          "426": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "upgrade_required": {
-                    "summary": "Upgrade required",
-                    "value": {
-                      "code": "upgrade_required",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 426,
-                      "title": "Upgrade required",
-                      "type": "/errors/upgrade_required"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Upgrade required"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "rate_limited": {
-                    "summary": "Rate limited",
-                    "value": {
-                      "code": "rate_limited",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 429,
-                      "title": "Rate limited",
-                      "type": "/errors/rate_limited"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Rate limited",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before retrying",
-                "schema": {
-                  "minimum": 0,
-                  "type": "integer"
-                }
-              }
-            }
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "internal": {
-                    "summary": "Internal error",
-                    "value": {
-                      "code": "internal",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 500,
-                      "title": "Internal error",
-                      "type": "/errors/internal"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Internal error"
-          },
-          "503": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "unavailable": {
-                    "summary": "Service unavailable",
-                    "value": {
-                      "code": "unavailable",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 503,
-                      "title": "Service unavailable",
-                      "type": "/errors/unavailable"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Service unavailable",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before retrying",
-                "schema": {
-                  "minimum": 0,
-                  "type": "integer"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "cookie": []
-          },
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Logs a manual deviation record, for example off-flavor or a gravity miss.",
-        "tags": [
-          "batches"
-        ],
-        "x-concurrency": "append",
-        "x-module": "core",
-        "x-permission": "batch.record"
       }
     },
     "/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}": {
@@ -35438,7 +35106,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changes the status or the note of a deviation record. Open to acknowledged to resolved; reopen is allowed.",
+        "summary": "Changes the status or the note of a deviation record. A resolved record cannot be reopened.",
         "tags": [
           "batches"
         ],
@@ -46783,7 +46451,8 @@
                       "last_data_at": "2026-11-21T10:15:00Z",
                       "name": "Green iSpindel",
                       "updated_at": "2026-11-21T10:15:00Z",
-                      "version": 3
+                      "version": 3,
+                      "vessel_id": null
                     }
                   ],
                   "next_cursor": null
@@ -47082,7 +46751,8 @@
                   "last_data_at": "2026-11-21T10:15:00Z",
                   "name": "Green iSpindel",
                   "updated_at": "2026-11-21T10:15:00Z",
-                  "version": 3
+                  "version": 3,
+                  "vessel_id": null
                 },
                 "schema": {
                   "$ref": "#/components/schemas/DeviceWithKey"
@@ -47864,7 +47534,8 @@
                   "last_data_at": "2026-11-21T10:15:00Z",
                   "name": "Green iSpindel",
                   "updated_at": "2026-11-21T10:15:00Z",
-                  "version": 3
+                  "version": 3,
+                  "vessel_id": null
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Device"
@@ -48168,7 +47839,8 @@
                   "last_data_at": "2026-11-21T10:15:00Z",
                   "name": "Green iSpindel",
                   "updated_at": "2026-11-21T10:15:00Z",
-                  "version": 3
+                  "version": 3,
+                  "vessel_id": null
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Device"
@@ -48520,7 +48192,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changes the name, the calibration or the paired batch (`null` unpairs). `If-Match` is\noptional: each reading also changes the version.",
+        "summary": "Changes the name, calibration or target (`null` unpairs). Clear the previous target\nexplicitly when switching between a batch and a vessel. `If-Match` is\noptional: each reading also changes the version.",
         "tags": [
           "devices"
         ],
@@ -48574,7 +48246,8 @@
                   "last_data_at": "2026-11-21T10:15:00Z",
                   "name": "Green iSpindel",
                   "updated_at": "2026-11-21T10:15:00Z",
-                  "version": 3
+                  "version": 3,
+                  "vessel_id": null
                 },
                 "schema": {
                   "$ref": "#/components/schemas/DeviceWithKey"
@@ -66998,7 +66671,7 @@
             "bearer": []
           }
         ],
-        "summary": "Routes of this module.\nThe on-call shift windows of the workspace.",
+        "summary": "The on-call shift windows of the workspace, oldest first.",
         "tags": [
           "notifications"
         ],
@@ -67408,7 +67081,7 @@
             "bearer": []
           }
         ],
-        "summary": "Replaces the full list of on-call shift windows.",
+        "summary": "Replaces the full list of on-call shift windows. A stored shift that is not in the list is\ndeleted. Business mode only.",
         "tags": [
           "notifications"
         ],
@@ -73583,34 +73256,49 @@
                   "engine_version": "0.1.0",
                   "metrics": [
                     {
+                      "formula_id": "01 §3.3",
+                      "formula_name": "RecipeOGFunc",
+                      "inputs": [
+                        {
+                          "name": "batch_volume_l",
+                          "unit": "L",
+                          "value": 20.0
+                        },
+                        {
+                          "name": "efficiency_pct",
+                          "unit": "%",
+                          "value": 72.0
+                        },
+                        {
+                          "name": "steep_efficiency_pct",
+                          "unit": "%",
+                          "value": 15.0
+                        }
+                      ],
                       "metric": "og",
                       "precision": 3,
                       "unit": "SG",
                       "value": 1.052
                     },
                     {
-                      "metric": "fg",
-                      "precision": 3,
-                      "unit": "SG",
-                      "value": 1.011
-                    },
-                    {
+                      "formula_id": "01 §6.3",
+                      "formula_name": "CalcABV",
+                      "inputs": [
+                        {
+                          "name": "og_sg",
+                          "unit": "SG",
+                          "value": 1.052
+                        },
+                        {
+                          "name": "fg_sg",
+                          "unit": "SG",
+                          "value": 1.011
+                        }
+                      ],
                       "metric": "abv",
                       "precision": 1,
                       "unit": "%",
                       "value": 5.4
-                    },
-                    {
-                      "metric": "ibu",
-                      "precision": 1,
-                      "unit": "IBU",
-                      "value": 40.0
-                    },
-                    {
-                      "metric": "color",
-                      "precision": 1,
-                      "unit": "SRM",
-                      "value": 8.0
                     }
                   ],
                   "schema_version": 1,
@@ -75594,10 +75282,16 @@
                 "example": {
                   "batch_volume_l": 40.0,
                   "boil_volume_l": 50.0,
+                  "efficiency_pct": 72.0,
+                  "equipment_id": null,
                   "factor": 2.0,
                   "fermentables": [],
                   "hops": [],
+                  "ibu_reached": null,
+                  "mash_snapshot": null,
                   "miscs": [],
+                  "mode": "ratio",
+                  "og_reached": null,
                   "summary": null,
                   "water_additions": [],
                   "yeasts": []
@@ -75898,7 +75592,7 @@
             "bearer": []
           }
         ],
-        "summary": "Previews a recipe scaled by a factor or to a new batch volume. Nothing is saved: send the\nlines in a patch to a draft to keep them.\nTODO: rounding of small amounts comes with the scaling screen (stage 3).",
+        "summary": "Previews a recipe scaled to a new batch volume and, optionally, to another equipment\nprofile (formuller/07 §4). The engine scales the lines: in `target` mode mash grain by\n`r·η0/η1`, then the OG and the IBU of the source recipe are reached with the target\nequipment; in `ratio` mode every line by `r`. Nothing is saved: send the lines in a patch to\na draft to keep them.\nTODO: rounding of small amounts (07 §4.3), salts by the mash and sparge water volumes,\nacid and yeast packs recalculated (07 §4.1) come with the scaling screen.",
         "tags": [
           "recipes"
         ],

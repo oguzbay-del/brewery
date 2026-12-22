@@ -45,6 +45,7 @@ pub async fn store(
     device: &Device,
     readings: Vec<Reading>,
     received_at: DateTime<Utc>,
+    device_time: Option<DateTime<Utc>>,
 ) -> db::Result<Uuid> {
     let id = Uuid::now_v7();
     let payload = serde_json::to_value(ReadingBatch {
@@ -52,6 +53,7 @@ pub async fn store(
         device_id: device.id,
         workspace_id: device.workspace_id,
         received_at,
+        device_time,
         readings,
     })
     .map_err(|e| sqlx::Error::Protocol(e.to_string()))?;
