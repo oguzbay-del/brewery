@@ -3408,6 +3408,14 @@
             "description": "Version (`ETag`).",
             "format": "int64",
             "type": "integer"
+          },
+          "vessel_id": {
+            "description": "The paired vessel. A device has a batch or a vessel, not both.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -6796,6 +6804,14 @@
           "name": {
             "description": "Name (1 to 200 characters).",
             "type": "string"
+          },
+          "vessel_id": {
+            "description": "Vessel to pair with. Cannot be combined with `batch_id`.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -8291,6 +8307,14 @@
                   "description": "Version (`ETag`).",
                   "format": "int64",
                   "type": "integer"
+                },
+                "vessel_id": {
+                  "description": "The paired vessel. A device has a batch or a vessel, not both.",
+                  "format": "uuid",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 }
               },
               "required": [
@@ -46400,7 +46424,8 @@
                       "last_data_at": "2026-11-21T10:15:00Z",
                       "name": "Green iSpindel",
                       "updated_at": "2026-11-21T10:15:00Z",
-                      "version": 3
+                      "version": 3,
+                      "vessel_id": null
                     }
                   ],
                   "next_cursor": null
@@ -46699,7 +46724,8 @@
                   "last_data_at": "2026-11-21T10:15:00Z",
                   "name": "Green iSpindel",
                   "updated_at": "2026-11-21T10:15:00Z",
-                  "version": 3
+                  "version": 3,
+                  "vessel_id": null
                 },
                 "schema": {
                   "$ref": "#/components/schemas/DeviceWithKey"
@@ -47481,7 +47507,8 @@
                   "last_data_at": "2026-11-21T10:15:00Z",
                   "name": "Green iSpindel",
                   "updated_at": "2026-11-21T10:15:00Z",
-                  "version": 3
+                  "version": 3,
+                  "vessel_id": null
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Device"
@@ -47785,7 +47812,8 @@
                   "last_data_at": "2026-11-21T10:15:00Z",
                   "name": "Green iSpindel",
                   "updated_at": "2026-11-21T10:15:00Z",
-                  "version": 3
+                  "version": 3,
+                  "vessel_id": null
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Device"
@@ -48137,7 +48165,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changes the name, the calibration or the paired batch (`null` unpairs). `If-Match` is\noptional: each reading also changes the version.",
+        "summary": "Changes the name, calibration or target (`null` unpairs). Clear the previous target\nexplicitly when switching between a batch and a vessel. `If-Match` is\noptional: each reading also changes the version.",
         "tags": [
           "devices"
         ],
@@ -48191,7 +48219,8 @@
                   "last_data_at": "2026-11-21T10:15:00Z",
                   "name": "Green iSpindel",
                   "updated_at": "2026-11-21T10:15:00Z",
-                  "version": 3
+                  "version": 3,
+                  "vessel_id": null
                 },
                 "schema": {
                   "$ref": "#/components/schemas/DeviceWithKey"
