@@ -2258,7 +2258,8 @@ export interface paths {
         get: operations["notificationshift_list"];
         /**
          * Replaces the full list of on-call shift windows. A stored shift that is not in the list is
-         *     deleted. Business mode only.
+         *     deleted. Business mode only. `If-Match` must hold the list version of `notificationshift_list`
+         *     (`428` without it, `412` with the current list when another write came first).
          */
         put: operations["notificationshift_put"];
         post?: never;
@@ -33450,7 +33451,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The shifts */
+            /** @description The shifts. The `ETag` is the version of the whole list: send it in `If-Match` of `notificationshift_put` */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -33573,6 +33574,8 @@ export interface operations {
             header: {
                 /** @description Client generated key (ADR-0008 rule 6) */
                 "Idempotency-Key": string;
+                /** @description Version `ETag` of the shift list */
+                "If-Match": string;
             };
             path: {
                 /** @description Workspace */
@@ -33663,6 +33666,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Payload too large */
             413: {
                 headers: {
@@ -33692,6 +33704,15 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
