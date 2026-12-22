@@ -6082,6 +6082,20 @@ export interface components {
          * @enum {string}
          */
         ExplainMetric: "ibu" | "og" | "fg" | "abv" | "color" | "all";
+        /**
+         * @description The download link of a finished export job or report run.
+         *
+         *     Not the same schema as the file `DownloadLink` (no `content_type`, no `size_bytes`).
+         */
+        ExportDownload: {
+            /**
+             * Format: date-time
+             * @description When this link stops working.
+             */
+            expires_at: string;
+            /** @description Presigned `GET` URL. */
+            url: string;
+        };
         /** @description An export job. */
         ExportJob: {
             /**
@@ -6089,7 +6103,7 @@ export interface components {
              * @description Created at.
              */
             created_at: string;
-            download?: components["schemas"]["DownloadLink"] | null;
+            download?: components["schemas"]["ExportDownload"] | null;
             /** @description Error text of a failed job. */
             error?: string | null;
             /**
@@ -9320,7 +9334,7 @@ export interface components {
             created_at: string;
             /** @description The report definition. */
             definition_id: string;
-            download?: components["schemas"]["DownloadLink"] | null;
+            download?: components["schemas"]["ExportDownload"] | null;
             /** @description Error text of a failed run. */
             error?: string | null;
             /**

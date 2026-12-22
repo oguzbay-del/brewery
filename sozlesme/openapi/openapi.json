@@ -4210,6 +4210,25 @@
         ],
         "type": "string"
       },
+      "ExportDownload": {
+        "description": "The download link of a finished export job or report run.\n\nNot the same schema as the file `DownloadLink` (no `content_type`, no `size_bytes`).",
+        "properties": {
+          "expires_at": {
+            "description": "When this link stops working.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "description": "Presigned `GET` URL.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "type": "object"
+      },
       "ExportJob": {
         "description": "An export job.",
         "properties": {
@@ -4221,7 +4240,7 @@
           "download": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/DownloadLink",
+                "$ref": "#/components/schemas/ExportDownload",
                 "description": "The download link, when the file is ready."
               },
               {
@@ -11060,7 +11079,7 @@
           "download": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/DownloadLink",
+                "$ref": "#/components/schemas/ExportDownload",
                 "description": "The download link, when the file is ready."
               },
               {
