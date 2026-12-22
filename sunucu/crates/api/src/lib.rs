@@ -24,6 +24,7 @@ pub mod idempotency;
 pub mod import_export;
 pub mod internal;
 pub mod library;
+pub mod mcp;
 pub mod modules;
 pub mod notifications;
 pub mod oauth;

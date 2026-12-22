@@ -183,6 +183,8 @@ fn detail_example() -> Value {
 }
 
 /// Opens a support request with its first message.
+// Every workspace member can open one (owner decision K51, 2026-12-22): no permission code
+// guards it.
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/support/requests",

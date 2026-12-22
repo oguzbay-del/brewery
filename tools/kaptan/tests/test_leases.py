@@ -117,6 +117,17 @@ class LeaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 choose_acquisition([old], new, set())
 
+    def test_file_leases_in_one_folder_run_side_by_side(self):
+        # Owner decision 2026-12-22: leases hold files, not folders.
+        old = lease(paths=["web/src/feature/a.ts"])
+        state = choose_acquisition([old], lease(2, 2, ["web/src/feature/b.ts"]), set())
+        self.assertEqual([x["issue"] for x in state], [1, 2])
+        with self.assertRaises(ValueError):
+            choose_acquisition([old], lease(2, 2, ["web/src/feature/a.ts"]), set())
+        with self.assertRaises(ValueError):
+            choose_acquisition([old], lease(2, 2, ["web/src/feature/a.ts.bak", "web/src/feature/a.ts"]), set())
+        self.assertFalse(leases.overlaps("web/src/feature/a.ts", "web/src/feature/a.tsx"))
+
     def test_completed_release_and_idempotency(self):
         old, new = lease(), lease(2, 2)
         self.assertEqual(choose_acquisition([old], new, {1}), [new])

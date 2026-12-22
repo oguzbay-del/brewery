@@ -105,7 +105,7 @@ def select_tasks(issues, reservations, limit=5):
             skips.append({"number": n, "reason": why})
         else:
             selected.append(issue)
-            occupied.extend(p.rsplit("/", 1)[0] for p in issue["targets"])
+            occupied.extend(issue["targets"])
     return {"selected": selected, "skips": skips}
 
 

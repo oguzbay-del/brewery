@@ -39,9 +39,10 @@ describe('security api', () => {
     expect(apiFetch).toHaveBeenCalledWith('/v1/me/identities/identity%2F1', { method: 'DELETE' });
   });
 
-  it('lists passkeys', async () => {
-    vi.mocked(apiFetch).mockResolvedValue({ items: [], next_cursor: null });
-    await listPasskeys();
+  it('lists passkeys from the plain array that the server answers', async () => {
+    const passkey = { id: 'p1', name: 'Phone', created_at: '2026-12-01T10:00:00Z' };
+    vi.mocked(apiFetch).mockResolvedValue([passkey]);
+    await expect(listPasskeys()).resolves.toEqual({ items: [passkey], next_cursor: null });
     expect(apiFetch).toHaveBeenCalledWith('/v1/me/passkeys');
   });
 

@@ -36,18 +36,29 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(select_tasks(issues, [])["selected"], [])
 
     def test_reservations_and_cross_provider_overlap(self):
-        issues = [issue(4, "kaptan", "web/src/other/file.ts"), issue(2, "kaptan", "web/src/part/nested/file.ts"),
-                  issue(1, "deepseek", "web/src/part/file.ts"), issue(3, "deepseek", "web/src/reserved/file.ts")]
-        result = select_tasks(issues, ["web/src/reserved"])
+        issues = [issue(4, "kaptan", "web/src/other/file.ts"), issue(2, "kaptan", "web/src/part/file.ts"),
+                  issue(1, "deepseek", "web/src/part/file.ts"), issue(3, "deepseek", "web/src/reserved/file.ts"),
+                  issue(5, "kaptan", "web/src/locked/a.ts")]
+        result = select_tasks(issues, ["web/src/reserved", "web/src/locked/a.ts"])
         self.assertEqual([x["number"] for x in result["selected"]], [1, 4])
-        self.assertEqual([x["number"] for x in result["skips"]], [2, 3])
+        self.assertEqual([x["number"] for x in result["skips"]], [2, 3, 5])
 
-    def test_siblings_collide_and_root_target_rejected(self):
+    def test_file_lease_siblings_run_same_file_collides_root_target_rejected(self):
+        # Owner decision 2026-12-22: the lease is per file, not per folder.
         result = select_tasks([issue(1, target="web/src/screen/a.ts"),
                                issue(2, "kaptan", "web/src/screen/b.ts"),
-                               issue(3, target="README.md")], [])
-        self.assertEqual([x["number"] for x in result["selected"]], [1])
-        self.assertEqual([x["number"] for x in result["skips"]], [2, 3])
+                               issue(3, target="README.md"),
+                               issue(4, "kaptan", "web/src/screen/a.ts"),
+                               issue(5, target="web/src/screen/nested/c.ts")], [])
+        self.assertEqual([x["number"] for x in result["selected"]], [1, 2, 5])
+        self.assertEqual([x["number"] for x in result["skips"]], [3, 4])
+
+    def test_folder_reservation_still_covers_its_files(self):
+        result = select_tasks([issue(1, target="web/src/screen/a.ts"),
+                               issue(2, target="web/src/screen/deep/b.ts"),
+                               issue(3, target="web/src/screenx/a.ts")], ["web/src/screen"])
+        self.assertEqual([x["number"] for x in result["selected"]], [3])
+        self.assertEqual([x["number"] for x in result["skips"]], [1, 2])
 
     def test_oldest_cap_and_duplicate_identity(self):
         result = select_tasks([issue(5), issue(1), issue(3), issue(2), issue(4)], [], 3)

@@ -248,3 +248,7 @@
 /* Keep the audience comparison readable while allowing narrow-screen horizontal scrolling. */
 .audience-comparison-table { min-width: 820px; }
 .audience-comparison-table tbody td { min-width: 260px; }
+
+/* Single card for the planned agent connection, in the workflow-card pattern. */
+.agent-card { margin-top: 24px; }
+.agent-card > p { max-width: 720px; }

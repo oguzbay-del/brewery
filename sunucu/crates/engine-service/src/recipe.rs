@@ -174,10 +174,21 @@ fn split_or_single(
     }
 }
 
-fn map_equipment(eq: &proto::Equipment) -> Equipment {
+/// The pre-trub volume of the equipment, litres: the stored value when it is positive, else
+/// batch plus trub loss (spec 05 §5.5, `PreTrubLossVolFunc`). Extract recipes take their OG
+/// volume from it (spec 01 §3.3), so an unset value must not give the volume 0 (#1885).
+fn pre_trub_l(eq: &proto::Equipment, batch_volume_l: f64) -> f64 {
+    if eq.pre_trub_loss_l > 0.0 {
+        eq.pre_trub_loss_l
+    } else {
+        engine::mash::pre_trub_vol(batch_volume_l, eq.trub_loss_l)
+    }
+}
+
+fn map_equipment(eq: &proto::Equipment, batch_volume_l: f64) -> Equipment {
     Equipment {
         trub_loss_floz: convert::l_to_floz(eq.trub_loss_l),
-        pre_trub_loss_floz: convert::l_to_floz(eq.pre_trub_loss_l),
+        pre_trub_loss_floz: convert::l_to_floz(pre_trub_l(eq, batch_volume_l)),
         altitude_ft: convert::m_to_ft(eq.altitude_m),
         hop_util_pct: eq.hop_util_pct,
         whirlpool_carry: eq.whirlpool_carry,
@@ -251,7 +262,7 @@ fn to_engine(r: &CalculateRecipeRequest) -> Result<RecipeInput, Status> {
         boil_vol_floz: convert::l_to_floz(r.boil_volume_l),
         boil_time_min: r.boil_time_min,
         efficiency_pct: efficiency_pct(r)?,
-        equipment: map_equipment(eq),
+        equipment: map_equipment(eq, r.batch_volume_l),
         fermentables,
         hops,
         yeasts: r.yeasts.iter().map(map_yeast).collect(),
@@ -330,7 +341,7 @@ fn result_formulas(
 ) -> Vec<proto::ResultFormula> {
     let eq = r.equipment.unwrap_or_default();
     let volume = if og_uses_pre_trub_volume(input.kind) {
-        formula_input("pre_trub_loss_l", eq.pre_trub_loss_l, "L")
+        formula_input("pre_trub_loss_l", pre_trub_l(&eq, r.batch_volume_l), "L")
     } else {
         formula_input("batch_volume_l", r.batch_volume_l, "L")
     };
@@ -532,7 +543,7 @@ fn scale(r: &ScaleRecipeRequest) -> Result<ScaleRecipeResponse, Status> {
                 r.lauter_efficiency_pct,
             )?,
         )?,
-        equipment: map_equipment(eq),
+        equipment: map_equipment(eq, r.batch_volume_l),
         mode,
     };
     let mut check = input.clone();
@@ -855,6 +866,24 @@ mod tests {
         );
         let color = &s.formulas[4];
         close("color trub", input_of(color, "trub_loss_l").value, 0.0);
+    }
+
+    #[tokio::test]
+    async fn extract_og_derives_an_unset_pre_trub_volume() {
+        // #1885: an unset pre-trub volume (0) is batch plus trub (spec 05 §5.5). In 01
+        // steep25 these are 640 + 64 = 704 fl oz, the stored value of the vector.
+        let stored = calc(steep25()).await.unwrap();
+        let mut r = steep25();
+        r.equipment = Some(equipment(64.0, 0.0));
+        let derived = calc(r).await.unwrap();
+        close("og", derived.og_sg, stored.og_sg);
+        close("abv", derived.abv_pct, stored.abv_pct);
+        assert!(derived.og_sg > 1.0 && derived.abv_pct > 0.0);
+        close(
+            "pre-trub input",
+            input_of(&derived.formulas[0], "pre_trub_loss_l").value,
+            convert::floz_to_l(704.0),
+        );
     }
 
     #[tokio::test]

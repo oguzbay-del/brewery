@@ -40,3 +40,7 @@ GET /v1/workspaces/{workspace_id}/report-runs/{id} added `#/components/schemas/E
 # deviations are in scope, so the manual create operation goes. The handler was a contract-only
 # 503 stub (never routed) and no client sends it; the web E43 helper drops it in the same PR.
 POST /v1/workspaces/{workspace_id}/batches/{id}/deviations API removed without deprecation
+# #1867 review, 2026-12-22: the whole-list PUT of the on-call shifts needs the list version in
+# `If-Match` (a stale editor deleted another admin's shift). The PUT came on 2026-12-22 and no client
+# sends it yet, so the new required header breaks nobody.
+PUT /v1/workspaces/{workspace_id}/notification-shifts added the new required `header` request parameter `If-Match`
