@@ -393,6 +393,28 @@ pub struct ScaleBody {
     pub calculate: Option<bool>,
 }
 
+/// What a target adjustment changes.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, ToSchema, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum AdjustTargetKind {
+    /// Original gravity (SG). Fermentables scale; hops keep the IBU.
+    Og,
+    /// Bitterness (IBU). Hops scale.
+    Ibu,
+    /// Colour (SRM). The grain bill changes; the OG and the IBU stay.
+    Color,
+}
+
+/// Body of a target adjustment preview.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AdjustBody {
+    /// What to adjust.
+    pub target: AdjustTargetKind,
+    /// Target value: SG for `og`, IBU for `ibu`, SRM for `color`.
+    pub value: f64,
+}
+
 /// Filter of the recipe list.
 #[derive(Debug, Default, Deserialize)]
 pub struct RecipeFilter {
@@ -2246,6 +2268,119 @@ pub async fn recipe_version_scale(
     })))
 }
 
+/// Lines of `key` with `amount_kg` replaced by `amounts` (kg, line order) and without `id`, as
+/// in a scaling preview.
+fn with_amounts(v: &Value, key: &str, amounts: &[f64]) -> Value {
+    let rows: Vec<Value> = lines(v, key)
+        .iter()
+        .enumerate()
+        .map(|(i, l)| {
+            let mut l = l.clone();
+            if let Some(m) = l.as_object_mut() {
+                m.remove("id");
+                if let Some(a) = amounts.get(i) {
+                    m.insert("amount_kg".to_owned(), json!(a));
+                }
+            }
+            l
+        })
+        .collect();
+    Value::Array(rows)
+}
+
+/// Previews a recipe adjusted to a target OG, IBU or colour (plan: Tarif editörü, Hedefle
+/// ayarlama). The engine changes only fermentable and hop amounts. Nothing is saved: send the
+/// lines in a patch to a draft (`recipe_version_update`) to keep them.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/recipe-versions/{id}/adjust",
+    tag = "recipes",
+    operation_id = "recipe_version_adjust",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Recipe version")
+    ),
+    request_body(content = AdjustBody, example = json!({"target": "og", "value": 1.055})),
+    responses((status = 200, description = "The adjusted lines and the calculation", body = Object,
+        example = json!({"target": "og", "value": 1.055, "status": "adjusted", "reached": true,
+            "color_min_srm": null, "color_max_srm": null, "fermentables": [], "hops": [],
+            "summary": null})))
+)]
+pub async fn recipe_version_adjust(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+    ApiJson(body): ApiJson<AdjustBody>,
+) -> ApiResult<Json<Value>> {
+    ctx.require(READ_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let (target, limit) = match body.target {
+        AdjustTargetKind::Og => (proto::AdjustTarget::Og, "measurement.og_sg"),
+        AdjustTargetKind::Ibu => (proto::AdjustTarget::Ibu, "target.ibu"),
+        AdjustTargetKind::Color => (proto::AdjustTarget::Color, "target.color_srm"),
+    };
+    if let Err(e) = common::catalog::validate(limit, body.value, None) {
+        let mut field = FieldIssue::new("/value", e.code());
+        if let common::catalog::FieldError::OutOfRange { min, max } = e {
+            field = field.with_params(json!({"min": min, "max": max}));
+        }
+        return Err(ApiError::validation(vec![field]));
+    }
+    let mut tx = ctx.begin(&state.db).await?;
+    let v = version_json(&mut tx, id).await?;
+    let request = proto::AdjustToTargetRequest {
+        recipe: Some(build_request(&v)),
+        target: target as i32,
+        value: body.value,
+    };
+    let scope = CalcScope::new(ws, Some(ctx.identity.user_id));
+    let done = state
+        .engine
+        .calculate(
+            &mut tx,
+            &scope,
+            "recipe_adjust",
+            request,
+            |ch, r| async move {
+                proto::recipe_service_client::RecipeServiceClient::new(ch)
+                    .adjust_to_target(r)
+                    .await
+            },
+        )
+        .await?;
+    tx.commit().await?;
+    let o = &done.output;
+    let status = match proto::AdjustStatus::try_from(o.status) {
+        Ok(proto::AdjustStatus::Adjusted) => "adjusted",
+        Ok(proto::AdjustStatus::Unchanged) => "unchanged",
+        Ok(proto::AdjustStatus::OutOfRange) => "out_of_range",
+        Ok(proto::AdjustStatus::NotApplicable) => "not_applicable",
+        Ok(proto::AdjustStatus::Failed) => "failed",
+        Ok(proto::AdjustStatus::Unspecified) | Err(_) => {
+            return Err(ApiError::new(ErrorCode::Internal));
+        }
+    };
+    // The engine gives hop amounts in g (mL for extracts); the line holds kg (L).
+    let hop_kg: Vec<f64> = o.hop_amounts.iter().map(|g| g / 1000.0).collect();
+    let mut adjusted = v.clone();
+    adjusted["fermentables"] = with_amounts(&v, "fermentables", &o.fermentable_amounts_kg);
+    adjusted["hops"] = with_amounts(&v, "hops", &hop_kg);
+    let summary = o.summary.as_ref().map_or(Value::Null, |s| {
+        summary_json(s, &done.engine_version, &adjusted)
+    });
+    Ok(Json(json!({
+        "target": body.target,
+        "value": body.value,
+        "status": status,
+        "reached": o.reached,
+        "color_min_srm": o.color_min_srm,
+        "color_max_srm": o.color_max_srm,
+        "fermentables": adjusted["fermentables"],
+        "hops": adjusted["hops"],
+        "summary": summary,
+    })))
+}
+
 fn field_diff(a: &Value, b: &Value, keys: &[&str]) -> Vec<Value> {
     keys.iter()
         .filter(|k| a.get(**k) != b.get(**k))
@@ -2958,6 +3093,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             axum::routing::post(recipe_version_scale),
         )
         .route(
+            &format!("{WS}/recipe-versions/{{id}}/adjust"),
+            axum::routing::post(recipe_version_adjust),
+        )
+        .route(
             &format!("{WS}/recipe-versions/{{id}}/compare/{{other_id}}"),
             get(recipe_version_compare),
         );
@@ -3139,6 +3278,7 @@ mod spec {
             UPDATE,
         ),
         file_op("recipe_version_scale", Some("recipe.view"), None, CALC),
+        file_op("recipe_version_adjust", Some("recipe.view"), None, CALC),
         file_op("recipe_version_compare", Some("recipe.view"), None, READ),
     ];
 }
@@ -3165,6 +3305,7 @@ mod spec {
         recipe_version_reject,
         recipe_version_release,
         recipe_version_scale,
+        recipe_version_adjust,
         recipe_version_compare
     ),
     components(schemas(
@@ -3189,6 +3330,8 @@ mod spec {
         NewDraft,
         PublishBody,
         ScaleBody,
+        AdjustTargetKind,
+        AdjustBody,
         ExplainMetric,
         MetricExplanation,
         CalculationExplanation

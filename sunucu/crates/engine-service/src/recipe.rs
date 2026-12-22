@@ -1,6 +1,7 @@
 //! `RecipeService` implementation: maps the metric wire request to `engine::recipe::RecipeInput`
 //! (BeerSmith units) and computes the recipe summary (ADR-0005 items 2-5).
 
+use engine::adjust::{self, AdjustTarget};
 use engine::density::{self, ColorUnit};
 use engine::hops::{self, HopEquation};
 use engine::recipe::{
@@ -11,7 +12,7 @@ use tonic::{Request, Response, Status};
 
 use crate::convert;
 use crate::proto::{
-    self, CalculateRecipeRequest, RecipeSummary,
+    self, AdjustToTargetRequest, AdjustToTargetResponse, CalculateRecipeRequest, RecipeSummary,
     recipe_service_server::{RecipeService, RecipeServiceServer},
 };
 use crate::status::{bad_request, from_engine};
@@ -272,21 +273,25 @@ fn summarize(r: &CalculateRecipeRequest) -> Result<RecipeSummary, Status> {
     let equation = ibu_equation(r.ibu_equation)?;
     let input = to_engine(r)?;
     input.validate().map_err(|e| from_engine(&e))?;
+    summarize_input(&input, equation)
+}
+
+fn summarize_input(input: &RecipeInput, equation: HopEquation) -> Result<RecipeSummary, Status> {
     let e = |err: engine::Error| from_engine(&err);
 
-    let og = finite("og_sg", density::recipe_og(&input))?;
-    let fg = finite("fg_sg", density::recipe_fg(&input))?;
-    let virtual_og = finite("virtual_og_sg", density::recipe_virtual_og(&input))?;
-    let pre_boil = finite("pre_boil_sg", density::est_post_mash_og(&input))?;
+    let og = finite("og_sg", density::recipe_og(input))?;
+    let fg = finite("fg_sg", density::recipe_fg(input))?;
+    let virtual_og = finite("virtual_og_sg", density::recipe_virtual_og(input))?;
+    let pre_boil = finite("pre_boil_sg", density::est_post_mash_og(input))?;
     let abv = finite("abv_pct", density::abv(og, fg).map_err(e)?)?;
     let abw = finite("abw_pct", density::abw(og, fg).map_err(e)?)?;
     let ibu = finite(
         "ibu",
-        hops::recipe_ibu(&input, equation, input.boil_vol_floz).map_err(e)?,
+        hops::recipe_ibu(input, equation, input.boil_vol_floz).map_err(e)?,
     )?;
     let srm = finite(
         "color_srm",
-        density::recipe_color_checked(&input).map_err(e)?,
+        density::recipe_color_checked(input).map_err(e)?,
     )?;
     let ebc = finite(
         "color_ebc",
@@ -294,7 +299,7 @@ fn summarize(r: &CalculateRecipeRequest) -> Result<RecipeSummary, Status> {
     )?;
     let mash_eff = finite(
         "mash_efficiency_pct",
-        density::recipe_est_mash_efficiency(&input),
+        density::recipe_est_mash_efficiency(input),
     )?;
     let kcal = finite(
         "energy_kcal_per_100ml",
@@ -322,6 +327,74 @@ fn summarize(r: &CalculateRecipeRequest) -> Result<RecipeSummary, Status> {
     })
 }
 
+/// Engine target of an `AdjustToTarget` request.
+fn adjust_target(r: &AdjustToTargetRequest) -> Result<AdjustTarget, Status> {
+    let value = r.value;
+    if !value.is_finite() {
+        return Err(bad_request(
+            "value must be finite",
+            "value",
+            "must be finite",
+        ));
+    }
+    match proto::AdjustTarget::try_from(r.target) {
+        Ok(proto::AdjustTarget::Og) => Ok(AdjustTarget::Og(value)),
+        Ok(proto::AdjustTarget::Ibu) => Ok(AdjustTarget::Ibu(value)),
+        Ok(proto::AdjustTarget::Color) => Ok(AdjustTarget::ColorSrm(value)),
+        Ok(proto::AdjustTarget::Unspecified) | Err(_) => Err(bad_request(
+            "target must be specified",
+            "target",
+            "must be OG, IBU or COLOR",
+        )),
+    }
+}
+
+/// Hop amount on the wire: g, or mL for the extract forms (inverse of `map_hop`).
+fn hop_amount_out(h: &Hop) -> f64 {
+    if matches!(h.form, HopForm::Co2Extract | HopForm::IsomerizedExtract) {
+        convert::floz_to_ml(h.amount_oz)
+    } else {
+        convert::oz_to_g(h.amount_oz)
+    }
+}
+
+fn adjust(r: &AdjustToTargetRequest) -> Result<AdjustToTargetResponse, Status> {
+    let recipe = require("recipe", r.recipe.as_ref())?;
+    let equation = ibu_equation(recipe.ibu_equation)?;
+    let target = adjust_target(r)?;
+    let input = to_engine(recipe)?;
+    input.validate().map_err(|e| from_engine(&e))?;
+    let done = adjust::adjust_to_target(&input, target, equation).map_err(|e| from_engine(&e))?;
+    let status = match done.status {
+        adjust::AdjustStatus::Adjusted => proto::AdjustStatus::Adjusted,
+        adjust::AdjustStatus::Unchanged => proto::AdjustStatus::Unchanged,
+        adjust::AdjustStatus::OutOfRange => proto::AdjustStatus::OutOfRange,
+        adjust::AdjustStatus::NotApplicable => proto::AdjustStatus::NotApplicable,
+        adjust::AdjustStatus::Failed => proto::AdjustStatus::Failed,
+    };
+    let fermentable_amounts_kg = done
+        .recipe
+        .fermentables
+        .iter()
+        .map(|g| finite("fermentable_amounts_kg", convert::oz_to_kg(g.amount_oz)))
+        .collect::<Result<Vec<_>, _>>()?;
+    let hop_amounts = done
+        .recipe
+        .hops
+        .iter()
+        .map(|h| finite("hop_amounts", hop_amount_out(h)))
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(AdjustToTargetResponse {
+        status: status as i32,
+        fermentable_amounts_kg,
+        hop_amounts,
+        summary: Some(summarize_input(&done.recipe, equation)?),
+        reached: done.reached,
+        color_min_srm: done.color_range.map(|c| c.lo_srm),
+        color_max_srm: done.color_range.map(|c| c.hi_srm),
+    })
+}
+
 #[tonic::async_trait]
 impl RecipeService for RecipeHandler {
     async fn calculate(
@@ -329,6 +402,13 @@ impl RecipeService for RecipeHandler {
         request: Request<CalculateRecipeRequest>,
     ) -> Result<Response<RecipeSummary>, Status> {
         summarize(&request.into_inner()).map(Response::new)
+    }
+
+    async fn adjust_to_target(
+        &self,
+        request: Request<AdjustToTargetRequest>,
+    ) -> Result<Response<AdjustToTargetResponse>, Status> {
+        adjust(request.get_ref()).map(Response::new)
     }
 }
 
@@ -621,5 +701,108 @@ mod tests {
         let mut r = ibu_recipe();
         r.hops = vec![hop(1.0, 5.0, 0, 0, 60.0); 129];
         assert_eq!(field_of(&invalid(r).await), "hops");
+    }
+
+    async fn adjust_rpc(
+        recipe: CalculateRecipeRequest,
+        target: proto::AdjustTarget,
+        value: f64,
+    ) -> Result<AdjustToTargetResponse, Status> {
+        RecipeHandler
+            .adjust_to_target(Request::new(AdjustToTargetRequest {
+                recipe: Some(recipe),
+                target: target as i32,
+                value,
+            }))
+            .await
+            .map(Response::into_inner)
+    }
+
+    #[tokio::test]
+    async fn adjust_og_matches_scale_gravity_vector() {
+        // 01.json scale_gravity, tarif=ornek_ag, og_target 1.04: amounts in oz.
+        let r = adjust_rpc(ornek_ag(), proto::AdjustTarget::Og, 1.04)
+            .await
+            .unwrap();
+        assert_eq!(r.status, proto::AdjustStatus::Adjusted as i32);
+        let expected = [
+            105.135_385_703_499_2,
+            10.513_538_570_349_92,
+            10.513_538_570_349_92,
+        ];
+        for (kg, oz) in r.fermentable_amounts_kg.iter().zip(expected) {
+            close("amount_kg", *kg, convert::oz_to_kg(oz));
+        }
+        close("og_sg", r.summary.unwrap().og_sg, 1.04);
+    }
+
+    #[tokio::test]
+    async fn adjust_og_keeps_ibu_and_adjust_ibu_reaches_target() {
+        let before = calc(ibu_recipe()).await.unwrap();
+        let og = adjust_rpc(ibu_recipe(), proto::AdjustTarget::Og, before.og_sg + 0.008)
+            .await
+            .unwrap();
+        let summary = og.summary.unwrap();
+        assert!(
+            (summary.ibu - before.ibu).abs() < 1e-6,
+            "{} vs {}",
+            summary.ibu,
+            before.ibu
+        );
+        assert_eq!(og.hop_amounts.len(), 7);
+
+        let ibu = adjust_rpc(ibu_recipe(), proto::AdjustTarget::Ibu, 30.0)
+            .await
+            .unwrap();
+        assert_eq!(ibu.status, proto::AdjustStatus::Adjusted as i32);
+        assert!((ibu.summary.unwrap().ibu - 30.0).abs() < 1e-6);
+        // Fermentables do not change on an IBU target.
+        for (kg, f) in ibu
+            .fermentable_amounts_kg
+            .iter()
+            .zip(&ibu_recipe().fermentables)
+        {
+            close("amount_kg", *kg, f.amount_kg);
+        }
+    }
+
+    #[tokio::test]
+    async fn adjust_color_reports_range_and_status() {
+        let r = adjust_rpc(ornek_ag(), proto::AdjustTarget::Color, 150.0)
+            .await
+            .unwrap();
+        assert_eq!(r.status, proto::AdjustStatus::OutOfRange as i32);
+        let (lo, hi) = (r.color_min_srm.unwrap(), r.color_max_srm.unwrap());
+        assert!(lo < hi);
+        let mid = adjust_rpc(
+            ornek_ag(),
+            proto::AdjustTarget::Color,
+            f64::midpoint(lo, hi),
+        )
+        .await
+        .unwrap();
+        assert_eq!(mid.status, proto::AdjustStatus::Adjusted as i32);
+    }
+
+    #[tokio::test]
+    async fn adjust_rejects_bad_input_with_field() {
+        let s = adjust_rpc(ornek_ag(), proto::AdjustTarget::Unspecified, 1.05)
+            .await
+            .unwrap_err();
+        assert_eq!(s.code(), Code::InvalidArgument);
+        assert_eq!(field_of(&s), "target");
+        let s = adjust_rpc(ornek_ag(), proto::AdjustTarget::Og, f64::NAN)
+            .await
+            .unwrap_err();
+        assert_eq!(field_of(&s), "value");
+        let s = RecipeHandler
+            .adjust_to_target(Request::new(AdjustToTargetRequest {
+                recipe: None,
+                target: proto::AdjustTarget::Og as i32,
+                value: 1.05,
+            }))
+            .await
+            .unwrap_err();
+        assert_eq!(field_of(&s), "recipe");
     }
 }

@@ -11,6 +11,7 @@ import {
   type ScaledRecipe,
 } from './api';
 import { e47Text, type E47Text } from './text';
+import { TargetAdjustPanel } from '../../recipes/adjust/TargetAdjustPanel';
 
 export interface E47RouteProps {
   workspaceId: string;
@@ -163,35 +164,42 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
   }
 
   return (
-    <E47Screen
-      title={text.title}
-      description={text.description}
-      state={state}
-      modeLabel={text.mode}
-      factorModeLabel={text.factorMode}
-      volumeModeLabel={text.volumeMode}
-      mode={mode}
-      onModeChange={onModeChange}
-      factorLabel={text.factor}
-      volumeLabel={text.volume}
-      volumeUnit={text.volumeUnit}
-      value={value}
-      onValueChange={onValueChange}
-      valueError={valueError}
-      previewLabel={text.preview}
-      onPreview={onPreview}
-      isPreviewing={isPreviewing}
-      tableLabel={text.table}
-      nameHeader={text.name}
-      originalHeader={text.original}
-      scaledHeader={text.scaled}
-      lines={lines}
-      summary={
-        scaled
-          ? { label: text.summary, value: `${scaled.batch_volume_l}`, unit: text.volumeUnit }
-          : undefined
-      }
-      emptyTitle={text.emptyTitle}
-    />
+    <>
+      <E47Screen
+        title={text.title}
+        description={text.description}
+        state={state}
+        modeLabel={text.mode}
+        factorModeLabel={text.factorMode}
+        volumeModeLabel={text.volumeMode}
+        mode={mode}
+        onModeChange={onModeChange}
+        factorLabel={text.factor}
+        volumeLabel={text.volume}
+        volumeUnit={text.volumeUnit}
+        value={value}
+        onValueChange={onValueChange}
+        valueError={valueError}
+        previewLabel={text.preview}
+        onPreview={onPreview}
+        isPreviewing={isPreviewing}
+        tableLabel={text.table}
+        nameHeader={text.name}
+        originalHeader={text.original}
+        scaledHeader={text.scaled}
+        lines={lines}
+        summary={
+          scaled
+            ? { label: text.summary, value: `${scaled.batch_volume_l}`, unit: text.volumeUnit }
+            : undefined
+        }
+        emptyTitle={text.emptyTitle}
+      />
+      {load.kind === 'ready' && !forbidden && (
+        <div className="screen-e47">
+          <TargetAdjustPanel workspaceId={workspaceId} versionId={versionId} />
+        </div>
+      )}
+    </>
   );
 }

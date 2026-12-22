@@ -1110,3 +1110,57 @@ async fn approval_box_lists_versions_that_wait_for_an_approver(pool: PgPool) {
     let denied = call_as(&w, editor, "GET", "/recipe-reviews", None, &[]).await;
     assert_eq!(denied.status, StatusCode::FORBIDDEN, "{}", denied.body);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn adjust_previews_amounts_for_a_target_and_saves_nothing(pool: PgPool) {
+    let w = world(&pool).await;
+    let recipe = post(&w, "/recipes", ipa()).await;
+    assert_eq!(recipe.status, StatusCode::CREATED, "{}", recipe.body);
+    let v = recipe.body["draft_version_id"].as_str().unwrap().to_owned();
+    let path = format!("/recipe-versions/{v}/adjust");
+    let before = post(&w, &format!("/recipe-versions/{v}/calculate"), json!({})).await;
+    assert_eq!(before.status, StatusCode::OK, "{}", before.body);
+    let og0 = before.body["og_sg"].as_f64().unwrap();
+    let ibu0 = before.body["ibu"].as_f64().unwrap();
+
+    // OG: fermentables scale by the same ratio, the IBU stays.
+    let og = post(&w, &path, json!({"target": "og", "value": og0 + 0.010})).await;
+    assert_eq!(og.status, StatusCode::OK, "{}", og.body);
+    assert_eq!(og.body["status"], "adjusted");
+    assert_eq!(og.body["target"], "og");
+    let og_new = og.body["summary"]["og_sg"].as_f64().unwrap();
+    assert!((og_new - (og0 + 0.010)).abs() < 1e-9, "{og_new}");
+    let ibu_new = og.body["summary"]["ibu"].as_f64().unwrap();
+    assert!((ibu_new - ibu0).abs() < 1e-6, "{ibu_new} vs {ibu0}");
+    let pale = og.body["fermentables"][0]["amount_kg"].as_f64().unwrap();
+    let crystal = og.body["fermentables"][1]["amount_kg"].as_f64().unwrap();
+    assert!(pale > 4.5);
+    assert!((pale / crystal - 4.5 / 0.4).abs() < 1e-9);
+    assert!(og.body["fermentables"][0].get("id").is_none());
+    assert_eq!(og.body["fermentables"][0]["name"], "Pale malt");
+
+    // IBU: hops scale, fermentables stay.
+    let ibu = post(&w, &path, json!({"target": "ibu", "value": 30.0})).await;
+    assert_eq!(ibu.status, StatusCode::OK, "{}", ibu.body);
+    assert_eq!(ibu.body["status"], "adjusted");
+    assert!((ibu.body["summary"]["ibu"].as_f64().unwrap() - 30.0).abs() < 1e-6);
+    assert_eq!(ibu.body["fermentables"][0]["amount_kg"], 4.5);
+
+    // Colour: a target outside the reachable range changes nothing.
+    let color = post(&w, &path, json!({"target": "color", "value": 200.0})).await;
+    assert_eq!(color.status, StatusCode::OK, "{}", color.body);
+    assert_eq!(color.body["status"], "out_of_range");
+    assert!(color.body["color_max_srm"].as_f64().unwrap() < 200.0);
+    assert_eq!(color.body["fermentables"][0]["amount_kg"], 4.5);
+
+    // Field limits and the body shape.
+    let low = post(&w, &path, json!({"target": "og", "value": 0.9})).await;
+    assert_eq!(low.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", low.body);
+    assert_eq!(low.body["errors"][0]["field"], "/value");
+    let bad = post(&w, &path, json!({"target": "abv", "value": 5.0})).await;
+    assert_eq!(bad.status, StatusCode::BAD_REQUEST, "{}", bad.body);
+
+    // Nothing is saved.
+    let after = get(&w, &format!("/recipe-versions/{v}")).await;
+    assert_eq!(after.body["fermentables"][0]["amount_kg"], 4.5);
+}
