@@ -102,13 +102,15 @@ pub enum Sent {
     Transient(String),
 }
 
-/// Sends one push to one device token.
+/// Sends one push to one device token. The device shows one alert for each `collapse_id`: a
+/// repeated push replaces the earlier one.
 pub async fn send(
     http: &reqwest::Client,
     cfg: &ApnsConfig,
     environment: &str,
     device_token: &str,
     priority: i16,
+    collapse_id: &str,
     payload: &Value,
 ) -> Sent {
     let base = cfg.base_url.clone().unwrap_or_else(|| {
@@ -125,6 +127,7 @@ pub async fn send(
         ))
         .header("apns-topic", &cfg.topic)
         .header("apns-push-type", "alert")
+        .header("apns-collapse-id", collapse_id)
         .header("apns-priority", if priority >= 3 { "5" } else { "10" })
         .json(payload);
     if let Some(signer) = &cfg.signer {
