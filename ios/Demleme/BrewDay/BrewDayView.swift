@@ -7,6 +7,8 @@ import UIKit
 struct BrewDayView: View {
     @State var store: BrewDayStore
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var showingHandoff = false
+    @State private var handoffSaved = false
 
     var body: some View {
         content
@@ -17,6 +19,9 @@ struct BrewDayView: View {
             .refreshable { await store.load() }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+            .sheet(isPresented: $showingHandoff, onDismiss: { reloadAfterHandoff() }) {
+                handoffSheet()
+            }
     }
 
     @ViewBuilder
@@ -56,6 +61,7 @@ struct BrewDayView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                     BrewDayStatusNotes(store: store)
+                    if showsHandoff { handoffButton }
                     BrewDayActiveStepCard(store: store, large: false)
                     BrewDayReadingsCard(store: store)
                 }
@@ -70,6 +76,7 @@ struct BrewDayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                 BrewDayStatusNotes(store: store)
+                if showsHandoff { handoffButton }
                 BrewDayActiveStepCard(store: store, large: true)
                 BrewDayReadingsCard(store: store)
                 DisclosureGroup(BrewDayText.steps) {
@@ -81,6 +88,41 @@ struct BrewDayView: View {
             }
             .padding(DemlemeMetric.space4)
         }
+    }
+
+    /// The handoff entry point appears only at the yeast step (E04).
+    private var showsHandoff: Bool {
+        FermentationHandoffRule.canOpen(currentStepName: store.currentStep?.name)
+    }
+
+    private var handoffButton: some View {
+        Button {
+            showingHandoff = true
+        } label: {
+            Label(BrewDayText.handoff, systemImage: "arrow.right.circle.fill")
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .accessibilityIdentifier("brew_day.handoff")
+    }
+
+    private func handoffSheet() -> some View {
+        FermentationHandoffSheet(
+            save: { readings in
+                try await store.service.handoff(
+                    batchID: store.batchID,
+                    readings: readings
+                )
+            },
+            onSaved: { handoffSaved = true }
+        )
+    }
+
+    private func reloadAfterHandoff() {
+        guard handoffSaved else { return }
+        handoffSaved = false
+        Task { await store.load() }
     }
 }
 
