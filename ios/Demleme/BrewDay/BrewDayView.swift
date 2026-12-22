@@ -19,9 +19,11 @@ struct BrewDayView: View {
             .refreshable { await store.load() }
             .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
             .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
-            .sheet(isPresented: $showingHandoff, onDismiss: { reloadAfterHandoff() }) {
-                handoffSheet()
-            }
+            .sheet(
+                isPresented: $showingHandoff,
+                onDismiss: { reloadAfterHandoff() },
+                content: { handoffSheet() }
+            )
     }
 
     @ViewBuilder
@@ -90,9 +92,9 @@ struct BrewDayView: View {
         }
     }
 
-    /// The handoff entry point appears only at the yeast step (E04).
+    /// The handoff entry point appears only at the pitch step (E04).
     private var showsHandoff: Bool {
-        FermentationHandoffRule.canOpen(currentStepName: store.currentStep?.name)
+        FermentationHandoffRule.canOpen(currentStepKind: store.currentStep?.kind)
     }
 
     private var handoffButton: some View {
@@ -110,10 +112,7 @@ struct BrewDayView: View {
     private func handoffSheet() -> some View {
         FermentationHandoffSheet(
             save: { readings in
-                try await store.service.handoff(
-                    batchID: store.batchID,
-                    readings: readings
-                )
+                try await store.handoff(readings: readings)
             },
             onSaved: { handoffSaved = true }
         )

@@ -70,7 +70,7 @@ enum BrewDayText {
     static var nextAddition: String { local("next_addition") }
     static var addNow: String { local("add_now") }
 
-    /// The yeast-step handoff sheet (E04). The catalog has no key for these texts yet.
+    /// The pitch-step handoff sheet (E04). The catalog has no key for these texts yet.
     static var handoff: String { local("handoff") }
     static var handoffTitle: String { local("handoff_title") }
     static var handoffHint: String { local("handoff_hint") }
@@ -80,6 +80,7 @@ enum BrewDayText {
     static var cancel: String { local("cancel") }
     static var handoffError: String { local("handoff_error") }
     static var handoffOffline: String { local("handoff_offline") }
+    static var handoffReadingsSaved: String { local("handoff_readings_saved") }
 
     static func invalidInput(_ error: FermentationHandoffInputError) -> String {
         switch error {
@@ -132,6 +133,7 @@ enum BrewDayText {
         "cancel": "Cancel",
         "handoff_error": "Could not move the batch to fermentation. Try again.",
         "handoff_offline": "No connection. The batch did not move. Try again later.",
+        "handoff_readings_saved": "The readings are saved. The batch did not move to fermentation. Try again.",
         "invalid_gravity": "Enter the original gravity as a number, for example 1.048.",
         "invalid_volume": "Enter the volume in liters, for example 20.",
     ]
@@ -160,6 +162,7 @@ enum BrewDayText {
         "cancel": "Vazgeç",
         "handoff_error": "Parti fermantasyona alınamadı. Tekrar dene.",
         "handoff_offline": "Bağlantı yok. Parti geçmedi. Sonra tekrar dene.",
+        "handoff_readings_saved": "Ölçümler kaydedildi. Parti fermantasyona geçmedi. Tekrar dene.",
         "invalid_gravity": "Başlangıç yoğunluğunu sayı olarak yaz, örnek 1.048.",
         "invalid_volume": "Hacmi litre olarak yaz, örnek 20.",
     ]

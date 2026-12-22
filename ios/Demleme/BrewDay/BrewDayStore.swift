@@ -45,6 +45,8 @@ final class BrewDayStore {
     private let now: @Sendable () -> Date
     private let makeID: @Sendable () -> String
     private var isSending = false
+    /// True when the handoff readings are saved but the batch did not move yet.
+    private var handoffReadingsSaved = false
 
     init(
         batchID: String,
@@ -118,6 +120,27 @@ final class BrewDayStore {
     func finish(_ step: BrewDayStep) async {
         await change(step, to: .done)
         await updateReminders()
+    }
+
+    /// Saves the handoff readings and moves the batch to fermentation. A retry after a failed
+    /// transition moves the batch without saving the readings again.
+    func handoff(readings: FermentationHandoffReadings) async throws {
+        if handoffReadingsSaved {
+            do {
+                try await service.moveToFermentation(batchID: batchID)
+                handoffReadingsSaved = false
+            } catch {
+                throw FermentationHandoffTransitionError()
+            }
+            return
+        }
+        do {
+            try await service.handoff(batchID: batchID, readings: readings)
+            handoffReadingsSaved = false
+        } catch let error as FermentationHandoffTransitionError {
+            handoffReadingsSaved = true
+            throw error
+        }
     }
 
     /// Records a reading. `text` accepts a comma or a point as the decimal mark.

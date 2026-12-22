@@ -12,25 +12,18 @@ enum FermentationHandoffInputError: Error, Equatable, Sendable {
     case invalidVolume
 }
 
-/// Rules of the handoff. This is not a brewing calculation: it checks the step name and the
+/// Rules of the handoff. This is not a brewing calculation: it checks the step kind and the
 /// format of the two typed numbers.
 enum FermentationHandoffRule {
     /// Accepted range of a specific gravity reading. A bound, not a formula.
     static let gravityBounds: ClosedRange<Double> = 0.9...1.3
 
-    /// Words in the yeast step name, in both catalog locales.
-    private static let yeastWords = ["yeast", "maya"]
+    /// Step kind of the yeast addition (pitch).
+    static let pitchKind = "pitch"
 
-    /// True when the step name is the yeast step.
-    static func isYeastStep(_ name: String) -> Bool {
-        let lower = name.lowercased()
-        return yeastWords.contains { lower.contains($0) }
-    }
-
-    /// The entry point opens only at the yeast step (E04).
-    static func canOpen(currentStepName: String?) -> Bool {
-        guard let name = currentStepName, !name.isEmpty else { return false }
-        return isYeastStep(name)
+    /// The entry point opens only at the pitch step (E04).
+    static func canOpen(currentStepKind: String?) -> Bool {
+        currentStepKind == pitchKind
     }
 
     /// Reads a typed number. A comma counts as the decimal separator when there is no dot.
@@ -60,8 +53,8 @@ enum FermentationHandoffRule {
     }
 }
 
-/// E04 (`pane-bd`): the "move to fermentation" sheet at the yeast step. Save writes the actual OG
-/// and the volume into the fermenter with `measurement_create` and then moves the batch with
+/// E04 (`pane-bd`): the "move to fermentation" sheet at the pitch step. Save writes the actual
+/// OG and the volume into the fermenter with `measurement_create` and then moves the batch with
 /// `batch_transition`. The sheet has Cancel and Save. There is no server operation for a yeast
 /// lot or a sensor, so the sheet has no such field.
 struct FermentationHandoffSheet: View {
@@ -144,9 +137,13 @@ struct FermentationHandoffSheet: View {
                 onSaved()
                 dismiss()
             } catch {
-                errorText = BrewDayConnection.isOffline(error)
-                    ? BrewDayText.handoffOffline
-                    : BrewDayText.handoffError
+                if error is FermentationHandoffTransitionError {
+                    errorText = BrewDayText.handoffReadingsSaved
+                } else if BrewDayConnection.isOffline(error) {
+                    errorText = BrewDayText.handoffOffline
+                } else {
+                    errorText = BrewDayText.handoffError
+                }
             }
         }
     }

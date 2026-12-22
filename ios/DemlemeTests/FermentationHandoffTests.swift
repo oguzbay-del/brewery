@@ -1,18 +1,18 @@
-import XCTest
 @testable import Demleme
+import XCTest
 
 final class FermentationHandoffTests: XCTestCase {
-    func testYeastStepNamesOpenTheSheet() {
-        XCTAssertTrue(FermentationHandoffRule.canOpen(currentStepName: "Yeast"))
-        XCTAssertTrue(FermentationHandoffRule.canOpen(currentStepName: "Yeast addition"))
-        XCTAssertTrue(FermentationHandoffRule.canOpen(currentStepName: "Maya ekleme"))
+    func testPitchStepOpensTheSheet() {
+        XCTAssertTrue(FermentationHandoffRule.canOpen(currentStepKind: "pitch"))
+        XCTAssertFalse(FermentationHandoffRule.canOpen(currentStepKind: "Pitch"))
+        XCTAssertFalse(FermentationHandoffRule.canOpen(currentStepKind: "pitch addition"))
     }
 
     func testOtherStepsDoNotOpenTheSheet() {
-        XCTAssertFalse(FermentationHandoffRule.canOpen(currentStepName: "Mash"))
-        XCTAssertFalse(FermentationHandoffRule.canOpen(currentStepName: "Boil"))
-        XCTAssertFalse(FermentationHandoffRule.canOpen(currentStepName: ""))
-        XCTAssertFalse(FermentationHandoffRule.canOpen(currentStepName: nil))
+        XCTAssertFalse(FermentationHandoffRule.canOpen(currentStepKind: "mash"))
+        XCTAssertFalse(FermentationHandoffRule.canOpen(currentStepKind: "boil"))
+        XCTAssertFalse(FermentationHandoffRule.canOpen(currentStepKind: ""))
+        XCTAssertFalse(FermentationHandoffRule.canOpen(currentStepKind: nil))
     }
 
     func testNumbersWithDotAndComma() {
@@ -58,7 +58,8 @@ final class FermentationHandoffTests: XCTestCase {
     func testHandoffTextsExistInBothLocales() {
         for key in [
             "handoff", "handoff_title", "handoff_hint", "original_gravity", "fermenter_volume",
-            "save", "cancel", "handoff_error", "handoff_offline", "invalid_gravity", "invalid_volume",
+            "save", "cancel", "handoff_error", "handoff_offline", "handoff_readings_saved",
+            "invalid_gravity", "invalid_volume",
         ] {
             XCTAssertNotEqual(
                 BrewDayText.local(key, locale: .tr),
