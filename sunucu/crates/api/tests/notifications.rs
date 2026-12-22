@@ -246,10 +246,147 @@ async fn alert_rules_are_validated_and_need_the_permission(pool: PgPool) {
     assert_eq!(r.body.as_array().unwrap().len(), 0);
 }
 
+async fn member_ids(w: &World) -> (Uuid, Uuid) {
+    let ids: Vec<(Uuid, Uuid)> =
+        sqlx::query_as("SELECT user_id, id FROM workspace_members WHERE workspace_id = $1")
+            .bind(w.ws)
+            .fetch_all(&w.pool)
+            .await
+            .unwrap();
+    let find = |u: Uuid| ids.iter().find(|(user, _)| *user == u).unwrap().1;
+    (find(w.user), find(w.other))
+}
+
+fn put_shifts(path: &str, user: Uuid, body: &Value) -> axum::http::Request<Body> {
+    let mut r = call("PUT", path, user, Some(body));
+    r.headers_mut().insert(
+        "idempotency-key",
+        Uuid::now_v7().to_string().parse().unwrap(),
+    );
+    r
+}
+
 #[sqlx::test(migrator = "db::MIGRATOR")]
-async fn notification_shift_list_reports_unavailable_without_storage(pool: PgPool) {
+async fn notification_shifts_are_stored_replaced_and_validated(pool: PgPool) {
     let w = world(pool).await;
     let path = format!("/v1/workspaces/{}/notification-shifts", w.ws);
-    let r = send(&w.app, call("GET", &path, w.user, None)).await;
-    assert_eq!(r.status, StatusCode::SERVICE_UNAVAILABLE);
+    let (me, other) = member_ids(&w).await;
+
+    // Empty schedule at the start; every member may read it.
+    let r = send(&w.app, call("GET", &path, w.other, None)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body, json!([]));
+
+    let morning = json!({"name": "Weekday morning", "days": [1, 2, 3, 4, 5], "start": "06:00",
+        "end": "14:00", "timezone": "America/New_York", "member_ids": [me]});
+    let night = json!({"name": "Night", "days": [0, 6], "start": "22:00", "end": "06:00",
+        "timezone": "Europe/London", "member_ids": [other, me]});
+
+    // Writing needs `workspace.manage`.
+    let r = send(
+        &w.app,
+        put_shifts(&path, w.user, &json!({"shifts": [morning]})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN);
+    let state_auth = Arc::new(FakeAuth::default());
+    state_auth.add(w.user, w.ws, &["workspace.manage", "recipe.view"]);
+    state_auth.add(w.other, w.ws, &["recipe.view"]);
+    let app = api::build(
+        state_with(
+            &w.pool,
+            Redis::disabled(),
+            state_auth,
+            config("postgres://unused"),
+        )
+        .await,
+        axum::Router::new(),
+    );
+
+    // Validation: day out of range, bad time, same start and end, unknown zone, unknown member,
+    // unknown stored id, duplicate member.
+    for (patch, pointer) in [
+        (json!({"days": [7]}), "/shifts/0/days/0"),
+        (json!({"days": [1, 1]}), "/shifts/0/days/1"),
+        (json!({"start": "6am"}), "/shifts/0/start"),
+        (json!({"end": "06:00"}), "/shifts/0/end"),
+        (json!({"timezone": "Mars/Base"}), "/shifts/0/timezone"),
+        (
+            json!({"member_ids": [Uuid::now_v7()]}),
+            "/shifts/0/member_ids/0",
+        ),
+        (json!({"member_ids": []}), "/shifts/0/member_ids"),
+        (json!({"member_ids": [me, me]}), "/shifts/0/member_ids/1"),
+        (json!({"id": Uuid::now_v7()}), "/shifts/0/id"),
+        (json!({"name": " "}), "/shifts/0/name"),
+    ] {
+        let mut bad = morning.clone();
+        for (k, v) in patch.as_object().unwrap() {
+            bad[k] = v.clone();
+        }
+        let r = send(&app, put_shifts(&path, w.user, &json!({"shifts": [bad]}))).await;
+        assert_eq!(
+            r.status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{patch}: {}",
+            r.body
+        );
+        assert!(r.body.to_string().contains(pointer), "{patch}: {}", r.body);
+    }
+
+    // Store two shifts.
+    let r = send(
+        &app,
+        put_shifts(&path, w.user, &json!({"shifts": [morning, night]})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let saved = r.body.as_array().unwrap().clone();
+    assert_eq!(saved.len(), 2);
+    assert_eq!(saved[0]["name"], "Weekday morning");
+    assert_eq!(saved[0]["start"], "06:00");
+    assert_eq!(saved[1]["end"], "06:00");
+    assert_eq!(saved[1]["member_ids"].as_array().unwrap().len(), 2);
+    let morning_id = saved[0]["id"].clone();
+
+    let r = send(&app, call("GET", &path, w.other, None)).await;
+    assert_eq!(r.body, json!(saved));
+
+    // Replace: keep the morning shift (renamed, other member), drop the night shift.
+    let kept = json!({"id": morning_id, "name": "Early", "days": [1], "start": "05:00",
+        "end": "13:00", "timezone": "America/New_York", "member_ids": [other]});
+    let r = send(&app, put_shifts(&path, w.user, &json!({"shifts": [kept]}))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(
+        r.body,
+        json!([{"id": morning_id, "name": "Early", "days": [1], "start": "05:00",
+            "end": "13:00", "timezone": "America/New_York", "member_ids": [other]}])
+    );
+    let deleted: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM notification_shifts WHERE workspace_id = $1
+           AND deleted_at IS NOT NULL",
+    )
+    .bind(w.ws)
+    .fetch_one(&w.pool)
+    .await
+    .unwrap();
+    assert_eq!(deleted, 1);
+
+    // An empty list clears the schedule.
+    let r = send(&app, put_shifts(&path, w.user, &json!({"shifts": []}))).await;
+    assert_eq!(r.body, json!([]));
+
+    // Home mode cannot write shifts.
+    sqlx::query("UPDATE workspaces SET mode = 'home' WHERE id = $1")
+        .bind(w.ws)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    let r = send(
+        &app,
+        put_shifts(&path, w.user, &json!({"shifts": [morning]})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+    assert!(r.body.to_string().contains("business_only"), "{}", r.body);
 }

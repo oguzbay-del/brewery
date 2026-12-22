@@ -2254,12 +2254,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Routes of this module.
-         *     The on-call shift windows of the workspace.
-         */
+        /** The on-call shift windows of the workspace, oldest first. */
         get: operations["notificationshift_list"];
-        /** Replaces the full list of on-call shift windows. */
+        /**
+         * Replaces the full list of on-call shift windows. A stored shift that is not in the list is
+         *     deleted. Business mode only.
+         */
         put: operations["notificationshift_put"];
         post?: never;
         delete?: never;
@@ -7702,7 +7702,7 @@ export interface components {
              */
             version: number;
         };
-        /** @description A shift window of the on-call schedule. */
+        /** @description A shift window of the on-call schedule. An `end` before `start` crosses midnight. */
         NotificationShift: {
             /** @description Days of the week, 0 (Sunday) to 6 (Saturday). */
             days: number[];
@@ -7713,7 +7713,7 @@ export interface components {
              * @description Identifier.
              */
             id: string;
-            /** @description Members on call. */
+            /** @description Workspace member ids (`MemberResponse.id`) on call. */
             member_ids: string[];
             /** @description Name. */
             name: string;
@@ -7733,7 +7733,7 @@ export interface components {
              * @description Identifier of a stored shift. Leave it out for a new shift.
              */
             id?: string | null;
-            /** @description Members on call. */
+            /** @description Workspace member ids (`MemberResponse.id`) on call, 1..=50, active members only. */
             member_ids: string[];
             /** @description Name. */
             name: string;
@@ -7744,7 +7744,10 @@ export interface components {
         };
         /** @description Body of `notificationshift_put`: the full list replaces the stored one. */
         NotificationShiftsBody: {
-            /** @description The shifts. An element without `id` is new. */
+            /**
+             * @description The shifts, at most 20. An element without `id` is new. A stored shift that is not in
+             *     the list is deleted.
+             */
             shifts: components["schemas"]["NotificationShiftInput"][];
         };
         /** @description An active batch of the Today view. */
