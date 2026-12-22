@@ -261,7 +261,7 @@ Notification inbox, preferences and alert rules
 | GET | `/v1/workspaces/{workspace_id}/me/notification-preferences` | The notification preferences of the caller. Defaults when nothing is saved. |  |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/me/notification-preferences` | Changes the notification preferences of the caller. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/notification-shifts` | The on-call shift windows of the workspace, oldest first. |  |  |  |
-| PUT | `/v1/workspaces/{workspace_id}/notification-shifts` | Replaces the full list of on-call shift windows. A stored shift that is not in the list is deleted. Business mode only. | workspace.manage | required |  |
+| PUT | `/v1/workspaces/{workspace_id}/notification-shifts` | Replaces the full list of on-call shift windows. A stored shift that is not in the list is deleted. Business mode only. | workspace.manage | required | optional |
 | GET | `/v1/workspaces/{workspace_id}/notifications` | The inbox of the caller, newest first. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/notifications/{id}/actions` | Approves, postpones or ignores a notification. |  |  |  |
 

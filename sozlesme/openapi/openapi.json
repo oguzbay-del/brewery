@@ -1144,7 +1144,7 @@
         "description": "Patch of a deviation record.",
         "properties": {
           "note": {
-            "description": "Note.",
+            "description": "Note. `null` clears the note of an open record.",
             "type": [
               "string",
               "null"
@@ -66390,6 +66390,7 @@
     },
     "/v1/workspaces/{workspace_id}/notification-shifts": {
       "get": {
+        "description": "The `ETag` is the version of the whole list; `notificationshift_put` takes it as `If-Match`.\nA removed or disabled member is not in `member_ids`.",
         "operationId": "notificationshift_list",
         "parameters": [
           {
@@ -66680,6 +66681,7 @@
         "x-permission": "none"
       },
       "put": {
+        "description": "Send the `ETag` of the list as `If-Match`: a list that changed in the meantime gives `412`\nwith the stored list in `current`.",
         "operationId": "notificationshift_put",
         "parameters": [
           {
@@ -66699,6 +66701,18 @@
             "required": true,
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "description": "Version `ETag` of the list (optional)",
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
           }
         ],
@@ -66879,6 +66893,32 @@
                 }
               }
             }
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "version_mismatch": {
+                    "summary": "Version mismatch",
+                    "value": {
+                      "code": "version_mismatch",
+                      "current": {
+                        "id": "…",
+                        "version": 5
+                      },
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 412,
+                      "title": "Version mismatch",
+                      "type": "/errors/version_mismatch"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Version mismatch"
           },
           "413": {
             "content": {

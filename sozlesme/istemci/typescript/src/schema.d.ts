@@ -2254,11 +2254,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The on-call shift windows of the workspace, oldest first. */
+        /**
+         * The on-call shift windows of the workspace, oldest first.
+         * @description The `ETag` is the version of the whole list; `notificationshift_put` takes it as `If-Match`.
+         *     A removed or disabled member is not in `member_ids`.
+         */
         get: operations["notificationshift_list"];
         /**
          * Replaces the full list of on-call shift windows. A stored shift that is not in the list is
          *     deleted. Business mode only.
+         * @description Send the `ETag` of the list as `If-Match`: a list that changed in the meantime gives `412`
+         *     with the stored list in `current`.
          */
         put: operations["notificationshift_put"];
         post?: never;
@@ -4868,7 +4874,7 @@ export interface components {
         };
         /** @description Patch of a deviation record. */
         BatchDeviationPatch: {
-            /** @description Note. */
+            /** @description Note. `null` clears the note of an open record. */
             note?: string | null;
             /** @description `open` or `resolved`. A resolved record cannot be reopened. */
             status?: string | null;
@@ -33567,6 +33573,8 @@ export interface operations {
             header: {
                 /** @description Client generated key (ADR-0008 rule 6) */
                 "Idempotency-Key": string;
+                /** @description Version `ETag` of the list (optional) */
+                "If-Match"?: string | null;
             };
             path: {
                 /** @description Workspace */
@@ -33651,6 +33659,15 @@ export interface operations {
                 headers: {
                     /** @description Seconds to wait before retrying */
                     "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
                     [name: string]: unknown;
                 };
                 content: {

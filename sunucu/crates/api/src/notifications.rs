@@ -8,7 +8,7 @@
 use axum::{
     Json, Router,
     extract::{Path, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, patch, post, put},
 };
@@ -22,6 +22,7 @@ use uuid::Uuid;
 
 use crate::{
     AppState,
+    concurrency::{Concurrency, check_if_match, record_response},
     context::RequestContext,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode},
     library::{id_cursor, issue, not_found, paging, workspace},
@@ -805,12 +806,15 @@ const MAX_SHIFTS: usize = 20;
 /// Most members on call in one shift window.
 const MAX_SHIFT_MEMBERS: usize = 50;
 
+// A removed or disabled member is not on call, and `notificationshift_put` refuses it.
 const SHIFT_SELECT: &str = "SELECT s.id, s.name, s.days, to_char(s.start_time, 'HH24:MI') AS start,
         to_char(s.end_time, 'HH24:MI') AS \"end\", s.timezone,
-        COALESCE(array_agg(m.member_id ORDER BY m.member_id)
-                 FILTER (WHERE m.member_id IS NOT NULL), '{}') AS member_ids
+        COALESCE(array_agg(wm.id ORDER BY wm.id) FILTER (WHERE wm.id IS NOT NULL), '{}')
+            AS member_ids
      FROM notification_shifts s
      LEFT JOIN notification_shift_members m ON m.shift_id = s.id
+     LEFT JOIN workspace_members wm ON wm.id = m.member_id AND wm.workspace_id = m.workspace_id
+          AND wm.status = 'active' AND wm.deleted_at IS NULL
      WHERE s.deleted_at IS NULL
      GROUP BY s.id ORDER BY s.id";
 
@@ -818,7 +822,21 @@ async fn read_shifts(tx: &mut PgConnection) -> ApiResult<Vec<NotificationShift>>
     Ok(sqlx::query_as(SHIFT_SELECT).fetch_all(tx).await?)
 }
 
+/// Version of the whole list. Each write raises the version of a row (`touch_row`) or adds a row,
+/// and a deleted shift keeps its row, so the sum changes with every change of the list.
+async fn shifts_version(tx: &mut PgConnection, ws: Uuid) -> ApiResult<i64> {
+    Ok(sqlx::query_scalar(
+        "SELECT COALESCE(sum(version), 0)::bigint FROM notification_shifts WHERE workspace_id = $1",
+    )
+    .bind(ws)
+    .fetch_one(tx)
+    .await?)
+}
+
 /// The on-call shift windows of the workspace, oldest first.
+///
+/// The `ETag` is the version of the whole list; `notificationshift_put` takes it as `If-Match`.
+/// A removed or disabled member is not in `member_ids`.
 #[utoipa::path(
     get,
     path = "/v1/workspaces/{workspace_id}/notification-shifts",
@@ -831,10 +849,13 @@ async fn read_shifts(tx: &mut PgConnection) -> ApiResult<Vec<NotificationShift>>
 pub async fn notificationshift_list(
     State(state): State<AppState>,
     ctx: RequestContext,
-) -> ApiResult<Json<Vec<NotificationShift>>> {
-    workspace(&ctx)?;
+) -> ApiResult<Response> {
+    let ws = workspace(&ctx)?;
     let mut tx = ctx.begin(&state.db).await?;
-    Ok(Json(read_shifts(&mut tx).await?))
+    // The version comes first: a write between the two reads gives an old tag, never a new one.
+    let version = shifts_version(&mut tx, ws).await?;
+    let shifts = read_shifts(&mut tx).await?;
+    Ok(record_response(StatusCode::OK, version, &shifts))
 }
 
 /// Checks the fields of each shift that need no database.
@@ -934,6 +955,9 @@ async fn check_shift_references(
 
 /// Replaces the full list of on-call shift windows. A stored shift that is not in the list is
 /// deleted. Business mode only.
+///
+/// Send the `ETag` of the list as `If-Match`: a list that changed in the meantime gives `412`
+/// with the stored list in `current`.
 #[utoipa::path(
     put,
     path = "/v1/workspaces/{workspace_id}/notification-shifts",
@@ -941,7 +965,8 @@ async fn check_shift_references(
     operation_id = "notificationshift_put",
     params(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
-        ("Idempotency-Key" = String, Header, description = "Client generated key (ADR-0008 rule 6)")
+        ("Idempotency-Key" = String, Header, description = "Client generated key (ADR-0008 rule 6)"),
+        ("If-Match" = Option<String>, Header, description = "Version `ETag` of the list (optional)")
     ),
     request_body = NotificationShiftsBody,
     responses((status = 200, description = "The shifts after the change",
@@ -950,23 +975,30 @@ async fn check_shift_references(
 pub async fn notificationshift_put(
     State(state): State<AppState>,
     ctx: RequestContext,
+    headers: HeaderMap,
     ApiJson(body): ApiJson<NotificationShiftsBody>,
-) -> ApiResult<Json<Vec<NotificationShift>>> {
+) -> ApiResult<Response> {
     ctx.require(SHIFT_PERMISSION)?;
     let ws = workspace(&ctx)?;
     check_shift_fields(&body.shifts)?;
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
     // Shifts and escalation are Business only (owner decision 2026-12-12, #1007).
-    let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
-        .bind(ws)
-        .fetch_optional(&mut *tx)
-        .await?
-        .ok_or_else(not_found)?;
+    // The row lock runs the writers of one workspace one after the other. It does not block
+    // inserts that refer to the workspace.
+    let mode: String =
+        sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1 FOR NO KEY UPDATE")
+            .bind(ws)
+            .fetch_optional(&mut *tx)
+            .await?
+            .ok_or_else(not_found)?;
     if mode != "business" {
         return Err(ApiError::new(ErrorCode::Forbidden)
             .with_errors(vec![crate::error::FieldIssue::new("/", "business_only")]));
     }
+    let version = shifts_version(&mut tx, ws).await?;
+    let stored = json!(read_shifts(&mut tx).await?);
+    check_if_match(Concurrency::FieldLww, &headers, version, || stored)?;
     check_shift_references(&mut tx, &body.shifts).await?;
     let ids: Vec<Uuid> = body
         .shifts
@@ -1016,9 +1048,10 @@ pub async fn notificationshift_put(
         .execute(&mut *tx)
         .await?;
     }
+    let version = shifts_version(&mut tx, ws).await?;
     let saved = read_shifts(&mut tx).await?;
     tx.commit().await?;
-    Ok(Json(saved))
+    Ok(record_response(StatusCode::OK, version, &saved))
 }
 
 fn shift_example() -> Value {
@@ -1069,7 +1102,7 @@ mod spec {
     use crate::error::ErrorCode::{
         Conflict, Forbidden, IdempotencyInProgress, IdempotencyMismatch, Internal,
         MalformedRequest, NotFound, PayloadTooLarge, RateLimited, Unauthenticated, Unavailable,
-        UnsupportedMediaType, UpgradeRequired, ValidationFailed,
+        UnsupportedMediaType, UpgradeRequired, ValidationFailed, VersionMismatch,
     };
     use crate::openapi::{OperationSpec, file_op};
 
@@ -1114,6 +1147,23 @@ mod spec {
         Internal,
         Unavailable,
     ];
+    const SHIFT_PUT: &[ErrorCode] = &[
+        MalformedRequest,
+        Unauthenticated,
+        Forbidden,
+        NotFound,
+        Conflict,
+        VersionMismatch,
+        IdempotencyInProgress,
+        PayloadTooLarge,
+        UnsupportedMediaType,
+        ValidationFailed,
+        IdempotencyMismatch,
+        RateLimited,
+        UpgradeRequired,
+        Internal,
+        Unavailable,
+    ];
 
     pub(super) const OPERATIONS: &[OperationSpec] = &[
         file_op("notification_list", None, None, READ),
@@ -1135,7 +1185,7 @@ mod spec {
             "notificationshift_put",
             Some("workspace.manage"),
             Some(Concurrency::FieldLww),
-            CREATE,
+            SHIFT_PUT,
         ),
         file_op("alertrule_list", Some("recipe.view"), None, READ),
         file_op(

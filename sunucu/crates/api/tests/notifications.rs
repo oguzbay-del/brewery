@@ -390,3 +390,127 @@ async fn notification_shifts_are_stored_replaced_and_validated(pool: PgPool) {
     assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
     assert!(r.body.to_string().contains("business_only"), "{}", r.body);
 }
+
+/// A business app where `user` may write the shifts.
+async fn shift_app(w: &World) -> axum::Router {
+    let auth = Arc::new(FakeAuth::default());
+    auth.add(w.user, w.ws, &["workspace.manage", "recipe.view"]);
+    let state = state_with(
+        &w.pool,
+        Redis::disabled(),
+        auth,
+        config("postgres://unused"),
+    )
+    .await;
+    api::build(state, axum::Router::new())
+}
+
+fn shift(name: &str, members: &[Uuid]) -> Value {
+    json!({"name": name, "days": [1], "start": "06:00", "end": "14:00", "timezone": "UTC",
+        "member_ids": members})
+}
+
+/// #1890: `GET` shows only the members that `PUT` accepts, so the list can be sent back.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn shift_list_leaves_out_removed_and_disabled_members(pool: PgPool) {
+    let w = world(pool).await;
+    let path = format!("/v1/workspaces/{}/notification-shifts", w.ws);
+    let (me, other) = member_ids(&w).await;
+    let app = shift_app(&w).await;
+    let body = json!({"shifts": [shift("Day", &[me, other])]});
+    let r = send(&app, put_shifts(&path, w.user, &body)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+
+    for sql in [
+        "UPDATE workspace_members SET status = 'disabled' WHERE id = $1",
+        "UPDATE workspace_members SET status = 'active', deleted_at = now() WHERE id = $1",
+    ] {
+        sqlx::query(sql).bind(other).execute(&w.pool).await.unwrap();
+        let list = send(&app, call("GET", &path, w.user, None)).await;
+        assert_eq!(list.body[0]["member_ids"], json!([me]), "{sql}");
+    }
+    let list = send(&app, call("GET", &path, w.user, None)).await;
+    let r = send(
+        &app,
+        put_shifts(&path, w.user, &json!({"shifts": list.body})),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body, list.body);
+}
+
+/// #1890: the list has an `ETag`; a stale `If-Match` does not delete the shift of another user.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn shift_put_with_a_stale_if_match_is_refused(pool: PgPool) {
+    let w = world(pool).await;
+    let path = format!("/v1/workspaces/{}/notification-shifts", w.ws);
+    let (me, _) = member_ids(&w).await;
+    let app = shift_app(&w).await;
+    let put = |etag: Option<&str>, body: Value| {
+        let mut r = put_shifts(&path, w.user, &body);
+        if let Some(tag) = etag {
+            r.headers_mut().insert("if-match", tag.parse().unwrap());
+        }
+        r
+    };
+    let empty = send(&app, call("GET", &path, w.user, None)).await;
+    let start = empty.header("etag").to_owned();
+    let first = send(
+        &app,
+        put(Some(&start), json!({"shifts": [shift("A", &[me])]})),
+    )
+    .await;
+    assert_eq!(first.status, StatusCode::OK, "{}", first.body);
+    let current = first.header("etag").to_owned();
+    assert_ne!(current, start);
+
+    let stale = send(
+        &app,
+        put(Some(&start), json!({"shifts": [shift("B", &[me])]})),
+    )
+    .await;
+    assert_eq!(
+        stale.status,
+        StatusCode::PRECONDITION_FAILED,
+        "{}",
+        stale.body
+    );
+    assert_eq!(stale.body["current"], first.body);
+    let list = send(&app, call("GET", &path, w.user, None)).await;
+    assert_eq!(list.body, first.body);
+    assert_eq!(list.header("etag"), current);
+
+    // A delete also changes the tag. The header stays optional (`field_lww`).
+    let cleared = send(&app, put(Some(&current), json!({"shifts": []}))).await;
+    assert_eq!(cleared.status, StatusCode::OK, "{}", cleared.body);
+    assert_ne!(cleared.header("etag"), current);
+    assert_ne!(cleared.header("etag"), start);
+    let r = send(&app, put(None, json!({"shifts": [shift("C", &[me])]}))).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+}
+
+/// #1890: concurrent writes of the same shift run one after the other.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn concurrent_shift_puts_do_not_fail(pool: PgPool) {
+    let w = world(pool).await;
+    let path = format!("/v1/workspaces/{}/notification-shifts", w.ws);
+    let (me, other) = member_ids(&w).await;
+    let app = shift_app(&w).await;
+    let saved = send(
+        &app,
+        put_shifts(&path, w.user, &json!({"shifts": [shift("Day", &[me])]})),
+    )
+    .await;
+    let body = json!({"shifts": [{"id": saved.body[0]["id"], "name": "Day", "days": [1],
+        "start": "06:00", "end": "14:00", "timezone": "UTC", "member_ids": [me, other]}]});
+    for round in 0..10 {
+        let (a, b, c) = tokio::join!(
+            send(&app, put_shifts(&path, w.user, &body)),
+            send(&app, put_shifts(&path, w.user, &body)),
+            send(&app, put_shifts(&path, w.user, &body)),
+        );
+        for r in [a, b, c] {
+            assert_eq!(r.status, StatusCode::OK, "round {round}: {}", r.body);
+        }
+    }
+}
