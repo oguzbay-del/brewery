@@ -187,6 +187,13 @@
   font-size: 0.875em;
 }
 
+.app-shell__nav-shortcut {
+  margin-inline-start: var(--space-2);
+  color: var(--label2);
+  font-family: inherit;
+  font-size: 0.75em;
+}
+
 .module-message,
 .module-banner,
 .module-notice {

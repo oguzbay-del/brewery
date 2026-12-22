@@ -45,19 +45,9 @@ function isCurrent(entry: NavEntry, target: NavTarget | null): boolean {
   return target.kind === 'screen' && target.key === entry.key;
 }
 
+/** The global search entry (E36). The Cmd+K or Ctrl+K shortcut opens it. */
 function isSearchEntry(entry: NavEntry): boolean {
-  if (entry.kind === 'screen') {
-    const key = entry.key.toLowerCase();
-    const label = entry.label.toLowerCase();
-    return (
-      key === 'search' ||
-      key === 'e36' ||
-      key === 'web-36' ||
-      key.includes('search') ||
-      label.includes('search')
-    );
-  }
-  return (entry.route as string) === '/search';
+  return entry.kind === 'screen' && entry.key === 'E36';
 }
 
 function findSearchEntry(): NavEntry | undefined {
@@ -79,7 +69,7 @@ function searchShortcutLabel(): string {
 
 function isModalDialogOpen(): boolean {
   if (typeof document === 'undefined') return false;
-  return document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]') !== null;
+  return document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]') !== null;
 }
 
 function NavLink({

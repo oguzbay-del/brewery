@@ -50,7 +50,7 @@ vi.mock('./navigation', () => ({
       entries: [
         {
           kind: 'screen',
-          key: 'search',
+          key: 'E36',
           label: 'ui.nav.search',
         },
       ],
@@ -125,7 +125,7 @@ describe('AppShell global search shortcut', () => {
     });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
-    expect(window.location.hash).toBe('#/screen/search');
+    expect(window.location.hash).toBe('#/screen/E36');
   });
 
   it('opens the search route with Cmd+K', () => {
@@ -138,7 +138,7 @@ describe('AppShell global search shortcut', () => {
     });
     window.dispatchEvent(event);
     expect(event.defaultPrevented).toBe(true);
-    expect(window.location.hash).toBe('#/screen/search');
+    expect(window.location.hash).toBe('#/screen/E36');
   });
 
   it('does nothing when a modal dialog is open', () => {
