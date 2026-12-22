@@ -203,6 +203,21 @@ const featureBaseTr: FeatureBase[] = [
     ]
   },
   {
+    slug: "connect-your-ai-agent",
+    modules: ["connections"],
+    title: "Biran hakkında kendi yapay zekâna sor",
+    eyebrow: "YAPAY ZEKÂ AJANINI BAĞLA",
+    summary: "İkinci sürümde, kullandığınız asistanı reçetelerinize, partilerinize ve stoğunuza bağlayabileceksiniz. Asistan okuyup taslak hazırlayacak, GRISTORA hesaplayacak, kararı siz vereceksiniz.",
+    audiences: ["Breweries", "Homebrewers"],
+    stages: ["Homebrew second release", "Business second release"],
+    sections: [
+      { heading: "Okuma ve arama", intro: "Okuma izni verdiğinizde asistan kendi kayıtlarınız üzerinden çalışacak.", items: ["Reçetelerde, partilerde ve stokta arama", "Reçeteleri ve sürümlerini okuma, iki sürümü karşılaştırma", "Parti kayıtlarını ve fermantasyon ölçümlerini okuma", "Stok lotlarını ve alışveriş listesini okuma"] },
+      { heading: "Hesaplatma ve ekleme", intro: "Sayıları asistan değil, GRISTORA'nın hesap motoru üretecek.", items: ["GRISTORA'ya reçete hesaplatma veya ölçekletme", "Taslak reçete ekleme veya düzenleme", "Partiye ölçüm ekleme", "Alışveriş listesine satır ekleme veya düzenleme"] },
+      { heading: "İzinler ve bağlantı", intro: "Her bağlantının neye erişeceğini siz seçeceksiniz.", items: ["MCP (Model Context Protocol) destekleyen asistanlar", "Her bağlantı için tek çalışma alanı", "Ayrı okuma ve yazma izinleri", "Bağlantıyı istediğiniz an kaldırma"] },
+    ],
+    note: "Ev ve İşletme modlarının ikinci sürümü için planlanıyor; bugün kullanılamıyor. Asistanınızın okuduğu kayıtlar kendi yapay zekâ sağlayıcınıza gider ve orada o sağlayıcının koşulları geçerli olur.",
+  },
+  {
     slug: "imports-exports-tools",
     modules: ["core","connections"],
     title: "İçe aktarma, dışa aktarma ve bira yapım araçları",
@@ -419,6 +434,52 @@ const featureStoriesTr: Record<string, FeatureStory> = {
     modes: {
       business: "Yol haritası tank sensörlerini ve salt okunur endüstriyel ağ geçitlerini daha sonra, bağlantı çalışması ve güvenlik incelemesine bağlı olarak değerlendiriyor.",
       home: "Seçili fermantasyon cihazları başlangıç noktasıdır; elle ölçüm cihaz olmadan da çalışır.",
+    },
+    next: "connect-your-ai-agent",
+  },
+  "connect-your-ai-agent": {
+    question: "Kendi partilerinizi, zaten kullandığınız asistana düz cümlelerle sorabilir misiniz?",
+    capabilities: [
+      { title: "Okur ve arar", text: "Verdiğiniz izinler içinde reçetelerinize, partilerinize, ölçümlerinize ve stoğunuza bakacak." },
+      { title: "Hesaplatır ve ölçekler", text: "Reçeteyi GRISTORA'ya hesaplatacak veya ölçekletecek. Sayıları hesap motoru üretecek." },
+      { title: "Taslak ve kayıt ekler", text: "Yazma izni verirseniz taslak reçete, ölçüm ve alışveriş satırı ekleyecek. Kontrol eden siz olacaksınız." },
+    ],
+    agent: {
+      example: {
+        question: "Son üç IPA'mda hedef FG'yi neden tutturamadım?",
+        reading: "Asistan üç parti kaydını okuyor",
+        columns: ["Parti", "Hedef FG", "Ölçülen FG", "Mayşe, hedef 66,0 °C"],
+        rows: [
+          ["IPA 14", "1.012", "1.016", "67,8 °C"],
+          ["IPA 15", "1.012", "1.015", "67,4 °C"],
+          ["IPA 16", "1.012", "1.014", "67,1 °C"],
+        ],
+        answer: [
+          "Üçünde de mayşe planlanandan sıcaktı ve yoğunluk hedefin üstünde kaldı. En sıcak mayşe en yüksek değerde bitti.",
+          "Üç parti kanıt sayılmaz. Reçeteyi değiştirmeden önce mayşe termometrenizi kontrol edin.",
+        ],
+      },
+      cannot: [
+        { title: "Yayımlayamayacak", text: "Taslak, siz yayımlayana kadar taslak kalır. Yayımlanmış reçete sürümü değişmez." },
+        { title: "Onaylayamayacak", text: "Reçete onayı ve kalite onayı insanlarda kalır." },
+        { title: "Silemeyecek", text: "Bu bağlantıyla hiçbir reçete, parti, ölçüm veya stok kaydı silinemez." },
+        { title: "Stok hareketi yapamayacak", text: "Stok hareketlerini GRISTORA içinde siz veya ekibiniz yaparsınız." },
+      ],
+      steps: [
+        { title: "Adresi kopyalayın", text: "GRISTORA'da bağlı uygulamalar ayarlarını açıp MCP adresini kopyalayın." },
+        { title: "Asistanınıza ekleyin", text: "Adresi, MCP destekleyen asistanınızın bağlantı ayarlarına yapıştırın." },
+        { title: "Neye erişeceğini seçin", text: "GRISTORA onay sayfasında çalışma alanını ve izinleri seçin. Yazma ve maliyet ayrı seçimlerdir." },
+      ],
+      controls: [
+        { title: "Role bağlı yetki", text: "Bir bağlantının yetkisi, onu kuran kişinin rolünü hiçbir zaman aşmayacak." },
+        { title: "Ayrı maliyet izni", text: "Maliyetler yalnız ayrı izinle ve rol maliyeti görebiliyorsa paylaşılacak." },
+        { title: "Denetim izi", text: "Bu bağlantıyla eklenen veya değiştirilen her kayıt, denetim izinde MCP üzerinden yapıldı diye görünecek. Okumalar oraya yazılmaz." },
+        { title: "Yönetici anahtarı", text: "Çalışma alanı yöneticisi ajan bağlantılarını herkes için kapatabilecek. Mevcut bağlantılar sona erecek." },
+      ],
+    },
+    modes: {
+      business: "Her ekip üyesi kendi asistanını rolünün sınırları içinde bağlayacak. Yönetici bağlantıları kapatabilecek.",
+      home: "Bir partinin neden farklı çıktığını sorun, ölçeklenmiş reçeteyi de incelemek üzere taslak olarak kaydedin.",
     },
     next: "imports-exports-tools",
   },
