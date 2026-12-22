@@ -99,6 +99,15 @@ function StyleRangeRow({ metric, labels, text }: StyleRangeRowProps) {
   );
 }
 
+/** A response with no metric list is unreadable: the screen shows the error state. */
+function isStyleFit(value: unknown): value is StyleFit {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Array.isArray((value as { metrics?: unknown }).metrics)
+  );
+}
+
 type StyleFitState =
   | { kind: 'loading' }
   | { kind: 'failed' }
@@ -128,7 +137,7 @@ export function StyleRanges({ workspaceId, recipeId, text, labels }: StyleRanges
       if (!controller.signal.aborted) setState({ key: requestKey, fit });
     };
     getStyleFit(workspaceId, recipeId, controller.signal).then(
-      (fit) => done({ kind: 'ready', fit }),
+      (fit: unknown) => done(isStyleFit(fit) ? { kind: 'ready', fit } : { kind: 'failed' }),
       (error: unknown) => {
         // `not_found`: the recipe has no style, another style was asked for, or the recipe has no
         // stored calculation. The screen then shows the empty state, not an error.
