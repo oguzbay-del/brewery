@@ -54,6 +54,7 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K44 | #1341 E56 pano kart adları (`to be verified` idi) | Konsept `pane-dz` kart seti onaylandı: Bugün kartları Görevler, Gecikenler, Vardiya devri, Tanklar; eklenebilir Uyarılar, Onay bekleyenler, Fermantasyon grafiği, Tank takvimi, Stok azalanlar, Vergi dönemi (Raporlar yetkisi) | cevap (20.12.2026, sahip mesajı "2. Ok") |
 | K45 | #1004 E10 onboarding: sunucu oturumu mu, istemci sırası mı | 06.12 kararı korunur: sunucu onboarding oturumu yok; üç taslak uç (`onboarding_get/update/complete`) sözleşmeden kaldırılır (PR #1750); #1157 kapatıldı (Önerilen) | cevap (20.12.2026, sahip mesajı "Kaldır ve kapat") |
 | K46 | #1160 / #1007 E57 yükseltme hedefi `group` neyi gösterir | `group` = çalışma alanı nöbet çizelgesindeki bir vardiya penceresinin nöbetçileri (`target_id` vardiya id); konsept `pane-nt` uyarıyı "o anki vardiyaya" yolluyor ve başka grup kavramı yok (Önerilen). Alternatif: ayrı üye grupları (yeni tablo ve ekran gerekir) | otomatik kabul (21.12.2026, PR #1783; yalnız sözleşme, geri alınabilir); sahip itiraz ederse değişir |
+| K47 | #1542 K17 uygulaması: cihazlar güvenilir saat göndermiyor, "cihaz + zaman damgası" neye göre? | (Recommended) Sunucu alım dakikası: aynı cihazın aynı ölçüm türü aynı dakikada ikinci kez gelirse yok sayılır; RAPT `created_date` gönderirse o kullanılır | bekliyor (22.12.2026) |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 
