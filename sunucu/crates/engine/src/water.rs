@@ -1172,6 +1172,28 @@ pub fn mash_ra_slope_checked(model: MashModel, t_l_per_kg: f64, w_kg: f64) -> Re
     Ok(mash_ra_slope(model, t_l_per_kg))
 }
 
+/// Molar mass factor and solution density (kg/L) of a liquid mash acid at strength `p`
+/// (fraction, not percent), as [`misc_acid_ra`] uses them (spec §5.4a): lactic `0.09009`,
+/// `1 + 0.237 p`; phosphoric `0.098`, `1 + 0.49 p + 0.365 p²`. `None` for the other codes.
+fn liquid_acid_mw_density(acid: Acid, p: f64) -> Option<(f64, f64)> {
+    match acid {
+        Acid::Lactic => Some((0.09009, 1.0 + 0.237 * p)),
+        Acid::Phosphoric => Some((0.098, 1.0 + 0.49 * p + 0.365 * p * p)),
+        _ => None,
+    }
+}
+
+/// Volume in L of `mass_kg` of a liquid mash acid solution of strength `conc_pct` (%): the mass
+/// over the solution density of spec §5.4a (the density of [`misc_acid_ra`]). A recipe stores
+/// a liquid acid as the mass of the solution; [`misc_acid_ra`] takes its volume. Codes other
+/// than lactic (1) and phosphoric (2) give 0, as [`misc_acid_ra`] does not scan them. Errors on
+/// non-finite input.
+pub fn acid_solution_volume_l(acid: Acid, mass_kg: f64, conc_pct: f64) -> Result<f64> {
+    ensure_finite("mass_kg", mass_kg)?;
+    ensure_finite("conc", conc_pct)?;
+    Ok(liquid_acid_mw_density(acid, conc_pct / 100.0).map_or(0.0, |(_, rho)| mass_kg / rho))
+}
+
 /// Inputs of [`misc_acid_ra`].
 #[derive(Debug, Clone, Copy)]
 pub struct MiscAcidRaInput {
@@ -1212,10 +1234,8 @@ pub fn misc_acid_ra(p: &MiscAcidRaInput) -> Result<f64> {
         ensure_finite(field, x)?;
     }
     let p = conc / 100.0;
-    let (mw, rho) = match acid {
-        Acid::Lactic => (0.09009, 1.0 + 0.237 * p),
-        Acid::Phosphoric => (0.098, 1.0 + 0.49 * p + 0.365 * p * p),
-        _ => return Ok(0.0),
+    let Some((mw, rho)) = liquid_acid_mw_density(acid, p) else {
+        return Ok(0.0);
     };
     if w_kg * t == 0.0 {
         return Err(Error::invalid(
