@@ -1,0 +1,36 @@
+name: altyapi-betikler
+
+# altyapi/scripts altındaki yönetim betiklerinin denetimi: bash sözdizimi, shellcheck ve
+# sahte gcloud/kubectl ile birim testleri (varsayılan kuru çalıştırma hiçbir şeyi değiştirmez).
+# Bulut hesabı kullanmaz.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "is/**"]
+    paths:
+      - "altyapi/scripts/**"
+      - ".github/workflows/altyapi-betikler.yml"
+  pull_request:
+    paths:
+      - "altyapi/scripts/**"
+      - ".github/workflows/altyapi-betikler.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  betikler:
+    name: betik denetimi
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: bash -n ve shellcheck
+        run: |
+          set -euo pipefail
+          command -v shellcheck >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck; }
+          for f in altyapi/scripts/*.sh; do bash -n "$f"; done
+          shellcheck -x -P altyapi/scripts altyapi/scripts/*.sh
+      - name: Birim testleri (sahte gcloud ve kubectl)
+        run: python3 -I altyapi/scripts/test_betikler.py
