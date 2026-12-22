@@ -33,7 +33,7 @@ const proposed = {
   hops: [{ name: 'Cascade', amount_kg: 0.025 }],
   summary: { og_sg: 1.06, ibu: 35 },
 };
-async function fixture(page: Page, permissions: string[]) {
+async function fixture(page: Page, permissions: string[], mode: 'home' | 'business') {
   let version = structuredClone(initial);
   let etag = '"3"';
   const events: { method: string; path: string; body: unknown; ifMatch?: string }[] = [];
@@ -49,7 +49,7 @@ async function fixture(page: Page, permissions: string[]) {
     });
     if (path === '/v1/me/session')
       return route.fulfill({
-        json: { workspaces: [{ id: 'workspace-1', mode: 'home', permissions }] },
+        json: { workspaces: [{ id: 'workspace-1', mode, permissions }] },
       });
     if (path === '/v1/meta')
       return route.fulfill({
@@ -106,98 +106,101 @@ const labels = {
     table: 'Önerilen miktarlar',
   },
 } as const;
-for (const locale of ['en', 'tr'] as const) {
-  for (const theme of ['light', 'dark', 'contrast', 'contrast-dark'] as const) {
-    for (const viewport of [
-      { name: 'desktop', width: 1366, height: 1024 },
-      { name: 'ipad', width: 820, height: 1180 },
-    ] as const) {
-      test(`${locale} ${theme} ${viewport.name} adjustment preview`, async ({ page }, testInfo) => {
-        await page.setViewportSize({ width: viewport.width, height: viewport.height });
-        await page.emulateMedia({
-          colorScheme: theme === 'dark' || theme === 'contrast-dark' ? 'dark' : 'light',
+for (const mode of ['home', 'business'] as const) {
+  for (const locale of ['en', 'tr'] as const) {
+    for (const theme of ['light', 'dark', 'contrast', 'contrast-dark'] as const) {
+      for (const viewport of [
+        { name: 'desktop', width: 1366, height: 1024 },
+        { name: 'ipad', width: 820, height: 1180 },
+      ] as const) {
+        test(`${mode} ${locale} ${theme} ${viewport.name} adjustment preview`, async ({
+          page,
+        }, testInfo) => {
+          await page.setViewportSize({ width: viewport.width, height: viewport.height });
+          await page.emulateMedia({
+            colorScheme: theme === 'dark' || theme === 'contrast-dark' ? 'dark' : 'light',
+          });
+          await page.addInitScript(
+            ({ locale, theme }) => {
+              localStorage.setItem('demleme.locale', locale);
+              localStorage.setItem(
+                'demleme.theme',
+                theme.startsWith('contrast') ? 'high-contrast' : theme,
+              );
+            },
+            { locale, theme },
+          );
+          const events = await fixture(page, ['recipe.edit'], mode);
+          await page.goto('/#/recipes/recipe-1');
+          const panel = page.getByRole('region', { name: labels[locale].panel });
+          await expect(panel).toBeVisible();
+          await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+          await panel.getByRole('textbox', { name: labels[locale].value }).fill('1.06');
+          await panel.getByRole('button', { name: labels[locale].preview }).click();
+          await expect(panel.getByRole('table', { name: labels[locale].table })).toContainText(
+            'Pale malt',
+          );
+          expect(
+            events
+              .filter((event) => event.path === `${versionPath}/adjust`)
+              .map((event) => event.body),
+          ).toEqual([{ target: 'og', value: 1.06 }]);
+          await testInfo.attach(`e02-${mode}-${locale}-${theme}-${viewport.name}.png`, {
+            body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
+            contentType: 'image/png',
+          });
+          expect((await collectGeometryFindings(page)).findings).toEqual([]);
+          expect(
+            (
+              await new AxeBuilder({ page })
+                .include('.target-adjust')
+                .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+                .analyze()
+            ).violations,
+          ).toEqual([]);
         });
-        await page.addInitScript(
-          ({ locale, theme }) => {
-            localStorage.setItem('demleme.locale', locale);
-            localStorage.setItem(
-              'demleme.theme',
-              theme.startsWith('contrast') ? 'high-contrast' : theme,
-            );
-          },
-          { locale, theme },
-        );
-        const events = await fixture(page, ['recipe.edit']);
-        await page.goto('/#/recipes/recipe-1');
-        const panel = page.getByRole('region', { name: labels[locale].panel });
-        await expect(panel).toBeVisible();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-        await panel.getByRole('textbox', { name: labels[locale].value }).fill('1.06');
-        await panel.getByRole('button', { name: labels[locale].preview }).click();
-        await expect(panel.getByRole('table', { name: labels[locale].table })).toContainText(
-          'Pale malt',
-        );
-        expect(
-          events
-            .filter((event) => event.path === `${versionPath}/adjust`)
-            .map((event) => event.body),
-        ).toEqual([{ target: 'og', value: 1.06 }]);
-        await testInfo.attach(`e02-${locale}-${theme}-${viewport.name}.png`, {
-          body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
-          contentType: 'image/png',
-        });
-        expect((await collectGeometryFindings(page)).findings).toEqual([]);
-        expect(
-          (
-            await new AxeBuilder({ page })
-              .include('.target-adjust')
-              .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
-              .analyze()
-          ).violations,
-        ).toEqual([]);
-      });
+      }
     }
   }
-}
-test('save reloads the version and uses its new ETag', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('demleme.locale', 'en'));
-  const events = await fixture(page, ['recipe.edit']);
-  await page.goto('/#/recipes/recipe-1');
-  const panel = page.getByRole('region', { name: labels.en.panel });
-  await panel.getByRole('textbox', { name: labels.en.value }).fill('1.06');
-  await panel.getByRole('button', { name: labels.en.preview }).click();
-  await expect(panel.getByRole('table', { name: labels.en.table })).toBeVisible();
-  await panel.getByRole('button', { name: labels.en.save }).click();
-  await expect.poll(() => events.filter((event) => event.method === 'PATCH').length).toBe(1);
-  const patch = events.find((event) => event.method === 'PATCH');
-  expect(patch?.ifMatch).toBe('"3"');
-  expect(patch?.body).toEqual({
-    fermentables: [{ id: 'malt-1', name: 'Pale malt', amount_kg: 5 }],
-    hops: [{ id: 'hop-1', name: 'Cascade', amount_kg: 0.025 }],
+  test(`${mode} save reloads the version and uses its new ETag`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('demleme.locale', 'en'));
+    const events = await fixture(page, ['recipe.edit'], mode);
+    await page.goto('/#/recipes/recipe-1');
+    const panel = page.getByRole('region', { name: labels.en.panel });
+    await panel.getByRole('textbox', { name: labels.en.value }).fill('1.06');
+    await panel.getByRole('button', { name: labels.en.preview }).click();
+    await expect(panel.getByRole('table', { name: labels.en.table })).toBeVisible();
+    await panel.getByRole('button', { name: labels.en.save }).click();
+    await expect.poll(() => events.filter((event) => event.method === 'PATCH').length).toBe(1);
+    const patch = events.find((event) => event.method === 'PATCH');
+    expect(patch?.ifMatch).toBe('"3"');
+    expect(patch?.body).toEqual({
+      fermentables: [{ id: 'malt-1', name: 'Pale malt', amount_kg: 5 }],
+      hops: [{ id: 'hop-1', name: 'Cascade', amount_kg: 0.025 }],
+    });
+    const index = events.findIndex((event) => event.method === 'PATCH');
+    await expect
+      .poll(
+        () =>
+          events
+            .slice(index + 1)
+            .filter((event) => event.method === 'GET' && event.path === versionPath).length,
+      )
+      .toBeGreaterThanOrEqual(2);
+    await expect(panel.getByRole('table', { name: labels.en.table })).toHaveCount(0);
+    await panel.getByRole('textbox', { name: labels.en.value }).fill('1.06');
+    await panel.getByRole('button', { name: labels.en.preview }).click();
+    await panel.getByRole('button', { name: labels.en.save }).click();
+    await expect.poll(() => events.filter((event) => event.method === 'PATCH').length).toBe(2);
+    expect(events.filter((event) => event.method === 'PATCH')[1]?.ifMatch).toBe('"4"');
   });
-  const index = events.findIndex((event) => event.method === 'PATCH');
-  await expect
-    .poll(
-      () =>
-        events
-          .slice(index + 1)
-          .filter((event) => event.method === 'GET' && event.path === versionPath).length,
-    )
-    .toBeGreaterThanOrEqual(2);
-  await expect(panel.getByRole('table', { name: labels.en.table })).toHaveCount(0);
-  await panel.getByRole('textbox', { name: labels.en.value }).fill('1.06');
-  await panel.getByRole('button', { name: labels.en.preview }).click();
-  await panel.getByRole('button', { name: labels.en.save }).click();
-  await expect.poll(() => events.filter((event) => event.method === 'PATCH').length).toBe(2);
-  expect(events.filter((event) => event.method === 'PATCH')[1]?.ifMatch).toBe('"4"');
-});
-test('the panel is absent without recipe.edit', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('demleme.locale', 'en'));
-  const events = await fixture(page, ['recipe.view']);
-  await page.goto('/#/recipes/recipe-1');
-  await expect
-    .poll(() => events.some((event) => event.method === 'GET' && event.path === versionPath))
-    .toBe(true);
-  await expect(page.getByRole('region', { name: labels.en.panel })).toHaveCount(0);
-  expect(events.filter((event) => event.path === `${versionPath}/adjust`)).toEqual([]);
-});
+  test(`${mode} the panel is absent without recipe.edit`, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('demleme.locale', 'en'));
+    const events = await fixture(page, ['recipe.view'], mode);
+    await page.goto('/#/recipes/recipe-1');
+    await expect(page.locator('.recipe-draft-editor #recipe-draft-editor-title')).toBeVisible();
+    await expect(page.locator('.recipe-draft-editor fieldset')).toBeDisabled();
+    await expect(page.getByRole('region', { name: labels.en.panel })).toHaveCount(0);
+    expect(events.filter((event) => event.path === `${versionPath}/adjust`)).toEqual([]);
+  });
+}
