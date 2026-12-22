@@ -6422,6 +6422,18 @@ export interface components {
              */
             version: number;
         };
+        /** @description One input value of the formula of a metric. */
+        FormulaInputValue: {
+            /** @description Input name, for example `batch_volume_l`. */
+            name: string;
+            /** @description Unit: `L`, `%`, `min`, `m` or `SG`. */
+            unit: string;
+            /**
+             * Format: double
+             * @description Input value.
+             */
+            value: number;
+        };
         /** @description Body of a shopping list build from a recipe. */
         FromRecipe: {
             /**
@@ -7095,8 +7107,24 @@ export interface components {
             /** @description All product modules and their current state. */
             modules: components["schemas"]["ModuleState"][];
         };
-        /** @description The total of one metric with its precision. */
+        /**
+         * @description The total of one metric with its precision and, from phase 2 (owner decision K39), the
+         *     formula in `formuller/` that produced it with its input values. No intermediate values,
+         *     steps or warnings.
+         */
         MetricExplanation: {
+            /**
+             * @description Spec file number and section of the formula, for example `01 §3.3`. `null` when a
+             *     stored summary was saved before the record existed.
+             */
+            formula_id?: string | null;
+            /** @description Function name in the spec, for example `RecipeOGFunc`. `null` as `formula_id`. */
+            formula_name?: string | null;
+            /**
+             * @description Scalar input values of the formula, metric units; the ingredient lines are not
+             *     repeated. Empty as `formula_id`.
+             */
+            inputs: components["schemas"]["FormulaInputValue"][];
             /** @description The metric: `ibu`, `og`, `fg`, `abv` or `color`. */
             metric: string;
             /**
@@ -36262,34 +36290,49 @@ export interface operations {
                      *       "engine_version": "0.1.0",
                      *       "metrics": [
                      *         {
+                     *           "formula_id": "01 §3.3",
+                     *           "formula_name": "RecipeOGFunc",
+                     *           "inputs": [
+                     *             {
+                     *               "name": "batch_volume_l",
+                     *               "unit": "L",
+                     *               "value": 20
+                     *             },
+                     *             {
+                     *               "name": "efficiency_pct",
+                     *               "unit": "%",
+                     *               "value": 72
+                     *             },
+                     *             {
+                     *               "name": "steep_efficiency_pct",
+                     *               "unit": "%",
+                     *               "value": 15
+                     *             }
+                     *           ],
                      *           "metric": "og",
                      *           "precision": 3,
                      *           "unit": "SG",
                      *           "value": 1.052
                      *         },
                      *         {
-                     *           "metric": "fg",
-                     *           "precision": 3,
-                     *           "unit": "SG",
-                     *           "value": 1.011
-                     *         },
-                     *         {
+                     *           "formula_id": "01 §6.3",
+                     *           "formula_name": "CalcABV",
+                     *           "inputs": [
+                     *             {
+                     *               "name": "og_sg",
+                     *               "unit": "SG",
+                     *               "value": 1.052
+                     *             },
+                     *             {
+                     *               "name": "fg_sg",
+                     *               "unit": "SG",
+                     *               "value": 1.011
+                     *             }
+                     *           ],
                      *           "metric": "abv",
                      *           "precision": 1,
                      *           "unit": "%",
                      *           "value": 5.4
-                     *         },
-                     *         {
-                     *           "metric": "ibu",
-                     *           "precision": 1,
-                     *           "unit": "IBU",
-                     *           "value": 40
-                     *         },
-                     *         {
-                     *           "metric": "color",
-                     *           "precision": 1,
-                     *           "unit": "SRM",
-                     *           "value": 8
                      *         }
                      *       ],
                      *       "schema_version": 1,

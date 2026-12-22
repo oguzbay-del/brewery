@@ -5,8 +5,9 @@ use engine::adjust::{self, AdjustTarget};
 use engine::density::{self, ColorUnit};
 use engine::hops::{self, HopEquation};
 use engine::recipe::{
-    Equipment, Fermentable, GrainType, GrainUse, Hop, HopForm, HopUse, Mash, MashStep, Misc,
-    MiscUse, Options, RecipeInput, RecipeType, StepKind, Yeast, YeastForm,
+    ABV_FORMULA, COLOR_FORMULA, Equipment, FG_FORMULA, Fermentable, FormulaRef, GrainType,
+    GrainUse, Hop, HopForm, HopUse, Mash, MashStep, Misc, MiscUse, OG_FORMULA, Options,
+    RecipeInput, RecipeType, StepKind, Yeast, YeastForm, ibu_formula, og_uses_pre_trub_volume,
 };
 use tonic::{Request, Response, Status};
 
@@ -273,7 +274,88 @@ fn summarize(r: &CalculateRecipeRequest) -> Result<RecipeSummary, Status> {
     let equation = ibu_equation(r.ibu_equation)?;
     let input = to_engine(r)?;
     input.validate().map_err(|e| from_engine(&e))?;
-    summarize_input(&input, equation)
+    let mut summary = summarize_input(&input, equation)?;
+    summary.formulas = result_formulas(r, &input, equation, &summary);
+    Ok(summary)
+}
+
+fn formula_input(name: &str, value: f64, unit: &str) -> proto::FormulaInput {
+    proto::FormulaInput {
+        name: name.to_owned(),
+        value,
+        unit: unit.to_owned(),
+    }
+}
+
+fn result_formula(
+    metric: &str,
+    formula: FormulaRef,
+    inputs: Vec<proto::FormulaInput>,
+) -> proto::ResultFormula {
+    proto::ResultFormula {
+        metric: metric.to_owned(),
+        formula_id: formula.id.to_owned(),
+        formula_name: formula.name.to_owned(),
+        inputs,
+    }
+}
+
+/// The formula of each main result with its scalar input values in the metric units of the
+/// request (owner decision K39): no intermediate values, steps or warnings. `input` gives the
+/// brewhouse efficiency after the Home split (spec 08 §4.3) and the steep efficiency default.
+fn result_formulas(
+    r: &CalculateRecipeRequest,
+    input: &RecipeInput,
+    equation: HopEquation,
+    s: &RecipeSummary,
+) -> Vec<proto::ResultFormula> {
+    let eq = r.equipment.unwrap_or_default();
+    let volume = if og_uses_pre_trub_volume(input.kind) {
+        formula_input("pre_trub_loss_l", eq.pre_trub_loss_l, "L")
+    } else {
+        formula_input("batch_volume_l", r.batch_volume_l, "L")
+    };
+    let efficiency = formula_input("efficiency_pct", input.efficiency_pct, "%");
+    let steep = formula_input(
+        "steep_efficiency_pct",
+        input.options.steep_efficiency_pct,
+        "%",
+    );
+    vec![
+        result_formula(
+            "og",
+            OG_FORMULA,
+            vec![volume.clone(), efficiency.clone(), steep.clone()],
+        ),
+        result_formula("fg", FG_FORMULA, vec![volume, efficiency, steep]),
+        result_formula(
+            "abv",
+            ABV_FORMULA,
+            vec![
+                formula_input("og_sg", s.og_sg, "SG"),
+                formula_input("fg_sg", s.fg_sg, "SG"),
+            ],
+        ),
+        result_formula(
+            "ibu",
+            ibu_formula(equation),
+            vec![
+                formula_input("batch_volume_l", r.batch_volume_l, "L"),
+                formula_input("boil_volume_l", r.boil_volume_l, "L"),
+                formula_input("boil_time_min", r.boil_time_min, "min"),
+                formula_input("altitude_m", eq.altitude_m, "m"),
+                formula_input("hop_util_pct", eq.hop_util_pct, "%"),
+            ],
+        ),
+        result_formula(
+            "color",
+            COLOR_FORMULA,
+            vec![
+                formula_input("batch_volume_l", r.batch_volume_l, "L"),
+                formula_input("trub_loss_l", eq.trub_loss_l, "L"),
+            ],
+        ),
+    ]
 }
 
 fn summarize_input(input: &RecipeInput, equation: HopEquation) -> Result<RecipeSummary, Status> {
@@ -324,6 +406,7 @@ fn summarize_input(input: &RecipeInput, equation: HopEquation) -> Result<RecipeS
         mash_efficiency_pct: mash_eff,
         energy_kcal_per_100ml: kcal,
         carbohydrates_g_per_100ml: carbs_g,
+        formulas: Vec::new(),
     })
 }
 
@@ -388,7 +471,11 @@ fn adjust(r: &AdjustToTargetRequest) -> Result<AdjustToTargetResponse, Status> {
         status: status as i32,
         fermentable_amounts_kg,
         hop_amounts,
-        summary: Some(summarize_input(&done.recipe, equation)?),
+        summary: Some({
+            let mut summary = summarize_input(&done.recipe, equation)?;
+            summary.formulas = result_formulas(recipe, &done.recipe, equation, &summary);
+            summary
+        }),
         reached: done.reached,
         color_min_srm: done.color_range.map(|c| c.lo_srm),
         color_max_srm: done.color_range.map(|c| c.hi_srm),
@@ -615,6 +702,95 @@ mod tests {
     async fn ibu_matches_vector() {
         let s = calc(ibu_recipe()).await.unwrap();
         close("ibu", s.ibu, 157.980_844_325_717_33);
+    }
+
+    fn input_of<'a>(f: &'a proto::ResultFormula, name: &str) -> &'a proto::FormulaInput {
+        f.inputs
+            .iter()
+            .find(|i| i.name == name)
+            .unwrap_or_else(|| panic!("{}: no input {name}", f.metric))
+    }
+
+    #[tokio::test]
+    async fn result_formulas_name_the_spec_and_carry_inputs() {
+        // K39: formula id and name from formuller/, input values; vector recipe 01 ornek_ag.
+        let r = ornek_ag();
+        let s = calc(r.clone()).await.unwrap();
+        let ids: Vec<(&str, &str, &str)> = s
+            .formulas
+            .iter()
+            .map(|f| {
+                (
+                    f.metric.as_str(),
+                    f.formula_id.as_str(),
+                    f.formula_name.as_str(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            ids,
+            [
+                ("og", "01 §3.3", "RecipeOGFunc"),
+                ("fg", "01 §5.1", "RecipeFGFunc"),
+                ("abv", "01 §6.3", "CalcABV"),
+                ("ibu", "02 §5.4", "RecipeIBUTinseth"),
+                ("color", "01 §8.1", "RecipeColorFunc"),
+            ]
+        );
+        let og = &s.formulas[0];
+        close(
+            "og volume",
+            input_of(og, "batch_volume_l").value,
+            r.batch_volume_l,
+        );
+        assert_eq!(input_of(og, "batch_volume_l").unit, "L");
+        close("og eff", input_of(og, "efficiency_pct").value, 72.0);
+        close("og steep", input_of(og, "steep_efficiency_pct").value, 15.0);
+        let abv = &s.formulas[2];
+        close(
+            "abv og",
+            input_of(abv, "og_sg").value,
+            1.060_873_890_909_091,
+        );
+        close(
+            "abv fg",
+            input_of(abv, "fg_sg").value,
+            1.010_210_996_363_636_3,
+        );
+        let color = &s.formulas[4];
+        close("color trub", input_of(color, "trub_loss_l").value, 0.0);
+    }
+
+    #[tokio::test]
+    async fn result_formulas_follow_the_recipe() {
+        // Extract (01 steep25): OG and FG read the pre-trub volume (spec 01 §3.3).
+        let s = calc(steep25()).await.unwrap();
+        let og = &s.formulas[0];
+        assert!(og.inputs.iter().all(|i| i.name != "batch_volume_l"));
+        close(
+            "pre-trub",
+            input_of(og, "pre_trub_loss_l").value,
+            convert::floz_to_l(704.0),
+        );
+        close("steep", input_of(og, "steep_efficiency_pct").value, 25.0);
+        // 02 recipe_ibu (carry + altitude): Rager names its spec variant.
+        let mut r = ibu_recipe();
+        let tinseth = calc(r.clone()).await.unwrap();
+        let ibu = &tinseth.formulas[3];
+        close(
+            "altitude",
+            input_of(ibu, "altitude_m").value,
+            convert::ft_to_m(3000.0),
+        );
+        close(
+            "boil",
+            input_of(ibu, "boil_volume_l").value,
+            convert::floz_to_l(768.0),
+        );
+        r.ibu_equation = IbuEquation::Rager as i32;
+        let rager = calc(r).await.unwrap();
+        assert_eq!(rager.formulas[3].formula_name, "RecipeIBURager");
+        assert_eq!(rager.formulas[3].formula_id, "02 §5.4");
     }
 
     #[tokio::test]
