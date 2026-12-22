@@ -8,7 +8,7 @@ depoda yazılı olmasını istedi). Bu dosya kaynakları, lisansları ve dönü�
 | --- | --- | --- | --- | --- |
 | open-brewing-data | https://github.com/j-loewen/open-brewing-data | `d78497c2abe45288fd1471aac5747799902d4cfe` | Veri: ODbL 1.0 (içerik DbCL 1.0); kod: AGPL 3.0 | Yalnız `data/` altındaki YAML veri: maltlar ve diğer fermente olabilenler, şerbetçiotları, mayalar, diğer katkılar |
 | HopDatabase | https://github.com/kasperg3/HopDatabase | `cf9aad4b59fe7c30441550ef703e095f8b1116ab` | MIT (depo, © 2024 Kasper Andreas Rømer Grøntved) | Yalnız `website/public/data/hops.json`: ek şerbetçiotları ve eksik beta asidi |
-| diydog-beerxml (BrewDog DIY Dog) | https://github.com/stuartraetaylor/diydog-beerxml | `d469275cb6eac356218b2bcbf15de582f22048a9` | Depoda lisans dosyası yok; sahip verinin açık olduğunu ve kullanılabileceğini söyledi (22.12.2026) | Bu kütüphaneye alınmadı (bkz. "BrewDog tarifleri") |
+| diydog-beerxml (BrewDog DIY Dog) | https://github.com/stuartraetaylor/diydog-beerxml | `d469275cb6eac356218b2bcbf15de582f22048a9` | Depoda lisans dosyası yok; sahip verinin açık olduğunu ve kullanılabileceğini söyledi (22.12.2026) | Malzeme kütüphanesine alınmadı; 325 tarif hazır tarif şablonu oldu (`sablonlar.json`, bkz. "BrewDog tarifleri") |
 
 Her satır kaynağını ve lisansını taşır: `ingredients.data_source` (ör.
 `open-brewing-data:hops/varieties/admiral`; iki kaynaktan birleşen satırda ikisi `; ` ile) ve
@@ -90,12 +90,75 @@ Tohum `migrate` ikilisinde göçlerden sonra çalışır (`db::library::seed_lib
 `make up`, Kubernetes'te göç işi. Örnek veri (`seed-sample`, "SAMPLE DATA") ayrıdır ve yalnız
 geliştirme içindir.
 
-## BrewDog tarifleri
+## BrewDog tarifleri (hazır tarif şablonları)
 
 Sahip 325 DIY Dog tarifinin kullanıcının kopyalayıp değiştirdiği hazır şablon olarak gelmesini
-istedi (plan › Tarif sihirbazı, "Şablon" başlangıcı; T3.11). Sunucuda henüz şablon deposu yok;
-bu iş yeni bir özellik olduğu için bu değişikliğe alınmadı. Kaynağın durumu: fermente
-olabilenlerin hepsinde YIELD 0, COLOR 0 (değer değil, boş alan); tek bir yer tutucu stil; lisans
-dosyası yok. Kütüphaneye ad eşlemesi (bu verilerle): 88 fermente olabilen adının 29'u birebir;
-166 HOP adının 35'i normalleştirilmiş adla, kaynağın takma adları ve "(UK)" gibi ülke ekiyle 55'i
-eşleşir (166 adın yaklaşık 100'ü şerbetçiotu değil: baharat, meyve, meşe talaşı vb.).
+istedi (22.12.2026; plan › Tarif sihirbazı, "Şablon" başlangıcı; T3.11). Sahip verinin açık
+olduğunu ve kullanılabileceğini söyledi; depoda lisans dosyası yoktur, bu yüzden satırların
+lisans alanı SPDX `NOASSERTION`'dır. Lisans konusu sahiptedir. Şablonlar kullanıcılar arası
+paylaşım değildir: ortak, salt okunur satırlardır (`recipe_templates`); kopya, normal tarif
+oluşturma yolundan çalışma alanında taslak tarif açar.
+
+- Kaynak: https://github.com/stuartraetaylor/diydog-beerxml, commit
+  `d469275cb6eac356218b2bcbf15de582f22048a9` (325 BeerXML dosyası; PunkAPI dışa aktarımı).
+- Veri dosyası: `sablonlar.json` (yaklaşık 835 KB, gzip ile yaklaşık 130 KB; her satırda bir
+  şablon). Elle düzenlenmez; dönüştürücü yeniden çalıştırılır.
+- Eşleştirme listesi: `sablon_eslestirme.json` (gözden geçirilmiş takma adlar, düzeltmeler ve
+  şerbetçiotu listesindeki şerbetçiotu olmayan adlar). Her takma adın `why` alanı gerekçesidir.
+- Satır kaynağı: `recipe_templates.data_source` (`diydog:<dosya adı>`), lisans
+  `recipe_templates.data_license` (`NOASSERTION`).
+
+### Kaynağın durumu ve dönüştürme kuralları (`interchange::diydog`)
+
+- Dosyalar BeerXML zorunlu alanlarını taşımaz (`BREWER`, `WATERS`, `MISCS` yok); içe aktarma
+  okuyucusu (`interchange::beerxml`) onları reddeder. Okuyucu aynı güvenli XML katmanını ve
+  nötr modeli kullanır, yalnız dolu alanları okur.
+- Fermente olabilenlerin hepsinde `YIELD` 0 ve `COLOR` 0: değer değil, boş alan. Bu değerler
+  alınmaz; satır eşlendiği kütüphane satırının verim ve rengini alır. Eşlenmeyen fermente
+  olabilen şablona girmez (verimi bilinmez, OG yanlış olur); adı `unmapped` listesinde ve
+  notlarda kalır ve şablon `complete = false` olur.
+- Şerbetçiotu: tarifteki alfa doluysa o kullanılır, boşsa (0) eşlenen kütüphane satırınınki.
+  Eşlenmeyen ve alfası boş şerbetçiotu şablona girmez (`no_alpha`).
+- Maya: önce ad, sonra laboratuvar ve ürün kodu (ör. Wyeast 1056), sonra takma ad. Eşlenen
+  mayanın form ve atenüasyonu kütüphaneden gelir.
+- Şerbetçiotu listesindeki şeker, bal ve laktoz fermente olabilen satır olur (gözden geçirilmiş
+  liste); baharat, meyve, kahve, meşe talaşı ve tuz katkı (misc) satırı olur. Aynı adlı
+  kütüphane katkısı varsa (sodyum klorür) ona bağlanır.
+- `EST_OG` ve `EST_FG` gravite puanıdır (`1050` → 1,050); `EST_COLOR` birimsiz EBC'dir
+  (SRM = EBC / 1,97). Kaynağın OG, FG, IBU ve renk değerleri şablonda hedef olarak durur;
+  sunucu kopyada kendi hesabını yapar. ABV kaynakta yoktur.
+- Tek yer tutucu stil ("Generic Ale Profile") alınmaz; stil boş kalır.
+- `PRIMARY_TEMP` mayalanma profilinin tek adımı olur (gün sayısı kaynakta yoktur).
+- Notlardan "Contributed by" satırı (kişi adı) atılır; geri kalanı (tanıtım, yemek eşleşmesi,
+  bira yapımcısı ipuçları) tarif notu olur.
+- Düzeltme: `ship_wreck` dosyasında iki malt gram yerine kilogram yazılmış (20 L'de 360 kg ve
+  535 kg); `corrections` listesi 0,36 ve 0,535 kg yazar.
+- Şablon kimliği `md5('template:' || ref)`; tohum (`db::templates::seed_templates`) tekrar
+  çalıştırılabilir ve kütüphaneden sonra çalışır (`ingredient_ref` → kütüphane `ingredient_id`).
+
+### Sonuç (bu commit'lerle)
+
+- 325 dosya, 325 şablon; 302'si eksiksiz, 23'ünde kütüphane değeri olmayan satır var.
+- Fermente olabilen satırları (1.262): 305 birebir ad, 942 takma ad (toplam 1.247, %99,4),
+  8 katkı satırı, 7 eşlenmeyen (Grano Dei Miracoli, Popcorn, Roasted Malt, Uncrushed Wheat,
+  Weyermann Special III). 88 farklı adın 77'si eşlenir (22 birebir, 55 takma ad), 6'sı katkıdır.
+- Şerbetçiotu listesi satırları (1.817): 1.671 şerbetçiotu kütüphaneye bağlı (1.252 birebir,
+  348 normalleştirilmiş, 71 takma ad), 119 katkı, 18 fermente olabilen, 9 eşlenmeyen (Hercules,
+  "Bramling Cross/ First Gold", alfası olmayan CO2 özütleri).
+- Maya satırları (325): 316 eşlenir; 9'u eşlenmez (Champagne, Westvleteren 12, Wyeast 2126,
+  adı olmayan bir satır).
+- Kopya ve sunucu hesabı: 325 şablonun hepsi kopyalanır ve hesaplanır. 324 şablonda kaynak OG
+  ile hesaplanan OG farkının ortancası +2,8 puan; 161'i ±5, 209'u ±10 puan içinde. Büyük farklar
+  kaynağın kendi hatasıdır (ör. Dog E 12 kg malta 1,015 yazar). Kaynağın IBU'su da hop
+  miktarlarıyla çoğu zaman uyuşmaz (ör. 5am Saint 30 IBU yazar, miktarlar yaklaşık 7 IBU verir).
+
+### Yeniden üretme
+
+```sh
+mkdir -p /tmp/veri-kaynak && git clone --depth 1 https://github.com/stuartraetaylor/diydog-beerxml /tmp/veri-kaynak/diydog
+cd sunucu && cargo run -p api --example sablon_donustur -- \
+  --src /tmp/veri-kaynak/diydog --commit "$(git -C /tmp/veri-kaynak/diydog rev-parse HEAD)" \
+  --aliases crates/db/data/sablon_eslestirme.json --out crates/db/data/sablonlar.json
+```
+
+Veri değişirse `db::templates` ve `tests/template_seed.rs` testlerindeki sayılar güncellenir.

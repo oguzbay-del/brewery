@@ -5,6 +5,7 @@ import { useTranslate } from '../../i18n/useText';
 import { Callout } from '../../kit';
 import { createRecipe, newIdempotencyKey, type Recipe } from '../draft/api';
 import { RecipeWizard, type NewRecipe } from './RecipeWizard';
+import { TemplatePicker } from './TemplatePicker';
 
 export interface NewRecipeRouteProps {
   workspaceId: string;
@@ -16,11 +17,13 @@ type CreateState = { kind: 'idle' | 'creating' } | { kind: 'failed'; status: num
 
 /**
  * E01: the wizard builds the draft; this host creates the recipe with the draft editor API.
- * A retry sends the same draft with the same idempotency key.
+ * A retry sends the same draft with the same idempotency key. The start option "template"
+ * (plan › Tarif sihirbazı, T3.11) copies a built-in template on the server instead.
  */
 export default function NewRecipeRoute({ workspaceId, onCreated, onCancel }: NewRecipeRouteProps) {
   const translate = useTranslate();
   const [state, setState] = useState<CreateState>({ kind: 'idle' });
+  const [start, setStart] = useState<'blank' | 'template'>('blank');
   const pending = useRef<{ draft: NewRecipe; key: string } | null>(null);
 
   function create(): void {
@@ -44,8 +47,23 @@ export default function NewRecipeRoute({ workspaceId, onCreated, onCancel }: New
     return translate('ui.recipe_draft.save_failed');
   }
 
+  if (start === 'template') {
+    return (
+      <TemplatePicker
+        workspaceId={workspaceId}
+        onCreated={onCreated}
+        onBack={() => setStart('blank')}
+      />
+    );
+  }
+
   return (
     <>
+      <div className="recipe-wizard recipe-wizard__start">
+        <button type="button" onClick={() => setStart('template')}>
+          {translate('ui.recipe_wizard.start_template')}
+        </button>
+      </div>
       <RecipeWizard
         workspaceId={workspaceId}
         labels={recipeWizardLabels(translate)}
