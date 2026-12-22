@@ -3,6 +3,7 @@ import { ApiError } from '../api/errors';
 import { useText } from '../i18n/useText';
 import { rememberReturnHash, SIGNIN_HASH } from '../shell/signInLink';
 import { useWorkspace } from './useWorkspace';
+import { WorkspaceSetup } from './WorkspaceSetup';
 import type { WorkspaceState } from './WorkspaceProvider';
 
 /** True when the session request failed because nobody is signed in. */
@@ -28,19 +29,19 @@ export function SignedOutRedirect() {
 }
 
 /**
- * Shows the loading, empty and error states of the workspace. It renders nothing when
+ * Shows the loading and error states of the workspace, and the workspace setup (E10) when the
+ * signed-in user has no workspace. It renders nothing when
  * the workspace is ready, and nothing when the user is signed out, because
  * `SignedOutRedirect` moves the user to sign-in.
  */
 export function WorkspaceStatus() {
   const workspace = useWorkspace();
   const loading = useText('ui.modules.loading');
-  const empty = useText('ui.modules.empty');
   const error = useText('ui.connected_apps.error_title');
 
   if (workspace.status === 'ready' || isSignedOut(workspace)) return null;
   if (workspace.status === 'loading') return <p role="status">{loading}</p>;
-  if (workspace.status === 'empty') return <p>{empty}</p>;
+  if (workspace.status === 'empty') return <WorkspaceSetup />;
   return <p role="alert">{error}</p>;
 }
 

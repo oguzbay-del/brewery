@@ -1,6 +1,6 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { WorkspaceProvider, useWorkspace } from './WorkspaceProvider';
+import { WorkspaceProvider, useWorkspace, useWorkspaceActions } from './WorkspaceProvider';
 
 const STORAGE_KEY = 'gristora.workspace_id';
 
@@ -98,5 +98,68 @@ describe('WorkspaceProvider', () => {
     await waitFor(() => expect(element.dataset.status).toBe('error'));
     expect(element.dataset.workspace).toBe('');
     expect(sessionStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it('reports the mode and the permissions of the selected workspace', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve(
+          json({
+            workspaces: [
+              { id: 'ws-1', mode: 'business', permissions: ['recipe.edit', 7, 'recipe.approve'] },
+            ],
+          }),
+        ),
+      ),
+    );
+    function Reader() {
+      const state = useWorkspace();
+      return <output data-testid="full-state">{JSON.stringify(state)}</output>;
+    }
+    render(
+      <WorkspaceProvider>
+        <Reader />
+      </WorkspaceProvider>,
+    );
+
+    const element = screen.getByTestId('full-state');
+    await waitFor(() => expect(element.textContent).toContain('"ready"'));
+    expect(JSON.parse(element.textContent ?? '{}')).toMatchObject({
+      status: 'ready',
+      workspaceId: 'ws-1',
+      mode: 'business',
+      permissions: ['recipe.edit', 'recipe.approve'],
+    });
+  });
+
+  it('loads the session again and selects the given workspace on reload', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(sessionResponse([]))
+      .mockResolvedValueOnce(sessionResponse(['ws-old', 'ws-new']));
+    vi.stubGlobal('fetch', fetchMock);
+    function ReloadButton() {
+      const { reload } = useWorkspaceActions();
+      return (
+        <button type="button" onClick={() => reload('ws-new')}>
+          reload
+        </button>
+      );
+    }
+    render(
+      <WorkspaceProvider>
+        <Probe />
+        <ReloadButton />
+      </WorkspaceProvider>,
+    );
+    const element = screen.getByTestId('workspace-state');
+    await waitFor(() => expect(element.dataset.status).toBe('empty'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'reload' }));
+
+    await waitFor(() => expect(element.dataset.status).toBe('ready'));
+    expect(element.dataset.workspace).toBe('ws-new');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
