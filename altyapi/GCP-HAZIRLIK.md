@@ -18,7 +18,7 @@ Tasarım: GKE Autopilot, Cloud SQL (PostgreSQL 16, özel IP), Memorystore Redis,
 | 7 | Sır değerleri, göç rolü, Secret'lar | Değerler Secret Manager'a (sahip, › 5); sonra `altyapi/scripts/gcp-sirlar.sh --project <PROJE> --yes` (göç rolü `app_migrate` ve Kubernetes Secret'ları) | Hayır |
 | 8 | Uygulama ve göç | `altyapi/scripts/gcp-dagit.sh --tag <sha> --project <PROJE> --yes` (dev'de `overlays/dev`; yer tutucuları geçici kopyada doldurur, eski `migrate` Job'ını siler, uygular, göçü ve hazır olmayı bekler) | Evet (Autopilot pod ücreti, Gateway yük dengeleyicisi) |
 | 9 | Duman testi | `altyapi/scripts/gcp-durum.sh --project <PROJE>`; Gateway IP'si: `kubectl -n demleme get gateway kenar -o jsonpath='{.status.addresses[0].value}'`; `curl http://<IP>/v1/version` | Hayır |
-| 10 | DNS (Cloudflare) | `api.`, `app.` kayıtlarını Gateway IP'sine yönlendir; TLS Cloudflare'de. `terraform/envs/dns` (Cloud DNS) devre dışı kalır | Hayır (Cloudflare tarafı) |
+| 10 | DNS (Cloudflare) | `api.`, `app.`, `auth.` kayıtlarını Gateway IP'sine yönlendir; TLS Cloudflare'de. Cloudflare vekili açılırsa `X-Forwarded-For`'a bir girdi daha eklenir: `TRUSTED_PROXY_HOPS=3` yapılır ve yük dengeleyici yalnız Cloudflare aralıklarını kabul eder (ikisi birlikte; yoksa istemciler tek kovayı paylaşır ya da kovasını seçebilir). `terraform/envs/dns` (Cloud DNS) devre dışı kalır | Hayır (Cloudflare tarafı) |
 
 Geri alma: `gcp-geri-al.sh --to <eski-sha>` ya da `--undo`. Riskli işten önce elle yedek: `gcp-yedek.sh create --yes`. Kullanıcı yokken maliyet: `gcp-stop-start.sh stop --yes`.
 

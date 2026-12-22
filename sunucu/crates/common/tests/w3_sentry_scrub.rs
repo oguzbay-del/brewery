@@ -11,8 +11,10 @@
 #![cfg(feature = "sentry")]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use std::collections::BTreeMap;
+
 use common::sentry::{FILTERED, scrub};
-use sentry::protocol::{Breadcrumb, Event, Level, Request, User};
+use sentry::protocol::{Breadcrumb, Context, Event, Exception, Level, Request, User, Value};
 
 fn empty_event() -> Event<'static> {
     Event::default()
@@ -229,4 +231,55 @@ fn returns_some_for_empty_event() {
     assert!(event.request.is_none());
     assert!(event.breadcrumbs.values.is_empty());
     assert_eq!(event.level, level);
+}
+
+#[test]
+fn filters_tracing_fields_message_and_exception() {
+    let fields: BTreeMap<String, Value> = [
+        ("api_token".to_owned(), "tok999".into()),
+        (
+            "error".to_owned(),
+            "550 <fake@example.com> refused, token=abc123".into(),
+        ),
+        ("batch".to_owned(), 12.into()),
+    ]
+    .into_iter()
+    .collect();
+    let mut event = empty_event();
+    event
+        .contexts
+        .insert("Rust Tracing Fields".to_owned(), Context::Other(fields));
+    event.message = Some("mail to fake@example.com failed".into());
+    event.exception.values.push(Exception {
+        ty: "Error".into(),
+        value: Some("no user fake@example.com.".into()),
+        ..Default::default()
+    });
+
+    let event = scrub(event).expect("scrub returns Some");
+
+    let Some(Context::Other(fields)) = event.contexts.get("Rust Tracing Fields") else {
+        panic!("the context stays");
+    };
+    assert_eq!(fields["api_token"], Value::from(FILTERED));
+    assert_eq!(fields["batch"], Value::from(12));
+    assert_eq!(
+        fields["error"],
+        Value::from(format!("550 <{FILTERED}> refused, token={FILTERED}"))
+    );
+    assert_eq!(event.message, Some(format!("mail to {FILTERED} failed")));
+    assert_eq!(
+        event.exception.values[0].value,
+        Some(format!("no user {FILTERED}."))
+    );
+}
+
+#[test]
+fn keeps_text_with_an_at_sign_that_is_no_address() {
+    let mut event = empty_event();
+    event.message = Some("pinned @sha256 and a@b".into());
+
+    let event = scrub(event).expect("scrub returns Some");
+
+    assert_eq!(event.message.as_deref(), Some("pinned @sha256 and a@b"));
 }

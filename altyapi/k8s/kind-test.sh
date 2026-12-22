@@ -80,6 +80,8 @@ code=$(edge_code auth.demleme.local /.well-known/oauth-authorization-server)
 if [ "$code" = 200 ]; then ok "auth konağı yetki sunucusu üst verisi (200)"; else bad "auth konağı yetki sunucusu üst verisi ($code; 200 olmalıydı)"; fi
 code=$(edge_code demleme.local /.well-known/oauth-protected-resource/mcp)
 if [ "$code" = 200 ]; then ok "api konağı korunan kaynak üst verisi (200)"; else bad "api konağı korunan kaynak üst verisi ($code; 200 olmalıydı)"; fi
+code=$(edge_code auth.demleme.local /internal/v1/workspaces)
+if [ "$code" = 404 ]; then ok "auth konağı /internal/v1/... 404"; else bad "auth konağı /internal/v1/... ($code; 404 olmalıydı)"; fi
 code=$(edge_code demleme.local /authorize)
 if [ "$code" = 404 ]; then ok "api konağı /authorize sunmaz (404)"; else bad "api konağı /authorize ($code; 404 olmalıydı)"; fi
 # Device endpoint (T2.54): a false X-Forwarded-For does not give a new bucket, so 45 bad keys
@@ -90,7 +92,7 @@ for n in $(seq 1 45); do
     -w '%{http_code}' "http://127.0.0.1:18088/v1/ingest/kind-smoke-bad-key")
   [ "$code" = 429 ] && { limited=1; break; }
 done
-if [ "$limited" = 1 ]; then ok "cihaz ucu geçersiz anahtarları gerçek IP'den sınırlar (429)"; else bad "cihaz ucu hız sınırı çalışmadı (son yanıt $code)"; fi
+if [ "$limited" = 1 ]; then ok "cihaz ucu geçersiz anahtarları sınırlar; sahte X-Forwarded-For yeni kova açmaz (429)"; else bad "cihaz ucu hız sınırı çalışmadı (son yanıt $code)"; fi
 kill "$pf" 2>/dev/null; wait "$pf" 2>/dev/null
 
 echo "engine-service (gRPC)"

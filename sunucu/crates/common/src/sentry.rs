@@ -3,7 +3,7 @@
 //! Sentry is off when `SENTRY_DSN` is not set. Every event passes through [`scrub`], which
 //! removes tokens and personal data before the event leaves the process.
 
-use sentry::protocol::{Event, Request};
+use sentry::protocol::{Context, Event, Request, Value};
 use sentry::{ClientInitGuard, ClientOptions};
 use sentry_tracing::{BreadcrumbLayer, ErrorLayer};
 use tracing::Subscriber;
@@ -148,6 +148,60 @@ fn scrub_text(text: &str) -> String {
     out
 }
 
+/// Replaces each e-mail address in `text`.
+fn mask_emails(text: &str) -> String {
+    let local = |c: char| c.is_ascii_alphanumeric() || "._%+-".contains(c);
+    let domain = |c: char| c.is_ascii_alphanumeric() || c == '.' || c == '-';
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some(at) = rest.find('@') {
+        let head = &rest[..at];
+        let start = head.trim_end_matches(local).len();
+        let tail = &rest[at + 1..];
+        let run = tail.find(|c: char| !domain(c)).unwrap_or(tail.len());
+        // A full stop after the address ends the sentence.
+        let end = tail[..run].trim_end_matches('.').len();
+        if start < head.len() && tail[..end].contains('.') {
+            out.push_str(&head[..start]);
+            out.push_str(FILTERED);
+        } else {
+            out.push_str(head);
+            out.push('@');
+            out.push_str(&tail[..end]);
+        }
+        rest = &tail[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Removes sensitive query parameters and e-mail addresses from free text.
+fn clean_text(text: &str) -> String {
+    mask_emails(&scrub_text(text))
+}
+
+/// Cleans one named value, also inside lists and objects.
+fn scrub_value(key: &str, value: &mut Value) {
+    if contains_any(key, QUERY_FRAGMENTS) {
+        *value = FILTERED.into();
+        return;
+    }
+    match value {
+        Value::String(text) => *text = clean_text(text),
+        Value::Array(items) => {
+            for item in items {
+                scrub_value(key, item);
+            }
+        }
+        Value::Object(map) => {
+            for (name, item) in map {
+                scrub_value(name, item);
+            }
+        }
+        _ => {}
+    }
+}
+
 fn scrub_request(request: &mut Request) {
     request.data = None;
     request.cookies = None;
@@ -168,8 +222,9 @@ fn scrub_request(request: &mut Request) {
 
 /// The `before_send` filter: removes tokens and personal data from an event.
 ///
-/// It keeps the message, the exception, the stack trace, the tags and the trace id. It never
-/// drops an event; the return type fits the Sentry `before_send` hook.
+/// It keeps the message, the exception, the stack trace, the tags and the trace id, with
+/// secrets and e-mail addresses cut out of free text. The fields of a `tracing` event arrive in
+/// `contexts`. It never drops an event; the return type fits the Sentry `before_send` hook.
 #[must_use]
 pub fn scrub(mut event: Event<'static>) -> Option<Event<'static>> {
     if let Some(request) = event.request.as_mut() {
@@ -180,19 +235,39 @@ pub fn scrub(mut event: Event<'static>) -> Option<Event<'static>> {
         user.username = None;
         user.ip_address = None;
     }
+    if let Some(message) = event.message.take() {
+        event.message = Some(clean_text(&message));
+    }
+    if let Some(entry) = event.logentry.as_mut() {
+        entry.message = clean_text(&entry.message);
+        for param in &mut entry.params {
+            scrub_value("", param);
+        }
+    }
+    for exception in &mut event.exception.values {
+        if let Some(value) = exception.value.take() {
+            exception.value = Some(clean_text(&value));
+        }
+    }
+    for context in event.contexts.values_mut() {
+        if let Context::Other(map) = context {
+            for (key, value) in map {
+                scrub_value(key, value);
+            }
+        }
+    }
     event
         .extra
         .retain(|key, _| !contains_any(key, QUERY_FRAGMENTS));
+    for (key, value) in &mut event.extra {
+        scrub_value(key, value);
+    }
     for crumb in &mut event.breadcrumbs.values {
         if let Some(message) = crumb.message.take() {
-            crumb.message = Some(scrub_text(&message));
+            crumb.message = Some(clean_text(&message));
         }
         for (key, value) in &mut crumb.data {
-            if contains_any(key, QUERY_FRAGMENTS) {
-                *value = FILTERED.into();
-            } else if let Some(text) = value.as_str() {
-                *value = scrub_text(text).into();
-            }
+            scrub_value(key, value);
         }
     }
     Some(event)

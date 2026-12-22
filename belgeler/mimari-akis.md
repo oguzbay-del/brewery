@@ -92,6 +92,7 @@ flowchart TB
   PADDLE -.->|Ödeme webhook| INGEST
 
   API -.->|Yalnız iz| OTEL
+  API -.->|E-posta| EMAIL
   API -.->|Hata| SENTRY
   WORKER -.->|Hata| SENTRY
   INGEST -.->|Hata| SENTRY
@@ -110,7 +111,7 @@ flowchart TB
 - **Uygulama servisleri:** API iş kurallarını ve veri erişimini yürütür. Worker arka plan işlerini yapar. Ingest dış olayları ve cihaz verisini alır.
 - **Hesap:** Rust hesap motoru ayrı bir iç servistir; yalnız API gRPC ile çağırır; veriye erişmez.
 - **Olaylar:** API ve ingest olayı PostgreSQL outbox tablosuna yazar. Worker bunları NATS JetStream'e aktarır ve tüketir. API, SSE için NATS'tan okur. Ingest NATS'a bağlanmaz.
-- **Dosyalar:** API yalnız kısa ömürlü imzalı bağlantı üretir. İstemci dosyayı doğrudan nesne deposuna yükler ve oradan indirir.
+- **Dosyalar:** API kısa ömürlü imzalı bağlantı üretir ve yüklenen nesneyi denetler. İstemci dosyayı doğrudan nesne deposuna yükler ve oradan indirir; dosya API'den geçmez.
 - **İzleme:** Bütün servisler JSON günlük yazar. İz (trace) yalnız API'den ve `OTEL_EXPORTER_OTLP_ENDPOINT` verilirse gider; metrik aktarımı yoktur. Sentry bütün sunucu imajlarında derlidir ve `SENTRY_DSN` verilirse çalışır; hesap motoruna DSN verilmez.
 
 ## Güvenlik sınırları
@@ -125,8 +126,9 @@ flowchart TB
 
 | Konu | Ne bekliyor |
 | --- | --- |
-| Kenar TLS, WAF, CDN | Gateway yalnız HTTP (port 80) dinler; sertifika, WAF ve CDN ayarı yok. Bulut ortamında giriş ve OAuth için HTTPS gerekir |
-| Test ve canlı mesh | Sahip kararı. Overlay'ler Istio ambient ister, Terraform kümesi Autopilot'tur (`altyapi/GCP-HAZIRLIK.md` › 6) |
+| Kenar TLS, WAF, CDN | Depo planı önde Cloudflare'dir (`altyapi/GCP-HAZIRLIK.md`); henüz ayar yok, Gateway yalnız HTTP (port 80) dinler. Cloudflare vekili açılınca istemci IP'si atlama sayısı değişir (adım 10) |
+| `auth.` konak adı | Yalnız yerelde adlandırılır. dev, test ve canlıda yer tutucudur (`app.` gibi) |
+| Test ve canlı mesh | Sahip kararı. Overlay'ler Istio ambient ister, Terraform kümesi Autopilot'tur (`altyapi/GCP-HAZIRLIK.md` › 6). Istio Gateway Servisi `externalTrafficPolicy: Local` ister; yoksa istemciler düğüm IP'sini paylaşabilir |
 | Test ve canlı Redis TLS | Sunucunun redis paketi TLS'siz derlenir; bağımlılık özelliği ve Memorystore CA sertifikası gerekir |
 | Bulutta web dosya yükleme | Kova CORS kökenleri boş. İzinli başlıklarda `x-amz-checksum-sha256` yok; GCS'nin bu başlığı kabulü doğrulanmadı |
 | Paddle | Kod hazır. Anahtar, API adresi ve fiyat kimlikleri verilmezse ödeme uçları 503 döner |
