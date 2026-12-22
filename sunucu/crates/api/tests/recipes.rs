@@ -148,8 +148,10 @@ async fn recipe_to_calculation_to_publish_keeps_old_version(pool: PgPool) {
     let og = c.body["og_sg"].as_f64().unwrap();
     assert!(og > 1.040 && og < 1.080, "og {og}");
     assert!(c.body["ibu"].as_f64().unwrap() > 10.0);
-    // 200 billion cells in 20 L = 10 million per mL.
-    assert!((c.body["est_cells_ml"].as_f64().unwrap() - 10.0).abs() < 1e-9);
+    // 200 billion cells of a new dry yeast (viability 98 %, spec 04 §1.4) in 20 L = 9.8
+    // million viable cells per mL, the value of the yeast plan (#1886).
+    assert!((c.body["est_cells_ml"].as_f64().unwrap() - 9.8).abs() < 1e-9);
+    assert_eq!(c.body["est_cells_ml"], c.body["yeast"]["pitched_m_per_ml"]);
 
     // Publish.
     let draft = get(&w, &format!("/recipe-versions/{v1}")).await;
