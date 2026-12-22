@@ -59,12 +59,17 @@ struct RecipeBatchRoute: View {
         }
     }
 
-    /// E15 (`pane-bs`) for a selected batch on the iPad, with the live batch summary service.
+    /// E15 (`pane-bs`) for a selected batch, with the live batch summary service and the brew-day
+    /// control (E04).
     /// A recipe has no detail here yet; its editor (E02) is in the brewing workspace route.
     private func batchSummary(_ row: RecipeBatchListRow) -> AnyView? {
         guard let live, case .batch(let item) = row else { return nil }
         let service = LiveIPadE15BatchSummaryService(api: live.api, workspace: live.workspace)
-        return AnyView(IPadE15BatchSummaryView(service: service, batchID: item.id))
+        return AnyView(
+            BrewDayEntry(live: live, batchID: item.id) {
+                IPadE15BatchSummaryView(service: service, batchID: item.id)
+            }
+        )
     }
 
     /// Finds the workspace once. A ready list is kept when the tab appears again.
