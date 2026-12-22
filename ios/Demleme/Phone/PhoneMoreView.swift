@@ -15,6 +15,9 @@ struct PhoneMoreView: View {
                 link(.e13, systemImage: "thermometer.medium") {
                     PhoneE13CompactView(provider: LivePhoneE13Provider(client: live.api))
                 }
+                link(.e16, systemImage: "function") {
+                    PhoneE16ToolsView(api: live.api)
+                }
                 link(.e17, systemImage: "leaf") {
                     PhoneE17CompactView(loader: LivePhoneE17Loader(api: live.api, workspace: live.workspace))
                 }
@@ -102,6 +105,7 @@ struct PhoneMoreView: View {
 enum PhoneMoreScreen: String, CaseIterable, Sendable {
     case e13
     case e15
+    case e16
     case e17
     case e19
     case e20

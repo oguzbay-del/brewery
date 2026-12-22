@@ -56,4 +56,60 @@ struct PhoneMoreTests {
         #expect(detail.fields.map(\.id) == ["kind", "source", "origin"])
         #expect(detail.fields.first?.value == UiText.text("inventory.kind_hop"))
     }
+
+    @Test("The More list has the E16 tools row")
+    func toolsRowExists() {
+        #expect(PhoneMoreScreen.allCases.contains(.e16))
+        #expect(!PhoneMoreText.title(.e16).isEmpty)
+    }
+
+    @MainActor
+    @Test("The E16 model sends the refractometer request to the transport")
+    func e16SendsRefractometerRequest() async {
+        let transport = StubPhoneE16Transport()
+        let model = LivePhoneE16Tools(transport: transport)
+        let request = PhoneE16ToolRequest.refractometerUnfermented(
+            originalGravity: "1.050",
+            finalGravity: "1.010"
+        )
+
+        await model.perform(request)
+
+        #expect(transport.requests == [request])
+        #expect(model.results.map(\.value) == ["5.2"])
+        #expect(model.results.first?.id.hasPrefix("refractometer_unfermented") == true)
+    }
+
+    @MainActor
+    @Test("The E16 model shows the error text as a result row")
+    func e16ShowsErrorRow() async {
+        let transport = StubPhoneE16Transport()
+        transport.failure = StubPhoneE16Error()
+        let model = LivePhoneE16Tools(transport: transport)
+
+        await model.perform(.gravityConvert(plato: "12"))
+
+        #expect(model.results.map(\.value) == ["The server is down"])
+    }
+}
+
+@MainActor
+private final class StubPhoneE16Transport: PhoneE16ToolTransport {
+    private(set) var requests: [PhoneE16ToolRequest] = []
+    var failure: (any Error)?
+    var value = "5.2"
+
+    func send(_ request: PhoneE16ToolRequest) async throws -> [PhoneE16ToolResult] {
+        requests.append(request)
+        if let failure {
+            throw failure
+        }
+        return [
+            PhoneE16ToolResult(id: request.action.id, title: "ABV", value: value)
+        ]
+    }
+}
+
+private struct StubPhoneE16Error: LocalizedError {
+    var errorDescription: String? { "The server is down" }
 }
