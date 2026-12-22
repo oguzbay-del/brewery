@@ -100,7 +100,9 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       );
     case 'E02':
       if (!params.recipeId) return null;
-      return <E02Route workspaceId={workspaceId} recipeId={params.recipeId} />;
+      return (
+        <E02Route key={params.recipeId} workspaceId={workspaceId} recipeId={params.recipeId} />
+      );
     case 'E06':
       if (!params.batchId) return null;
       return <E06Route workspaceId={workspaceId} batchId={params.batchId} />;

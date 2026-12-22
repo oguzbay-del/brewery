@@ -1,0 +1,40 @@
+.target-adjust {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.target-adjust h2,
+.target-adjust p {
+  margin: 0;
+}
+
+.target-adjust__description,
+.target-adjust__note {
+  color: var(--label2);
+}
+
+.target-adjust__form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.target-adjust__summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.target-adjust__summary dt {
+  color: var(--label2);
+}
+
+.target-adjust__summary dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.target-adjust__message--error {
+  color: var(--red);
+}

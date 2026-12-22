@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../workspace/useWorkspace', () => ({ useWorkspace: () => mocks.workspace }));
 vi.mock('../../modules/ModulesProvider', () => ({ useModuleAccess: () => mocks.access }));
 vi.mock('../../recipes/editor/api', () => ({ getRecipe: vi.fn() }));
+vi.mock('../../shell/RecipeDetailLinks', () => ({ RecipeDetailLinks: () => null }));
 vi.mock('../../recipes/draft/api', () => ({
   updateRecipeDraft: vi.fn(),
   calculateRecipeDraft: vi.fn(),
@@ -177,7 +178,8 @@ describe('E02Route', () => {
     expect(publishVersion).toHaveBeenCalledWith('ws-1', 'version-1', '"4"');
     expect(await screen.findByText(text.noDraft)).toBeInTheDocument();
     const links = screen.getAllByRole('link', { name: translate('ui.start_batch.title', 'en') });
-    expect(links.length).toBeGreaterThan(1);
+    // The header link lives in RecipeDetailLinks (mocked here); this one is the publish result.
+    expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute('href', '#/recipes/recipe-1/start-batch');
   });
 

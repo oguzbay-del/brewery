@@ -54,7 +54,34 @@ struct ContentView: View {
         visibleTabs.map(\.rawValue) + visibleRoutes.map(\.tabValue)
     }
 
+    /// True when the signed-in user has no workspace yet (T3.7). Fixtures and previews never show it.
+    private var needsWorkspaceSetup: Bool {
+        live != nil && store.phase == .noWorkspace
+    }
+
     var body: some View {
+        Group {
+            if needsWorkspaceSetup, let live {
+                WorkspaceSetupView(
+                    store: WorkspaceSetupStore(service: LiveWorkspaceSetupService(workspace: live.workspace)),
+                    onCreated: { _ in
+                        Task {
+                            await store.load()
+                            await loadFieldView()
+                        }
+                    }
+                )
+            } else {
+                tabs
+            }
+        }
+        .task {
+            await store.load()
+            await loadFieldView()
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: selection) {
             ForEach(visibleTabs) { tab in
                 Tab(value: tab.rawValue) {
@@ -81,10 +108,6 @@ struct ContentView: View {
         .tint(DemlemeColor.tint)
         .modifier(PhoneAppearanceModifier())
         .dynamicTypeSize(.xSmall ... .accessibility5)
-        .task {
-            await store.load()
-            await loadFieldView()
-        }
         .onChange(of: visibleValues) { _, values in
             if !values.contains(tabRaw) { tabRaw = AppTab.home.rawValue }
         }
@@ -115,6 +138,18 @@ struct ContentView: View {
                 ScanView(store: scanStore, batch: batchStore, modules: store)
             }
         }
+        .toolbar {
+            if !isPad, !fieldView, let live {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        PhoneMoreView(live: live)
+                    } label: {
+                        Label(PhoneMoreText.text("title"), systemImage: "square.grid.2x2")
+                    }
+                    .accessibilityIdentifier("shell.phone_more")
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -140,8 +175,10 @@ struct ContentView: View {
         .background(DemlemeColor.bg.ignoresSafeArea())
     }
 
-    /// Kegs: the iPad shows E23 (`pane-keg`) with the live keg service. The iPhone and the
-    /// UI test fixtures keep the write button only.
+    /// Kegs: the iPad shows E23 (`pane-keg`) with the live keg service. The iPhone shows the keg
+    /// batch scan of the field view (E24 `pane-sh`, concept "Saha › fıçı tarandı"): the keg list,
+    /// creation and label printing are not on the iPhone (plan › iPhone kapsamı). Without a live
+    /// API (UI test fixtures) the batch scan uses the fixture scan service.
     @ViewBuilder
     private var containers: some View {
         if isPad, let live {
@@ -149,12 +186,10 @@ struct ContentView: View {
                 store: IPadE23ContainerStore(service: LiveKegService(api: live.api, workspace: live.workspace))
             )
         } else {
-            ModuleWriteButton(
-                moduleID: "production",
-                store: store,
-                title: UiText.text("containers.create_title"),
-                action: {}
-            )
+            ScrollView {
+                BatchScanView(store: batchStore, modules: store)
+                    .padding(DemlemeMetric.space4)
+            }
         }
     }
 

@@ -19,6 +19,7 @@ import {
 } from '../../recipes/draft/RecipeDraftEditor';
 import { getRecipe, type Recipe, type RecipeVersion } from '../../recipes/editor/api';
 import { RecipeVersionReader } from '../../recipes/editor/RecipeVersionReader';
+import { RecipeDetailLinks } from '../../shell/RecipeDetailLinks';
 import { startBatchHash } from '../../shell/screenLinks';
 
 const APPROVALS_HASH = '#/approvals';
@@ -322,6 +323,7 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
   const translate = useTranslate();
   const text = e02Text(useLocale());
   const [refresh, setRefresh] = useState(0);
+  const [selectedVersionId, setSelectedVersionId] = useState<string>();
   return (
     <div className="e02">
       <RecipeVersionReader
@@ -329,10 +331,13 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
         workspaceId={workspaceId}
         recipeId={recipeId}
         labels={recipeVersionReaderLabels(translate)}
+        onVersionSelect={(version) => setSelectedVersionId(version.id)}
       />
-      <p>
-        <a href={startBatchHash(recipeId)}>{translate('ui.start_batch.title')}</a>
-      </p>
+      <RecipeDetailLinks
+        workspaceId={workspaceId}
+        recipeId={recipeId}
+        selectedVersionId={selectedVersionId}
+      />
       <DraftPanel
         workspaceId={workspaceId}
         recipeId={recipeId}
