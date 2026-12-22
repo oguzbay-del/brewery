@@ -245,14 +245,14 @@ def issue_reservations(issues):
                     paths = []
             else:
                 paths = []
-        reservations.extend(str(Path(path).parent) for path in paths)
+        reservations.extend(paths)
     return reservations
 
 
 def pr_reservations(prs, is_fix):
     """Reserve PR paths only while a PR has an active writer.
 
-    The atomic directory lease still arbitrates concurrent new writers. An
+    The atomic file lease still arbitrates concurrent new writers. An
     inactive review branch is handled by serial integration, not by a lease.
     """
     reservations = []
@@ -268,7 +268,7 @@ def pr_reservations(prs, is_fix):
             declaration = declared_scope(pr, is_pr=True)
             if not declaration or declaration["mode"] != "writer":
                 # Owner decision 2026-12-12: a PR from another actor without a writer scope
-                # reserves the folders of its changed files. It no longer stops all pickup.
+                # reserves its changed files. It no longer stops all pickup.
                 # No verifiable file list still fails closed.
                 files = pages("pulls/" + str(number) + "/files")
                 if not files:
@@ -277,7 +277,7 @@ def pr_reservations(prs, is_fix):
                     path = item["filename"]
                     if not guard.valid_path(path) or "/" not in path:
                         raise ValueError("PR source issue is ambiguous")
-                    reservations.append(str(Path(path).parent))
+                    reservations.append(path)
                 continue
         source_number = int(match.group(1)) if match else declaration["source_issue"]
         source = api("issues/" + str(source_number))
@@ -308,11 +308,11 @@ def pr_reservations(prs, is_fix):
             path = item["filename"]
             if not guard.valid_path(path) or "/" not in path:
                 raise ValueError("Active PR has invalid scope")
-            reservations.append(str(Path(path).parent))
+            reservations.append(path)
         paths = declaration["paths"] if declaration else active_paths(source)
         if not paths:
             raise ValueError("Active PR has coordination-only source scope")
-        reservations.extend(str(Path(path).parent) for path in paths)
+        reservations.extend(paths)
     if is_fix and own_prs != 1:
         raise ValueError("Fix PR not uniquely verified")
     return reservations
@@ -396,7 +396,7 @@ def main():
         return 0
     print(json.dumps({"allowed": True, "targets": paths,
                       "body_sha": body_sha,
-                      "lease_paths": sorted({str(Path(p).parent) for p in paths})}))
+                      "lease_paths": sorted(set(paths))}))
     return 0
 
 

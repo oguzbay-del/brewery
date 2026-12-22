@@ -1536,10 +1536,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists the saved views of the caller. */
+        /** Lists the saved views of the caller, by page, oldest first. */
         get: operations["dashboardview_list"];
         put?: never;
-        /** Creates a personal saved view. Only Business mode edits the layout. */
+        /** Creates a personal saved view (not the default). Only Business mode edits the layout. */
         post: operations["dashboardview_create"];
         delete?: never;
         options?: never;
@@ -1557,7 +1557,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Deletes a personal saved view. */
+        /** Deletes a personal saved view. Only Business mode edits the layout. */
         delete: operations["dashboardview_delete"];
         options?: never;
         head?: never;
@@ -2258,7 +2258,8 @@ export interface paths {
         get: operations["notificationshift_list"];
         /**
          * Replaces the full list of on-call shift windows. A stored shift that is not in the list is
-         *     deleted. Business mode only.
+         *     deleted. Business mode only. `If-Match` must hold the list version of `notificationshift_list`
+         *     (`428` without it, `412` with the current list when another write came first).
          */
         put: operations["notificationshift_put"];
         post?: never;
@@ -5706,13 +5707,16 @@ export interface components {
         };
         /** @description One card of a view. */
         DashboardCard: {
-            /** @description The card. */
+            /** @description The card. A card type occurs at most one time in a view. */
             card_type: components["schemas"]["CardType"];
-            /** @description Options of the card. The shape depends on `card_type`. */
+            /**
+             * @description Options of the card. `fermentation_chart`: `{"vessel_ids": [..]}` (0..=10 vessels of the
+             *     workspace). Every other card: `{}`.
+             */
             config: unknown;
             /**
              * Format: int32
-             * @description Place of the card, from 0.
+             * @description Place of the card, from 0. The positions of a view are `0..n`, each one time.
              */
             position: number;
         };
@@ -5744,11 +5748,14 @@ export interface components {
             /** @description The views. */
             views: components["schemas"]["DashboardView"][];
         };
-        /** @description Merge patch of `dashboardview_update`. */
+        /** @description Merge patch of `dashboardview_update`. No field takes `null`. */
         DashboardViewPatch: {
             /** @description New cards. Replaces the whole list. */
             cards?: components["schemas"]["DashboardCard"][] | null;
-            /** @description Whether the page opens with this view. */
+            /**
+             * @description Whether the page opens with this view. `true` clears the default of the other views of
+             *     the same page.
+             */
             is_default?: boolean | null;
             /** @description New name. */
             name?: string | null;
@@ -6259,6 +6266,12 @@ export interface components {
         };
         /** @description One ingredient line of a version. All properties are copies (the snapshot). */
         FermentableLine: {
+            /**
+             * Format: double
+             * @description Acid share of an acid malt, percent (`F_G_ACID_PCT`, formuller/03 §5.4b). Only a grain
+             *     whose name marks an acid malt uses it.
+             */
+            acid_pct?: number | null;
             /**
              * Format: double
              * @description Amount, kg.
@@ -7331,7 +7344,7 @@ export interface components {
         };
         /** @description Body of `dashboardview_create`. */
         NewDashboardView: {
-            /** @description The cards in order. */
+            /** @description The cards in order, at most one of each card type. */
             cards: components["schemas"]["DashboardCard"][];
             /** @description Name of the view. */
             name: string;
@@ -33447,7 +33460,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The shifts */
+            /** @description The shifts. The `ETag` is the version of the whole list: send it in `If-Match` of `notificationshift_put` */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -33570,6 +33583,8 @@ export interface operations {
             header: {
                 /** @description Client generated key (ADR-0008 rule 6) */
                 "Idempotency-Key": string;
+                /** @description Version `ETag` of the shift list */
+                "If-Match": string;
             };
             path: {
                 /** @description Workspace */
@@ -33660,6 +33675,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Payload too large */
             413: {
                 headers: {
@@ -33689,6 +33713,15 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -36177,7 +36210,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature. `water_profile` is the water chemistry of the source water in `water_snapshot` with the water additions: the fields of `tool_water_calculate` (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a concentration), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. `mash_ph` is `null` for kinds without a mash */
+            /** @description The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature. `water_profile` is the water chemistry of the source water in `water_snapshot` with the water additions: the fields of `tool_water_calculate` (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a concentration, acid malt grains without an `acid_pct`: reason `no_acid_pct`), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. `mash_ph` is `null` for kinds without a mash */
             200: {
                 headers: {
                     [name: string]: unknown;

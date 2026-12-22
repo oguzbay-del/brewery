@@ -110,10 +110,14 @@ class LiveClaimTests(unittest.TestCase):
             pages.assert_not_called()
         with patch.object(self.module, "api", side_effect=self.source), patch.object(self.module, "has_claim", side_effect=lambda n: n == 11), patch.object(self.module, "pages", return_value=files), patch.object(self.module, "active_paths", return_value=["ios/Demleme/Screens/Shared.swift"]):
             reservations = self.module.pr_reservations([own, other], True)
-            self.assertIn("ios/Demleme/Screens", reservations)
+            self.assertIn("ios/Demleme/Screens/Shared.swift", reservations)
+            self.assertNotIn("ios/Demleme/Screens", reservations)
             result = self.module.guard.select_tasks([candidate], reservations)
             self.assertEqual(result["selected"], [])
             self.assertEqual(result["skips"][0]["reason"], "reserved path")
+            # File lease: another file in the same folder is not blocked.
+            sibling = dict(candidate, targets=["ios/Demleme/Screens/Other.swift"])
+            self.assertEqual(self.module.guard.select_tasks([sibling], reservations)["selected"], [sibling])
 
     def test_active_status_reserves_and_unknown_scope_fails_closed(self):
         other = self.pr(11, "deepseek/issue-8", ["status:in-progress"])
@@ -136,18 +140,18 @@ class LiveClaimTests(unittest.TestCase):
         other = self.pr(11, "deepseek/issue-8", ["status:review"])
         with patch.object(self.module, "api", side_effect=self.source), patch.object(self.module, "has_claim", side_effect=lambda n: n == 8), patch.object(self.module, "pages", return_value=[{"filename": "ios/Demleme/Screens/Shared.swift"}]), patch.object(self.module, "active_paths", return_value=["ios/Demleme/Screens/New.swift"]):
             paths = self.module.pr_reservations([other], False)
-            self.assertIn("ios/Demleme/Screens", paths)
+            self.assertEqual(sorted(paths), ["ios/Demleme/Screens/New.swift", "ios/Demleme/Screens/Shared.swift"])
 
     def test_pr_without_file_list_fails_closed(self):
         with patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "pages", return_value=[]):
             with self.assertRaises(ValueError):
                 self.module.pr_reservations([self.pr(11, "feature/unknown")], False)
 
-    def test_pr_without_scope_reserves_changed_folders(self):
+    def test_pr_without_scope_reserves_changed_files(self):
         files = [{"filename": "sunucu/crates/worker/tests/export.rs"}, {"filename": "web/src/a/b.ts"}]
         with patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "pages", return_value=files):
             paths = self.module.pr_reservations([self.pr(11, "codex/unknown")], False)
-        self.assertEqual(paths, ["sunucu/crates/worker/tests", "web/src/a"])
+        self.assertEqual(paths, ["sunucu/crates/worker/tests/export.rs", "web/src/a/b.ts"])
 
     def test_pr_without_scope_rejects_invalid_path(self):
         files = [{"filename": "../etc/passwd"}]
@@ -198,13 +202,13 @@ class LiveClaimTests(unittest.TestCase):
         other = self.pr(11, "feature/example", ["status:review"])
         declaration = {"mode": "writer", "source_issue": 8, "paths": ["ios/Demleme/Screens/A.swift"]}
         with patch.object(self.module, "declared_scope", return_value=declaration), patch.object(self.module, "api", side_effect=self.source), patch.object(self.module, "has_claim", side_effect=lambda n: n == 8), patch.object(self.module, "pages", return_value=[{"filename": "ios/Demleme/Screens/A.swift"}]):
-            self.assertIn("ios/Demleme/Screens", self.module.pr_reservations([other], False))
+            self.assertIn("ios/Demleme/Screens/A.swift", self.module.pr_reservations([other], False))
 
     def test_ready_issue_claim_reserves_scope_and_inactive_issue_is_skipped(self):
         ready = {"number": 8, "comments": 1, "labels": [{"name": "status:ready"}], "body": "scope"}
         inactive = {"number": 9, "comments": 0, "labels": [{"name": "status:ready"}], "body": "no template"}
         with patch.object(self.module, "has_claim", side_effect=lambda n: n == 8) as claims, patch.object(self.module, "active_paths", return_value=["ios/Demleme/Screens/A.swift"]) as paths:
-            self.assertEqual(self.module.issue_reservations([ready, inactive]), ["ios/Demleme/Screens"])
+            self.assertEqual(self.module.issue_reservations([ready, inactive]), ["ios/Demleme/Screens/A.swift"])
             claims.assert_called_once_with(8)
             paths.assert_called_once_with(ready)
 
@@ -228,7 +232,7 @@ class LiveClaimTests(unittest.TestCase):
         with patch.object(self.module, "has_claim", return_value=True), patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "targets", side_effect=ValueError("template")):
             self.assertEqual(self.module.issue_reservations([issue]), [])
         with patch.object(self.module, "has_claim", return_value=True), patch.object(self.module, "declared_scope", return_value=None), patch.object(self.module, "targets", return_value=["sunucu/crates/api/src/a.rs"]):
-            self.assertEqual(self.module.issue_reservations([issue]), ["sunucu/crates/api/src"])
+            self.assertEqual(self.module.issue_reservations([issue]), ["sunucu/crates/api/src/a.rs"])
 
     def test_task_issue_with_bad_template_still_fails_closed(self):
         issue = {"number": 9, "comments": 0, "body": "bad",

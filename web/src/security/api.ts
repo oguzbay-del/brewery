@@ -24,8 +24,13 @@ export function unlinkIdentity(identityId: string): Promise<void> {
   return apiFetch(`/v1/me/identities/${encodeURIComponent(identityId)}`, { method: 'DELETE' });
 }
 
-export function listPasskeys(): Promise<{ items: PasskeySummary[]; next_cursor: string | null }> {
-  return apiFetch('/v1/me/passkeys');
+/** `passkeys_list` answers a plain array (not a page); it is wrapped for the callers. */
+export async function listPasskeys(): Promise<{
+  items: PasskeySummary[];
+  next_cursor: string | null;
+}> {
+  const items = await apiFetch<PasskeySummary[]>('/v1/me/passkeys');
+  return { items: Array.isArray(items) ? items : [], next_cursor: null };
 }
 
 export function deletePasskey(passkeyId: string): Promise<void> {

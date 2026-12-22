@@ -72,7 +72,7 @@ const SECTIONS: &[(&str, &str, &str)] = &[
         "fermentables",
         "recipe_fermentables",
         "ingredient_id, name, amount_kg, usage, grain_type, yield_pct, color_srm, \
-         not_fermentable, late_extract_min, max_in_batch_pct, ibu_l_per_kg",
+         not_fermentable, late_extract_min, max_in_batch_pct, ibu_l_per_kg, acid_pct",
     ),
     (
         "hops",
@@ -186,6 +186,10 @@ pub struct FermentableLine {
     pub max_in_batch_pct: Option<f64>,
     /// Bitterness an extract adds, IBU L per kg.
     pub ibu_l_per_kg: Option<f64>,
+    /// Acid share of an acid malt, percent (`F_G_ACID_PCT`, formuller/03 §5.4b). Only a grain
+    /// whose name marks an acid malt uses it.
+    #[schema(minimum = 0, maximum = 100)]
+    pub acid_pct: Option<f64>,
 }
 
 /// A hop line.
@@ -707,6 +711,7 @@ async fn resolve_fermentable(
         "late_extract_min": l.late_extract_min.unwrap_or(0.0),
         "max_in_batch_pct": l.max_in_batch_pct.or_else(|| lf("max_in_batch_pct")).unwrap_or(100.0),
         "ibu_l_per_kg": l.ibu_l_per_kg.or_else(|| lf("ibu_l_per_kg")).unwrap_or(0.0),
+        "acid_pct": l.acid_pct,
     }))
 }
 
@@ -855,7 +860,7 @@ async fn write_section(
         let result = match key {
             "fermentables" => {
                 sqlx::query(q(format!(
-                    "{head}($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$16)"
+                    "{head}($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$17)"
                 )))
                 .bind(id)
                 .bind(ws)
@@ -872,6 +877,7 @@ async fn write_section(
                 .bind(num(row, "late_extract_min"))
                 .bind(num(row, "max_in_batch_pct"))
                 .bind(num(row, "ibu_l_per_kg"))
+                .bind(opt_num(row, "acid_pct"))
                 .bind(user)
                 .execute(&mut *tx)
                 .await
@@ -1270,19 +1276,38 @@ fn pitch_request(
             };
             // Grams for dry yeast, mL for the other forms; the line holds kg (or L).
             let amount = opt_num(l, "amount_kg").unwrap_or(0.0) * 1000.0;
+            // Cells of one pack: the total cells, else the viable cells typed on the line with
+            // viability 100 (viable = total · viability, spec 04 §1.4), so the engine keeps them.
+            let total = opt_num(l, "total_cells_billion").filter(|c| *c > 0.0);
+            let viable = opt_num(l, "viable_cells_billion").filter(|c| *c > 0.0);
+            let (cells_per_pack, viability_pct) = match (total, viable) {
+                (Some(t), _) => (t, opt_num(l, "viability_pct")),
+                (None, Some(v)) => (v, Some(100.0)),
+                (None, None) => (0.0, opt_num(l, "viability_pct")),
+            };
+            let mut use_packages = l
+                .get("use_packages")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            // A dry yeast without cells per pack (a library yeast) but with a mass: weight mode,
+            // grams · 10 billion (spec 04 §1.5), not 0 cells (#1886).
+            if use_packages
+                && form == proto::YeastForm::Dry
+                && cells_per_pack <= 0.0
+                && amount > 0.0
+            {
+                use_packages = false;
+            }
             proto::PitchYeast {
                 form: form as i32,
                 add_to_secondary: flag(l, "add_to_secondary"),
-                use_packages: l
-                    .get("use_packages")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true),
+                use_packages,
                 packs: opt_num(l, "packs").unwrap_or(1.0),
-                cells_per_pack_billion: num(l, "total_cells_billion"),
+                cells_per_pack_billion: cells_per_pack,
                 amount,
                 cells_per_ml_billion: opt_num(l, "cells_per_ml_billion"),
                 dry_pitch_rate_g_per_hl: opt_num(l, "dry_pitch_rate_g_per_hl"),
-                viability_pct: opt_num(l, "viability_pct"),
+                viability_pct,
                 ..Default::default()
             }
         })
@@ -1391,6 +1416,16 @@ fn water_salt(agent: &str) -> Option<proto::WaterSalt> {
     })
 }
 
+/// Acid malt recognition (formuller/03 §5.4, `BSGrain::IsAcidMalt`): the name holds "Acid Malt"
+/// or "Acidulated", or the Turkish name of the app ("asit malt", "asitli malt"); case is
+/// ignored. The caller checks the grain type.
+fn is_acid_malt(name: &str) -> bool {
+    let n = name.to_lowercase();
+    ["acid malt", "acidulated", "asit malt", "asitli malt"]
+        .iter()
+        .any(|k| n.contains(k))
+}
+
 /// The engine acid of a liquid acid agent; `None` for any other agent.
 fn liquid_acid(agent: &str) -> Option<proto::AcidKind> {
     match agent {
@@ -1411,6 +1446,9 @@ fn liquid_acid(agent: &str) -> Option<proto::AcidKind> {
 ///   concentration, as the mass of the solution (the engine turns it into a volume). Sparge and
 ///   boil acids do not change the mash pH. `acid_malt` additions and acids without a
 ///   concentration are listed in `ignored`.
+/// - Acid malt: a mash grain whose name marks an acid malt (formuller/03 §5.4, `IsAcidMalt`)
+///   adds its acid term with the `acid_pct` of the line (§5.4b). Without an `acid_pct` the term
+///   is 0 (the spec default) and the line is listed in `ignored` (`no_acid_pct`).
 /// - Volumes: the water plan (a negative sparge volume sends 0: no sparge water).
 /// - Mash pH (mash kinds with mash grain only): the mash fermentables, the main mash thickness
 ///   of the engine plan, `water_snapshot.target_ph` (default 5.2) and
@@ -1485,18 +1523,30 @@ fn water_profile_request(
     let eq = v.get("equipment_snapshot").cloned().unwrap_or(Value::Null);
     let mash_kind = request.kind == proto::RecipeKind::AllGrain as i32
         || request.kind == proto::RecipeKind::PartialMash as i32;
-    let grains: Vec<proto::MashGrain> = request
-        .fermentables
-        .iter()
-        .filter(|f| f.usage == proto::FermentableUse::Mash as i32)
-        .map(|f| proto::MashGrain {
+    let line_rows = lines(v, "fermentables");
+    let mut grains: Vec<proto::MashGrain> = Vec::new();
+    for (i, f) in request.fermentables.iter().enumerate() {
+        if f.usage != proto::FermentableUse::Mash as i32 {
+            continue;
+        }
+        let acid_malt = f.kind == proto::FermentableKind::Grain as i32 && is_acid_malt(&f.name);
+        let acid_pct = line_rows
+            .get(i)
+            .and_then(|l| opt_num(l, "acid_pct"))
+            .filter(|p| *p > 0.0);
+        if acid_malt && acid_pct.is_none() {
+            ignored.push(json!({
+                "agent": "acid_malt", "stage": "mash", "name": f.name, "reason": "no_acid_pct",
+            }));
+        }
+        grains.push(proto::MashGrain {
             amount_kg: f.amount_kg,
             color_srm: f.color_srm,
             kind: f.kind,
-            acid_malt: false,
-            acid_pct: 0.0,
-        })
-        .collect();
+            acid_malt: acid_malt && acid_pct.is_some(),
+            acid_pct: acid_pct.unwrap_or(0.0),
+        });
+    }
     let thickness = plan.main_mash_thickness_l_per_kg;
     let target_ph = opt_num(&snapshot, "target_ph").unwrap_or(DEFAULT_TARGET_PH);
     let (model, model_name) = match text(&snapshot, "ph_model") {
@@ -1615,7 +1665,9 @@ fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value, plans
                 "name": i.name, "value": i.value, "unit": i.unit,
             })).collect::<Vec<_>>(),
         })).collect::<Vec<_>>(),
-        "est_cells_ml": est_cells_ml(v),
+        // The yeast plan of the engine when there is one, so the summary and the plan agree
+        // (#1886); the simple ratio only when the plan failed.
+        "est_cells_ml": plans.yeast.as_ref().map_or_else(|| est_cells_ml(v), |y| y.pitched_m_per_ml),
         "honey_pct": honey_pct(v),
         "water": plans.water.as_ref().map(water_json),
         "water_profile": plans.water_profile.clone(),
@@ -2609,7 +2661,7 @@ fn stored_summary(v: &Value) -> Option<&Value> {
         `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and \
         `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change \
         the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a \
-        concentration), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash \
+        concentration, acid malt grains without an `acid_pct`: reason `no_acid_pct`), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash \
         thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. \
         `mash_ph` is `null` for kinds without a mash", body = Object,
         example = json!({"schema_version": 1, "engine_version": "0.1.0", "og_sg": 1.060,
@@ -3093,9 +3145,9 @@ pub async fn recipe_version_scale(
         &v,
         "yeasts",
         &[
+            // `total_cells_billion` and `viable_cells_billion` are cells of one pack: the
+            // pack count carries the factor (#1887).
             "amount_kg",
-            "total_cells_billion",
-            "viable_cells_billion",
             "packs",
         ],
         o.yeast_factor,

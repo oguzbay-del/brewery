@@ -3161,13 +3161,13 @@
         "properties": {
           "card_type": {
             "$ref": "#/components/schemas/CardType",
-            "description": "The card."
+            "description": "The card. A card type occurs at most one time in a view."
           },
           "config": {
-            "description": "Options of the card. The shape depends on `card_type`."
+            "description": "Options of the card. `fermentation_chart`: `{\"vessel_ids\": [..]}` (0..=10 vessels of the\nworkspace). Every other card: `{}`."
           },
           "position": {
-            "description": "Place of the card, from 0.",
+            "description": "Place of the card, from 0. The positions of a view are `0..n`, each one time.",
             "format": "int32",
             "type": "integer"
           }
@@ -3244,7 +3244,7 @@
         "type": "object"
       },
       "DashboardViewPatch": {
-        "description": "Merge patch of `dashboardview_update`.",
+        "description": "Merge patch of `dashboardview_update`. No field takes `null`.",
         "properties": {
           "cards": {
             "description": "New cards. Replaces the whole list.",
@@ -3257,7 +3257,7 @@
             ]
           },
           "is_default": {
-            "description": "Whether the page opens with this view.",
+            "description": "Whether the page opens with this view. `true` clears the default of the other views of\nthe same page.",
             "type": [
               "boolean",
               "null"
@@ -4426,6 +4426,16 @@
       "FermentableLine": {
         "description": "One ingredient line of a version. All properties are copies (the snapshot).",
         "properties": {
+          "acid_pct": {
+            "description": "Acid share of an acid malt, percent (`F_G_ACID_PCT`, formuller/03 §5.4b). Only a grain\nwhose name marks an acid malt uses it.",
+            "format": "double",
+            "maximum": 100,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "amount_kg": {
             "description": "Amount, kg.",
             "format": "double",
@@ -6757,7 +6767,7 @@
         "description": "Body of `dashboardview_create`.",
         "properties": {
           "cards": {
-            "description": "The cards in order.",
+            "description": "The cards in order, at most one of each card type.",
             "items": {
               "$ref": "#/components/schemas/DashboardCard"
             },
@@ -45148,7 +45158,7 @@
             "bearer": []
           }
         ],
-        "summary": "Lists the saved views of the caller.",
+        "summary": "Lists the saved views of the caller, by page, oldest first.",
         "tags": [
           "dashboard-views"
         ],
@@ -45551,7 +45561,7 @@
             "bearer": []
           }
         ],
-        "summary": "Creates a personal saved view. Only Business mode edits the layout.",
+        "summary": "Creates a personal saved view (not the default). Only Business mode edits the layout.",
         "tags": [
           "dashboard-views"
         ],
@@ -45953,7 +45963,7 @@
             "bearer": []
           }
         ],
-        "summary": "Deletes a personal saved view.",
+        "summary": "Deletes a personal saved view. Only Business mode edits the layout.",
         "tags": [
           "dashboard-views"
         ],
@@ -66440,7 +66450,7 @@
                 }
               }
             },
-            "description": "The shifts"
+            "description": "The shifts. The `ETag` is the version of the whole list: send it in `If-Match` of `notificationshift_put`"
           },
           "400": {
             "content": {
@@ -66706,6 +66716,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Version `ETag` of the shift list",
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -66886,6 +66905,32 @@
               }
             }
           },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "version_mismatch": {
+                    "summary": "Version mismatch",
+                    "value": {
+                      "code": "version_mismatch",
+                      "current": {
+                        "id": "…",
+                        "version": 5
+                      },
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 412,
+                      "title": "Version mismatch",
+                      "type": "/errors/version_mismatch"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Version mismatch"
+          },
           "413": {
             "content": {
               "application/problem+json": {
@@ -66994,6 +67039,28 @@
             },
             "description": "Upgrade required"
           },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "precondition_required": {
+                    "summary": "Precondition required",
+                    "value": {
+                      "code": "precondition_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 428,
+                      "title": "Precondition required",
+                      "type": "/errors/precondition_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Precondition required"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -67087,11 +67154,11 @@
             "bearer": []
           }
         ],
-        "summary": "Replaces the full list of on-call shift windows. A stored shift that is not in the list is\ndeleted. Business mode only.",
+        "summary": "Replaces the full list of on-call shift windows. A stored shift that is not in the list is\ndeleted. Business mode only. `If-Match` must hold the list version of `notificationshift_list`\n(`428` without it, `412` with the current list when another write came first).",
         "tags": [
           "notifications"
         ],
-        "x-concurrency": "field_lww",
+        "x-concurrency": "optimistic",
         "x-module": "core",
         "x-permission": "workspace.manage"
       }
@@ -72920,7 +72987,7 @@
                 }
               }
             },
-            "description": "The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature. `water_profile` is the water chemistry of the source water in `water_snapshot` with the water additions: the fields of `tool_water_calculate` (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a concentration), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. `mash_ph` is `null` for kinds without a mash"
+            "description": "The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature. `water_profile` is the water chemistry of the source water in `water_snapshot` with the water additions: the fields of `tool_water_calculate` (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a concentration, acid malt grains without an `acid_pct`: reason `no_acid_pct`), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. `mash_ph` is `null` for kinds without a mash"
           },
           "400": {
             "content": {
