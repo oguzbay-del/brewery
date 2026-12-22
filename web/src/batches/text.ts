@@ -58,6 +58,34 @@ export interface BatchText {
   openBrewDay: string;
   backToSummary: string;
   batchName: string;
+  actuals: string;
+  actualsLoading: string;
+  actualsError: string;
+  actualsEmpty: string;
+  actualsLine: string;
+  actualsPlanned: string;
+  actualsActual: string;
+  actualsDeviation: string;
+  actualsAction: string;
+  actualsSave: string;
+  actualsSaving: string;
+  actualsSaved: string;
+  actualsInvalid: string;
+  actualsNoDeviation: string;
+  actualsSaveError: string;
+  actualsForbidden: string;
+  actualsConflict: string;
+  actualsInvalidAmount: string;
+  actualsDeviationNotice: string;
+  stockDeduct: string;
+  stockDeducting: string;
+  stockDeductForbidden: string;
+  stockDeductConflict: string;
+  stockDeductInvalid: string;
+  stockDeductError: string;
+  stockMovements: string;
+  stockSkipped: string;
+  stockNegative: string;
   brewDay: BrewDayLabels;
 }
 
@@ -104,6 +132,34 @@ const en: BatchText & BatchComparisonLabels & BatchTastingNoteLabels = {
   openBrewDay: 'Open brew day',
   backToSummary: 'Back to summary',
   batchName: 'Batch',
+  actuals: 'Actual amounts',
+  actualsLoading: 'Loading actual amounts.',
+  actualsError: 'Actual amounts could not be loaded.',
+  actualsEmpty: 'No recipe lines.',
+  actualsLine: 'Line',
+  actualsPlanned: 'Planned',
+  actualsActual: 'Actual',
+  actualsDeviation: 'Deviation',
+  actualsAction: 'Action',
+  actualsSave: 'Save',
+  actualsSaving: 'Saving.',
+  actualsSaved: 'Saved.',
+  actualsInvalid: 'Enter a number.',
+  actualsNoDeviation: 'Not recorded',
+  actualsSaveError: 'The actual amount could not be saved.',
+  actualsForbidden: 'You do not have permission to record actual amounts.',
+  actualsConflict: 'The batch changed. Reload and try again.',
+  actualsInvalidAmount: 'The actual amount is not valid for this line.',
+  actualsDeviationNotice: 'A deviation record was opened for this line.',
+  stockDeduct: 'Deduct from stock',
+  stockDeducting: 'Deducting from stock.',
+  stockDeductForbidden: 'You do not have permission to deduct stock.',
+  stockDeductConflict: 'The stock changed. Reload and try again.',
+  stockDeductInvalid: 'The stock deduction is not valid for this batch.',
+  stockDeductError: 'Stock could not be deducted.',
+  stockMovements: 'Stock movements',
+  stockSkipped: 'Skipped lines',
+  stockNegative: 'Negative stock warnings',
   brewDay: {
     title: 'Brew day',
     activeStep: 'Active step',
@@ -174,6 +230,34 @@ const tr: BatchText & BatchComparisonLabels & BatchTastingNoteLabels = {
   openBrewDay: 'Demleme gününü aç',
   backToSummary: 'Parti özetine dön',
   batchName: 'Parti',
+  actuals: 'Gerçek miktarlar',
+  actualsLoading: 'Gerçek miktarlar yükleniyor.',
+  actualsError: 'Gerçek miktarlar yüklenemedi.',
+  actualsEmpty: 'Reçete satırı yok.',
+  actualsLine: 'Satır',
+  actualsPlanned: 'Planlanan',
+  actualsActual: 'Gerçekleşen',
+  actualsDeviation: 'Sapma',
+  actualsAction: 'İşlem',
+  actualsSave: 'Kaydet',
+  actualsSaving: 'Kaydediliyor.',
+  actualsSaved: 'Kaydedildi.',
+  actualsInvalid: 'Bir sayı girin.',
+  actualsNoDeviation: 'Kayıt yok',
+  actualsSaveError: 'Gerçek miktar kaydedilemedi.',
+  actualsForbidden: 'Gerçek miktarları kaydetme yetkiniz yok.',
+  actualsConflict: 'Parti değişti. Yenileyip tekrar deneyin.',
+  actualsInvalidAmount: 'Gerçek miktar bu satır için geçerli değil.',
+  actualsDeviationNotice: 'Bu satır için sapma kaydı açıldı.',
+  stockDeduct: 'Stoktan düş',
+  stockDeducting: 'Stoktan düşülüyor.',
+  stockDeductForbidden: 'Stoktan düşme yetkiniz yok.',
+  stockDeductConflict: 'Stok değişti. Yenileyip tekrar deneyin.',
+  stockDeductInvalid: 'Stok düşümü bu parti için geçerli değil.',
+  stockDeductError: 'Stoktan düşülemedi.',
+  stockMovements: 'Stok hareketleri',
+  stockSkipped: 'Atlanan satırlar',
+  stockNegative: 'Negatif stok uyarıları',
   brewDay: {
     title: 'Demleme günü',
     activeStep: 'Etkin adım',
