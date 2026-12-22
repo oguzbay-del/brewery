@@ -55,6 +55,8 @@ jobs:
       TF_VAR_region: ${{ vars.GCP_REGION }}
       TF_VAR_master_authorized_networks: ${{ vars.GCP_MASTER_AUTHORIZED_NETWORKS || '[]' }}
       TF_VAR_notification_email: ${{ secrets.GCP_NOTIFICATION_EMAIL }}
+      # İsteğe bağlı: eski bir KMS halkası aynı adla duruyorsa yeni ad için sonek (ör. -2).
+      TF_VAR_kms_key_ring_suffix: ${{ vars.GCP_KMS_KEY_RING_SUFFIX }}
     steps:
       - name: Ayar ve dal denetimi
         id: ayar

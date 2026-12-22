@@ -37,6 +37,12 @@ variable "secret_ids" {
   default     = []
 }
 
+variable "secret_id_prefix" {
+  description = "Secret Manager adlarının öneki (ör. demleme-dev-us-). Aynı projede birden çok ortam olursa adlar çakışmaz."
+  type        = string
+  default     = ""
+}
+
 variable "secret_accessors" {
   description = "Sır kimliği -> okuma yetkisi verilecek üyeler (IAM biçimi). Yetki yalnız o sır üzerinde."
   type        = map(list(string))

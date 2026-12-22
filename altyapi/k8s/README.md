@@ -7,6 +7,7 @@ Kubernetes tanımları (Kustomize; Helm yok). İş: T0.7.
 | `base/` | api, engine-service, worker, ingest (Deployment + Service), `migrate` (veritabanı göç Job'ı), NATS JetStream (StatefulSet), ConfigMap, NetworkPolicy, `mesh.yaml` (ServiceAccount, PeerAuthentication, AuthorizationPolicy), `oauth2-proxy` (destek paneli), Gateway API `Gateway` ve `HTTPRoute` (`gateway.yaml`) |
 | `overlays/yerel/` | base + PostgreSQL ve Redis (küme içinde, tek kopya), yerel imaj etiketi `dev`, yalnız yerel örnek Secret |
 | `overlays/test/`, `overlays/canli/` | base + kopya sayısı ve kaynaklar; PostgreSQL ve Redis YOK (Cloud SQL, Memorystore) |
+| `overlays/dev/` | GKE Autopilot dev (Terraform `envs/dev`): Istio ambient YOK (Autopilot istio-cni ve ztunnel'i çalıştırmaz); Istio kimlik politikaları çıkarılır, NetworkPolicy kalır; Gateway `gke-l7-global-external-managed` ve `HealthCheckPolicy`. İmaj yolu, etiket ve kova adları `altyapi/scripts/gcp-dagit.sh` ile geçici kopyada dolar; Secret'lar `gcp-sirlar.sh` ile (`altyapi/GCP-HAZIRLIK.md`) |
 | `kind/` | yerel küme yapılandırması |
 
 ## Komutlar (depo kökünden)

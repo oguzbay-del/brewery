@@ -58,6 +58,17 @@ variable "release_channel" {
   }
 }
 
+variable "gateway_api_channel" {
+  description = "GKE Gateway API kanalı: CHANNEL_STANDARD (önerilen) veya CHANNEL_DISABLED."
+  type        = string
+  default     = "CHANNEL_STANDARD"
+
+  validation {
+    condition     = contains(["CHANNEL_STANDARD", "CHANNEL_DISABLED"], var.gateway_api_channel)
+    error_message = "gateway_api_channel CHANNEL_STANDARD veya CHANNEL_DISABLED olmalı."
+  }
+}
+
 variable "deletion_protection" {
   description = "Küme silmeye karşı korumalı mı (canlıda true)."
   type        = bool

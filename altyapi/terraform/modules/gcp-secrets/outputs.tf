@@ -9,6 +9,6 @@ output "key_ids" {
 }
 
 output "secret_ids" {
-  description = "Oluşturulan sırların kimlikleri."
+  description = "Oluşturulan sırların tam kimlikleri (önek dahil)."
   value       = [for s in google_secret_manager_secret.this : s.secret_id]
 }
