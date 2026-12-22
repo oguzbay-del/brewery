@@ -128,21 +128,25 @@ fn scrub_text(text: &str) -> String {
         let (head, tail) = rest.split_at(eq);
         // The parameter name is the run of name characters just before `=`.
         let name_start = head
-            .rfind(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '-' || c == '.'))
-            .map_or(0, |i| i + 1);
+            .trim_end_matches(|c: char| c.is_ascii_alphanumeric() || "_-.".contains(c))
+            .len();
         let name = &head[name_start..];
         out.push_str(head);
         out.push('=');
-        let value_part = &tail[1..];
-        let value_end = value_part
-            .find(['&', '#', ' ', '"', '\'', '\n'])
-            .unwrap_or(value_part.len());
+        // For another name, go on just after `=`: the value can hold a URL with a secret.
+        rest = &tail[1..];
         if !name.is_empty() && contains_any(name, QUERY_FRAGMENTS) {
+            // Spaces and a quote can stand before the value.
+            let value = rest.trim_start_matches([' ', '"', '\'']);
+            let before = &rest[..rest.len() - value.len()];
+            let end = match before.chars().last() {
+                Some(quote @ ('"' | '\'')) => value.find(quote),
+                _ => value.find(['&', '#', ' ', '"', '\'', '\n']),
+            };
+            out.push_str(before);
             out.push_str(FILTERED);
-        } else {
-            out.push_str(&value_part[..value_end]);
+            rest = &value[end.unwrap_or(value.len())..];
         }
-        rest = &value_part[value_end..];
     }
     out.push_str(rest);
     out
@@ -150,8 +154,8 @@ fn scrub_text(text: &str) -> String {
 
 /// Replaces each e-mail address in `text`.
 fn mask_emails(text: &str) -> String {
-    let local = |c: char| c.is_ascii_alphanumeric() || "._%+-".contains(c);
-    let domain = |c: char| c.is_ascii_alphanumeric() || c == '.' || c == '-';
+    let local = |c: char| c.is_alphanumeric() || "._%+-".contains(c);
+    let domain = |c: char| c.is_alphanumeric() || c == '.' || c == '-';
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
     while let Some(at) = rest.find('@') {
@@ -180,9 +184,18 @@ fn clean_text(text: &str) -> String {
     mask_emails(&scrub_text(text))
 }
 
+/// Whether a field with this name holds a secret. `code` must match the whole name, so that
+/// `status_code` and `error_code` stay.
+fn is_secret_field(name: &str) -> bool {
+    name.eq_ignore_ascii_case("code")
+        || QUERY_FRAGMENTS
+            .iter()
+            .any(|f| *f != "code" && contains_any(name, &[f]))
+}
+
 /// Cleans one named value, also inside lists and objects.
 fn scrub_value(key: &str, value: &mut Value) {
-    if contains_any(key, QUERY_FRAGMENTS) {
+    if is_secret_field(key) {
         *value = FILTERED.into();
         return;
     }
@@ -207,7 +220,7 @@ fn scrub_request(request: &mut Request) {
     request.cookies = None;
     request.env.clear();
     if let Some(query) = request.query_string.take() {
-        request.query_string = Some(scrub_text(&query));
+        request.query_string = Some(clean_text(&query));
     }
     for (name, value) in &mut request.headers {
         if is_secret_header(name) {
@@ -215,7 +228,7 @@ fn scrub_request(request: &mut Request) {
         }
     }
     if let Some(url) = request.url.take() {
-        let cleaned = scrub_text(url.as_str());
+        let cleaned = clean_text(url.as_str());
         request.url = cleaned.parse().ok().or(Some(url));
     }
 }
@@ -248,6 +261,9 @@ pub fn scrub(mut event: Event<'static>) -> Option<Event<'static>> {
         if let Some(value) = exception.value.take() {
             exception.value = Some(clean_text(&value));
         }
+    }
+    for value in event.tags.values_mut() {
+        *value = clean_text(value);
     }
     for context in event.contexts.values_mut() {
         if let Context::Other(map) = context {

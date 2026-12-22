@@ -283,3 +283,48 @@ fn keeps_text_with_an_at_sign_that_is_no_address() {
 
     assert_eq!(event.message.as_deref(), Some("pinned @sha256 and a@b"));
 }
+
+#[test]
+fn cleans_text_with_other_alphabets_quotes_and_nested_urls() {
+    for (text, want) in [
+        ("değer=5", "değer=5".to_owned()),
+        ("→token=abc", format!("→token={FILTERED}")),
+        ("geçersiz (ş=1) ığ", "geçersiz (ş=1) ığ".to_owned()),
+        ("token=\"a b\" x", format!("token=\"{FILTERED}\" x")),
+        ("token= abc", format!("token= {FILTERED}")),
+        (
+            "url=https://h/cb?code=abc&x=1",
+            format!("url=https://h/cb?code={FILTERED}&x=1"),
+        ),
+        ("oğuz@örnek.com.tr yok", format!("{FILTERED} yok")),
+    ] {
+        let mut event = empty_event();
+        event.message = Some(text.into());
+
+        let event = scrub(event).expect("scrub returns Some");
+
+        assert_eq!(event.message.as_deref(), Some(want.as_str()), "{text}");
+    }
+}
+
+#[test]
+fn keeps_status_code_fields() {
+    let fields: BTreeMap<String, Value> = [
+        ("code".to_owned(), "abc".into()),
+        ("status_code".to_owned(), 503.into()),
+    ]
+    .into_iter()
+    .collect();
+    let mut event = empty_event();
+    event
+        .contexts
+        .insert("Rust Tracing Fields".to_owned(), Context::Other(fields));
+
+    let event = scrub(event).expect("scrub returns Some");
+
+    let Some(Context::Other(fields)) = event.contexts.get("Rust Tracing Fields") else {
+        panic!("the context stays");
+    };
+    assert_eq!(fields["code"], Value::from(FILTERED));
+    assert_eq!(fields["status_code"], Value::from(503));
+}
