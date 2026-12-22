@@ -4,6 +4,7 @@
 - The only gate to PostgreSQL access: sqlx pool (`DATABASE_URL` or `DATABASE_URL_FILE`), migrations, and request context helpers (`DbContext`, `begin`: `SET LOCAL app.*` for each transaction).
 - The migrations are in `sunucu/migrations/`. `migrate()` (or the `migrate` binary) applies them. They are embedded in the image.
 - The `migrate` binary runs one time in compose and in Kubernetes. Application services do not run migrations.
+- After the migrations, the `migrate` binary writes the shared ingredient library (`src/library.rs`, data in `data/kutuphane.json`). The converter `araclar/kutuphane_donustur.py` makes the file from open data. Sources and licences: `data/KAYNAKLAR.md`. Do not edit `kutuphane.json` by hand. Run the converter again.
 
 ## What it does not touch
 - Table and column decisions are in `adr/0007-veri-modeli.md`. The Home tables (T2.6) are in migrations `0007` to `0013`. The Business tables (T2.7) come in their own migration.
@@ -27,7 +28,7 @@
 ## How to test
 - You need a real PostgreSQL: `make up` (or only `docker compose -f altyapi/compose/compose.yaml up -d postgres`). Then run `make test` in the repository root. By hand: `DATABASE_URL=postgres://demleme:demleme-yerel@127.0.0.1:5432/demleme cargo test -p db`.
 - `#[sqlx::test]` creates a temporary database for each test, applies the migrations and deletes the database at the end. `pool_as` in `tests/common` tests application behavior: the connections open with `SET ROLE app_api` (or `app_worker`, `app_owner`). After `SET ROLE`, the RLS exemption of the superuser does not apply. A superuser session can use `SET ROLE` to change to any role. For this reason, test claims such as "an application role cannot be the owner" from `pg_roles` or the catalog.
-- Tests: `migrations.rs` (migration), `rls.rs` (workspace separation), `catalog.rs` (catalog scan, rights), `audit_log.rs`, `auth_access.rs` (account tables and pre-sign-in functions), `infra.rs` (outbox, repeat safety), `library.rs` (shared library), `recipes.rs` (immutable version), `batches.rs` (batch, measurement partitions, stock, scope trigger, write constraints). `f21.rs` (F2.1 fixes: line race, stock count, workspace purge and tombstone, snapshots, retention, push token).
+- Tests: `migrations.rs` (migration), `rls.rs` (workspace separation), `catalog.rs` (catalog scan, rights), `audit_log.rs`, `auth_access.rs` (account tables and pre-sign-in functions), `infra.rs` (outbox, repeat safety), `library.rs` (shared library), `library_seed.rs` (library from open data), `recipes.rs` (immutable version), `batches.rs` (batch, measurement partitions, stock, scope trigger, write constraints). `f21.rs` (F2.1 fixes: line race, stock count, workspace purge and tombstone, snapshots, retention, push token).
 - Query cache: run `make sqlx-prepare` in the repository root. Commit `sunucu/.sqlx/`. The build runs with `SQLX_OFFLINE=true`.
 
 - A new table migration calls `secure_workspace_table(table, mode, rights)` (0007). A table that holds shared rows uses the `shared` mode. It needs a `shared_ref_<column>` trigger for a reference to a shared record. Add the table to the `OWNER_SEED` list in `tests/catalog.rs`. Each partition of a partitioned table (for example measurements) also has its own RLS and policy.

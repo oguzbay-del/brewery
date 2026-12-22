@@ -6513,6 +6513,16 @@ export interface components {
              */
             created_at: string;
             /**
+             * @description Licence of the data of a library row (SPDX name, for example `ODbL-1.0`). Empty for a
+             *     workspace row. Read only.
+             */
+            data_license?: string | null;
+            /**
+             * @description Data source of a library row: source and id in it, for example
+             *     `open-brewing-data:hops/varieties/admiral`. Empty for a workspace row. Read only.
+             */
+            data_source?: string | null;
+            /**
              * Format: date-time
              * @description Deleted at (soft delete).
              */
@@ -7986,6 +7996,16 @@ export interface components {
                  * @description Created at.
                  */
                 created_at: string;
+                /**
+                 * @description Licence of the data of a library row (SPDX name, for example `ODbL-1.0`). Empty for a
+                 *     workspace row. Read only.
+                 */
+                data_license?: string | null;
+                /**
+                 * @description Data source of a library row: source and id in it, for example
+                 *     `open-brewing-data:hops/varieties/admiral`. Empty for a workspace row. Read only.
+                 */
+                data_source?: string | null;
                 /**
                  * Format: date-time
                  * @description Deleted at (soft delete).

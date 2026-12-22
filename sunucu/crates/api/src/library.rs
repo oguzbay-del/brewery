@@ -68,6 +68,12 @@ pub struct Ingredient {
     pub price_currency: Option<String>,
     /// `library` (shared, read only) or `user` (added by the workspace).
     pub source: String,
+    /// Data source of a library row: source and id in it, for example
+    /// `open-brewing-data:hops/varieties/admiral`. Empty for a workspace row. Read only.
+    pub data_source: Option<String>,
+    /// Licence of the data of a library row (SPDX name, for example `ODbL-1.0`). Empty for a
+    /// workspace row. Read only.
+    pub data_license: Option<String>,
     /// Fields of the kind: see `FermentableDetail`, `HopDetail`, `YeastDetail`, `MiscDetail`.
     #[schema(value_type = Object)]
     pub detail: Value,
@@ -676,6 +682,7 @@ fn ingredient_columns() -> String {
     format!(
         "i.id, i.kind, i.name, i.manufacturer, i.product_code, i.origin, i.notes, \
          i.price::text AS price, i.price_currency::text AS price_currency, i.source, \
+         i.data_source, i.data_license, \
          COALESCE(CASE i.kind \
              WHEN 'fermentable' THEN (SELECT to_jsonb(d) - {META_KEYS} FROM ingredient_fermentables d WHERE d.id = i.id) \
              WHEN 'hop' THEN (SELECT to_jsonb(d) - {META_KEYS} FROM ingredient_hops d WHERE d.id = i.id) \
