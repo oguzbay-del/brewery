@@ -2110,6 +2110,7 @@ pub async fn recipe_create(
     store_draft_summary(&state, &mut tx, &ctx, ws, version_id).await?;
     let row = fetch_recipe(&mut tx, user, id).await?;
     recipe_event(&mut tx, ws, "recipe.created", id, row.version, None).await?;
+    crate::oauth::verify::audit_write(&mut tx, &ctx.identity, ws, "recipe", id).await?;
     tx.commit().await?;
     Ok(created_response(
         &format!("/v1/workspaces/{ws}/recipes/{id}"),
@@ -2387,6 +2388,7 @@ pub async fn recipe_version_create(
         .map_err(constraint_error)?;
     let version = version_json(&mut tx, new_id).await?;
     recipe_event(&mut tx, ws, "recipe.draft_started", id, 0, None).await?;
+    crate::oauth::verify::audit_write(&mut tx, &ctx.identity, ws, "recipe_version", new_id).await?;
     tx.commit().await?;
     let row_version = version["version"].as_i64().unwrap_or(1);
     Ok(created_response(
@@ -2560,6 +2562,7 @@ pub async fn recipe_version_update(
     .map_err(constraint_error)?;
     let v = version_json(&mut tx, id).await?;
     recipe_event(&mut tx, ws, "recipe.updated", recipe_id, 0, None).await?;
+    crate::oauth::verify::audit_write(&mut tx, &ctx.identity, ws, "recipe_version", id).await?;
     tx.commit().await?;
     let version = v["version"].as_i64().unwrap_or(1);
     Ok(concurrency::record_response(StatusCode::OK, version, &v))
