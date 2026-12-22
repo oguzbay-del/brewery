@@ -29,6 +29,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case search // E36
     case fermentationProfiles // E27
     case today // E19
+    case inbox // E61
     case approvals // E20
     case yeast // E25
     case reports // E26
@@ -66,7 +67,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
 
     private var info: IPadRouteInfo { Self.infos[self] ?? IPadRouteInfo.missing }
 
-    // A table, not a switch: one switch with 19 cases is over the SwiftLint complexity limit.
+    // A table, not a switch: one switch with 20 cases is over the SwiftLint complexity limit.
     private static let infos: [IPadRoute: IPadRouteInfo] = [
         .brewing: IPadRouteInfo(
             screenKeys: "E01–E10", section: .recipes, systemImage: "square.grid.2x2", moduleID: "core",
@@ -101,6 +102,10 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .today: IPadRouteInfo(
             screenKeys: "E19", section: .production, systemImage: "sun.max", moduleID: nil,
             titleKey: nil, english: "Today", turkish: "Bugün"
+        ),
+        .inbox: IPadRouteInfo(
+            screenKeys: "E61", section: .production, systemImage: "bell", moduleID: nil,
+            titleKey: nil, english: "Notifications", turkish: "Bildirimler"
         ),
         .approvals: IPadRouteInfo(
             screenKeys: "E20", section: .production, systemImage: "checkmark.seal", moduleID: nil,
