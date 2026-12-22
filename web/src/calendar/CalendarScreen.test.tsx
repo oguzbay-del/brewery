@@ -6,6 +6,7 @@ import type { CalendarEntry } from './api';
 const api = vi.hoisted(() => ({
   listCalendar: vi.fn(),
   createBackwardPlan: vi.fn(),
+  listPlanRecipes: vi.fn(),
 }));
 const locale = vi.hoisted(() => ({ value: 'en' }));
 
@@ -28,6 +29,8 @@ beforeEach(() => {
   locale.value = 'en';
   api.listCalendar.mockReset();
   api.createBackwardPlan.mockReset();
+  api.listPlanRecipes.mockReset();
+  api.listPlanRecipes.mockResolvedValue([{ name: 'House IPA', approved_version_id: 'rv-1' }]);
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1280 });
 });
 
@@ -61,7 +64,7 @@ describe('CalendarScreen', () => {
 
   it.each([
     ['en', 'Calendar', 'From', 'To', 'Loading calendar.'],
-    ['tr', 'Takvim', 'Baslangic', 'Bitis', 'Takvim yukleniyor.'],
+    ['tr', 'Takvim', 'Başlangıç', 'Bitiş', 'Takvim yükleniyor.'],
   ])('keeps %s range controls and loading text accessible', (value, title, from, to, loading) => {
     locale.value = value;
     api.listCalendar.mockReturnValue(new Promise(() => {}));
@@ -155,7 +158,7 @@ describe('CalendarScreen', () => {
     render(<CalendarScreen workspaceId="ws-1" />);
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Calendar could not be loaded.');
-    expect(screen.getByLabelText('Recipe version ID')).toBeVisible();
+    expect(screen.getByLabelText('Recipe')).toBeVisible();
     expect(screen.getByLabelText('Ready date')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Plan' })).toBeVisible();
   });
@@ -284,8 +287,8 @@ describe('CalendarScreen', () => {
 
       expect(await screen.findByText('Uzun Parti Adi')).toBeInTheDocument();
       expect(screen.getByTestId('calendar-screen')).toHaveAttribute('data-state', 'ready');
-      expect(screen.getByLabelText('Baslangic')).toBeVisible();
-      expect(screen.getByLabelText('Bitis')).toBeVisible();
+      expect(screen.getByLabelText('Başlangıç')).toBeVisible();
+      expect(screen.getByLabelText('Bitiş')).toBeVisible();
       expect(screen.getByRole('region', { name: '2026-03-12' })).toBeVisible();
     },
   );
@@ -300,7 +303,8 @@ describe('CalendarScreen', () => {
       stages: [],
     });
     render(<CalendarScreen workspaceId="ws-1" />);
-    fireEvent.change(screen.getByLabelText('Recipe version ID'), { target: { value: 'rv-1' } });
+    await screen.findByRole('option', { name: 'House IPA (approved)' });
+    fireEvent.change(screen.getByLabelText('Recipe'), { target: { value: 'rv-1' } });
     fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-11-27' } });
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
     expect(await screen.findByText('2026-10-30')).toBeInTheDocument();
@@ -325,7 +329,8 @@ describe('CalendarScreen', () => {
         stages: [],
       });
     render(<CalendarScreen workspaceId="ws-1" />);
-    fireEvent.change(screen.getByLabelText('Recipe version ID'), { target: { value: 'rv-1' } });
+    await screen.findByRole('option', { name: 'House IPA (approved)' });
+    fireEvent.change(screen.getByLabelText('Recipe'), { target: { value: 'rv-1' } });
     fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-11-27' } });
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
     expect(await screen.findByText('2026-10-30')).toBeInTheDocument();
@@ -353,7 +358,8 @@ describe('CalendarScreen', () => {
     api.listCalendar.mockResolvedValue({ items: [] });
     api.createBackwardPlan.mockRejectedValue(new Error('failed'));
     render(<CalendarScreen workspaceId="ws-1" />);
-    fireEvent.change(screen.getByLabelText('Recipe version ID'), { target: { value: 'rv-1' } });
+    await screen.findByRole('option', { name: 'House IPA (approved)' });
+    fireEvent.change(screen.getByLabelText('Recipe'), { target: { value: 'rv-1' } });
     fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-11-27' } });
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Calendar could not be loaded.');
