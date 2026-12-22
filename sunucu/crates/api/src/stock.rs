@@ -1380,7 +1380,7 @@ pub async fn shopping_from_recipe(
         &mut tx,
         &ctx.identity,
         ws,
-        "recipe_version",
+        "shopping_list",
         body.recipe_version_id,
     )
     .await?;

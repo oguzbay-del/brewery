@@ -6,6 +6,7 @@ import type { ShellLabels } from './AppShell';
 import { ModulesList } from '../settings/ModulesList';
 import { e48Text } from '../screens/e48/text';
 
+import { AgentInbox } from '../agent/AgentInbox';
 import { matchConsentHash } from '../consent/link';
 import { StockRoute } from '../inventory/StockRoute';
 import { ModuleGate, ModuleNotice } from '../modules/ModuleGate';
@@ -265,7 +266,12 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
       ) : (
         <>
           <ModuleGate moduleId={ROUTE_MODULES[route]}>
-            {route === '/' && <HomeShoppingList />}
+            {route === '/' && (
+              <>
+                <AgentInbox />
+                <HomeShoppingList />
+              </>
+            )}
             {route === '/recipes' && (
               <Lazy heading={title[route]}>
                 <RecipesRoute />
