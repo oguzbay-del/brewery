@@ -5112,6 +5112,20 @@
             "format": "date-time",
             "type": "string"
           },
+          "data_license": {
+            "description": "Licence of the data of a library row (SPDX name, for example `ODbL-1.0`). Empty for a\nworkspace row. Read only.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data_source": {
+            "description": "Data source of a library row: source and id in it, for example\n`open-brewing-data:hops/varieties/admiral`. Empty for a workspace row. Read only.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "deleted_at": {
             "description": "Deleted at (soft delete).",
             "format": "date-time",
@@ -8334,6 +8348,20 @@
                   "description": "Created at.",
                   "format": "date-time",
                   "type": "string"
+                },
+                "data_license": {
+                  "description": "Licence of the data of a library row (SPDX name, for example `ODbL-1.0`). Empty for a\nworkspace row. Read only.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "data_source": {
+                  "description": "Data source of a library row: source and id in it, for example\n`open-brewing-data:hops/varieties/admiral`. Empty for a workspace row. Read only.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "deleted_at": {
                   "description": "Deleted at (soft delete).",

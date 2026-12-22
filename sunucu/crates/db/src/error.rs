@@ -49,6 +49,9 @@ pub enum Error {
     /// An outbox event with a malformed topic or entity kind.
     #[error("invalid outbox event: {0}")]
     InvalidOutboxEvent(String),
+    /// The embedded ingredient library file breaks a rule (`data/kutuphane.json`).
+    #[error("invalid library data: {0}")]
+    InvalidLibraryData(String),
     /// Query, connection or pool failure.
     #[error(transparent)]
     Sqlx(#[from] sqlx::Error),
