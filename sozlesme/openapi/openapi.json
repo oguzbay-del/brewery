@@ -66434,7 +66434,7 @@
                 }
               }
             },
-            "description": "The shifts"
+            "description": "The shifts. The `ETag` is the version of the whole list: send it in `If-Match` of `notificationshift_put`"
           },
           "400": {
             "content": {
@@ -66700,6 +66700,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "description": "Version `ETag` of the shift list",
+            "in": "header",
+            "name": "If-Match",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -66880,6 +66889,32 @@
               }
             }
           },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "version_mismatch": {
+                    "summary": "Version mismatch",
+                    "value": {
+                      "code": "version_mismatch",
+                      "current": {
+                        "id": "…",
+                        "version": 5
+                      },
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 412,
+                      "title": "Version mismatch",
+                      "type": "/errors/version_mismatch"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Version mismatch"
+          },
           "413": {
             "content": {
               "application/problem+json": {
@@ -66988,6 +67023,28 @@
             },
             "description": "Upgrade required"
           },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "precondition_required": {
+                    "summary": "Precondition required",
+                    "value": {
+                      "code": "precondition_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 428,
+                      "title": "Precondition required",
+                      "type": "/errors/precondition_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Precondition required"
+          },
           "429": {
             "content": {
               "application/problem+json": {
@@ -67081,11 +67138,11 @@
             "bearer": []
           }
         ],
-        "summary": "Replaces the full list of on-call shift windows. A stored shift that is not in the list is\ndeleted. Business mode only.",
+        "summary": "Replaces the full list of on-call shift windows. A stored shift that is not in the list is\ndeleted. Business mode only. `If-Match` must hold the list version of `notificationshift_list`\n(`428` without it, `412` with the current list when another write came first).",
         "tags": [
           "notifications"
         ],
-        "x-concurrency": "field_lww",
+        "x-concurrency": "optimistic",
         "x-module": "core",
         "x-permission": "workspace.manage"
       }
