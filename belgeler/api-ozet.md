@@ -139,9 +139,9 @@ Saved dashboard and Today layouts, personal or shared with the workspace
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
-| GET | `/v1/workspaces/{workspace_id}/dashboard-views` | Lists the saved views of the caller. |  |  |  |
-| POST | `/v1/workspaces/{workspace_id}/dashboard-views` | Creates a personal saved view. Only Business mode edits the layout. |  | required |  |
-| DELETE | `/v1/workspaces/{workspace_id}/dashboard-views/{view_id}` | Deletes a personal saved view. |  |  | required |
+| GET | `/v1/workspaces/{workspace_id}/dashboard-views` | Lists the saved views of the caller, by page, oldest first. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/dashboard-views` | Creates a personal saved view (not the default). Only Business mode edits the layout. |  | required |  |
+| DELETE | `/v1/workspaces/{workspace_id}/dashboard-views/{view_id}` | Deletes a personal saved view. Only Business mode edits the layout. |  |  | required |
 | PATCH | `/v1/workspaces/{workspace_id}/dashboard-views/{view_id}` | Changes a personal saved view (merge patch). Only Business mode edits the layout. |  |  | required |
 
 ## devices
