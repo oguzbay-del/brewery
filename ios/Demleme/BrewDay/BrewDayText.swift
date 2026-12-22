@@ -62,6 +62,26 @@ enum BrewDayText {
     static var savedCopy: String { local("saved_copy") }
     static var pendingMark: String { UiText.text("batches.brew_day_status_pending") }
 
+    static var pause: String { local("pause") }
+    static var resume: String { local("resume") }
+    static var addMinute: String { "+1 \(UiText.unitSymbol("min"))" }
+    static var remaining: String { local("remaining") }
+    static var paused: String { local("paused") }
+    static var nextAddition: String { local("next_addition") }
+    static var addNow: String { local("add_now") }
+
+    static func timeUp(_ stepName: String) -> String {
+        local("time_up").replacingOccurrences(of: "{step}", with: stepName)
+    }
+
+    static func ofTotal(_ seconds: TimeInterval) -> String {
+        local("of_total").replacingOccurrences(of: "{total}", with: minutes(seconds / 60))
+    }
+
+    static func dueIn(_ seconds: TimeInterval) -> String {
+        local("due_in").replacingOccurrences(of: "{time}", with: BrewDayTimerMath.format(seconds))
+    }
+
     static func pendingCount(_ count: Int) -> String {
         local("pending_count").replacingOccurrences(of: "{count}", with: String(count))
     }
@@ -76,6 +96,15 @@ enum BrewDayText {
         "next_step": "Next step",
         "saved_copy": "No connection. The screen shows the brew-day package on this device.",
         "pending_count": "{count} records wait for the connection.",
+        "pause": "Pause",
+        "resume": "Resume",
+        "remaining": "left",
+        "paused": "Paused",
+        "next_addition": "Next addition",
+        "add_now": "Add now",
+        "time_up": "{step}: the time is up.",
+        "of_total": "of {total}",
+        "due_in": "in {time}",
     ]
 
     private static let turkish = [
@@ -84,5 +113,14 @@ enum BrewDayText {
         "next_step": "Sıradaki adım",
         "saved_copy": "Bağlantı yok. Ekranda bu cihazdaki demleme paketi var.",
         "pending_count": "{count} kayıt bağlantıyı bekliyor.",
+        "pause": "Duraklat",
+        "resume": "Sürdür",
+        "remaining": "kalan",
+        "paused": "Duraklatıldı",
+        "next_addition": "Sıradaki ekleme",
+        "add_now": "Şimdi ekle",
+        "time_up": "{step}: süre doldu.",
+        "of_total": "{total} içinden",
+        "due_in": "{time} sonra",
     ]
 }

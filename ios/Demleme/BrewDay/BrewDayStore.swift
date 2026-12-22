@@ -34,10 +34,14 @@ final class BrewDayStore {
     private(set) var isBusy = false
     /// Readings entered on this screen, newest first.
     private(set) var recorded: [BrewDayMeasurement] = []
+    /// Pause and extra time of the running step (device only).
+    private(set) var timerState: BrewDayTimerState?
 
     let batchID: String
     private let service: any BrewDayService
     private let local: any BrewDayLocalStoring
+    private let alarms: any BrewDayAlarmScheduling
+    private let activity: any BrewDayActivityShowing
     private let now: @Sendable () -> Date
     private let makeID: @Sendable () -> String
     private var isSending = false
@@ -46,12 +50,16 @@ final class BrewDayStore {
         batchID: String,
         service: any BrewDayService,
         local: any BrewDayLocalStoring,
+        alarms: any BrewDayAlarmScheduling = NoBrewDayAlarms(),
+        activity: any BrewDayActivityShowing = NoBrewDayActivity(),
         now: @escaping @Sendable () -> Date = { Date() },
         makeID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }
     ) {
         self.batchID = batchID
         self.service = service
         self.local = local
+        self.alarms = alarms
+        self.activity = activity
         self.now = now
         self.makeID = makeID
     }
@@ -85,6 +93,7 @@ final class BrewDayStore {
 
     func load() async {
         pending = local.pending(batchID: batchID)
+        timerState = local.timerState(batchID: batchID)
         if steps.isEmpty { phase = .loading }
         do {
             let loaded = try await service.steps(batchID: batchID)
@@ -98,14 +107,17 @@ final class BrewDayStore {
         } catch {
             loadFailed(error)
         }
+        await updateReminders()
     }
 
     func start(_ step: BrewDayStep) async {
         await change(step, to: .running)
+        await updateReminders()
     }
 
     func finish(_ step: BrewDayStep) async {
         await change(step, to: .done)
+        await updateReminders()
     }
 
     /// Records a reading. `text` accepts a comma or a point as the decimal mark.
@@ -276,5 +288,135 @@ private extension BrewDayStore {
         case 403, 409: return .readOnly
         default: return .stepFailed
         }
+    }
+}
+
+// MARK: - Timer and alarms
+
+extension BrewDayStore {
+    /// The running step, if any.
+    var runningStep: BrewDayStep? {
+        steps.first { $0.stepStatus == .running }
+    }
+
+    /// Planned length of a step in seconds: the package length, else the planned start and end.
+    /// `nil` when the step has no length or is too long for a brew-day timer.
+    func duration(of step: BrewDayStep) -> TimeInterval? {
+        var seconds: TimeInterval?
+        if let minutes = dayPackage?.packageStep(for: step)?.durationMinutes {
+            seconds = minutes * 60
+        } else if let start = step.plannedStartAt, let end = step.plannedEndAt {
+            seconds = end.timeIntervalSince(start)
+        }
+        guard let seconds, seconds > 0, seconds <= BrewDayTimerMath.maxTimerSeconds else { return nil }
+        return seconds
+    }
+
+    /// The timer of the running step at `date`, or `nil` when the step has no timer.
+    func clock(at date: Date) -> BrewDayClock? {
+        guard let step = runningStep, let start = step.actualStartAt, let length = duration(of: step) else {
+            return nil
+        }
+        return BrewDayTimerMath.clock(start: start, duration: length, state: timer(for: step), now: date)
+    }
+
+    /// Addition alarms of the running step that are not more than one minute past at `date`.
+    func additions(at date: Date) -> [BrewDayAddition] {
+        guard let step = runningStep, let start = step.actualStartAt,
+              let timers = dayPackage?.packageStep(for: step)?.timers
+        else { return [] }
+        return BrewDayTimerMath.additions(
+            stepID: step.id,
+            start: start,
+            timers: timers,
+            state: timer(for: step),
+            now: date
+        )
+        .filter { $0.dueAt.timeIntervalSince(date) > -60 }
+    }
+
+    func nextAddition(at date: Date) -> BrewDayAddition? {
+        additions(at: date).first
+    }
+
+    func pause() async {
+        guard let step = runningStep, clock(at: now()) != nil else { return }
+        var current = timer(for: step) ?? BrewDayTimerState(stepID: step.id)
+        guard current.pausedAt == nil else { return }
+        current.pausedAt = now()
+        saveTimer(current)
+        await updateReminders()
+    }
+
+    func resume() async {
+        guard let step = runningStep, var current = timer(for: step), let pausedAt = current.pausedAt else { return }
+        current.pausedSeconds += max(0, now().timeIntervalSince(pausedAt))
+        current.pausedAt = nil
+        saveTimer(current)
+        await updateReminders()
+    }
+
+    /// Adds one minute to the end of the running step.
+    func addMinute() async {
+        guard let step = runningStep, clock(at: now()) != nil else { return }
+        var current = timer(for: step) ?? BrewDayTimerState(stepID: step.id)
+        current.extraSeconds += 60
+        saveTimer(current)
+        await updateReminders()
+    }
+
+    /// Schedules the alarms of the running step again: its end and the additions to come.
+    /// A paused timer has no alarms.
+    func updateReminders() async {
+        if let current = timerState, current.stepID != runningStep?.id {
+            saveTimer(nil)
+        }
+        let date = now()
+        await alarms.replace(batchID: batchID, alarms: plannedAlarms(at: date))
+        await activity.show(activitySnapshot(at: date), batchID: batchID)
+    }
+
+    /// The Live Activity content of the running step at `date`, or `nil` when no step runs.
+    func activitySnapshot(at date: Date) -> BrewDayActivitySnapshot? {
+        guard let step = runningStep else { return nil }
+        let reading = clock(at: date)
+        let next = additions(at: date).first { $0.dueAt > date }
+        let running = reading.flatMap { $0.isPaused ? nil : $0 }
+        let state = BrewDayActivityAttributes.ContentState(
+            stepName: step.name,
+            stepPosition: currentStepNumber.map { "\($0)/\(steps.count)" } ?? "",
+            timerStart: running?.endsAt.map { $0.addingTimeInterval(-(running?.total ?? 0)) },
+            timerEnd: running?.endsAt,
+            pausedText: reading?.isPaused == true ? reading.map { BrewDayTimerMath.format($0.remaining) } : nil,
+            nextAddition: next?.label,
+            nextAdditionAt: next?.dueAt
+        )
+        return BrewDayActivitySnapshot(
+            batchName: dayPackage?.batchName ?? BrewDayText.title,
+            nextLabel: BrewDayText.nextAddition,
+            state: state
+        )
+    }
+
+    func plannedAlarms(at date: Date) -> [BrewDayAlarm] {
+        guard let step = runningStep, let reading = clock(at: date), !reading.isPaused else { return [] }
+        let title = dayPackage?.batchName ?? BrewDayText.title
+        var list = additions(at: date)
+            .filter { $0.dueAt > date }
+            .map { BrewDayAlarm(id: $0.id, title: title, body: $0.label, fireAt: $0.dueAt) }
+        if let endsAt = reading.endsAt, endsAt > date {
+            let body = BrewDayText.timeUp(step.name)
+            list.append(BrewDayAlarm(id: "\(step.id).end", title: title, body: body, fireAt: endsAt))
+        }
+        return list
+    }
+
+    private func timer(for step: BrewDayStep) -> BrewDayTimerState? {
+        timerState?.stepID == step.id ? timerState : nil
+    }
+
+    private func saveTimer(_ state: BrewDayTimerState?) {
+        timerState = state
+        local.saveTimerState(state, batchID: batchID)
     }
 }

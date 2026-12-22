@@ -7,6 +7,8 @@ protocol BrewDayLocalStoring: Sendable {
     func saveSnapshot(_ snapshot: BrewDaySnapshot, batchID: String)
     func pending(batchID: String) -> [BrewDayPendingWrite]
     func savePending(_ writes: [BrewDayPendingWrite], batchID: String)
+    func timerState(batchID: String) -> BrewDayTimerState?
+    func saveTimerState(_ state: BrewDayTimerState?, batchID: String)
 }
 
 /// Keeps the copy in files under Application Support. The files are small JSON documents.
@@ -41,6 +43,19 @@ struct FileBrewDayLocalStore: BrewDayLocalStoring {
             try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
         } else {
             write(writes, name: name)
+        }
+    }
+
+    func timerState(batchID: String) -> BrewDayTimerState? {
+        read(BrewDayTimerState.self, name: "\(fileName(batchID)).timer.json")
+    }
+
+    func saveTimerState(_ state: BrewDayTimerState?, batchID: String) {
+        let name = "\(fileName(batchID)).timer.json"
+        if let state {
+            write(state, name: name)
+        } else {
+            try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
         }
     }
 

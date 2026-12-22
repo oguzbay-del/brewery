@@ -39,7 +39,9 @@ struct BrewDayEntry<Detail: View>: View {
         BrewDayStore(
             batchID: batchID,
             service: LiveBrewDayService(api: live.api, workspace: live.workspace),
-            local: FileBrewDayLocalStore()
+            local: FileBrewDayLocalStore(),
+            alarms: LiveBrewDayAlarms(),
+            activity: LiveBrewDayActivity()
         )
     }
 }
