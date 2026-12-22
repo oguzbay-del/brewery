@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// E11 (`pane-rl`) in the Recipes and Batches tabs.
 ///
@@ -59,17 +60,29 @@ struct RecipeBatchRoute: View {
         }
     }
 
-    /// E15 (`pane-bs`) for a selected batch, with the live batch summary service and the brew-day
-    /// control (E04).
-    /// A recipe has no detail here yet; its editor (E02) is in the brewing workspace route.
+    /// The detail of a selected row. A batch opens E15 (`pane-bs`) with the live batch summary
+    /// service and the brew-day control (E04). A recipe opens the editor (E02, T3.9) on the iPad
+    /// and the read-only reader on the iPhone.
     private func batchSummary(_ row: RecipeBatchListRow) -> AnyView? {
-        guard let live, case .batch(let item) = row else { return nil }
-        let service = LiveIPadE15BatchSummaryService(api: live.api, workspace: live.workspace)
-        return AnyView(
-            BrewDayEntry(live: live, batchID: item.id) {
-                IPadE15BatchSummaryView(service: service, batchID: item.id)
-            }
-        )
+        guard let live else { return nil }
+        switch row {
+        case .batch(let item):
+            let service = LiveIPadE15BatchSummaryService(api: live.api, workspace: live.workspace)
+            return AnyView(
+                BrewDayEntry(live: live, batchID: item.id) {
+                    IPadE15BatchSummaryView(service: service, batchID: item.id)
+                }
+            )
+        case .recipe(let item):
+            let service = LiveRecipeEditorService(api: live.api, workspace: live.workspace)
+            return AnyView(
+                RecipeDetailView(
+                    service: service,
+                    recipeID: item.id,
+                    isPad: UIDevice.current.userInterfaceIdiom == .pad
+                )
+            )
+        }
     }
 
     /// Finds the workspace once. A ready list is kept when the tab appears again.
