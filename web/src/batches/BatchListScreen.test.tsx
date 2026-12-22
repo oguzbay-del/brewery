@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const api = vi.hoisted(() => ({
   listBatches: vi.fn(),
   getBatchSummary: vi.fn(),
+  updateTastingNote: vi.fn(),
+  TASTING_NOTE_MAX: 4000,
 }));
 
 const brewDayApi = vi.hoisted(() => ({
@@ -24,6 +26,7 @@ import BatchListScreen from './BatchListScreen';
 beforeEach(() => {
   api.listBatches.mockReset();
   api.getBatchSummary.mockReset();
+  api.updateTastingNote.mockReset();
   brewDayApi.listBrewDaySteps.mockReset();
   brewDayApi.getBrewDayPackage.mockReset();
   brewDayApi.updateBrewDayStep.mockReset();
@@ -191,6 +194,30 @@ describe('BatchListScreen', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByText('Summary')).not.toBeInTheDocument();
+  });
+
+  it('saves the tasting note with the route workspace and the server batch shape', async () => {
+    api.listBatches.mockResolvedValue({
+      items: [{ id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'brewing' }],
+      next_cursor: null,
+    });
+    // The server `Batch` has no workspace_id: the route gives the workspace.
+    api.getBatchSummary.mockResolvedValue({
+      batch: { id: 'batch-1', code: 'B-0001', version: 3, tasting_note: null },
+      plan: { volume_l: 20 },
+      actual: { volume_l: 19.5 },
+      steps: { done: 3, total: 7, items: [] },
+    });
+    api.updateTastingNote.mockResolvedValue({ id: 'batch-1', version: 4, tasting_note: 'Crisp.' });
+    render(<BatchListScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: /House IPA/ }));
+    const field = await screen.findByLabelText('Write the tasting note');
+    expect(field).not.toBeDisabled();
+    fireEvent.change(field, { target: { value: 'Crisp.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save tasting note' }));
+    await waitFor(() =>
+      expect(api.updateTastingNote).toHaveBeenCalledWith('ws-1', 'batch-1', 'Crisp.', 3),
+    );
   });
 
   it('shows a summary error and retries without losing the batch list', async () => {

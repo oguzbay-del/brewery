@@ -161,6 +161,15 @@ class TransportTests(unittest.TestCase):
         self.assertEqual(len(result["findings"]), 1)
         self.assertNotIn(self.key, json.dumps(result))
 
+    def test_fenced_reply_is_accepted_and_prompt_forbids_fences(self):
+        content = ('```json\n{"findings":[{"severity":"P2","path":"web/src/a.ts",'
+                   '"line":10,"message":"Check the null case."}]}\n```')
+        client = Client(envelope(content))
+        result = self.invoke(client)
+        self.assertEqual([f["line"] for f in result["findings"]], [10])
+        system = json.loads(client.calls[0][0].data)["messages"][0]["content"]
+        self.assertIn("Do not use Markdown or code fences.", system)
+
     def test_default_opener_has_no_proxy_and_no_redirect(self):
         built = []
         real = urllib.request.build_opener
