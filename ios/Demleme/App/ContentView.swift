@@ -138,6 +138,18 @@ struct ContentView: View {
                 ScanView(store: scanStore, batch: batchStore, modules: store)
             }
         }
+        .toolbar {
+            if !isPad, !fieldView, let live {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        PhoneMoreView(live: live)
+                    } label: {
+                        Label(PhoneMoreText.text("title"), systemImage: "square.grid.2x2")
+                    }
+                    .accessibilityIdentifier("shell.phone_more")
+                }
+            }
+        }
     }
 
     @ViewBuilder
@@ -163,8 +175,10 @@ struct ContentView: View {
         .background(DemlemeColor.bg.ignoresSafeArea())
     }
 
-    /// Kegs: the iPad shows E23 (`pane-keg`) with the live keg service. The iPhone and the
-    /// UI test fixtures keep the write button only.
+    /// Kegs: the iPad shows E23 (`pane-keg`) with the live keg service. The iPhone shows the keg
+    /// batch scan of the field view (E24 `pane-sh`, concept "Saha › fıçı tarandı"): the keg list,
+    /// creation and label printing are not on the iPhone (plan › iPhone kapsamı). Without a live
+    /// API (UI test fixtures) the batch scan uses the fixture scan service.
     @ViewBuilder
     private var containers: some View {
         if isPad, let live {
@@ -172,12 +186,10 @@ struct ContentView: View {
                 store: IPadE23ContainerStore(service: LiveKegService(api: live.api, workspace: live.workspace))
             )
         } else {
-            ModuleWriteButton(
-                moduleID: "production",
-                store: store,
-                title: UiText.text("containers.create_title"),
-                action: {}
-            )
+            ScrollView {
+                BatchScanView(store: batchStore, modules: store)
+                    .padding(DemlemeMetric.space4)
+            }
         }
     }
 

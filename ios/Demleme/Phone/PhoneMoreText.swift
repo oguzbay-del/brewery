@@ -1,0 +1,84 @@
+import Foundation
+
+/// Text of the iPhone "More" list and its delivery screens. The catalog key `phone_more.<key>`
+/// wins when it exists; the table below gives the Turkish and English text until then.
+enum PhoneMoreText {
+    static func text(_ key: String, locale: KatalogLocale = .device) -> String {
+        let table = locale == .tr ? turkish : english
+        return UiText.text("phone_more.\(key)", locale: locale, fallback: table[key] ?? key)
+    }
+
+    static func title(_ screen: PhoneMoreScreen, locale: KatalogLocale = .device) -> String {
+        text("title_\(screen.rawValue)", locale: locale)
+    }
+
+    /// Texts of one delivery screen. The read-only screens have no action title.
+    static func deliveryText(_ screen: PhoneDeliveryScreen, locale: KatalogLocale = .device) -> PhoneDeliveryText {
+        let key = screen.rawValue.lowercased()
+        return PhoneDeliveryText(
+            title: text("title_\(key)", locale: locale),
+            emptyTitle: text("empty_\(key)", locale: locale),
+            emptyMessage: text("empty_message", locale: locale),
+            searchPlaceholder: screen == .e36 ? UiText.text("search.title", locale: locale) : nil,
+            actionTitle: nil,
+            errorTitle: text("error", locale: locale),
+            retryTitle: text("retry", locale: locale)
+        )
+    }
+
+    /// The calendar list range: today and the next 60 days, as `YYYY-MM-DD` in the device time zone.
+    static func calendarRequest(from start: Date, calendar: Calendar = .current) -> PhoneDeliveryRequest {
+        let end = calendar.date(byAdding: .day, value: 60, to: start) ?? start
+        var request = PhoneDeliveryRequest()
+        request.from = day(start, calendar: calendar)
+        request.to = day(end, calendar: calendar)
+        return request
+    }
+
+    private static func day(_ date: Date, calendar: Calendar) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    static let english: [String: String] = [
+        "title": "More",
+        "section_recipe": "Recipe and library",
+        "section_plan": "Calendar and search",
+        "section_account": "Account",
+        "title_e13": "Mash and yeast",
+        "title_e17": "Ingredient library",
+        "title_e27": "Fermentation profiles",
+        "title_e32": "Calendar",
+        "title_e33": "Mead, cider and seltzer",
+        "title_e36": "Search",
+        "title_e48": "Account",
+        "empty_e27": "No fermentation profiles",
+        "empty_e32": "No planned batches",
+        "empty_e33": "No mead, cider or seltzer recipes",
+        "empty_e36": "No results",
+        "empty_message": "Nothing to show yet.",
+        "error": "The list could not be loaded.",
+        "retry": "Try again",
+    ]
+
+    static let turkish: [String: String] = [
+        "title": "Diğer",
+        "section_recipe": "Tarif ve kütüphane",
+        "section_plan": "Takvim ve arama",
+        "section_account": "Hesap",
+        "title_e13": "Mash ve maya",
+        "title_e17": "Malzeme kütüphanesi",
+        "title_e27": "Fermantasyon profilleri",
+        "title_e32": "Takvim",
+        "title_e33": "Mead, cider ve seltzer",
+        "title_e36": "Arama",
+        "title_e48": "Hesap",
+        "empty_e27": "Fermantasyon profili yok",
+        "empty_e32": "Planlanmış parti yok",
+        "empty_e33": "Mead, cider veya seltzer tarifi yok",
+        "empty_e36": "Sonuç yok",
+        "empty_message": "Henüz gösterilecek bir şey yok.",
+        "error": "Liste yüklenemedi.",
+        "retry": "Tekrar dene",
+    ]
+}
