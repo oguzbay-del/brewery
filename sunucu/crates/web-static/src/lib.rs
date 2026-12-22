@@ -1,4 +1,6 @@
 //! Static file service with SPA fallback, cache headers and security headers.
+//! It also serves the Apple app site association file, so that the e-mail sign-in link
+//! (`/auth/email?token=...`) opens the iOS app when it is installed (universal link).
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -7,6 +9,7 @@ use axum::Router;
 use axum::body::Body;
 use axum::extract::State;
 use axum::http::{HeaderValue, Method, Request, Response, StatusCode, header};
+use axum::routing::get;
 
 const CSP: &str = "default-src 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
 const HSTS: &str = "max-age=31536000; includeSubDomains";
@@ -17,11 +20,92 @@ const CACHE_OTHER: &str = "public, max-age=3600";
 /// so API and internal paths are never answered with the SPA page.
 const NO_FALLBACK_PREFIXES: [&str; 2] = ["/internal", "/v1"];
 
-/// Builds the router that serves `root`.
+/// Path of the Apple app site association file (universal links).
+pub const AASA_PATH: &str = "/.well-known/apple-app-site-association";
+
+/// The iOS app that the web domain is associated with (universal links).
+///
+/// The app id is `<team id>.<bundle id>`. Both parts come from the environment
+/// (`APPLE_TEAM_ID`, `IOS_BUNDLE_ID`). They are public values, not secrets.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AppLinks {
+    app_id: String,
+}
+
+impl AppLinks {
+    /// Makes the value from a team id and a bundle id. Returns `None` when a value is
+    /// empty or has characters that Apple does not allow.
+    #[must_use]
+    pub fn new(team_id: &str, bundle_id: &str) -> Option<Self> {
+        let team_id = team_id.trim();
+        let bundle_id = bundle_id.trim();
+        let team_ok = team_id.len() == 10 && team_id.bytes().all(|b| b.is_ascii_alphanumeric());
+        let bundle_ok = !bundle_id.is_empty()
+            && bundle_id.len() <= 155
+            && !bundle_id.starts_with('.')
+            && !bundle_id.ends_with('.')
+            && bundle_id
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-');
+        (team_ok && bundle_ok).then(|| Self {
+            app_id: format!("{team_id}.{bundle_id}"),
+        })
+    }
+
+    /// Reads `APPLE_TEAM_ID` and `IOS_BUNDLE_ID` with `lookup`. Missing values give `None`.
+    pub fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Option<Self> {
+        Self::new(&lookup("APPLE_TEAM_ID")?, &lookup("IOS_BUNDLE_ID")?)
+    }
+
+    /// The JSON body. Only the e-mail sign-in path opens the app; every other path stays
+    /// on the web. The id has only checked characters, so no JSON escaping is necessary.
+    fn body(&self) -> String {
+        format!(
+            concat!(
+                r#"{{"applinks":{{"details":[{{"appIDs":["{id}"],"components":["#,
+                r#"{{"/":"/auth/email","?":{{"token":"?*"}},"comment":"E-mail sign-in link (E62)"}}"#,
+                r#"]}}]}}}}"#
+            ),
+            id = self.app_id
+        )
+    }
+}
+
+#[derive(Clone)]
+struct Site {
+    root: Arc<PathBuf>,
+    app_links: Option<Arc<AppLinks>>,
+}
+
+/// Builds the router that serves `root`, without an app association.
 pub fn router(root: impl Into<PathBuf>) -> Router {
+    router_with_app_links(root, None)
+}
+
+/// Builds the router that serves `root`. With `app_links`, it also serves the Apple app
+/// site association file; without it, that path is `404`.
+pub fn router_with_app_links(root: impl Into<PathBuf>, app_links: Option<AppLinks>) -> Router {
+    let site = Site {
+        root: Arc::new(root.into()),
+        app_links: app_links.map(Arc::new),
+    };
     Router::new()
+        .route(AASA_PATH, get(app_site_association))
         .fallback(serve)
-        .with_state(Arc::new(root.into()))
+        .with_state(site)
+}
+
+/// Apple reads this file without redirects, as `application/json`.
+async fn app_site_association(State(site): State<Site>, method: Method) -> Response<Body> {
+    let Some(links) = site.app_links else {
+        return error(StatusCode::NOT_FOUND);
+    };
+    let body = if method == Method::HEAD {
+        Vec::new()
+    } else {
+        links.body().into_bytes()
+    };
+    finish(StatusCode::OK, Some(CACHE_OTHER), "application/json", body)
 }
 
 fn content_type(path: &str) -> &'static str {
@@ -134,7 +218,8 @@ fn is_no_fallback(path: &str) -> bool {
     })
 }
 
-async fn serve(State(root): State<Arc<PathBuf>>, req: Request<Body>) -> Response<Body> {
+async fn serve(State(site): State<Site>, req: Request<Body>) -> Response<Body> {
+    let root = site.root;
     let head = req.method() == Method::HEAD;
     if req.method() != Method::GET && !head {
         return error(StatusCode::METHOD_NOT_ALLOWED);
@@ -362,5 +447,64 @@ mod tests {
             assert_eq!(r.status(), StatusCode::OK, "{uri}");
             assert_eq!(hdr(&r, "content-type"), ct, "{uri}");
         }
+    }
+
+    async fn get_with(app: Router, uri: &str) -> Response<Body> {
+        app.oneshot(Request::builder().uri(uri).body(Body::empty()).unwrap())
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn app_site_association_is_served_when_configured() {
+        let fx = Fixture::new("aasa");
+        let links = AppLinks::new("ABCDE12345", "app.demleme.Demleme").unwrap();
+        let r = get_with(router_with_app_links(&fx.0, Some(links)), AASA_PATH).await;
+        assert_eq!(r.status(), StatusCode::OK);
+        assert_eq!(hdr(&r, "content-type"), "application/json");
+        assert_eq!(hdr(&r, "x-content-type-options"), "nosniff");
+        let body = http_body_util::BodyExt::collect(r.into_body())
+            .await
+            .unwrap()
+            .to_bytes();
+        let text = std::str::from_utf8(&body).unwrap();
+        assert_eq!(
+            text,
+            r#"{"applinks":{"details":[{"appIDs":["ABCDE12345.app.demleme.Demleme"],"components":[{"/":"/auth/email","?":{"token":"?*"},"comment":"E-mail sign-in link (E62)"}]}]}}"#
+        );
+    }
+
+    #[tokio::test]
+    async fn app_site_association_is_404_without_config() {
+        let fx = Fixture::new("aasa-off");
+        let r = get(&fx, AASA_PATH).await;
+        assert_eq!(r.status(), StatusCode::NOT_FOUND);
+        assert_eq!(hdr(&r, "x-content-type-options"), "nosniff");
+    }
+
+    #[test]
+    fn app_links_reject_bad_values() {
+        assert!(AppLinks::new("", "app.demleme.Demleme").is_none());
+        assert!(AppLinks::new("ABCDE1234", "app.demleme.Demleme").is_none());
+        assert!(AppLinks::new("ABCDE1234\"", "app.demleme.Demleme").is_none());
+        assert!(AppLinks::new("ABCDE12345", "").is_none());
+        assert!(AppLinks::new("ABCDE12345", "app\"x").is_none());
+        assert!(AppLinks::new("ABCDE12345", ".app").is_none());
+        assert!(AppLinks::new(" ABCDE12345 ", " app.demleme-x.Demleme ").is_some());
+    }
+
+    #[test]
+    fn app_links_from_lookup_needs_both_values() {
+        let only_team = |k: &str| (k == "APPLE_TEAM_ID").then(|| "ABCDE12345".to_owned());
+        assert!(AppLinks::from_lookup(only_team).is_none());
+        let both = |k: &str| match k {
+            "APPLE_TEAM_ID" => Some("ABCDE12345".to_owned()),
+            "IOS_BUNDLE_ID" => Some("app.demleme.Demleme".to_owned()),
+            _ => None,
+        };
+        assert_eq!(
+            AppLinks::from_lookup(both),
+            AppLinks::new("ABCDE12345", "app.demleme.Demleme")
+        );
     }
 }

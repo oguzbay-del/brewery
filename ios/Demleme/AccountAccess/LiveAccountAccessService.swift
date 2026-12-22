@@ -1,7 +1,8 @@
 import Foundation
 
 /// Uses only account and authentication operations from the generated OpenAPI client.
-/// Session persistence remains with the app integration owner.
+/// Session persistence remains with the app integration owner (issue #1799 keeps the token
+/// of `verifyEmailLink` and `signInWithApple` in the Keychain).
 struct LiveAccountAccessService: AccountAccessService {
     let api: APIClient
 
@@ -25,6 +26,38 @@ struct LiveAccountAccessService: AccountAccessService {
                     device_name: deviceName,
                     remember: false,
                     token: token
+                )))
+            )
+        }
+        guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        return try decode(LoginResponseDTO.self, from: capture).value
+    }
+
+    func createSignInNonce() async throws -> String {
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.auth_nonce_create(.init())
+        }
+        guard case .created = output else { throw APIError.unexpected(status: 0) }
+        return try decode(NonceDTO.self, from: capture).nonce
+    }
+
+    func signInWithApple(
+        credential: AppleSignInCredential,
+        nonce: String,
+        deviceName: String?
+    ) async throws -> EmailSignInResult {
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
+            try await api.client.auth_apple_login(
+                .init(body: .json(.init(
+                    authorization_code: credential.authorizationCode,
+                    client: .ios,
+                    device_name: deviceName,
+                    display_name: credential.displayName,
+                    id_token: credential.identityToken,
+                    nonce: nonce,
+                    remember: false
                 )))
             )
         }
@@ -102,6 +135,10 @@ private struct EmailStartDTO: Decodable {
     let expiresIn: Int
 
     var value: EmailLinkResult { .init(expiresIn: expiresIn) }
+}
+
+private struct NonceDTO: Decodable {
+    let nonce: String
 }
 
 private struct LoginResponseDTO: Decodable {

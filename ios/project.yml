@@ -46,11 +46,23 @@ targets:
     buildToolPlugins:
       - plugin: OpenAPIGenerator
         package: swift-openapi-generator
+    # E62 sign-in: Sign in with Apple, and the e-mail sign-in link as a universal link on the
+    # web domain (the web host serves /.well-known/apple-app-site-association).
+    # XcodeGen writes this file from the properties below.
+    entitlements:
+      path: Demleme/Demleme.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
+        com.apple.developer.associated-domains:
+          - applinks:$(GRISTORA_APP_LINK_DOMAIN)
     settings:
       base:
         INFOPLIST_FILE: Demleme/Info.plist
         # Server base URL read by APIConfiguration. Override per build configuration.
         GRISTORA_API_BASE_URL: "http://localhost:8080"
+        # Web host of the universal links (the `app.` host). Placeholder, to be changed per
+        # build configuration. Read by SignInLink and used in the entitlements.
+        GRISTORA_APP_LINK_DOMAIN: "app.demleme.invalid"
         PRODUCT_BUNDLE_IDENTIFIER: app.demleme.Demleme
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: tint
         GENERATE_INFOPLIST_FILE: YES
