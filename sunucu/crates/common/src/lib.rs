@@ -3,6 +3,7 @@
 pub mod catalog;
 pub mod config;
 pub mod error;
+pub mod forwarded;
 #[cfg(feature = "http")]
 pub mod http;
 #[cfg(feature = "otel")]

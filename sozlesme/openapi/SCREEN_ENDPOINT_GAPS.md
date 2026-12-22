@@ -55,7 +55,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E40 | Existing | `shareddevices_members`, `shareddevices_switch`, `shareddevices_lock` | team; `none` for switch/members by contract | No | Shared-device PIN behavior is already contract-owned. |
 | E41 | Existing | `invitations_create`, `invitations_list`, `invitations_revoke`, `roles_*` | team; `users.manage` | No | None in the endpoint contract. |
 | E42 | Contract only | `audit_list` | core; `workspace.manage` | No | The audit-read handler is a stub and no route is bound. |
-| E43 | Partial | `batchactual_*`, `batch_summary`, `stock_movement_list` | core, stock | No | No quality-deviation record lifecycle endpoint. |
+| E43 | Partial | `batchactual_*`, `batch_summary`, `stock_movement_list`, `batchdeviation_list`, `batchdeviation_update` | core, stock | No | Two-state deviation lifecycle (open, resolved) is served by `batchdeviation_list` and `batchdeviation_update`; no manual create. The screen is not bound yet. |
 | E44 | Existing | `scan_resolve`, `label_print` | production; `field.view`, `container.manage` | No | The earlier "label info absent" claim is not accurate: scan resolution returns target and actions. |
 | E45 | Contract only | `tank_tour_get` | core; `recipe.view` | No | The handler returns 503 and no route is bound. `production_today` is not a tank tour. The contract has `next_task` and the stored measurement kinds `sg`, `temp_c`, `ph`. |
 | E46 | Existing | `batch_create`, `recipe_version_publish` | core; batch/recipe permissions | No | None in the endpoint contract. |

@@ -56,6 +56,12 @@ final class AccountAccessStore {
     private(set) var isLoading = false
     private(set) var isSaving = false
     private(set) var isSignedOut = false
+    /// Raw nonce for the next Sign in with Apple request. Single use, valid 10 minutes.
+    private(set) var appleNonce: String?
+    /// True when the Apple ceremony or the Apple sign-in call failed (not a user cancel).
+    private(set) var appleSignInFailed = false
+    /// True while the store sends an e-mail link token from a universal link.
+    private(set) var isVerifyingLink = false
 
     init(service: AccountAccessService, sessionService: (any AccountSessionService)? = nil) {
         self.service = service
@@ -116,6 +122,57 @@ final class AccountAccessStore {
                 deviceName: deviceName
             )
         }
+    }
+
+    /// Verifies the token of an e-mail sign-in link that opened the app (universal link).
+    func verifyOpenedLink(token: String, deviceName: String? = nil) async -> Bool {
+        isVerifyingLink = true
+        defer { isVerifyingLink = false }
+        return await verifyEmailLink(token: token, deviceName: deviceName)
+    }
+
+    /// Gets a fresh nonce for the next Apple request. Call it before the user taps the
+    /// Apple button: the button asks for the hashed nonce synchronously.
+    func prepareAppleSignIn() async {
+        do {
+            appleNonce = try await service.createSignInNonce()
+        } catch {
+            appleNonce = nil
+            failure = AccountAccessFailure(error: error)
+        }
+    }
+
+    /// The value for `ASAuthorizationAppleIDRequest.nonce`, or `nil` without a nonce.
+    var hashedAppleNonce: String? {
+        appleNonce.map(AppleSignIn.hashedNonce)
+    }
+
+    /// Sends a finished Apple ceremony to the server. The nonce is used once, so the store
+    /// gets a new one after each try.
+    func signInWithApple(_ credential: AppleSignInCredential, deviceName: String? = nil) async -> Bool {
+        guard !isSaving, let nonce = appleNonce else { return false }
+        appleNonce = nil
+        appleSignInFailed = false
+        let ok = await save {
+            self.signInResult = try await self.service.signInWithApple(
+                credential: credential,
+                nonce: nonce,
+                deviceName: deviceName
+            )
+        }
+        if !ok {
+            appleSignInFailed = true
+            let failure = failure
+            await prepareAppleSignIn()
+            self.failure = failure
+        }
+        return ok
+    }
+
+    /// Records a failed Apple ceremony. A user cancel shows nothing.
+    func appleCeremonyFailed(_ error: AppleSignInError) {
+        guard error != .canceled else { return }
+        appleSignInFailed = true
     }
 
     func signOut(_ session: AccountSessionSummary) async -> Bool {

@@ -154,6 +154,7 @@
     "nav.settings_devices": "Devices",
     "recipe_links.label": "Recipe actions",
     "recipe_links.scale": "Scale",
+    "recipe_links.water": "Water and mash pH",
     "recipe_links.explanation": "How it was calculated",
     "recipe_links.compare": "Compare with version {number}",
     "batch_links.quality": "Quality and release"
@@ -313,6 +314,7 @@
     "nav.settings_devices": "Cihazlar",
     "recipe_links.label": "Tarif işlemleri",
     "recipe_links.scale": "Ölçekle",
+    "recipe_links.water": "Su ve mash pH",
     "recipe_links.explanation": "Nasıl hesaplandı",
     "recipe_links.compare": "{number}. sürümle karşılaştır",
     "batch_links.quality": "Kalite ve serbest bırakma"

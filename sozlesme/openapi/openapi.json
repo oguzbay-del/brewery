@@ -1056,7 +1056,7 @@
             "type": "string"
           },
           "kind": {
-            "description": "Kind, for example `ingredient_amount` or a manual quality kind.",
+            "description": "Kind, for example `ingredient_amount`.",
             "type": "string"
           },
           "line_ref": {
@@ -1111,7 +1111,7 @@
             ]
           },
           "status": {
-            "description": "`open`, `acknowledged` or `resolved`.",
+            "description": "`open` or `resolved`.",
             "type": "string"
           }
         },
@@ -1151,7 +1151,7 @@
             ]
           },
           "status": {
-            "description": "`open`, `acknowledged` or `resolved`. Reopen is allowed.",
+            "description": "`open` or `resolved`. A resolved record cannot be reopened.",
             "type": [
               "string",
               "null"
@@ -6691,33 +6691,6 @@
         },
         "required": [
           "recipe_version_id"
-        ],
-        "type": "object"
-      },
-      "NewBatchDeviation": {
-        "additionalProperties": false,
-        "description": "Body that logs a manual deviation.",
-        "properties": {
-          "kind": {
-            "description": "Kind of the deviation.",
-            "type": "string"
-          },
-          "measured_value": {
-            "description": "Measured value.",
-            "format": "double",
-            "type": [
-              "number",
-              "null"
-            ]
-          },
-          "note": {
-            "description": "Note.",
-            "type": "string"
-          }
-        },
-        "required": [
-          "kind",
-          "note"
         ],
         "type": "object"
       },
@@ -14355,7 +14328,7 @@
             ]
           },
           "water_snapshot": {
-            "description": "Water profile snapshot.",
+            "description": "Water profile snapshot (B9): `{source, target_ph, ph_model}`. `source` is the source\nwater, a copy of a water profile: `water_profile_id`, `name`, `calcium_mg_l`,\n`magnesium_mg_l`, `sodium_mg_l`, `sulfate_mg_l`, `chloride_mg_l`, `bicarbonate_mg_l`,\n`ph`. `target_ph` is the target mash pH (default 5.2); `ph_model` is `mph3` (default) or\n`bw`. Without `source` the summary has no `water_profile`.",
             "type": [
               "object",
               "null"
@@ -34363,7 +34336,7 @@
             }
           },
           {
-            "description": "`open`, `acknowledged` or `resolved`",
+            "description": "`open` or `resolved`",
             "in": "query",
             "name": "status",
             "required": false,
@@ -34610,408 +34583,6 @@
         "x-concurrency": "none",
         "x-module": "core",
         "x-permission": "recipe.view"
-      },
-      "post": {
-        "operationId": "batchdeviation_create",
-        "parameters": [
-          {
-            "description": "Workspace",
-            "in": "path",
-            "name": "workspace_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Batch",
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NewBatchDeviation"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "example": {
-                  "actual": 1.046,
-                  "id": "0192f1c07a3b7000800000000000000b",
-                  "kind": "gravity_miss",
-                  "line_ref": null,
-                  "note": "Mash too short",
-                  "opened_at": "2026-11-28T12:00:00Z",
-                  "percent": null,
-                  "planned": 1.052,
-                  "resolved_at": null,
-                  "resolved_by": null,
-                  "status": "open"
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/BatchDeviation"
-                }
-              }
-            },
-            "description": "The created record"
-          },
-          "400": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "malformed_request": {
-                    "summary": "Malformed request",
-                    "value": {
-                      "code": "malformed_request",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 400,
-                      "title": "Malformed request",
-                      "type": "/errors/malformed_request"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Malformed request"
-          },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "unauthenticated": {
-                    "summary": "Unauthenticated",
-                    "value": {
-                      "code": "unauthenticated",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 401,
-                      "title": "Unauthenticated",
-                      "type": "/errors/unauthenticated"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Unauthenticated"
-          },
-          "403": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "forbidden": {
-                    "summary": "Forbidden",
-                    "value": {
-                      "code": "forbidden",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 403,
-                      "title": "Forbidden",
-                      "type": "/errors/forbidden"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "not_found": {
-                    "summary": "Not found",
-                    "value": {
-                      "code": "not_found",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 404,
-                      "title": "Not found",
-                      "type": "/errors/not_found"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Not found"
-          },
-          "409": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "conflict": {
-                    "summary": "Conflict",
-                    "value": {
-                      "code": "conflict",
-                      "errors": [
-                        {
-                          "code": "last_admin",
-                          "field": "/role_id"
-                        }
-                      ],
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 409,
-                      "title": "Conflict",
-                      "type": "/errors/conflict"
-                    }
-                  },
-                  "idempotency_in_progress": {
-                    "summary": "Request with this idempotency key is in progress",
-                    "value": {
-                      "code": "idempotency_in_progress",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 409,
-                      "title": "Request with this idempotency key is in progress",
-                      "type": "/errors/idempotency_in_progress"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Conflict; Request with this idempotency key is in progress",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before retrying",
-                "schema": {
-                  "minimum": 0,
-                  "type": "integer"
-                }
-              }
-            }
-          },
-          "413": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "payload_too_large": {
-                    "summary": "Payload too large",
-                    "value": {
-                      "code": "payload_too_large",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 413,
-                      "title": "Payload too large",
-                      "type": "/errors/payload_too_large"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Payload too large"
-          },
-          "415": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "unsupported_media_type": {
-                    "summary": "Unsupported media type",
-                    "value": {
-                      "code": "unsupported_media_type",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 415,
-                      "title": "Unsupported media type",
-                      "type": "/errors/unsupported_media_type"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Unsupported media type"
-          },
-          "422": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "idempotency_mismatch": {
-                    "summary": "Idempotency key reused with a different request",
-                    "value": {
-                      "code": "idempotency_mismatch",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 422,
-                      "title": "Idempotency key reused with a different request",
-                      "type": "/errors/idempotency_mismatch"
-                    }
-                  },
-                  "validation_failed": {
-                    "summary": "Validation failed",
-                    "value": {
-                      "code": "validation_failed",
-                      "errors": [
-                        {
-                          "code": "out_of_range",
-                          "field": "/fermentables/0/amount_kg",
-                          "params": {
-                            "max": 1000,
-                            "min": 0
-                          }
-                        }
-                      ],
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 422,
-                      "title": "Validation failed",
-                      "type": "/errors/validation_failed"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Validation failed; Idempotency key reused with a different request"
-          },
-          "426": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "upgrade_required": {
-                    "summary": "Upgrade required",
-                    "value": {
-                      "code": "upgrade_required",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 426,
-                      "title": "Upgrade required",
-                      "type": "/errors/upgrade_required"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Upgrade required"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "rate_limited": {
-                    "summary": "Rate limited",
-                    "value": {
-                      "code": "rate_limited",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 429,
-                      "title": "Rate limited",
-                      "type": "/errors/rate_limited"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Rate limited",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before retrying",
-                "schema": {
-                  "minimum": 0,
-                  "type": "integer"
-                }
-              }
-            }
-          },
-          "500": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "internal": {
-                    "summary": "Internal error",
-                    "value": {
-                      "code": "internal",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 500,
-                      "title": "Internal error",
-                      "type": "/errors/internal"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Internal error"
-          },
-          "503": {
-            "content": {
-              "application/problem+json": {
-                "examples": {
-                  "unavailable": {
-                    "summary": "Service unavailable",
-                    "value": {
-                      "code": "unavailable",
-                      "request_id": "0192f1c07a3b7000800000000000000a",
-                      "status": 503,
-                      "title": "Service unavailable",
-                      "type": "/errors/unavailable"
-                    }
-                  }
-                },
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            },
-            "description": "Service unavailable",
-            "headers": {
-              "Retry-After": {
-                "description": "Seconds to wait before retrying",
-                "schema": {
-                  "minimum": 0,
-                  "type": "integer"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "cookie": []
-          },
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Logs a manual deviation record, for example off-flavor or a gravity miss.",
-        "tags": [
-          "batches"
-        ],
-        "x-concurrency": "append",
-        "x-module": "core",
-        "x-permission": "batch.record"
       }
     },
     "/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}": {
@@ -35438,7 +35009,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changes the status or the note of a deviation record. Open to acknowledged to resolved; reopen is allowed.",
+        "summary": "Changes the status or the note of a deviation record. A resolved record cannot be reopened.",
         "tags": [
           "batches"
         ],
@@ -73241,7 +72812,7 @@
                 }
               }
             },
-            "description": "The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature"
+            "description": "The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature. `water_profile` is the water chemistry of the source water in `water_snapshot` with the water additions: the fields of `tool_water_calculate` (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a concentration), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. `mash_ph` is `null` for kinds without a mash"
           },
           "400": {
             "content": {

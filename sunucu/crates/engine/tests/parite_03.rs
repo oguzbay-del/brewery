@@ -537,3 +537,37 @@ fn balance_label(b: water::SulfateChlorideBalance) -> &'static str {
         B::ExtremelyBitter => "Extremely Bitter",
     }
 }
+
+/// A recipe stores a liquid acid as the mass of its solution (`recipe_water_additions`).
+/// The `misc_acid_ra` vectors give the same result when their volume comes back from that mass
+/// through [`water::acid_solution_volume_l`]. The test writes the mass with the density of
+/// spec §5.4a (lactic `1 + 0.237 p`, phosphoric `1 + 0.49 p + 0.365 p²`).
+#[test]
+fn acid_mass_gives_the_misc_acid_ra_vectors() {
+    let cases: Vec<Case> = ortak::load("03")
+        .into_iter()
+        .filter(|c| c.fonk == "misc_acid_ra")
+        .collect();
+    assert!(!cases.is_empty());
+    for c in &cases {
+        let acid = acid(c);
+        let p = c.f("conc") / 100.0;
+        let rho = match acid {
+            Acid::Lactic => 1.0 + 0.237 * p,
+            Acid::Phosphoric => 1.0 + 0.49 * p + 0.365 * p * p,
+            _ => 1.0,
+        };
+        let vol_l = water::acid_solution_volume_l(acid, c.f("vol_l") * rho, c.f("conc"))
+            .expect("finite input");
+        c.check_r(water::misc_acid_ra(&water::MiscAcidRaInput {
+            acid,
+            conc_pct: c.f("conc"),
+            vol_l,
+            f: c.f("f"),
+            w_kg: c.f("w_kg"),
+            t_l_per_kg: c.f("t"),
+        }));
+    }
+    assert!(water::acid_solution_volume_l(Acid::Lactic, f64::NAN, 88.0).is_err());
+    assert!(water::acid_solution_volume_l(Acid::Lactic, 0.004, f64::INFINITY).is_err());
+}

@@ -40,6 +40,9 @@ const E21Route = lazy(() => import('../screens/e21').then((m) => ({ default: m.E
 const E19Route = lazy(() => import('../screens/e19').then((m) => ({ default: m.E19Route })));
 const E27Route = lazy(() => import('../screens/e27').then((m) => ({ default: m.E27Route })));
 const E47Route = lazy(() => import('../screens/e47').then((m) => ({ default: m.E47Route })));
+const E12RecipeRoute = lazy(() =>
+  import('../screens/e12').then((m) => ({ default: m.E12RecipeRoute })),
+);
 const E53Route = lazy(() => import('../screens/e53').then((m) => ({ default: m.E53Route })));
 const CalibrationScreen = lazy(() =>
   import('../screens/web-06').then((m) => ({ default: m.CalibrationScreen })),
@@ -220,6 +223,15 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           recipeId={params.recipeId}
           canWrite={canWrite}
           onCreated={() => go(BATCHES_HASH)}
+        />
+      );
+    case 'E12':
+      if (!params.versionId) return null;
+      return (
+        <E12RecipeRoute
+          workspaceId={workspaceId}
+          versionId={params.versionId}
+          canWrite={canWrite}
         />
       );
     case 'E47':

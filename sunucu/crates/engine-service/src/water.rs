@@ -323,16 +323,23 @@ fn mash_ph_of(
     for (i, a) in p.acids.iter().enumerate() {
         let acid = engine_code(&format!("mash_ph.acids[{i}].acid"), a.acid, Acid::from_code)?;
         let vol_ml = non_negative(&format!("mash_ph.acids[{i}].volume_ml"), a.volume_ml)?;
+        let mass_g = non_negative(&format!("mash_ph.acids[{i}].mass_g"), a.mass_g)?;
         let conc = non_negative(
             &format!("mash_ph.acids[{i}].concentration_pct"),
             a.concentration_pct,
         )?;
+        // mL to L and g to kg are metric prefixes, no unit system change.
+        let acid_l = if mass_g > 0.0 {
+            water::acid_solution_volume_l(acid, mass_g / 1000.0, conc)
+                .map_err(|e| from_engine(&e))?
+        } else {
+            vol_ml / 1000.0
+        };
         acid_ras.push(
             water::misc_acid_ra(&MiscAcidRaInput {
                 acid,
                 conc_pct: conc,
-                // mL to L is a metric prefix, no unit system change.
-                vol_l: vol_ml / 1000.0,
+                vol_l: acid_l,
                 f: water::dissociation_fraction(acid, model, target, ours),
                 w_kg,
                 t_l_per_kg: t,
@@ -1056,17 +1063,34 @@ mod tests {
                 5.4,
             ),
         ] {
-            let mut req = mash_req(vec![grain(4.9, colour, 0)], 3.0, target, ra);
-            req.beersmith_compatible = compat;
-            req.mash_ph.as_mut().unwrap().acids = vec![LiquidAcid {
-                acid: acid as i32,
-                volume_ml: vol_l * 1000.0,
-                concentration_pct: conc,
-            }];
-            let p = calc(req).await.unwrap().mash_ph.unwrap();
-            close(p.grist_ph, 5.6);
-            close(p.adjusted_ph, expected);
-            assert!(p.estimated_ph > p.adjusted_ph);
+            // The same acid as a volume and as the mass of the solution (spec §5.4a density).
+            let q = conc / 100.0;
+            let rho = match acid {
+                AcidKind::Lactic => 1.0 + 0.237 * q,
+                _ => 1.0 + 0.49 * q + 0.365 * q * q,
+            };
+            for liquid in [
+                LiquidAcid {
+                    acid: acid as i32,
+                    volume_ml: vol_l * 1000.0,
+                    concentration_pct: conc,
+                    mass_g: 0.0,
+                },
+                LiquidAcid {
+                    acid: acid as i32,
+                    volume_ml: 0.0,
+                    concentration_pct: conc,
+                    mass_g: vol_l * 1000.0 * rho,
+                },
+            ] {
+                let mut req = mash_req(vec![grain(4.9, colour, 0)], 3.0, target, ra);
+                req.beersmith_compatible = compat;
+                req.mash_ph.as_mut().unwrap().acids = vec![liquid];
+                let p = calc(req).await.unwrap().mash_ph.unwrap();
+                close(p.grist_ph, 5.6);
+                close(p.adjusted_ph, expected);
+                assert!(p.estimated_ph > p.adjusted_ph);
+            }
         }
     }
 

@@ -40,9 +40,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/usr/local/cargo/git,sharing=locked \
     --mount=type=secret,id=build_ca \
     ca=/run/secrets/build_ca; if [ -s "$ca" ]; then export CARGO_HTTP_CAINFO="$ca"; fi; \
-    cargo chef cook --release --locked --recipe-path recipe.json
+    cargo chef cook --release --locked --recipe-path recipe.json --features common/sentry
 # The dependency layer above is identical for every BIN (whole workspace), so
 # BuildKit builds it once; BIN only affects the steps below.
+# Sentry (ADR-0010) is in every image; it stays off until SENTRY_DSN is set.
 ARG BIN
 COPY . .
 COPY --from=proto . /build/sozlesme/proto
@@ -51,7 +52,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=secret,id=build_ca \
     ca=/run/secrets/build_ca; if [ -s "$ca" ]; then export CARGO_HTTP_CAINFO="$ca"; fi; \
     extra=""; if [ "${BIN}" = "migrate" ]; then extra="--bin seed-sample"; fi; \
-    cargo build --release --locked --bin "${BIN}" ${extra} \
+    cargo build --release --locked --features common/sentry --bin "${BIN}" ${extra} \
     && install -D "target/release/${BIN}" /out/service \
     && if [ -n "${extra}" ]; then install -D target/release/seed-sample /out/seed-sample; fi
 

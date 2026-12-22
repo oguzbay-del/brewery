@@ -28,6 +28,10 @@ struct RecipeBatchListView: View {
     var onSelect: (RecipeBatchListRow) -> Void
     /// The detail screen for a selected row, or `nil` when the row has no detail here.
     var detail: ((RecipeBatchListRow) -> AnyView?)?
+    /// An optional toolbar action of the recipe list (E01 "start from template", T3.11).
+    private(set) var recipeAction: AnyView?
+    /// The host changes this value to load the list again, for example after a template copy.
+    private(set) var refreshCount = 0
 
     @State private var request: RecipeBatchListRequest
     @State private var pageRequest = 0
@@ -75,6 +79,14 @@ struct RecipeBatchListView: View {
         _request = State(initialValue: RecipeBatchListRequest(kind: initialKind))
     }
 
+    /// Adds a toolbar action to the recipe list. A new `refreshCount` loads the list again.
+    func recipeListAction(_ action: AnyView?, refreshCount: Int) -> RecipeBatchListView {
+        var copy = self
+        copy.recipeAction = action
+        copy.refreshCount = refreshCount
+        return copy
+    }
+
     private var search: Binding<String> {
         Binding {
             request.kind == .recipes ? request.recipes.query : request.batches.query
@@ -119,6 +131,11 @@ struct RecipeBatchListView: View {
             }
             .searchable(text: search, prompt: Text(labels.search))
             .navigationTitle(title)
+            .toolbar {
+                if request.kind == .recipes, let recipeAction {
+                    ToolbarItem(placement: .primaryAction) { recipeAction }
+                }
+            }
             .task { await store.loadFilters() }
         } detail: {
             if let selected, let view = detail?(selected) {
@@ -127,7 +144,7 @@ struct RecipeBatchListView: View {
                 ContentUnavailableView(labels.selectItem, systemImage: "book.closed")
             }
         }
-        .task(id: LoadRequest(request: request, count: reloadRequest)) { await store.load(request) }
+        .task(id: LoadRequest(request: request, count: reloadRequest + refreshCount)) { await store.load(request) }
         .task(id: pageRequest) {
             if pageRequest > 0 { await store.loadNext(for: request) }
         }

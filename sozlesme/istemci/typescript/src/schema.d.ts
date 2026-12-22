@@ -1094,8 +1094,7 @@ export interface paths {
         /** Lists the deviation records of a batch. */
         get: operations["batchdeviation_list"];
         put?: never;
-        /** Logs a manual deviation record, for example off-flavor or a gravity miss. */
-        post: operations["batchdeviation_create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1115,7 +1114,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Changes the status or the note of a deviation record. Open to acknowledged to resolved; reopen is allowed. */
+        /** Changes the status or the note of a deviation record. A resolved record cannot be reopened. */
         patch: operations["batchdeviation_update"];
         trace?: never;
     };
@@ -4823,7 +4822,7 @@ export interface components {
              * @description Identifier.
              */
             id: string;
-            /** @description Kind, for example `ingredient_amount` or a manual quality kind. */
+            /** @description Kind, for example `ingredient_amount`. */
             kind: string;
             /** @description The plan line that the record refers to. */
             line_ref?: string | null;
@@ -4854,7 +4853,7 @@ export interface components {
              * @description The member who resolved the record.
              */
             resolved_by?: string | null;
-            /** @description `open`, `acknowledged` or `resolved`. */
+            /** @description `open` or `resolved`. */
             status: string;
         };
         /** @description The deviation records of a batch. */
@@ -4866,7 +4865,7 @@ export interface components {
         BatchDeviationPatch: {
             /** @description Note. */
             note?: string | null;
-            /** @description `open`, `acknowledged` or `resolved`. Reopen is allowed. */
+            /** @description `open` or `resolved`. A resolved record cannot be reopened. */
             status?: string | null;
         };
         /** @description The result of one code in a batch scan. */
@@ -7289,18 +7288,6 @@ export interface components {
              * @description Target volume, L (default: the batch volume of the recipe).
              */
             target_volume_l?: number | null;
-        };
-        /** @description Body that logs a manual deviation. */
-        NewBatchDeviation: {
-            /** @description Kind of the deviation. */
-            kind: string;
-            /**
-             * Format: double
-             * @description Measured value.
-             */
-            measured_value?: number | null;
-            /** @description Note. */
-            note: string;
         };
         /** @description Body of `dashboardview_create`. */
         NewDashboardView: {
@@ -11042,7 +11029,13 @@ export interface components {
             target_srm?: number | null;
             /** @description Water addition lines (replaces all). */
             water_additions?: components["schemas"]["WaterAdditionLine"][] | null;
-            /** @description Water profile snapshot. */
+            /**
+             * @description Water profile snapshot (B9): `{source, target_ph, ph_model}`. `source` is the source
+             *     water, a copy of a water profile: `water_profile_id`, `name`, `calcium_mg_l`,
+             *     `magnesium_mg_l`, `sodium_mg_l`, `sulfate_mg_l`, `chloride_mg_l`, `bicarbonate_mg_l`,
+             *     `ph`. `target_ph` is the target mash pH (default 5.2); `ph_model` is `mph3` (default) or
+             *     `bw`. Without `source` the summary has no `water_profile`.
+             */
             water_snapshot?: Record<string, never> | null;
             /** @description Yeast lines (replaces all). */
             yeasts?: components["schemas"]["YeastLine"][] | null;
@@ -19930,7 +19923,7 @@ export interface operations {
     batchdeviation_list: {
         parameters: {
             query?: {
-                /** @description `open`, `acknowledged` or `resolved` */
+                /** @description `open` or `resolved` */
                 status?: string;
             };
             header?: never;
@@ -20001,164 +19994,6 @@ export interface operations {
             };
             /** @description Not found */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Upgrade required */
-            426: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Rate limited */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Service unavailable */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    batchdeviation_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace */
-                workspace_id: string;
-                /** @description Batch */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewBatchDeviation"];
-            };
-        };
-        responses: {
-            /** @description The created record */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "actual": 1.046,
-                     *       "id": "0192f1c07a3b7000800000000000000b",
-                     *       "kind": "gravity_miss",
-                     *       "line_ref": null,
-                     *       "note": "Mash too short",
-                     *       "opened_at": "2026-11-28T12:00:00Z",
-                     *       "percent": null,
-                     *       "planned": 1.052,
-                     *       "resolved_at": null,
-                     *       "resolved_by": null,
-                     *       "status": "open"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["BatchDeviation"];
-                };
-            };
-            /** @description Malformed request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict; Request with this idempotency key is in progress */
-            409: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Payload too large */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unsupported media type */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Validation failed; Idempotency key reused with a different request */
-            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -36271,7 +36106,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature */
+            /** @description The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature. `water_profile` is the water chemistry of the source water in `water_snapshot` with the water additions: the fields of `tool_water_calculate` (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a concentration), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. `mash_ph` is `null` for kinds without a mash */
             200: {
                 headers: {
                     [name: string]: unknown;

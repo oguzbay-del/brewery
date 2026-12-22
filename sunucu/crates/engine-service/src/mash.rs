@@ -4,7 +4,7 @@
 use engine::mash::{
     self, ABOVE_BOILING_C, DecoctVolInput, InfusionAmountInput, InfusionTempInput, RecalcBiabInput,
     RecalcMashInput, SpargeAction as EngineAction, SpargeParams, SpargeVolInput, StepInput,
-    StrikeTempInput, TotalWaterInput, Tun, VolumeChainInput,
+    StrikeTempInput, ThicknessStep, TotalWaterInput, Tun, VolumeChainInput,
 };
 use engine::recipe::{GrainType, GrainUse, RecipeType, StepKind};
 use tonic::{Request, Response, Status};
@@ -113,6 +113,31 @@ fn water_chain(r: &RecipeWaterRequest) -> Result<mash::VolumeChain, Status> {
     Ok(chain)
 }
 
+/// Main mash thickness of the recalculated steps (spec 05 §2.8): every step holds the mash
+/// grain weight, as `RecalculateMash` copies it into each step (spec 05 §2.5).
+fn main_thickness(
+    steps: &[StepInput],
+    results: &[mash::StepResult],
+    w_mash: f64,
+    mash_water: f64,
+) -> Result<f64, Status> {
+    let list: Vec<ThicknessStep> = steps
+        .iter()
+        .zip(results)
+        .map(|(s, x)| ThicknessStep {
+            grain_kg: w_mash,
+            step_c: s.step_c,
+            start_vol_l: x.start_vol_l,
+            tot_infusion_l: x.tot_infusion_l,
+            decoction: s.kind == StepKind::Decoction,
+        })
+        .collect();
+    out(
+        "main_mash_thickness_l_per_kg",
+        mash::main_mash_thickness(&list, mash_water, w_mash),
+    )
+}
+
 /// The water plan of one recipe (`RecipeWater`): the composition of the spec 05 functions.
 fn recipe_water(r: &RecipeWaterRequest) -> Result<RecipeWaterResponse, Status> {
     let recipe_type = engine_code("kind", r.kind, RecipeType::from_code)?;
@@ -213,6 +238,7 @@ fn recipe_water(r: &RecipeWaterRequest) -> Result<RecipeWaterResponse, Status> {
         mash_water_l: out("mash_water_l", mash_water)?,
         sparge_l: out("sparge_l", sparge)?,
         total_water_l: out("total_water_l", total)?,
+        main_mash_thickness_l_per_kg: main_thickness(&steps, &results, w_mash, mash_water)?,
     })
 }
 
@@ -1310,6 +1336,42 @@ mod tests {
         close(r.biab_volume_l, 0.0);
         close(r.sparge_l, 29.0 + 5.007_242_671_211_598 - 22.0);
         close(r.total_water_l, 22.0 + r.sparge_l);
+    }
+
+    // main_mash_thickness 05.json #1 (66 C with 15 L, 72 C with 4 L, 5 kg: 3.0000496...),
+    // #3 (67.5 C with 12 L, 66 C with 6 L: 2.4000396...) and the case without grain or steps.
+    #[tokio::test]
+    async fn recipe_water_gives_the_main_mash_thickness() {
+        for (steps, mash_kg, expected) in [
+            (
+                vec![
+                    step(MashStepKind::Infusion, 66.0, 15.0),
+                    step(MashStepKind::Infusion, 72.0, 4.0),
+                ],
+                5.0,
+                3.000_049_611_315_866,
+            ),
+            (
+                vec![
+                    step(MashStepKind::Infusion, 67.5, 12.0),
+                    step(MashStepKind::Infusion, 66.0, 6.0),
+                ],
+                5.0,
+                2.400_039_689_052_693,
+            ),
+            (vec![], 0.0, 0.0),
+        ] {
+            let r = MashHandler
+                .recipe_water(Request::new(RecipeWaterRequest {
+                    steps,
+                    fermentables: vec![grain(mash_kg, FermentableUse::Mash)],
+                    ..water_req()
+                }))
+                .await
+                .unwrap()
+                .into_inner();
+            close(r.main_mash_thickness_l_per_kg, expected);
+        }
     }
 
     // BIAB: biab_mash_vol #1 (pre-boil 29, deadspace 1, 5 kg: 33.0565...); all water goes into

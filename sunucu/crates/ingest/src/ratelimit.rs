@@ -7,8 +7,8 @@
 //!
 //! The key is a secret. Redis key names hold only the first 16 hex characters of its SHA-256.
 //! Nothing here logs the key. Redis down (or not configured) fails open, as in the API. The
-//! client IP follows the rule of `api::ratelimit`: the first `X-Forwarded-For` entry only when
-//! `TRUST_FORWARDED_FOR` is `1` or `true`, otherwise the socket address.
+//! client IP follows [`common::forwarded`]: the `X-Forwarded-For` entry of the outermost trusted
+//! proxy when `TRUST_FORWARDED_FOR` is on, otherwise the socket address.
 
 use std::{
     future::Future,
@@ -67,8 +67,8 @@ pub struct IngestRateConfig {
     pub device_per_minute: u32,
     /// Failed requests per minute for one client IP.
     pub invalid_per_minute: u32,
-    /// Read the client IP from `X-Forwarded-For` (only behind a trusted proxy).
-    pub trust_forwarded_for: bool,
+    /// Trusted proxies that write `X-Forwarded-For`; `0` reads the socket address only.
+    pub proxy_hops: u8,
 }
 
 impl Default for IngestRateConfig {
@@ -76,17 +76,17 @@ impl Default for IngestRateConfig {
         Self {
             device_per_minute: DEFAULT_DEVICE_PER_MINUTE,
             invalid_per_minute: DEFAULT_INVALID_PER_MINUTE,
-            trust_forwarded_for: false,
+            proxy_hops: 0,
         }
     }
 }
 
 impl IngestRateConfig {
-    /// Reads `INGEST_DEVICE_RATE_PER_MINUTE`, `INGEST_INVALID_KEY_RATE_PER_MINUTE` and
-    /// `TRUST_FORWARDED_FOR` through `lookup`.
+    /// Reads `INGEST_DEVICE_RATE_PER_MINUTE`, `INGEST_INVALID_KEY_RATE_PER_MINUTE`,
+    /// `TRUST_FORWARDED_FOR` and `TRUSTED_PROXY_HOPS` through `lookup`.
     ///
     /// # Errors
-    /// A limit that is not a number.
+    /// A limit that is not a number, or a bad `TRUSTED_PROXY_HOPS`.
     pub fn from_lookup<F>(lookup: F) -> Result<Self, String>
     where
         F: Fn(&str) -> Option<String>,
@@ -109,8 +109,8 @@ impl IngestRateConfig {
                 "INGEST_INVALID_KEY_RATE_PER_MINUTE",
                 defaults.invalid_per_minute,
             )?,
-            trust_forwarded_for: lookup("TRUST_FORWARDED_FOR")
-                .is_some_and(|v| matches!(v.trim(), "1" | "true")),
+            proxy_hops: common::forwarded::proxy_hops(&lookup)
+                .map_err(|reason| format!("TRUSTED_PROXY_HOPS {reason}"))?,
         })
     }
 }
@@ -157,7 +157,7 @@ fn short_hash(secret: &str) -> String {
 #[derive(Debug, Clone, Default)]
 pub struct Caller {
     peer: Option<SocketAddr>,
-    forwarded: Option<String>,
+    forwarded: Vec<Vec<u8>>,
 }
 
 impl<S: Send + Sync> FromRequestParts<S> for Caller {
@@ -171,12 +171,10 @@ impl<S: Send + Sync> FromRequestParts<S> for Caller {
                 .map(|c| c.0),
             forwarded: parts
                 .headers
-                .get("x-forwarded-for")
-                .and_then(|v| v.to_str().ok())
-                .and_then(|v| v.split(',').next())
-                .map(str::trim)
-                .filter(|v| !v.is_empty())
-                .map(str::to_owned),
+                .get_all("x-forwarded-for")
+                .iter()
+                .map(|v| v.as_bytes().to_vec())
+                .collect(),
         })
     }
 }
@@ -271,14 +269,12 @@ impl DeviceLimiter {
 
     /// The caller's IP (rule of the API).
     fn client_ip(&self, caller: &Caller) -> String {
-        if self.config.trust_forwarded_for
-            && let Some(first) = &caller.forwarded
-        {
-            return first.clone();
-        }
-        caller
-            .peer
-            .map_or_else(|| "unknown".to_owned(), |a| a.ip().to_string())
+        let values = caller.forwarded.iter().map(Vec::as_slice);
+        common::forwarded::client_ip(values, self.config.proxy_hops).unwrap_or_else(|| {
+            caller
+                .peer
+                .map_or_else(|| "unknown".to_owned(), |a| a.ip().to_string())
+        })
     }
 
     /// Before the key lookup: has this IP already failed too often in this window?
@@ -369,7 +365,7 @@ mod tests {
         let none = IngestRateConfig::from_lookup(|_| None).unwrap();
         assert_eq!(none.device_per_minute, 12);
         assert_eq!(none.invalid_per_minute, 20);
-        assert!(!none.trust_forwarded_for);
+        assert_eq!(none.proxy_hops, 0);
         let set = IngestRateConfig::from_lookup(|n| match n {
             "INGEST_DEVICE_RATE_PER_MINUTE" => Some("5".into()),
             "INGEST_INVALID_KEY_RATE_PER_MINUTE" => Some(" 7 ".into()),
@@ -378,7 +374,7 @@ mod tests {
         })
         .unwrap();
         assert_eq!((set.device_per_minute, set.invalid_per_minute), (5, 7));
-        assert!(set.trust_forwarded_for);
+        assert_eq!(set.proxy_hops, 1);
         assert!(
             IngestRateConfig::from_lookup(
                 |n| (n == "INGEST_DEVICE_RATE_PER_MINUTE").then(|| "many".into())

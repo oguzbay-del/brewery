@@ -45,6 +45,10 @@ describe('RecipeDetailLinks', () => {
       'href',
       '#/recipes/v3/scale',
     );
+    expect(screen.getByRole('link', { name: 'Water and mash pH' })).toHaveAttribute(
+      'href',
+      '#/recipes/v3/water',
+    );
     expect(screen.getByRole('link', { name: 'How it was calculated' })).toHaveAttribute(
       'href',
       '#/recipes/v3/explanation',
@@ -55,6 +59,7 @@ describe('RecipeDetailLinks', () => {
     expect(match?.params).toMatchObject({ versionId: 'v3', otherVersionId: 'v2' });
     expect(matchScreenRoute('#/recipes/v3/scale')?.route.key).toBe('E47');
     expect(matchScreenRoute('#/recipes/v3/explanation')?.route.key).toBe('E51');
+    expect(matchScreenRoute('#/recipes/v3/water')?.route.key).toBe('E12');
   });
 
   it('follows the version that the user picks in the reader', async () => {
