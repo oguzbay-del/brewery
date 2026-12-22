@@ -291,7 +291,7 @@ describe('RecipeVersionReader', () => {
   it('shows EBC only when the server sends it', async () => {
     api.getRecipeVersion.mockResolvedValue(
       version({
-        calc_summary: { ...calcSummary, color_ebc: 14 } as RecipeVersion['calc_summary'],
+        calc_summary: { ...calcSummary, color_ebc: 14 },
       }),
     );
     render(<RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />);
@@ -302,7 +302,7 @@ describe('RecipeVersionReader', () => {
   it('hides the colour chip when the server sends no colour', async () => {
     api.getRecipeVersion.mockResolvedValue(
       version({
-        calc_summary: { ...calcSummary, color_srm: null } as RecipeVersion['calc_summary'],
+        calc_summary: { ...calcSummary, color_srm: undefined },
       }),
     );
     const { container } = render(

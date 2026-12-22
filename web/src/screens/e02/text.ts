@@ -30,6 +30,10 @@ export interface E02Text {
   publishDenied: string;
   publishFailed: string;
   reload: string;
+  /** The scale chip of the recipe header. It opens the scaling screen (E47). */
+  scale: string;
+  /** The stock badge of an ingredient row. */
+  inStock: string;
 }
 
 const text: Record<E02Locale, E02Text> = {
@@ -62,6 +66,8 @@ const text: Record<E02Locale, E02Text> = {
     publishDenied: 'You do not have the permission for this step.',
     publishFailed: 'The step failed. Try again.',
     reload: 'Load again',
+    scale: 'Scale',
+    inStock: 'In stock',
   },
   tr: {
     editHeading: 'Tarifi düzenle',
@@ -92,6 +98,8 @@ const text: Record<E02Locale, E02Text> = {
     publishDenied: 'Bu adım için yetkin yok.',
     publishFailed: 'Adım tamamlanamadı. Yeniden dene.',
     reload: 'Yeniden yükle',
+    scale: 'Ölçekle',
+    inStock: 'Stokta',
   },
 };
 

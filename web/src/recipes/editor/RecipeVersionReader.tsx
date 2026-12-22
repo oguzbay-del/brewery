@@ -59,15 +59,17 @@ export interface RecipeVersionReaderLabels {
   formatNumber: (value: number) => string;
   /** Colour chip text. The values are the server values, with no unit conversion. */
   colorChip?: (srm: number, ebc: number | null) => string;
-  /** Scale chip text. The chip opens the scaling sheet. */
+  /** Scale chip text. The chip opens the scaling sheet. The chip is hidden without it. */
   scaleChip?: (volumeL: number | null) => string;
-  /** Stock badge text for one ingredient. */
-  stockBadge?: (amount: number) => string;
+  /** Stock badge text for one ingredient. The badge is hidden without it. */
+  stockBadge?: (amount: number, unit: string | null) => string;
 }
 
 export interface RecipeVersionReaderStock {
   /** On-hand amount by ingredient id. The caller passes this when the stock module is on. */
   quantityByIngredientId: Readonly<Record<string, number>>;
+  /** The stock unit by ingredient id, as the server sends it. */
+  unitByIngredientId?: Readonly<Record<string, string>>;
 }
 
 export interface RecipeVersionReaderProps {
@@ -77,7 +79,7 @@ export interface RecipeVersionReaderProps {
   selectedVersionId?: string;
   onVersionSelect?: (version: RecipeVersionSummary) => void;
   /** The existing scaling sheet opener. The scale chip is a plain chip without it. */
-  onScale?: () => void;
+  onScale?: (version: RecipeVersion) => void;
   /** Stock data. The stock badge is hidden when this is missing. */
   stock?: RecipeVersionReaderStock | null;
 }
@@ -107,12 +109,6 @@ type State =
       version: RecipeVersion;
     };
 
-/** Server colour values that the reader can show. `color_ebc` is optional on the server. */
-type SummaryWithColor = {
-  color_srm?: number | null;
-  color_ebc?: number | null;
-};
-
 /** Swatch steps. Presentation only: the number always comes from the server. */
 const SWATCH_BAND_UPPER_BOUNDS = [2, 4, 6, 9, 14, 20, 26, 34];
 
@@ -128,15 +124,6 @@ function defaultColorChip(
 ): string {
   if (ebc == null) return `SRM ${format(srm)}`;
   return `SRM ${format(srm)} · EBC ${format(ebc)}`;
-}
-
-function defaultScaleChip(volumeL: number | null, format: (value: number) => string): string {
-  if (volumeL == null) return 'Scale';
-  return `Scale · ${format(volumeL)} L`;
-}
-
-function defaultStockBadge(amount: number, format: (value: number) => string): string {
-  return `In stock: ${format(amount)}`;
 }
 
 function ingredientIdOf(item: unknown): string | null {
@@ -374,9 +361,8 @@ export function RecipeVersionReader({
   const summary = version.calc_summary;
   const format = labels.formatNumber;
 
-  const colorSummary = summary as SummaryWithColor | undefined;
-  const srm = colorSummary?.color_srm ?? null;
-  const ebc = colorSummary?.color_ebc ?? null;
+  const srm = summary?.color_srm ?? null;
+  const ebc = summary?.color_ebc ?? null;
   const colorChip =
     srm == null
       ? null
@@ -385,14 +371,12 @@ export function RecipeVersionReader({
           text: labels.colorChip ? labels.colorChip(srm, ebc) : defaultColorChip(srm, ebc, format),
         };
   const batchVolume = version.batch_volume_l ?? null;
-  const scaleChipText = labels.scaleChip
-    ? labels.scaleChip(batchVolume)
-    : defaultScaleChip(batchVolume, format);
+  const scaleChipText = labels.scaleChip ? labels.scaleChip(batchVolume) : null;
   const stockBadgeText = (ingredientId: string | null): string | null => {
-    if (!stock || ingredientId == null) return null;
+    if (!stock || !labels.stockBadge || ingredientId == null) return null;
     const amount = stock.quantityByIngredientId[ingredientId];
     if (amount == null) return null;
-    return labels.stockBadge ? labels.stockBadge(amount) : defaultStockBadge(amount, format);
+    return labels.stockBadge(amount, stock.unitByIngredientId?.[ingredientId] ?? null);
   };
 
   return (
@@ -431,20 +415,22 @@ export function RecipeVersionReader({
               <span>{colorChip.text}</span>
             </span>
           )}
-          {onScale ? (
+          {scaleChipText != null && onScale ? (
             <button
               type="button"
               className="recipe-version-reader__chip-button"
               data-chip="scale"
               aria-haspopup="dialog"
-              onClick={onScale}
+              onClick={() => onScale(version)}
             >
               {scaleChipText}
             </button>
           ) : (
-            <span className="recipe-version-reader__chip" data-chip="scale">
-              {scaleChipText}
-            </span>
+            scaleChipText != null && (
+              <span className="recipe-version-reader__chip" data-chip="scale">
+                {scaleChipText}
+              </span>
+            )
           )}
           <span className="recipe-version-reader__chip" data-chip="version">
             {labels.versionTitle(version.number)}
