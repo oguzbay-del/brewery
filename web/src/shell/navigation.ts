@@ -32,6 +32,7 @@ export type ScreenRouteId =
   | 'E21'
   | 'E22'
   | 'E26'
+  | 'E35'
   | 'E39'
   | 'E45'
   | 'E51'
@@ -96,6 +97,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E28', pattern: '/settings/alert-rules', moduleId: null },
   { key: 'E29', pattern: '/settings/equipment', moduleId: 'core' },
   { key: 'E30', pattern: '/settings/devices', moduleId: null },
+  { key: 'E35', pattern: '/settings/subscription', moduleId: null },
   { key: 'E32', pattern: '/calendar', moduleId: 'core' },
   { key: 'E41', pattern: '/settings/invite', moduleId: 'team' },
   { key: 'E42', pattern: '/settings/audit', moduleId: 'core' },
@@ -212,6 +214,7 @@ export const SETTINGS_ENTRIES: readonly NavEntry[] = [
   screen('E29', 'ui.nav.settings_equipment'),
   screen('E41', 'ui.nav.settings_users', { permission: 'users.manage' }),
   screen('E62', 'ui.nav.settings_security'),
+  screen('E35', 'ui.nav.subscription'),
   screen('E42', 'ui.nav.settings_audit', { mode: 'business', permission: 'workspace.manage' }),
   screen('E57', 'ui.nav.settings_notifications'),
   screen('E28', 'ui.nav.settings_alert_rules'),

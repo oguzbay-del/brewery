@@ -210,7 +210,10 @@
     "tank_detail.not_found": "Tank not found",
     "tank_detail.denied": "You cannot view this tank",
     "tank_detail.error": "The tank could not be loaded",
-    "tank_detail.retry": "Try again"
+    "tank_detail.retry": "Try again",
+    "nav.subscription": "Subscription",
+    "subscription.action_error": "The action could not be completed. Try again.",
+    "subscription.action_denied": "You do not have permission to manage the subscription."
   },
   "tr": {
     "shell.actions": "Uygulama kontrolleri",
@@ -423,6 +426,9 @@
     "tank_detail.not_found": "Tank bulunamadı",
     "tank_detail.denied": "Bu tankı görme yetkiniz yok",
     "tank_detail.error": "Tank yüklenemedi",
-    "tank_detail.retry": "Yeniden dene"
+    "tank_detail.retry": "Yeniden dene",
+    "nav.subscription": "Abonelik",
+    "subscription.action_error": "İşlem tamamlanamadı. Yeniden dene.",
+    "subscription.action_denied": "Aboneliği yönetme yetkiniz yok."
   }
 }

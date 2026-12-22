@@ -34,6 +34,7 @@ const E49Route = lazy(() => import('../screens/e49').then((m) => ({ default: m.E
 const E50Route = lazy(() => import('../screens/e50').then((m) => ({ default: m.E50Route })));
 const E22Route = lazy(() => import('../screens/e22').then((m) => ({ default: m.E22Route })));
 const E26Route = lazy(() => import('../screens/e26').then((m) => ({ default: m.E26Route })));
+const E35Route = lazy(() => import('../settings/E35Route').then((m) => ({ default: m.E35Route })));
 const E39Route = lazy(() => import('../screens/e39').then((m) => ({ default: m.E39Route })));
 const E45Route = lazy(() => import('../screens/e45').then((m) => ({ default: m.E45Route })));
 const E51Route = lazy(() => import('../screens/e51').then((m) => ({ default: m.E51Route })));
@@ -155,6 +156,14 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       );
     case 'E26':
       return <E26Route workspaceId={workspaceId} />;
+    case 'E35':
+      return (
+        <E35Route
+          workspaceId={workspaceId}
+          mode={workspace.mode}
+          canManage={workspace.permissions?.includes('billing.manage') === true}
+        />
+      );
     case 'E39':
       return <E39Route workspaceId={workspaceId} actorId={workspace.userId ?? ''} />;
     case 'E45':
