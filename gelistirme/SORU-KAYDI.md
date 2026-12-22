@@ -92,3 +92,16 @@ Bu turda otomatik kabul edilen karar yok; her soru cevaplandı.
 - **Change:** `tools/kaptan/live_guard.py` `dependency_refs` skips #849 and #850. These epics never close, so they blocked every iPad issue that named them on a dependency line. Unit test added.
 - **Unchanged:** dependency lines that name real issues or PRs still block. Other guards, CI policy and merge rules do not change.
 - **Follow-up:** demoted iPad issues return to `status:ready` when their other dependencies are closed.
+
+## 2026-12-22: İnceleme düzeltmelerinden kalan açık kararlar
+
+Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
+
+| No | Konu | Seçenekler | Durum |
+| --- | --- | --- | --- |
+| K51 | #1889 destek talebini kim açar | (1) Her üye; test 201 bekler, issue kapanır. (2) Yeni `support.request` izni, rol tohumu ve göç | açık |
+| K52 | Geç girilen transferden önceki cihaz okumaları | (1) Sınırlı süre (30 gün) sakla, transfer girilince işle. (2) Bugünkü gibi düşür | açık |
+| K53 | Tank oluşturma ve partiyi tanka ilk yerleştirme ucu yok | (1) Ayrı iş olarak aç. (2) Sonraki sürüme bırak | açık |
+| K54 | Vardiya listesi PUT'unda `If-Match` | (1) İstemciler gönderince zorunlu yap. (2) İsteğe bağlı kalsın | açık |
+| K55 | `grain_absorption_l_per_kg` hesapta etkisiz (spec 1,0014, varsayılan 1,04) | (1) Alanı motora bağla, BIAB sabit kalsın. (2) Alanı arayüzden kaldır | açık |
+| K56 | Asit malt asit yüzdesi tarif ve kütüphanede yok | (1) Varsayılan %3 kalsın, sonra alan ekle. (2) Şimdi alan ekle | açık |
