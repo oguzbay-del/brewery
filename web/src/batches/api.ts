@@ -4,6 +4,12 @@ import { apiFetch } from '../api/client';
 export type Batch = components['schemas']['Batch'];
 export type BatchPage = { items: Batch[]; next_cursor: string | null };
 
+/**
+ * Server limit for a tasting note, in characters. Keep in step with `TASTING_NOTE_MAX` in
+ * `sunucu/crates/api/src/batches.rs` (4000).
+ */
+export const TASTING_NOTE_MAX = 4000;
+
 interface BatchSummaryStep {
   id?: string;
   name?: string;
@@ -12,13 +18,29 @@ interface BatchSummaryStep {
 }
 
 export type BatchSummaryData = {
-  batch?: { id: string; code: string };
+  batch?: {
+    id: string;
+    code: string;
+    /** Not in the `Batch` schema today. Read if a future contract adds it. */
+    workspace_id?: string;
+    version?: number;
+    tasting_note?: string | null;
+  };
   plan?: Record<string, unknown>;
   actual?: Record<string, unknown>;
   difference?: Record<string, unknown>;
   ingredients?: unknown[];
   steps?: { done: number; total: number; items: BatchSummaryStep[] };
   stage_events?: unknown[];
+  tasting_note?: string | null;
+};
+
+export type BatchTastingNotePatch = { tasting_note: string };
+
+export type BatchTastingNote = {
+  id?: string;
+  tasting_note?: string | null;
+  version?: number;
 };
 
 function base(workspaceId: string): string {
@@ -53,6 +75,24 @@ export function getBatchSummary(
   signal?: AbortSignal,
 ): Promise<BatchSummaryData> {
   return apiFetch(`${base(workspaceId)}/batches/${encodeURIComponent(batchId)}/summary`, {
+    signal,
+  });
+}
+
+/** Writes the tasting note of a batch (`batch_update`, merge patch with `If-Match`). */
+export function updateTastingNote(
+  workspaceId: string,
+  batchId: string,
+  note: string,
+  version: number,
+  signal?: AbortSignal,
+): Promise<BatchTastingNote> {
+  const patch: BatchTastingNotePatch = { tasting_note: note };
+  return apiFetch<BatchTastingNote>(`${base(workspaceId)}/batches/${encodeURIComponent(batchId)}`, {
+    method: 'PATCH',
+    contentType: 'application/merge-patch+json',
+    ifMatch: String(version),
+    body: patch,
     signal,
   });
 }
