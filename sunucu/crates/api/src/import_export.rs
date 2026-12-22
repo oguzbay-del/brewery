@@ -17,7 +17,10 @@
 //! Report runs (`/report-definitions`, `/report-runs`, #1602) use the same job table with scope
 //! `report`. `GET /exports/{id}` does not return them.
 //!
-//! TODO: `.bsmx` (`BeerSmith`) import needs a sample file (T2.26).
+//! `.bsmx` (`BeerSmith` 2) import is tested with the sample file in
+//! `interchange/tests/fixtures/bsmx` (`bsmx_import_shows_source_and_calculated_values`).
+//! TODO: misc lines and the recipe types cider, mead and wine are not verified: the sample has
+//! none. A `BeerSmith` 3 file with them is necessary (T2.26).
 
 #![allow(clippy::too_many_lines)]
 
