@@ -11,18 +11,20 @@ import { ModuleGate, ModuleNotice } from '../modules/ModuleGate';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import { useWorkspace } from '../workspace/useWorkspace';
 import { matchWp01Route, Wp01RouteContent } from '../screen-delivery/wp01/routes';
-import { ROUTE_MODULES, ROUTES, type AppRoute } from './navigation';
+import {
+  PAGE_LINKS,
+  ROUTE_MODULES,
+  ROUTES,
+  SETTINGS_ENTRIES,
+  screenHash,
+  type AppRoute,
+  type NavEntry,
+} from './navigation';
 import { ScreenRouteContent } from './ScreenRouteContent';
 import { matchSignInHash, SIGNIN_HASH } from './signInLink';
 import { SignedOutRedirect } from '../workspace/WorkspaceGate';
 import { matchScreenRoute } from './screenRoutes';
-import {
-  CONNECTED_APPS_HASH,
-  HELP_HASH,
-  INVENTORY_HASH,
-  PRODUCTION_BOARD_HASH,
-  STOCK_RECEIVING_HASH,
-} from './screenLinks';
+import { useNavAccess } from './navAccess';
 
 // Route screens are separate chunks; the browser loads each one when its route opens.
 const SignInScreen = lazy(() => import('../signin/SignInScreen'));
@@ -123,21 +125,49 @@ function Lazy({ children, heading }: { children: ReactNode; heading?: string }) 
   );
 }
 
-/** Links from a navigation page to the screens under it. */
-function RouteActions({ route }: { route: AppRoute }) {
+/** The visible links of a list of screen entries. Hidden entries (module, mode, permission) drop out. */
+function useEntryLinks(
+  entries: readonly NavEntry[],
+): { key: string; href: string; label: string }[] {
+  const navAccess = useNavAccess();
   const translate = useTranslate();
-  if (route === '/stock') {
-    return (
-      <>
-        <a href={INVENTORY_HASH}>{translate('ui.inventory.inventory')}</a>
-        <a href={STOCK_RECEIVING_HASH}>{translate('ui.stock_receiving.title')}</a>
-      </>
-    );
-  }
-  if (route === '/containers') {
-    return <a href={PRODUCTION_BOARD_HASH}>{translate('ui.production_board.title')}</a>;
-  }
-  return null;
+  return entries.flatMap((entry) =>
+    entry.kind === 'screen' && navAccess(entry) !== 'hidden'
+      ? [{ key: entry.key, href: screenHash(entry.key), label: translate(entry.label) }]
+      : [],
+  );
+}
+
+/** Links from a navigation page to the screens under it (`PAGE_LINKS`). */
+function RouteActions({ route }: { route: AppRoute }) {
+  const links = useEntryLinks(PAGE_LINKS[route] ?? []);
+  return (
+    <>
+      {links.map((link) => (
+        <a key={link.key} href={link.href}>
+          {link.label}
+        </a>
+      ))}
+    </>
+  );
+}
+
+/** The settings list of the concept (`SETTINGS_ENTRIES`) and account deletion. */
+function SettingsList() {
+  const links = useEntryLinks(SETTINGS_ENTRIES);
+  const label = useText('ui.nav.settings_list');
+  return (
+    <ul className="app-shell__settings-list" aria-label={label}>
+      {links.map((link) => (
+        <li key={link.key}>
+          <a href={link.href}>{link.label}</a>
+        </li>
+      ))}
+      <li>
+        <a href={ACCOUNT_DELETION_HASH}>{e48Text().sectionTitle}</a>
+      </li>
+    </ul>
+  );
 }
 
 /** The page heading of a navigation page. */
@@ -145,7 +175,7 @@ function RouteHeader({ title, route }: { title: string; route: AppRoute }) {
   const access = useModuleAccess(ROUTE_MODULES[route]);
   // Links to the screens under a page show only when the module of the page is usable.
   const showActions =
-    (route === '/stock' || route === '/containers') && (access === 'on' || access === 'read_only');
+    PAGE_LINKS[route] !== undefined && (access === 'on' || access === 'read_only');
   return (
     <PageHeader
       title={title}
@@ -157,7 +187,6 @@ function RouteHeader({ title, route }: { title: string; route: AppRoute }) {
 
 function RouteSwitch({ labels }: { labels: ShellLabels }) {
   const hash = useHashLocation();
-  const translate = useTranslate();
   // Sign-in needs no workspace and no module, so it renders outside ModuleGate.
   // It is not in ROUTES because it is not a navigation entry.
   const signIn = matchSignInHash(hash);
@@ -245,15 +274,7 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
             {route === '/settings' && (
               <>
                 <ModulesList />
-                <p>
-                  <a href={CONNECTED_APPS_HASH}>{translate('ui.connected_apps.title')}</a>
-                </p>
-                <p>
-                  <a href={HELP_HASH}>{translate('ui.help.title')}</a>
-                </p>
-                <p>
-                  <a href={ACCOUNT_DELETION_HASH}>{e48Text().sectionTitle}</a>
-                </p>
+                <SettingsList />
               </>
             )}
           </ModuleGate>

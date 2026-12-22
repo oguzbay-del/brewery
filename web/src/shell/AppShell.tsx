@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from 'react';
 import { setLocale, useLocale } from '../i18n/locale';
-import { useText } from '../i18n/useText';
+import { useText, useTranslate } from '../i18n/useText';
 import { Dialog } from '../kit/Dialog/Dialog';
 import { InspectorPanel } from '../kit/InspectorPanel/InspectorPanel';
 import { Toolbar, type ToolbarAction } from '../kit/Toolbar/Toolbar';
 import { useModuleAccess, type ModuleAccess } from '../modules/ModulesProvider';
 import { BrandSymbol } from './BrandSymbol';
-import { ROUTES, ROUTE_MODULES, type AppRoute } from './navigation';
-import { useHashRoute } from './routes';
+import { useNavAccess, type NavEntryAccess } from './navAccess';
+import { currentNavTarget, type NavTarget } from './navCurrent';
+import { NAV_GROUPS, ROUTE_MODULES, screenHash, type AppRoute, type NavEntry } from './navigation';
+import { useHashLocation, useHashRoute } from './routes';
 import { useTheme, type ThemeChoice } from './ThemeProvider';
 import { useShellLayout } from './useShellLayout';
 
@@ -33,27 +35,33 @@ interface AppShellProps {
   children: ReactNode;
 }
 
+function entryHash(entry: NavEntry): string {
+  return entry.kind === 'route' ? `#${entry.route}` : screenHash(entry.key);
+}
+
+function isCurrent(entry: NavEntry, target: NavTarget | null): boolean {
+  if (!target) return false;
+  if (entry.kind === 'route') return target.kind === 'route' && target.route === entry.route;
+  return target.kind === 'screen' && target.key === entry.key;
+}
+
 function NavLink({
-  route,
+  entry,
   label,
-  currentRoute,
+  access,
+  current,
   readOnlyLabel,
   onNavigate,
 }: {
-  route: AppRoute;
+  entry: NavEntry;
   label: string;
-  currentRoute: AppRoute;
+  access: NavEntryAccess;
+  current: boolean;
   readOnlyLabel: string;
   onNavigate?: () => void;
 }) {
-  const access = useModuleAccess(ROUTE_MODULES[route]);
-  if (access === 'off') return null;
   return (
-    <a
-      href={`#${route}`}
-      aria-current={currentRoute === route ? 'page' : undefined}
-      onClick={onNavigate}
-    >
+    <a href={entryHash(entry)} aria-current={current ? 'page' : undefined} onClick={onNavigate}>
       {label}
       {access === 'read_only' && <span className="app-shell__nav-mark"> ({readOnlyLabel})</span>}
     </a>
@@ -64,6 +72,9 @@ export function AppShell({ labels, children }: AppShellProps) {
   const { theme, setTheme } = useTheme();
   const layout = useShellLayout();
   const currentRoute = useHashRoute();
+  const target = currentNavTarget(useHashLocation());
+  const navAccess = useNavAccess();
+  const translate = useTranslate();
   const moduleId = ROUTE_MODULES[currentRoute];
   const moduleAccess = useModuleAccess(moduleId);
   const openNavigation = useText('ui.shell.open_navigation');
@@ -117,18 +128,43 @@ export function AppShell({ labels, children }: AppShellProps) {
       opensDialog: true,
     });
   }
+  const onNavigate = compact ? () => setSidebarOpen(false) : undefined;
   const navigation = (
     <nav className="app-shell__navigation" aria-label={labels.navigation}>
-      {ROUTES.map((route) => (
-        <NavLink
-          key={route}
-          route={route}
-          label={routeLabels[route]}
-          currentRoute={currentRoute}
-          readOnlyLabel={labels.readOnly}
-          onNavigate={compact ? () => setSidebarOpen(false) : undefined}
-        />
-      ))}
+      {NAV_GROUPS.map((group) => {
+        const items = group.entries.flatMap((entry) => {
+          const access = navAccess(entry);
+          return access === 'hidden' ? [] : [{ entry, access }];
+        });
+        // A group without a visible entry shows no heading.
+        if (items.length === 0) return null;
+        const headingId = `app-shell-nav-${group.id}`;
+        return (
+          <div
+            key={group.id}
+            className="app-shell__nav-group"
+            role={group.label ? 'group' : undefined}
+            aria-labelledby={group.label ? headingId : undefined}
+          >
+            {group.label && (
+              <p className="app-shell__nav-heading" id={headingId}>
+                {translate(group.label)}
+              </p>
+            )}
+            {items.map(({ entry, access }) => (
+              <NavLink
+                key={entry.kind === 'route' ? entry.route : entry.key}
+                entry={entry}
+                label={entry.kind === 'route' ? routeLabels[entry.route] : translate(entry.label)}
+                access={access}
+                current={isCurrent(entry, target)}
+                readOnlyLabel={labels.readOnly}
+                onNavigate={onNavigate}
+              />
+            ))}
+          </div>
+        );
+      })}
     </nav>
   );
 

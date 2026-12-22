@@ -97,7 +97,10 @@ describe('batch route', () => {
     });
     vi.stubGlobal('fetch', fetch);
     render(<App />);
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    // The module request is sent and does not answer, so module access stays loading.
+    await waitFor(() =>
+      expect(fetch.mock.calls.some(([url]) => url.includes('/v1/meta'))).toBe(true),
+    );
     expect(screen.getAllByRole('heading', { name: 'Batches', level: 1 })).toHaveLength(1);
     expect(api.listBatches).not.toHaveBeenCalled();
   });
