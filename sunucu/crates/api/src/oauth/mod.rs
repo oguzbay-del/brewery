@@ -11,6 +11,7 @@
 //! token is not a session: it binds to one user, workspace, client and resource, and it never
 //! passes a second step.
 
+mod agent_records;
 pub mod apps;
 pub mod client;
 pub mod consent;
@@ -129,6 +130,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
                 delete(apps::connected_app_revoke),
             )
             .route(
+                "/v1/workspaces/{workspace_id}/agent-records",
+                get(agent_records::agent_record_list),
+            )
+            .route(
                 "/v1/workspaces/{workspace_id}/mcp",
                 get(apps::workspace_mcp_get).put(apps::workspace_mcp_set),
             ),
@@ -170,6 +175,19 @@ mod spec {
         file_op("connected_app_list", None, None, ME_READ),
         file_op("connected_app_revoke", None, None, ME_READ),
         file_op("connected_app_clear", None, None, ME_READ),
+        file_op(
+            "agent_record_list",
+            Some("recipe.view"),
+            None,
+            &[
+                Unauthenticated,
+                Forbidden,
+                NotFound,
+                ValidationFailed,
+                RateLimited,
+                Internal,
+            ],
+        ),
         file_op("workspace_mcp_get", Some("workspace.manage"), None, SWITCH),
         file_op("workspace_mcp_set", Some("workspace.manage"), None, SWITCH),
     ];
@@ -190,6 +208,7 @@ mod spec {
         apps::connected_app_list,
         apps::connected_app_revoke,
         apps::connected_app_clear,
+        agent_records::agent_record_list,
         apps::workspace_mcp_get,
         apps::workspace_mcp_set,
     ),
@@ -200,6 +219,9 @@ mod spec {
         consent::ConsentWorkspace,
         consent::Decision,
         consent::DecisionResult,
+        agent_records::AgentRecord,
+        agent_records::AgentRecordKind,
+        agent_records::AgentRecords,
         apps::ConnectedApp,
         apps::ConnectedApps,
         apps::McpSwitch,
