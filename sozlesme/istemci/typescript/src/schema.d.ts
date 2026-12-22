@@ -5393,6 +5393,8 @@ export interface components {
         ConnectedApps: {
             /** @description Active grants of the caller. */
             items: components["schemas"]["ConnectedApp"][];
+            /** @description The MCP address that the user enters in an agent to connect it. */
+            mcp_url: string;
         };
         /**
          * @description The client as the consent screen shows it. Every client is "unverified" in the first
@@ -13714,7 +13716,8 @@ export interface operations {
                      *           "workspace_id": "0192f1c07a3b7000800000000000000b",
                      *           "workspace_name": "Home"
                      *         }
-                     *       ]
+                     *       ],
+                     *       "mcp_url": "https://api.gristora.com/mcp"
                      *     }
                      */
                     "application/json": components["schemas"]["ConnectedApps"];

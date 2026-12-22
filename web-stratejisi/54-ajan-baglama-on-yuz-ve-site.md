@@ -1,6 +1,6 @@
 # 54 · Kendi yapay zekâ ajanını bağla: kullanıcı deneyimi ve sitedeki yeri
 
-**Tarih:** 22 Aralık 2026 · **Durum:** öneri, sahip onayı bekliyor · **Dayanak:** plan › Kendi ajanını bağla (MCP), `adr/0015-mcp-ve-oauth.md`, belge 41 (iddia sınırları)
+**Tarih:** 22 Aralık 2026 · **Durum:** Bölüm 2 (özellik sayfası) onaylandı (Oğuz, 22 Aralık 2026); Bölüm 1.3 karar bekliyor · **Dayanak:** plan › Kendi ajanını bağla (MCP), `adr/0015-mcp-ve-oauth.md`, belge 41 (iddia sınırları)
 
 **Tek cümle:** Kullanıcı zaten kullandığı yapay zekâ asistanına bira kayıtlarını açar; asistan okur ve taslak hazırlar, hesabı GRISTORA yapar, kararı kullanıcı verir.
 
@@ -97,9 +97,7 @@ Bira üreticileri sitenin birincil hedefi olduğundan onların sayfasında yapay
 | Asistan adlarının yazılması | Her adla gerçek bağlantı denemesi |
 | "Kullanılabilir" dili ve ana sayfa bandı | M5 kapandı, özellik yayında |
 
-## Karar bekleyenler
+## Kararlar
 
-1. Yeni özellik sayfası açılsın mı? Öneri: evet, üst menüye eklemeden.
-2. "Ajandan gelenler" kutusu plana girsin mi? Öneri: evet, M4'ten sonra ayrı iş olarak.
-
-Pazarlama işleri ChatGPT'dedir. Onaydan sonra Bölüm 2 `area:marketing` etiketli issue olarak ona verilir.
+1. **Özellik sayfası açılır** (Oğuz, 22 Aralık 2026), üst menüye eklenmeden. İşi ChatGPT değil Claude yapar ve birleştirir.
+2. **Karar bekliyor:** "Ajandan gelenler" kutusu plana girsin mi? Öneri: evet, M4'ten sonra ayrı iş olarak.

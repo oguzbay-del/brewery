@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
 import { RootErrorBoundary } from './components/RootErrorBoundary';
+import { redirectConsentLink } from './consent/link';
 import { resolveLocale, translate } from './i18n/catalog';
 import { startDocumentLocaleSync } from './i18n/locale';
 import { redirectInviteLink } from './shell/inviteLink';
@@ -12,6 +13,8 @@ import './styles/global.css';
 
 // An e-mailed invitation uses the path /invite?token=...; map it before the first render.
 redirectInviteLink();
+// The authorization server sends an AI agent's user to /oauth/consent?request=...
+redirectConsentLink();
 // The e-mailed sign-in link and a failed Apple or Google sign-in use paths too.
 redirectSignInLink();
 // Keep <html lang> equal to the active locale.

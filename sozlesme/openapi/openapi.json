@@ -2447,10 +2447,15 @@
               "$ref": "#/components/schemas/ConnectedApp"
             },
             "type": "array"
+          },
+          "mcp_url": {
+            "description": "The MCP address that the user enters in an agent to connect it.",
+            "type": "string"
           }
         },
         "required": [
-          "items"
+          "items",
+          "mcp_url"
         ],
         "type": "object"
       },
@@ -20062,7 +20067,8 @@
                       "workspace_id": "0192f1c07a3b7000800000000000000b",
                       "workspace_name": "Home"
                     }
-                  ]
+                  ],
+                  "mcp_url": "https://api.gristora.com/mcp"
                 },
                 "schema": {
                   "$ref": "#/components/schemas/ConnectedApps"
