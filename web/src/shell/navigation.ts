@@ -23,6 +23,7 @@ export type ScreenRouteId =
   | 'E07'
   | 'E08'
   | 'E09'
+  | 'E12'
   | 'E14'
   | 'E16'
   | 'E18'
@@ -98,6 +99,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E42', pattern: '/settings/audit', moduleId: 'core' },
   { key: 'E44', pattern: '/containers/:containerId/label', moduleId: 'production' },
   { key: 'E47', pattern: '/recipes/:versionId/scale', moduleId: 'core' },
+  { key: 'E12', pattern: '/recipes/:versionId/water', moduleId: 'core' },
   { key: 'E51', pattern: '/recipes/:versionId/explanation', moduleId: 'core' },
   { key: 'E46', pattern: '/recipes/:recipeId/start-batch', moduleId: 'core' },
   // After `/recipes/compare`, so that the fixed segment wins.
