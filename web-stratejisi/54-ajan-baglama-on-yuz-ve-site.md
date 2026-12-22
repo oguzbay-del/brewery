@@ -100,4 +100,4 @@ Bira üreticileri sitenin birincil hedefi olduğundan onların sayfasında yapay
 ## Kararlar
 
 1. **Özellik sayfası açılır** (Oğuz, 22 Aralık 2026), üst menüye eklenmeden. İşi ChatGPT değil Claude yapar ve birleştirir.
-2. **Karar bekliyor:** "Ajandan gelenler" kutusu plana girsin mi? Öneri: evet, M4'ten sonra ayrı iş olarak.
+2. **"Ajandan gelenler" kutusu yapılır** (Oğuz, 22 Aralık 2026; iş M6). Ana sayfada durur, yalnız kullanıcının kendi ajanının son 30 günde eklediği taslakları ve ölçümleri gösterir, kayıt yoksa görünmez.
