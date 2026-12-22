@@ -35,6 +35,7 @@ const PARENT_LINKS: Partial<Record<ScreenRouteId, string>> = {
   E21: 'Batch summary (BatchListScreen), Business mode.',
   E44: 'Keg row (ContainersScreen).',
   E46: 'Recipe reader (RecipeDetailLinks).',
+  E12: 'Recipe reader (RecipeDetailLinks).',
   E47: 'Recipe reader (RecipeDetailLinks).',
   E51: 'Recipe reader (RecipeDetailLinks).',
 };
