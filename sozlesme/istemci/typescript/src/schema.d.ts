@@ -1653,7 +1653,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Creates an equipment record from the four answers of the equipment wizard */
+        /** Creates an equipment record from the answers of the equipment wizard. The boil volume is the engine pre-boil volume (spec 05 §5.2); a missing boil time, boil-off, trub or cooling answer takes the default */
         post: operations["equipment_wizard"];
         delete?: never;
         options?: never;
@@ -2487,7 +2487,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Reads a version with its lines, snapshots and (when published) the calculation summary. */
+        /**
+         * Reads a version with its lines, snapshots and the calculation summary (`null` when the
+         *     version has no fermentables or the calculation was not available).
+         */
         get: operations["recipe_version_get"];
         put?: never;
         post?: never;
@@ -2551,7 +2554,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Calculates a version with the engine. A published version returns its stored summary. */
+        /**
+         * Calculates a version with the engine. A published version returns its stored summary; a
+         *     draft is calculated now (its `calc_summary`, written when it is saved, is for lists).
+         */
         post: operations["recipe_version_calculate"];
         delete?: never;
         options?: never;
@@ -6097,12 +6103,20 @@ export interface components {
             /** Format: double */
             batch_volume_l: number;
             /** Format: double */
+            boil_off_l_per_h?: number;
+            /** Format: double */
+            boil_time_min?: number;
+            /** Format: double */
+            cooling_shrinkage_pct?: number;
+            /** Format: double */
             efficiency_pct?: number;
             /** Format: double */
             kettle_volume_l: number;
             /** @enum {string} */
             method: "all_grain" | "biab" | "extract";
             name?: string;
+            /** Format: double */
+            trub_loss_l?: number;
         };
         /**
          * @description Every error code the API returns. The single list: the `OpenAPI` document and the text
@@ -6139,6 +6153,20 @@ export interface components {
          * @enum {string}
          */
         ExplainMetric: "ibu" | "og" | "fg" | "abv" | "color" | "all";
+        /**
+         * @description The download link of a finished export job or report run.
+         *
+         *     Not the same schema as the file `DownloadLink` (no `content_type`, no `size_bytes`).
+         */
+        ExportDownload: {
+            /**
+             * Format: date-time
+             * @description When this link stops working.
+             */
+            expires_at: string;
+            /** @description Presigned `GET` URL. */
+            url: string;
+        };
         /** @description An export job. */
         ExportJob: {
             /**
@@ -6146,7 +6174,7 @@ export interface components {
              * @description Created at.
              */
             created_at: string;
-            download?: components["schemas"]["DownloadLink"] | null;
+            download?: components["schemas"]["ExportDownload"] | null;
             /** @description Error text of a failed job. */
             error?: string | null;
             /**
@@ -8255,6 +8283,12 @@ export interface components {
                  */
                 approved_version_id?: string | null;
                 /**
+                 * @description Calculation summary of the published (or else the draft) version, as in
+                 *     `recipe_version_get`. A draft gets its summary when it is saved; `null` when the version
+                 *     has no fermentables or the calculation was not available.
+                 */
+                calc_summary?: Record<string, never> | null;
+                /**
                  * Format: date-time
                  * @description Created at.
                  */
@@ -9286,6 +9320,12 @@ export interface components {
              */
             approved_version_id?: string | null;
             /**
+             * @description Calculation summary of the published (or else the draft) version, as in
+             *     `recipe_version_get`. A draft gets its summary when it is saved; `null` when the version
+             *     has no fermentables or the calculation was not available.
+             */
+            calc_summary?: Record<string, never> | null;
+            /**
              * Format: date-time
              * @description Created at.
              */
@@ -9477,7 +9517,7 @@ export interface components {
             created_at: string;
             /** @description The report definition. */
             definition_id: string;
-            download?: components["schemas"]["DownloadLink"] | null;
+            download?: components["schemas"]["ExportDownload"] | null;
             /** @description Error text of a failed run. */
             error?: string | null;
             /**
@@ -10958,7 +10998,12 @@ export interface components {
             mash_snapshot?: Record<string, never> | null;
             /** @description Misc lines (replaces all). */
             miscs?: components["schemas"]["MiscLine"][] | null;
-            /** @description Calculation options (engine `RecipeOptions` keys and `ibu_equation`). */
+            /**
+             * @description Calculation options (engine `RecipeOptions` keys and `ibu_equation`). Plan keys (B9):
+             *     `ale_type` (`ale` default, `lager`, `hybrid`) for the yeast pitch rate,
+             *     `carbonation_temp_c` (default: the highest fermentation step temperature) and
+             *     `priming_agent` (`corn_sugar` default, `dme`, `table_sugar`) for the priming plan.
+             */
             options?: Record<string, never> | null;
             /**
              * Format: uuid
@@ -26312,10 +26357,14 @@ export interface operations {
                 /**
                  * @example {
                  *       "batch_volume_l": 20,
+                 *       "boil_off_l_per_h": 3,
+                 *       "boil_time_min": 60,
+                 *       "cooling_shrinkage_pct": 4,
                  *       "efficiency_pct": 72,
                  *       "kettle_volume_l": 30,
                  *       "method": "all_grain",
-                 *       "name": "My brew house"
+                 *       "name": "My brew house",
+                 *       "trub_loss_l": 1
                  *     }
                  */
                 "application/json": components["schemas"]["EquipmentWizardRequest"];
@@ -36222,7 +36271,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The calculation summary */
+            /** @description The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -37553,6 +37602,7 @@ export interface operations {
                      *       "items": [
                      *         {
                      *           "approved_version_id": null,
+                     *           "calc_summary": null,
                      *           "created_at": "2026-11-20T10:00:00Z",
                      *           "deleted_at": null,
                      *           "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -37689,6 +37739,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "approved_version_id": null,
+                     *       "calc_summary": null,
                      *       "created_at": "2026-11-20T10:00:00Z",
                      *       "deleted_at": null,
                      *       "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -37846,6 +37897,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "approved_version_id": null,
+                     *       "calc_summary": null,
                      *       "created_at": "2026-11-20T10:00:00Z",
                      *       "deleted_at": null,
                      *       "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -38135,6 +38187,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "approved_version_id": null,
+                     *       "calc_summary": null,
                      *       "created_at": "2026-11-20T10:00:00Z",
                      *       "deleted_at": null,
                      *       "draft_version_id": "0192f1c07a3b7000800000000000000c",

@@ -1,8 +1,11 @@
 import SwiftUI
 
 /// The iPhone screens that are not tabs (plan › iPhone kapsamı): read-only recipe sub-screens,
-/// the ingredient library, the calendar list, search and the account. Each row opens a screen
-/// with its live service. Design, planning and management screens stay on the iPad and the web.
+/// the ingredient library, the calendar list, search, Today and the read-only production lists,
+/// the notification inbox and the account. Each row opens a screen with its live service.
+/// Design, planning and management screens stay on the iPad and the web. The equipment wizard,
+/// device pairing and goods receipt (E29, E30, E31) are not here: their forms need input checks
+/// and a confirmation step first.
 struct PhoneMoreView: View {
     let live: AppLive
 
@@ -23,6 +26,41 @@ struct PhoneMoreView: View {
                     delivery(.e32, request: PhoneMoreText.calendarRequest(from: Date()))
                 }
                 link(.e36, systemImage: "magnifyingglass") { delivery(.e36) }
+            }
+            Section(PhoneMoreText.text("section_production")) {
+                link(.e19, systemImage: "sun.max") {
+                    let loader = LivePhoneE19Loader(api: live.api, workspace: live.workspace)
+                    PhoneLiveCompactDestination(screen: .e19, loader: loader, completer: loader)
+                }
+                link(.e20, systemImage: "checkmark.seal") {
+                    PhoneLiveCompactDestination(
+                        screen: .e20,
+                        loader: LivePhoneE20Loader(
+                            service: LiveIPadE20ApprovalService(api: live.api, workspace: live.workspace)
+                        )
+                    )
+                }
+                link(.e22, systemImage: "drop.triangle") {
+                    PhoneLiveCompactDestination(
+                        screen: .e22,
+                        loader: LivePhoneE22Loader(api: live.api, workspace: live.workspace)
+                    )
+                }
+                link(.e25, systemImage: "allergens") {
+                    PhoneLiveCompactDestination(
+                        screen: .e25,
+                        loader: LivePhoneE25Loader(
+                            service: LiveYeastHarvestService(api: live.api, workspace: live.workspace)
+                        )
+                    )
+                }
+            }
+            Section(PhoneMoreText.text("section_inbox")) {
+                link(.e61, systemImage: "bell") {
+                    PhoneLiveNotificationsDestination(
+                        service: LivePhoneE61Service(api: live.api, workspace: live.workspace)
+                    )
+                }
             }
             Section(PhoneMoreText.text("section_account")) {
                 link(.e48, systemImage: "person.crop.circle") {
@@ -60,15 +98,21 @@ struct PhoneMoreView: View {
     }
 }
 
-/// The screen keys that the iPhone "More" list opens.
+/// The screen keys of the iPhone "More" list and of the live compact screens (E15 opens from a batch).
 enum PhoneMoreScreen: String, CaseIterable, Sendable {
     case e13
+    case e15
     case e17
+    case e19
+    case e20
+    case e22
+    case e25
     case e27
     case e32
     case e33
     case e36
     case e48
+    case e61
 }
 
 /// One delivery screen (E27, E32, E33, E36) with its own store. Read-only screens show no action.

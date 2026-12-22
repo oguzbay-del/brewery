@@ -46,11 +46,10 @@ use crate::{
     AppState,
     auth::step_up::ProtectedAction,
     context::RequestContext,
-    engine::CalcTarget,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue},
     library::{issue, not_found, workspace},
     recipe_org::{conflict, optional_body, recipe_event},
-    recipes::{NewRecipe, calculate_json, insert_recipe, version_json},
+    recipes::{NewRecipe, insert_recipe, store_draft_summary},
 };
 
 /// Permission that imports recipes.
@@ -629,27 +628,11 @@ pub async fn import_apply(
         let (recipe_id, version_id) = insert_recipe(&mut tx, ws, user, &new, &name).await?;
         recipe_event(&mut tx, ws, "recipe.created", recipe_id, 1, None).await?;
         first_recipe.get_or_insert(recipe_id);
-        // The calculation must not break the import: a failure rolls back to the savepoint.
-        sqlx::query("SAVEPOINT import_calc")
-            .execute(&mut *tx)
-            .await?;
-        let v = version_json(&mut tx, version_id).await?;
-        let calculated = match calculate_json(&state, &mut tx, &ctx, ws, &v, CalcTarget::None).await
-        {
-            Ok((summary, _)) => {
-                sqlx::query("RELEASE SAVEPOINT import_calc")
-                    .execute(&mut *tx)
-                    .await?;
-                Some(calc_figures(&summary))
-            }
-            Err(e) => {
-                tracing::warn!(error = ?e.problem().status, "import calculation failed");
-                sqlx::query("ROLLBACK TO SAVEPOINT import_calc")
-                    .execute(&mut *tx)
-                    .await?;
-                None
-            }
-        };
+        // The calculation must not break the import: a failure gives no figures (B8: the
+        // summary is stored on the draft, so lists show it).
+        let calculated = store_draft_summary(&state, &mut tx, &ctx, ws, version_id)
+            .await?
+            .map(|summary| calc_figures(&summary));
         decisions.push(json!({
             "index": pick.index,
             "recipe_id": recipe_id,
@@ -736,9 +719,11 @@ pub struct NewExport {
     pub to: Option<DateTime<Utc>>,
 }
 
-/// A download link.
+/// The download link of a finished export job or report run.
+///
+/// Not the same schema as the file `DownloadLink` (no `content_type`, no `size_bytes`).
 #[derive(Debug, Serialize, ToSchema)]
-pub struct DownloadLink {
+pub struct ExportDownload {
     /// Presigned `GET` URL.
     pub url: String,
     /// When this link stops working.
@@ -767,7 +752,7 @@ pub struct ExportJob {
     /// Created at.
     pub created_at: DateTime<Utc>,
     /// The download link, when the file is ready.
-    pub download: Option<DownloadLink>,
+    pub download: Option<ExportDownload>,
 }
 
 #[derive(FromRow)]
@@ -802,7 +787,7 @@ fn download_link(
     key: Option<&str>,
     expires_at: Option<DateTime<Utc>>,
     state: &AppState,
-) -> ApiResult<Option<DownloadLink>> {
+) -> ApiResult<Option<ExportDownload>> {
     let (Some(key), Some(store), Some(expires)) = (key, &state.store, expires_at) else {
         return Ok(None);
     };
@@ -815,7 +800,7 @@ fn download_link(
         tracing::error!(error = %e, "presign of an export failed");
         ApiError::new(ErrorCode::Internal)
     })?;
-    Ok(Some(DownloadLink {
+    Ok(Some(ExportDownload {
         url: link.url,
         expires_at: link.expires_at,
     }))
@@ -1076,7 +1061,7 @@ pub struct ReportRun {
     /// Created at.
     pub created_at: DateTime<Utc>,
     /// The download link, when the file is ready.
-    pub download: Option<DownloadLink>,
+    pub download: Option<ExportDownload>,
     /// Dashboard widgets of a finished `dashboard` run.
     pub widgets: Option<Vec<Value>>,
 }
@@ -1428,7 +1413,7 @@ mod spec {
         AppliedRecipe,
         ApplyResult,
         NewExport,
-        DownloadLink,
+        ExportDownload,
         ExportJob,
         ReportParameter,
         ReportDefinition,
