@@ -57,6 +57,7 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K47 | #1156 / #1003 tank birleştirme: farklı partiler bir tankta karışabilir mi | Yalnız aynı tarif sürümündeki partiler birleşir; hedef tank tek partiyle kalır, kaynak parti "birleştirildi" olarak kapanır (Önerilen) | cevap (22.12.2026, sahip mesajı "Aynı tarif sürümü"); temizlik kontrolü ve kayıp kaydı açık |
 | K48 | GCP: kaynak açan apply için ayrı dağıtım hesabı mı, tek hesap mı | Tek hesap: bütün roller `mcp-ajan-hesabi` üzerinde; rol verme yetkisi koşullu (yalnız düğüm ve Cloud SQL rolleri); apply ve deploy yine sahip onayıyla | cevap (22.12.2026, sahip mesajı "Tek hesap"; önerilen ayrı hesaptı) |
 | K49 | GCP dev kurulumu (apply) şimdi mi | Ertelendi: geliştirme yerelde ve CI'da sürer; kurulum gerçek cihaz ya da TestFlight denemesi (beta) gerektiğinde yapılır. Erişim, roller, plan (72 kaynak) ve gcp-dev onay ortamı hazır; kaynak açılmadı | cevap (22.12.2026, sahip mesajı "Ürünü bitirmek için gerekli değilse sonra yapalım") |
+| K50 | #1542 K17 uygulaması: cihazlar güvenilir saat göndermiyor, "cihaz + zaman damgası" neye göre? | Sunucu alım dakikası: aynı cihazın aynı ölçüm türü aynı dakikada ikinci kez gelirse yok sayılır; RAPT `created_date` gönderirse o kullanılır | cevap (22.12.2026): aynı dakika |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 

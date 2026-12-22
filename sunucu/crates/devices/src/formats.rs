@@ -15,13 +15,15 @@
 //!   `gravity_unit` (`G` or `P`), `pressure`, `pressure_unit` (`PSI`, `BAR`, `KPA`), `ph`,
 //!   `bpm`, `comment`, `beer`, `battery` (volt). `TiltBridge` and Pitch can send this format.
 //!
-//! Devices send no usable clock, so the server takes the receive time. Values outside the ranges
+//! Most devices send no usable clock, so the server takes the receive time. The exception is the
+//! RAPT `created_date` ([`device_time`]). Values outside the ranges
 //! of [`check_ranges`] reject the whole body: a sensor that reports a nonsense value is not
 //! trusted for the other values either.
 //!
 //! Measurement kinds: `sg`, `temp_c`, `aux_temp_c`, `ext_temp_c`, `ph`, `pressure_bar`,
 //! `battery_v` (volts), `battery_pct` (percent), `signal_dbm`, `bpm`.
 
+use chrono::{DateTime, Utc};
 use serde_json::{Map, Value};
 
 use crate::Reading;
@@ -273,6 +275,21 @@ fn brewfather(obj: &Map<String, Value>) -> Result<Collected, ParseError> {
     Ok(out)
 }
 
+/// The time that the device reports for the reading. Only the RAPT format has one
+/// (`created_date`). A missing value or a value that is not RFC 3339 with an offset gives `None`,
+/// and the caller then uses the receive time.
+#[must_use]
+pub fn device_time(format: Format, body: &[u8]) -> Option<DateTime<Utc>> {
+    if format != Format::Rapt {
+        return None;
+    }
+    let value: Value = serde_json::from_slice(body).ok()?;
+    let text = value.get("created_date")?.as_str()?;
+    DateTime::parse_from_rfc3339(text)
+        .ok()
+        .map(|t| t.with_timezone(&Utc))
+}
+
 /// Checks every value against [`range`].
 ///
 /// # Errors
@@ -356,6 +373,17 @@ mod tests {
         let dry = br#"{"gravity":2.5}"#;
         let r = parse(Format::Ispindel, dry, None).unwrap();
         assert!((r[0].value - 1.0098).abs() < 1e-3);
+    }
+
+    #[test]
+    fn only_rapt_gives_a_device_time() {
+        let body = br#"{"created_date":"2026-12-01T10:00:30+03:00"}"#;
+        let t = device_time(Format::Rapt, body).unwrap();
+        assert_eq!(t.to_rfc3339(), "2026-12-01T07:00:30+00:00");
+        assert_eq!(device_time(Format::Brewfather, body), None);
+        let no_offset = br#"{"created_date":"2026-12-01T10:00:30"}"#;
+        assert_eq!(device_time(Format::Rapt, no_offset), None);
+        assert_eq!(device_time(Format::Rapt, br"{}"), None);
     }
 
     #[test]

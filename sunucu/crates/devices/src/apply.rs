@@ -5,6 +5,10 @@
 //! - A batch in stage `completed` or `cancelled` takes no new values.
 //! - Each value becomes one measurement with source `device`. The event
 //!   `batch.measurement_added` then reaches the SSE stream.
+//! - The time of a measurement is the device time when the device sends a usable one, else the
+//!   receive time.
+//! - A second value of the same device and kind in the same UTC minute is a repeat and is dropped
+//!   (K50). The update of the device row locks it until commit, so two workers cannot both insert.
 //!
 //! `external_events.processed_at` and the framework record `processed_events` make the work run
 //! once, also when NATS delivers an event two times.
@@ -133,7 +137,12 @@ pub async fn apply(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<u32, H
     if matches!(stage.as_str(), "completed" | "cancelled") {
         return Ok(0);
     }
-    if db::validate_measured_at(batch.received_at, Utc::now()).is_err() {
+    let now = Utc::now();
+    let measured_at = batch
+        .device_time
+        .filter(|t| db::validate_measured_at(*t, now).is_ok())
+        .unwrap_or(batch.received_at);
+    if db::validate_measured_at(measured_at, now).is_err() {
         tracing::warn!(device_id = %batch.device_id, "reading dropped: time out of range");
         return Ok(0);
     }
@@ -142,14 +151,19 @@ pub async fn apply(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<u32, H
         let n = sqlx::query(
             "INSERT INTO measurements (id, workspace_id, batch_id, kind, value, measured_at, \
                  source, device_id) \
-             VALUES ($1, $2, $3, $4, $5, $6, 'device', $7) ON CONFLICT DO NOTHING",
+             SELECT $1, $2, $3, $4, $5, $6, 'device', $7 \
+             WHERE NOT EXISTS (SELECT 1 FROM measurements \
+                 WHERE batch_id = $3 AND device_id = $7 AND kind = $4 \
+                   AND date_trunc('minute', measured_at, 'UTC') \
+                     = date_trunc('minute', $6::timestamptz, 'UTC')) \
+             ON CONFLICT DO NOTHING",
         )
         .bind(Uuid::now_v7())
         .bind(batch.workspace_id)
         .bind(batch_id)
         .bind(&r.kind)
         .bind(r.value)
-        .bind(batch.received_at)
+        .bind(measured_at)
         .bind(batch.device_id)
         .execute(&mut *tx)
         .await
