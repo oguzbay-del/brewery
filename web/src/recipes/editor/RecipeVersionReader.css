@@ -4,6 +4,16 @@
   gap: var(--space-4);
   min-inline-size: 0;
   color: var(--label);
+  /* Beer swatch steps. Presentation only: the SRM and EBC numbers come from the server. */
+  --srm-band-0: #f5f7cb;
+  --srm-band-1: #f6e28a;
+  --srm-band-2: #edc04a;
+  --srm-band-3: #d59a3a;
+  --srm-band-4: #b8722f;
+  --srm-band-5: #8d4a22;
+  --srm-band-6: #5d3016;
+  --srm-band-7: #38200f;
+  --srm-band-8: #1d130c;
 }
 
 .recipe-version-reader button,
@@ -60,6 +70,90 @@
   border-radius: var(--radius-sm);
   background: var(--card);
   color: var(--label);
+}
+
+.recipe-version-reader__chips {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.recipe-version-reader__chip,
+.recipe-version-reader__stock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-inline-size: 100%;
+  min-block-size: var(--badge-size);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--fill2);
+  color: var(--label);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
+
+.recipe-version-reader button.recipe-version-reader__chip-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-inline-size: 100%;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--fill2);
+  color: var(--label);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
+
+.recipe-version-reader__swatch {
+  flex: none;
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  box-shadow: inset 0 0 0 1px var(--sep);
+}
+
+.recipe-version-reader__swatch[data-band='0'] {
+  background: var(--srm-band-0);
+}
+
+.recipe-version-reader__swatch[data-band='1'] {
+  background: var(--srm-band-1);
+}
+
+.recipe-version-reader__swatch[data-band='2'] {
+  background: var(--srm-band-2);
+}
+
+.recipe-version-reader__swatch[data-band='3'] {
+  background: var(--srm-band-3);
+}
+
+.recipe-version-reader__swatch[data-band='4'] {
+  background: var(--srm-band-4);
+}
+
+.recipe-version-reader__swatch[data-band='5'] {
+  background: var(--srm-band-5);
+}
+
+.recipe-version-reader__swatch[data-band='6'] {
+  background: var(--srm-band-6);
+}
+
+.recipe-version-reader__swatch[data-band='7'] {
+  background: var(--srm-band-7);
+}
+
+.recipe-version-reader__swatch[data-band='8'] {
+  background: var(--srm-band-8);
 }
 
 .recipe-version-reader__version-heading {

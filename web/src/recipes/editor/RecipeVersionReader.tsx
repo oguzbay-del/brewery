@@ -57,6 +57,17 @@ export interface RecipeVersionReaderLabels {
   unnamedIngredient: string;
   noIngredients: string;
   formatNumber: (value: number) => string;
+  /** Colour chip text. The values are the server values, with no unit conversion. */
+  colorChip?: (srm: number, ebc: number | null) => string;
+  /** Scale chip text. The chip opens the scaling sheet. */
+  scaleChip?: (volumeL: number | null) => string;
+  /** Stock badge text for one ingredient. */
+  stockBadge?: (amount: number) => string;
+}
+
+export interface RecipeVersionReaderStock {
+  /** On-hand amount by ingredient id. The caller passes this when the stock module is on. */
+  quantityByIngredientId: Readonly<Record<string, number>>;
 }
 
 export interface RecipeVersionReaderProps {
@@ -65,6 +76,10 @@ export interface RecipeVersionReaderProps {
   labels: RecipeVersionReaderLabels;
   selectedVersionId?: string;
   onVersionSelect?: (version: RecipeVersionSummary) => void;
+  /** The existing scaling sheet opener. The scale chip is a plain chip without it. */
+  onScale?: () => void;
+  /** Stock data. The stock badge is hidden when this is missing. */
+  stock?: RecipeVersionReaderStock | null;
 }
 
 type RequestKey = {
@@ -91,6 +106,44 @@ type State =
       versions: RecipeVersionSummary[];
       version: RecipeVersion;
     };
+
+/** Server colour values that the reader can show. `color_ebc` is optional on the server. */
+type SummaryWithColor = {
+  color_srm?: number | null;
+  color_ebc?: number | null;
+};
+
+/** Swatch steps. Presentation only: the number always comes from the server. */
+const SWATCH_BAND_UPPER_BOUNDS = [2, 4, 6, 9, 14, 20, 26, 34];
+
+function swatchBand(srm: number): number {
+  const index = SWATCH_BAND_UPPER_BOUNDS.findIndex((upper) => srm < upper);
+  return index === -1 ? SWATCH_BAND_UPPER_BOUNDS.length : index;
+}
+
+function defaultColorChip(
+  srm: number,
+  ebc: number | null,
+  format: (value: number) => string,
+): string {
+  if (ebc == null) return `SRM ${format(srm)}`;
+  return `SRM ${format(srm)} · EBC ${format(ebc)}`;
+}
+
+function defaultScaleChip(volumeL: number | null, format: (value: number) => string): string {
+  if (volumeL == null) return 'Scale';
+  return `Scale · ${format(volumeL)} L`;
+}
+
+function defaultStockBadge(amount: number, format: (value: number) => string): string {
+  return `In stock: ${format(amount)}`;
+}
+
+function ingredientIdOf(item: unknown): string | null {
+  if (typeof item !== 'object' || item === null) return null;
+  const value = (item as { ingredient_id?: unknown }).ingredient_id;
+  return typeof value === 'string' && value !== '' ? value : null;
+}
 
 function sameKey(a: RequestKey, b: RequestKey): boolean {
   return a.workspaceId === b.workspaceId && a.recipeId === b.recipeId;
@@ -128,6 +181,11 @@ function DetailRow({ label, value }: { label: string; value: string | null | und
   );
 }
 
+function StockBadge({ text }: { text: string | null }) {
+  if (text == null) return null;
+  return <span className="recipe-version-reader__stock">{text}</span>;
+}
+
 function IngredientSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="recipe-version-reader__ingredient-section">
@@ -143,6 +201,8 @@ export function RecipeVersionReader({
   labels,
   selectedVersionId,
   onVersionSelect,
+  onScale,
+  stock,
 }: RecipeVersionReaderProps) {
   const key = { workspaceId, recipeId };
   const [state, setState] = useState<State>({ key, kind: 'loading' });
@@ -314,6 +374,27 @@ export function RecipeVersionReader({
   const summary = version.calc_summary;
   const format = labels.formatNumber;
 
+  const colorSummary = summary as SummaryWithColor | undefined;
+  const srm = colorSummary?.color_srm ?? null;
+  const ebc = colorSummary?.color_ebc ?? null;
+  const colorChip =
+    srm == null
+      ? null
+      : {
+          band: swatchBand(srm),
+          text: labels.colorChip ? labels.colorChip(srm, ebc) : defaultColorChip(srm, ebc, format),
+        };
+  const batchVolume = version.batch_volume_l ?? null;
+  const scaleChipText = labels.scaleChip
+    ? labels.scaleChip(batchVolume)
+    : defaultScaleChip(batchVolume, format);
+  const stockBadgeText = (ingredientId: string | null): string | null => {
+    if (!stock || ingredientId == null) return null;
+    const amount = stock.quantityByIngredientId[ingredientId];
+    if (amount == null) return null;
+    return labels.stockBadge ? labels.stockBadge(amount) : defaultStockBadge(amount, format);
+  };
+
   return (
     <section className="recipe-version-reader" data-state="ready">
       <header className="recipe-version-reader__header">
@@ -339,6 +420,36 @@ export function RecipeVersionReader({
             ))}
           </select>
         </label>
+        <div className="recipe-version-reader__chips">
+          {colorChip && (
+            <span className="recipe-version-reader__chip" data-chip="colour">
+              <span
+                className="recipe-version-reader__swatch"
+                data-band={colorChip.band}
+                aria-hidden="true"
+              />
+              <span>{colorChip.text}</span>
+            </span>
+          )}
+          {onScale ? (
+            <button
+              type="button"
+              className="recipe-version-reader__chip-button"
+              data-chip="scale"
+              aria-haspopup="dialog"
+              onClick={onScale}
+            >
+              {scaleChipText}
+            </button>
+          ) : (
+            <span className="recipe-version-reader__chip" data-chip="scale">
+              {scaleChipText}
+            </span>
+          )}
+          <span className="recipe-version-reader__chip" data-chip="version">
+            {labels.versionTitle(version.number)}
+          </span>
+        </div>
       </header>
 
       <div className="recipe-version-reader__version-heading">
@@ -407,6 +518,7 @@ export function RecipeVersionReader({
                 {version.fermentables.map((item, index) => (
                   <li key={item.id ?? `${index}-${item.name ?? 'fermentable'}`}>
                     <strong>{item.name ?? labels.unnamedIngredient}</strong>
+                    <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
                     <dl>
                       <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
                       <DetailRow
@@ -431,6 +543,7 @@ export function RecipeVersionReader({
                 {version.hops.map((item, index) => (
                   <li key={item.id ?? `${index}-${item.name ?? 'hop'}`}>
                     <strong>{item.name ?? labels.unnamedIngredient}</strong>
+                    <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
                     <dl>
                       <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
                       <DetailRow
@@ -455,6 +568,7 @@ export function RecipeVersionReader({
                 {version.yeasts.map((item, index) => (
                   <li key={item.id ?? `${index}-${item.name ?? 'yeast'}`}>
                     <strong>{item.name ?? labels.unnamedIngredient}</strong>
+                    <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
                     <dl>
                       <DetailRow
                         label={labels.packs}
@@ -474,6 +588,7 @@ export function RecipeVersionReader({
                 {version.miscs.map((item, index) => (
                   <li key={item.id ?? `${index}-${item.name ?? 'misc'}`}>
                     <strong>{item.name ?? labels.unnamedIngredient}</strong>
+                    <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
                     <dl>
                       <DetailRow
                         label={item.is_liquid ? labels.liquidAmount : labels.amount}
