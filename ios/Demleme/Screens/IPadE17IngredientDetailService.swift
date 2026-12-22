@@ -114,15 +114,19 @@ struct LiveIPadE17IngredientDetailService: IPadE17IngredientDetailService {
         let workspaceID = try await requireWorkspace()
         let ifMatch = try IPadE17IngredientResponse.ifMatch(for: ingredient)
         let data = try await capture {
-            let output = try await api.client.ingredient_update(
-                .init(
-                    path: .init(workspace_id: workspaceID, id: ingredient.id),
-                    headers: .init(If_hyphen_Match: ifMatch),
-                    body: .application_merge_hyphen_patch_plus_json(
-                        .init(detail: OpenAPIObjectContainer(), name: name)
+            // The generated header parameter percent-encodes the value (`%223%22`), so the
+            // middleware sends the raw entity tag.
+            let output = try await APIClient.withHeaders(ifMatch: ifMatch) {
+                try await api.client.ingredient_update(
+                    .init(
+                        path: .init(workspace_id: workspaceID, id: ingredient.id),
+                        headers: .init(If_hyphen_Match: ifMatch),
+                        body: .application_merge_hyphen_patch_plus_json(
+                            .init(detail: OpenAPIObjectContainer(), name: name)
+                        )
                     )
                 )
-            )
+            }
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
         return try IPadE17IngredientResponse.decode(data)

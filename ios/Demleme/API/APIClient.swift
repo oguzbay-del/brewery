@@ -120,7 +120,12 @@ public struct APIClient: Sendable {
         transport: any ClientTransport,
         middleware: APIHeadersMiddleware = APIHeadersMiddleware()
     ) {
-        client = Client(serverURL: serverURL, transport: transport, middlewares: [middleware])
+        client = Client(
+            serverURL: serverURL,
+            configuration: Configuration(dateTranscoder: RFC3339DateTranscoder()),
+            transport: transport,
+            middlewares: [middleware]
+        )
     }
 
     /// Production client: base URL from `Info.plist`, `URLSession` transport.
@@ -152,5 +157,75 @@ public struct APIClient: Sendable {
     /// Language tag for `Accept-Language`, from the app locale.
     public static func currentLanguage() -> String {
         Locale.preferredLanguages.first ?? Locale.current.identifier(.bcp47)
+    }
+}
+
+/// Date transcoder for the generated client. The server sends RFC 3339 times with and without
+/// fractional seconds (`2026-12-22T10:00:00.123456Z` and `2026-12-22T10:00:00Z`). The default
+/// `.iso8601` transcoder of the runtime does not accept fractional seconds, and
+/// `.iso8601WithFractionalSeconds` does not accept a time without them. This transcoder accepts
+/// both. It sends times with millisecond precision.
+public struct RFC3339DateTranscoder: DateTranscoder {
+    public init() {}
+
+    // `ISO8601DateFormatter` is thread-safe (iOS 7 and later). Making one for each value is
+    // slow: a long reading list has thousands of dates, so the transcoder keeps two.
+    nonisolated(unsafe) private static let encoder: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter
+    }()
+
+    nonisolated(unsafe) private static let decoder: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+
+    public func encode(_ date: Date) throws -> String {
+        Self.encoder.string(from: date)
+    }
+
+    public func decode(_ string: String) throws -> Date {
+        // RFC 3339 (section 5.6) also allows a lower-case `t` and `z`; the formatter does not.
+        let (base, fraction) = Self.split(string.uppercased())
+        guard let date = Self.decoder.date(from: base) else {
+            throw DecodingError.dataCorrupted(
+                .init(codingPath: [], debugDescription: "Expected an RFC 3339 date-time, got \(string)")
+            )
+        }
+        return date.addingTimeInterval(fraction)
+    }
+
+    /// Removes the fractional seconds (`.123456`) from the time part and returns them as seconds.
+    /// A value without fractional seconds comes back unchanged, with fraction 0.
+    static func split(_ string: String) -> (base: String, fraction: TimeInterval) {
+        guard let timeStart = string.firstIndex(where: { $0 == "T" || $0 == "t" }),
+              let dot = string[timeStart...].firstIndex(of: ".")
+        else { return (string, 0) }
+        let digitsStart = string.index(after: dot)
+        let digitsEnd = string[digitsStart...].firstIndex(where: { !$0.isASCII || !$0.isNumber })
+            ?? string.endIndex
+        let digits = string[digitsStart ..< digitsEnd]
+        guard !digits.isEmpty, let fraction = TimeInterval("0." + digits) else { return (string, 0) }
+        return (String(string[..<dot]) + String(string[digitsEnd...]), fraction)
+    }
+}
+
+public extension JSONDecoder.DateDecodingStrategy {
+    /// RFC 3339 dates with and without fractional seconds, for a caller that decodes a captured
+    /// response body itself. Same rule as `RFC3339DateTranscoder`.
+    static var rfc3339: JSONDecoder.DateDecodingStrategy {
+        .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let text = try container.decode(String.self)
+            do {
+                return try RFC3339DateTranscoder().decode(text)
+            } catch {
+                throw DecodingError.dataCorruptedError(
+                    in: container, debugDescription: "Expected an RFC 3339 date-time"
+                )
+            }
+        }
     }
 }
