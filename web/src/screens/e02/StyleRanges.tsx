@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { InspectorPanel } from '../../kit/InspectorPanel/InspectorPanel';
-import { getStyleFit, type StyleFit, type StyleFitMetric } from '../e38/api';
+import { getStyleFit, type StyleFit } from '../e38/api';
 import type { E02Text } from './text';
 
 /** The reader labels that the style range rows show. */
@@ -13,6 +13,8 @@ export interface StyleRangeLabels {
   alcohol: string;
   formatNumber: (value: number) => string;
 }
+
+type StyleFitMetric = StyleFit['metrics'][number];
 
 type RangeStatus = 'within' | 'below' | 'above' | 'unknown';
 

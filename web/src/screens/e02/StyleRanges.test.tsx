@@ -73,11 +73,12 @@ describe('StyleRanges', () => {
     render(<StyleRanges workspaceId="w1" recipeId="r1" text={text} labels={labels} />);
     const rows = await screen.findAllByRole('listitem');
     expect(rows).toHaveLength(2);
-    expect(rows[0].dataset.status).toBe('above');
-    expect(rows[0].textContent).toContain(text.styleAbove);
-    expect(rows[0].querySelector('svg')).not.toBeNull();
-    expect(rows[1].dataset.status).toBe('within');
-    expect(rows[1].querySelector('svg')).toBeNull();
+    const [above, within] = rows as [HTMLElement, HTMLElement];
+    expect(above.dataset.status).toBe('above');
+    expect(above.textContent).toContain(text.styleAbove);
+    expect(above.querySelector('svg')).not.toBeNull();
+    expect(within.dataset.status).toBe('within');
+    expect(within.querySelector('svg')).toBeNull();
   });
 
   it('shows the mash pH row when the server sends that metric', async () => {
