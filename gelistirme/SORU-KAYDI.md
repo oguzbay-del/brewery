@@ -92,3 +92,8 @@ Bu turda otomatik kabul edilen karar yok; her soru cevaplandı.
 - **Change:** `tools/kaptan/live_guard.py` `dependency_refs` skips #849 and #850. These epics never close, so they blocked every iPad issue that named them on a dependency line. Unit test added.
 - **Unchanged:** dependency lines that name real issues or PRs still block. Other guards, CI policy and merge rules do not change.
 - **Follow-up:** demoted iPad issues return to `status:ready` when their other dependencies are closed.
+
+## 2026-12-22: Owner decision (Oğuz): "From your agent" box on Home
+
+- **Decision:** Home gets a box with the drafts and measurements that the connected AI agent added (task M6). Source: owner answer "Evet" in the Claude session of 2026-12-22.
+- **Details that Claude chose (reversible):** only the own agent of the user, the last 30 days, five rows, no box when there is no record.
