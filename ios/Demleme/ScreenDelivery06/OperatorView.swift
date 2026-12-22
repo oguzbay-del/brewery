@@ -100,7 +100,9 @@ struct OperatorView: View {
                 Text(model.operatorName)
                     .font(.headline)
                     .foregroundStyle(DemlemeColor.hpInk2)
-                alertList(model: model)
+                if !model.alerts.isEmpty {
+                    alertList(model: model)
+                }
                 tankGrid(model: model)
             }
         }
@@ -176,10 +178,13 @@ struct OperatorView: View {
 struct OperatorScreen: View {
     let store: OperatorStore
     let copy: OperatorView.Copy
+    let liveRefresh: Bool
+    @Environment(\.scenePhase) private var scenePhase
 
-    init(store: OperatorStore, copy: OperatorView.Copy = .init()) {
+    init(store: OperatorStore, copy: OperatorView.Copy = .init(), liveRefresh: Bool = false) {
         self.store = store
         self.copy = copy
+        self.liveRefresh = liveRefresh
     }
 
     var body: some View {
@@ -190,8 +195,40 @@ struct OperatorScreen: View {
                 Task { await store.acknowledge(alert) }
             }
         )
-        .task {
-            await store.load()
+        .task(id: liveRefresh ? scenePhase : .active) {
+            if liveRefresh {
+                guard scenePhase == .active else { return }
+                await store.monitor { try await Task.sleep(for: .seconds(30)) }
+            } else {
+                await store.load()
+            }
+        }
+    }
+}
+
+/// Feature entry point for the iPad navigation owner. Keep state scoped to the selected workspace.
+struct LiveOperatorBoardScreen: View {
+    let api: APIClient
+    let workspaceID: String
+    let operatorName: String
+
+    var body: some View {
+        WorkspaceBoard(api: api, workspaceID: workspaceID, operatorName: operatorName)
+            .id(workspaceID)
+    }
+
+    private struct WorkspaceBoard: View {
+        @State private var store: OperatorStore
+
+        @MainActor
+        init(api: APIClient, workspaceID: String, operatorName: String) {
+            _store = State(initialValue: OperatorStore(
+                service: OperatorBoardLiveService(api: api, workspaceID: workspaceID, operatorName: operatorName)
+            ))
+        }
+
+        var body: some View {
+            OperatorScreen(store: store, liveRefresh: true)
         }
     }
 }
@@ -204,12 +241,16 @@ private struct OperatorTankCard: View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
-                    Text(tank.vessel)
-                        .font(.caption.weight(.semibold))
-                    Text(tank.batch)
-                        .font(.headline)
-                    Text(tank.stage)
-                        .font(.subheadline)
+                    if !tank.vessel.isEmpty {
+                        Text(tank.vessel)
+                            .font(tank.batch.isEmpty ? .headline : .caption.weight(.semibold))
+                    }
+                    if !tank.batch.isEmpty {
+                        Text(tank.batch).font(.headline)
+                    }
+                    if !tank.stage.isEmpty {
+                        Text(tank.stage).font(.subheadline)
+                    }
                 }
                 Spacer(minLength: 0)
                 if let priority = tank.alertPriority {
@@ -219,7 +260,9 @@ private struct OperatorTankCard: View {
                     )
                 }
             }
-            DeliveryFieldGrid(fields: tank.values)
+            if !tank.values.isEmpty {
+                DeliveryFieldGrid(fields: tank.values)
+            }
             if let task = tank.task {
                 Text(task)
                     .font(.footnote.weight(.semibold))
