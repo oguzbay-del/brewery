@@ -113,6 +113,12 @@ export interface RecipeKindOption {
   label: string;
 }
 
+/** Named choices for the ID fields of a version. */
+export type RecipeReferenceOptions = Record<
+  'style_id' | 'equipment_id',
+  readonly { value: string; label: string }[]
+>;
+
 export interface RecipeCreateIntent {
   payload: NewRecipe;
   idempotencyKey: string;
@@ -144,6 +150,9 @@ export type RecipeDraftEditorProps =
       versionId: string;
       etag: string;
       initialDraft: VersionInput;
+      /** Without options the style and equipment fields take the plain ID. */
+      referenceOptions?: RecipeReferenceOptions;
+      noReferenceLabel?: string;
       moduleAccess: ModuleAccess;
       permission: 'allowed' | 'denied' | 'unknown';
       labels: RecipeDraftEditorLabels;
@@ -602,6 +611,28 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
     }
   }
 
+  const referenceOptions = props.mode === 'edit' ? props.referenceOptions : undefined;
+  const noReferenceLabel = (props.mode === 'edit' && props.noReferenceLabel) || '–';
+
+  function referenceSelect(key: 'style_id' | 'equipment_id', options: RecipeReferenceOptions) {
+    const value = fieldValues[key];
+    const choices = options[key];
+    return (
+      <select name={key} value={value} onChange={(event) => changeField(key, event.target.value)}>
+        <option value="">{noReferenceLabel}</option>
+        {/* A stored record that is no longer in the list must not disappear from the draft. */}
+        {value !== '' && !choices.some((option) => option.value === value) && (
+          <option value={value}>{value}</option>
+        )}
+        {choices.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    );
+  }
+
   const title = mode === 'create' ? labels.createTitle : labels.editTitle;
   const fieldsDisabled =
     !writable || pending !== null || created || (mode === 'create' && createIntent !== null);
@@ -725,6 +756,8 @@ function RecipeDraftEditorStateful({ props }: { props: RecipeDraftEditorProps })
                       </option>
                     ))}
                   </select>
+                ) : (key === 'style_id' || key === 'equipment_id') && referenceOptions ? (
+                  referenceSelect(key, referenceOptions)
                 ) : (
                   <input
                     autoComplete="off"

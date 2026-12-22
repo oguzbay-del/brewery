@@ -52,9 +52,13 @@ function hopUsage(value: string | null | undefined, labels: BoilProgramLabels): 
   return usage ? labels.usages[usage] : labels.unknown;
 }
 
-function formatNumber(value: number | null | undefined, locale?: string): string | null {
+function formatNumber(
+  value: number | null | undefined,
+  locale?: string,
+  maximumFractionDigits = 3,
+): string | null {
   if (value === null || value === undefined || !Number.isFinite(value)) return null;
-  return new Intl.NumberFormat(locale, { maximumFractionDigits: 3 }).format(value);
+  return new Intl.NumberFormat(locale, { maximumFractionDigits }).format(value);
 }
 
 function formatMeasurement(
@@ -62,8 +66,9 @@ function formatMeasurement(
   unit: string,
   fallback: string,
   locale?: string,
+  maximumFractionDigits?: number,
 ): string {
-  const formatted = formatNumber(value, locale);
+  const formatted = formatNumber(value, locale, maximumFractionDigits);
   return formatted ? `${formatted} ${unit}` : fallback;
 }
 
@@ -196,6 +201,7 @@ export function BoilProgram({
                   labels.bitternessUnit,
                   labels.noValue,
                   locale,
+                  1,
                 )}
               </dd>
             </div>

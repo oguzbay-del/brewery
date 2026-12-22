@@ -49,8 +49,8 @@ describe('HowCalculated', () => {
         og_sg: 1.052,
         fg_sg: 1.012,
         abv_pct: 5.4,
-        ibu: 38,
-        color_srm: 7.2,
+        ibu: 38.127,
+        color_srm: 7.261,
         honey_pct: null,
         est_cells_ml: 0,
         source: 'engine',
@@ -62,6 +62,9 @@ describe('HowCalculated', () => {
     render(<HowCalculated workspaceId="workspace" versionId="version" canRead labels={labels} />);
 
     expect(await screen.findByText('1.052')).toBeInTheDocument();
+    // IBU and SRM show one decimal.
+    expect(screen.getByText('38.1')).toBeInTheDocument();
+    expect(screen.getByText('7.3')).toBeInTheDocument();
     expect(screen.getByText('1.0.0')).toBeInTheDocument();
     expect(screen.queryByText('Honey')).not.toBeInTheDocument();
   });
