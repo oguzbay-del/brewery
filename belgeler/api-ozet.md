@@ -154,7 +154,7 @@ Devices: registration, pairing and the data address key
 | POST | `/v1/workspaces/{workspace_id}/devices` | Registers a device and returns its key once. The key is part of the data address. | devices.manage |  |  |
 | DELETE | `/v1/workspaces/{workspace_id}/devices/{id}` | Deletes a device (soft delete). Its data address stops working at once. | devices.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/devices/{id}` | Reads a device. | recipe.view |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/devices/{id}` | Changes the name, the calibration or the paired batch (`null` unpairs). `If-Match` is optional: each reading also changes the version. | devices.manage |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/devices/{id}` | Changes the name, calibration or target (`null` unpairs). Clear the previous target explicitly when switching between a batch and a vessel. `If-Match` is optional: each reading also changes the version. | devices.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/devices/{id}/rotate-key` | Makes a new key and returns it once. The old key stops working at once. Needs the second step when the auth services run. | devices.manage |  |  |
 
 ## events
@@ -260,8 +260,8 @@ Notification inbox, preferences and alert rules
 | PATCH | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Changes an alert rule. An escalation chain also requires `workspace.manage`. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/me/notification-preferences` | The notification preferences of the caller. Defaults when nothing is saved. |  |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/me/notification-preferences` | Changes the notification preferences of the caller. |  |  |  |
-| GET | `/v1/workspaces/{workspace_id}/notification-shifts` | Routes of this module. The on-call shift windows of the workspace. |  |  |  |
-| PUT | `/v1/workspaces/{workspace_id}/notification-shifts` | Replaces the full list of on-call shift windows. | workspace.manage | required |  |
+| GET | `/v1/workspaces/{workspace_id}/notification-shifts` | The on-call shift windows of the workspace, oldest first. |  |  |  |
+| PUT | `/v1/workspaces/{workspace_id}/notification-shifts` | Replaces the full list of on-call shift windows. A stored shift that is not in the list is deleted. Business mode only. | workspace.manage | required |  |
 | GET | `/v1/workspaces/{workspace_id}/notifications` | The inbox of the caller, newest first. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/notifications/{id}/actions` | Approves, postpones or ignores a notification. |  |  |  |
 
@@ -317,7 +317,7 @@ Recipes, versions, folders, tags, favorites and the edit session
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/publish` | Publishes a draft: refreshes the equipment snapshot, calculates, stores the summary and makes the version immutable. Home mode needs `recipe.edit`; Business mode needs `recipe.approve`. TODO: the review steps of Business mode (submit, review, reject) come in stage 6. | recipe.edit | required | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/reject` | Rejects a version in review with a reason (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/release` | Releases an approved version (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |
-| POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/scale` | Previews a recipe scaled by a factor or to a new batch volume. Nothing is saved: send the lines in a patch to a draft to keep them. TODO: rounding of small amounts comes with the scaling screen (stage 3). | recipe.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/scale` | Previews a recipe scaled to a new batch volume and, optionally, to another equipment profile (formuller/07 §4). The engine scales the lines: in `target` mode mash grain by `r·η0/η1`, then the OG and the IBU of the source recipe are reached with the target equipment; in `ratio` mode every line by `r`. Nothing is saved: send the lines in a patch to a draft to keep them. TODO: rounding of small amounts (07 §4.3), salts by the mash and sparge water volumes, acid and yeast packs recalculated (07 §4.1) come with the scaling screen. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/submit-review` | Submits a draft for review (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.edit |  | required |
 | GET | `/v1/workspaces/{workspace_id}/recipes` | Lists the recipes of the workspace. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/recipes` | Creates a recipe with its first draft. | recipe.edit | required |  |

@@ -190,8 +190,8 @@ pub struct EscalationStep {
     pub channel: EscalationChannel,
 }
 
-/// A shift window of the on-call schedule.
-#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+/// A shift window of the on-call schedule. An `end` before `start` crosses midnight.
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
 pub struct NotificationShift {
     /// Identifier.
     pub id: Uuid,
@@ -205,7 +205,7 @@ pub struct NotificationShift {
     pub end: String,
     /// IANA time zone.
     pub timezone: String,
-    /// Members on call.
+    /// Workspace member ids (`MemberResponse.id`) on call.
     pub member_ids: Vec<Uuid>,
 }
 
@@ -224,14 +224,15 @@ pub struct NotificationShiftInput {
     pub end: String,
     /// IANA time zone.
     pub timezone: String,
-    /// Members on call.
+    /// Workspace member ids (`MemberResponse.id`) on call, 1..=50, active members only.
     pub member_ids: Vec<Uuid>,
 }
 
 /// Body of `notificationshift_put`: the full list replaces the stored one.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct NotificationShiftsBody {
-    /// The shifts. An element without `id` is new.
+    /// The shifts, at most 20. An element without `id` is new. A stored shift that is not in
+    /// the list is deleted.
     pub shifts: Vec<NotificationShiftInput>,
 }
 
@@ -585,8 +586,8 @@ fn rule_example() -> Value {
         "muted_until": null, "version": 1, "escalation": null})
 }
 
-/// TODO: store the escalation chain and the shifts (needs a migration; owner approved the
-/// contract only). Until then a request that sets an escalation fails.
+/// TODO: store the escalation chain and run it in the worker. The shifts are stored
+/// (`notificationshift_*`). Until then a request that sets an escalation fails.
 fn reject_unavailable_escalation(
     ctx: &RequestContext,
     steps: Option<&[EscalationStep]>,
@@ -797,8 +798,27 @@ pub async fn alertrule_delete(
     Ok(StatusCode::NO_CONTENT.into_response())
 }
 
-/// Routes of this module.
-/// The on-call shift windows of the workspace.
+// --- on-call shifts ----------------------------------------------------------------------
+
+/// Most shift windows of a workspace.
+const MAX_SHIFTS: usize = 20;
+/// Most members on call in one shift window.
+const MAX_SHIFT_MEMBERS: usize = 50;
+
+const SHIFT_SELECT: &str = "SELECT s.id, s.name, s.days, to_char(s.start_time, 'HH24:MI') AS start,
+        to_char(s.end_time, 'HH24:MI') AS \"end\", s.timezone,
+        COALESCE(array_agg(m.member_id ORDER BY m.member_id)
+                 FILTER (WHERE m.member_id IS NOT NULL), '{}') AS member_ids
+     FROM notification_shifts s
+     LEFT JOIN notification_shift_members m ON m.shift_id = s.id
+     WHERE s.deleted_at IS NULL
+     GROUP BY s.id ORDER BY s.id";
+
+async fn read_shifts(tx: &mut PgConnection) -> ApiResult<Vec<NotificationShift>> {
+    Ok(sqlx::query_as(SHIFT_SELECT).fetch_all(tx).await?)
+}
+
+/// The on-call shift windows of the workspace, oldest first.
 #[utoipa::path(
     get,
     path = "/v1/workspaces/{workspace_id}/notification-shifts",
@@ -809,15 +829,111 @@ pub async fn alertrule_delete(
         example = json!([shift_example()])))
 )]
 pub async fn notificationshift_list(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     ctx: RequestContext,
 ) -> ApiResult<Json<Vec<NotificationShift>>> {
     workspace(&ctx)?;
-    // A successful empty response would lose a client's view of the schedule.
-    Err(ApiError::unavailable(60))
+    let mut tx = ctx.begin(&state.db).await?;
+    Ok(Json(read_shifts(&mut tx).await?))
 }
 
-/// Replaces the full list of on-call shift windows.
+/// Checks the fields of each shift that need no database.
+fn check_shift_fields(shifts: &[NotificationShiftInput]) -> ApiResult<()> {
+    if shifts.len() > MAX_SHIFTS {
+        return Err(issue("/shifts", "too_many_items"));
+    }
+    let mut ids = std::collections::HashSet::new();
+    for (i, s) in shifts.iter().enumerate() {
+        let at = |field: &str| format!("/shifts/{i}/{field}");
+        if let Some(id) = s.id
+            && !ids.insert(id)
+        {
+            return Err(issue(&at("id"), "duplicate"));
+        }
+        if !(1..=100).contains(&s.name.trim().chars().count()) {
+            return Err(issue(&at("name"), "length_out_of_range"));
+        }
+        if s.days.is_empty() {
+            return Err(issue(&at("days"), "required"));
+        }
+        let mut days = std::collections::HashSet::new();
+        for (j, d) in s.days.iter().enumerate() {
+            if !(0..=6).contains(d) {
+                return Err(issue(&format!("/shifts/{i}/days/{j}"), "out_of_range"));
+            }
+            if !days.insert(*d) {
+                return Err(issue(&format!("/shifts/{i}/days/{j}"), "duplicate"));
+            }
+        }
+        let start = parse_time(&at("start"), &s.start)?;
+        let end = parse_time(&at("end"), &s.end)?;
+        if start == end {
+            return Err(issue(&at("end"), "invalid_value"));
+        }
+        if s.member_ids.is_empty() {
+            return Err(issue(&at("member_ids"), "required"));
+        }
+        if s.member_ids.len() > MAX_SHIFT_MEMBERS {
+            return Err(issue(&at("member_ids"), "too_many_items"));
+        }
+        let mut members = std::collections::HashSet::new();
+        for (j, m) in s.member_ids.iter().enumerate() {
+            if !members.insert(*m) {
+                return Err(issue(&format!("/shifts/{i}/member_ids/{j}"), "duplicate"));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Checks the time zones, the stored shift ids and the members of each shift.
+async fn check_shift_references(
+    tx: &mut PgConnection,
+    shifts: &[NotificationShiftInput],
+) -> ApiResult<()> {
+    for (i, s) in shifts.iter().enumerate() {
+        let known: bool =
+            sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = $1)")
+                .bind(&s.timezone)
+                .fetch_one(&mut *tx)
+                .await?;
+        if !known {
+            return Err(issue(&format!("/shifts/{i}/timezone"), "invalid_value"));
+        }
+        if let Some(id) = s.id {
+            let stored: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM notification_shifts
+                                WHERE id = $1 AND deleted_at IS NULL)",
+            )
+            .bind(id)
+            .fetch_one(&mut *tx)
+            .await?;
+            if !stored {
+                return Err(issue(&format!("/shifts/{i}/id"), "reference_not_found"));
+            }
+        }
+        // RLS limits the members to the workspace of the request.
+        let missing: Option<i32> = sqlx::query_scalar(
+            "SELECT ord::int - 1 FROM unnest($1::uuid[]) WITH ORDINALITY AS t(member_id, ord)
+             WHERE NOT EXISTS (SELECT 1 FROM workspace_members wm WHERE wm.id = t.member_id
+                               AND wm.status = 'active' AND wm.deleted_at IS NULL)
+             ORDER BY ord LIMIT 1",
+        )
+        .bind(&s.member_ids)
+        .fetch_optional(&mut *tx)
+        .await?;
+        if let Some(j) = missing {
+            return Err(issue(
+                &format!("/shifts/{i}/member_ids/{j}"),
+                "reference_not_found",
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Replaces the full list of on-call shift windows. A stored shift that is not in the list is
+/// deleted. Business mode only.
 #[utoipa::path(
     put,
     path = "/v1/workspaces/{workspace_id}/notification-shifts",
@@ -832,14 +948,77 @@ pub async fn notificationshift_list(
         body = Vec<NotificationShift>, example = json!([shift_example()])))
 )]
 pub async fn notificationshift_put(
-    State(_state): State<AppState>,
+    State(state): State<AppState>,
     ctx: RequestContext,
-    ApiJson(_body): ApiJson<NotificationShiftsBody>,
+    ApiJson(body): ApiJson<NotificationShiftsBody>,
 ) -> ApiResult<Json<Vec<NotificationShift>>> {
     ctx.require(SHIFT_PERMISSION)?;
-    workspace(&ctx)?;
-    // TODO: validate (overlap, unknown member) and store (contract only).
-    Err(ApiError::unavailable(60))
+    let ws = workspace(&ctx)?;
+    check_shift_fields(&body.shifts)?;
+    let user = ctx.identity.user_id;
+    let mut tx = ctx.begin(&state.db).await?;
+    // Shifts and escalation are Business only (owner decision 2026-12-12, #1007).
+    let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
+        .bind(ws)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(not_found)?;
+    if mode != "business" {
+        return Err(ApiError::new(ErrorCode::Forbidden)
+            .with_errors(vec![crate::error::FieldIssue::new("/", "business_only")]));
+    }
+    check_shift_references(&mut tx, &body.shifts).await?;
+    let ids: Vec<Uuid> = body
+        .shifts
+        .iter()
+        .map(|s| s.id.unwrap_or_else(Uuid::now_v7))
+        .collect();
+    sqlx::query(
+        "UPDATE notification_shifts SET deleted_at = now(), updated_by = $2
+         WHERE deleted_at IS NULL AND id <> ALL ($1)",
+    )
+    .bind(&ids)
+    .bind(user)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query("DELETE FROM notification_shift_members WHERE workspace_id = $1")
+        .bind(ws)
+        .execute(&mut *tx)
+        .await?;
+    for (s, id) in body.shifts.iter().zip(&ids) {
+        sqlx::query(
+            "INSERT INTO notification_shifts
+                 (id, workspace_id, name, days, start_time, end_time, timezone, created_by,
+                  updated_by)
+             VALUES ($1, $2, $3, $4, $5::time, $6::time, $7, $8, $8)
+             ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, days = EXCLUDED.days,
+                 start_time = EXCLUDED.start_time, end_time = EXCLUDED.end_time,
+                 timezone = EXCLUDED.timezone, updated_by = EXCLUDED.updated_by",
+        )
+        .bind(id)
+        .bind(ws)
+        .bind(s.name.trim())
+        .bind(&s.days)
+        .bind(&s.start)
+        .bind(&s.end)
+        .bind(&s.timezone)
+        .bind(user)
+        .execute(&mut *tx)
+        .await?;
+        sqlx::query(
+            "INSERT INTO notification_shift_members (workspace_id, shift_id, member_id, created_by)
+             SELECT $1, $2, member_id, $4 FROM unnest($3::uuid[]) AS t(member_id)",
+        )
+        .bind(ws)
+        .bind(id)
+        .bind(&s.member_ids)
+        .bind(user)
+        .execute(&mut *tx)
+        .await?;
+    }
+    let saved = read_shifts(&mut tx).await?;
+    tx.commit().await?;
+    Ok(Json(saved))
 }
 
 fn shift_example() -> Value {
@@ -848,6 +1027,7 @@ fn shift_example() -> Value {
         "timezone": "America/New_York", "member_ids": ["0192f1c07a3b7000800000000000000d"]})
 }
 
+/// Routes of this module.
 pub fn routes(state: &AppState) -> Router<AppState> {
     const WS: &str = "/v1/workspaces/{ws}";
     let creates = crate::idempotent(

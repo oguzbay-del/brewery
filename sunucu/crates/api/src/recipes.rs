@@ -395,14 +395,31 @@ pub struct PublishBody {
     pub change_note: Option<String>,
 }
 
+/// Scaling mode of a scaling preview (formuller/07 §4.1, §4.2).
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, ToSchema, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum RecipeScaleMode {
+    /// Keep the target values: the engine reaches the OG and the IBU of the source recipe with
+    /// the target equipment and efficiency. Aroma hops, misc and salts keep their amount per
+    /// litre.
+    Target,
+    /// Multiply every line by the volume ratio.
+    Ratio,
+}
+
 /// Body of a scaling preview.
 #[derive(Debug, Default, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct ScaleBody {
-    /// Multiply all amounts by this factor.
+    /// The volume ratio: the new batch volume is the current volume times this factor.
     pub factor: Option<f64>,
-    /// Or: the new batch volume, L (the factor is the ratio to the current volume).
+    /// Or: the new batch volume, L. With `equipment_id` and neither field, the batch volume
+    /// of the equipment.
     pub batch_volume_l: Option<f64>,
+    /// Target equipment profile: its efficiency, losses, altitude and hop utilisation are used.
+    pub equipment_id: Option<Uuid>,
+    /// `target` (default with `equipment_id`) or `ratio` (default without it).
+    pub mode: Option<RecipeScaleMode>,
     /// Calculate the scaled recipe with the engine (default true).
     pub calculate: Option<bool>,
 }
@@ -1592,6 +1609,12 @@ fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value, plans
         "mash_efficiency_pct": s.mash_efficiency_pct,
         "energy_kcal_per_100ml": s.energy_kcal_per_100ml,
         "carbohydrates_g_per_100ml": s.carbohydrates_g_per_100ml,
+        "formulas": s.formulas.iter().map(|f| json!({
+            "metric": f.metric, "formula_id": f.formula_id, "formula_name": f.formula_name,
+            "inputs": f.inputs.iter().map(|i| json!({
+                "name": i.name, "value": i.value, "unit": i.unit,
+            })).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>(),
         "est_cells_ml": est_cells_ml(v),
         "honey_pct": honey_pct(v),
         "water": plans.water.as_ref().map(water_json),
@@ -2641,7 +2664,20 @@ pub struct ExplainQuery {
     pub metric: Option<ExplainMetric>,
 }
 
-/// The total of one metric with its precision.
+/// One input value of the formula of a metric.
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+pub struct FormulaInputValue {
+    /// Input name, for example `batch_volume_l`.
+    pub name: String,
+    /// Input value.
+    pub value: f64,
+    /// Unit: `L`, `%`, `min`, `m` or `SG`.
+    pub unit: String,
+}
+
+/// The total of one metric with its precision and, from phase 2 (owner decision K39), the
+/// formula in `formuller/` that produced it with its input values. No intermediate values,
+/// steps or warnings.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct MetricExplanation {
     /// The metric: `ibu`, `og`, `fg`, `abv` or `color`.
@@ -2652,6 +2688,14 @@ pub struct MetricExplanation {
     pub unit: String,
     /// Decimal places of `value`.
     pub precision: i32,
+    /// Spec file number and section of the formula, for example `01 §3.3`. `null` when a
+    /// stored summary was saved before the record existed.
+    pub formula_id: Option<String>,
+    /// Function name in the spec, for example `RecipeOGFunc`. `null` as `formula_id`.
+    pub formula_name: Option<String>,
+    /// Scalar input values of the formula, metric units; the ingredient lines are not
+    /// repeated. Empty as `formula_id`.
+    pub inputs: Vec<FormulaInputValue>,
 }
 
 /// How a calculated value was derived. The Rust engine makes it on the server; no formula code
@@ -2685,11 +2729,15 @@ pub struct CalculationExplanation {
         body = CalculationExplanation,
         example = json!({"engine_version": "0.1.0", "schema_version": 1, "source": "engine",
             "metrics": [
-                {"metric": "og", "value": 1.052, "unit": "SG", "precision": 3},
-                {"metric": "fg", "value": 1.011, "unit": "SG", "precision": 3},
-                {"metric": "abv", "value": 5.4, "unit": "%", "precision": 1},
-                {"metric": "ibu", "value": 40.0, "unit": "IBU", "precision": 1},
-                {"metric": "color", "value": 8.0, "unit": "SRM", "precision": 1}]})))
+                {"metric": "og", "value": 1.052, "unit": "SG", "precision": 3,
+                    "formula_id": "01 §3.3", "formula_name": "RecipeOGFunc",
+                    "inputs": [{"name": "batch_volume_l", "value": 20.0, "unit": "L"},
+                        {"name": "efficiency_pct", "value": 72.0, "unit": "%"},
+                        {"name": "steep_efficiency_pct", "value": 15.0, "unit": "%"}]},
+                {"metric": "abv", "value": 5.4, "unit": "%", "precision": 1,
+                    "formula_id": "01 §6.3", "formula_name": "CalcABV",
+                    "inputs": [{"name": "og_sg", "value": 1.052, "unit": "SG"},
+                        {"name": "fg_sg", "value": 1.011, "unit": "SG"}]}]})))
 )]
 pub async fn recipe_version_calculation_explain(
     State(state): State<AppState>,
@@ -2733,11 +2781,25 @@ fn explanation(summary: &Value, source: &str, metric: ExplainMetric) -> Calculat
         .iter()
         .filter(|(m, ..)| metric == ExplainMetric::All || *m == metric)
         .filter_map(|&(_, name, key, unit, precision)| {
+            let formula = summary
+                .get("formulas")
+                .and_then(Value::as_array)
+                .and_then(|all| all.iter().find(|f| f["metric"] == name));
             opt_num(summary, key).map(|value| MetricExplanation {
                 metric: name.to_owned(),
                 value,
                 unit: unit.to_owned(),
                 precision,
+                formula_id: formula
+                    .and_then(|f| f["formula_id"].as_str())
+                    .map(str::to_owned),
+                formula_name: formula
+                    .and_then(|f| f["formula_name"].as_str())
+                    .map(str::to_owned),
+                inputs: formula
+                    .and_then(|f| f.get("inputs").cloned())
+                    .and_then(|i| serde_json::from_value(i).ok())
+                    .unwrap_or_default(),
             })
         })
         .collect();
@@ -2881,7 +2943,9 @@ pub async fn recipe_version_publish(
     Ok(concurrency::record_response(StatusCode::OK, version, &out))
 }
 
-fn scale_lines(v: &Value, key: &str, fields: &[&str], factor: f64) -> Value {
+/// Lines of `key` with each of `fields` multiplied by `factor` (a factor from the engine) and
+/// without `id`, as in a scaling preview.
+fn times_engine_factor(v: &Value, key: &str, fields: &[&str], factor: f64) -> Value {
     let rows: Vec<Value> = lines(v, key)
         .iter()
         .map(|l| {
@@ -2900,9 +2964,37 @@ fn scale_lines(v: &Value, key: &str, fields: &[&str], factor: f64) -> Value {
     Value::Array(rows)
 }
 
-/// Previews a recipe scaled by a factor or to a new batch volume. Nothing is saved: send the
-/// lines in a patch to a draft to keep them.
-/// TODO: rounding of small amounts comes with the scaling screen (stage 3).
+/// The header of the scaled version: batch and boil volume, efficiency and, with a target
+/// equipment, its snapshot. With a target equipment that sets both volumes, the boil volume is
+/// the equipment boil volume for the new batch volume; else the current boil volume times the
+/// volume ratio.
+fn scaled_header(v: &Value, volume: f64, factor: f64, equipment: Option<&Value>) -> Value {
+    let mut scaled = v.clone();
+    scaled["batch_volume_l"] = json!(volume);
+    let eq_boil = equipment.and_then(|eq| {
+        let batch = opt_num(eq, "batch_volume_l").filter(|b| *b > 0.0)?;
+        opt_num(eq, "boil_volume_l").map(|boil| boil * volume / batch)
+    });
+    if let Some(b) = opt_num(v, "boil_volume_l") {
+        scaled["boil_volume_l"] = json!(eq_boil.unwrap_or(b * factor));
+    }
+    if let Some(eq) = equipment {
+        if let Some(eff) = opt_num(eq, "efficiency_pct") {
+            scaled["efficiency_pct"] = json!(eff);
+        }
+        scaled["equipment_snapshot"] = eq.clone();
+        scaled["equipment_id"] = eq.get("equipment_id").cloned().unwrap_or(Value::Null);
+    }
+    scaled
+}
+
+/// Previews a recipe scaled to a new batch volume and, optionally, to another equipment
+/// profile (formuller/07 §4). The engine scales the lines: in `target` mode mash grain by
+/// `r·η0/η1`, then the OG and the IBU of the source recipe are reached with the target
+/// equipment; in `ratio` mode every line by `r`. Nothing is saved: send the lines in a patch to
+/// a draft to keep them.
+/// TODO: rounding of small amounts (07 §4.3), salts by the mash and sparge water volumes,
+/// acid and yeast packs recalculated (07 §4.1) come with the scaling screen.
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/recipe-versions/{id}/scale",
@@ -2914,9 +3006,11 @@ fn scale_lines(v: &Value, key: &str, fields: &[&str], factor: f64) -> Value {
     ),
     request_body = ScaleBody,
     responses((status = 200, description = "The scaled lines and the calculation", body = Object,
-        example = json!({"factor": 2.0, "batch_volume_l": 40.0, "boil_volume_l": 50.0,
+        example = json!({"factor": 2.0, "mode": "ratio", "batch_volume_l": 40.0,
+            "boil_volume_l": 50.0, "efficiency_pct": 72.0, "equipment_id": null,
+            "og_reached": null, "ibu_reached": null,
             "fermentables": [], "hops": [], "yeasts": [], "miscs": [], "water_additions": [],
-            "summary": null})))
+            "mash_snapshot": null, "summary": null})))
 )]
 pub async fn recipe_version_scale(
     State(state): State<AppState>,
@@ -2928,23 +3022,71 @@ pub async fn recipe_version_scale(
     let ws = workspace(&ctx)?;
     let mut tx = ctx.begin(&state.db).await?;
     let v = version_json(&mut tx, id).await?;
+    let equipment = match body.equipment_id {
+        Some(eid) => Some(equipment_snapshot(&mut tx, eid).await?),
+        None => None,
+    };
     let base = num(&v, "batch_volume_l");
-    let factor = match (body.factor, body.batch_volume_l) {
-        (Some(f), None) => f,
-        (None, Some(volume)) if base > 0.0 => volume / base,
+    if base <= 0.0 {
+        return Err(issue("/factor", "out_of_range"));
+    }
+    let eq_volume = equipment
+        .as_ref()
+        .and_then(|eq| opt_num(eq, "batch_volume_l"));
+    let volume = match (body.factor, body.batch_volume_l, eq_volume) {
+        (Some(f), None, _) => base * f,
+        (None, Some(volume), _) | (None, None, Some(volume)) => volume,
         _ => return Err(issue("/factor", "exactly_one_of_factor_or_batch_volume_l")),
     };
+    let factor = volume / base;
     if !factor.is_finite() || factor <= 0.0 || factor > 1000.0 {
         return Err(issue("/factor", "out_of_range"));
     }
-    let mut scaled = v.clone();
-    scaled["batch_volume_l"] = json!(base * factor);
-    if let Some(b) = opt_num(&v, "boil_volume_l") {
-        scaled["boil_volume_l"] = json!(b * factor);
-    }
-    scaled["fermentables"] = scale_lines(&v, "fermentables", &["amount_kg"], factor);
-    scaled["hops"] = scale_lines(&v, "hops", &["amount_kg"], factor);
-    scaled["yeasts"] = scale_lines(
+    let mode = body.mode.unwrap_or(if equipment.is_some() {
+        RecipeScaleMode::Target
+    } else {
+        RecipeScaleMode::Ratio
+    });
+
+    // The engine scales the source recipe to the target (07 §4): the source request as in
+    // `recipe_version_calculate`, the target header from the scaled version.
+    let mut scaled = scaled_header(&v, volume, factor, equipment.as_ref());
+    let (source, _) = prepared_request(&state, &mut tx, &ctx, ws, &v).await;
+    let target = build_request(&scaled);
+    let request = proto::ScaleRecipeRequest {
+        mode: match mode {
+            RecipeScaleMode::Target => proto::ScaleMode::Target,
+            RecipeScaleMode::Ratio => proto::ScaleMode::Ratio,
+        } as i32,
+        batch_volume_l: volume,
+        boil_volume_l: opt_num(&scaled, "boil_volume_l").unwrap_or(source.boil_volume_l * factor),
+        efficiency_pct: target.efficiency_pct,
+        equipment: target.equipment,
+        conversion_efficiency_pct: target.conversion_efficiency_pct,
+        lauter_efficiency_pct: target.lauter_efficiency_pct,
+        recipe: Some(source),
+    };
+    let scope = CalcScope::new(ws, Some(ctx.identity.user_id));
+    let done = state
+        .engine
+        .calculate(
+            &mut tx,
+            &scope,
+            "recipe_scale",
+            request,
+            |ch, r| async move {
+                proto::recipe_service_client::RecipeServiceClient::new(ch)
+                    .scale(r)
+                    .await
+            },
+        )
+        .await?;
+    let o = &done.output;
+    // The engine gives hop amounts in g (mL for extracts); the line holds kg (L).
+    let hop_kg: Vec<f64> = o.hop_amounts.iter().map(|g| g / 1000.0).collect();
+    scaled["fermentables"] = with_amounts(&v, "fermentables", &o.fermentable_amounts_kg);
+    scaled["hops"] = with_amounts(&v, "hops", &hop_kg);
+    scaled["yeasts"] = times_engine_factor(
         &v,
         "yeasts",
         &[
@@ -2953,10 +3095,23 @@ pub async fn recipe_version_scale(
             "viable_cells_billion",
             "packs",
         ],
-        factor,
+        o.yeast_factor,
     );
-    scaled["miscs"] = scale_lines(&v, "miscs", &["amount"], factor);
-    scaled["water_additions"] = scale_lines(&v, "water_additions", &["amount_kg"], factor);
+    scaled["miscs"] = times_engine_factor(&v, "miscs", &["amount"], o.misc_factor);
+    scaled["water_additions"] =
+        times_engine_factor(&v, "water_additions", &["amount_kg"], o.salt_factor);
+    if let Some(steps) = scaled
+        .get_mut("mash_snapshot")
+        .and_then(|m| m.get_mut("steps"))
+        .and_then(Value::as_array_mut)
+        && steps.len() == o.mash_infusion_l.len()
+    {
+        for (step, l) in steps.iter_mut().zip(&o.mash_infusion_l) {
+            if step.get("infusion_l").and_then(Value::as_f64).is_some() {
+                step["infusion_l"] = json!(l);
+            }
+        }
+    }
     let summary = if body.calculate.unwrap_or(true) {
         Some(
             calculate_json(&state, &mut tx, &ctx, ws, &scaled, CalcTarget::None)
@@ -2969,13 +3124,19 @@ pub async fn recipe_version_scale(
     tx.commit().await?;
     Ok(Json(json!({
         "factor": factor,
+        "mode": mode,
         "batch_volume_l": scaled["batch_volume_l"],
         "boil_volume_l": scaled["boil_volume_l"],
+        "efficiency_pct": scaled["efficiency_pct"],
+        "equipment_id": body.equipment_id,
+        "og_reached": o.og_reached,
+        "ibu_reached": o.ibu_reached,
         "fermentables": scaled["fermentables"],
         "hops": scaled["hops"],
         "yeasts": scaled["yeasts"],
         "miscs": scaled["miscs"],
         "water_additions": scaled["water_additions"],
+        "mash_snapshot": scaled.get("mash_snapshot").cloned().unwrap_or(Value::Null),
         "summary": summary,
     })))
 }
@@ -4049,6 +4210,8 @@ mod spec {
         AdjustBody,
         ExplainMetric,
         MetricExplanation,
+        FormulaInputValue,
+        RecipeScaleMode,
         CalculationExplanation
     ))
 )]

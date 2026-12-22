@@ -10,12 +10,27 @@ export interface BatchComparisonLabels {
   noStepData: string;
 }
 
+export interface BatchTastingNoteLabels {
+  tastingNote: string;
+  tastingNoteField: string;
+  tastingNoteEmpty: string;
+  tastingNoteSave: string;
+  tastingNoteSaving: string;
+  tastingNoteSaved: string;
+  tastingNoteReadOnly: string;
+  tastingNoteClosed: string;
+  tastingNoteStale: string;
+  tastingNoteForbidden: string;
+  tastingNoteError: string;
+}
+
 export type BatchSummaryBaseLabels = Pick<
   BatchText,
   'summary' | 'close' | 'plannedVolume' | 'actualVolume' | 'stepsDone'
 >;
 
-export interface BatchSummaryLabels extends BatchSummaryBaseLabels, BatchComparisonLabels {}
+export interface BatchSummaryLabels
+  extends BatchSummaryBaseLabels, BatchComparisonLabels, BatchTastingNoteLabels {}
 
 export interface BatchText {
   title: string;
@@ -46,7 +61,7 @@ export interface BatchText {
   brewDay: BrewDayLabels;
 }
 
-const en: BatchText & BatchComparisonLabels = {
+const en: BatchText & BatchComparisonLabels & BatchTastingNoteLabels = {
   title: 'Batches',
   loading: 'Loading batches.',
   error: 'Batches could not be loaded.',
@@ -75,6 +90,17 @@ const en: BatchText & BatchComparisonLabels = {
   actualColumn: 'Actual',
   notRecorded: 'Not recorded',
   noStepData: 'No step data.',
+  tastingNote: 'Tasting note',
+  tastingNoteField: 'Write the tasting note',
+  tastingNoteEmpty: 'No tasting note.',
+  tastingNoteSave: 'Save tasting note',
+  tastingNoteSaving: 'Saving tasting note.',
+  tastingNoteSaved: 'Tasting note saved.',
+  tastingNoteReadOnly: 'The tasting note cannot be changed here.',
+  tastingNoteClosed: 'The batch is closed. The tasting note did not change.',
+  tastingNoteStale: 'The batch changed. Reload the summary and try again.',
+  tastingNoteForbidden: 'You do not have permission to write the tasting note.',
+  tastingNoteError: 'The tasting note could not be saved.',
   openBrewDay: 'Open brew day',
   backToSummary: 'Back to summary',
   batchName: 'Batch',
@@ -105,7 +131,7 @@ const en: BatchText & BatchComparisonLabels = {
   },
 };
 
-const tr: BatchText & BatchComparisonLabels = {
+const tr: BatchText & BatchComparisonLabels & BatchTastingNoteLabels = {
   title: 'Partiler',
   loading: 'Partiler yukleniyor.',
   error: 'Partiler yuklenemedi.',
@@ -134,6 +160,17 @@ const tr: BatchText & BatchComparisonLabels = {
   actualColumn: 'Gerçekleşen',
   notRecorded: 'Kayıt yok',
   noStepData: 'Adım verisi yok.',
+  tastingNote: 'Tadım notu',
+  tastingNoteField: 'Tadım notunu yaz',
+  tastingNoteEmpty: 'Tadım notu yok.',
+  tastingNoteSave: 'Tadım notunu kaydet',
+  tastingNoteSaving: 'Tadım notu kaydediliyor.',
+  tastingNoteSaved: 'Tadım notu kaydedildi.',
+  tastingNoteReadOnly: 'Tadım notu burada değiştirilemez.',
+  tastingNoteClosed: 'Parti kapalı. Tadım notu değişmedi.',
+  tastingNoteStale: 'Parti değişti. Özeti yenileyip tekrar deneyin.',
+  tastingNoteForbidden: 'Tadım notunu yazma yetkiniz yok.',
+  tastingNoteError: 'Tadım notu kaydedilemedi.',
   openBrewDay: 'Demleme gününü aç',
   backToSummary: 'Parti özetine dön',
   batchName: 'Parti',
@@ -174,6 +211,17 @@ export function batchSummaryLabels(base: BatchSummaryBaseLabels): BatchSummaryLa
     actualColumn: comparison.actualColumn,
     notRecorded: comparison.notRecorded,
     noStepData: comparison.noStepData,
+    tastingNote: comparison.tastingNote,
+    tastingNoteField: comparison.tastingNoteField,
+    tastingNoteEmpty: comparison.tastingNoteEmpty,
+    tastingNoteSave: comparison.tastingNoteSave,
+    tastingNoteSaving: comparison.tastingNoteSaving,
+    tastingNoteSaved: comparison.tastingNoteSaved,
+    tastingNoteReadOnly: comparison.tastingNoteReadOnly,
+    tastingNoteClosed: comparison.tastingNoteClosed,
+    tastingNoteStale: comparison.tastingNoteStale,
+    tastingNoteForbidden: comparison.tastingNoteForbidden,
+    tastingNoteError: comparison.tastingNoteError,
   };
 }
 

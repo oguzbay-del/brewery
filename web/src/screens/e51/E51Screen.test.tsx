@@ -24,8 +24,8 @@ const calculationProps = {
     schema_version: 1,
     source: 'engine',
     metrics: [
-      { metric: 'ibu', value: 38, unit: 'IBU', precision: 1 },
-      { metric: 'og', value: 1.052, unit: 'SG', precision: 3 },
+      { metric: 'ibu', value: 38, unit: 'IBU', precision: 1, inputs: [] },
+      { metric: 'og', value: 1.052, unit: 'SG', precision: 3, inputs: [] },
     ],
   },
   done: { label: 'Done', onPress: vi.fn() },
@@ -75,7 +75,7 @@ describe('E51Screen', () => {
           engine_version: '0.1.0',
           schema_version: 1,
           source: 'stored',
-          metrics: [{ metric: 'color', value: 8, unit: 'SRM', precision: 1 }],
+          metrics: [{ metric: 'color', value: 8, unit: 'SRM', precision: 1, inputs: [] }],
         }}
       />,
     );

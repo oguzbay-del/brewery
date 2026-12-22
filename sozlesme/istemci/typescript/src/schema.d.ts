@@ -1599,7 +1599,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Changes the name, the calibration or the paired batch (`null` unpairs). `If-Match` is
+         * Changes the name, calibration or target (`null` unpairs). Clear the previous target
+         *     explicitly when switching between a batch and a vessel. `If-Match` is
          *     optional: each reading also changes the version.
          */
         patch: operations["device_update"];
@@ -2253,12 +2254,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Routes of this module.
-         *     The on-call shift windows of the workspace.
-         */
+        /** The on-call shift windows of the workspace, oldest first. */
         get: operations["notificationshift_list"];
-        /** Replaces the full list of on-call shift windows. */
+        /**
+         * Replaces the full list of on-call shift windows. A stored shift that is not in the list is
+         *     deleted. Business mode only.
+         */
         put: operations["notificationshift_put"];
         post?: never;
         delete?: never;
@@ -2675,9 +2676,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Previews a recipe scaled by a factor or to a new batch volume. Nothing is saved: send the
-         *     lines in a patch to a draft to keep them.
-         *     TODO: rounding of small amounts comes with the scaling screen (stage 3).
+         * Previews a recipe scaled to a new batch volume and, optionally, to another equipment
+         *     profile (formuller/07 §4). The engine scales the lines: in `target` mode mash grain by
+         *     `r·η0/η1`, then the OG and the IBU of the source recipe are reached with the target
+         *     equipment; in `ratio` mode every line by `r`. Nothing is saved: send the lines in a patch to
+         *     a draft to keep them.
+         *     TODO: rounding of small amounts (07 §4.3), salts by the mash and sparge water volumes,
+         *     acid and yeast packs recalculated (07 §4.1) come with the scaling screen.
          */
         post: operations["recipe_version_scale"];
         delete?: never;
@@ -5820,6 +5825,11 @@ export interface components {
              * @description Version (`ETag`).
              */
             version: number;
+            /**
+             * Format: uuid
+             * @description The paired vessel. A device has a batch or a vessel, not both.
+             */
+            vessel_id?: string | null;
         };
         /** @description Body of `POST /v1/workspaces/{ws}/shared-devices/{id}/rotate-key`. */
         DeviceKeyRotate: {
@@ -6421,6 +6431,18 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description One input value of the formula of a metric. */
+        FormulaInputValue: {
+            /** @description Input name, for example `batch_volume_l`. */
+            name: string;
+            /** @description Unit: `L`, `%`, `min`, `m` or `SG`. */
+            unit: string;
+            /**
+             * Format: double
+             * @description Input value.
+             */
+            value: number;
         };
         /** @description Body of a shopping list build from a recipe. */
         FromRecipe: {
@@ -7095,8 +7117,24 @@ export interface components {
             /** @description All product modules and their current state. */
             modules: components["schemas"]["ModuleState"][];
         };
-        /** @description The total of one metric with its precision. */
+        /**
+         * @description The total of one metric with its precision and, from phase 2 (owner decision K39), the
+         *     formula in `formuller/` that produced it with its input values. No intermediate values,
+         *     steps or warnings.
+         */
         MetricExplanation: {
+            /**
+             * @description Spec file number and section of the formula, for example `01 §3.3`. `null` when a
+             *     stored summary was saved before the record existed.
+             */
+            formula_id?: string | null;
+            /** @description Function name in the spec, for example `RecipeOGFunc`. `null` as `formula_id`. */
+            formula_name?: string | null;
+            /**
+             * @description Scalar input values of the formula, metric units; the ingredient lines are not
+             *     repeated. Empty as `formula_id`.
+             */
+            inputs: components["schemas"]["FormulaInputValue"][];
             /** @description The metric: `ibu`, `og`, `fg`, `abv` or `color`. */
             metric: string;
             /**
@@ -7313,6 +7351,11 @@ export interface components {
             kind: string;
             /** @description Name (1 to 200 characters). */
             name: string;
+            /**
+             * Format: uuid
+             * @description Vessel to pair with. Cannot be combined with `batch_id`.
+             */
+            vessel_id?: string | null;
         };
         /** @description Body of a new draft. */
         NewDraft: {
@@ -7659,7 +7702,7 @@ export interface components {
              */
             version: number;
         };
-        /** @description A shift window of the on-call schedule. */
+        /** @description A shift window of the on-call schedule. An `end` before `start` crosses midnight. */
         NotificationShift: {
             /** @description Days of the week, 0 (Sunday) to 6 (Saturday). */
             days: number[];
@@ -7670,7 +7713,7 @@ export interface components {
              * @description Identifier.
              */
             id: string;
-            /** @description Members on call. */
+            /** @description Workspace member ids (`MemberResponse.id`) on call. */
             member_ids: string[];
             /** @description Name. */
             name: string;
@@ -7690,7 +7733,7 @@ export interface components {
              * @description Identifier of a stored shift. Leave it out for a new shift.
              */
             id?: string | null;
-            /** @description Members on call. */
+            /** @description Workspace member ids (`MemberResponse.id`) on call, 1..=50, active members only. */
             member_ids: string[];
             /** @description Name. */
             name: string;
@@ -7701,7 +7744,10 @@ export interface components {
         };
         /** @description Body of `notificationshift_put`: the full list replaces the stored one. */
         NotificationShiftsBody: {
-            /** @description The shifts. An element without `id` is new. */
+            /**
+             * @description The shifts, at most 20. An element without `id` is new. A stored shift that is not in
+             *     the list is deleted.
+             */
             shifts: components["schemas"]["NotificationShiftInput"][];
         };
         /** @description An active batch of the Today view. */
@@ -8012,6 +8058,11 @@ export interface components {
                  * @description Version (`ETag`).
                  */
                 version: number;
+                /**
+                 * Format: uuid
+                 * @description The paired vessel. A device has a batch or a vessel, not both.
+                 */
+                vessel_id?: string | null;
             }[];
             /** @description Cursor of the next page; `null` on the last page. */
             next_cursor?: string | null;
@@ -9374,6 +9425,11 @@ export interface components {
             /** @description Notes. */
             notes?: string | null;
         };
+        /**
+         * @description Scaling mode of a scaling preview (formuller/07 §4.1, §4.2).
+         * @enum {string}
+         */
+        RecipeScaleMode: "target" | "ratio";
         /** @description A template with its content. */
         RecipeTemplate: components["schemas"]["RecipeTemplateSummary"] & {
             /** @description Notes (description, food pairing, tips of the source). */
@@ -9663,16 +9719,23 @@ export interface components {
         ScaleBody: {
             /**
              * Format: double
-             * @description Or: the new batch volume, L (the factor is the ratio to the current volume).
+             * @description Or: the new batch volume, L. With `equipment_id` and neither field, the batch volume
+             *     of the equipment.
              */
             batch_volume_l?: number | null;
             /** @description Calculate the scaled recipe with the engine (default true). */
             calculate?: boolean | null;
             /**
+             * Format: uuid
+             * @description Target equipment profile: its efficiency, losses, altitude and hop utilisation are used.
+             */
+            equipment_id?: string | null;
+            /**
              * Format: double
-             * @description Multiply all amounts by this factor.
+             * @description The volume ratio: the new batch volume is the current volume times this factor.
              */
             factor?: number | null;
+            mode?: components["schemas"]["RecipeScaleMode"] | null;
         };
         /** @description A scan code in the body. */
         ScanBody: {
@@ -24957,7 +25020,8 @@ export interface operations {
                      *           "last_data_at": "2026-11-21T10:15:00Z",
                      *           "name": "Green iSpindel",
                      *           "updated_at": "2026-11-21T10:15:00Z",
-                     *           "version": 3
+                     *           "version": 3,
+                     *           "vessel_id": null
                      *         }
                      *       ],
                      *       "next_cursor": null
@@ -25092,7 +25156,8 @@ export interface operations {
                      *       "last_data_at": "2026-11-21T10:15:00Z",
                      *       "name": "Green iSpindel",
                      *       "updated_at": "2026-11-21T10:15:00Z",
-                     *       "version": 3
+                     *       "version": 3,
+                     *       "vessel_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["DeviceWithKey"];
@@ -25255,7 +25320,8 @@ export interface operations {
                      *       "last_data_at": "2026-11-21T10:15:00Z",
                      *       "name": "Green iSpindel",
                      *       "updated_at": "2026-11-21T10:15:00Z",
-                     *       "version": 3
+                     *       "version": 3,
+                     *       "vessel_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["Device"];
@@ -25537,7 +25603,8 @@ export interface operations {
                      *       "last_data_at": "2026-11-21T10:15:00Z",
                      *       "name": "Green iSpindel",
                      *       "updated_at": "2026-11-21T10:15:00Z",
-                     *       "version": 3
+                     *       "version": 3,
+                     *       "vessel_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["Device"];
@@ -25703,7 +25770,8 @@ export interface operations {
                      *       "last_data_at": "2026-11-21T10:15:00Z",
                      *       "name": "Green iSpindel",
                      *       "updated_at": "2026-11-21T10:15:00Z",
-                     *       "version": 3
+                     *       "version": 3,
+                     *       "vessel_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["DeviceWithKey"];
@@ -36262,34 +36330,49 @@ export interface operations {
                      *       "engine_version": "0.1.0",
                      *       "metrics": [
                      *         {
+                     *           "formula_id": "01 §3.3",
+                     *           "formula_name": "RecipeOGFunc",
+                     *           "inputs": [
+                     *             {
+                     *               "name": "batch_volume_l",
+                     *               "unit": "L",
+                     *               "value": 20
+                     *             },
+                     *             {
+                     *               "name": "efficiency_pct",
+                     *               "unit": "%",
+                     *               "value": 72
+                     *             },
+                     *             {
+                     *               "name": "steep_efficiency_pct",
+                     *               "unit": "%",
+                     *               "value": 15
+                     *             }
+                     *           ],
                      *           "metric": "og",
                      *           "precision": 3,
                      *           "unit": "SG",
                      *           "value": 1.052
                      *         },
                      *         {
-                     *           "metric": "fg",
-                     *           "precision": 3,
-                     *           "unit": "SG",
-                     *           "value": 1.011
-                     *         },
-                     *         {
+                     *           "formula_id": "01 §6.3",
+                     *           "formula_name": "CalcABV",
+                     *           "inputs": [
+                     *             {
+                     *               "name": "og_sg",
+                     *               "unit": "SG",
+                     *               "value": 1.052
+                     *             },
+                     *             {
+                     *               "name": "fg_sg",
+                     *               "unit": "SG",
+                     *               "value": 1.011
+                     *             }
+                     *           ],
                      *           "metric": "abv",
                      *           "precision": 1,
                      *           "unit": "%",
                      *           "value": 5.4
-                     *         },
-                     *         {
-                     *           "metric": "ibu",
-                     *           "precision": 1,
-                     *           "unit": "IBU",
-                     *           "value": 40
-                     *         },
-                     *         {
-                     *           "metric": "color",
-                     *           "precision": 1,
-                     *           "unit": "SRM",
-                     *           "value": 8
                      *         }
                      *       ],
                      *       "schema_version": 1,
@@ -37101,10 +37184,16 @@ export interface operations {
                      * @example {
                      *       "batch_volume_l": 40,
                      *       "boil_volume_l": 50,
+                     *       "efficiency_pct": 72,
+                     *       "equipment_id": null,
                      *       "factor": 2,
                      *       "fermentables": [],
                      *       "hops": [],
+                     *       "ibu_reached": null,
+                     *       "mash_snapshot": null,
                      *       "miscs": [],
+                     *       "mode": "ratio",
+                     *       "og_reached": null,
                      *       "summary": null,
                      *       "water_additions": [],
                      *       "yeasts": []

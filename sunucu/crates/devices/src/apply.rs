@@ -1,15 +1,20 @@
 //! Worker side (role `app_worker`): turns a stored reading into `measurements` rows.
 //!
 //! - The device must still exist. A deleted device drops the reading.
-//! - A device that is not paired with a batch only gets `last_data_at`; its values are dropped.
+//! - A vessel target uses the actual occupancy at the reading timestamp.
+//! - A device without an active target only gets `last_data_at`; its values are dropped.
 //! - A batch in stage `completed` or `cancelled` takes no new values.
 //! - Each value becomes one measurement with source `device`. The event
 //!   `batch.measurement_added` then reaches the SSE stream.
+//! - The time of a measurement is the device time when the device sends a usable one, else the
+//!   receive time.
+//! - A second value of the same device and kind in the same UTC minute is a repeat and is dropped
+//!   (K50). The update of the device row locks it until commit, so two workers cannot both insert.
 //!
 //! `external_events.processed_at` and the framework record `processed_events` make the work run
 //! once, also when NATS delivers an event two times.
 
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use db::outbox::{Entity, NewOutboxEvent, enqueue};
 use events::consumer::{BoxFuture, Event, Handler, HandlerError};
 use serde_json::{Value, json};
@@ -97,6 +102,42 @@ async fn handle_reading(event: &Event, tx: &mut PgConnection) -> Result<(), Hand
     Ok(())
 }
 
+/// The batch that takes the reading: the batch link of the device, or the batch in actual
+/// occupancy of its vessel at the measured time. `None` drops the reading.
+async fn target_batch(
+    tx: &mut PgConnection,
+    batch: &ReadingBatch,
+    at: DateTime<Utc>,
+) -> Result<Option<Uuid>, HandlerError> {
+    let device: Option<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
+        "UPDATE devices SET last_data_at = $2 WHERE id = $1 AND deleted_at IS NULL
+         RETURNING batch_id, vessel_id",
+    )
+    .bind(batch.device_id)
+    .bind(batch.received_at)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    Ok(match device {
+        Some((Some(id), None)) => Some(id),
+        Some((None, Some(vessel_id))) => sqlx::query_scalar(
+            "SELECT o.batch_id FROM vessel_occupancies o
+                 JOIN vessels v ON v.id = o.vessel_id AND v.workspace_id = o.workspace_id
+                 WHERE o.vessel_id = $1 AND o.workspace_id = $2
+                   AND o.status = 'actual' AND o.deleted_at IS NULL
+                   AND v.deleted_at IS NULL AND o.period @> $3::timestamptz",
+        )
+        .bind(vessel_id)
+        .bind(batch.workspace_id)
+        .bind(at)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(dberr)?,
+        // Fail closed for legacy rows with two targets. Do not resume a stale batch link.
+        _ => None,
+    })
+}
+
 /// Writes the measurements of one reading. Returns how many it wrote.
 ///
 /// # Errors
@@ -108,17 +149,14 @@ pub async fn apply(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<u32, H
     db::set_workspace_id(tx, batch.workspace_id)
         .await
         .map_err(|e| HandlerError::Retry(e.to_string()))?;
-    let device: Option<(Option<Uuid>,)> = sqlx::query_as(
-        "UPDATE devices SET last_data_at = $2 WHERE id = $1 AND deleted_at IS NULL
-         RETURNING batch_id",
-    )
-    .bind(batch.device_id)
-    .bind(batch.received_at)
-    .fetch_optional(&mut *tx)
-    .await
-    .map_err(dberr)?;
-    let Some((Some(batch_id),)) = device else {
-        tracing::info!(device_id = %batch.device_id, "reading dropped: no device or no batch");
+    let now = Utc::now();
+    let measured_at = batch
+        .device_time
+        .filter(|t| db::validate_measured_at(*t, now).is_ok())
+        .unwrap_or(batch.received_at);
+    let batch_id = target_batch(tx, batch, measured_at).await?;
+    let Some(batch_id) = batch_id else {
+        tracing::info!(device_id = %batch.device_id, "reading dropped: no active target");
         return Ok(0);
     };
     let row: Option<(String, i64)> =
@@ -133,7 +171,7 @@ pub async fn apply(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<u32, H
     if matches!(stage.as_str(), "completed" | "cancelled") {
         return Ok(0);
     }
-    if db::validate_measured_at(batch.received_at, Utc::now()).is_err() {
+    if db::validate_measured_at(measured_at, now).is_err() {
         tracing::warn!(device_id = %batch.device_id, "reading dropped: time out of range");
         return Ok(0);
     }
@@ -142,14 +180,19 @@ pub async fn apply(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<u32, H
         let n = sqlx::query(
             "INSERT INTO measurements (id, workspace_id, batch_id, kind, value, measured_at, \
                  source, device_id) \
-             VALUES ($1, $2, $3, $4, $5, $6, 'device', $7) ON CONFLICT DO NOTHING",
+             SELECT $1, $2, $3, $4, $5, $6, 'device', $7 \
+             WHERE NOT EXISTS (SELECT 1 FROM measurements \
+                 WHERE batch_id = $3 AND device_id = $7 AND kind = $4 \
+                   AND date_trunc('minute', measured_at, 'UTC') \
+                     = date_trunc('minute', $6::timestamptz, 'UTC')) \
+             ON CONFLICT DO NOTHING",
         )
         .bind(Uuid::now_v7())
         .bind(batch.workspace_id)
         .bind(batch_id)
         .bind(&r.kind)
         .bind(r.value)
-        .bind(batch.received_at)
+        .bind(measured_at)
         .bind(batch.device_id)
         .execute(&mut *tx)
         .await
