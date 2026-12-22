@@ -2629,8 +2629,8 @@ pub async fn batchdeviation_update(
     }
     let mut tx = ctx.begin(&state.db).await?;
     fetch_batch(&mut tx, id, false).await?;
-    let status: String = sqlx::query_scalar(
-        "SELECT status FROM deviations WHERE workspace_id = $1 AND batch_id = $2 \
+    let (status, stored_note): (String, Option<String>) = sqlx::query_as(
+        "SELECT status, closure_note FROM deviations WHERE workspace_id = $1 AND batch_id = $2 \
          AND id = $3 AND deleted_at IS NULL FOR UPDATE",
     )
     .bind(ws)
@@ -2645,6 +2645,10 @@ pub async fn batchdeviation_update(
     let note = patch.note.as_deref().map(str::trim);
     if patch.status.as_deref() == Some("resolved") && note.is_none_or(str::is_empty) {
         return Err(issue("/note", "required"));
+    }
+    // A resolution is final: a wrong one is corrected by a new record (owner decision, #1001).
+    if status == "closed" && note.is_some_and(|n| stored_note.as_deref() != Some(n)) {
+        return Err(issue("/note", "resolved_read_only"));
     }
     let resolve = patch.status.as_deref() == Some("resolved") && status != "closed";
     sqlx::query(

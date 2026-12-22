@@ -2225,6 +2225,14 @@ async fn batchdeviation_resolve_requires_note_and_permission_and_cannot_reopen(p
         reopen.body
     );
     assert_eq!(reopen.body["errors"][0]["field"], "/status");
+    let renote = deviation_patch(&w, &path, json!({"note": "Other reason"})).await;
+    assert_eq!(
+        renote.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        renote.body
+    );
+    assert_eq!(renote.body["errors"][0]["field"], "/note");
     let before_manual = get(&w, &list_path).await;
     assert_eq!(before_manual.status, StatusCode::OK);
     assert_eq!(before_manual.body["items"][0], resolved.body);
