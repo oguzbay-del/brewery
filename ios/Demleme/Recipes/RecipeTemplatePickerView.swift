@@ -197,3 +197,29 @@ struct RecipeTemplateSheet: View {
         }
     }
 }
+
+/// Live services for the E01 "start from template" action (T3.11).
+struct RecipeTemplateFlow: Sendable {
+    let templates: any RecipeTemplateService
+    let editor: any RecipeEditorService
+}
+
+/// The iPad E01 button that opens the template flow in a sheet.
+struct RecipeTemplateStartButton: View {
+    let flow: RecipeTemplateFlow
+
+    @State private var isPresented = false
+
+    var body: some View {
+        Button {
+            isPresented = true
+        } label: {
+            Label(UiText.text("recipe_wizard.start_template"), systemImage: "doc.on.doc")
+        }
+        .buttonStyle(.gristoraPrimary)
+        .accessibilityIdentifier("ipad.e01.start_template")
+        .sheet(isPresented: $isPresented) {
+            RecipeTemplateSheet(templates: flow.templates, editor: flow.editor, isPad: true)
+        }
+    }
+}
