@@ -736,9 +736,11 @@ pub struct NewExport {
     pub to: Option<DateTime<Utc>>,
 }
 
-/// A download link.
+/// The download link of a finished export job or report run.
+///
+/// Not the same schema as the file `DownloadLink` (no `content_type`, no `size_bytes`).
 #[derive(Debug, Serialize, ToSchema)]
-pub struct DownloadLink {
+pub struct ExportDownload {
     /// Presigned `GET` URL.
     pub url: String,
     /// When this link stops working.
@@ -767,7 +769,7 @@ pub struct ExportJob {
     /// Created at.
     pub created_at: DateTime<Utc>,
     /// The download link, when the file is ready.
-    pub download: Option<DownloadLink>,
+    pub download: Option<ExportDownload>,
 }
 
 #[derive(FromRow)]
@@ -802,7 +804,7 @@ fn download_link(
     key: Option<&str>,
     expires_at: Option<DateTime<Utc>>,
     state: &AppState,
-) -> ApiResult<Option<DownloadLink>> {
+) -> ApiResult<Option<ExportDownload>> {
     let (Some(key), Some(store), Some(expires)) = (key, &state.store, expires_at) else {
         return Ok(None);
     };
@@ -815,7 +817,7 @@ fn download_link(
         tracing::error!(error = %e, "presign of an export failed");
         ApiError::new(ErrorCode::Internal)
     })?;
-    Ok(Some(DownloadLink {
+    Ok(Some(ExportDownload {
         url: link.url,
         expires_at: link.expires_at,
     }))
@@ -1076,7 +1078,7 @@ pub struct ReportRun {
     /// Created at.
     pub created_at: DateTime<Utc>,
     /// The download link, when the file is ready.
-    pub download: Option<DownloadLink>,
+    pub download: Option<ExportDownload>,
     /// Dashboard widgets of a finished `dashboard` run.
     pub widgets: Option<Vec<Value>>,
 }
@@ -1428,7 +1430,7 @@ mod spec {
         AppliedRecipe,
         ApplyResult,
         NewExport,
-        DownloadLink,
+        ExportDownload,
         ExportJob,
         ReportParameter,
         ReportDefinition,

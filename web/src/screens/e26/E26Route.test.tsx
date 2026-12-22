@@ -52,9 +52,7 @@ const done: ReportRun = {
   ],
   download: {
     url: 'https://files.example.test/summary.json',
-    content_type: 'application/json',
     expires_at: '2026-12-22T14:00:00Z',
-    size_bytes: 42,
   },
 };
 
