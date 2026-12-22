@@ -181,11 +181,11 @@ async fn member_without_permissions_cannot_perform_protected_actions() {
     }
 }
 
-/// Regression reproducer for a known API permission gap; support-request permission
-/// enforcement is outside T2.33 scope. The current API accepts this cost.view-only member.
+/// Owner decision K51 (2026-12-22): every workspace member can open a support request, in both
+/// modes; no permission code guards `supportrequest_create`. A member whose role has only
+/// `cost.view` gets `201`.
 #[tokio::test]
-#[ignore = "bug: POST /v1/workspaces/{workspace_id}/support/requests returns 201 to a cost.view-only member; API permission enforcement is outside T2.33 scope"]
-async fn member_without_support_permission_cannot_create_support_request() {
+async fn member_with_any_role_can_create_support_request() {
     let Some(ctx) = Context::from_env() else {
         eprintln!("skipping E2E: E2E_BASE_URL is not set");
         return;
@@ -241,9 +241,9 @@ async fn member_without_support_permission_cannot_create_support_request() {
         .post_json(
             &format!("/v1/workspaces/{ws}/support/requests"),
             Some(&member),
-            &json!({"topic":"recipes","title":"Forbidden support request","body":"No permission"}),
+            &json!({"topic":"recipes","title":"Support request from a member","body":"Any member"}),
         )
         .await
         .unwrap();
-    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert_eq!(response.status(), StatusCode::CREATED);
 }

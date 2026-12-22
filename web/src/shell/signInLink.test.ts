@@ -97,3 +97,27 @@ describe('return page', () => {
     expect(location.reload).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('return to a consent request in another tab', () => {
+  it('returns to it from a tab with an empty session storage, once', () => {
+    localStorage.clear();
+    rememberReturnHash('#/oauth/consent/req-1', memoryStorage());
+    const otherTab = memoryStorage();
+    expect(takeReturnHash(otherTab)).toBe('#/oauth/consent/req-1');
+    expect(takeReturnHash(otherTab)).toBe('#/');
+  });
+
+  it('forgets it after the request has expired, and keeps other pages in one tab', () => {
+    localStorage.clear();
+    vi.useFakeTimers();
+    try {
+      rememberReturnHash('#/oauth/consent/req-1', memoryStorage());
+      vi.advanceTimersByTime(10 * 60 * 1000 + 1);
+      expect(takeReturnHash(memoryStorage())).toBe('#/');
+      rememberReturnHash('#/recipes', memoryStorage());
+      expect(takeReturnHash(memoryStorage())).toBe('#/');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

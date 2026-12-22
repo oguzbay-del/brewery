@@ -6,6 +6,7 @@ import type { ShellLabels } from './AppShell';
 import { ModulesList } from '../settings/ModulesList';
 import { e48Text } from '../screens/e48/text';
 
+import { matchConsentHash } from '../consent/link';
 import { StockRoute } from '../inventory/StockRoute';
 import { ModuleGate, ModuleNotice } from '../modules/ModuleGate';
 import { useModuleAccess } from '../modules/ModulesProvider';
@@ -29,6 +30,7 @@ import { useNavAccess } from './navAccess';
 // Route screens are separate chunks; the browser loads each one when its route opens.
 const SignInScreen = lazy(() => import('../signin/SignInScreen'));
 const InviteAcceptanceScreen = lazy(() => import('../invites/InviteAcceptanceScreen'));
+const ConsentScreen = lazy(() => import('../consent/ConsentScreen'));
 const E48Route = lazy(() => import('../screens/e48').then((m) => ({ default: m.E48Route })));
 const BatchRoute = lazy(() => import('../batches/BatchRoute'));
 const RecipesRoute = lazy(() => import('../recipes/RecipesRoute'));
@@ -201,6 +203,15 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
     return (
       <Lazy>
         <E48Route />
+      </Lazy>
+    );
+  }
+  // The consent page of an AI agent is not a module; it asks for the workspace itself.
+  const consentRequest = matchConsentHash(hash);
+  if (consentRequest !== null) {
+    return (
+      <Lazy>
+        <ConsentScreen key={consentRequest} request={consentRequest} />
       </Lazy>
     );
   }
