@@ -52,3 +52,13 @@ output "S3_DIGEST_BUCKET" {
   description = "Denetim zinciri özetleri için GCS kovasının adı."
   value       = module.storage.digest_bucket_name
 }
+
+output "secret_id_prefix" {
+  description = "Secret Manager adlarının öneki (gcp-sirlar.sh aynı öneki kullanır)."
+  value       = "${local.name}-"
+}
+
+output "kms_key_ring_id" {
+  description = "KMS anahtar halkası."
+  value       = module.secrets.key_ring_id
+}

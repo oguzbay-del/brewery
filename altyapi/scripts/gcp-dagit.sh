@@ -1,22 +1,28 @@
 #!/usr/bin/env bash
-# Uygulamayı GKE kümesine elle dağıtır: overlay'deki imaj yer tutucularını verilen etiketle
-# geçici bir kopyada doldurur, imajları ve dış Secret'ları denetler, eski göç Job'ını siler,
-# overlay'i uygular, göçün bitmesini ve Deployment'ların hazır olmasını bekler.
+# Uygulamayı GKE kümesine elle dağıtır: overlay'deki yer tutucuları (imaj yolu, etiket, dev'de
+# Terraform çıktıları) geçici bir kopyada doldurur, imajları ve dış Secret'ları denetler, eski göç
+# Job'ını siler, overlay'i uygular, göçün bitmesini ve Deployment'ların hazır olmasını bekler.
 # Depodaki overlay değişmez (yer tutucular depoda kalır; altyapi/k8s/README.md › İmajlar).
 #
 # Kullanım:
-#   altyapi/scripts/gcp-dagit.sh --tag <commit-sha> --project <proje> [--env dev] [--yes]
+#   altyapi/scripts/gcp-dagit.sh --tag <commit-sha> --project <proje> [--env dev] [--tf-cikti cikti.json] [--yes]
 #   altyapi/scripts/gcp-dagit.sh --tag <sha> --env canli --bundle-id <kimlik> --project <proje> --yes --canli
 #
 # Seçenekler:
 #   --tag ETİKET      gcp-images iş akışının gönderdiği etiket (commit SHA). Zorunlu.
-#   --overlay AD      altyapi/k8s/overlays/AD (varsayılan: dev ve test için test, canli için canli).
+#   --overlay AD      altyapi/k8s/overlays/AD (varsayılan: ortam adı; dev, test, canli).
+#   --tf-cikti DOSYA  `terraform output -json` çıktısı (gcp-apply işinin sonu). dev overlay'inde
+#                     kova adları, bölge ve imaj yolu buradan okunur. Yoksa Terraform'un ad kuralıyla
+#                     türetilir: <proje>-<us|uk>-objects, -digest; <bölge>-docker.pkg.dev/<proje>/demleme-<env>-<us|uk>.
+#   --s3-endpoint URL dev overlay'inde dosya uçlarını açar (ör. https://storage.googleapis.com; HMAC
+#                     anahtarı s3-access-key, s3-secret-key Secret'ta olmalı). Yoksa boş kalır.
 #   --bundle-id KİM   canli overlay'indeki BUNDLE-KIMLIGI yer tutucusu (App Store bundle kimliği).
 #   --yes             Gerçekten uygula; yoksa yalnız denetler ve komutları yazdırır.
 #
 # Ön koşullar (bkz. altyapi/GCP-HAZIRLIK.md): Terraform apply bitti; imajlar kayıt defterinde;
-# kümede Gateway API CRD'leri ve Istio (ambient) kurulu; `demleme` ad alanında demleme-dis-servisler,
-# demleme-migrate ve demleme-oauth2-proxy Secret'ları var.
+# `demleme` ad alanında demleme-dis-servisler ve demleme-migrate Secret'ları var (gcp-sirlar.sh).
+# dev: GKE Gateway API açık (Terraform); Istio gerekmez. test, canli: Gateway API CRD'leri ve Istio
+# (ambient) kurulu. demleme-oauth2-proxy Secret'ı yoksa yalnız uyarı (destek paneli açılmaz).
 #
 # Gereken: gcloud, kubectl (kustomize dahil). Yetki: artifactregistry.reader, küme içinde yazma.
 set -euo pipefail
@@ -27,6 +33,8 @@ set -- "${ARGS_KALAN[@]+"${ARGS_KALAN[@]}"}"
 ETIKET=""
 OVERLAY=""
 BUNDLE=""
+TF_CIKTI=""
+S3_UC=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --tag) ETIKET="${2:?--tag değer ister}"; shift 2 ;;
@@ -35,16 +43,39 @@ while [ $# -gt 0 ]; do
     --overlay=*) OVERLAY="${1#*=}"; shift ;;
     --bundle-id) BUNDLE="${2:?--bundle-id değer ister}"; shift 2 ;;
     --bundle-id=*) BUNDLE="${1#*=}"; shift ;;
+    --tf-cikti) TF_CIKTI="${2:?--tf-cikti değer ister}"; shift 2 ;;
+    --tf-cikti=*) TF_CIKTI="${1#*=}"; shift ;;
+    --s3-endpoint) S3_UC="${2:?--s3-endpoint değer ister}"; shift 2 ;;
+    --s3-endpoint=*) S3_UC="${1#*=}"; shift ;;
     *) echo "HATA: bilinmeyen argüman: $1" >&2; exit 2 ;;
   esac
 done
 [ -n "$ETIKET" ] || { echo "HATA: --tag gerekli" >&2; exit 2; }
 case "$ETIKET" in *[!A-Za-z0-9._-]*) echo "HATA: etikette geçersiz karakter: $ETIKET" >&2; exit 2 ;; esac
+case "$S3_UC" in ''|https://*) ;; *) echo "HATA: --s3-endpoint https:// ile başlamalı" >&2; exit 2 ;; esac
+case "$S3_UC" in *[!A-Za-z0-9.:/_-]*) echo "HATA: --s3-endpoint içinde geçersiz karakter" >&2; exit 2 ;; esac
 ortak_hazirla
 canli_denetle
-if [ -z "$OVERLAY" ]; then
-  if [ "$ENV_ADI" = canli ]; then OVERLAY="canli"; else OVERLAY="test"; fi
+[ -n "$OVERLAY" ] || OVERLAY="$ENV_ADI"
+if [ -n "$S3_UC" ] && [ "$OVERLAY" != dev ]; then
+  echo "HATA: --s3-endpoint yalnız dev overlay'inde kullanılır" >&2; exit 2
 fi
+
+# dev overlay'inin Terraform çıktıları: önce --tf-cikti, yoksa Terraform'un ad kuralı.
+S3_KOVA="${PROJECT_ID}-${KOD}-objects"
+S3_OZET_KOVA="${PROJECT_ID}-${KOD}-digest"
+if [ -n "$TF_CIKTI" ]; then
+  [ -r "$TF_CIKTI" ] || { echo "HATA: --tf-cikti okunamıyor: $TF_CIKTI" >&2; exit 2; }
+  tf_oku() {
+    python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); v=d.get(sys.argv[2],{}).get("value",""); print(v if isinstance(v,str) else "")' "$TF_CIKTI" "$1"
+  }
+  v="$(tf_oku objects_bucket)"; [ -z "$v" ] || S3_KOVA="$v"
+  v="$(tf_oku S3_DIGEST_BUCKET)"; [ -z "$v" ] || S3_OZET_KOVA="$v"
+  v="$(tf_oku image_prefix)"; if [ -n "$v" ] && [ -z "${GCP_REGISTRY:-}" ]; then KAYIT="$v"; fi
+fi
+for d in "$S3_KOVA" "$S3_OZET_KOVA" "$KAYIT"; do
+  case "$d" in *[!A-Za-z0-9._/-]*|'') echo "HATA: geçersiz Terraform çıktısı: '$d'" >&2; exit 2 ;; esac
+done
 
 KOK="$(cd "$(dirname "$0")/../.." && pwd)"
 [ -d "$KOK/altyapi/k8s/overlays/$OVERLAY" ] || { echo "HATA: overlay yok: $OVERLAY" >&2; exit 2; }
@@ -57,6 +88,15 @@ if [ -n "$BUNDLE" ]; then sed -i "s#BUNDLE-KIMLIGI#${BUNDLE}#g" "$KUS"; fi
 
 echo "== Dağıtım: proje=$PROJECT_ID ortam=$ENV_ADI overlay=$OVERLAY etiket=$ETIKET"
 echo "   kayıt=$KAYIT küme=$CLUSTER"
+if [ -f "$GECICI/k8s/overlays/$OVERLAY/dagitim.env" ]; then
+  {
+    echo "S3_BUCKET=${S3_KOVA}"
+    echo "S3_DIGEST_BUCKET=${S3_OZET_KOVA}"
+    echo "S3_REGION=${REGION}"
+    if [ -n "$S3_UC" ]; then echo "S3_ENDPOINT=${S3_UC}"; fi
+  } > "$GECICI/k8s/overlays/$OVERLAY/dagitim.env"
+  echo "   kovalar=${S3_KOVA}, ${S3_OZET_KOVA} s3-ucu=${S3_UC:-kapalı}"
+fi
 
 echo "-- Yer tutucu denetimi"
 "$GECICI/k8s/imaj-yer-tutucu-denetle.sh" "$GECICI/k8s/overlays/$OVERLAY"
@@ -73,17 +113,26 @@ kume_baglan
 
 echo "-- Küme ön koşulları"
 eksik=0
-for crd in gateways.gateway.networking.k8s.io httproutes.gateway.networking.k8s.io \
-  authorizationpolicies.security.istio.io peerauthentications.security.istio.io; do
+CRDLER=(gateways.gateway.networking.k8s.io httproutes.gateway.networking.k8s.io)
+if [ "$OVERLAY" = dev ]; then
+  # GKE Gateway denetleyicisi (Terraform gateway_api_config) bu CRD'yi kurar.
+  CRDLER+=(healthcheckpolicies.networking.gke.io)
+else
+  CRDLER+=(authorizationpolicies.security.istio.io peerauthentications.security.istio.io)
+fi
+for crd in "${CRDLER[@]}"; do
   if ! kubectl --context "$KCTX" get crd "$crd" -o name >/dev/null 2>&1; then
     echo "  EKSİK CRD: $crd"; eksik=1
   fi
 done
-for s in demleme-dis-servisler demleme-migrate demleme-oauth2-proxy; do
+for s in demleme-dis-servisler demleme-migrate; do
   if ! k get secret "$s" -o name >/dev/null 2>&1; then
-    echo "  EKSİK Secret: $NAMESPACE/$s"; eksik=1
+    echo "  EKSİK Secret: $NAMESPACE/$s (altyapi/scripts/gcp-sirlar.sh)"; eksik=1
   fi
 done
+if ! k get secret demleme-oauth2-proxy -o name >/dev/null 2>&1; then
+  echo "  UYARI: $NAMESPACE/demleme-oauth2-proxy yok; destek paneli (oauth2-proxy) başlamaz."
+fi
 if [ "$eksik" = 1 ]; then
   if [ "$YES" = 1 ]; then echo "HATA: ön koşul eksik; dağıtım yapılmadı." >&2; exit 1; fi
   echo "  (kuru çalıştırma: eksikler yalnız raporlandı)"
