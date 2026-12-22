@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { ApiError } from '../api/errors';
 import { TASTING_NOTE_MAX, updateTastingNote, type BatchSummaryData } from './api';
+import { batchStepName } from './stepNames';
 import {
   batchSummaryLabels,
   type BatchSummaryBaseLabels,
@@ -35,7 +36,7 @@ function finiteNumber(value: unknown): number | null {
 function toBatchStepActuals(summary: BatchSummaryData) {
   return (summary.steps?.items ?? []).map((step, index) => ({
     id: typeof step.id === 'string' && step.id.length > 0 ? step.id : String(index),
-    name: typeof step.name === 'string' && step.name.length > 0 ? step.name : `#${index + 1}`,
+    name: batchStepName(step) || `#${index + 1}`,
     planned: finiteNumber(step.planned_seconds),
     actual: finiteNumber(step.actual_seconds),
   }));

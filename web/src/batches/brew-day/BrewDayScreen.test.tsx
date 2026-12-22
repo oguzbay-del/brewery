@@ -462,4 +462,20 @@ describe('BrewDayScreen', () => {
     expect(button.tabIndex).toBe(0);
     expect(document.activeElement).toBe(button);
   });
+
+  it('shows the planned step names in Turkish', async () => {
+    window.localStorage.setItem('demleme.locale', 'tr');
+    try {
+      vi.mocked(listBrewDaySteps).mockResolvedValue({
+        items: [{ ...makeStep('s1', 0, 'pending'), name: 'Prepare equipment' }],
+        next_cursor: null,
+      });
+      vi.mocked(getBrewDayPackage).mockRejectedValue(new ApiError(404, null));
+      renderScreen();
+      expect(await screen.findByRole('heading', { name: 'Ekipmanı hazırla' })).toBeVisible();
+      expect(screen.queryByText('Prepare equipment')).not.toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem('demleme.locale');
+    }
+  });
 });

@@ -250,3 +250,31 @@ describe('updateTastingNote', () => {
     );
   });
 });
+
+it('shows the planned step names in Turkish', () => {
+  window.localStorage.setItem('demleme.locale', 'tr');
+  try {
+    render(
+      <BatchSummary
+        summary={
+          {
+            steps: {
+              done: 0,
+              total: 2,
+              items: [
+                { id: 's1', kind: 'prepare', name: 'Prepare equipment' },
+                { id: 's2', kind: 'mash_step', name: 'Mash step 1: 67 C' },
+              ],
+            },
+          } as unknown as BatchSummaryData
+        }
+        strings={text}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('rowheader', { name: 'Ekipmanı hazırla' })).toBeInTheDocument();
+    expect(screen.getByRole('rowheader', { name: 'Mash adımı 1: 67 °C' })).toBeInTheDocument();
+  } finally {
+    window.localStorage.removeItem('demleme.locale');
+  }
+});

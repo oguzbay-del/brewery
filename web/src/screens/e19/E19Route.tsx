@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { listBatches, type Batch } from '../../batches/api';
+import { batchStepName } from '../../batches/stepNames';
 import { resolveLocale } from '../../i18n/catalog';
 import { E19Screen, type E19ActiveBatch, type E19BrewDay, type E19Step } from './E19Screen';
 import { getOperatorToday, type OperatorToday } from './api';
@@ -23,6 +24,7 @@ type Load =
 interface Formatters {
   date: (value: string) => string;
   time: (value: string) => string;
+  stepName: (name: string) => string;
 }
 
 function formatters(locale: 'tr' | 'en'): Formatters {
@@ -38,6 +40,7 @@ function formatters(locale: 'tr' | 'en'): Formatters {
       const parsed = new Date(value);
       return Number.isNaN(parsed.getTime()) ? value : clock.format(parsed);
     },
+    stepName: (name) => batchStepName({ name }, locale),
   };
 }
 
@@ -65,7 +68,9 @@ export function mapToday(
   const brewDays = today.brew_days.map((day) => ({
     id: day.batch_id,
     dateLabel: `${format.time(day.planned_at)} · ${day.recipe_name}`,
-    summaryLabel: day.next_step ? `${text.nextStepPrefix} ${day.next_step}` : text.noNextStep,
+    summaryLabel: day.next_step
+      ? `${text.nextStepPrefix} ${format.stepName(day.next_step)}`
+      : text.noNextStep,
   }));
 
   const activeBatches = today.active_batches.map((batch) => {

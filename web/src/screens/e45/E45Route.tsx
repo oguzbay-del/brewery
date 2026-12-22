@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/errors';
+import { batchStepName } from '../../batches/stepNames';
 import { resolveLocale } from '../../i18n/catalog';
 import { getTankTour, type TankTour } from './api';
 import { E45Screen, type E45TankTourRow } from './E45Screen';
@@ -48,7 +49,7 @@ function rows(tour: TankTour, locale: ReturnType<typeof resolveLocale>): E45Tank
     alerts: item.alerts,
     nextTask: item.next_task
       ? {
-          name: item.next_task.name,
+          name: batchStepName(item.next_task),
           plannedEndAt: item.next_task.planned_end_at,
           plannedEndLabel: plannedEndLabel(item.next_task.planned_end_at, formatter),
         }
