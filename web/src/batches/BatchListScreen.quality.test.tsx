@@ -1,7 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const api = vi.hoisted(() => ({ listBatches: vi.fn(), getBatchSummary: vi.fn() }));
+const api = vi.hoisted(() => ({
+  listBatches: vi.fn(),
+  getBatchSummary: vi.fn(),
+  updateTastingNote: vi.fn(),
+  TASTING_NOTE_MAX: 4000,
+}));
 vi.mock('./api', () => api);
 vi.mock('./brew-day/api', () => ({
   listBrewDaySteps: vi.fn(),

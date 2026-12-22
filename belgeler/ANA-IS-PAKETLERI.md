@@ -6,23 +6,39 @@ Bu dosya bir kapsam, bağımlılık ve kanıt indeksidir. Canlı görev kaynağ�
 
 ## 1. Ana iş paketleri ve kapasite
 
-| Kod | Ana paket | Planlanan ajan | İlk atama / durum (01.12.2026) | Bitiş kanıtı |
-| --- | --- | ---: | --- | --- |
-| WP-01 | Web uygulaması | 7 | #851–#857; 63 aday plan satırı, E37 hariç | Gerçek navigasyon, API, tüm ilgili işlevler, UIQ ve merge |
-| WP-02 | iPad uygulaması | 7 | #858–#864; 63 aday plan satırı, E37 hariç | Native SwiftUI, web paritesi, cihaz/CI ve UIQ kabulü |
-| WP-03 | iPhone uygulaması | 5 | #865–#869; 44 aday plan satırı, karma kapsam doğrulanacak | Planın kısa iş/salt okunur kapsamı, gerçek cihaz ve test |
-| WP-04 | Backend | 10 | #885–#894; 8 alan geliştiricisi, 1 fixer, 1 entegrasyon/merge koordinatörü | Doğrulanmış API/iş kuralı, migration/RLS, bağımsız inceleme, entegrasyon testleri |
-| WP-05 | Ortak frontend fixer ve merge koordinasyonu | 2 | #849, #850 | Tek yazarlı entegrasyon, gerçek CI, yetkili merge ve kanıt kaydı |
-| WP-06 | Bulut altyapısı ve DevOps | 5 | #915/#916 Copilot; #917 Claude (karar); 3 kayıt açıldı | Test ortamı, IaC, gözlem, güvenlik ve kurtarma kanıtı |
-| WP-07 | Security & Compliance | 4 | Öneri, yeni paket ataması yapılmadı; backend güvenlik işleriyle koordinasyon gerekli | Bağımsız güvenlik incelemesi, sızma testi ve doğrulanmış uyum |
-| WP-08 | Quality Assurance | 5 | Öneri, yeni paket ataması yapılmadı; #802/#803/#804/#809 ve #893 mevcut | Gerçek E2E, UIQ, performans, cihaz ve parite sonuçları |
-| WP-09 | Master Data | 3 | Öneri, yeni paket ataması yapılmadı | Kaynak, lisans, sürüm, güncelleme ve veri kalite kanıtı |
-| WP-10 | Support & Admin Portal | 3 | Öneri, yeni paket ataması yapılmadı; müşteri E63 ve backend destek ayrı | Yetkili iç portal, erişim izni, denetim ve GitHub entegrasyonu |
-| WP-11 | Brewing Science Validation | 2 | Öneri, yeni paket ataması yapılmadı; altın test şablonu boş | Görüşme kararları, gerçek referans ve ölçüm, kabul toleransları |
-| WP-12 | Marketing & Commercial | 2 | Öneri, yeni paket ataması yapılmadı; mevcut marketing PR'ları ayrı devam eder | Doğrulanmış ürün iddiaları, kalite, fiyat/konumlandırma ve yayın hazırlığı |
-| WP-13 | Release & Beta Readiness | 2 | Öneri, yeni paket ataması yapılmadı | Beta kabulü, yayın kontrol listesi, sahip onayı |
+| Kod | Ana paket | Planlanan ajan | İlk atama / durum (01.12.2026) | Bitiş kanıtı | Kanıtlanmış (22.12.2026) |
+| --- | --- | ---: | --- | --- | --- |
+| WP-01 | Web uygulaması | 7 | #851–#857; 63 aday plan satırı, E37 hariç | Gerçek navigasyon, API, tüm ilgili işlevler, UIQ ve merge | %41 (26/63 ekran `C`); 51/63 bağlı |
+| WP-02 | iPad uygulaması | 7 | #858–#864; 63 aday plan satırı, E37 hariç | Native SwiftUI, web paritesi, cihaz/CI ve UIQ kabulü | %0 canlıda; 9/63 `C*` (#1840 bekliyor); 36/63 bağlı |
+| WP-03 | iPhone uygulaması | 5 | #865–#869; 44 aday plan satırı, karma kapsam doğrulanacak | Planın kısa iş/salt okunur kapsamı, gerçek cihaz ve test | %0 canlıda; 5/44 `C*` (#1840 bekliyor); 21/44 bağlı |
+| WP-04 | Backend | 10 | #885–#894; 8 alan geliştiricisi, 1 fixer, 1 entegrasyon/merge koordinatörü | Doğrulanmış API/iş kuralı, migration/RLS, bağımsız inceleme, entegrasyon testleri | API %98 (304/311 operasyon gerçek); ekran API sütunu 49/63; motor RPC'lerinin %44'ü (21/48) API'den ulaşılır |
+| WP-05 | Ortak frontend fixer ve merge koordinasyonu | 2 | #849, #850 | Tek yazarlı entegrasyon, gerçek CI, yetkili merge ve kanıt kaydı | ölçülmedi (koordinasyon paketi) |
+| WP-06 | Bulut altyapısı ve DevOps | 5 | #915/#916 Copilot; #917 Claude (karar); 3 kayıt açıldı | Test ortamı, IaC, gözlem, güvenlik ve kurtarma kanıtı | %0 canlı ortam (gcp-apply koşusu yok); IaC ve plan hazır |
+| WP-07 | Security & Compliance | 4 | Öneri, yeni paket ataması yapılmadı; backend güvenlik işleriyle koordinasyon gerekli | Bağımsız güvenlik incelemesi, sızma testi ve doğrulanmış uyum | ölçülmedi |
+| WP-08 | Quality Assurance | 5 | Öneri, yeni paket ataması yapılmadı; #802/#803/#804/#809 ve #893 mevcut | Gerçek E2E, UIQ, performans, cihaz ve parite sonuçları | görsel kabul %0 (D=0) |
+| WP-09 | Master Data | 3 | Öneri, yeni paket ataması yapılmadı | Kaynak, lisans, sürüm, güncelleme ve veri kalite kanıtı | ölçülmedi |
+| WP-10 | Support & Admin Portal | 3 | Öneri, yeni paket ataması yapılmadı; müşteri E63 ve backend destek ayrı | Yetkili iç portal, erişim izni, denetim ve GitHub entegrasyonu | ölçülmedi |
+| WP-11 | Brewing Science Validation | 2 | Öneri, yeni paket ataması yapılmadı; altın test şablonu boş | Görüşme kararları, gerçek referans ve ölçüm, kabul toleransları | ölçülmedi |
+| WP-12 | Marketing & Commercial | 2 | Öneri, yeni paket ataması yapılmadı; mevcut marketing PR'ları ayrı devam eder | Doğrulanmış ürün iddiaları, kalite, fiyat/konumlandırma ve yayın hazırlığı | kapsam dışı (pazarlama kanalı) |
+| WP-13 | Release & Beta Readiness | 2 | Öneri, yeni paket ataması yapılmadı | Beta kabulü, yayın kontrol listesi, sahip onayı | %0 (beta kabulü yok) |
 
 Toplam planlanan kapasite 57; WP-01–05 için 31 ve WP-06 için 3 kayıt açıldı (34 ana görev). WP-06 hedefi 5, WP-07–13 hedefi 21; hedef kapasite ile açılmış görev sayısı ayrı ölçülür. Bunlar eşzamanlı ajan sayısı, fiili koşu, bütçe onayı veya bitiş yüzdesi değildir. Önerilen paketler mevcut görevlerle çakışma kontrolü yapılarak ayrı dağıtım kararıyla açılır. Güncel Copilot model politikası, gerçek sağlayıcı kapasitesi ve üst sınırlar korunur.
+
+### Kabul taraması: katman bazında kanıtlanmış durum (22.12.2026, main `82865829`)
+
+Sayım yöntemi: ekranlar [ekran matrisindeki](URUN-EKRAN-MATRISI.md) `C`/`C*` tanımıyla sayıldı (bağlı, gezinmeyle ulaşılıyor, canlı API, gerçek handler, TR/EN, birim testi, açık eksik-işlev issue'su yok). Operasyonlar `sozlesme/openapi/openapi.json` ile `sunucu/crates/api/src` handler'larının route bağı ve gövdesi karşılaştırılarak sayıldı. Yüzde, kanıtlanan sayının kapsam toplamına bölümüdür; görsel ve cihaz kanıtı içermez.
+
+| Katman | Kanıtlanmış | Nasıl sayıldı / eksik |
+| --- | --- | --- |
+| Backend / API | %98 (304/311) | Sözleşmedeki 311 operasyonun 304'ü route'a bağlı gerçek handler. Eksik: `dashboardview_*` (4, route yok ve 503, tablo yok; #994), `notificationshift_list/put` (503, tablo yok; #1161), `yeast_harvest_create` (503; #1770). Ekran bazında: 63 ekranın 49'unda API tam. |
+| Hesap motoru | RPC %100 (48/48), API'den ulaşılan %44 (21/48) | `sozlesme/proto/engine/v1/*.proto` RPC'lerinin hepsi `engine-service`'te uygulanmış. 27 RPC'yi hiçbir API/worker kodu çağırmıyor: maliyet ve fiyat (`BatchCost`, `LandedPrice`), harman (`Blend`, `BlendToTarget`), maya yeniden kullanım, malt analizi, diastatik kontrol, etiket enerjisi, vergi raporu, `Spunding`, profil araçları, `SpargePlan`, `MashSchedule`, `DecoctionVolume`, `TotalWater`, fermantasyon izleme ve programı, iSpindel/Tilt kalibrasyon ve dönüşümü, cask, no-chill IBU, mead/şarap araçları. API tasarımı gerekir. |
+| Veritabanı | %98 (305/311 operasyonun saklama alanı var) | 62 migration, 118 tablo. Pano görünümleri ve bildirim vardiyası için tablo yok. Maya jenerasyonu `yeast_generations` tablosunda. |
+| Web | %41 (26/63 ekran `C`) | 51/63 ekran bağlı ve ulaşılabilir. Bağlı değil: E22, E25, E35, E40, E49, E56, E59 kap tipi ekranı; bağlantısız rota: E03, E05, E13, E43 (#1808). |
+| iPad | %0 canlıda (9/63 `C*`) | 36/63 ekran bağlı. iOS kimlik token'ı saklanmıyor (#1799, PR #1840). Kodu olup bağlı olmayan ekranlar: E08 bağlı uygulamalar, E14, E17, E18, E21, E38, E40, E42, E44, E45, E47, E50, E51, E52, E54, E55, E57, E59. |
+| iPhone | %0 canlıda (5/44 `C*`) | 21/44 ekran bağlı. Kodu olup bağlı olmayan: E01, E16, E29, E30, E46, E49, E50, E51, E62 ayrı giriş görünümü, E63, E64. |
+| Kimlik ve güvenlik | Operasyon %100 (auth 8, me 14, oauth 14, erişim 16, ortak cihaz 9, hesap silme 3; hepsi gerçek); uçtan uca: web var, iOS yok | iOS token ve `Authorization` başlığı yok (#1799); iOS'ta Google girişi yok; Gateway'de OAuth yolları yok (mimari çapraz kontrol B04). |
+| IoT | 4/7 madde | Var: cihaz CRUD (6/6 operasyon), `POST /v1/ingest/{key}[/{format}]`, cihaz hız sınırı (yerel k8s'te Redis politikası B02), aynı dakika tekrar okuma tekilleştirme. Yok: cihaz-tank eşleştirme (#1540, PR #1765), iSpindel/Tilt kalibrasyonu API'de, okuma tabanlı tam uçtan uca kabul testi. |
+| Bildirim ve worker | Operasyon %80 (8/10) | `notifier` (APNs, SMTP, uyarı kuralı, sessiz saat, tick) ve `worker` işleri (dışa aktarma, rapor, hesap silme, saklama, denetim çapası) kodda var. Vardiya/yükseltme 503 (#1161). Canlı push teslimi doğrulanmadı (sağlayıcı anahtarı yok). |
 
 ## 2. Atanmış paketlerin ayrıntısı
 
@@ -155,12 +171,12 @@ Sahiplik: 33 ana görev assigned-copilot; 1 assigned-claude (#917). #921 assigne
 
 | Paket | Açık teslim PR | Başarılı listelenen workflow / kırmızı | Sıradaki iş |
 | --- | ---: | --- | --- |
-| WP-01 | 7 | 7 / 0 | #902 bbcd30a review düzeltmesi ve CI başarılı; #895/#896 inceleme, #849/#880 ortak rota ve gerçek ready-state/UIQ |
-| WP-02 | 7 | 7 / 0 | #877 3a39f5e, #897 e5f1600, #879 ccea7c9, #884 2f443d6 yeni iOS CI başarılı; #878/#881/#883 de yeşil. C review, host entegrasyonu ve 11/13 inç kanıt |
-| WP-03 | 5 | 5 / 0 | #871–#875 iOS CI ve guard yeşil; C review, ortak servis/navigasyon ve gerçek telefon kabulü |
-| WP-04 | 4 | 3 / 1 | #898/#899 yeşil ancak review açık; #900 gap index (guard/OpenAPI yeşil), endpoint sözleşmesi henüz tamamlanmadı; #901 protected-path kırmızı |
-| WP-05 | 1 | 1 / 0 | #880 b66f4cb yeşil, kapsam C; tek yazarlı bütünleşme ve yetkili inceleme/merge |
-| WP-06 | 2 | 1 / 1 | #919 runbook yeşil; #918 Terraform yeşil, protected-path kırmızı; #917 mimari karar |
+| WP-01 | 7 | 7 / 0 | #902 bbcd30a review düzeltmesi ve CI başarılı; #895/#896 inceleme, #849/#880 ortak rota ve gerçek ready-state/UIQ | %41 (26/63 ekran `C`); 51/63 bağlı |
+| WP-02 | 7 | 7 / 0 | #877 3a39f5e, #897 e5f1600, #879 ccea7c9, #884 2f443d6 yeni iOS CI başarılı; #878/#881/#883 de yeşil. C review, host entegrasyonu ve 11/13 inç kanıt | %0 canlıda; 9/63 `C*` (#1840 bekliyor); 36/63 bağlı |
+| WP-03 | 5 | 5 / 0 | #871–#875 iOS CI ve guard yeşil; C review, ortak servis/navigasyon ve gerçek telefon kabulü | %0 canlıda; 5/44 `C*` (#1840 bekliyor); 21/44 bağlı |
+| WP-04 | 4 | 3 / 1 | #898/#899 yeşil ancak review açık; #900 gap index (guard/OpenAPI yeşil), endpoint sözleşmesi henüz tamamlanmadı; #901 protected-path kırmızı | API %98 (304/311 operasyon gerçek); ekran API sütunu 49/63; motor RPC'lerinin %44'ü (21/48) API'den ulaşılır |
+| WP-05 | 1 | 1 / 0 | #880 b66f4cb yeşil, kapsam C; tek yazarlı bütünleşme ve yetkili inceleme/merge | ölçülmedi (koordinasyon paketi) |
+| WP-06 | 2 | 1 / 1 | #919 runbook yeşil; #918 Terraform yeşil, protected-path kırmızı; #917 mimari karar | %0 canlı ortam (gcp-apply koşusu yok); IaC ve plan hazır |
 | Toplam | 26 | 24 / 2 | Bu turda WP teslim merge'i doğrulanmadı |
 
 CI sayısı yalnız sorgulanan güncel PR head'lerinde dönen workflow sonuçlarını gösterir; bütün zorunlu kontrollerin ve kabulün geçtiği anlamına gelmez. #920, #877 dalında aynı iki satır bulunduğu için merge edilmeden kapatıldı. #902 düzeltmesinin bağımsız yeniden incelemesi #921'de izlenir.

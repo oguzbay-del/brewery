@@ -743,6 +743,169 @@ async fn calculation_explanation_phase_one_totals(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn calculation_explanation_phase_two_formulas(pool: PgPool) {
+    // #1334, owner decision K39: each metric names its formula in formuller/ and carries the
+    // input values; no intermediate values, steps or warnings.
+    let w = world(&pool).await;
+    let r = post(&w, "/recipes", ipa()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let draft = r.body["draft_version_id"].as_str().unwrap().to_owned();
+    let path = format!("/recipe-versions/{draft}/calculation-explanation");
+    let check = |body: &Value| {
+        let metrics = body["metrics"].as_array().unwrap();
+        let ids: Vec<(&str, &str)> = metrics
+            .iter()
+            .map(|m| {
+                (
+                    m["formula_id"].as_str().unwrap(),
+                    m["formula_name"].as_str().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            ids,
+            [
+                ("01 §3.3", "RecipeOGFunc"),
+                ("01 §5.1", "RecipeFGFunc"),
+                ("01 §6.3", "CalcABV"),
+                ("02 §5.4", "RecipeIBUTinseth"),
+                ("01 §8.1", "RecipeColorFunc"),
+            ]
+        );
+        for m in metrics {
+            let mut keys: Vec<&str> = m.as_object().unwrap().keys().map(String::as_str).collect();
+            keys.sort_unstable();
+            assert_eq!(
+                keys,
+                [
+                    "formula_id",
+                    "formula_name",
+                    "inputs",
+                    "metric",
+                    "precision",
+                    "unit",
+                    "value"
+                ],
+                "{m}"
+            );
+        }
+        let input = |m: &Value, name: &str| -> Value {
+            m["inputs"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|i| i["name"] == name)
+                .unwrap_or_else(|| panic!("no {name} in {m}"))
+                .clone()
+        };
+        // Inputs echo the version (ipa: 20 L batch, 72 % efficiency, 60 min boil).
+        assert_eq!(input(&metrics[0], "batch_volume_l")["value"], 20.0);
+        assert_eq!(input(&metrics[0], "batch_volume_l")["unit"], "L");
+        assert_eq!(input(&metrics[0], "efficiency_pct")["value"], 72.0);
+        assert_eq!(input(&metrics[3], "boil_time_min")["value"], 60.0);
+        // ABV reads the OG and FG results.
+        assert_eq!(input(&metrics[2], "og_sg")["value"], metrics[0]["value"]);
+        assert_eq!(input(&metrics[2], "fg_sg")["value"], metrics[1]["value"]);
+    };
+
+    let e = get(&w, &path).await;
+    assert_eq!(e.status, StatusCode::OK, "{}", e.body);
+    assert_eq!(e.body["source"], "engine");
+    check(&e.body);
+
+    // A published version keeps the record in its stored summary.
+    let etag = get(&w, &format!("/recipe-versions/{draft}"))
+        .await
+        .header("etag")
+        .to_owned();
+    let published = post_with(
+        &w,
+        &format!("/recipe-versions/{draft}/publish"),
+        json!({}),
+        &[("if-match", &etag)],
+    )
+    .await;
+    assert_eq!(published.status, StatusCode::OK, "{}", published.body);
+    let stored = get(&w, &path).await;
+    assert_eq!(stored.status, StatusCode::OK, "{}", stored.body);
+    assert_eq!(stored.body["source"], "stored");
+    check(&stored.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn scale_to_equipment_keeps_og_and_ibu(pool: PgPool) {
+    // #1333, formuller/07 §4.1 target mode; volume and efficiency change of the §7 vector 4.1
+    // (efficiency 72 % -> 78 %), the volume of the target equipment.
+    let w = world(&pool).await;
+    let r = post(&w, "/recipes", ipa()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let v = r.body["draft_version_id"].as_str().unwrap().to_owned();
+    let eq = post(
+        &w,
+        "/equipment",
+        json!({"name": "Big kettle", "batch_volume_l": 40.0, "efficiency_pct": 78.0,
+            "trub_loss_l": 1.0, "boil_time_min": 60.0}),
+    )
+    .await;
+    assert_eq!(eq.status, StatusCode::CREATED, "{}", eq.body);
+    let eq_id = eq.body["id"].as_str().unwrap().to_owned();
+    let source = post(&w, &format!("/recipe-versions/{v}/calculate"), json!({})).await;
+    assert_eq!(source.status, StatusCode::OK, "{}", source.body);
+
+    let s = post(
+        &w,
+        &format!("/recipe-versions/{v}/scale"),
+        json!({"equipment_id": eq_id}),
+    )
+    .await;
+    assert_eq!(s.status, StatusCode::OK, "{}", s.body);
+    assert_eq!(s.body["mode"], "target");
+    assert_eq!(s.body["batch_volume_l"], 40.0);
+    assert_eq!(s.body["efficiency_pct"], 78.0);
+    assert_eq!(s.body["factor"], 2.0);
+    assert_eq!(s.body["og_reached"], true);
+    assert_eq!(s.body["ibu_reached"], true);
+    let og = |b: &Value| b["og_sg"].as_f64().unwrap();
+    let ibu = |b: &Value| b["ibu"].as_f64().unwrap();
+    assert!((og(&s.body["summary"]) - og(&source.body)).abs() < 1e-6);
+    assert!(
+        (ibu(&s.body["summary"]) - ibu(&source.body)).abs() < 1e-4,
+        "{} vs {}",
+        s.body["summary"]["ibu"],
+        source.body["ibu"]
+    );
+    // Higher efficiency: less malt than the plain volume ratio.
+    let malt = s.body["fermentables"][0]["amount_kg"].as_f64().unwrap();
+    assert!(malt < 4.5 * 2.0, "{malt}");
+
+    // The same equipment in ratio mode multiplies every line.
+    let ratio = post(
+        &w,
+        &format!("/recipe-versions/{v}/scale"),
+        json!({"equipment_id": eq_id, "mode": "ratio", "calculate": false}),
+    )
+    .await;
+    assert_eq!(ratio.status, StatusCode::OK, "{}", ratio.body);
+    assert!(ratio.body["og_reached"].is_null());
+    let malt = ratio.body["fermentables"][0]["amount_kg"].as_f64().unwrap();
+    assert!((malt - 9.0).abs() < 1e-9, "{malt}");
+
+    // An unknown equipment is `422`.
+    let missing = post(
+        &w,
+        &format!("/recipe-versions/{v}/scale"),
+        json!({"equipment_id": Uuid::now_v7()}),
+    )
+    .await;
+    assert_eq!(
+        missing.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        missing.body
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn library_snapshot_and_mead(pool: PgPool) {
     let w = world(&pool).await;
     let honey = post(
@@ -884,7 +1047,8 @@ async fn scaling_folders_tags_favorites(pool: PgPool) {
     .await;
     assert_eq!(s.status, StatusCode::OK, "{}", s.body);
     assert_eq!(s.body["batch_volume_l"], 40.0);
-    assert_eq!(s.body["fermentables"][0]["amount_kg"], 9.0);
+    assert_eq!(s.body["mode"], "ratio");
+    assert!((s.body["fermentables"][0]["amount_kg"].as_f64().unwrap() - 9.0).abs() < 1e-9);
     assert!((s.body["hops"][0]["amount_kg"].as_f64().unwrap() - 0.06).abs() < 1e-12);
     assert!(s.body["summary"]["og_sg"].as_f64().unwrap() > 1.04);
     let by_volume = post(

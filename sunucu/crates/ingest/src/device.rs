@@ -149,9 +149,10 @@ async fn handle(
                 .into_response();
         }
     };
+    let device_time = formats::device_time(format, body);
     let result = async {
         let mut tx = state.pool.begin().await?;
-        intake::store(&mut tx, &device, readings, Utc::now()).await?;
+        intake::store(&mut tx, &device, readings, Utc::now(), device_time).await?;
         tx.commit().await?;
         Ok::<_, db::Error>(())
     }

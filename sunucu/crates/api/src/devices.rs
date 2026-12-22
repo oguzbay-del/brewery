@@ -9,7 +9,8 @@
 //! The create route has no idempotency layer: a stored replay would keep the key in the
 //! idempotency table. A client that lost the answer rotates the key or deletes the device.
 //!
-//! TODO: pairing with a tank (`vessel_id`) comes with the Business tank endpoints.
+//! A device has one target: a batch or a vessel. A vessel routes each reading to its actual
+//! occupancy at the reading time. Clear the old target explicitly when switching targets.
 
 use axum::{
     Json, Router,
@@ -55,6 +56,8 @@ pub struct Device {
     pub name: String,
     /// The paired batch.
     pub batch_id: Option<Uuid>,
+    /// The paired vessel. A device has a batch or a vessel, not both.
+    pub vessel_id: Option<Uuid>,
     /// Calibration record, for example `{"schema_version": 1, "gravity_unit": "plato"}`.
     #[schema(value_type = Option<Object>)]
     pub calibration: Option<Value>,
@@ -93,6 +96,8 @@ pub struct NewDevice {
     pub name: String,
     /// Batch to pair with.
     pub batch_id: Option<Uuid>,
+    /// Vessel to pair with. Cannot be combined with `batch_id`.
+    pub vessel_id: Option<Uuid>,
     /// Calibration record (object with `schema_version`).
     #[schema(value_type = Option<Object>)]
     pub calibration: Option<Value>,
@@ -101,7 +106,7 @@ pub struct NewDevice {
 fn device_example() -> Value {
     json!({
         "id": "0192f1c07a3b7000800000000000000e", "kind": "ispindel", "name": "Green iSpindel",
-        "batch_id": "0192f1c07a3b7000800000000000000b",
+        "batch_id": "0192f1c07a3b7000800000000000000b", "vessel_id": null,
         "calibration": {"schema_version": 1, "gravity_unit": "plato"},
         "last_data_at": "2026-11-21T10:15:00Z", "ingest_key_rotated_at": "2026-11-20T10:00:00Z",
         "created_at": "2026-11-20T10:00:00Z", "updated_at": "2026-11-21T10:15:00Z", "version": 3
@@ -117,7 +122,7 @@ fn device_with_key_example() -> Value {
     v
 }
 
-const COLUMNS: &str = "id, kind, name, batch_id, calibration, last_data_at, ingest_key_rotated_at, \
+const COLUMNS: &str = "id, kind, name, batch_id, vessel_id, calibration, last_data_at, ingest_key_rotated_at, \
      created_at, updated_at, version";
 
 fn with_key(device: Device, key: String) -> DeviceWithKey {
@@ -175,6 +180,26 @@ async fn check_batch(tx: &mut PgConnection, batch_id: Uuid) -> ApiResult<()> {
         Some("completed" | "cancelled") => Err(conflict("/batch_id", "batch_closed")),
         Some(_) => Ok(()),
     }
+}
+
+/// The workspace transaction hides foreign vessels. A shared lock also prevents deletion
+/// between validation and the device write.
+async fn check_vessel(tx: &mut PgConnection, vessel_id: Uuid) -> ApiResult<()> {
+    let found: Option<Uuid> =
+        sqlx::query_scalar("SELECT id FROM vessels WHERE id = $1 AND deleted_at IS NULL FOR SHARE")
+            .bind(vessel_id)
+            .fetch_optional(&mut *tx)
+            .await?;
+    found
+        .map(|_| ())
+        .ok_or_else(|| issue("/vessel_id", "reference_not_found"))
+}
+
+fn check_target(batch_id: Option<Uuid>, vessel_id: Option<Uuid>) -> ApiResult<()> {
+    if batch_id.is_some() && vessel_id.is_some() {
+        return Err(issue("/vessel_id", "invalid_value"));
+    }
+    Ok(())
 }
 
 async fn audit(
@@ -299,16 +324,20 @@ pub async fn device_create(
     if !issues.is_empty() {
         return Err(ApiError::validation(issues));
     }
+    check_target(body.batch_id, body.vessel_id)?;
     let key = devices::new_key();
     let id = Uuid::now_v7();
     let mut tx = ctx.begin(&state.db).await?;
     if let Some(b) = body.batch_id {
         check_batch(&mut tx, b).await?;
     }
+    if let Some(v) = body.vessel_id {
+        check_vessel(&mut tx, v).await?;
+    }
     sqlx::query(
-        "INSERT INTO devices (id, workspace_id, kind, name, ingest_key_hash, batch_id, \
+        "INSERT INTO devices (id, workspace_id, kind, name, ingest_key_hash, batch_id, vessel_id, \
              calibration, created_by, updated_by) \
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)",
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)",
     )
     .bind(id)
     .bind(ws)
@@ -316,6 +345,7 @@ pub async fn device_create(
     .bind(body.name.trim())
     .bind(devices::key_hash(&key))
     .bind(body.batch_id)
+    .bind(body.vessel_id)
     .bind(&body.calibration)
     .bind(ctx.identity.user_id)
     .execute(&mut *tx)
@@ -358,7 +388,8 @@ pub async fn device_get(
     Ok(concurrency::conditional_get(&headers, row.version, &row))
 }
 
-/// Changes the name, the calibration or the paired batch (`null` unpairs). `If-Match` is
+/// Changes the name, calibration or target (`null` unpairs). Clear the previous target
+/// explicitly when switching between a batch and a vessel. `If-Match` is
 /// optional: each reading also changes the version.
 #[utoipa::path(
     patch,
@@ -384,10 +415,12 @@ pub async fn device_update(
     let Some(fields) = patch.as_object() else {
         return Err(issue("/", "invalid"));
     };
-    if let Some(bad) = fields
-        .keys()
-        .find(|k| !matches!(k.as_str(), "name" | "batch_id" | "calibration"))
-    {
+    if let Some(bad) = fields.keys().find(|k| {
+        !matches!(
+            k.as_str(),
+            "name" | "batch_id" | "vessel_id" | "calibration"
+        )
+    }) {
         return Err(issue(&format!("/{bad}"), "read_only"));
     }
     let mut tx = ctx.begin(&state.db).await?;
@@ -396,7 +429,8 @@ pub async fn device_update(
         json!(before)
     })?;
     let mut merged = json!({
-        "name": before.name, "batch_id": before.batch_id, "calibration": before.calibration
+        "name": before.name, "batch_id": before.batch_id, "vessel_id": before.vessel_id,
+        "calibration": before.calibration
     });
     merge(&mut merged, &patch);
     let name = merged["name"].as_str().unwrap_or_default().to_owned();
@@ -408,6 +442,15 @@ pub async fn device_update(
                 .ok_or_else(|| issue("/batch_id", "invalid_value"))?,
         ),
     };
+    let vessel_id: Option<Uuid> = match &merged["vessel_id"] {
+        Value::Null => None,
+        v => Some(
+            v.as_str()
+                .and_then(|s| Uuid::parse_str(s).ok())
+                .ok_or_else(|| issue("/vessel_id", "invalid_value"))?,
+        ),
+    };
+    check_target(batch_id, vessel_id)?;
     let calibration = match &merged["calibration"] {
         Value::Null => None,
         c if valid_calibration(c) => Some(c.clone()),
@@ -419,8 +462,11 @@ pub async fn device_update(
     if let Some(b) = batch_id.filter(|b| Some(*b) != before.batch_id) {
         check_batch(&mut tx, b).await?;
     }
+    if let Some(v) = vessel_id.filter(|v| Some(*v) != before.vessel_id) {
+        check_vessel(&mut tx, v).await?;
+    }
     sqlx::query(
-        "UPDATE devices SET name = $2, batch_id = $3, calibration = $4, updated_by = $5 \
+        "UPDATE devices SET name = $2, batch_id = $3, calibration = $4, updated_by = $5, vessel_id = $6 \
          WHERE id = $1",
     )
     .bind(id)
@@ -428,6 +474,7 @@ pub async fn device_update(
     .bind(batch_id)
     .bind(&calibration)
     .bind(ctx.identity.user_id)
+    .bind(vessel_id)
     .execute(&mut *tx)
     .await
     .map_err(constraint_error)?;

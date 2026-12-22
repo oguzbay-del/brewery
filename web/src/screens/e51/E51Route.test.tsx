@@ -16,7 +16,7 @@ function result(source: 'stored' | 'engine', value: number): CalculationExplanat
     source,
     engine_version: '0.1.0',
     schema_version: 1,
-    metrics: [{ metric: 'ibu', value, unit: 'IBU', precision: 1 }],
+    metrics: [{ metric: 'ibu', value, unit: 'IBU', precision: 1, inputs: [] }],
   };
 }
 
