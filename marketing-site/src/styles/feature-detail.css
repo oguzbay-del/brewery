@@ -164,3 +164,25 @@
   .feature-detail-page .fd-wide img { inline-size: 860px; max-inline-size: none; }
   .feature-detail-page .fd-pan-hint { display: block; }
 }
+
+/* "Connect your AI agent": example conversation, limits, steps and controls. */
+.fd-example-label { margin: 12px 0 0; font-weight: 600; color: var(--amber); }
+.fd-chat { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 860px; }
+.fd-chat > div { padding: clamp(18px, 3vw, 28px); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
+.fd-chat > .fd-chat-ask { justify-self: end; max-width: 620px; background: var(--forest); color: #fff; border-color: var(--forest); }
+.fd-chat p { margin: 0 0 12px; line-height: 1.7; }
+.fd-chat p:last-child { margin-bottom: 0; }
+.fd-chat .fd-chat-who { margin-bottom: 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; }
+.fd-chat-reading { color: var(--muted); font-size: 14px; }
+.fd-chat-table { overflow-x: auto; margin: 0 0 16px; }
+.fd-chat-table table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.fd-chat-table th, .fd-chat-table td { padding: 9px 8px 9px 0; vertical-align: top; border-bottom: 1px solid var(--line); text-align: left; }
+.fd-chat-table tbody th { white-space: nowrap; }
+.fd-limits-panel { padding: clamp(24px, 4vw, 48px); border: 2px solid var(--forest); border-radius: var(--radius-panel); background: var(--surface); }
+.fd-limits-panel h2 { margin: 8px 0 24px; color: var(--forest); font-family: var(--display); font-size: clamp(26px, 3vw, 36px); font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+.fd-limits-panel ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; margin: 0; padding: 0; list-style: none; }
+.fd-limits-panel h3 { margin: 0 0 6px; font-size: 19px; }
+.fd-limits-panel p:not(.eyebrow) { margin: 0; color: var(--muted); line-height: 1.7; }
+.fd-paths { margin: 24px 0 0; }
+.fd-paths a { text-decoration: underline; }
+@media (max-width: 700px) { .fd-limits-panel ul { grid-template-columns: 1fr; } }

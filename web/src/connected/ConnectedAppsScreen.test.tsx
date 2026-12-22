@@ -140,7 +140,8 @@ describe('ConnectedAppsScreen', () => {
 
     expect(await screen.findByText('Calendar')).not.toBeNull();
     expect(screen.getByRole('columnheader', { name: labels.appName })).not.toBeNull();
-    expect(screen.getByText('read, write')).not.toBeNull();
+    expect(screen.getByText('read')).not.toBeNull();
+    expect(screen.getByText('write')).not.toBeNull();
     expect(screen.getByText(labels.neverUsed)).not.toBeNull();
     expect(screen.getByRole('button', { name: labels.remove })).not.toBeNull();
   });

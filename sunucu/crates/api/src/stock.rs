@@ -1376,6 +1376,14 @@ pub async fn shopping_from_recipe(
     .bind(&ids)
     .fetch_all(&mut *tx)
     .await?;
+    crate::oauth::verify::audit_write(
+        &mut tx,
+        &ctx.identity,
+        ws,
+        "recipe_version",
+        body.recipe_version_id,
+    )
+    .await?;
     tx.commit().await?;
     let result = ShoppingResult {
         items,
@@ -1459,6 +1467,14 @@ pub async fn shopping_update(
     .await
     .map_err(constraint_error)?;
     let row = fetch_item(&mut tx, id, false).await?;
+    crate::oauth::verify::audit_write(
+        &mut tx,
+        &ctx.identity,
+        workspace(&ctx)?,
+        "shopping_list_item",
+        id,
+    )
+    .await?;
     tx.commit().await?;
     Ok(concurrency::record_response(
         StatusCode::OK,

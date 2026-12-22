@@ -120,6 +120,13 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
               <tbody>{roles.map((item) => <tr><th scope="row">{item.role}</th><td>{item.need}</td><td>{item.focus}</td></tr>)}</tbody>
             </table>
           </div>
+          <div class="agent-card workflow-card">
+            <span class="workflow-number">PLANLANIYOR · İKİNCİ SÜRÜM</span>
+            <h3>Ajan erişimi sizin kurallarınızla</h3>
+            <p class="workflow-question">Kim neyi okuyabilir, bağlantıyı kim kapatabilir?</p>
+            <p>Ekip üyeleri kendi asistanlarını rollerinin sınırları içinde bağlayabilecek. Maliyet için ayrı izin gerekecek, değişiklikler denetim izinde işaretlenecek ve yönetici bağlantıları kapatabilecek.</p>
+            <a href={`${base}tr/features/connect-your-ai-agent/`}>Yapay zekâ ajanını bağla <span aria-hidden="true">→</span></a>
+          </div>
         </div>
       </section>
       <section class="record-model-section section-pad">

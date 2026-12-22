@@ -20,6 +20,7 @@ import type { WaterProfileText } from '../recipes/water/text';
 import type { EquipmentText } from '../equipment/text';
 import type { BatchText } from '../batches/text';
 import type { ConnectedAppsLabels } from '../connected/ConnectedAppsScreen';
+import { scopeTextKey } from '../consent/scopes';
 import type { RecipeStyleValues, Style } from '../recipes/style-comparison/api';
 import type { TextKey, TextParams } from './catalog';
 
@@ -959,6 +960,10 @@ export function connectedAppsLabels(translate: Translate): ConnectedAppsLabels {
     appName: translate('ui.connected_apps.app_name'),
     workspace: translate('ui.connected_apps.workspace'),
     scopes: translate('ui.connected_apps.scopes'),
+    scopeName: (scope) => {
+      const key = scopeTextKey(scope);
+      return key ? translate(key as TextKey) : scope;
+    },
     lastUsed: translate('ui.connected_apps.last_used'),
     neverUsed: translate('ui.connected_apps.never_used'),
     remove: translate('ui.connected_apps.remove'),
@@ -966,5 +971,19 @@ export function connectedAppsLabels(translate: Translate): ConnectedAppsLabels {
     cancel: translate('ui.connected_apps.confirm_cancel'),
     removing: translate('ui.connected_apps.removing'),
     removeError: translate('ui.connected_apps.error_revoke'),
+    agent: {
+      title: translate('ui.connected_apps.agent_title'),
+      intro: translate('ui.connected_apps.agent_intro'),
+      address: translate('ui.connected_apps.agent_address'),
+      copy: translate('ui.connected_apps.agent_copy'),
+      copied: translate('ui.connected_apps.agent_copied'),
+      copyError: translate('ui.connected_apps.agent_copy_error'),
+      steps: [
+        translate('ui.connected_apps.agent_step_open'),
+        translate('ui.connected_apps.agent_step_paste'),
+        translate('ui.connected_apps.agent_step_sign_in'),
+      ],
+      cost: translate('ui.connected_apps.agent_cost'),
+    },
   };
 }
