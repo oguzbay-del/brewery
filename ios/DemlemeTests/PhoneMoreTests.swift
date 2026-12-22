@@ -35,7 +35,7 @@ struct PhoneMoreTests {
 
     @Test("The list opens only screens in the iPhone scope")
     func screensAreInPhoneScope() {
-        for key in [PhoneScreenKey.e13, .e17, .e48] {
+        for key in [PhoneScreenKey.e13, .e16, .e17, .e48] {
             #expect(PhoneScreenScope.mode(for: key) != .outOfScope)
         }
         for screen in [PhoneDeliveryScreen.e27, .e32, .e33] {
@@ -61,6 +61,8 @@ struct PhoneMoreTests {
     func toolsRowExists() {
         #expect(PhoneMoreScreen.allCases.contains(.e16))
         #expect(!PhoneMoreText.title(.e16).isEmpty)
+        #expect(PhoneMoreText.english["title_e16"] == "Tools")
+        #expect(PhoneMoreText.turkish["title_e16"] == "Araçlar")
     }
 
     @MainActor
@@ -68,10 +70,7 @@ struct PhoneMoreTests {
     func e16SendsRefractometerRequest() async {
         let transport = StubPhoneE16Transport()
         let model = LivePhoneE16Tools(transport: transport)
-        let request = PhoneE16ToolRequest.refractometerUnfermented(
-            originalGravity: "1.050",
-            finalGravity: "1.010"
-        )
+        let request = PhoneE16ToolRequest.refractometerUnfermented(plato: "12")
 
         await model.perform(request)
 
@@ -87,7 +86,7 @@ struct PhoneMoreTests {
         transport.failure = StubPhoneE16Error()
         let model = LivePhoneE16Tools(transport: transport)
 
-        await model.perform(.gravityConvert(plato: "12"))
+        await model.perform(.gravityConvert(gravity: "1.050"))
 
         #expect(model.results.map(\.value) == ["The server is down"])
     }

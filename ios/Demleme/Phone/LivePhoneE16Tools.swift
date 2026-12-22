@@ -14,21 +14,153 @@ enum PhoneE16Text {
         switch request {
         case .refractometerUnfermented, .refractometerFermenting:
             return text(
-                "phone.e16.result.refractometer",
+                "phone.e16.result_refractometer",
                 tr: "Refraktometre",
                 en: "Refractometer"
             )
         case .carbonation:
-            return text("phone.e16.result.carbonation", tr: "Karbonasyon", en: "Carbonation")
+            return text(
+                "phone.e16.result_carbonation",
+                tr: "Karbonasyon",
+                en: "Carbonation"
+            )
         case .dilution:
-            return text("phone.e16.result.dilution", tr: "Seyreltme", en: "Dilution")
+            return text(
+                "phone.e16.result_dilution",
+                tr: "Seyreltme",
+                en: "Dilution"
+            )
         case .gravityConvert:
-            return text("phone.e16.result.gravity", tr: "Yoğunluk", en: "Gravity")
+            return text(
+                "phone.e16.result_gravity",
+                tr: "Yoğunluk",
+                en: "Gravity"
+            )
         }
     }
 
     static var errorTitle: String {
-        text("phone.e16.result.error", tr: "Hata", en: "Error")
+        text("phone.e16.result_error", tr: "Hata", en: "Error")
+    }
+}
+
+extension PhoneE16Text {
+    static var modeLabel: String {
+        text("phone.e16.mode_label", tr: "Mod", en: "Mode")
+    }
+
+    static func modeTitle(_ mode: PhoneE16RefractometerMode) -> String {
+        switch mode {
+        case .unfermented:
+            return text(
+                "phone.e16.mode_unfermented",
+                tr: "Fermente olmamış",
+                en: "Unfermented"
+            )
+        case .fermenting:
+            return text(
+                "phone.e16.mode_fermenting",
+                tr: "Fermente olan",
+                en: "Fermenting"
+            )
+        }
+    }
+
+    static var refractometerTitle: String {
+        text("phone.e16.tool_refractometer", tr: "Refraktometre", en: "Refractometer")
+    }
+
+    static var carbonationTitle: String {
+        text("phone.e16.tool_carbonation", tr: "Karbonasyon", en: "Carbonation")
+    }
+
+    static var dilutionTitle: String {
+        text("phone.e16.tool_dilution", tr: "Seyreltme", en: "Dilution")
+    }
+
+    static var gravityTitle: String {
+        text(
+            "phone.e16.tool_gravity",
+            tr: "Birim dönüştürücü",
+            en: "Unit converter"
+        )
+    }
+
+    static var originalGravityLabel: String {
+        text(
+            "phone.e16.field_original_gravity",
+            tr: "Başlangıç yoğunluğu",
+            en: "Original gravity"
+        )
+    }
+
+    static var currentPlatoLabel: String {
+        text("phone.e16.field_current_plato", tr: "Güncel Plato", en: "Current Plato")
+    }
+
+    static var platoLabel: String {
+        text("phone.e16.field_plato", tr: "Plato", en: "Plato")
+    }
+
+    static var temperatureLabel: String {
+        text("phone.e16.field_temperature", tr: "Sıcaklık (C)", en: "Temperature (C)")
+    }
+
+    static var pressureLabel: String {
+        text("phone.e16.field_pressure", tr: "Basınç (kPa)", en: "Pressure (kPa)")
+    }
+
+    static var gravityLabel: String {
+        text("phone.e16.field_gravity", tr: "Yoğunluk", en: "Gravity")
+    }
+
+    static var volumeLabel: String {
+        text("phone.e16.field_volume", tr: "Hacim (L)", en: "Volume (L)")
+    }
+
+    static var targetGravityLabel: String {
+        text("phone.e16.field_target_gravity", tr: "Hedef yoğunluk", en: "Target gravity")
+    }
+
+    static var calculateTitle: String {
+        text("phone.e16.action_calculate", tr: "Hesapla", en: "Calculate")
+    }
+
+    static var convertTitle: String {
+        text("phone.e16.action_convert", tr: "Dönüştür", en: "Convert")
+    }
+
+    static var resultSectionTitle: String {
+        text("phone.e16.result_section", tr: "Sunucu sonucu", en: "Server result")
+    }
+
+    static func actionTitle(for request: PhoneE16ToolRequest) -> String {
+        switch request {
+        case .refractometerUnfermented, .refractometerFermenting:
+            return text(
+                "phone.e16.action_refractometer",
+                tr: "Refraktometre ile hesapla",
+                en: "Calculate with refractometer"
+            )
+        case .carbonation:
+            return text(
+                "phone.e16.action_carbonation",
+                tr: "Karbonasyon hesapla",
+                en: "Calculate carbonation"
+            )
+        case .dilution:
+            return text(
+                "phone.e16.action_dilution",
+                tr: "Seyreltme hesapla",
+                en: "Calculate dilution"
+            )
+        case .gravityConvert:
+            return text(
+                "phone.e16.action_gravity",
+                tr: "Yoğunluğu dönüştür",
+                en: "Convert gravity"
+            )
+        }
     }
 }
 
@@ -41,13 +173,13 @@ enum PhoneE16ToolError: LocalizedError {
         switch self {
         case .invalidNumber:
             return PhoneE16Text.text(
-                "phone.e16.error.invalid_number",
+                "phone.e16.error_invalid_number",
                 tr: "Geçerli bir sayı girin.",
                 en: "Enter a valid number."
             )
         case .unexpectedResponse:
             return PhoneE16Text.text(
-                "phone.e16.error.response",
+                "phone.e16.error_response",
                 tr: "Sunucu yanıtı okunamadı.",
                 en: "The server response could not be read."
             )
@@ -61,91 +193,84 @@ protocol PhoneE16ToolTransport {
     func send(_ request: PhoneE16ToolRequest) async throws -> [PhoneE16ToolResult]
 }
 
-/// The live transport. It calls the matching `tool_*` operation through the API client. The
-/// device never calculates; the server returns the value and the unit.
+/// The live transport. It calls `LiveIPadE16ToolsService` with the API client and the
+/// workspace. The device never calculates; the server returns the values and units.
 @MainActor
 struct LivePhoneE16Transport: PhoneE16ToolTransport {
     let api: APIClient
+    let workspace: String
 
     func send(_ request: PhoneE16ToolRequest) async throws -> [PhoneE16ToolResult] {
-        let result: Components.Schemas.ToolResult
-        switch request {
-        case let .refractometerUnfermented(originalGravity, finalGravity):
-            let body = Components.Schemas.ToolRefractometerUnfermentedRequest(
-                original_gravity: try Self.number(originalGravity),
-                final_gravity: try Self.number(finalGravity)
-            )
-            let output = try await api.client.toolRefractometerUnfermented(
-                .init(body: .json(body))
-            )
-            switch output {
-            case .ok(let ok):
-                result = try ok.body.json
-            default:
-                throw PhoneE16ToolError.unexpectedResponse
-            }
-        case let .refractometerFermenting(originalGravity, currentGravity):
-            let body = Components.Schemas.ToolRefractometerFermentingRequest(
-                original_gravity: try Self.number(originalGravity),
-                current_gravity: try Self.number(currentGravity)
-            )
-            let output = try await api.client.toolRefractometerFermenting(
-                .init(body: .json(body))
-            )
-            switch output {
-            case .ok(let ok):
-                result = try ok.body.json
-            default:
-                throw PhoneE16ToolError.unexpectedResponse
-            }
-        case let .carbonation(temperatureC, pressureKpa):
-            let body = Components.Schemas.ToolCarbonationRequest(
-                temperature_c: try Self.number(temperatureC),
-                pressure_kpa: try Self.number(pressureKpa)
-            )
-            let output = try await api.client.toolCarbonation(.init(body: .json(body)))
-            switch output {
-            case .ok(let ok):
-                result = try ok.body.json
-            default:
-                throw PhoneE16ToolError.unexpectedResponse
-            }
-        case let .dilution(gravity, volumeL, targetGravity):
-            let body = Components.Schemas.ToolDilutionRequest(
-                gravity: try Self.number(gravity),
-                volume_l: try Self.number(volumeL),
-                target_gravity: try Self.number(targetGravity)
-            )
-            let output = try await api.client.toolDilution(.init(body: .json(body)))
-            switch output {
-            case .ok(let ok):
-                result = try ok.body.json
-            default:
-                throw PhoneE16ToolError.unexpectedResponse
-            }
-        case let .gravityConvert(plato):
-            let body = Components.Schemas.ToolGravityConvertRequest(
-                plato: try Self.number(plato)
-            )
-            let output = try await api.client.toolGravityConvert(.init(body: .json(body)))
-            switch output {
-            case .ok(let ok):
-                result = try ok.body.json
-            default:
-                throw PhoneE16ToolError.unexpectedResponse
-            }
-        }
-
-        return [
-            PhoneE16ToolResult(
-                id: request.action.id,
-                title: PhoneE16Text.resultTitle(for: request),
-                value: Self.formatted(result)
-            )
-        ]
+        let result = try await result(for: request)
+        return Self.rows(from: result, request: request)
     }
 
-    /// Reads the numeric input of a field. It does not calculate a tool result.
+    private func result(for request: PhoneE16ToolRequest) async throws -> IPadToolResult {
+        let service = LiveIPadE16ToolsService(api: api, workspace: workspace)
+        switch request {
+        case let .refractometerUnfermented(plato):
+            return try await service.refractometerUnfermented(
+                plato: try Self.number(plato)
+            )
+        case let .refractometerFermenting(originalGravity, currentPlato):
+            return try await service.refractometerFermenting(
+                originalGravity: try Self.number(originalGravity),
+                currentPlato: try Self.number(currentPlato)
+            )
+        case let .carbonation(temperatureC, pressureKpa):
+            return try await service.carbonation(
+                temperatureC: try Self.number(temperatureC),
+                pressureKpa: try Self.number(pressureKpa)
+            )
+        case let .dilution(gravity, volumeL, targetGravity):
+            return try await service.dilution(
+                gravity: try Self.number(gravity),
+                volumeL: try Self.number(volumeL),
+                targetGravity: try Self.number(targetGravity)
+            )
+        case let .gravityConvert(gravity):
+            return try await service.gravityConvert(
+                gravity: try Self.number(gravity)
+            )
+        }
+    }
+
+    private static func rows(
+        from result: IPadToolResult,
+        request: PhoneE16ToolRequest
+    ) -> [PhoneE16ToolResult] {
+        let fallbackTitle = PhoneE16Text.resultTitle(for: request)
+        var rows = [
+            PhoneE16ToolResult(
+                id: "\(request.action.id).primary",
+                title: labelText(result.primary.label, fallback: fallbackTitle),
+                value: formatted(
+                    value: result.primary.value,
+                    unit: result.primary.unit
+                )
+            )
+        ]
+        rows.append(contentsOf: result.rows.enumerated().map { index, row in
+            PhoneE16ToolResult(
+                id: "\(request.action.id).row.\(index)",
+                title: labelText(row.label, fallback: fallbackTitle),
+                value: formatted(value: row.value, unit: row.unit)
+            )
+        })
+        return rows
+    }
+
+    private static func labelText(_ label: String?, fallback: String) -> String {
+        guard let label, !label.isEmpty else { return fallback }
+        return label
+    }
+
+    private static func formatted(value: Any, unit: String?) -> String {
+        let text = String(describing: value)
+        guard let unit, !unit.isEmpty else { return text }
+        return "\(text) \(unit)"
+    }
+
     private static func number(_ text: String) throws -> Double {
         let normalized = text
             .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -154,12 +279,6 @@ struct LivePhoneE16Transport: PhoneE16ToolTransport {
             throw PhoneE16ToolError.invalidNumber
         }
         return value
-    }
-
-    /// Shows the server value with the server unit.
-    private static func formatted(_ result: Components.Schemas.ToolResult) -> String {
-        let value = result.value.formatted(.number.precision(.fractionLength(0...3)))
-        return result.unit.isEmpty ? value : "\(value) \(result.unit)"
     }
 }
 
@@ -207,8 +326,12 @@ final class LivePhoneE16Tools {
 struct PhoneE16ToolsView: View {
     @State private var model: LivePhoneE16Tools
 
-    init(api: APIClient) {
-        _model = State(initialValue: LivePhoneE16Tools(transport: LivePhoneE16Transport(api: api)))
+    init(api: APIClient, workspace: String) {
+        _model = State(
+            initialValue: LivePhoneE16Tools(
+                transport: LivePhoneE16Transport(api: api, workspace: workspace)
+            )
+        )
     }
 
     var body: some View {
