@@ -73,3 +73,5 @@ Discovery → sitemap → wireframe → görsel tasarım → içerik → gelişt
 ## Ürün hikâyesi ve ekranlar
 
 [Site hikâyesi ve uygulama sırası](51-site-hikayesi.md) · [iPad ve web ekran kullanım tablosu](52-ekran-kullanim-tablosu.md)
+
+[Kendi yapay zekâ ajanını bağla: kullanıcı deneyimi ve sitedeki yeri](54-ajan-baglama-on-yuz-ve-site.md)

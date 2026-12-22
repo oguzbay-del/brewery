@@ -10,7 +10,7 @@ use std::collections::BTreeSet;
 use axum::http::Method;
 use chrono::{DateTime, Utc};
 use db::{ActorKind, DbContext};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 use uuid::Uuid;
 
 use super::{ACCESS_PREFIX, scopes};
@@ -108,20 +108,51 @@ pub async fn authenticate(pool: &PgPool, token: &str) -> ApiResult<Identity> {
     })
 }
 
+/// Writes the audit row of a write call that an OAuth token made (ADR-0015 rule 5). The
+/// channel, client, grant and scope of the row come from the request transaction. A call of
+/// an app session writes nothing here.
+pub(crate) async fn audit_write(
+    tx: &mut PgConnection,
+    identity: &Identity,
+    workspace_id: Uuid,
+    record_kind: &str,
+    record_id: Uuid,
+) -> ApiResult<()> {
+    if identity.oauth.is_none() {
+        return Ok(());
+    }
+    db::append_audit(
+        tx,
+        workspace_id,
+        &db::NewAuditEntry {
+            actor_kind: identity.actor_kind,
+            actor_id: Some(identity.user_id),
+            event: db::AuditEvent::OauthWrite,
+            record_kind: record_kind.to_owned(),
+            record_id: Some(record_id),
+            previous_value: None,
+            new_value: None,
+            reason: None,
+        },
+    )
+    .await?;
+    Ok(())
+}
+
 /// Checks a request of an OAuth token against its binding. Order of answers: wrong resource
 /// `401`, other workspace `404`, operation or scope not allowed `403`.
 ///
 /// # Errors
 /// See above.
 pub fn check_request(
-    state: &AppState,
     method: &Method,
     path: &str,
     workspace_in_path: Option<Uuid>,
     binding: &OAuthBinding,
+    expected_resource: &str,
 ) -> ApiResult<&'static str> {
     // A token of another resource (for example an MCP token on `/v1`) is not valid here.
-    if binding.resource != state.config.oauth.api_resource {
+    if binding.resource != expected_resource {
         return Err(unauthenticated());
     }
     match workspace_in_path {
@@ -142,12 +173,12 @@ pub fn check_request(
 
 /// Workspace gates of an OAuth token (ADR-0015 rules 3.8, 3.9, 7):
 /// the open API needs a Business workspace; MCP in a Home workspace needs the paid plan
-/// (trial included) and the workspace switch must be on; a write call needs Redis (fail
-/// closed).
+/// (trial included) and the workspace switch must be on; a call with a write scope needs
+/// Redis (fail closed).
 ///
 /// # Errors
 /// `403 entitlement_required`, `403 forbidden` (`mcp_disabled`), `503` without Redis on a write.
-pub async fn gate(state: &AppState, method: &Method, binding: &OAuthBinding) -> ApiResult<()> {
+pub async fn gate(state: &AppState, binding: &OAuthBinding) -> ApiResult<()> {
     let ctx = DbContext {
         user_id: None,
         workspace_id: Some(binding.workspace_id),
@@ -167,8 +198,12 @@ pub async fn gate(state: &AppState, method: &Method, binding: &OAuthBinding) -> 
                 .with_errors(vec![FieldIssue::new("/", "mcp_disabled")]));
         }
     }
-    let safe = matches!(*method, Method::GET | Method::HEAD | Method::OPTIONS);
-    if !safe && !state.redis.ping().await {
+    let write = binding
+        .call_scope
+        .as_deref()
+        .and_then(scopes::info)
+        .is_some_and(|s| s.write);
+    if write && !state.redis.ping().await {
         tracing::warn!("redis unavailable; OAuth write refused (fail closed)");
         return Err(ApiError::unavailable(5));
     }

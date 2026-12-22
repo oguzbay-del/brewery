@@ -1494,6 +1494,7 @@ pub async fn measurement_create(
             Some(json!({"count": created})),
         )
         .await?;
+        crate::oauth::verify::audit_write(&mut tx, &ctx.identity, ws, "batch", id).await?;
     }
     tx.commit().await?;
     let duplicates = u32::try_from(body.items.len()).unwrap_or(u32::MAX) - created;

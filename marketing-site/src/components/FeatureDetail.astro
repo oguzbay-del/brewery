@@ -49,6 +49,21 @@ const t = tr
       nextEyebrow: "SIRADAKİ",
       nextCta: (title: string) => `${title} sayfasına geçin`,
       allFeatures: "Tüm ürün özellikleri",
+      exampleEyebrow: "ÖRNEK KONUŞMA",
+      exampleTitle: "Bir soru, üç parti, sade bir cevap",
+      exampleLabel: "Örnek: bu konuşma ve rakamlar gerçek veri değildir.",
+      asks: "Siz sorarsınız",
+      answers: "Asistan yanıtlar",
+      tableLabel: "Kaydırılabilir örnek parti tablosu",
+      cannotEyebrow: "SINIRLAR",
+      cannotTitle: "Ajanın yapamayacakları",
+      stepsEyebrow: "BAĞLANTI",
+      stepsTitle: "Üç adımda bağlanacak",
+      controlsEyebrow: "BİRA ÜRETİCİLERİ İÇİN",
+      controlsTitle: "Kontrol sizde kalacak",
+      pathsLead: "Bunun sizin yolunuzdaki yeri:",
+      pathHome: "Ev biracıları",
+      pathBusiness: "Bira üreticileri",
     }
   : {
       lead: `Planned scope: ${feature.summary}`,
@@ -78,6 +93,21 @@ const t = tr
       nextEyebrow: "NEXT",
       nextCta: (title: string) => `Continue to ${title}`,
       allFeatures: "All product features",
+      exampleEyebrow: "EXAMPLE CONVERSATION",
+      exampleTitle: "One question, three batches, a plain answer",
+      exampleLabel: "Illustrative: this conversation and its figures are not real data.",
+      asks: "You ask",
+      answers: "The assistant answers",
+      tableLabel: "Scrollable illustrative batch table",
+      cannotEyebrow: "LIMITS",
+      cannotTitle: "What the agent will not be able to do",
+      stepsEyebrow: "CONNECTING",
+      stepsTitle: "Connect in three steps",
+      controlsEyebrow: "FOR BREWERIES",
+      controlsTitle: "Control will stay with you",
+      pathsLead: "See where it fits your path:",
+      pathHome: "Homebrewers",
+      pathBusiness: "Breweries",
     };
 
 const labels = tr ? moduleLabelsTr : moduleLabels;
@@ -95,6 +125,7 @@ const truncated = primaryKey === "inv" || primaryKey === "fe" || primaryKey === 
 const itemCount = feature.sections.reduce((sum, section) => sum + section.items.length, 0);
 const next = features.find((candidate) => candidate.slug === feature.next)!;
 const pad = (n: number) => String(n).padStart(2, "0");
+const agent = feature.agent;
 ---
 <section class="fd-hero fd-wrap" aria-labelledby="fd-title">
   <p class="eyebrow feature-detail-chip"><span class="eyebrow-line"></span> {feature.eyebrow}</p>
@@ -144,6 +175,33 @@ const pad = (n: number) => String(n).padStart(2, "0");
   </section>
 )}
 
+{agent && (
+  <section class="fd-example fd-wrap" aria-labelledby="fd-example-title">
+    <div class="fd-head">
+      <p class="eyebrow"><span class="eyebrow-line"></span> {t.exampleEyebrow}</p>
+      <h2 id="fd-example-title">{t.exampleTitle}</h2>
+      <p class="fd-example-label">{t.exampleLabel}</p>
+    </div>
+    <div class="fd-chat">
+      <div class="fd-chat-ask">
+        <p class="fd-chat-who">{t.asks}</p>
+        <p>{agent.example.question}</p>
+      </div>
+      <div class="fd-chat-answer">
+        <p class="fd-chat-who">{t.answers}</p>
+        <p class="fd-chat-reading">{agent.example.reading}</p>
+        <div class="fd-chat-table" tabindex="0" role="region" aria-label={t.tableLabel}>
+          <table>
+            <thead><tr>{agent.example.columns.map((column) => <th scope="col">{column}</th>)}</tr></thead>
+            <tbody>{agent.example.rows.map(([first, ...rest]) => <tr><th scope="row">{first}</th>{rest.map((cell) => <td>{cell}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
+        {agent.example.answer.map((line) => <p>{line}</p>)}
+      </div>
+    </div>
+  </section>
+)}
+
 <section class="fd-caps fd-wrap" aria-labelledby="fd-caps-title">
   <div class="fd-head">
     <p class="eyebrow"><span class="eyebrow-line"></span> {t.capsEyebrow}</p>
@@ -159,6 +217,50 @@ const pad = (n: number) => String(n).padStart(2, "0");
     ))}
   </ul>
 </section>
+
+{agent && (
+  <>
+    <section class="fd-limits fd-wrap" aria-labelledby="fd-limits-title">
+      <div class="fd-limits-panel">
+        <p class="eyebrow"><span class="eyebrow-line"></span> {t.cannotEyebrow}</p>
+        <h2 id="fd-limits-title">{t.cannotTitle}</h2>
+        <ul role="list">
+          {agent.cannot.map((item) => <li><h3>{item.title}</h3><p>{item.text}</p></li>)}
+        </ul>
+      </div>
+    </section>
+
+    <section class="fd-steps fd-wrap" aria-labelledby="fd-steps-title">
+      <div class="fd-head">
+        <p class="eyebrow"><span class="eyebrow-line"></span> {t.stepsEyebrow}</p>
+        <h2 id="fd-steps-title">{t.stepsTitle}</h2>
+      </div>
+      <ol class="fd-cap-grid fd-cap-grid-3">
+        {agent.steps.map((step, index) => (
+          <li class="fd-cap">
+            <span class="fd-cap-index" aria-hidden="true">{pad(index + 1)}</span>
+            <h3>{step.title}</h3>
+            <p>{step.text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="fd-controls fd-wrap" aria-labelledby="fd-controls-title">
+      <div class="fd-head">
+        <p class="eyebrow"><span class="eyebrow-line"></span> {t.controlsEyebrow}</p>
+        <h2 id="fd-controls-title">{t.controlsTitle}</h2>
+      </div>
+      <ul class="fd-cap-grid fd-cap-grid-4" role="list">
+        {agent.controls.map((control) => <li class="fd-cap"><h3>{control.title}</h3><p>{control.text}</p></li>)}
+      </ul>
+      <p class="fd-paths">
+        {t.pathsLead}{" "}
+        <a href={`${prefix}homebrewers/`}>{t.pathHome}</a><span aria-hidden="true"> · </span><a href={`${prefix}breweries/`}>{t.pathBusiness}</a>
+      </p>
+    </section>
+  </>
+)}
 
 <section class="fd-modes fd-wrap" aria-labelledby="fd-modes-title">
   <div class="fd-head">

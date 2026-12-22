@@ -175,6 +175,16 @@ pub fn scope_of_operation(operation_id: &str) -> Option<&'static str> {
         .find_map(|(id, scope)| (*id == operation_id).then_some(*scope))
 }
 
+/// Method and path template of an operation of the API.
+#[must_use]
+pub(crate) fn route_of(operation_id: &str) -> Option<(Method, &'static str)> {
+    table().iter().find_map(|(path, ops)| {
+        ops.iter()
+            .find(|(_, id)| id == operation_id)
+            .map(|(method, _)| (method.clone(), path.as_str()))
+    })
+}
+
 type Table = BTreeMap<String, Vec<(Method, String)>>;
 
 /// `path template` → `(method, operation id)`, from the module fragments.

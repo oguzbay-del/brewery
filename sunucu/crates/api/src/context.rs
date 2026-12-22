@@ -23,6 +23,7 @@ use crate::{
     AppState,
     auth::{shared_device::DEVICE_KEY_HEADER, tokens::token_hash},
     error::{ApiError, ApiResult, ErrorCode},
+    mcp::dispatch::InProcessCall,
     modules,
     ratelimit::Slot,
 };
@@ -195,14 +196,21 @@ async fn resolve(
     path: &str,
     headers: &HeaderMap,
     slot: &Slot,
+    in_process: Option<&InProcessCall>,
 ) -> ApiResult<RequestContext> {
     let workspace_id = workspace_in_path(path)?;
-    let identity = state.auth.authenticate(headers).await?;
-    state.auth.check_csrf(method, headers, &identity).await?;
-    let mut identity = identity;
+    // An MCP tool call runs in this process with the identity that `/mcp` verified. A network
+    // request cannot carry this extension.
+    let (mut identity, resource) = if let Some(call) = in_process {
+        (call.identity().clone(), &state.config.oauth.mcp_resource)
+    } else {
+        let identity = state.auth.authenticate(headers).await?;
+        state.auth.check_csrf(method, headers, &identity).await?;
+        (identity, &state.config.oauth.api_resource)
+    };
     if let Some(binding) = &mut identity.oauth {
         let scope =
-            crate::oauth::verify::check_request(state, method, path, workspace_id, binding)?;
+            crate::oauth::verify::check_request(method, path, workspace_id, binding, resource)?;
         binding.call_scope = Some(scope.to_owned());
     }
     let membership = match workspace_id {
@@ -215,7 +223,7 @@ async fn resolve(
     };
     let membership = match &identity.oauth {
         Some(binding) => {
-            crate::oauth::verify::gate(state, method, binding).await?;
+            crate::oauth::verify::gate(state, binding).await?;
             crate::oauth::scopes::narrow(membership, &binding.scopes)
         }
         None => membership,
@@ -368,7 +376,9 @@ pub async fn layer(State(state): State<AppState>, mut req: Request, next: Next) 
     let slot = req.extensions().get::<Slot>().cloned().unwrap_or_default();
     let path = req.uri().path().to_owned();
     let method = req.method().clone();
-    match resolve(&state, &method, &path, &req.headers().clone(), &slot).await {
+    let in_process = req.extensions().get::<InProcessCall>().cloned();
+    let headers = req.headers().clone();
+    match resolve(&state, &method, &path, &headers, &slot, in_process.as_ref()).await {
         Ok(ctx) => {
             if let Some(workspace_id) = ctx.workspace_id
                 && !modules::is_export_path(&path)
