@@ -1363,6 +1363,20 @@ fn carbonation_json(r: &proto::CarbonationRequest, c: &proto::CarbonationRespons
 /// Default target mash pH when the water snapshot has none: `F_R_TARGET_PH` (spec 03 §8).
 const DEFAULT_TARGET_PH: f64 = 5.2;
 
+/// Acid content of acid malt when the water snapshot has no `acid_malt_pct`, percent: the strength
+/// of the acid malt vectors, in the 2 to 3 % range that spec 03 §6.3 recommends.
+const DEFAULT_ACID_MALT_PCT: f64 = 3.0;
+
+/// `BSGrain::IsAcidMalt` (spec 03 §5.4b): a grain with "Acid Malt" or "Acidulated" (or the
+/// Turkish "Asit Malt") in its name.
+fn is_acid_malt(f: &proto::Fermentable) -> bool {
+    let name = f.name.to_lowercase();
+    f.kind == proto::FermentableKind::Grain as i32
+        && ["acid malt", "acidulated", "asit malt"]
+            .iter()
+            .any(|n| name.contains(n))
+}
+
 /// The engine salt of a water addition agent; `None` for an acid.
 fn water_salt(agent: &str) -> Option<proto::WaterSalt> {
     use proto::WaterSalt as S;
@@ -1399,6 +1413,8 @@ fn liquid_acid(agent: &str) -> Option<proto::AcidKind> {
 ///   concentration, as the mass of the solution (the engine turns it into a volume). Sparge and
 ///   boil acids do not change the mash pH. `acid_malt` additions and acids without a
 ///   concentration are listed in `ignored`.
+/// - Acid malt: the mash grains that [`is_acid_malt`] finds, with the acid content
+///   `water_snapshot.acid_malt_pct` (default 3). The summary lists them in `acid_malts`.
 /// - Volumes: the water plan (a negative sparge volume sends 0: no sparge water).
 /// - Mash pH (mash kinds with mash grain only): the mash fermentables, the main mash thickness
 ///   of the engine plan, `water_snapshot.target_ph` (default 5.2) and
@@ -1473,16 +1489,28 @@ fn water_profile_request(
     let eq = v.get("equipment_snapshot").cloned().unwrap_or(Value::Null);
     let mash_kind = request.kind == proto::RecipeKind::AllGrain as i32
         || request.kind == proto::RecipeKind::PartialMash as i32;
+    let acid_malt_pct = opt_num(&snapshot, "acid_malt_pct")
+        .filter(|p| (0.0..=100.0).contains(p))
+        .unwrap_or(DEFAULT_ACID_MALT_PCT);
+    let mut acid_malt_json = Vec::new();
     let grains: Vec<proto::MashGrain> = request
         .fermentables
         .iter()
         .filter(|f| f.usage == proto::FermentableUse::Mash as i32)
-        .map(|f| proto::MashGrain {
-            amount_kg: f.amount_kg,
-            color_srm: f.color_srm,
-            kind: f.kind,
-            acid_malt: false,
-            acid_pct: 0.0,
+        .map(|f| {
+            let acid_malt = is_acid_malt(f);
+            if acid_malt {
+                acid_malt_json.push(json!({
+                    "name": f.name, "amount_kg": f.amount_kg, "acid_pct": acid_malt_pct,
+                }));
+            }
+            proto::MashGrain {
+                amount_kg: f.amount_kg,
+                color_srm: f.color_srm,
+                kind: f.kind,
+                acid_malt,
+                acid_pct: if acid_malt { acid_malt_pct } else { 0.0 },
+            }
         })
         .collect();
     let thickness = plan.main_mash_thickness_l_per_kg;
@@ -1534,6 +1562,7 @@ fn water_profile_request(
         },
         "salts": salt_json,
         "acids": acid_json,
+        "acid_malts": acid_malt_json,
         "ignored": ignored,
         "mash_water_l": plan.mash_water_l,
         "sparge_l": plan.sparge_l.max(0.0),
@@ -2613,8 +2642,9 @@ fn stored_summary(v: &Value) -> Option<&Value> {
         (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, \
         `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and \
         `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change \
-        the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a \
-        concentration), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash \
+        the mash pH: `in_mash_ph`), `acid_malts` (the mash grains with `Acid Malt` or \
+        `Acidulated` in the name; `acid_pct` is `water_snapshot.acid_malt_pct`, default 3), \
+        `ignored` (`acid_malt` additions, acids without a concentration), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash \
         thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. \
         `mash_ph` is `null` for kinds without a mash", body = Object,
         example = json!({"schema_version": 1, "engine_version": "0.1.0", "og_sg": 1.060,

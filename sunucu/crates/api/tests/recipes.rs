@@ -1835,3 +1835,68 @@ async fn scaling_doubles_the_yeast_cells_once(pool: PgPool) {
     }
 }
 
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn acid_malt_lowers_the_mash_ph(pool: PgPool) {
+    // #1888, formuller/03 §5.4b: a grain with "Acid Malt" or "Acidulated" in its name adds
+    // acid. The expected value is the water tool with the same grain bill; the vectors of the
+    // acid term are `acid_malt_ra` and `adjusted_ph` in vektorler/03.json.
+    let w = world(&pool).await;
+    let with_malt = |name: &str, pct: Option<f64>| {
+        let mut body = ipa();
+        let v = &mut body["version"];
+        v["fermentables"] = json!([
+            {"name": "Pale malt", "amount_kg": 4.4, "grain_type": "grain", "yield_pct": 80.0,
+             "color_srm": 2.0},
+            {"name": name, "amount_kg": 0.6, "grain_type": "grain", "yield_pct": 58.7,
+             "color_srm": 3.0}]);
+        v["mash_snapshot"] = json!({"steps": [
+            {"kind": "infusion", "temp_c": 66.0, "infusion_l": 15.0, "time_min": 60.0}]});
+        v["water_snapshot"] = json!({"target_ph": 5.4, "source": {
+            "calcium_mg_l": 50.0, "magnesium_mg_l": 10.0, "sodium_mg_l": 15.0,
+            "sulfate_mg_l": 40.0, "chloride_mg_l": 30.0, "bicarbonate_mg_l": 150.0}});
+        if let Some(p) = pct {
+            v["water_snapshot"]["acid_malt_pct"] = json!(p);
+        }
+        body
+    };
+    let plain = calculated(&w, &draft_of(&w, with_malt("Pilsner malt", None)).await).await;
+    let plain_ph = &plain["water_profile"]["mash_ph"];
+    assert_eq!(plain_ph["adjusted_ph"], plain_ph["estimated_ph"]);
+    assert_eq!(plain["water_profile"]["inputs"]["acid_malts"], json!([]));
+    for (name, pct) in [
+        ("Acidulated Malt", None),
+        ("Weyermann acid malt", None),
+        ("Asit Malt", None),
+        ("Acidulated Malt", Some(2.0)),
+    ] {
+        let c = calculated(&w, &draft_of(&w, with_malt(name, pct)).await).await;
+        let wp = &c["water_profile"];
+        let used = pct.unwrap_or(3.0);
+        assert_eq!(
+            wp["inputs"]["acid_malts"],
+            json!([{"name": name, "amount_kg": 0.6, "acid_pct": used}])
+        );
+        let tool = post(
+            &w,
+            "/tools/water-calculate",
+            json!({"kind": "all_grain",
+                "waters": [{"amount_l": wp["inputs"]["source"]["amount_l"], "ph": 7.0,
+                    "ions": {"calcium_ppm": 50.0, "magnesium_ppm": 10.0, "sodium_ppm": 15.0,
+                        "sulfate_ppm": 40.0, "chloride_ppm": 30.0, "bicarbonate_ppm": 150.0}}],
+                "volumes": {"mash_water_l": 15.0, "sparge_l": wp["inputs"]["sparge_l"],
+                    "boil_l": 25.0, "post_boil_l": 25.0, "batch_l": 20.0},
+                "mash_ph": {"grains": [
+                        {"amount_kg": 4.4, "color_srm": 2.0, "kind": "grain"},
+                        {"amount_kg": 0.6, "color_srm": 3.0, "kind": "grain",
+                         "acid_malt": true, "acid_pct": used}],
+                    "mash_thickness_l_per_kg": wp["inputs"]["mash_thickness_l_per_kg"],
+                    "target_ph": 5.4}}),
+        )
+        .await;
+        assert_eq!(tool.status, StatusCode::OK, "{}", tool.body);
+        let ph = f(&wp["mash_ph"]["adjusted_ph"]);
+        assert!((ph - f(&tool.body["mash_ph"]["adjusted_ph"])).abs() < 1e-9);
+        assert!(ph < f(&plain_ph["adjusted_ph"]) - 0.1, "{name}: {ph}");
+    }
+}
+
