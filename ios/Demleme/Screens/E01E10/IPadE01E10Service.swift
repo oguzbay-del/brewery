@@ -163,7 +163,12 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
                 guard case .ok = output else { throw APIError.unexpected(status: 0) }
             }
             return IPadScreenSnapshot(
-                sections: [try decodeSection(data, title: IPadText.section(.measurements))]
+                sections: [try decodeSection(data, title: IPadText.section(.measurements))],
+                fermentationChart: await fermentationChart(
+                    workspaceID: workspaceID,
+                    batchID: recordID,
+                    measurements: data
+                )
             )
         case .e01, .e07, .e08, .e09, .e10:
             return try await overview(screen)

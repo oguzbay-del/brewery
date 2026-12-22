@@ -137,6 +137,10 @@ struct IPadE01E10View: View {
                     .accessibilityIdentifier("ipad.e10.first_launch")
                 }
 
+                if let chart = snapshot.fermentationChart {
+                    FermentationChartView(data: chart)
+                }
+
                 if selectedScreen == .e09 {
                     productionBoard(snapshot)
                 } else {
