@@ -1403,3 +1403,105 @@ async fn write_limit_and_no_redis(pool: PgPool) {
     assert_eq!(error["code"], "unavailable", "{}", r.body);
     assert_eq!(count(&pool, "measurements").await, before);
 }
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_owner_sees_what_their_agent_added(pool: PgPool) {
+    let w = world(&pool).await;
+    let b = brewery(&w, "ivy", ALL_SCOPES).await;
+    let d = data(&w, &b, "House IPA", "").await;
+    let path = format!("/v1/workspaces/{}/agent-records", b.ws);
+    let r = call(&w, "GET", &path, Some(&b.session), None).await;
+    assert_eq!(r.body["items"], json!([]), "app writes are not listed");
+
+    let done = each_write(&w, &b, &d).await;
+    let created = str_of(&done[0].3["recipe"]["id"]);
+    let r = call(&w, "GET", &path, Some(&b.session), None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let rows: Vec<(&str, &str, i64)> = r.body["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|i| {
+            assert!(i["client_name"].is_string(), "{i}");
+            (
+                i["kind"].as_str().unwrap(),
+                i["record_id"].as_str().unwrap(),
+                i["write_count"].as_i64().unwrap(),
+            )
+        })
+        .collect();
+    // The shopping writes are not in the list.
+    assert_eq!(
+        rows,
+        [
+            ("measurements", d.batch.as_str(), 1),
+            // The helper makes this draft first and changes it last.
+            ("draft_recipe", created.as_str(), 2),
+            ("draft_recipe", d.recipe.as_str(), 1),
+        ]
+    );
+
+    let limited = format!("{path}?limit=1");
+    let r = call(&w, "GET", &limited, Some(&b.session), None).await;
+    assert_eq!(r.body["items"].as_array().unwrap().len(), 1);
+    let r = call(
+        &w,
+        "GET",
+        &format!("{path}?limit=0"),
+        Some(&b.session),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+
+    // An approved version and a deleted recipe leave the list.
+    sqlx::query("UPDATE recipes SET deleted_at = now() WHERE id = $1::uuid")
+        .bind(&created)
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query(
+        "UPDATE recipe_versions SET status = 'in_review' WHERE recipe_id = $1::uuid AND status = 'draft'",
+    )
+    .bind(&d.recipe)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let r = call(&w, "GET", &path, Some(&b.session), None).await;
+    let left = r.body["items"].as_array().unwrap();
+    assert_eq!(left.len(), 1, "{}", r.body);
+    assert_eq!(left[0]["kind"], "measurements");
+
+    // Another person and an agent token get nothing.
+    let other = sign_in(&w, "jon").await;
+    let r = call(&w, "GET", &path, Some(&other), None).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+    let api = connect(&w, &b.session, b.ws, "recipes:read", API_RESOURCE).await;
+    let r = call(&w, "GET", &path, Some(&api.access), None).await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{}", r.body);
+
+    // A second administrator of the workspace does not see the records of the first one.
+    let member = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO workspace_members (id, workspace_id, user_id)
+         SELECT $1, $2, id FROM users WHERE display_name = 'jon'",
+    )
+    .bind(member)
+    .bind(b.ws)
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query(
+        "INSERT INTO role_assignments (id, workspace_id, member_id, role_id)
+         SELECT $1, $2, $3, role_id FROM role_assignments WHERE workspace_id = $2 LIMIT 1",
+    )
+    .bind(Uuid::now_v7())
+    .bind(b.ws)
+    .bind(member)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let r = call(&w, "GET", &path, Some(&other), None).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["items"], json!([]));
+}
