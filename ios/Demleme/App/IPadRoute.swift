@@ -153,7 +153,8 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .connectedApps: IPadRouteInfo(
             screenKeys: "E08", section: .workspace, systemImage: "link", moduleID: nil,
             titleKey: "connected_apps.title",
-            english: "Connected apps", turkish: "Bağlı uygulamalar"
+            english: "Connected apps", turkish: "Bağlı uygulamalar",
+            ownsNavigation: true
         ),
         .account: IPadRouteInfo(
             screenKeys: "E62", section: .workspace, systemImage: "person.crop.circle", moduleID: nil,

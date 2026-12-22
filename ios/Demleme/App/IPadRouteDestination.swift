@@ -101,7 +101,7 @@ struct IPadRouteDestination: View {
         case .invitations:
             IPadE41InvitationView(service: LiveIPadE41InvitationService(api: api, workspace: workspace))
         case .connectedApps:
-            ConnectedAppsView(store: ConnectedAppsStore(service: LiveConnectedAppsService(api: api)))
+            IPadE08Route(api: api)
         default:
             IPadE62Route(api: api)
         }
@@ -118,6 +118,21 @@ private struct IPadE13Route: View {
 
     var body: some View {
         IPadE13MashYeastView(store: store)
+    }
+}
+
+/// E08 (`pane-st`): the caller's MCP and open API connections, with the live service.
+/// The store lives in state so a view update does not create a new store.
+private struct IPadE08Route: View {
+    @State private var store: ConnectedAppsStore
+
+    init(api: APIClient) {
+        let service = LiveConnectedAppsService(api: api)
+        _store = State(initialValue: ConnectedAppsStore(service: service))
+    }
+
+    var body: some View {
+        ConnectedAppsView(store: store)
     }
 }
 
