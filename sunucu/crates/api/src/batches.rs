@@ -1226,6 +1226,17 @@ pub async fn batchactual_put(
     if closed(&batch) {
         return Err(conflict("/stage", "batch_closed"));
     }
+    let previous_kg: Option<f64> = sqlx::query_scalar(
+        "SELECT actual_amount_kg FROM batch_ingredient_actuals \
+         WHERE workspace_id = $1 AND batch_id = $2 AND line_kind = $3 AND line_id = $4 \
+           AND deleted_at IS NULL FOR UPDATE",
+    )
+    .bind(ws)
+    .bind(id)
+    .bind(&line_kind)
+    .bind(line_id)
+    .fetch_optional(&mut *tx)
+    .await?;
     let actual_id: Uuid = sqlx::query_scalar(
         "INSERT INTO batch_ingredient_actuals (id, workspace_id, batch_id, line_kind, line_id, \
              actual_amount_kg, notes, created_by, updated_by) \
@@ -1256,43 +1267,92 @@ pub async fn batchactual_put(
         .fetch_one(&mut *tx)
         .await?;
     let actual = Actual::from(row);
-    // A new measurement of the deviation replaces the open record of this amount.
-    sqlx::query(
-        "DELETE FROM deviations WHERE actual_id = $1 AND kind = 'ingredient_amount' AND status = 'open'",
-    )
-    .bind(actual_id)
-    .execute(&mut *tx)
-    .await?;
-    if let Some(pct) = actual
-        .deviation_pct
-        .filter(|p| p.abs() >= DEVIATION_LIMIT_PCT)
-    {
-        let severity = if pct.abs() >= 2.0 * DEVIATION_LIMIT_PCT {
-            "minor"
-        } else {
-            "info"
-        };
-        sqlx::query(
-            "INSERT INTO deviations (id, workspace_id, batch_id, actual_id, kind, description, \
-                 severity, created_by, updated_by) \
-             VALUES ($1, $2, $3, $4, 'ingredient_amount', $5, $6, $7, $7)",
-        )
-        .bind(Uuid::now_v7())
-        .bind(ws)
-        .bind(id)
-        .bind(actual_id)
-        .bind(format!(
-            "{} deviates {:+.1} percent from the plan",
-            actual.line_name.clone().unwrap_or_default(),
-            pct
-        ))
-        .bind(severity)
-        .bind(user)
-        .execute(&mut *tx)
-        .await?;
-    }
+    sync_amount_deviation(&mut tx, ws, id, &actual, previous_kg, user).await?;
     tx.commit().await?;
     Ok(Json(actual))
+}
+
+/// Brings the `ingredient_amount` deviation of `actual` in line with its new amount.
+///
+/// - No deviation any more: the open record goes away.
+/// - An open record stays the same record, so its note and its opening time stay.
+/// - A resolution is final (owner decision, #1001): the same amount (`previous_kg`) does not open
+///   the deviation again. Another amount opens a new record.
+async fn sync_amount_deviation(
+    tx: &mut PgConnection,
+    ws: Uuid,
+    batch: Uuid,
+    actual: &Actual,
+    previous_kg: Option<f64>,
+    user: Uuid,
+) -> ApiResult<()> {
+    let Some(pct) = actual
+        .deviation_pct
+        .filter(|p| p.abs() >= DEVIATION_LIMIT_PCT)
+    else {
+        sqlx::query(
+            "DELETE FROM deviations \
+             WHERE actual_id = $1 AND kind = 'ingredient_amount' AND status = 'open'",
+        )
+        .bind(actual.id)
+        .execute(tx)
+        .await?;
+        return Ok(());
+    };
+    let severity = if pct.abs() >= 2.0 * DEVIATION_LIMIT_PCT {
+        "minor"
+    } else {
+        "info"
+    };
+    let description = format!(
+        "{} deviates {:+.1} percent from the plan",
+        actual.line_name.as_deref().unwrap_or_default(),
+        pct
+    );
+    let updated = sqlx::query(
+        "UPDATE deviations SET description = $2, severity = $3, updated_by = $4 \
+         WHERE actual_id = $1 AND kind = 'ingredient_amount' AND status = 'open' \
+           AND deleted_at IS NULL",
+    )
+    .bind(actual.id)
+    .bind(&description)
+    .bind(severity)
+    .bind(user)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if updated > 0 {
+        return Ok(());
+    }
+    // The client sends the stored amount back without a change, so the two values are equal bits.
+    let same_amount = previous_kg.is_some_and(|kg| kg.total_cmp(&actual.actual_amount_kg).is_eq());
+    if same_amount {
+        let resolved: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM deviations WHERE actual_id = $1 \
+                 AND kind = 'ingredient_amount' AND status = 'closed' AND deleted_at IS NULL)",
+        )
+        .bind(actual.id)
+        .fetch_one(&mut *tx)
+        .await?;
+        if resolved {
+            return Ok(());
+        }
+    }
+    sqlx::query(
+        "INSERT INTO deviations (id, workspace_id, batch_id, actual_id, kind, description, \
+             severity, created_by, updated_by) \
+         VALUES ($1, $2, $3, $4, 'ingredient_amount', $5, $6, $7, $7)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ws)
+    .bind(batch)
+    .bind(actual.id)
+    .bind(description)
+    .bind(severity)
+    .bind(user)
+    .execute(tx)
+    .await?;
+    Ok(())
 }
 
 /// Records an ingredient that is not in the recipe.
@@ -1365,8 +1425,14 @@ pub async fn batchactual_create(
 
 fn measurement_issues(i: usize, m: &NewMeasurement, now: DateTime<Utc>) -> Vec<FieldIssue> {
     let mut out = Vec::new();
-    if !m.value.is_finite() {
-        out.push(FieldIssue::new(format!("/items/{i}/value"), "out_of_range"));
+    // A device reading has the same limits. `volume_l` and `abv_pct` have none there.
+    let limits = devices::formats::range(&m.kind);
+    if !m.value.is_finite() || limits.is_some_and(|(min, max)| !(min..=max).contains(&m.value)) {
+        let mut issue = FieldIssue::new(format!("/items/{i}/value"), "out_of_range");
+        if let Some((min, max)) = limits {
+            issue = issue.with_params(json!({"min": min, "max": max}));
+        }
+        out.push(issue);
     }
     if !matches!(
         m.kind.as_str(),
@@ -2289,8 +2355,16 @@ enum DeviationStatus {
 pub struct BatchDeviationPatch {
     /// `open` or `resolved`. A resolved record cannot be reopened.
     pub status: Option<String>,
-    /// Note.
-    pub note: Option<String>,
+    /// Note. `null` clears the note of an open record.
+    #[serde(default, deserialize_with = "present")]
+    #[schema(value_type = Option<String>)]
+    pub note: Option<Option<String>>,
+}
+
+/// Keeps a sent `null` (`Some(None)`) apart from a missing member (`None`).
+#[allow(clippy::option_option)] // RFC 7396: `null` clears, a missing member does not change.
+fn present<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Option<Option<String>>, D::Error> {
+    Option::<String>::deserialize(de).map(Some)
 }
 
 fn contract_only() -> ApiError {
@@ -2642,17 +2716,19 @@ pub async fn batchdeviation_update(
     if status == "closed" && patch.status.as_deref() == Some("open") {
         return Err(issue("/status", "cannot_reopen"));
     }
-    let note = patch.note.as_deref().map(str::trim);
-    if patch.status.as_deref() == Some("resolved") && note.is_none_or(str::is_empty) {
+    let set_note = patch.note.is_some();
+    let note = patch.note.flatten().map(|n| n.trim().to_owned());
+    if patch.status.as_deref() == Some("resolved") && note.as_deref().is_none_or(str::is_empty) {
         return Err(issue("/note", "required"));
     }
     // A resolution is final: a wrong one is corrected by a new record (owner decision, #1001).
-    if status == "closed" && note.is_some_and(|n| stored_note.as_deref() != Some(n)) {
+    if status == "closed" && set_note && stored_note != note {
         return Err(issue("/note", "resolved_read_only"));
     }
     let resolve = patch.status.as_deref() == Some("resolved") && status != "closed";
     sqlx::query(
-        "UPDATE deviations SET closure_note = COALESCE($4, closure_note), \
+        "UPDATE deviations SET \
+             closure_note = CASE WHEN $7 THEN $4 ELSE closure_note END, updated_by = $6, \
              status = CASE WHEN $5 THEN 'closed' ELSE status END, \
              closed_at = CASE WHEN $5 THEN now() ELSE closed_at END, \
              closed_by = CASE WHEN $5 THEN $6 ELSE closed_by END \
@@ -2664,6 +2740,7 @@ pub async fn batchdeviation_update(
     .bind(note)
     .bind(resolve)
     .bind(ctx.identity.user_id)
+    .bind(set_note)
     .execute(&mut *tx)
     .await?;
     let sql = sqlx::AssertSqlSafe(format!(
