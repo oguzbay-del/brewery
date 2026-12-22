@@ -4068,6 +4068,24 @@
             "maximum": 10000,
             "type": "number"
           },
+          "boil_off_l_per_h": {
+            "format": "double",
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "boil_time_min": {
+            "format": "double",
+            "maximum": 600,
+            "minimum": 0,
+            "type": "number"
+          },
+          "cooling_shrinkage_pct": {
+            "format": "double",
+            "maximum": 99,
+            "minimum": 0,
+            "type": "number"
+          },
           "efficiency_pct": {
             "format": "double",
             "maximum": 100,
@@ -4092,6 +4110,12 @@
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
+          },
+          "trub_loss_l": {
+            "format": "double",
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "number"
           }
         },
         "required": [
@@ -49381,10 +49405,14 @@
             "application/json": {
               "example": {
                 "batch_volume_l": 20.0,
+                "boil_off_l_per_h": 3.0,
+                "boil_time_min": 60.0,
+                "cooling_shrinkage_pct": 4.0,
                 "efficiency_pct": 72.0,
                 "kettle_volume_l": 30.0,
                 "method": "all_grain",
-                "name": "My brew house"
+                "name": "My brew house",
+                "trub_loss_l": 1.0
               },
               "schema": {
                 "$ref": "#/components/schemas/EquipmentWizardRequest"
@@ -49748,7 +49776,7 @@
             "bearer": []
           }
         ],
-        "summary": "Creates an equipment record from the four answers of the equipment wizard",
+        "summary": "Creates an equipment record from the answers of the equipment wizard. The boil volume is the engine pre-boil volume (spec 05 §5.2); a missing boil time, boil-off, trub or cooling answer takes the default",
         "tags": [
           "settings"
         ],
@@ -71874,7 +71902,7 @@
                 }
               }
             },
-            "description": "The calculation summary"
+            "description": "The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume"
           },
           "400": {
             "content": {

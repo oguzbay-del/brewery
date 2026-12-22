@@ -353,7 +353,7 @@ Equipment, profiles, vessels, workspace and user settings (last writer wins for 
 | POST | `/v1/workspaces/{workspace_id}/carbonation-profiles/{id}/history/{history_id}/restore` | Writes the values of a history row back (a new change with its own history row) | settings.equipment |  |  |
 | GET | `/v1/workspaces/{workspace_id}/equipment` | Lists records: Equipment profile: volumes, losses, efficiency, altitude and hop utilization | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/equipment` | Creates a record: Equipment profile: volumes, losses, efficiency, altitude and hop utilization | settings.equipment | required |  |
-| POST | `/v1/workspaces/{workspace_id}/equipment/wizard` | Creates an equipment record from the four answers of the equipment wizard | settings.equipment | required |  |
+| POST | `/v1/workspaces/{workspace_id}/equipment/wizard` | Creates an equipment record from the answers of the equipment wizard. The boil volume is the engine pre-boil volume (spec 05 §5.2); a missing boil time, boil-off, trub or cooling answer takes the default | settings.equipment | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/equipment/{id}` | Deletes a record (soft delete; the history can restore it) | settings.equipment |  | optional |
 | GET | `/v1/workspaces/{workspace_id}/equipment/{id}` | Reads one record | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/equipment/{id}` | Changes fields of a record (merge patch). Last writer wins for each field; `If-Match` is optional | settings.equipment |  | optional |

@@ -1144,7 +1144,83 @@ fn honey_pct(v: &Value) -> Option<f64> {
     (all > 0.0).then(|| honey / all * 100.0)
 }
 
-fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value) -> Value {
+/// The engine request of the recipe water plan (B9). The volumes come from the equipment
+/// snapshot (boil-off, trub, cooling, top-up, losses, mash tun), the steps and the grain
+/// temperature from the mash snapshot, and the fermentables and kind from `request`. A pre-boil
+/// volume of the version replaces the calculated one.
+fn water_request(v: &Value, request: &proto::CalculateRecipeRequest) -> proto::RecipeWaterRequest {
+    let eq = v.get("equipment_snapshot").cloned().unwrap_or(Value::Null);
+    let mash_src = v.get("mash_snapshot").cloned().unwrap_or(Value::Null);
+    let mash = request.mash.clone().unwrap_or_default();
+    let boil_use = |key: &str, uses: &[&str]| {
+        lines(v, key)
+            .iter()
+            .any(|l| uses.contains(&text(l, "usage")))
+    };
+    proto::RecipeWaterRequest {
+        kind: request.kind,
+        batch_l: request.batch_volume_l,
+        boil_time_min: request.boil_time_min,
+        preboil_l: opt_num(v, "boil_volume_l"),
+        boil_off_l_per_h: num(&eq, "boil_off_l_per_h"),
+        trub_l: num(&eq, "trub_loss_l"),
+        cool_pct: num(&eq, "cooling_shrinkage_pct"),
+        topup_fermenter_l: num(&eq, "top_up_l"),
+        topup_kettle_l: 0.0,
+        fermenter_loss_l: num(&eq, "fermenter_loss_l"),
+        deadspace_l: num(&eq, "mash_dead_space_l"),
+        tun: Some(proto::MashTun {
+            mass_kg: num(&eq, "mash_tun_mass_kg"),
+            specific_heat_cal: num(&eq, "mash_tun_specific_heat"),
+            volume_l: num(&eq, "mash_tun_volume_l"),
+        }),
+        steps: mash.steps,
+        biab: mash.biab,
+        grain_c: opt_num(&mash_src, "grain_temp_c"),
+        tun_c: None,
+        boil_c: None,
+        fermentables: request.fermentables.clone(),
+        has_boil_ingredients: boil_use("fermentables", &["boil"])
+            || boil_use("hops", &["boil", "first_wort"])
+            || boil_use("miscs", &["boil"]),
+    }
+}
+
+/// The water plan for the summary (B9): volumes, mash steps with strike and infusion
+/// temperatures, sparge and total water, all litres and C.
+fn water_json(w: &proto::RecipeWaterResponse) -> Value {
+    let vol = w.volumes.unwrap_or_default();
+    let steps: Vec<Value> = w
+        .steps
+        .iter()
+        .map(|s| {
+            json!({
+                "infusion_l": s.infusion_l, "tun_addition_l": s.tun_addition_l,
+                "total_infusion_l": s.total_infusion_l, "start_volume_l": s.start_volume_l,
+                "start_c": s.start_c, "infusion_c": s.infusion_c, "decoction_l": s.decoction_l,
+                "above_boiling": s.above_boiling, "no_water": s.no_water,
+            })
+        })
+        .collect();
+    json!({
+        "boil_off_l": vol.boil_off_l, "preboil_l": vol.preboil_l, "postboil_l": vol.postboil_l,
+        "cool_loss_l": vol.cool_loss_l, "cold_wort_l": vol.cold_wort_l,
+        "pretrub_l": vol.pretrub_l, "evap_pct_per_h": vol.evap_pct_per_h,
+        "bottle_l": vol.bottle_l,
+        "mash_grain_kg": w.mash_grain_kg, "absorption_l": w.absorption_l,
+        "biab_volume_l": w.biab_volume_l, "mash_water_l": w.mash_water_l,
+        "sparge_l": w.sparge_l, "total_water_l": w.total_water_l,
+        "strike_c": w.steps.first().and_then(|s| s.infusion_c),
+        "mash_steps": steps,
+    })
+}
+
+fn summary_json(
+    s: &proto::RecipeSummary,
+    engine_version: &str,
+    v: &Value,
+    water: Option<&proto::RecipeWaterResponse>,
+) -> Value {
     json!({
         "schema_version": 1,
         "engine_version": engine_version,
@@ -1156,7 +1232,56 @@ fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value) -> Va
         "carbohydrates_g_per_100ml": s.carbohydrates_g_per_100ml,
         "est_cells_ml": est_cells_ml(v),
         "honey_pct": honey_pct(v),
+        "water": water.map(water_json),
     })
+}
+
+/// The engine request of a version with its water plan (B9). The plan runs first: its pre-boil
+/// volume replaces the batch volume when the version sets no boil volume. A failure of the plan
+/// does not stop the calculation (no plan, the batch volume as before).
+async fn prepared_request(
+    state: &AppState,
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    ws: Uuid,
+    v: &Value,
+) -> (
+    proto::CalculateRecipeRequest,
+    Option<proto::RecipeWaterResponse>,
+) {
+    let mut request = build_request(v);
+    let scope = CalcScope::new(ws, Some(ctx.identity.user_id));
+    let water = match state
+        .engine
+        .calculate(
+            tx,
+            &scope,
+            "recipe_water",
+            water_request(v, &request),
+            |ch, r| async move {
+                proto::mash_service_client::MashServiceClient::new(ch)
+                    .recipe_water(r)
+                    .await
+            },
+        )
+        .await
+    {
+        Ok(done) => Some(done.output),
+        Err(e) => {
+            tracing::warn!(error = ?e.problem().status, "recipe water plan failed");
+            None
+        }
+    };
+    if opt_num(v, "boil_volume_l").is_none()
+        && let Some(pre) = water
+            .as_ref()
+            .and_then(|w| w.volumes.as_ref())
+            .map(|vol| vol.preboil_l)
+            .filter(|pre| *pre > 0.0)
+    {
+        request.boil_volume_l = pre;
+    }
+    (request, water)
 }
 
 /// Calculates a version JSON with the engine. Returns the summary and where it came from.
@@ -1168,7 +1293,7 @@ pub(crate) async fn calculate_json(
     v: &Value,
     target: CalcTarget,
 ) -> ApiResult<(Value, &'static str)> {
-    let request = build_request(v);
+    let (request, water) = prepared_request(state, tx, ctx, ws, v).await;
     let mut scope = CalcScope::new(ws, Some(ctx.identity.user_id));
     scope.target = target;
     let done = state
@@ -1184,7 +1309,10 @@ pub(crate) async fn calculate_json(
         crate::engine::Source::Database => "database",
         crate::engine::Source::Engine => "engine",
     };
-    Ok((summary_json(&done.output, &done.engine_version, v), source))
+    Ok((
+        summary_json(&done.output, &done.engine_version, v, water.as_ref()),
+        source,
+    ))
 }
 
 /// The summary of a draft for `calc_summary` (B8): the stored value lets lists and other
@@ -2013,7 +2141,15 @@ fn stored_summary(v: &Value) -> Option<&Value> {
         ("workspace_id" = Uuid, Path, description = "Workspace"),
         ("id" = Uuid, Path, description = "Recipe version")
     ),
-    responses((status = 200, description = "The calculation summary", body = Object,
+    responses((status = 200, description = "The calculation summary. `water` is the water plan \
+        (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, \
+        `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, \
+        `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), \
+        `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, \
+        `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, \
+        `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come \
+        from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil \
+        volume", body = Object,
         example = json!({"schema_version": 1, "engine_version": "0.1.0", "og_sg": 1.060,
             "fg_sg": 1.012, "abv_pct": 6.3, "ibu": 40.0, "color_srm": 8.0, "est_cells_ml": 0.0,
             "honey_pct": null, "source": "engine"})))
@@ -2468,8 +2604,11 @@ pub async fn recipe_version_adjust(
     }
     let mut tx = ctx.begin(&state.db).await?;
     let v = version_json(&mut tx, id).await?;
+    // The water plan of the stored lines gives the pre-boil volume; the adjusted amounts change
+    // the grain weight, so the preview summary carries no water plan.
+    let (recipe, _) = prepared_request(&state, &mut tx, &ctx, ws, &v).await;
     let request = proto::AdjustToTargetRequest {
-        recipe: Some(build_request(&v)),
+        recipe: Some(recipe),
         target: target as i32,
         value: body.value,
     };
@@ -2506,7 +2645,7 @@ pub async fn recipe_version_adjust(
     adjusted["fermentables"] = with_amounts(&v, "fermentables", &o.fermentable_amounts_kg);
     adjusted["hops"] = with_amounts(&v, "hops", &hop_kg);
     let summary = o.summary.as_ref().map_or(Value::Null, |s| {
-        summary_json(s, &done.engine_version, &adjusted)
+        summary_json(s, &done.engine_version, &adjusted, None)
     });
     Ok(Json(json!({
         "target": body.target,

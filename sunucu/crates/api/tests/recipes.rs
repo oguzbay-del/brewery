@@ -331,6 +331,77 @@ async fn draft_save_stores_the_current_summary(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn calculation_gives_the_water_plan_from_the_equipment(pool: PgPool) {
+    // B9: volumes, strike and infusion temperatures, sparge and total water. The numbers are
+    // the formuller/05 vectors: equip_boil_vol (23 L, trub 1, 4 %, 4 L boil-off: 29 L),
+    // recalc_mash #1 (5 kg at 20 C, 66/72/76 C) and grain_absorb (5 kg).
+    let w = world(&pool).await;
+    let eq = post(
+        &w,
+        "/equipment",
+        json!({"name": "Kettle", "batch_volume_l": 23.0, "efficiency_pct": 72.0,
+            "trub_loss_l": 1.0, "boil_off_l_per_h": 4.0, "cooling_shrinkage_pct": 4.0,
+            "boil_time_min": 60.0}),
+    )
+    .await;
+    assert_eq!(eq.status, StatusCode::CREATED, "{}", eq.body);
+    let mut body = ipa();
+    let version = body["version"].as_object_mut().unwrap();
+    version.remove("boil_volume_l");
+    version.insert("batch_volume_l".into(), json!(23.0));
+    version.insert("equipment_id".into(), eq.body["id"].clone());
+    version.insert(
+        "fermentables".into(),
+        json!([
+            {"name": "Pale malt", "amount_kg": 4.5, "grain_type": "grain", "yield_pct": 80.0},
+            {"name": "Crystal 60", "amount_kg": 0.5, "grain_type": "grain", "yield_pct": 74.0,
+             "color_srm": 60.0}
+        ]),
+    );
+    version.insert(
+        "mash_snapshot".into(),
+        json!({"schema_version": 1, "grain_temp_c": 20.0, "steps": [
+            {"kind": "infusion", "temp_c": 66.0, "infusion_l": 15.0, "time_min": 60.0},
+            {"kind": "infusion", "temp_c": 72.0, "infusion_l": 4.0, "time_min": 10.0},
+            {"kind": "infusion", "temp_c": 76.0, "infusion_l": 3.0, "time_min": 10.0}]}),
+    );
+    let r = post(&w, "/recipes", body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let draft = r.body["draft_version_id"].as_str().unwrap().to_owned();
+    let c = post(
+        &w,
+        &format!("/recipe-versions/{draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(c.status, StatusCode::OK, "{}", c.body);
+    let water = &c.body["water"];
+    let close = |key: &str, want: f64| {
+        let got = water[key].as_f64().unwrap_or(f64::NAN);
+        assert!((got - want).abs() < 1e-9, "{key}: {got} != {want}");
+    };
+    close("preboil_l", 29.0);
+    close("boil_off_l", 4.0);
+    close("postboil_l", 25.0);
+    close("mash_grain_kg", 5.0);
+    close("absorption_l", 5.007_242_671_211_598);
+    close("mash_water_l", 22.0);
+    close("strike_c", 71.826_666_666_666_67);
+    close("sparge_l", 29.0 + 5.007_242_671_211_598 - 22.0);
+    close("total_water_l", 29.0 + 5.007_242_671_211_598);
+    assert_eq!(water["mash_steps"].as_array().unwrap().len(), 3);
+    assert!((water["mash_steps"][1]["infusion_c"].as_f64().unwrap() - 97.35).abs() < 1e-9);
+    // The pre-boil volume of the plan replaces the batch volume: the pre-boil gravity is lower
+    // than the original gravity.
+    assert!(c.body["pre_boil_sg"].as_f64().unwrap() < c.body["og_sg"].as_f64().unwrap());
+    // The stored draft summary has the same plan.
+    assert_eq!(
+        r.body["calc_summary"]["water"]["preboil_l"],
+        water["preboil_l"]
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn calculation_explanation_phase_one_totals(pool: PgPool) {
     // #1338, owner decision K6: totals from the engine, existing fields, each time.
     let w = world(&pool).await;

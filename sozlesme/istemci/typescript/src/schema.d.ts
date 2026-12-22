@@ -1653,7 +1653,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Creates an equipment record from the four answers of the equipment wizard */
+        /** Creates an equipment record from the answers of the equipment wizard. The boil volume is the engine pre-boil volume (spec 05 §5.2); a missing boil time, boil-off, trub or cooling answer takes the default */
         post: operations["equipment_wizard"];
         delete?: never;
         options?: never;
@@ -6032,12 +6032,20 @@ export interface components {
             /** Format: double */
             batch_volume_l: number;
             /** Format: double */
+            boil_off_l_per_h?: number;
+            /** Format: double */
+            boil_time_min?: number;
+            /** Format: double */
+            cooling_shrinkage_pct?: number;
+            /** Format: double */
             efficiency_pct?: number;
             /** Format: double */
             kettle_volume_l: number;
             /** @enum {string} */
             method: "all_grain" | "biab" | "extract";
             name?: string;
+            /** Format: double */
+            trub_loss_l?: number;
         };
         /**
          * @description Every error code the API returns. The single list: the `OpenAPI` document and the text
@@ -26138,10 +26146,14 @@ export interface operations {
                 /**
                  * @example {
                  *       "batch_volume_l": 20,
+                 *       "boil_off_l_per_h": 3,
+                 *       "boil_time_min": 60,
+                 *       "cooling_shrinkage_pct": 4,
                  *       "efficiency_pct": 72,
                  *       "kettle_volume_l": 30,
                  *       "method": "all_grain",
-                 *       "name": "My brew house"
+                 *       "name": "My brew house",
+                 *       "trub_loss_l": 1
                  *     }
                  */
                 "application/json": components["schemas"]["EquipmentWizardRequest"];
@@ -35603,7 +35615,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The calculation summary */
+            /** @description The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume */
             200: {
                 headers: {
                     [name: string]: unknown;
