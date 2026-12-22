@@ -320,7 +320,11 @@ pub struct VersionInput {
     /// Fermentation profile snapshot: `{steps: [{name, days, temp_c}]}`.
     #[schema(value_type = Option<Object>)]
     pub fermentation_snapshot: Option<Value>,
-    /// Water profile snapshot.
+    /// Water profile snapshot (B9): `{source, target_ph, ph_model}`. `source` is the source
+    /// water, a copy of a water profile: `water_profile_id`, `name`, `calcium_mg_l`,
+    /// `magnesium_mg_l`, `sodium_mg_l`, `sulfate_mg_l`, `chloride_mg_l`, `bicarbonate_mg_l`,
+    /// `ph`. `target_ph` is the target mash pH (default 5.2); `ph_model` is `mph3` (default) or
+    /// `bw`. Without `source` the summary has no `water_profile`.
     #[schema(value_type = Option<Object>)]
     pub water_snapshot: Option<Value>,
     /// Calculation options (engine `RecipeOptions` keys and `ibu_equation`). Plan keys (B9):
@@ -1155,11 +1159,6 @@ fn water_request(v: &Value, request: &proto::CalculateRecipeRequest) -> proto::R
     let eq = v.get("equipment_snapshot").cloned().unwrap_or(Value::Null);
     let mash_src = v.get("mash_snapshot").cloned().unwrap_or(Value::Null);
     let mash = request.mash.clone().unwrap_or_default();
-    let boil_use = |key: &str, uses: &[&str]| {
-        lines(v, key)
-            .iter()
-            .any(|l| uses.contains(&text(l, "usage")))
-    };
     proto::RecipeWaterRequest {
         kind: request.kind,
         batch_l: request.batch_volume_l,
@@ -1183,10 +1182,20 @@ fn water_request(v: &Value, request: &proto::CalculateRecipeRequest) -> proto::R
         tun_c: None,
         boil_c: None,
         fermentables: request.fermentables.clone(),
-        has_boil_ingredients: boil_use("fermentables", &["boil"])
-            || boil_use("hops", &["boil", "first_wort"])
-            || boil_use("miscs", &["boil"]),
+        has_boil_ingredients: has_boil_ingredients(v),
     }
+}
+
+/// The version has a fermentable, hop or misc line used in the boil (`F_R_HAS_BOIL_ING`).
+fn has_boil_ingredients(v: &Value) -> bool {
+    let boil_use = |key: &str, uses: &[&str]| {
+        lines(v, key)
+            .iter()
+            .any(|l| uses.contains(&text(l, "usage")))
+    };
+    boil_use("fermentables", &["boil"])
+        || boil_use("hops", &["boil", "first_wort"])
+        || boil_use("miscs", &["boil"])
 }
 
 /// The water plan for the summary (B9): volumes, mash steps with strike and infusion
@@ -1346,10 +1355,205 @@ fn carbonation_json(r: &proto::CarbonationRequest, c: &proto::CarbonationRespons
     })
 }
 
+/// Default target mash pH when the water snapshot has none: `F_R_TARGET_PH` (spec 03 §8).
+const DEFAULT_TARGET_PH: f64 = 5.2;
+
+/// The engine salt of a water addition agent; `None` for an acid.
+fn water_salt(agent: &str) -> Option<proto::WaterSalt> {
+    use proto::WaterSalt as S;
+    Some(match agent {
+        "gypsum" => S::Gypsum,
+        "calcium_chloride" => S::CalciumChloride,
+        "epsom_salt" => S::Epsom,
+        "baking_soda" => S::BakingSoda,
+        "chalk" => S::Chalk,
+        "table_salt" => S::TableSalt,
+        "slaked_lime" => S::PicklingLime,
+        "magnesium_chloride" => S::MagnesiumChloride,
+        _ => return None,
+    })
+}
+
+/// The engine acid of a liquid acid agent; `None` for any other agent.
+fn liquid_acid(agent: &str) -> Option<proto::AcidKind> {
+    match agent {
+        "lactic_acid" => Some(proto::AcidKind::Lactic),
+        "phosphoric_acid" => Some(proto::AcidKind::Phosphoric),
+        _ => None,
+    }
+}
+
+/// The engine request of the water profile and mash pH of a version (B9), and the inputs for
+/// the summary. `None` when the water snapshot has no `source` water.
+///
+/// - Source water: `water_snapshot.source` with the ion fields of a water profile
+///   (`calcium_mg_l`, `magnesium_mg_l`, `sodium_mg_l`, `sulfate_mg_l`, `chloride_mg_l`,
+///   `bicarbonate_mg_l`, `ph`); its amount is the total water of the plan.
+/// - Salts: the water additions of a salt agent, grams, in the stage of the line.
+/// - Liquid acids: the mash additions of `lactic_acid` and `phosphoric_acid` with a
+///   concentration, as the mass of the solution (the engine turns it into a volume). Sparge and
+///   boil acids do not change the mash pH. `acid_malt` additions and acids without a
+///   concentration are listed in `ignored`.
+/// - Volumes: the water plan (a negative sparge volume sends 0: no sparge water).
+/// - Mash pH (mash kinds with mash grain only): the mash fermentables, the main mash thickness
+///   of the engine plan, `water_snapshot.target_ph` (default 5.2) and
+///   `water_snapshot.ph_model` (`mph3` default, `bw`).
+fn water_profile_request(
+    v: &Value,
+    request: &proto::CalculateRecipeRequest,
+    plan: &proto::RecipeWaterResponse,
+) -> Option<(proto::CalculateWaterRequest, Value)> {
+    let snapshot = v.get("water_snapshot").cloned().unwrap_or(Value::Null);
+    let source = snapshot.get("source").filter(|s| s.is_object())?;
+    let ions = proto::IonProfile {
+        calcium_ppm: num(source, "calcium_mg_l"),
+        magnesium_ppm: num(source, "magnesium_mg_l"),
+        sodium_ppm: num(source, "sodium_mg_l"),
+        sulfate_ppm: num(source, "sulfate_mg_l"),
+        chloride_ppm: num(source, "chloride_mg_l"),
+        bicarbonate_ppm: num(source, "bicarbonate_mg_l"),
+    };
+    let source_ph = opt_num(source, "ph");
+    let mut salts = Vec::new();
+    let mut salt_json = Vec::new();
+    let mut acids = Vec::new();
+    let mut acid_json = Vec::new();
+    let mut ignored = Vec::new();
+    for l in lines(v, "water_additions") {
+        let agent = text(l, "agent");
+        let stage = match text(l, "stage") {
+            "" => "mash",
+            other => other,
+        };
+        // kg to g is a metric prefix, no unit system change.
+        let grams = num(l, "amount_kg") * 1000.0;
+        if let Some(salt) = water_salt(agent) {
+            let usage = match stage {
+                "sparge" => proto::MiscUse::Sparge,
+                "boil" => proto::MiscUse::Boil,
+                _ => proto::MiscUse::Mash,
+            };
+            salts.push(proto::SaltAddition {
+                salt: salt as i32,
+                amount_g: grams,
+                usage: usage as i32,
+            });
+            salt_json.push(json!({"agent": agent, "stage": stage, "amount_g": grams}));
+        } else if let (Some(acid), Some(conc)) =
+            (liquid_acid(agent), opt_num(l, "concentration_pct"))
+        {
+            let in_mash = stage == "mash";
+            if in_mash {
+                acids.push(proto::LiquidAcid {
+                    acid: acid as i32,
+                    volume_ml: 0.0,
+                    concentration_pct: conc,
+                    mass_g: grams,
+                });
+            }
+            acid_json.push(json!({
+                "agent": agent, "stage": stage, "mass_g": grams, "concentration_pct": conc,
+                "in_mash_ph": in_mash,
+            }));
+        } else {
+            let reason = if liquid_acid(agent).is_some() {
+                "no_concentration"
+            } else {
+                "not_supported"
+            };
+            ignored.push(json!({"agent": agent, "stage": stage, "reason": reason}));
+        }
+    }
+    let vol = plan.volumes.unwrap_or_default();
+    let eq = v.get("equipment_snapshot").cloned().unwrap_or(Value::Null);
+    let mash_kind = request.kind == proto::RecipeKind::AllGrain as i32
+        || request.kind == proto::RecipeKind::PartialMash as i32;
+    let grains: Vec<proto::MashGrain> = request
+        .fermentables
+        .iter()
+        .filter(|f| f.usage == proto::FermentableUse::Mash as i32)
+        .map(|f| proto::MashGrain {
+            amount_kg: f.amount_kg,
+            color_srm: f.color_srm,
+            kind: f.kind,
+            acid_malt: false,
+            acid_pct: 0.0,
+        })
+        .collect();
+    let thickness = plan.main_mash_thickness_l_per_kg;
+    let target_ph = opt_num(&snapshot, "target_ph").unwrap_or(DEFAULT_TARGET_PH);
+    let (model, model_name) = match text(&snapshot, "ph_model") {
+        "bw" => (proto::PhModel::Bw, "bw"),
+        _ => (proto::PhModel::Mph3, "mph3"),
+    };
+    let has_mash_ph = mash_kind && thickness > 0.0 && grains.iter().any(|g| g.amount_kg > 0.0);
+    let calc = proto::CalculateWaterRequest {
+        kind: request.kind,
+        waters: vec![proto::SourceWater {
+            amount_l: plan.total_water_l.max(0.0),
+            ions: Some(ions),
+            ph: source_ph.unwrap_or(0.0),
+        }],
+        salts,
+        ignore_salts: false,
+        volumes: Some(proto::WaterVolumes {
+            mash_water_l: plan.mash_water_l,
+            sparge_l: plan.sparge_l.max(0.0),
+            mash_available_l: 0.0,
+            kettle_top_up_l: 0.0,
+            boil_l: vol.preboil_l,
+            post_boil_l: vol.postboil_l,
+            cool_loss_l: vol.cool_loss_l,
+            trub_loss_l: num(&eq, "trub_loss_l"),
+            fermenter_top_up_l: num(&eq, "top_up_l"),
+            batch_l: request.batch_volume_l,
+            has_boil_ingredients: has_boil_ingredients(v),
+        }),
+        model: model as i32,
+        beersmith_compatible: false,
+        mash_ph: has_mash_ph.then_some(proto::MashPhInput {
+            grains,
+            mash_thickness_l_per_kg: thickness,
+            acids,
+            target_ph,
+        }),
+    };
+    let inputs = json!({
+        "source": {
+            "water_profile_id": source.get("water_profile_id").cloned().unwrap_or(Value::Null),
+            "name": source.get("name").cloned().unwrap_or(Value::Null),
+            "calcium_ppm": ions.calcium_ppm, "magnesium_ppm": ions.magnesium_ppm,
+            "sodium_ppm": ions.sodium_ppm, "sulfate_ppm": ions.sulfate_ppm,
+            "chloride_ppm": ions.chloride_ppm, "bicarbonate_ppm": ions.bicarbonate_ppm,
+            "ph": source_ph, "amount_l": plan.total_water_l.max(0.0),
+        },
+        "salts": salt_json,
+        "acids": acid_json,
+        "ignored": ignored,
+        "mash_water_l": plan.mash_water_l,
+        "sparge_l": plan.sparge_l.max(0.0),
+        "mash_thickness_l_per_kg": thickness,
+        "target_ph": target_ph,
+        "ph_model": model_name,
+    });
+    Some((calc, inputs))
+}
+
+/// The water profile of the summary (B9): the inputs and the engine answer (the fields of
+/// `tool_water_calculate`).
+fn water_profile_json(inputs: Value, o: &proto::CalculateWaterResponse) -> Value {
+    let mut out = crate::tools::water_result_json(o);
+    if let Some(m) = out.as_object_mut() {
+        m.insert("inputs".to_owned(), inputs);
+    }
+    out
+}
+
 /// The optional plans of a summary (B9). Each one is `None` when it is not available.
 #[derive(Default)]
 struct Plans {
     water: Option<proto::RecipeWaterResponse>,
+    water_profile: Option<Value>,
     yeast: Option<proto::PitchPlanResponse>,
     carbonation: Option<(proto::CarbonationRequest, proto::CarbonationResponse)>,
 }
@@ -1391,6 +1595,7 @@ fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value, plans
         "est_cells_ml": est_cells_ml(v),
         "honey_pct": honey_pct(v),
         "water": plans.water.as_ref().map(water_json),
+        "water_profile": plans.water_profile.clone(),
         "yeast": plans.yeast.as_ref().map(yeast_json),
         "carbonation": plans.carbonation.as_ref().map(|(r, c)| carbonation_json(r, c)),
     })
@@ -1498,8 +1703,29 @@ pub(crate) async fn calculate_json(
         .map(|c| (r, c)),
         None => None,
     };
+    let water_profile = match water
+        .as_ref()
+        .and_then(|w| water_profile_request(v, &base, w))
+    {
+        Some((r, inputs)) => optional_calc(
+            state,
+            tx,
+            &plain,
+            "recipe_water_profile",
+            r,
+            |ch, r| async move {
+                proto::water_service_client::WaterServiceClient::new(ch)
+                    .calculate_water(r)
+                    .await
+            },
+        )
+        .await
+        .map(|o| water_profile_json(inputs, &o)),
+        None => None,
+    };
     let plans = Plans {
         water,
+        water_profile,
         yeast,
         carbonation,
     };
@@ -2351,7 +2577,15 @@ fn stored_summary(v: &Value) -> Option<&Value> {
         `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, \
         `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), \
         `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target \
-        CO2 or a temperature", body = Object,
+        CO2 or a temperature. `water_profile` is the water chemistry of the source water in \
+        `water_snapshot` with the water additions: the fields of `tool_water_calculate` \
+        (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, \
+        `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and \
+        `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change \
+        the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a \
+        concentration), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash \
+        thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. \
+        `mash_ph` is `null` for kinds without a mash", body = Object,
         example = json!({"schema_version": 1, "engine_version": "0.1.0", "og_sg": 1.060,
             "fg_sg": 1.012, "abv_pct": 6.3, "ibu": 40.0, "color_srm": 8.0, "est_cells_ml": 0.0,
             "honey_pct": null, "source": "engine"})))

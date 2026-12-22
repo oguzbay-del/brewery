@@ -273,4 +273,7 @@ message RecipeWaterResponse {
   double sparge_l = 7;
   // Total brewing water (spec 05 §5.8), L.
   double total_water_l = 8;
+  // Main mash thickness (spec 05 §2.8, `main_mash_thickness`), L/kg: the water/grain ratio of
+  // the step nearest 153.5 F, else the total mash water over the mash grain; 0 without grain.
+  double main_mash_thickness_l_per_kg = 9;
 }

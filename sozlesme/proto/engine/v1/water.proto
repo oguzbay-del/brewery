@@ -205,6 +205,10 @@ message LiquidAcid {
   double volume_ml = 2;
   // Strength, percent by weight.
   double concentration_pct = 3;
+  // Mass of the solution, g, as a recipe stores a liquid acid. When > 0 it replaces volume_ml:
+  // the engine turns it into a volume with the solution density of spec §5.4a
+  // (`acid_solution_volume_l`).
+  double mass_g = 4;
 }
 
 // Mash pH inputs of CalculateWater.
