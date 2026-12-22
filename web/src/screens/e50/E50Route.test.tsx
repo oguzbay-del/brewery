@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -89,5 +89,44 @@ describe('E50Route', () => {
     render(<E50Route workspaceId="w" />);
     search('LOT-1');
     expect(await screen.findByText(text.forbiddenTitle)).toBeInTheDocument();
+  });
+
+  it('resets a shown lot result to idle when Clear is clicked', async () => {
+    api.findStockLots.mockResolvedValue({ items: [lot] });
+    api.getLotTrace.mockResolvedValue(trace());
+    render(<E50Route workspaceId="w" />);
+    search('LOT-1');
+    expect(await screen.findByText('K-001 · Keg 30 L')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: text.clear }));
+
+    expect(screen.getByLabelText(text.search)).toHaveValue('');
+    expect(screen.getByText(text.promptTitle)).toBeInTheDocument();
+    expect(screen.queryByText('K-001 · Keg 30 L')).not.toBeInTheDocument();
+    expect(screen.queryByText('LOT-1')).not.toBeInTheDocument();
+  });
+
+  it('ignores an in-flight lookup that finishes after Clear', async () => {
+    let resolveLots!: (value: { items: (typeof lot)[] }) => void;
+    api.findStockLots.mockReturnValue(
+      new Promise<{ items: (typeof lot)[] }>((resolve) => {
+        resolveLots = resolve;
+      }),
+    );
+
+    render(<E50Route workspaceId="w" />);
+    search('LOT-1');
+    expect(screen.getByText(text.loading)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: text.clear }));
+    expect(screen.getByText(text.promptTitle)).toBeInTheDocument();
+
+    await act(async () => {
+      resolveLots({ items: [lot] });
+    });
+
+    expect(api.getLotTrace).not.toHaveBeenCalled();
+    expect(screen.getByText(text.promptTitle)).toBeInTheDocument();
+    expect(screen.queryByText('K-001 · Keg 30 L')).not.toBeInTheDocument();
   });
 });

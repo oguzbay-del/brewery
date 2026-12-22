@@ -1,0 +1,228 @@
+import Foundation
+import Observation
+
+/// State of the recipe editor (E02) and the recipe reader. It holds no formula and no rule that
+/// the server does not also check: the figures come from the server after each save.
+@MainActor
+@Observable
+final class RecipeEditorStore {
+    enum Phase: Equatable {
+        case loading
+        case ready
+        /// The recipe has no version yet.
+        case empty
+        case failed(code: String?)
+    }
+
+    enum WriteState: Equatable {
+        case idle
+        case saving
+        case saved
+        case publishing
+        case published
+        /// `412`: the draft changed elsewhere. The user picks the server version or reapplies.
+        case conflict
+        case failed(code: String?)
+    }
+
+    let recipeID: String
+    /// False on the iPhone: the recipe is read only there (plan › iPhone kapsamı).
+    let allowsEditing: Bool
+
+    private(set) var phase = Phase.loading
+    private(set) var writeState = WriteState.idle
+    private(set) var recipeName = ""
+    private(set) var document: RecipeVersionDocument?
+    private(set) var figures: [RecipeFigure] = []
+    private(set) var access = RecipeEditorAccess.none
+    private(set) var isLocked = false
+    /// The draft lines with the local changes. Equal to the document lines when nothing changed.
+    private(set) var lines: [RecipeLineSection: [RecipeLine]] = [:]
+    var selectedSection = RecipeLineSection.fermentables
+
+    @ObservationIgnored private let service: any RecipeEditorService
+
+    init(service: any RecipeEditorService, recipeID: String, allowsEditing: Bool) {
+        self.service = service
+        self.recipeID = recipeID
+        self.allowsEditing = allowsEditing
+    }
+
+    // MARK: - Derived state (display only)
+
+    var hasChanges: Bool { document.map { lines != $0.lines } ?? false }
+
+    /// True when the open version is a draft that this user may change on this device.
+    var canEdit: Bool {
+        allowsEditing && access.canEdit && !isLocked && document?.isDraft == true && !isBusy
+    }
+
+    /// True when the publish action shows: a saved draft and the publish permission.
+    var canPublish: Bool {
+        allowsEditing && access.canPublish && document?.isDraft == true && !hasChanges && !isBusy
+    }
+
+    /// True when the open version is published and the user may start a new draft from it.
+    var canStartDraft: Bool {
+        allowsEditing && access.canEdit && !isLocked && document?.isDraft == false && !isBusy
+    }
+
+    var isBusy: Bool { writeState == .saving || writeState == .publishing }
+
+    func lines(in section: RecipeLineSection) -> [RecipeLine] { lines[section] ?? [] }
+
+    // MARK: - Loading
+
+    /// Reads the recipe, its draft (or else its published version) and the server figures.
+    func load() async {
+        phase = .loading
+        writeState = .idle
+        do {
+            access = await service.access()
+            let header = try await service.recipe(id: recipeID)
+            recipeName = header.name
+            isLocked = header.isLocked
+            guard let versionID = header.draftVersionID ?? header.approvedVersionID else {
+                phase = .empty
+                return
+            }
+            apply(try await service.version(id: versionID))
+            phase = .ready
+            await refreshFigures()
+        } catch {
+            phase = .failed(code: APIError.unwrap(error)?.code)
+        }
+    }
+
+    // MARK: - Line changes (local until saved)
+
+    func add(_ line: RecipeLine, to section: RecipeLineSection) {
+        guard canEdit else { return }
+        lines[section, default: []].append(line)
+    }
+
+    func update(_ line: RecipeLine, in section: RecipeLineSection) {
+        guard canEdit, let index = lines[section]?.firstIndex(where: { $0.id == line.id }) else { return }
+        lines[section]?[index] = line
+    }
+
+    func remove(lineID: String, from section: RecipeLineSection) {
+        guard canEdit else { return }
+        lines[section]?.removeAll { $0.id == lineID }
+    }
+
+    /// Drops the local changes.
+    func discardChanges() {
+        guard let document else { return }
+        lines = document.lines
+        if writeState != .idle { writeState = .idle }
+    }
+
+    // MARK: - Writes
+
+    /// Sends the lines with `recipe_version_update`. A `412` keeps the local lines and shows the conflict.
+    func save() async {
+        guard let document, allowsEditing, hasChanges, !isBusy else { return }
+        writeState = .saving
+        do {
+            let saved = try await service.save(versionID: document.id, etag: document.etag, lines: lines)
+            apply(saved)
+            writeState = .saved
+            await refreshFigures()
+        } catch {
+            writeState = Self.writeError(error)
+        }
+    }
+
+    /// Conflict: read the server version and drop the local changes.
+    func useServerVersion() async {
+        guard let document else { return }
+        do {
+            apply(try await service.version(id: document.id))
+            writeState = .idle
+            await refreshFigures()
+        } catch {
+            writeState = Self.writeError(error)
+        }
+    }
+
+    /// Conflict: read the new `ETag`, keep the local lines and save again.
+    func reapplyChanges() async {
+        guard let document else { return }
+        let local = lines
+        do {
+            apply(try await service.version(id: document.id))
+            lines = local
+            writeState = .idle
+            await save()
+        } catch {
+            writeState = Self.writeError(error)
+        }
+    }
+
+    /// Publishes the saved draft. The server checks the permission and the lines.
+    func publish(changeNote: String?) async {
+        guard let document, canPublish else { return }
+        writeState = .publishing
+        let note = changeNote?.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            let published = try await service.publish(
+                versionID: document.id,
+                etag: document.etag,
+                changeNote: note?.isEmpty == false ? note : nil
+            )
+            apply(published)
+            writeState = .published
+            await refreshFigures()
+        } catch {
+            writeState = Self.writeError(error)
+        }
+    }
+
+    /// Starts a new draft from the published version.
+    func startDraft() async {
+        guard canStartDraft else { return }
+        writeState = .saving
+        do {
+            apply(try await service.startDraft(recipeID: recipeID))
+            writeState = .idle
+            await refreshFigures()
+        } catch {
+            writeState = Self.writeError(error)
+        }
+    }
+
+    // MARK: - Library
+
+    func searchIngredients(in section: RecipeLineSection, query: String) async throws -> [RecipeIngredientOption] {
+        try await service.ingredients(
+            kind: section.ingredientKind,
+            query: query.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+    }
+
+    // MARK: - Private
+
+    private func apply(_ version: RecipeVersionDocument) {
+        document = version
+        lines = version.lines
+        figures = version.storedFigures
+    }
+
+    /// A published version shows its stored summary. A draft asks the server to calculate.
+    /// A failed calculation (for example a draft without lines) shows no figures.
+    private func refreshFigures() async {
+        guard let document else { return }
+        if !document.isDraft, !document.storedFigures.isEmpty {
+            figures = document.storedFigures
+            return
+        }
+        figures = (try? await service.calculate(versionID: document.id)) ?? []
+    }
+
+    private static func writeError(_ error: any Error) -> WriteState {
+        let apiError = APIError.unwrap(error)
+        if apiError?.status == 412 { return .conflict }
+        return .failed(code: apiError?.code)
+    }
+}

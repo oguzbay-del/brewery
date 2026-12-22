@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -145,5 +145,72 @@ describe('E12Route', () => {
     api.listWaterProfiles.mockRejectedValue(problem(403));
     render(<E12Route workspaceId="w1" context={context} />);
     expect(await screen.findByText(text.forbiddenTitle)).toBeInTheDocument();
+  });
+
+  it('clears previous results and warnings when the water profile changes', async () => {
+    const secondProfile = { ...profile, id: 'p2', name: 'RO', calcium_mg_l: 5, ph: 7.0 };
+    api.listWaterProfiles.mockResolvedValue({ items: [profile, secondProfile] });
+    api.calculateWater.mockResolvedValue({
+      water_ph: 7.4,
+      mash_ph: { estimated_ph: 5.41 },
+      warnings: ['chalk_solubility'],
+    });
+
+    render(<E12Route workspaceId="w1" context={context} />);
+    fireEvent.click(await screen.findByRole('button', { name: text.calculate }));
+    expect(await screen.findByText('5.41')).toBeInTheDocument();
+    expect(screen.getByText('Tap', { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getByText(text.warningChalk)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(text.profile) }));
+    fireEvent.click(screen.getByRole('option', { name: 'RO' }));
+
+    expect(screen.queryByText('5.41')).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: text.matchLabel })).not.toBeInTheDocument();
+    expect(screen.queryByText(text.warningChalk)).not.toBeInTheDocument();
+  });
+
+  it('ignores an out-of-order late response after the water profile changes', async () => {
+    const secondProfile = { ...profile, id: 'p2', name: 'RO', calcium_mg_l: 5, ph: 7.0 };
+    api.listWaterProfiles.mockResolvedValue({ items: [profile, secondProfile] });
+    let resolveFirst!: (value: unknown) => void;
+    let resolveSecond!: (value: unknown) => void;
+    api.calculateWater
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveFirst = resolve;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSecond = resolve;
+        }),
+      );
+
+    render(<E12Route workspaceId="w1" context={context} />);
+    const calcButton = await screen.findByRole('button', { name: text.calculate });
+    fireEvent.click(calcButton);
+
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(text.profile) }));
+    fireEvent.click(screen.getByRole('option', { name: 'RO' }));
+    fireEvent.click(screen.getByRole('button', { name: text.calculate }));
+
+    resolveSecond({ water_ph: 7.0, mash_ph: { estimated_ph: 5.25 } });
+    expect(await screen.findByText('5.25')).toBeInTheDocument();
+    expect(screen.getByText('RO', { selector: 'strong' })).toBeInTheDocument();
+
+    await act(async () => {
+      resolveFirst({
+        water_ph: 7.4,
+        mash_ph: { estimated_ph: 5.49 },
+        warnings: ['chalk_solubility'],
+      });
+    });
+
+    expect(screen.getByRole('button', { name: text.calculate })).toBeEnabled();
+    expect(screen.queryByText('5.49')).not.toBeInTheDocument();
+    expect(screen.queryByText(text.warningChalk)).not.toBeInTheDocument();
+    expect(screen.getByText('5.25')).toBeInTheDocument();
+    expect(screen.getByText('RO', { selector: 'strong' })).toBeInTheDocument();
   });
 });

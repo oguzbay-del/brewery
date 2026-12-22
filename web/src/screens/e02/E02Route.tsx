@@ -1,0 +1,362 @@
+import { useEffect, useState } from 'react';
+import { ApiError } from '../../api/errors';
+import {
+  recipeDraftEditorLabels,
+  recipeVersionReaderLabels,
+  recipeWizardLabels,
+} from '../../i18n/productScreenLabels';
+import { useLocale } from '../../i18n/locale';
+import { useTranslate } from '../../i18n/useText';
+import { Callout } from '../../kit';
+import { useModuleAccess } from '../../modules/ModulesProvider';
+import { TargetAdjustPanel } from '../../recipes/adjust/TargetAdjustPanel';
+import type { VersionInput } from '../../recipes/draft/api';
+import { RecipeLineEditor } from '../../recipes/draft/lines/RecipeLineEditor';
+import { lineEditorText } from '../../recipes/draft/lines/text';
+import {
+  RecipeDraftEditor,
+  type RecipeKind,
+  type RecipeKindOption,
+} from '../../recipes/draft/RecipeDraftEditor';
+import { getRecipe, type Recipe, type RecipeVersion } from '../../recipes/editor/api';
+import { RecipeVersionReader } from '../../recipes/editor/RecipeVersionReader';
+import { RecipeDetailLinks } from '../../shell/RecipeDetailLinks';
+import { startBatchHash } from '../../shell/screenLinks';
+
+const APPROVALS_HASH = '#/approvals';
+import { useWorkspace } from '../../workspace/useWorkspace';
+import { createDraft, getVersionWithEtag } from './api';
+import { PublishPanel, type PublishOutcome } from './PublishPanel';
+import { e02Text, type E02Text } from './text';
+import './e02.css';
+
+const RECIPE_KINDS = [
+  'all_grain',
+  'extract',
+  'partial_mash',
+  'cider',
+  'mead',
+  'wine',
+  'seltzer',
+] as const satisfies readonly RecipeKind[];
+
+const VERSION_INPUT_KEYS = [
+  'kind',
+  'style_id',
+  'equipment_id',
+  'batch_volume_l',
+  'boil_volume_l',
+  'boil_time_min',
+  'efficiency_pct',
+  'target_og_sg',
+  'target_fg_sg',
+  'target_ibu',
+  'target_srm',
+  'target_abv_pct',
+  'target_co2_vols',
+  'change_note',
+  'fermentables',
+  'hops',
+  'yeasts',
+  'miscs',
+  'water_additions',
+] as const;
+
+/** The editable part of a version, as `recipe_version_update` takes it. */
+export function versionInputOf(version: RecipeVersion): VersionInput {
+  const source = version as unknown as Record<string, unknown>;
+  const input: Record<string, unknown> = {};
+  for (const key of VERSION_INPUT_KEYS) {
+    if (source[key] !== undefined) input[key] = source[key];
+  }
+  return input as VersionInput;
+}
+
+/**
+ * Write permission of the editor. A session without a permission list leaves the check to the
+ * server (it answers 403); a list without `recipe.edit` blocks the form.
+ */
+export function editPermission(
+  permissions: readonly string[] | undefined,
+): 'allowed' | 'denied' | 'unknown' {
+  if (!permissions) return 'allowed';
+  return permissions.includes('recipe.edit') ? 'allowed' : 'denied';
+}
+
+type DraftState =
+  | { kind: 'loading' }
+  | { kind: 'failed' }
+  | { kind: 'no-draft'; recipe: Recipe }
+  | { kind: 'ready'; recipe: Recipe; version: RecipeVersion; etag: string };
+
+interface CalculationValues {
+  og_sg?: unknown;
+  fg_sg?: unknown;
+  ibu?: unknown;
+  color_srm?: unknown;
+  abv_pct?: unknown;
+}
+
+function CalculationResult({
+  result,
+  text,
+  labels,
+}: {
+  result: unknown;
+  text: E02Text;
+  labels: ReturnType<typeof recipeVersionReaderLabels>;
+}) {
+  if (typeof result !== 'object' || result === null) return null;
+  const values = result as CalculationValues;
+  const rows: [string, unknown][] = [
+    [labels.originalGravity, values.og_sg],
+    [labels.finalGravity, values.fg_sg],
+    [labels.bitterness, values.ibu],
+    [labels.color, values.color_srm],
+    [labels.alcohol, values.abv_pct],
+  ];
+  return (
+    <section className="e02__calculation" aria-label={text.calculationHeading}>
+      <h2>{text.calculationHeading}</h2>
+      <p>{text.calculationSource}</p>
+      <dl>
+        {rows.map(([label, value]) =>
+          typeof value === 'number' ? (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{labels.formatNumber(value)}</dd>
+            </div>
+          ) : null,
+        )}
+      </dl>
+    </section>
+  );
+}
+
+interface DraftPanelProps {
+  workspaceId: string;
+  recipeId: string;
+  text: E02Text;
+  onChanged: () => void;
+}
+
+function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps) {
+  const translate = useTranslate();
+  const locale = useLocale();
+  const workspace = useWorkspace();
+  const moduleAccess = useModuleAccess('core');
+  const permissions = workspace.status === 'ready' ? workspace.permissions : undefined;
+  const mode = workspace.status === 'ready' ? workspace.mode : undefined;
+  const [token, setToken] = useState(0);
+  const [state, setState] = useState<{ key: string; draft: DraftState } | null>(null);
+  const [creating, setCreating] = useState<'idle' | 'pending' | 'failed'>('idle');
+  const [savedEtag, setSavedEtag] = useState<{ key: string; etag: string } | null>(null);
+  const [outcome, setOutcome] = useState<PublishOutcome | null>(null);
+  const key = JSON.stringify([workspaceId, recipeId, token]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const requestKey = JSON.stringify([workspaceId, recipeId, token]);
+    const done = (draft: DraftState) => {
+      if (!controller.signal.aborted) setState({ key: requestKey, draft });
+    };
+    getRecipe(workspaceId, recipeId, controller.signal)
+      .then(async (recipe) => {
+        if (!recipe.draft_version_id) {
+          done({ kind: 'no-draft', recipe });
+          return;
+        }
+        const { version, etag } = await getVersionWithEtag(
+          workspaceId,
+          recipe.draft_version_id,
+          controller.signal,
+        );
+        done({ kind: 'ready', recipe, version, etag });
+      })
+      .catch(() => done({ kind: 'failed' }));
+    return () => controller.abort();
+  }, [recipeId, token, workspaceId]);
+
+  const current: DraftState = state?.key === key ? state.draft : { kind: 'loading' };
+  const readerLabels = recipeVersionReaderLabels(translate);
+  const kindLabels = recipeWizardLabels(translate).kindOptions;
+  const kindOptions: RecipeKindOption[] = RECIPE_KINDS.map((value) => ({
+    value,
+    label: kindLabels[value],
+  }));
+  const permission = editPermission(permissions);
+  const canStartDraft = moduleAccess === 'on' && permission === 'allowed';
+
+  function reload(): void {
+    setToken((value) => value + 1);
+  }
+
+  function startDraft(): void {
+    if (creating === 'pending') return;
+    setCreating('pending');
+    setOutcome(null);
+    createDraft(workspaceId, recipeId).then(
+      () => {
+        setCreating('idle');
+        reload();
+        onChanged();
+      },
+      (error: unknown) => {
+        // `draft_exists`: another tab started one; load it.
+        if (error instanceof ApiError && error.status === 409) {
+          setCreating('idle');
+          reload();
+          return;
+        }
+        setCreating('failed');
+      },
+    );
+  }
+
+  return (
+    <section className="e02__draft" aria-label={text.editHeading}>
+      {outcome === 'approved' && (
+        <Callout
+          tone="success"
+          title={text.published}
+          action={<a href={startBatchHash(recipeId)}>{translate('ui.start_batch.title')}</a>}
+        >
+          {null}
+        </Callout>
+      )}
+      {outcome === 'in_review' && (
+        <Callout
+          tone="info"
+          title={text.inReview}
+          action={<a href={APPROVALS_HASH}>{text.openApprovals}</a>}
+        >
+          {null}
+        </Callout>
+      )}
+      {current.kind === 'loading' && <p role="status">{text.loadingDraft}</p>}
+      {current.kind === 'failed' && (
+        <div role="alert" className="e02__retry">
+          <p>{text.draftLoadFailed}</p>
+          <button type="button" onClick={reload}>
+            {text.retry}
+          </button>
+        </div>
+      )}
+      {current.kind === 'no-draft' && (
+        <div className="e02__no-draft">
+          <p>{text.noDraft}</p>
+          {creating === 'failed' && (
+            <Callout tone="error" title={text.newDraftFailed}>
+              {null}
+            </Callout>
+          )}
+          <button
+            type="button"
+            disabled={!canStartDraft || creating === 'pending'}
+            onClick={startDraft}
+          >
+            {creating === 'pending' ? text.creatingDraft : text.newDraft}
+          </button>
+        </div>
+      )}
+      {current.kind === 'ready' && (
+        <>
+          <RecipeDraftEditor
+            key={`${current.version.id}-${token}`}
+            mode="edit"
+            workspaceId={workspaceId}
+            versionId={current.version.id}
+            etag={current.etag}
+            initialDraft={versionInputOf(current.version)}
+            moduleAccess={moduleAccess}
+            permission={permission}
+            labels={recipeDraftEditorLabels(translate)}
+            kindOptions={kindOptions}
+            renderLineSections={(draft, onChange, disabled) => (
+              <RecipeLineEditor
+                workspaceId={workspaceId}
+                draft={draft}
+                disabled={disabled}
+                text={lineEditorText(locale)}
+                onChange={onChange}
+              />
+            )}
+            renderCalculation={(result) => (
+              <CalculationResult result={result} text={text} labels={readerLabels} />
+            )}
+            onSaved={(_body, etag) => {
+              setSavedEtag({ key, etag });
+              onChanged();
+            }}
+            onCancel={reload}
+          />
+          {permission === 'allowed' && (
+            <TargetAdjustPanel
+              workspaceId={workspaceId}
+              versionId={current.version.id}
+              onSaved={() => {
+                // The panel saved new amounts in the draft: load the draft and its ETag again so
+                // that the next save does not get 412.
+                reload();
+                onChanged();
+              }}
+            />
+          )}
+          <PublishPanel
+            workspaceId={workspaceId}
+            versionId={current.version.id}
+            etag={savedEtag?.key === key ? savedEtag.etag : current.etag}
+            mode={mode}
+            permissions={permissions}
+            moduleAccess={moduleAccess}
+            text={text}
+            onDone={(result) => {
+              setOutcome(result);
+              reload();
+              onChanged();
+            }}
+            onReload={reload}
+          />
+        </>
+      )}
+    </section>
+  );
+}
+
+export interface E02RouteProps {
+  workspaceId: string;
+  recipeId: string;
+}
+
+/**
+ * E02 recipe editor (web): the version reader, the batch start link and the draft editor with
+ * the ingredient lines. Every derived value comes from the server.
+ */
+export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
+  const translate = useTranslate();
+  const text = e02Text(useLocale());
+  const [refresh, setRefresh] = useState(0);
+  const [selectedVersionId, setSelectedVersionId] = useState<string>();
+  return (
+    <div className="e02">
+      <RecipeVersionReader
+        key={refresh}
+        workspaceId={workspaceId}
+        recipeId={recipeId}
+        labels={recipeVersionReaderLabels(translate)}
+        onVersionSelect={(version) => setSelectedVersionId(version.id)}
+      />
+      <RecipeDetailLinks
+        workspaceId={workspaceId}
+        recipeId={recipeId}
+        selectedVersionId={selectedVersionId}
+      />
+      <DraftPanel
+        workspaceId={workspaceId}
+        recipeId={recipeId}
+        text={text}
+        onChanged={() => setRefresh((value) => value + 1)}
+      />
+    </div>
+  );
+}

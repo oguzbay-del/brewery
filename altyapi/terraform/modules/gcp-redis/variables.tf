@@ -41,6 +41,17 @@ variable "redis_version" {
   default     = "REDIS_7_2"
 }
 
+variable "transit_encryption_mode" {
+  description = "Aktarım şifrelemesi: SERVER_AUTHENTICATION (TLS, rediss://) veya DISABLED. Sunucunun redis paketi TLS özelliği olmadan derlenir; TLS için paket özelliği gerekir (bağımlılık değişikliği, sahip onayı)."
+  type        = string
+  default     = "SERVER_AUTHENTICATION"
+
+  validation {
+    condition     = contains(["SERVER_AUTHENTICATION", "DISABLED"], var.transit_encryption_mode)
+    error_message = "transit_encryption_mode SERVER_AUTHENTICATION veya DISABLED olmalı."
+  }
+}
+
 variable "kms_key_name" {
   description = "Müşteri yönetimli şifreleme anahtarı; boşsa Google yönetimli."
   type        = string

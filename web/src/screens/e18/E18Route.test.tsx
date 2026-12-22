@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -74,6 +74,55 @@ describe('E18Route', () => {
     fireEvent.click(await screen.findByRole('button', { name: text.retry }));
     await waitFor(() => expect(api.compareRecipeVersions).toHaveBeenCalledTimes(2));
     expect(await screen.findByText(text.empty)).toBeInTheDocument();
+  });
+
+  it('clears old rows and ignores an obsolete response after a pair change', async () => {
+    let resolveOld!: (value: unknown) => void;
+    let resolveNew!: (value: unknown) => void;
+    api.compareRecipeVersions
+      .mockResolvedValueOnce({
+        a: brief(1),
+        b: brief(2),
+        fields: [{ field: 'name', a: 'Initial', b: 'Initial result' }],
+        summary: [],
+        lines: {},
+      })
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveOld = resolve;
+        }),
+      )
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveNew = resolve;
+        }),
+      );
+    const { rerender } = render(ui);
+    expect(await screen.findByText('Initial result')).toBeInTheDocument();
+    rerender(<E18Route workspaceId="w" versionId="v1" otherVersionId="v3" />);
+    expect(screen.queryByText('Initial result')).not.toBeInTheDocument();
+    rerender(<E18Route workspaceId="w" versionId="v1" otherVersionId="v4" />);
+    await act(async () => {
+      resolveNew({
+        a: brief(1),
+        b: brief(4),
+        fields: [{ field: 'name', a: 'New', b: 'Latest result' }],
+        summary: [],
+        lines: {},
+      });
+    });
+    expect(await screen.findByText('Latest result')).toBeInTheDocument();
+    await act(async () => {
+      resolveOld({
+        a: brief(1),
+        b: brief(3),
+        fields: [{ field: 'name', a: 'Old', b: 'Obsolete result' }],
+        summary: [],
+        lines: {},
+      });
+    });
+    expect(screen.getByText('Latest result')).toBeInTheDocument();
+    expect(screen.queryByText('Obsolete result')).not.toBeInTheDocument();
   });
 
   it('shows forbidden for 403', async () => {

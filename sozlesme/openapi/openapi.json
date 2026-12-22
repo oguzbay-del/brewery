@@ -248,6 +248,35 @@
         ],
         "type": "object"
       },
+      "AdjustBody": {
+        "additionalProperties": false,
+        "description": "Body of a target adjustment preview.",
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/AdjustTargetKind",
+            "description": "What to adjust."
+          },
+          "value": {
+            "description": "Target value: SG for `og`, IBU for `ibu`, SRM for `color`.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "target",
+          "value"
+        ],
+        "type": "object"
+      },
+      "AdjustTargetKind": {
+        "description": "What a target adjustment changes.",
+        "enum": [
+          "og",
+          "ibu",
+          "color"
+        ],
+        "type": "string"
+      },
       "AlertRule": {
         "description": "An alert rule.",
         "properties": {
@@ -2831,6 +2860,44 @@
         ],
         "type": "object"
       },
+      "CopyTemplate": {
+        "additionalProperties": false,
+        "description": "Body of a template copy.",
+        "properties": {
+          "batch_volume_l": {
+            "description": "New batch volume, L. The amounts change by the ratio to the template volume.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "equipment_id": {
+            "description": "Equipment of the draft. The template keeps its own volumes unless `batch_volume_l` is set.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "folder_id": {
+            "description": "Folder of the new recipe.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "description": "Name of the new recipe (default: the template name).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "CorrectionBody": {
         "description": "Body of `stock_correction_create`.",
         "properties": {
@@ -4039,6 +4106,24 @@
             "maximum": 10000,
             "type": "number"
           },
+          "boil_off_l_per_h": {
+            "format": "double",
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "boil_time_min": {
+            "format": "double",
+            "maximum": 600,
+            "minimum": 0,
+            "type": "number"
+          },
+          "cooling_shrinkage_pct": {
+            "format": "double",
+            "maximum": 99,
+            "minimum": 0,
+            "type": "number"
+          },
           "efficiency_pct": {
             "format": "double",
             "maximum": 100,
@@ -4063,6 +4148,12 @@
             "maxLength": 200,
             "minLength": 1,
             "type": "string"
+          },
+          "trub_loss_l": {
+            "format": "double",
+            "maximum": 1000,
+            "minimum": 0,
+            "type": "number"
           }
         },
         "required": [
@@ -4124,7 +4215,7 @@
             "description": "Kind of the target."
           },
           "target_id": {
-            "description": "User id (UUID) or role code, as `notify` says.",
+            "description": "User id (UUID), role code or shift id (UUID), as `notify` says.",
             "type": "string"
           }
         },
@@ -4140,7 +4231,8 @@
         "description": "Who an escalation step notifies.",
         "enum": [
           "user",
-          "role"
+          "role",
+          "group"
         ],
         "type": "string"
       },
@@ -4156,6 +4248,25 @@
         ],
         "type": "string"
       },
+      "ExportDownload": {
+        "description": "The download link of a finished export job or report run.\n\nNot the same schema as the file `DownloadLink` (no `content_type`, no `size_bytes`).",
+        "properties": {
+          "expires_at": {
+            "description": "When this link stops working.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "description": "Presigned `GET` URL.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "type": "object"
+      },
       "ExportJob": {
         "description": "An export job.",
         "properties": {
@@ -4167,7 +4278,7 @@
           "download": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/DownloadLink",
+                "$ref": "#/components/schemas/ExportDownload",
                 "description": "The download link, when the file is ready."
               },
               {
@@ -5081,6 +5192,20 @@
             "description": "Created at.",
             "format": "date-time",
             "type": "string"
+          },
+          "data_license": {
+            "description": "Licence of the data of a library row (SPDX name, for example `ODbL-1.0`). Empty for a\nworkspace row. Read only.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "data_source": {
+            "description": "Data source of a library row: source and id in it, for example\n`open-brewing-data:hops/varieties/admiral`. Empty for a workspace row. Read only.",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "deleted_at": {
             "description": "Deleted at (soft delete).",
@@ -7430,13 +7555,67 @@
         ],
         "type": "object"
       },
+      "NotificationShiftInput": {
+        "description": "A shift window in the body of `notificationshift_put`.",
+        "properties": {
+          "days": {
+            "description": "Days of the week, 0 (Sunday) to 6 (Saturday).",
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "end": {
+            "description": "End, `HH:MM`.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Identifier of a stored shift. Leave it out for a new shift.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "member_ids": {
+            "description": "Members on call.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Name.",
+            "type": "string"
+          },
+          "start": {
+            "description": "Start, `HH:MM`.",
+            "type": "string"
+          },
+          "timezone": {
+            "description": "IANA time zone.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "days",
+          "start",
+          "end",
+          "timezone",
+          "member_ids"
+        ],
+        "type": "object"
+      },
       "NotificationShiftsBody": {
         "description": "Body of `notificationshift_put`: the full list replaces the stored one.",
         "properties": {
           "shifts": {
             "description": "The shifts. An element without `id` is new.",
             "items": {
-              "$ref": "#/components/schemas/NotificationShift"
+              "$ref": "#/components/schemas/NotificationShiftInput"
             },
             "type": "array"
           }
@@ -8251,6 +8430,20 @@
                   "format": "date-time",
                   "type": "string"
                 },
+                "data_license": {
+                  "description": "Licence of the data of a library row (SPDX name, for example `ODbL-1.0`). Empty for a\nworkspace row. Read only.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "data_source": {
+                  "description": "Data source of a library row: source and id in it, for example\n`open-brewing-data:hops/varieties/admiral`. Empty for a workspace row. Read only.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
                 "deleted_at": {
                   "description": "Deleted at (soft delete).",
                   "format": "date-time",
@@ -8620,6 +8813,13 @@
                     "null"
                   ]
                 },
+                "calc_summary": {
+                  "description": "Calculation summary of the published (or else the draft) version, as in\n`recipe_version_get`. A draft gets its summary when it is saved; `null` when the version\nhas no fermentables or the calculation was not available.",
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
                 "created_at": {
                   "description": "Created at.",
                   "format": "date-time",
@@ -8708,6 +8908,110 @@
                 "created_at",
                 "updated_at",
                 "version"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "next_cursor": {
+            "description": "Cursor of the next page; `null` on the last page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "Page_RecipeTemplateSummary": {
+        "description": "A page of a list endpoint: `{ \"items\": [...], \"next_cursor\": \"...\" | null }`.",
+        "properties": {
+          "items": {
+            "description": "The rows of this page.",
+            "items": {
+              "description": "One template in the list.",
+              "properties": {
+                "batch_volume_l": {
+                  "description": "Batch volume of the template, L.",
+                  "format": "double",
+                  "type": "number"
+                },
+                "complete": {
+                  "description": "All source lines are in the template. When `false`, `unmapped` names the others.",
+                  "type": "boolean"
+                },
+                "data_license": {
+                  "description": "Licence of the source (SPDX; `NOASSERTION` when the source names none).",
+                  "type": "string"
+                },
+                "data_source": {
+                  "description": "Source of the template (`diydog:5am_saint`).",
+                  "type": "string"
+                },
+                "id": {
+                  "description": "Identifier.",
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "kind": {
+                  "description": "`all_grain`, `extract`, ...",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Name.",
+                  "type": "string"
+                },
+                "source_fg_sg": {
+                  "description": "Final gravity the source states, SG.",
+                  "format": "double",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "source_ibu": {
+                  "description": "Bitterness the source states, IBU.",
+                  "format": "double",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "source_og_sg": {
+                  "description": "Original gravity the source states, SG (not a calculation).",
+                  "format": "double",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "source_srm": {
+                  "description": "Color the source states, SRM.",
+                  "format": "double",
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "summary": {
+                  "description": "One line about the beer.",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "kind",
+                "batch_volume_l",
+                "complete",
+                "data_source",
+                "data_license"
               ],
               "type": "object"
             },
@@ -10617,6 +10921,13 @@
               "null"
             ]
           },
+          "calc_summary": {
+            "description": "Calculation summary of the published (or else the draft) version, as in\n`recipe_version_get`. A draft gets its summary when it is saved; `null` when the version\nhas no fermentables or the calculation was not available.",
+            "type": [
+              "object",
+              "null"
+            ]
+          },
           "created_at": {
             "description": "Created at.",
             "format": "date-time",
@@ -10742,6 +11053,132 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "RecipeTemplate": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RecipeTemplateSummary",
+            "description": "The list fields."
+          },
+          {
+            "properties": {
+              "notes": {
+                "description": "Notes (description, food pairing, tips of the source).",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "unmapped": {
+                "description": "Lines of the source that are not in the template (no library values).",
+                "items": {
+                  "$ref": "#/components/schemas/UnmappedLine"
+                },
+                "type": "array"
+              },
+              "updated_at": {
+                "description": "Last change of the row.",
+                "format": "date-time",
+                "type": "string"
+              },
+              "version": {
+                "description": "The content that a copy gets: the `VersionInput` of `recipe_create` (lines with\n`ingredient_id` take their values from the library).",
+                "type": "object"
+              }
+            },
+            "required": [
+              "unmapped",
+              "version",
+              "updated_at"
+            ],
+            "type": "object"
+          }
+        ],
+        "description": "A template with its content."
+      },
+      "RecipeTemplateSummary": {
+        "description": "One template in the list.",
+        "properties": {
+          "batch_volume_l": {
+            "description": "Batch volume of the template, L.",
+            "format": "double",
+            "type": "number"
+          },
+          "complete": {
+            "description": "All source lines are in the template. When `false`, `unmapped` names the others.",
+            "type": "boolean"
+          },
+          "data_license": {
+            "description": "Licence of the source (SPDX; `NOASSERTION` when the source names none).",
+            "type": "string"
+          },
+          "data_source": {
+            "description": "Source of the template (`diydog:5am_saint`).",
+            "type": "string"
+          },
+          "id": {
+            "description": "Identifier.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "`all_grain`, `extract`, ...",
+            "type": "string"
+          },
+          "name": {
+            "description": "Name.",
+            "type": "string"
+          },
+          "source_fg_sg": {
+            "description": "Final gravity the source states, SG.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "source_ibu": {
+            "description": "Bitterness the source states, IBU.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "source_og_sg": {
+            "description": "Original gravity the source states, SG (not a calculation).",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "source_srm": {
+            "description": "Color the source states, SRM.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "summary": {
+            "description": "One line about the beer.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "batch_volume_l",
+          "complete",
+          "data_source",
+          "data_license"
+        ],
         "type": "object"
       },
       "RegistrationDone": {
@@ -10910,7 +11347,7 @@
           "download": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/DownloadLink",
+                "$ref": "#/components/schemas/ExportDownload",
                 "description": "The download link, when the file is ready."
               },
               {
@@ -13630,6 +14067,29 @@
         ],
         "type": "object"
       },
+      "UnmappedLine": {
+        "description": "One left-out line of a template.",
+        "properties": {
+          "name": {
+            "description": "Name in the source.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "`no_library_match`, `no_alpha` or `no_attenuation`.",
+            "type": "string"
+          },
+          "section": {
+            "description": "`fermentables`, `hops` or `yeasts`.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section",
+          "name",
+          "reason"
+        ],
+        "type": "object"
+      },
       "UnplannedActual": {
         "additionalProperties": false,
         "description": "Body of an unplanned ingredient.",
@@ -13822,7 +14282,7 @@
             ]
           },
           "options": {
-            "description": "Calculation options (engine `RecipeOptions` keys and `ibu_equation`).",
+            "description": "Calculation options (engine `RecipeOptions` keys and `ibu_equation`). Plan keys (B9):\n`ale_type` (`ale` default, `lager`, `hybrid`) for the yeast pitch rate,\n`carbonation_temp_c` (default: the highest fermentation step temperature) and\n`priming_agent` (`corn_sugar` default, `dme`, `table_sugar`) for the priming plan.",
             "type": [
               "object",
               "null"
@@ -13895,7 +14355,7 @@
             ]
           },
           "water_snapshot": {
-            "description": "Water profile snapshot.",
+            "description": "Water profile snapshot (B9): `{source, target_ph, ph_model}`. `source` is the source\nwater, a copy of a water profile: `water_profile_id`, `name`, `calcium_mg_l`,\n`magnesium_mg_l`, `sodium_mg_l`, `sulfate_mg_l`, `chloride_mg_l`, `bicarbonate_mg_l`,\n`ph`. `target_ph` is the target mash pH (default 5.2); `ph_model` is `mph3` (default) or\n`bw`. Without `source` the summary has no `water_profile`.",
             "type": [
               "object",
               "null"
@@ -49255,10 +49715,14 @@
             "application/json": {
               "example": {
                 "batch_volume_l": 20.0,
+                "boil_off_l_per_h": 3.0,
+                "boil_time_min": 60.0,
+                "cooling_shrinkage_pct": 4.0,
                 "efficiency_pct": 72.0,
                 "kettle_volume_l": 30.0,
                 "method": "all_grain",
-                "name": "My brew house"
+                "name": "My brew house",
+                "trub_loss_l": 1.0
               },
               "schema": {
                 "$ref": "#/components/schemas/EquipmentWizardRequest"
@@ -49622,7 +50086,7 @@
             "bearer": []
           }
         ],
-        "summary": "Creates an equipment record from the four answers of the equipment wizard",
+        "summary": "Creates an equipment record from the answers of the equipment wizard. The boil volume is the engine pre-boil volume (spec 05 §5.2); a missing boil time, boil-off, trub or cooling answer takes the default",
         "tags": [
           "settings"
         ],
@@ -70207,6 +70671,1035 @@
         "x-permission": "recipe.approve"
       }
     },
+    "/v1/workspaces/{workspace_id}/recipe-templates": {
+      "get": {
+        "operationId": "recipe_template_list",
+        "parameters": [
+          {
+            "description": "Workspace",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Text in the name (case blind)",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Page size, 1..=200 (default 50)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "format": "int32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "`next_cursor` of the previous page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "`name` (default) or `-name`",
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "batch_volume_l": 20.0,
+                      "complete": true,
+                      "data_license": "NOASSERTION",
+                      "data_source": "diydog:5am_saint",
+                      "id": "0b0a3c1e-55f5-4d8c-9e7a-6d1f1b2a3c4d",
+                      "kind": "all_grain",
+                      "name": "5am Saint",
+                      "source_fg_sg": 1.012,
+                      "source_ibu": 30.0,
+                      "source_og_sg": 1.05,
+                      "source_srm": 15.5,
+                      "summary": "Bittersweet Chaos. Malty. Fruity. Bite."
+                    }
+                  ],
+                  "next_cursor": null
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Page_RecipeTemplateSummary"
+                }
+              }
+            },
+            "description": "A page of templates"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "malformed_request": {
+                    "summary": "Malformed request",
+                    "value": {
+                      "code": "malformed_request",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 400,
+                      "title": "Malformed request",
+                      "type": "/errors/malformed_request"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Malformed request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unauthenticated": {
+                    "summary": "Unauthenticated",
+                    "value": {
+                      "code": "unauthenticated",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 401,
+                      "title": "Unauthenticated",
+                      "type": "/errors/unauthenticated"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "forbidden": {
+                    "summary": "Forbidden",
+                    "value": {
+                      "code": "forbidden",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Forbidden",
+                      "type": "/errors/forbidden"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "validation_failed": {
+                    "summary": "Validation failed",
+                    "value": {
+                      "code": "validation_failed",
+                      "errors": [
+                        {
+                          "code": "out_of_range",
+                          "field": "/fermentables/0/amount_kg",
+                          "params": {
+                            "max": 1000,
+                            "min": 0
+                          }
+                        }
+                      ],
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Validation failed",
+                      "type": "/errors/validation_failed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Validation failed"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "code": "unavailable",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 503,
+                      "title": "Service unavailable",
+                      "type": "/errors/unavailable"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lists the built-in recipe templates.",
+        "tags": [
+          "recipe-templates"
+        ],
+        "x-concurrency": "none",
+        "x-module": "core",
+        "x-permission": "recipe.view"
+      }
+    },
+    "/v1/workspaces/{workspace_id}/recipe-templates/{id}": {
+      "get": {
+        "operationId": "recipe_template_get",
+        "parameters": [
+          {
+            "description": "Workspace",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Template",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "batch_volume_l": 20.0,
+                  "complete": true,
+                  "data_license": "NOASSERTION",
+                  "data_source": "diydog:5am_saint",
+                  "id": "0b0a3c1e-55f5-4d8c-9e7a-6d1f1b2a3c4d",
+                  "kind": "all_grain",
+                  "name": "5am Saint",
+                  "notes": "Brewdog 5am Saint",
+                  "source_fg_sg": 1.012,
+                  "source_ibu": 30.0,
+                  "source_og_sg": 1.05,
+                  "source_srm": 15.5,
+                  "summary": "Bittersweet Chaos. Malty. Fruity. Bite.",
+                  "unmapped": [],
+                  "updated_at": "2026-12-22T10:00:00Z",
+                  "version": {
+                    "batch_volume_l": 20.0,
+                    "boil_time_min": 60.0,
+                    "efficiency_pct": 75.0,
+                    "fermentables": [
+                      {
+                        "amount_kg": 2.56,
+                        "ingredient_id": "1d6c0b1e-8f0a-3c5e-9b7d-2a4f6e8c0b1d",
+                        "name": "Extra Pale"
+                      }
+                    ],
+                    "hops": [],
+                    "kind": "all_grain",
+                    "miscs": [],
+                    "target_og_sg": 1.05,
+                    "yeasts": []
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeTemplate"
+                }
+              }
+            },
+            "description": "The template"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "malformed_request": {
+                    "summary": "Malformed request",
+                    "value": {
+                      "code": "malformed_request",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 400,
+                      "title": "Malformed request",
+                      "type": "/errors/malformed_request"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Malformed request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unauthenticated": {
+                    "summary": "Unauthenticated",
+                    "value": {
+                      "code": "unauthenticated",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 401,
+                      "title": "Unauthenticated",
+                      "type": "/errors/unauthenticated"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "forbidden": {
+                    "summary": "Forbidden",
+                    "value": {
+                      "code": "forbidden",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Forbidden",
+                      "type": "/errors/forbidden"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "code": "unavailable",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 503,
+                      "title": "Service unavailable",
+                      "type": "/errors/unavailable"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reads a template with its content.",
+        "tags": [
+          "recipe-templates"
+        ],
+        "x-concurrency": "none",
+        "x-module": "core",
+        "x-permission": "recipe.view"
+      }
+    },
+    "/v1/workspaces/{workspace_id}/recipe-templates/{id}/copy": {
+      "post": {
+        "operationId": "recipe_template_copy",
+        "parameters": [
+          {
+            "description": "Workspace",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Template",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Client generated key (ADR-0008 rule 6)",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "batch_volume_l": 23.0,
+                "name": "My 5am Saint"
+              },
+              "schema": {
+                "$ref": "#/components/schemas/CopyTemplate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "approved_version_id": null,
+                  "created_at": "2026-12-22T10:00:00Z",
+                  "deleted_at": null,
+                  "draft_version_id": "0192f1c07a3b7000800000000000000c",
+                  "folder_id": null,
+                  "id": "0192f1c07a3b7000800000000000000b",
+                  "is_favorite": false,
+                  "is_locked": false,
+                  "kind": "all_grain",
+                  "name": "My 5am Saint",
+                  "notes": "Brewdog 5am Saint",
+                  "tag_ids": [],
+                  "updated_at": "2026-12-22T10:00:00Z",
+                  "version": 1
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Recipe"
+                }
+              }
+            },
+            "description": "Recipe created with draft number 1"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "malformed_request": {
+                    "summary": "Malformed request",
+                    "value": {
+                      "code": "malformed_request",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 400,
+                      "title": "Malformed request",
+                      "type": "/errors/malformed_request"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Malformed request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unauthenticated": {
+                    "summary": "Unauthenticated",
+                    "value": {
+                      "code": "unauthenticated",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 401,
+                      "title": "Unauthenticated",
+                      "type": "/errors/unauthenticated"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "forbidden": {
+                    "summary": "Forbidden",
+                    "value": {
+                      "code": "forbidden",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Forbidden",
+                      "type": "/errors/forbidden"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "conflict": {
+                    "summary": "Conflict",
+                    "value": {
+                      "code": "conflict",
+                      "errors": [
+                        {
+                          "code": "last_admin",
+                          "field": "/role_id"
+                        }
+                      ],
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 409,
+                      "title": "Conflict",
+                      "type": "/errors/conflict"
+                    }
+                  },
+                  "idempotency_in_progress": {
+                    "summary": "Request with this idempotency key is in progress",
+                    "value": {
+                      "code": "idempotency_in_progress",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 409,
+                      "title": "Request with this idempotency key is in progress",
+                      "type": "/errors/idempotency_in_progress"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict; Request with this idempotency key is in progress",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "payload_too_large": {
+                    "summary": "Payload too large",
+                    "value": {
+                      "code": "payload_too_large",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 413,
+                      "title": "Payload too large",
+                      "type": "/errors/payload_too_large"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Payload too large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "summary": "Unsupported media type",
+                    "value": {
+                      "code": "unsupported_media_type",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 415,
+                      "title": "Unsupported media type",
+                      "type": "/errors/unsupported_media_type"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unsupported media type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "idempotency_mismatch": {
+                    "summary": "Idempotency key reused with a different request",
+                    "value": {
+                      "code": "idempotency_mismatch",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Idempotency key reused with a different request",
+                      "type": "/errors/idempotency_mismatch"
+                    }
+                  },
+                  "validation_failed": {
+                    "summary": "Validation failed",
+                    "value": {
+                      "code": "validation_failed",
+                      "errors": [
+                        {
+                          "code": "out_of_range",
+                          "field": "/fermentables/0/amount_kg",
+                          "params": {
+                            "max": 1000,
+                            "min": 0
+                          }
+                        }
+                      ],
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Validation failed",
+                      "type": "/errors/validation_failed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Validation failed; Idempotency key reused with a different request"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "code": "unavailable",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 503,
+                      "title": "Service unavailable",
+                      "type": "/errors/unavailable"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Copies a template into the workspace as a new recipe with a draft.",
+        "tags": [
+          "recipe-templates"
+        ],
+        "x-concurrency": "append",
+        "x-module": "core",
+        "x-permission": "recipe.edit"
+      }
+    },
     "/v1/workspaces/{workspace_id}/recipe-versions/{id}": {
       "get": {
         "operationId": "recipe_version_get",
@@ -70466,7 +71959,7 @@
             "bearer": []
           }
         ],
-        "summary": "Reads a version with its lines, snapshots and (when published) the calculation summary.",
+        "summary": "Reads a version with its lines, snapshots and the calculation summary (`null` when the\nversion has no fermentables or the calculation was not available).",
         "tags": [
           "recipes"
         ],
@@ -70907,6 +72400,365 @@
         "x-concurrency": "optimistic",
         "x-module": "core",
         "x-permission": "recipe.edit"
+      }
+    },
+    "/v1/workspaces/{workspace_id}/recipe-versions/{id}/adjust": {
+      "post": {
+        "operationId": "recipe_version_adjust",
+        "parameters": [
+          {
+            "description": "Workspace",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Recipe version",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "example": {
+                "target": "og",
+                "value": 1.055
+              },
+              "schema": {
+                "$ref": "#/components/schemas/AdjustBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "color_max_srm": null,
+                  "color_min_srm": null,
+                  "fermentables": [],
+                  "hops": [],
+                  "reached": true,
+                  "status": "adjusted",
+                  "summary": null,
+                  "target": "og",
+                  "value": 1.055
+                },
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "The adjusted lines and the calculation"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "malformed_request": {
+                    "summary": "Malformed request",
+                    "value": {
+                      "code": "malformed_request",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 400,
+                      "title": "Malformed request",
+                      "type": "/errors/malformed_request"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Malformed request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unauthenticated": {
+                    "summary": "Unauthenticated",
+                    "value": {
+                      "code": "unauthenticated",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 401,
+                      "title": "Unauthenticated",
+                      "type": "/errors/unauthenticated"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "forbidden": {
+                    "summary": "Forbidden",
+                    "value": {
+                      "code": "forbidden",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Forbidden",
+                      "type": "/errors/forbidden"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "payload_too_large": {
+                    "summary": "Payload too large",
+                    "value": {
+                      "code": "payload_too_large",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 413,
+                      "title": "Payload too large",
+                      "type": "/errors/payload_too_large"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Payload too large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "summary": "Unsupported media type",
+                    "value": {
+                      "code": "unsupported_media_type",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 415,
+                      "title": "Unsupported media type",
+                      "type": "/errors/unsupported_media_type"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unsupported media type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "calculation_failed": {
+                    "summary": "Calculation failed",
+                    "value": {
+                      "code": "calculation_failed",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Calculation failed",
+                      "type": "/errors/calculation_failed"
+                    }
+                  },
+                  "validation_failed": {
+                    "summary": "Validation failed",
+                    "value": {
+                      "code": "validation_failed",
+                      "errors": [
+                        {
+                          "code": "out_of_range",
+                          "field": "/fermentables/0/amount_kg",
+                          "params": {
+                            "max": 1000,
+                            "min": 0
+                          }
+                        }
+                      ],
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Validation failed",
+                      "type": "/errors/validation_failed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Validation failed; Calculation failed"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "code": "unavailable",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 503,
+                      "title": "Service unavailable",
+                      "type": "/errors/unavailable"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Previews a recipe adjusted to a target OG, IBU or colour (plan: Tarif editörü, Hedefle\nayarlama). The engine changes only fermentable and hop amounts. Nothing is saved: send the\nlines in a patch to a draft (`recipe_version_update`) to keep them.",
+        "tags": [
+          "recipes"
+        ],
+        "x-concurrency": "none",
+        "x-module": "core",
+        "x-permission": "recipe.view"
       }
     },
     "/v1/workspaces/{workspace_id}/recipe-versions/{id}/approve": {
@@ -71389,7 +73241,7 @@
                 }
               }
             },
-            "description": "The calculation summary"
+            "description": "The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature. `water_profile` is the water chemistry of the source water in `water_snapshot` with the water additions: the fields of `tool_water_calculate` (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a concentration), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. `mash_ph` is `null` for kinds without a mash"
           },
           "400": {
             "content": {
@@ -71680,7 +73532,7 @@
             "bearer": []
           }
         ],
-        "summary": "Calculates a version with the engine. A published version returns its stored summary.",
+        "summary": "Calculates a version with the engine. A published version returns its stored summary; a\ndraft is calculated now (its `calc_summary`, written when it is saved, is for lists).",
         "tags": [
           "recipes"
         ],
@@ -74588,6 +76440,7 @@
                   "items": [
                     {
                       "approved_version_id": null,
+                      "calc_summary": null,
                       "created_at": "2026-11-20T10:00:00Z",
                       "deleted_at": null,
                       "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -74894,6 +76747,7 @@
               "application/json": {
                 "example": {
                   "approved_version_id": null,
+                  "calc_summary": null,
                   "created_at": "2026-11-20T10:00:00Z",
                   "deleted_at": null,
                   "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -75691,6 +77545,7 @@
               "application/json": {
                 "example": {
                   "approved_version_id": null,
+                  "calc_summary": null,
                   "created_at": "2026-11-20T10:00:00Z",
                   "deleted_at": null,
                   "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -75975,6 +77830,7 @@
               "application/json": {
                 "example": {
                   "approved_version_id": null,
+                  "calc_summary": null,
                   "created_at": "2026-11-20T10:00:00Z",
                   "deleted_at": null,
                   "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -113775,6 +115631,10 @@
     {
       "description": "Recipes, versions, folders, tags, favorites and the edit session",
       "name": "recipes"
+    },
+    {
+      "description": "Built-in recipe templates to copy into a workspace",
+      "name": "recipe-templates"
     },
     {
       "description": "Batches, steps, actual amounts, measurements, the brew day package and the calendar",

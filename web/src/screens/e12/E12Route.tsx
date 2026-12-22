@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { E12Screen, type E12Result, type E12ScreenProps, type E12ScreenState } from './E12Screen';
 import {
@@ -183,6 +183,7 @@ export function E12Route({ workspaceId, context }: E12RouteProps) {
   const [matchProfileName, setMatchProfileName] = useState<string | null>(null);
   const [calcFailure, setCalcFailure] = useState<number | null | undefined>(undefined);
   const [isCalculating, setIsCalculating] = useState(false);
+  const calcRequestId = useRef(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -196,7 +197,10 @@ export function E12Route({ workspaceId, context }: E12RouteProps) {
         if (controller.signal.aborted) return;
         setLoad({ kind: 'failed', status: statusOf(error) });
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      calcRequestId.current += 1;
+    };
   }, [workspaceId, attempt]);
 
   const retry = useCallback(() => {
@@ -207,24 +211,39 @@ export function E12Route({ workspaceId, context }: E12RouteProps) {
   const profiles = useMemo(() => (load.kind === 'ready' ? load.profiles : []), [load]);
   const acidIds = Object.keys(context.acidStrengths ?? {});
 
+  const onProfileChange = useCallback((nextProfileId: string) => {
+    calcRequestId.current += 1;
+    setProfileId(nextProfileId);
+    setResults([]);
+    setWarnings([]);
+    setMatchProfileName(null);
+    setCalcFailure(undefined);
+    setIsCalculating(false);
+  }, []);
+
   const onCalculate = useCallback(() => {
     const profile = profiles.find((item) => item.id === profileId);
     if (!profile) return;
+    const requestId = ++calcRequestId.current;
     setIsCalculating(true);
     setCalcFailure(undefined);
     calculateWater(workspaceId, buildRequest(profile, context, salts, acids))
       .then((data) => {
+        if (calcRequestId.current !== requestId) return;
         setResults(mapResults(data, text));
         setWarnings(data.warnings ?? []);
         setMatchProfileName(profile.name ?? profile.id);
       })
       .catch((error: unknown) => {
+        if (calcRequestId.current !== requestId) return;
         setResults([]);
         setWarnings([]);
         setMatchProfileName(null);
         setCalcFailure(statusOf(error));
       })
-      .finally(() => setIsCalculating(false));
+      .finally(() => {
+        if (calcRequestId.current === requestId) setIsCalculating(false);
+      });
   }, [profiles, profileId, workspaceId, context, salts, acids, text]);
 
   const phNote = useMemo<E12ScreenProps['phNote']>(() => {
@@ -251,7 +270,7 @@ export function E12Route({ workspaceId, context }: E12RouteProps) {
       profileLabel={text.profile}
       profileOptions={profiles.map((item) => ({ label: item.name ?? item.id, value: item.id }))}
       profileId={profileId}
-      onProfileChange={setProfileId}
+      onProfileChange={onProfileChange}
       saltsLegend={text.salts}
       salts={SALT_IDS.map((id) => ({
         id,

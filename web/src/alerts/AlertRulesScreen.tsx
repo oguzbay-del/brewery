@@ -62,7 +62,23 @@ function AlertRulesScreenForWorkspace({ workspaceId }: AlertRulesScreenProps) {
           </button>
         )}
       </header>
-      {stale && <p role="alert">{strings.stale}</p>}
+      {stale && (
+        <div role="alert">
+          <p>{strings.stale}</p>
+          {state.kind === 'ready' && formRule === false && (
+            <button
+              type="button"
+              onClick={() => {
+                setStale(false);
+                setState({ kind: 'loading' });
+                setReload((value) => value + 1);
+              }}
+            >
+              {strings.retry}
+            </button>
+          )}
+        </div>
+      )}
       {state.kind === 'loading' && <p role="status">{strings.loading}</p>}
       {state.kind === 'error' && (
         <div role="alert">

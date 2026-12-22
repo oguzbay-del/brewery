@@ -79,3 +79,18 @@ describe('createVesselTransfer', () => {
     await expect(promise).rejects.toMatchObject({ status: 422, code: 'validation_failed' });
   });
 });
+
+it('encodes a cursor and reuses the explicit key and signal on a retry', async () => {
+  const { signal } = new AbortController();
+  await listVessels('ws 1', signal, 'a/+?');
+  expect(apiFetchMock).toHaveBeenCalledWith('/v1/workspaces/ws%201/vessels?cursor=a%2F%2B%3F', {
+    signal,
+  });
+  await createVesselTransfer('ws 1', 'v/1', transferBody, { signal, idempotencyKey: 'same-key' });
+  expect(apiFetchMock).toHaveBeenLastCalledWith('/v1/workspaces/ws%201/vessels/v%2F1/transfers', {
+    method: 'POST',
+    body: transferBody,
+    idempotencyKey: 'same-key',
+    signal,
+  });
+});

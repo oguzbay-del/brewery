@@ -41,14 +41,28 @@ targets:
         product: OpenAPIRuntime
       - package: swift-openapi-urlsession
         product: OpenAPIURLSession
+      # Brew-day Live Activity (E04). Embedded as an app extension.
+      - target: DemlemeWidgets
     buildToolPlugins:
       - plugin: OpenAPIGenerator
         package: swift-openapi-generator
+    # E62 sign-in: Sign in with Apple, and the e-mail sign-in link as a universal link on the
+    # web domain (the web host serves /.well-known/apple-app-site-association).
+    # XcodeGen writes this file from the properties below.
+    entitlements:
+      path: Demleme/Demleme.entitlements
+      properties:
+        com.apple.developer.applesignin: [Default]
+        com.apple.developer.associated-domains:
+          - applinks:$(GRISTORA_APP_LINK_DOMAIN)
     settings:
       base:
         INFOPLIST_FILE: Demleme/Info.plist
         # Server base URL read by APIConfiguration. Override per build configuration.
         GRISTORA_API_BASE_URL: "http://localhost:8080"
+        # Web host of the universal links (the `app.` host). Placeholder, to be changed per
+        # build configuration. Read by SignInLink and used in the entitlements.
+        GRISTORA_APP_LINK_DOMAIN: "app.demleme.invalid"
         PRODUCT_BUNDLE_IDENTIFIER: app.demleme.Demleme
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: tint
         GENERATE_INFOPLIST_FILE: YES
@@ -57,8 +71,26 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: GRISTORA
         # Required by iOS for the camera prompt (not a catalog text: Info.plist cannot read the catalog).
         INFOPLIST_KEY_NSCameraUsageDescription: "Scan tank, lot and keg codes."
+        # The brew day starts a Live Activity (E04).
+        INFOPLIST_KEY_NSSupportsLiveActivities: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+  DemlemeWidgets:
+    # Widget extension: the brew-day Live Activity on the Lock Screen and in the Dynamic Island.
+    # No App Group and no push: the app starts and updates the activity on the device.
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: DemlemeWidgets
+      # Shared with the app target.
+      - path: Demleme/BrewDay/LiveActivity/BrewDayActivityAttributes.swift
+    settings:
+      base:
+        INFOPLIST_FILE: DemlemeWidgets/Info.plist
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: GRISTORA
+        PRODUCT_BUNDLE_IDENTIFIER: app.demleme.Demleme.Widgets
+        SKIP_INSTALL: YES
   DemlemeTests:
     type: bundle.unit-test
     platform: iOS

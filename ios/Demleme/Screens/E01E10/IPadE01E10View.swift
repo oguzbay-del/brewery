@@ -4,8 +4,14 @@ struct IPadE01E10View: View {
     @State private var store: IPadE01E10Store
     @SceneStorage("ipad.e01e10.screen") private var screenRaw = IPadScreenKey.e01.rawValue
     @SceneStorage("ipad.e01e10.inspector") private var showInspector = false
+    private let templateFlow: RecipeTemplateFlow?
 
-    init(initialScreen: IPadScreenKey = .e01, service: any IPadE01E10Service) {
+    init(
+        initialScreen: IPadScreenKey = .e01,
+        service: any IPadE01E10Service,
+        templateFlow: RecipeTemplateFlow? = nil
+    ) {
+        self.templateFlow = templateFlow
         _store = State(initialValue: IPadE01E10Store(service: service))
         _screenRaw = SceneStorage(
             wrappedValue: initialScreen.rawValue,
@@ -128,6 +134,10 @@ struct IPadE01E10View: View {
                         .accessibilityIdentifier("ipad.package.detail_title")
                 }
 
+                if selectedScreen == .e01, let templateFlow {
+                    RecipeTemplateStartButton(flow: templateFlow)
+                }
+
                 if selectedScreen == .e10 {
                     Callout(
                         tone: .info,
@@ -135,6 +145,10 @@ struct IPadE01E10View: View {
                         message: IPadText.state("first_launch_message")
                     )
                     .accessibilityIdentifier("ipad.e10.first_launch")
+                }
+
+                if let chart = snapshot.fermentationChart {
+                    FermentationChartView(data: chart)
                 }
 
                 if selectedScreen == .e09 {
@@ -251,7 +265,10 @@ struct IPadE01E10View: View {
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
+}
 
+// Failure texts. In an extension, so that the struct body stays in the SwiftLint limit.
+extension IPadE01E10View {
     private func permissionTitle(_ failure: IPadScreenFailure) -> String {
         switch failure {
         case .noWorkspace: IPadText.state("no_workspace")

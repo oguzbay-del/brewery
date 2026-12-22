@@ -1,0 +1,514 @@
+import { useEffect, useId, useState } from 'react';
+import type { RecipeLineSections, VersionInput } from '../api';
+import { searchIngredients, type Ingredient, type IngredientKind } from './api';
+import type { LineEditorText } from './text';
+import './recipeLineEditor.css';
+
+type SectionKey = 'fermentables' | 'hops' | 'yeasts' | 'miscs';
+type Line = Record<string, unknown>;
+
+interface FieldSpec {
+  key: string;
+  kind: 'text' | 'number' | 'select' | 'checkbox';
+  label: (text: LineEditorText) => string;
+  required?: boolean;
+  options?: readonly string[];
+  optionLabel?: (text: LineEditorText, value: string) => string;
+}
+
+interface SectionSpec {
+  key: SectionKey;
+  ingredientKind: IngredientKind;
+  title: (text: LineEditorText) => string;
+  /** The properties of the line in the API contract (`FermentableLine`, `HopLine`, ...). */
+  lineKeys: readonly string[];
+  /** The required amount of a new line. */
+  amountKey: 'amount_kg' | 'amount' | null;
+  fields: readonly FieldSpec[];
+}
+
+const usageLabel = (text: LineEditorText, value: string) => text.usages[value] ?? value;
+const formLabel = (text: LineEditorText, value: string) => text.forms[value] ?? value;
+const nameField: FieldSpec = { key: 'name', kind: 'text', label: (text) => text.name };
+
+/** Sections, fields and options follow the line schemas of the API contract. */
+export const SECTIONS: readonly SectionSpec[] = [
+  {
+    key: 'fermentables',
+    ingredientKind: 'fermentable',
+    title: (text) => text.fermentables,
+    lineKeys: [
+      'amount_kg',
+      'color_srm',
+      'grain_type',
+      'ibu_l_per_kg',
+      'id',
+      'ingredient_id',
+      'late_extract_min',
+      'max_in_batch_pct',
+      'name',
+      'not_fermentable',
+      'usage',
+      'yield_pct',
+    ],
+    amountKey: 'amount_kg',
+    fields: [
+      nameField,
+      { key: 'amount_kg', kind: 'number', label: (text) => text.amountKg, required: true },
+      { key: 'yield_pct', kind: 'number', label: (text) => text.yieldPct },
+      { key: 'color_srm', kind: 'number', label: (text) => text.colorSrm },
+      {
+        key: 'usage',
+        kind: 'select',
+        label: (text) => text.usage,
+        options: [
+          'mash',
+          'steep',
+          'boil',
+          'whirlpool',
+          'primary',
+          'secondary',
+          'tertiary',
+          'bottling',
+          'sparge',
+        ],
+        optionLabel: usageLabel,
+      },
+    ],
+  },
+  {
+    key: 'hops',
+    ingredientKind: 'hop',
+    title: (text) => text.hops,
+    lineKeys: [
+      'alpha_pct',
+      'amount_kg',
+      'form',
+      'id',
+      'ingredient_id',
+      'name',
+      'time_min',
+      'usage',
+      'whirlpool_temp_c',
+    ],
+    amountKey: 'amount_kg',
+    fields: [
+      nameField,
+      { key: 'amount_kg', kind: 'number', label: (text) => text.amountKg, required: true },
+      { key: 'alpha_pct', kind: 'number', label: (text) => text.alphaPct },
+      { key: 'time_min', kind: 'number', label: (text) => text.timeMin },
+      {
+        key: 'usage',
+        kind: 'select',
+        label: (text) => text.usage,
+        options: ['boil', 'dry_hop', 'mash', 'first_wort', 'whirlpool'],
+        optionLabel: usageLabel,
+      },
+      {
+        key: 'form',
+        kind: 'select',
+        label: (text) => text.form,
+        options: ['pellet', 'plug', 'leaf', 'co2_extract', 'isomerized_extract'],
+        optionLabel: formLabel,
+      },
+    ],
+  },
+  {
+    key: 'yeasts',
+    ingredientKind: 'yeast',
+    title: (text) => text.yeasts,
+    lineKeys: [
+      'add_to_secondary',
+      'amount_kg',
+      'cells_per_ml_billion',
+      'dry_pitch_rate_g_per_hl',
+      'form',
+      'id',
+      'ingredient_id',
+      'max_attenuation_pct',
+      'min_attenuation_pct',
+      'name',
+      'packs',
+      'tolerance_abv_pct',
+      'total_cells_billion',
+      'use_packages',
+      'viability_pct',
+      'viable_cells_billion',
+    ],
+    amountKey: null,
+    fields: [
+      nameField,
+      {
+        key: 'form',
+        kind: 'select',
+        label: (text) => text.form,
+        options: ['liquid', 'dry', 'slant', 'culture'],
+        optionLabel: formLabel,
+      },
+      { key: 'packs', kind: 'number', label: (text) => text.packs },
+      { key: 'amount_kg', kind: 'number', label: (text) => text.amountKg },
+    ],
+  },
+  {
+    key: 'miscs',
+    ingredientKind: 'misc',
+    title: (text) => text.miscs,
+    lineKeys: ['amount', 'id', 'ingredient_id', 'is_liquid', 'name', 'time_min', 'usage'],
+    amountKey: 'amount',
+    fields: [
+      nameField,
+      { key: 'amount', kind: 'number', label: (text) => text.amount, required: true },
+      { key: 'is_liquid', kind: 'checkbox', label: (text) => text.isLiquid },
+      {
+        key: 'usage',
+        kind: 'select',
+        label: (text) => text.usage,
+        options: ['boil', 'mash', 'primary', 'secondary', 'bottling', 'sparge', 'whirlpool'],
+        optionLabel: usageLabel,
+      },
+      { key: 'time_min', kind: 'number', label: (text) => text.timeMin },
+    ],
+  },
+];
+
+function pick(source: Record<string, unknown>, keys: readonly string[]): Line {
+  const line: Line = {};
+  for (const key of keys) {
+    if (source[key] !== undefined) line[key] = source[key];
+  }
+  return line;
+}
+
+function linesOf(draft: VersionInput, spec: SectionSpec): Line[] {
+  const raw = draft[spec.key] as unknown;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
+    .map((item) => pick(item, spec.lineKeys));
+}
+
+function blankLine(spec: SectionSpec): Line {
+  return spec.amountKey ? { [spec.amountKey]: 0 } : {};
+}
+
+/** A new line from a library ingredient: the name, the id and the matching properties. */
+export function lineFromIngredient(spec: SectionSpec, ingredient: Ingredient): Line {
+  const detail = (ingredient.detail ?? {}) as Record<string, unknown>;
+  const line: Line = {
+    ...blankLine(spec),
+    ...pick(
+      detail,
+      spec.lineKeys.filter((key) => key !== 'id' && key !== 'name'),
+    ),
+    name: ingredient.name,
+    ingredient_id: ingredient.id,
+  };
+  const usageField = spec.fields.find((field) => field.key === 'usage');
+  const defaultUsage = detail.default_usage;
+  if (
+    usageField &&
+    line.usage === undefined &&
+    typeof defaultUsage === 'string' &&
+    usageField.options?.includes(defaultUsage)
+  ) {
+    line.usage = defaultUsage;
+  }
+  return line;
+}
+
+/** `''` is no value; a comma is a decimal separator; anything else that is not a number fails. */
+function parseNumber(value: string): number | null | undefined {
+  const trimmed = value.trim().replace(',', '.');
+  if (trimmed === '') return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function formatNumber(value: unknown): string {
+  return typeof value === 'number' && Number.isFinite(value) ? String(value) : '';
+}
+
+function NumberCell({
+  label,
+  value,
+  required,
+  disabled,
+  invalidText,
+  onValue,
+}: {
+  label: string;
+  value: unknown;
+  required: boolean;
+  disabled: boolean;
+  invalidText: string;
+  onValue: (value: number | null) => void;
+}) {
+  const [text, setText] = useState(formatNumber(value));
+  const [last, setLast] = useState(value);
+  const errorId = useId();
+  if (value !== last) {
+    setLast(value);
+    if (parseNumber(text) !== value) setText(formatNumber(value));
+  }
+  const parsed = parseNumber(text);
+  const invalid = parsed === undefined || (required && parsed === null);
+  return (
+    <label className="recipe-line-editor__cell">
+      <span>{label}</span>
+      <input
+        type="text"
+        inputMode="decimal"
+        autoComplete="off"
+        value={text}
+        disabled={disabled}
+        aria-invalid={invalid || undefined}
+        aria-describedby={invalid ? errorId : undefined}
+        onChange={(event) => {
+          const next = event.target.value;
+          setText(next);
+          const number = parseNumber(next);
+          if (number === undefined || (required && number === null)) return;
+          onValue(number);
+        }}
+      />
+      {invalid && (
+        <small id={errorId} className="recipe-line-editor__error">
+          {invalidText}
+        </small>
+      )}
+    </label>
+  );
+}
+
+function LibrarySearch({
+  workspaceId,
+  spec,
+  text,
+  disabled,
+  onPick,
+}: {
+  workspaceId: string;
+  spec: SectionSpec;
+  text: LineEditorText;
+  disabled: boolean;
+  onPick: (ingredient: Ingredient) => void;
+}) {
+  const [query, setQuery] = useState('');
+  const [result, setResult] = useState<{
+    query: string;
+    state: 'done' | 'failed';
+    items: Ingredient[];
+  } | null>(null);
+  const trimmed = query.trim();
+  const ready = trimmed.length >= 2;
+
+  useEffect(() => {
+    if (!ready || disabled) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      searchIngredients(workspaceId, spec.ingredientKind, trimmed, controller.signal).then(
+        (page) => {
+          if (!controller.signal.aborted) {
+            setResult({ query: trimmed, state: 'done', items: page.items });
+          }
+        },
+        () => {
+          if (!controller.signal.aborted) setResult({ query: trimmed, state: 'failed', items: [] });
+        },
+      );
+    }, 250);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [disabled, ready, spec.ingredientKind, trimmed, workspaceId]);
+
+  const current = ready && result?.query === trimmed ? result : null;
+  return (
+    <div className="recipe-line-editor__search">
+      <label className="recipe-line-editor__cell">
+        <span>{text.search}</span>
+        <input
+          type="search"
+          autoComplete="off"
+          value={query}
+          disabled={disabled}
+          aria-label={`${text.search}: ${spec.title(text)}`}
+          placeholder={text.searchHint}
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            // Enter in the search box must not save the draft form.
+            if (event.key === 'Enter') event.preventDefault();
+          }}
+        />
+      </label>
+      {ready && !current && <p role="status">{text.searching}</p>}
+      {current?.state === 'failed' && <p role="alert">{text.searchFailed}</p>}
+      {current?.state === 'done' && current.items.length === 0 && (
+        <p role="status">{text.noResults}</p>
+      )}
+      {current?.state === 'done' && current.items.length > 0 && (
+        <ul className="recipe-line-editor__results">
+          {current.items.map((ingredient) => (
+            <li key={ingredient.id}>
+              <button
+                type="button"
+                disabled={disabled}
+                onClick={() => {
+                  onPick(ingredient);
+                  setQuery('');
+                }}
+              >
+                {text.addFromLibrary(ingredient.name)}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export interface RecipeLineEditorProps {
+  workspaceId: string;
+  draft: VersionInput;
+  disabled: boolean;
+  text: LineEditorText;
+  onChange: (sections: RecipeLineSections) => void;
+}
+
+/**
+ * E02 ingredient lines (fermentables, hops, yeast, other) for `RecipeDraftEditor`'s
+ * `renderLineSections`. It only edits the lines; the server calculates every derived value.
+ */
+export function RecipeLineEditor({
+  workspaceId,
+  draft,
+  disabled,
+  text,
+  onChange,
+}: RecipeLineEditorProps) {
+  return (
+    <section className="recipe-line-editor" aria-label={text.heading}>
+      <h2>{text.heading}</h2>
+      {SECTIONS.map((spec) => {
+        const lines = linesOf(draft, spec);
+        const title = spec.title(text);
+        const emit = (next: Line[]) =>
+          onChange({ [spec.key]: next } as unknown as RecipeLineSections);
+        const update = (index: number, key: string, value: unknown) =>
+          emit(
+            lines.map((line, position) => {
+              if (position !== index) return line;
+              const changed = { ...line };
+              if (value === null || value === undefined || value === '') delete changed[key];
+              else changed[key] = value;
+              return changed;
+            }),
+          );
+        return (
+          <fieldset key={spec.key} className="recipe-line-editor__section">
+            <legend>{title}</legend>
+            {lines.length === 0 && <p className="recipe-line-editor__empty">{text.noLines}</p>}
+            {lines.map((line, index) => (
+              <div
+                key={`${spec.key}-${index}`}
+                className="recipe-line-editor__line"
+                role="group"
+                aria-label={text.lineLabel(title, index + 1)}
+              >
+                {spec.fields.map((field) => {
+                  const label = field.label(text);
+                  const value = line[field.key];
+                  if (field.kind === 'number') {
+                    return (
+                      <NumberCell
+                        key={field.key}
+                        label={label}
+                        value={value}
+                        required={field.required === true}
+                        disabled={disabled}
+                        invalidText={text.numberInvalid}
+                        onValue={(number) => update(index, field.key, number)}
+                      />
+                    );
+                  }
+                  if (field.kind === 'checkbox') {
+                    return (
+                      <label key={field.key} className="recipe-line-editor__check">
+                        <input
+                          type="checkbox"
+                          checked={value === true}
+                          disabled={disabled}
+                          onChange={(event) => update(index, field.key, event.target.checked)}
+                        />
+                        <span>{label}</span>
+                      </label>
+                    );
+                  }
+                  if (field.kind === 'select') {
+                    return (
+                      <label key={field.key} className="recipe-line-editor__cell">
+                        <span>{label}</span>
+                        <select
+                          value={typeof value === 'string' ? value : ''}
+                          disabled={disabled}
+                          onChange={(event) => update(index, field.key, event.target.value)}
+                        >
+                          <option value="">{text.defaultOption}</option>
+                          {field.options?.map((option) => (
+                            <option key={option} value={option}>
+                              {field.optionLabel?.(text, option) ?? option}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    );
+                  }
+                  return (
+                    <label key={field.key} className="recipe-line-editor__cell">
+                      <span>{label}</span>
+                      <input
+                        type="text"
+                        autoComplete="off"
+                        value={typeof value === 'string' ? value : ''}
+                        disabled={disabled}
+                        onChange={(event) => update(index, field.key, event.target.value)}
+                      />
+                    </label>
+                  );
+                })}
+                <button
+                  type="button"
+                  className="recipe-line-editor__remove"
+                  disabled={disabled}
+                  aria-label={`${text.removeLine}: ${text.lineLabel(title, index + 1)}`}
+                  onClick={() => emit(lines.filter((_, position) => position !== index))}
+                >
+                  {text.removeLine}
+                </button>
+              </div>
+            ))}
+            <div className="recipe-line-editor__tools">
+              <button
+                type="button"
+                disabled={disabled}
+                aria-label={`${text.addLine}: ${title}`}
+                onClick={() => emit([...lines, blankLine(spec)])}
+              >
+                {text.addLine}
+              </button>
+              <LibrarySearch
+                workspaceId={workspaceId}
+                spec={spec}
+                text={text}
+                disabled={disabled}
+                onPick={(ingredient) => emit([...lines, lineFromIngredient(spec, ingredient)])}
+              />
+            </div>
+          </fieldset>
+        );
+      })}
+    </section>
+  );
+}

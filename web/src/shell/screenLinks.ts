@@ -37,6 +37,32 @@ export function fermentationHash(batchId: string): string {
   return `#/batches/${encodeURIComponent(batchId)}/fermentation`;
 }
 
+/** The hash route of the quality and release screen of a batch (E21). */
+export function qualityHash(batchId: string): string {
+  return `#/batches/${encodeURIComponent(batchId)}/quality`;
+}
+
+/** The hash route of the scaling screen of a recipe version (E47). */
+export function scaleHash(versionId: string): string {
+  return `#/recipes/${encodeURIComponent(versionId)}/scale`;
+}
+
+/** The hash route of the water and mash pH screen of a recipe version (E12). */
+export function waterHash(versionId: string): string {
+  return `#/recipes/${encodeURIComponent(versionId)}/water`;
+}
+
+/** The hash route of the "how it was calculated" screen of a recipe version (E51). */
+export function explanationHash(versionId: string): string {
+  return `#/recipes/${encodeURIComponent(versionId)}/explanation`;
+}
+
+/** The hash route that compares two recipe versions (E18). */
+export function recipeCompareHash(versionId: string, otherVersionId: string): string {
+  const query = new URLSearchParams({ versionId, otherVersionId });
+  return `#/recipes/compare?${query.toString()}`;
+}
+
 /** The route of a search hit. Batches have no route of their own, so a batch opens the list. */
 export function searchHitHash(hit: Pick<SearchHit, 'type' | 'id'>): string {
   switch (hit.type) {

@@ -36,30 +36,50 @@ export function E50Route({ workspaceId }: E50RouteProps) {
   const lastQuery = useRef('');
   const requestId = useRef(0);
 
+  const resetToIdle = useCallback(() => {
+    requestId.current += 1;
+    lastQuery.current = '';
+    setLoad({ kind: 'idle' });
+  }, []);
+
+  const onQueryChange = useCallback(
+    (value: string) => {
+      setQuery(value);
+      if (!value.trim()) {
+        resetToIdle();
+      }
+    },
+    [resetToIdle],
+  );
+
   const search = useCallback(
     (value: string) => {
       const code = value.trim();
-      if (!code) return;
+      if (!code) {
+        resetToIdle();
+        return;
+      }
       lastQuery.current = code;
       requestId.current += 1;
       const current = requestId.current;
       setLoad({ kind: 'loading' });
       findStockLots(workspaceId, code)
         .then(async (lots) => {
+          if (current !== requestId.current) return null;
           const lot = lots.items.find((item) => item.lot_code === code);
           if (!lot) return { kind: 'notFound' } as const;
           const trace = await getLotTrace(workspaceId, lot.id);
           return { kind: 'ready', lot, containers: trace.containers.items } as const;
         })
         .then((next) => {
-          if (current === requestId.current) setLoad(next);
+          if (next && current === requestId.current) setLoad(next);
         })
         .catch((error: unknown) => {
           if (current !== requestId.current) return;
           setLoad({ kind: 'failed', status: error instanceof ApiError ? error.status : null });
         });
     },
-    [workspaceId],
+    [workspaceId, resetToIdle],
   );
 
   const rows = useMemo(
@@ -90,7 +110,7 @@ export function E50Route({ workspaceId }: E50RouteProps) {
       lotSearchLabel={text.search}
       clearLabel={text.clear}
       lotQuery={query}
-      onLotQueryChange={setQuery}
+      onLotQueryChange={onQueryChange}
       onLotSearch={search}
       lotSummary={
         load.kind === 'ready'

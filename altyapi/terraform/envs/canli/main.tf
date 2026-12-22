@@ -8,12 +8,10 @@ terraform {
     }
   }
 
-  # Durum kovası henüz yok (ürün sahibi hesabı kurunca açılır). Kova açılınca yorumu kaldır;
-  # bölge başına ayrı önek kullan (ör. canli/us-east4, canli/europe-west2).
-  # backend "gcs" {
-  #   bucket = "<DURUM_KOVASI_ADI>"
-  #   prefix = "terraform/canli/<BOLGE>"
-  # }
+  # Durum kovası (GCS): kısmi yapılandırma. Kova adı ve önek `terraform init` sırasında verilir;
+  # bölge başına ayrı önek kullan. Hesapsız denetim: `terraform init -backend=false`.
+  #   terraform init -backend-config="bucket=<DURUM_KOVASI>" -backend-config="prefix=terraform/canli/<BOLGE>"
+  backend "gcs" {}
 }
 
 provider "google" {
@@ -47,6 +45,10 @@ locals {
     "sqladmin.googleapis.com",
     "storage.googleapis.com",
   ]
+
+  # Tek sır listesi (Terraform ve altyapi/scripts/gcp-sirlar.sh aynı dosyayı okur).
+  sirlar     = jsondecode(file("${path.module}/../../sirlar.json"))
+  secret_ids = [for s in local.sirlar.sirlar : s.id]
 }
 
 resource "google_project_service" "apis" {
@@ -109,13 +111,14 @@ module "sql" {
 module "redis" {
   source = "../../modules/gcp-redis"
 
-  project_id     = var.project_id
-  name           = "${local.name}-redis"
-  region         = var.region
-  network_id     = module.network.network_id
-  tier           = var.redis_tier
-  memory_size_gb = var.redis_memory_size_gb
-  labels         = local.labels
+  project_id              = var.project_id
+  name                    = "${local.name}-redis"
+  region                  = var.region
+  network_id              = module.network.network_id
+  tier                    = var.redis_tier
+  memory_size_gb          = var.redis_memory_size_gb
+  transit_encryption_mode = var.redis_transit_encryption_mode
+  labels                  = local.labels
 
   depends_on = [module.network, google_project_service.apis]
 }
@@ -168,11 +171,12 @@ module "registry" {
 module "secrets" {
   source = "../../modules/gcp-secrets"
 
-  project_id = var.project_id
-  name       = local.name
-  location   = var.region
-  secret_ids = var.secret_ids
-  labels     = local.labels
+  project_id       = var.project_id
+  name             = "${local.name}${var.kms_key_ring_suffix}"
+  location         = var.region
+  secret_ids       = local.secret_ids
+  secret_id_prefix = "${local.name}-"
+  labels           = local.labels
 
   depends_on = [google_project_service.apis]
 }

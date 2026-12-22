@@ -76,6 +76,10 @@ export interface E12ScreenProps {
   matchProfileName?: string | null;
   results: E12Result[];
   phNote?: { title: string; body?: string; tone: CalloutTone };
+  /** Disables the fields and hides the action button (for example a published version). */
+  readOnly?: boolean;
+  /** A note under the heading (for example why the screen is read-only). */
+  notice?: { title: string; body?: string; tone: CalloutTone };
 }
 
 export function E12Screen(props: E12ScreenProps) {
@@ -87,6 +91,11 @@ export function E12Screen(props: E12ScreenProps) {
         <h1>{props.title}</h1>
         {props.description && <p>{props.description}</p>}
       </header>
+      {props.notice && !state && (
+        <Callout tone={props.notice.tone} title={props.notice.title}>
+          {props.notice.body}
+        </Callout>
+      )}
       {state ? (
         <StateView
           kind={state.kind === 'forbidden' ? 'error' : state.kind}
@@ -101,6 +110,7 @@ export function E12Screen(props: E12ScreenProps) {
             options={props.profileOptions}
             value={props.profileId}
             onChange={props.onProfileChange}
+            isDisabled={props.readOnly}
           />
           <div className="screen-e12__grid">
             <FieldGroup legend={props.saltsLegend}>
@@ -110,6 +120,7 @@ export function E12Screen(props: E12ScreenProps) {
                   label={salt.label}
                   unit={salt.unit}
                   value={salt.value ?? Number.NaN}
+                  isDisabled={props.readOnly}
                   onChange={(value) =>
                     props.onSaltChange(salt.id, Number.isNaN(value) ? null : value)
                   }
@@ -123,6 +134,7 @@ export function E12Screen(props: E12ScreenProps) {
                     label={acid.volumeLabel}
                     unit={acid.volumeUnit}
                     value={acid.volume ?? Number.NaN}
+                    isDisabled={props.readOnly}
                     onChange={(value) =>
                       props.onAcidVolumeChange(acid.id, Number.isNaN(value) ? null : value)
                     }
@@ -131,6 +143,7 @@ export function E12Screen(props: E12ScreenProps) {
                     label={acid.concentrationLabel}
                     unit={acid.concentrationUnit}
                     value={acid.concentration ?? Number.NaN}
+                    isDisabled={props.readOnly}
                     onChange={(value) =>
                       props.onAcidConcentrationChange(acid.id, Number.isNaN(value) ? null : value)
                     }
@@ -139,11 +152,13 @@ export function E12Screen(props: E12ScreenProps) {
               ))}
             </FieldGroup>
           </div>
-          <div>
-            <Button onPress={props.onCalculate} isDisabled={props.isCalculating}>
-              {props.calculateLabel}
-            </Button>
-          </div>
+          {!props.readOnly && (
+            <div>
+              <Button onPress={props.onCalculate} isDisabled={props.isCalculating}>
+                {props.calculateLabel}
+              </Button>
+            </div>
+          )}
           {props.results.length > 0 && (
             <section className="screen-e12__results" aria-label={props.resultsLegend}>
               {props.matchProfileName && (

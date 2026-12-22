@@ -1,0 +1,46 @@
+{
+  "_aciklama": [
+    "Tek sır listesi. Terraform (envs/*/main.tf) Secret Manager kaplarını buradan açar; altyapi/scripts/gcp-sirlar.sh",
+    "değerleri buradan okuyup Kubernetes Secret'larına yazar. Değer depoya yazılmaz.",
+    "Secret Manager adı: <önek><id>, önek = demleme-<env>-<us|uk>- (Terraform local.name).",
+    "secret ve anahtar: değerin yazıldığı Kubernetes Secret'ı ve anahtarı (null: yalnız türetmede kullanılır).",
+    "id kuralı: anahtar varsa id = anahtarın küçük harfli, '_' yerine '-' biçimi.",
+    "turetilen: betiğin Cloud SQL özel IP'si ve Redis adresiyle kurduğu anahtarlar (Secret Manager'da yok).",
+    "Denetim: python3 -I altyapi/scripts/test_betikler.py (SirListesiTest)."
+  ],
+  "sirlar": [
+    { "id": "app-api-password", "secret": "demleme-migrate", "anahtar": "APP_API_PASSWORD", "zorunlu": true },
+    { "id": "app-worker-password", "secret": "demleme-migrate", "anahtar": "APP_WORKER_PASSWORD", "zorunlu": true },
+    { "id": "migrate-db-password", "secret": null, "anahtar": null, "zorunlu": true },
+    { "id": "internal-proxy-token", "secret": "demleme-dis-servisler", "anahtar": "INTERNAL_PROXY_TOKEN", "zorunlu": true },
+    { "id": "csrf-hmac-key", "secret": "demleme-dis-servisler", "anahtar": "CSRF_HMAC_KEY", "zorunlu": false },
+    { "id": "provider-token-key", "secret": "demleme-dis-servisler", "anahtar": "PROVIDER_TOKEN_KEY", "zorunlu": false },
+    { "id": "brew-package-key", "secret": "demleme-dis-servisler", "anahtar": "BREW_PACKAGE_KEY", "zorunlu": false },
+    { "id": "google-client-secret", "secret": "demleme-dis-servisler", "anahtar": "GOOGLE_CLIENT_SECRET", "zorunlu": false },
+    { "id": "apple-private-key", "secret": "demleme-dis-servisler", "anahtar": "APPLE_PRIVATE_KEY", "zorunlu": false },
+    { "id": "s3-access-key", "secret": "demleme-dis-servisler", "anahtar": "S3_ACCESS_KEY", "zorunlu": false },
+    { "id": "s3-secret-key", "secret": "demleme-dis-servisler", "anahtar": "S3_SECRET_KEY", "zorunlu": false },
+    { "id": "github-token", "secret": "demleme-dis-servisler", "anahtar": "GITHUB_TOKEN", "zorunlu": false },
+    { "id": "github-app-id", "secret": "demleme-dis-servisler", "anahtar": "GITHUB_APP_ID", "zorunlu": false },
+    { "id": "github-app-installation-id", "secret": "demleme-dis-servisler", "anahtar": "GITHUB_APP_INSTALLATION_ID", "zorunlu": false },
+    { "id": "github-webhook-secret", "secret": "demleme-dis-servisler", "anahtar": "GITHUB_WEBHOOK_SECRET", "zorunlu": false },
+    { "id": "apns-key-id", "secret": "demleme-dis-servisler", "anahtar": "APNS_KEY_ID", "zorunlu": false },
+    { "id": "apns-team-id", "secret": "demleme-dis-servisler", "anahtar": "APNS_TEAM_ID", "zorunlu": false },
+    { "id": "paddle-api-key", "secret": "demleme-dis-servisler", "anahtar": "PADDLE_API_KEY", "zorunlu": false },
+    { "id": "paddle-webhook-secret", "secret": "demleme-dis-servisler", "anahtar": "PADDLE_WEBHOOK_SECRET", "zorunlu": false },
+    { "id": "sentry-dsn", "secret": "demleme-dis-servisler", "anahtar": "SENTRY_DSN", "zorunlu": false },
+    { "id": "oauth2-proxy-client-id", "secret": "demleme-oauth2-proxy", "anahtar": "OAUTH2_PROXY_CLIENT_ID", "zorunlu": false },
+    { "id": "oauth2-proxy-client-secret", "secret": "demleme-oauth2-proxy", "anahtar": "OAUTH2_PROXY_CLIENT_SECRET", "zorunlu": false },
+    { "id": "oauth2-proxy-cookie-secret", "secret": "demleme-oauth2-proxy", "anahtar": "OAUTH2_PROXY_COOKIE_SECRET", "zorunlu": false },
+    { "id": "oauth2-proxy-email-domains", "secret": "demleme-oauth2-proxy", "anahtar": "OAUTH2_PROXY_EMAIL_DOMAINS", "zorunlu": false },
+    { "id": "oauth2-proxy-redirect-url", "secret": "demleme-oauth2-proxy", "anahtar": "OAUTH2_PROXY_REDIRECT_URL", "zorunlu": false },
+    { "id": "github-app-key", "secret": "demleme-github", "anahtar": "GITHUB_APP_KEY", "zorunlu": false },
+    { "id": "apns-key", "secret": "demleme-apns", "anahtar": "APNS_KEY", "zorunlu": false }
+  ],
+  "turetilen": [
+    { "secret": "demleme-dis-servisler", "anahtar": "DATABASE_URL", "kaynak": "app-api-password", "bicim": "postgres://app_api:<parola>@<SQL_IP>:5432/demleme?sslmode=require" },
+    { "secret": "demleme-dis-servisler", "anahtar": "WORKER_DATABASE_URL", "kaynak": "app-worker-password", "bicim": "postgres://app_worker:<parola>@<SQL_IP>:5432/demleme?sslmode=require" },
+    { "secret": "demleme-dis-servisler", "anahtar": "REDIS_URL", "kaynak": "gcloud redis instances get-auth-string", "bicim": "redis://:<auth>@<REDIS_HOST>:<REDIS_PORT>/0" },
+    { "secret": "demleme-migrate", "anahtar": "MIGRATE_DATABASE_URL", "kaynak": "migrate-db-password", "bicim": "postgres://app_migrate:<parola>@<SQL_IP>:5432/demleme?sslmode=require" }
+  ]
+}
