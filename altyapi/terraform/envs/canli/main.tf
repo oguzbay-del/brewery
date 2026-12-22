@@ -8,12 +8,10 @@ terraform {
     }
   }
 
-  # Durum kovası henüz yok (ürün sahibi hesabı kurunca açılır). Kova açılınca yorumu kaldır;
-  # bölge başına ayrı önek kullan (ör. canli/us-east4, canli/europe-west2).
-  # backend "gcs" {
-  #   bucket = "<DURUM_KOVASI_ADI>"
-  #   prefix = "terraform/canli/<BOLGE>"
-  # }
+  # Durum kovası (GCS): kısmi yapılandırma. Kova adı ve önek `terraform init` sırasında verilir;
+  # bölge başına ayrı önek kullan. Hesapsız denetim: `terraform init -backend=false`.
+  #   terraform init -backend-config="bucket=<DURUM_KOVASI>" -backend-config="prefix=terraform/canli/<BOLGE>"
+  backend "gcs" {}
 }
 
 provider "google" {

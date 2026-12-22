@@ -1,0 +1,150 @@
+name: gcp-plan
+
+# Terraform plan (Google Cloud). Yalnız elle (workflow_dispatch) ve yalnız main dalından.
+# Hiçbir zaman apply yapmaz; planı artefakt olarak yükler. gcp-apply.yml bu iş akışını çağırır.
+# Anahtarsız erişim: Workload Identity Federation (WIF). Ayarlar boşsa iş, açıklama yazıp atlanır.
+# Ayrıntı: altyapi/GCP-HAZIRLIK.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "Terraform ortamı (altyapi/terraform/envs/<env>)"
+        type: choice
+        options: [dev, test, canli]
+        default: dev
+  workflow_call:
+    inputs:
+      env:
+        type: string
+        required: true
+    outputs:
+      hazir:
+        description: "true: ayarlar tam, plan çalıştı"
+        value: ${{ jobs.plan.outputs.hazir }}
+      degisiklik:
+        description: "true: planda değişiklik var"
+        value: ${{ jobs.plan.outputs.degisiklik }}
+      artefakt:
+        description: "Plan artefaktının adı"
+        value: ${{ jobs.plan.outputs.artefakt }}
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  plan:
+    name: terraform plan (${{ inputs.env }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      hazir: ${{ steps.ayar.outputs.hazir }}
+      degisiklik: ${{ steps.plan.outputs.degisiklik }}
+      artefakt: ${{ steps.ayar.outputs.artefakt }}
+    env:
+      TF_ENV: ${{ inputs.env }}
+      GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+      GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      GCP_TF_STATE_BUCKET: ${{ vars.GCP_TF_STATE_BUCKET }}
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+      TF_VAR_region: ${{ vars.GCP_REGION }}
+      TF_VAR_master_authorized_networks: ${{ vars.GCP_MASTER_AUTHORIZED_NETWORKS || '[]' }}
+      TF_VAR_notification_email: ${{ secrets.GCP_NOTIFICATION_EMAIL }}
+    steps:
+      - name: Ayar ve dal denetimi
+        id: ayar
+        run: |
+          set -euo pipefail
+          echo "artefakt=tfplan-${TF_ENV}-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+          case "$TF_ENV" in dev|test|canli) ;; *) echo "::error::Bilinmeyen ortam: $TF_ENV"; exit 1 ;; esac
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::notice title=gcp-plan atlandı::Yalnız main dalından çalışır (şu an: $GITHUB_REF). Hiçbir şey çalıştırılmadı."
+            echo "hazir=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          eksik=""
+          for v in GCP_WIF_PROVIDER GCP_SERVICE_ACCOUNT GCP_PROJECT_ID GCP_REGION GCP_TF_STATE_BUCKET; do
+            [ -n "${!v}" ] || eksik="$eksik $v"
+          done
+          [ -n "$TF_VAR_notification_email" ] || eksik="$eksik GCP_NOTIFICATION_EMAIL(secret)"
+          if [ -n "$eksik" ]; then
+            echo "::notice title=gcp-plan atlandı::Depo ayarı eksik:$eksik. Hiçbir şey çalıştırılmadı. Bkz. altyapi/GCP-HAZIRLIK.md."
+            echo "hazir=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "hazir=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v6
+        if: steps.ayar.outputs.hazir == 'true'
+
+      - name: Sabit Terraform sürümünü oku
+        id: tf
+        if: steps.ayar.outputs.hazir == 'true'
+        run: echo "version=$(tr -d '[:space:]' < altyapi/terraform/.terraform-version)" >> "$GITHUB_OUTPUT"
+
+      - uses: hashicorp/setup-terraform@v3
+        if: steps.ayar.outputs.hazir == 'true'
+        with:
+          terraform_version: ${{ steps.tf.outputs.version }}
+          terraform_wrapper: false
+
+      - name: Google Cloud kimliği (WIF, anahtarsız)
+        if: steps.ayar.outputs.hazir == 'true'
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+
+      - name: terraform init (GCS durum kovası)
+        if: steps.ayar.outputs.hazir == 'true'
+        working-directory: altyapi/terraform/envs/${{ inputs.env }}
+        run: |
+          set -euo pipefail
+          terraform init -input=false -lockfile=readonly \
+            -backend-config="bucket=${GCP_TF_STATE_BUCKET}" \
+            -backend-config="prefix=terraform/${TF_ENV}/${GCP_REGION}"
+
+      - name: terraform plan (apply yok)
+        id: plan
+        if: steps.ayar.outputs.hazir == 'true'
+        working-directory: altyapi/terraform/envs/${{ inputs.env }}
+        env:
+          # CI hizmet hesabı imajları depo düzeyinde yazar (proje geneli rol gerekmez).
+          TF_VAR_registry_writer_members: '["serviceAccount:${{ vars.GCP_SERVICE_ACCOUNT }}"]'
+        run: |
+          set -euo pipefail
+          rc=0
+          terraform plan -input=false -lock-timeout=5m -detailed-exitcode -out=tfplan || rc=$?
+          case "$rc" in
+            0) echo "degisiklik=false" >> "$GITHUB_OUTPUT" ;;
+            2) echo "degisiklik=true" >> "$GITHUB_OUTPUT" ;;
+            *) exit "$rc" ;;
+          esac
+          terraform show -no-color tfplan > plan.txt
+          # Özette yalnız sayılar: plan metni e-posta gibi değerler taşıyabilir (artefakt özeldir).
+          terraform show -json tfplan | jq -r '
+            [.resource_changes[]?.change.actions | join(",")] | group_by(.) | map("| \(.[0]) | \(length) |") | .[]' \
+            > ozet.txt
+          {
+            echo "### terraform plan: ${TF_ENV} (${GCP_REGION})"
+            echo
+            echo "| eylem | kaynak sayısı |"
+            echo "|---|---|"
+            cat ozet.txt
+            echo
+            echo "Plan dosyası ve metni artefaktta. Bu iş akışı apply yapmaz."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Planı yükle
+        if: steps.ayar.outputs.hazir == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.ayar.outputs.artefakt }}
+          path: |
+            altyapi/terraform/envs/${{ inputs.env }}/tfplan
+            altyapi/terraform/envs/${{ inputs.env }}/plan.txt
+          retention-days: 7
+          if-no-files-found: error

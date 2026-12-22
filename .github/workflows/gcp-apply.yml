@@ -1,0 +1,127 @@
+name: gcp-apply
+
+# Terraform apply (Google Cloud): ücretli kaynak açar. Yalnız elle, yalnız main dalından.
+# Üç kilit: (1) `confirm` girdisi tam olarak `apply-<env>` olmalı; (2) GitHub ortamı `gcp-<env>`
+# önceden açılmış ve "required reviewers" kuralı taşıyor olmalı (yoksa iş durur; ortamı ürün sahibi açar);
+# (3) apply, plan işinin ürettiği plan dosyasını aynen uygular. Ayrıntı: altyapi/GCP-HAZIRLIK.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: "Terraform ortamı"
+        type: choice
+        options: [dev, test, canli]
+        default: dev
+      confirm:
+        description: "Onay: tam olarak apply-<env> yaz (ör. apply-dev)"
+        type: string
+        required: true
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: gcp-apply-${{ inputs.env }}
+  cancel-in-progress: false
+
+jobs:
+  onay:
+    name: onay ve ortam denetimi
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    env:
+      TF_ENV: ${{ inputs.env }}
+      CONFIRM: ${{ inputs.confirm }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Onay metni, dal ve korumalı ortam
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Yalnız main dalından çalışır (şu an: $GITHUB_REF)."; exit 1
+          fi
+          if [ "$CONFIRM" != "apply-${TF_ENV}" ]; then
+            echo "::error::Onay metni yanlış. Beklenen: apply-${TF_ENV}. Hiçbir şey çalıştırılmadı."; exit 1
+          fi
+          # Var olmayan ortam GitHub'da korumasız açılır; bu yüzden önce koruma kuralı denetlenir.
+          if ! kurallar=$(gh api "repos/${GITHUB_REPOSITORY}/environments/gcp-${TF_ENV}" --jq '[.protection_rules[]?.type] | join(",")' 2>/dev/null); then
+            echo "::error::GitHub ortamı gcp-${TF_ENV} yok ya da okunamadı. Ürün sahibi ortamı açıp required reviewers eklemeli. Hiçbir şey çalıştırılmadı."; exit 1
+          fi
+          case ",$kurallar," in
+            *,required_reviewers,*) echo "gcp-${TF_ENV}: required reviewers var." ;;
+            *) echo "::error::gcp-${TF_ENV} ortamında required reviewers kuralı yok. Hiçbir şey çalıştırılmadı."; exit 1 ;;
+          esac
+
+  plan:
+    needs: onay
+    uses: ./.github/workflows/gcp-plan.yml
+    with:
+      env: ${{ inputs.env }}
+    secrets: inherit
+
+  apply:
+    name: terraform apply (${{ inputs.env }})
+    needs: plan
+    if: needs.plan.outputs.hazir == 'true' && needs.plan.outputs.degisiklik == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: gcp-${{ inputs.env }}
+    env:
+      TF_ENV: ${{ inputs.env }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      GCP_TF_STATE_BUCKET: ${{ vars.GCP_TF_STATE_BUCKET }}
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Sabit Terraform sürümünü oku
+        id: tf
+        run: echo "version=$(tr -d '[:space:]' < altyapi/terraform/.terraform-version)" >> "$GITHUB_OUTPUT"
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ steps.tf.outputs.version }}
+          terraform_wrapper: false
+
+      - name: Dağıtım hizmet hesabını seç
+        id: sa
+        env:
+          DEPLOY_SA: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+          PLAN_SA: ${{ vars.GCP_SERVICE_ACCOUNT }}
+        run: |
+          set -euo pipefail
+          if [ -n "$DEPLOY_SA" ]; then
+            echo "email=$DEPLOY_SA" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::GCP_DEPLOY_SERVICE_ACCOUNT boş; plan hesabı kullanılıyor. Ayrı dağıtım hesabı önerilir (altyapi/GCP-HAZIRLIK.md)."
+            echo "email=$PLAN_SA" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Google Cloud kimliği (WIF, anahtarsız)
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ steps.sa.outputs.email }}
+
+      - name: Planı indir
+        uses: actions/download-artifact@v7
+        with:
+          name: ${{ needs.plan.outputs.artefakt }}
+          path: altyapi/terraform/envs/${{ inputs.env }}
+
+      - name: terraform init ve onaylı planı uygula
+        working-directory: altyapi/terraform/envs/${{ inputs.env }}
+        run: |
+          set -euo pipefail
+          terraform init -input=false -lockfile=readonly \
+            -backend-config="bucket=${GCP_TF_STATE_BUCKET}" \
+            -backend-config="prefix=terraform/${TF_ENV}/${GCP_REGION}"
+          # Kaydedilmiş plan: durum plandan sonra değiştiyse Terraform reddeder.
+          terraform apply -input=false -lock-timeout=5m tfplan
+          terraform output

@@ -28,7 +28,8 @@ Environment layout:
 
 - Environments are `dev`, `test` and `canli`. Source: `terraform/envs/` (directory names).
 - `canli` runs in two regions: `us-east4` and `europe-west2`. Source: `terraform/envs/canli/variables.tf`, validation of `region_code` in `terraform/envs/canli/main.tf`.
-- Each region has its own Terraform state prefix. Source: commented `backend "gcs"` block in `terraform/envs/canli/main.tf` (state bucket not yet created).
+- Each region has its own Terraform state prefix (`terraform/<env>/<region>`). Source: partial `backend "gcs"` block in `terraform/envs/canli/main.tf` and `.github/workflows/gcp-plan.yml` (state bucket not yet created).
+- Deploy order, IAM roles and management scripts: [`GCP-HAZIRLIK.md`](GCP-HAZIRLIK.md), `scripts/`.
 
 ## 2. Cloud SQL: point-in-time restore
 
