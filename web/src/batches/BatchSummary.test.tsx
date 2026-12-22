@@ -42,7 +42,6 @@ const dataWithNote = {
   batch: {
     id: 'b1',
     code: 'B-1',
-    workspace_id: 'w1',
     version: 7,
     tasting_note: 'Malty.',
   },
@@ -60,7 +59,7 @@ function renderSummary(onClose: () => void = vi.fn()) {
 }
 
 function renderSummaryWithNote() {
-  render(<BatchSummary summary={dataWithNote} strings={text} onClose={vi.fn()} />);
+  render(<BatchSummary summary={dataWithNote} strings={text} onClose={vi.fn()} workspaceId="w1" />);
 }
 
 afterEach(() => {
@@ -143,7 +142,7 @@ describe('BatchSummary', () => {
       expect.objectContaining({
         method: 'PATCH',
         contentType: 'application/merge-patch+json',
-        ifMatch: '7',
+        ifMatch: '"7"',
         body: { tasting_note: 'Hoppy.' },
       }),
     );
@@ -178,7 +177,7 @@ describe('BatchSummary', () => {
       expect.objectContaining({
         method: 'PATCH',
         contentType: 'application/merge-patch+json',
-        ifMatch: '8',
+        ifMatch: '"8"',
         body: { tasting_note: 'Dry.' },
       }),
     );
@@ -245,7 +244,7 @@ describe('updateTastingNote', () => {
       expect.objectContaining({
         method: 'PATCH',
         contentType: 'application/merge-patch+json',
-        ifMatch: '4',
+        ifMatch: '"4"',
         body: { tasting_note: 'Dry.' },
       }),
     );

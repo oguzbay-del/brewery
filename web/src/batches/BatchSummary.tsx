@@ -150,7 +150,7 @@ export default function BatchSummary({
 }: Props) {
   const labels = batchSummaryLabels(strings);
   const steps = toBatchStepActuals(summary);
-  const noteWorkspace = workspaceId ?? summary.batch?.workspace_id ?? null;
+  const noteWorkspace = workspaceId ?? null;
   const noteBatch = batchId ?? summary.batch?.id ?? null;
   const noteVersion = version ?? readVersion(summary);
   const noteText = readTastingNote(summary);

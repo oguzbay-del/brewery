@@ -21,8 +21,6 @@ export type BatchSummaryData = {
   batch?: {
     id: string;
     code: string;
-    /** Not in the `Batch` schema today. Read if a future contract adds it. */
-    workspace_id?: string;
     version?: number;
     tasting_note?: string | null;
   };
@@ -91,7 +89,7 @@ export function updateTastingNote(
   return apiFetch<BatchTastingNote>(`${base(workspaceId)}/batches/${encodeURIComponent(batchId)}`, {
     method: 'PATCH',
     contentType: 'application/merge-patch+json',
-    ifMatch: String(version),
+    ifMatch: `"${version}"`,
     body: patch,
     signal,
   });

@@ -10,6 +10,8 @@ vi.mock('../shell/useShellLayout', () => ({ useShellLayout: () => 'medium' }));
 const api = vi.hoisted(() => ({
   listBatches: vi.fn(),
   getBatchSummary: vi.fn(),
+  updateTastingNote: vi.fn(),
+  TASTING_NOTE_MAX: 4000,
 }));
 
 const brewDayApi = vi.hoisted(() => ({

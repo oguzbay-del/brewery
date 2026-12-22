@@ -80,7 +80,13 @@ function BatchSummaryRequest({
   if (state.kind === 'ready') {
     return (
       <div ref={summaryRef} className="batches__summary-flow">
-        <BatchSummary summary={state.summary} strings={strings} onClose={onClose} />
+        <BatchSummary
+          summary={state.summary}
+          strings={strings}
+          onClose={onClose}
+          workspaceId={workspaceId}
+          batchId={batchId}
+        />
         <ExportAction workspaceId={workspaceId} scope="batch" scopeId={batchId} />
         <button className="batches__open-brew-day" type="button" onClick={onOpenBrewDay}>
           {strings.openBrewDay}
