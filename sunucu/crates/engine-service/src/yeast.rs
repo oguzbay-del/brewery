@@ -177,13 +177,22 @@ fn map_yeast(
         .unwrap_or(reference);
     let days = yeast::age_days(package, in_recipe, reference, reference);
     let viability = yeast_viability(&f, y, form, days)?;
+    // A dry pack without a cell count (a library yeast, #1886): the cells come from the mass
+    // (spec 04 §1.5, dry by weight). The mass is the request amount, else 11 g for each pack
+    // (§1.6).
+    let dry_by_mass = y.use_packages && form == YeastForm::Dry && cells_pack <= 0.0;
+    let mass_or_volume = if dry_by_mass && amount <= 0.0 {
+        packs * yeast::DRY_PKG_G
+    } else {
+        amount
+    };
     let total = yeast::yeast_total_cells(&YeastTotalCellsInput {
-        use_pkgs: y.use_packages,
+        use_pkgs: y.use_packages && !dry_by_mass,
         cells_pkg_billion: cells_pack,
         new_amount: packs,
         form,
         // The engine reads this field as g for dry yeast and mL otherwise (proto comment).
-        amount_g_or_ml: amount,
+        amount_g_or_ml: mass_or_volume,
         cells_ml_billion: cells_ml,
     });
     let viable = yeast::viable_cells(total, viability);
@@ -723,6 +732,37 @@ mod tests {
     /// Pitch rate that makes the cells needed `cells` for 20 L of 1.06 SG wort.
     fn rate_for(cells: f64) -> f64 {
         cells / (20.0 * engine::units::to_plato(1.06))
+    }
+
+    #[tokio::test]
+    async fn dry_packs_without_a_cell_count_use_the_mass() {
+        // #1886: spec 04 §1.6 (a dry pack is 11 g) and §1.5 (10 billion cells per g).
+        let pack = |packs: f64, grams: f64, cells: f64| PitchYeast {
+            form: form(proto::YeastForm::Dry),
+            use_packages: true,
+            packs,
+            amount: grams,
+            cells_per_pack_billion: cells,
+            viability_pct: Some(98.0),
+            reference_epoch_day: REF_DAY,
+            ..Default::default()
+        };
+        let cases = [
+            (pack(1.0, 0.0, 0.0), 110.0),
+            (pack(2.0, 0.0, 0.0), 220.0),
+            // The mass of the line, when the request has it.
+            (pack(2.0, 23.0, 0.0), 230.0),
+            // A known cell count of the pack wins.
+            (pack(2.0, 23.0, 200.0), 400.0),
+        ];
+        for (y, total) in cases {
+            let r = plan(plan_req(vec![y])).await;
+            close(r.yeasts[0].total_cells_billion, total);
+            close(r.cells_available_billion, total * 0.98);
+        }
+        // A liquid pack without a count stays unknown.
+        let r = plan(plan_req(vec![liquid_pack(1.0, 0.0, 97.0)])).await;
+        close(r.cells_available_billion, 0.0);
     }
 
     #[tokio::test]

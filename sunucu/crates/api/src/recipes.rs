@@ -13,8 +13,8 @@
 //! into `equipment_snapshot` in the same way, and again at the publish.
 //!
 //! The API has no formulas. Gravities, alcohol, bitterness and colour come from the engine.
-//! TODO: `est_cells_ml` and `honey_pct` are simple ratios computed here. Move them into the engine
-//! (ADR-0006 gaps) when the engine has the per-fermentable points.
+//! TODO: `honey_pct` is a simple ratio computed here. Move it into the engine (ADR-0006 gaps) when
+//! the engine has the per-fermentable points.
 
 #![allow(clippy::too_many_lines)]
 
@@ -1133,24 +1133,6 @@ fn build_request(v: &Value) -> proto::CalculateRecipeRequest {
     }
 }
 
-/// Million viable cells per mL of wort (`est_cells_ml`: cells in billions times 1000 over the
-/// volume in mL). TODO: move into the engine.
-fn est_cells_ml(v: &Value) -> f64 {
-    let billions: f64 = lines(v, "yeasts")
-        .iter()
-        .map(|y| {
-            let per_pack = opt_num(y, "viable_cells_billion").unwrap_or_else(|| {
-                opt_num(y, "total_cells_billion").unwrap_or(0.0)
-                    * opt_num(y, "viability_pct").unwrap_or(100.0)
-                    / 100.0
-            });
-            per_pack * opt_num(y, "packs").unwrap_or(1.0)
-        })
-        .sum();
-    let volume_ml = num(v, "batch_volume_l") * 1000.0;
-    billions * 1000.0 / volume_ml.max(0.1)
-}
-
 /// Share of the fermentable extract that comes from honey, percent. The weight of a fermentable
 /// is its amount times its yield. TODO: use the OG points of the engine.
 fn honey_pct(v: &Value) -> Option<f64> {
@@ -1247,7 +1229,8 @@ fn water_json(w: &proto::RecipeWaterResponse) -> Value {
 /// The engine request of the yeast pitch plan of a version (B9): the wort volume (batch), the
 /// calculated OG and the yeast lines. `options.ale_type` (`ale`, `lager`, `hybrid`; default
 /// `ale`) selects the recommended pitch rate (spec 04 `F_R_ALE_TYPE`). A line without a package
-/// date has age 0.
+/// date has age 0. The viable cells of a pack, when the line has them, replace its total cells
+/// and its viability.
 fn pitch_request(
     v: &Value,
     request: &proto::CalculateRecipeRequest,
@@ -1270,19 +1253,24 @@ fn pitch_request(
             };
             // Grams for dry yeast, mL for the other forms; the line holds kg (or L).
             let amount = opt_num(l, "amount_kg").unwrap_or(0.0) * 1000.0;
+            let use_packages = l
+                .get("use_packages")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            let (cells_per_pack_billion, viability_pct) = match opt_num(l, "viable_cells_billion") {
+                Some(viable) if use_packages => (viable, Some(100.0)),
+                _ => (num(l, "total_cells_billion"), opt_num(l, "viability_pct")),
+            };
             proto::PitchYeast {
                 form: form as i32,
                 add_to_secondary: flag(l, "add_to_secondary"),
-                use_packages: l
-                    .get("use_packages")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(true),
+                use_packages,
                 packs: opt_num(l, "packs").unwrap_or(1.0),
-                cells_per_pack_billion: num(l, "total_cells_billion"),
+                cells_per_pack_billion,
                 amount,
                 cells_per_ml_billion: opt_num(l, "cells_per_ml_billion"),
                 dry_pitch_rate_g_per_hl: opt_num(l, "dry_pitch_rate_g_per_hl"),
-                viability_pct: opt_num(l, "viability_pct"),
+                viability_pct,
                 ..Default::default()
             }
         })
@@ -1599,6 +1587,15 @@ where
     }
 }
 
+/// `est_cells_ml` of the summary, million viable cells per mL: the figure of the yeast plan
+/// (#1886). 0 without yeast lines, `None` when the plan is not available.
+fn est_cells_ml(v: &Value, plans: &Plans) -> Option<f64> {
+    if lines(v, "yeasts").is_empty() {
+        return Some(0.0);
+    }
+    plans.yeast.as_ref().map(|y| y.pitched_m_per_ml)
+}
+
 fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value, plans: &Plans) -> Value {
     json!({
         "schema_version": 1,
@@ -1615,7 +1612,7 @@ fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value, plans
                 "name": i.name, "value": i.value, "unit": i.unit,
             })).collect::<Vec<_>>(),
         })).collect::<Vec<_>>(),
-        "est_cells_ml": est_cells_ml(v),
+        "est_cells_ml": est_cells_ml(v, plans),
         "honey_pct": honey_pct(v),
         "water": plans.water.as_ref().map(water_json),
         "water_profile": plans.water_profile.clone(),
@@ -1664,6 +1661,33 @@ async fn prepared_request(
     (request, water)
 }
 
+/// The yeast pitch plan of a version (B9) for the calculated OG; `None` without yeast lines.
+async fn yeast_plan(
+    state: &AppState,
+    tx: &mut PgConnection,
+    scope: &CalcScope,
+    v: &Value,
+    request: &proto::CalculateRecipeRequest,
+    og_sg: f64,
+) -> Option<proto::PitchPlanResponse> {
+    if lines(v, "yeasts").is_empty() {
+        return None;
+    }
+    optional_calc(
+        state,
+        tx,
+        scope,
+        "recipe_pitch",
+        pitch_request(v, request, og_sg),
+        |ch, r| async move {
+            proto::yeast_service_client::YeastServiceClient::new(ch)
+                .pitch_plan(r)
+                .await
+        },
+    )
+    .await
+}
+
 /// Calculates a version JSON with the engine. Returns the summary and where it came from.
 pub(crate) async fn calculate_json(
     state: &AppState,
@@ -1692,23 +1716,7 @@ pub(crate) async fn calculate_json(
     };
     // The yeast and priming plans need the calculated gravity and the planned volumes (B9).
     let plain = CalcScope::new(ws, Some(ctx.identity.user_id));
-    let yeast = if lines(v, "yeasts").is_empty() {
-        None
-    } else {
-        optional_calc(
-            state,
-            tx,
-            &plain,
-            "recipe_pitch",
-            pitch_request(v, &base, done.output.og_sg),
-            |ch, r| async move {
-                proto::yeast_service_client::YeastServiceClient::new(ch)
-                    .pitch_plan(r)
-                    .await
-            },
-        )
-        .await
-    };
+    let yeast = yeast_plan(state, tx, &plain, v, &base, done.output.og_sg).await;
     let carbonation = match carbonation_request(v, water.as_ref()) {
         Some(r) => optional_calc(
             state,
@@ -3204,6 +3212,7 @@ pub async fn recipe_version_adjust(
     // The water plan of the stored lines gives the pre-boil volume; the adjusted amounts change
     // the grain weight, so the preview summary carries no water plan.
     let (recipe, _) = prepared_request(&state, &mut tx, &ctx, ws, &v).await;
+    let base = recipe.clone();
     let request = proto::AdjustToTargetRequest {
         recipe: Some(recipe),
         target: target as i32,
@@ -3224,8 +3233,13 @@ pub async fn recipe_version_adjust(
             },
         )
         .await?;
-    tx.commit().await?;
     let o = &done.output;
+    // The yeast plan needs the adjusted gravity; it gives the cells of the preview summary.
+    let yeast = match o.summary.as_ref() {
+        Some(s) => yeast_plan(&state, &mut tx, &scope, &v, &base, s.og_sg).await,
+        None => None,
+    };
+    tx.commit().await?;
     let status = match proto::AdjustStatus::try_from(o.status) {
         Ok(proto::AdjustStatus::Adjusted) => "adjusted",
         Ok(proto::AdjustStatus::Unchanged) => "unchanged",
@@ -3242,7 +3256,11 @@ pub async fn recipe_version_adjust(
     adjusted["fermentables"] = with_amounts(&v, "fermentables", &o.fermentable_amounts_kg);
     adjusted["hops"] = with_amounts(&v, "hops", &hop_kg);
     let summary = o.summary.as_ref().map_or(Value::Null, |s| {
-        summary_json(s, &done.engine_version, &adjusted, &Plans::default())
+        let plans = Plans {
+            yeast,
+            ..Plans::default()
+        };
+        summary_json(s, &done.engine_version, &adjusted, &plans)
     });
     Ok(Json(json!({
         "target": body.target,

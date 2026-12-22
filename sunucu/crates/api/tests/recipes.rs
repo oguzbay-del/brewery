@@ -148,8 +148,10 @@ async fn recipe_to_calculation_to_publish_keeps_old_version(pool: PgPool) {
     let og = c.body["og_sg"].as_f64().unwrap();
     assert!(og > 1.040 && og < 1.080, "og {og}");
     assert!(c.body["ibu"].as_f64().unwrap() > 10.0);
-    // 200 billion cells in 20 L = 10 million per mL.
-    assert!((c.body["est_cells_ml"].as_f64().unwrap() - 10.0).abs() < 1e-9);
+    // 200 billion cells, 98 % viable (new dry yeast, formuller/04 §1.2), in 20 L = 9.8 million
+    // viable cells per mL, as in the yeast plan (#1886).
+    assert!((c.body["est_cells_ml"].as_f64().unwrap() - 9.8).abs() < 1e-9);
+    assert_eq!(c.body["est_cells_ml"], c.body["yeast"]["pitched_m_per_ml"]);
 
     // Publish.
     let draft = get(&w, &format!("/recipe-versions/{v1}")).await;
@@ -1760,5 +1762,44 @@ async fn extract_recipe_without_equipment_has_a_gravity(pool: PgPool) {
     .await;
     assert_eq!(s.status, StatusCode::OK, "{}", s.body);
     assert!((f(&s.body["summary"]["og_sg"]) - f(&c["og_sg"])).abs() < 1e-9);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn library_dry_yeast_has_cells(pool: PgPool) {
+    // #1886: a library dry yeast has no cell count. One 11 g pack holds 110 billion cells
+    // (formuller/04 §1.5, §1.6), 98 % viable (§1.2).
+    let w = world(&pool).await;
+    let yeast = post(
+        &w,
+        "/ingredients",
+        json!({"kind": "yeast", "name": "SafAle US-05",
+               "detail": {"form": "dry", "min_attenuation_pct": 78.0,
+                   "max_attenuation_pct": 82.0, "dry_pitch_rate_g_per_hl": 65.0}}),
+    )
+    .await;
+    assert_eq!(yeast.status, StatusCode::CREATED, "{}", yeast.body);
+    for line in [
+        json!({"ingredient_id": yeast.body["id"], "packs": 1.0, "amount_kg": 0.011}),
+        json!({"ingredient_id": yeast.body["id"], "packs": 1.0}),
+    ] {
+        let mut body = ipa();
+        body["version"]["yeasts"] = json!([line]);
+        let v = draft_of(&w, body).await;
+        let c = calculated(&w, &v).await;
+        let cells = f(&c["yeast"]["cells_available_billion"]);
+        assert!((cells - 107.8).abs() < 1e-9, "{cells}");
+        assert!((f(&c["est_cells_ml"]) - 5.39).abs() < 1e-9, "{c}");
+        assert_eq!(c["est_cells_ml"], c["yeast"]["pitched_m_per_ml"]);
+
+        // The target adjust preview shows the same cells.
+        let a = post(
+            &w,
+            &format!("/recipe-versions/{v}/adjust"),
+            json!({"target": "ibu", "value": 30.0}),
+        )
+        .await;
+        assert_eq!(a.status, StatusCode::OK, "{}", a.body);
+        assert_eq!(a.body["summary"]["est_cells_ml"], c["est_cells_ml"]);
+    }
 }
 
