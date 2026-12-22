@@ -3005,7 +3005,7 @@ fn times_engine_factor(v: &Value, key: &str, fields: &[&str], factor: f64) -> Va
 /// The header of the scaled version: batch and boil volume, efficiency and, with a target
 /// equipment, its snapshot. With a target equipment that sets both volumes, the boil volume is
 /// the equipment boil volume for the new batch volume; else the current boil volume times the
-/// volume ratio.
+/// volume ratio. Neither set: no boil volume (the calculation takes the water plan value).
 fn scaled_header(v: &Value, volume: f64, factor: f64, equipment: Option<&Value>) -> Value {
     let mut scaled = v.clone();
     scaled["batch_volume_l"] = json!(volume);
@@ -3013,8 +3013,8 @@ fn scaled_header(v: &Value, volume: f64, factor: f64, equipment: Option<&Value>)
         let batch = opt_num(eq, "batch_volume_l").filter(|b| *b > 0.0)?;
         opt_num(eq, "boil_volume_l").map(|boil| boil * volume / batch)
     });
-    if let Some(b) = opt_num(v, "boil_volume_l") {
-        scaled["boil_volume_l"] = json!(eq_boil.unwrap_or(b * factor));
+    if let Some(b) = eq_boil.or_else(|| opt_num(v, "boil_volume_l").map(|b| b * factor)) {
+        scaled["boil_volume_l"] = json!(b);
     }
     if let Some(eq) = equipment {
         if let Some(eff) = opt_num(eq, "efficiency_pct") {
@@ -3090,14 +3090,15 @@ pub async fn recipe_version_scale(
     // `recipe_version_calculate`, the target header from the scaled version.
     let mut scaled = scaled_header(&v, volume, factor, equipment.as_ref());
     let (source, _) = prepared_request(&state, &mut tx, &ctx, ws, &v).await;
-    let target = build_request(&scaled);
+    // With the water plan of the target: its boil volume is the one the summary below uses.
+    let (target, _) = prepared_request(&state, &mut tx, &ctx, ws, &scaled).await;
     let request = proto::ScaleRecipeRequest {
         mode: match mode {
             RecipeScaleMode::Target => proto::ScaleMode::Target,
             RecipeScaleMode::Ratio => proto::ScaleMode::Ratio,
         } as i32,
         batch_volume_l: volume,
-        boil_volume_l: opt_num(&scaled, "boil_volume_l").unwrap_or(source.boil_volume_l * factor),
+        boil_volume_l: target.boil_volume_l,
         efficiency_pct: target.efficiency_pct,
         equipment: target.equipment,
         conversion_efficiency_pct: target.conversion_efficiency_pct,

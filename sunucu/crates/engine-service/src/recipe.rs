@@ -368,6 +368,7 @@ fn result_formulas(
             ibu_formula(equation),
             vec![
                 formula_input("batch_volume_l", r.batch_volume_l, "L"),
+                formula_input("trub_loss_l", eq.trub_loss_l, "L"),
                 formula_input("boil_volume_l", r.boil_volume_l, "L"),
                 formula_input("boil_time_min", r.boil_time_min, "min"),
                 formula_input("altitude_m", eq.altitude_m, "m"),
@@ -910,6 +911,14 @@ mod tests {
             "boil",
             input_of(ibu, "boil_volume_l").value,
             convert::floz_to_l(768.0),
+        );
+        // #1890: the IBU volume is batch + trub (spec 02 §5.3).
+        r.equipment.as_mut().unwrap().trub_loss_l = 1.5;
+        let trub = calc(r.clone()).await.unwrap();
+        close(
+            "trub",
+            input_of(&trub.formulas[3], "trub_loss_l").value,
+            1.5,
         );
         r.ibu_equation = IbuEquation::Rager as i32;
         let rager = calc(r).await.unwrap();
