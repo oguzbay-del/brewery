@@ -1,11 +1,24 @@
 import SwiftUI
 
+/// Live services for the E01 "start from template" action (T3.11).
+struct RecipeTemplateFlow: Sendable {
+    let templates: any RecipeTemplateService
+    let editor: any RecipeEditorService
+}
+
 struct IPadE01E10View: View {
     @State private var store: IPadE01E10Store
     @SceneStorage("ipad.e01e10.screen") private var screenRaw = IPadScreenKey.e01.rawValue
     @SceneStorage("ipad.e01e10.inspector") private var showInspector = false
+    @State private var showTemplates = false
+    private let templateFlow: RecipeTemplateFlow?
 
-    init(initialScreen: IPadScreenKey = .e01, service: any IPadE01E10Service) {
+    init(
+        initialScreen: IPadScreenKey = .e01,
+        service: any IPadE01E10Service,
+        templateFlow: RecipeTemplateFlow? = nil
+    ) {
+        self.templateFlow = templateFlow
         _store = State(initialValue: IPadE01E10Store(service: service))
         _screenRaw = SceneStorage(
             wrappedValue: initialScreen.rawValue,
@@ -61,6 +74,11 @@ struct IPadE01E10View: View {
                 }
         }
         .tint(DemlemeColor.tint)
+        .sheet(isPresented: $showTemplates) {
+            if let templateFlow {
+                RecipeTemplateSheet(templates: templateFlow.templates, editor: templateFlow.editor, isPad: true)
+            }
+        }
     }
 
     @ViewBuilder
@@ -126,6 +144,16 @@ struct IPadE01E10View: View {
                         .font(.largeTitle.bold())
                         .foregroundStyle(DemlemeColor.label)
                         .accessibilityIdentifier("ipad.package.detail_title")
+                }
+
+                if selectedScreen == .e01, templateFlow != nil {
+                    Button {
+                        showTemplates = true
+                    } label: {
+                        Label(UiText.text("recipe_wizard.start_template"), systemImage: "doc.on.doc")
+                    }
+                    .buttonStyle(.gristoraPrimary)
+                    .accessibilityIdentifier("ipad.e01.start_template")
                 }
 
                 if selectedScreen == .e10 {
