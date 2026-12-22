@@ -1,0 +1,122 @@
+import SwiftUI
+
+/// One compact iPhone screen with its live loader: loading, error with retry, empty and ready
+/// states. A completed E19 task loads the screen again, so the list shows the server state.
+struct PhoneLiveCompactDestination: View {
+    let screen: PhoneMoreScreen
+    let loader: any PhonePresentationLoading
+    var completer: (any PhoneTodayTaskCompleting)?
+
+    @State private var phase: Phase = .loading
+    @State private var attempt = 0
+
+    enum Phase: Equatable {
+        case loading
+        case ready(PhoneCompactPresentation)
+        case failed
+    }
+
+    var body: some View {
+        content
+            .navigationTitle(PhoneMoreText.title(screen))
+            .task(id: attempt) { await load() }
+            .refreshable { await load() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch phase {
+        case .loading:
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityIdentifier("phone.\(screen.rawValue).loading")
+        case .failed:
+            Callout(
+                tone: .error,
+                title: PhoneMoreText.text("error"),
+                action: CalloutAction(title: PhoneMoreText.text("retry")) { attempt += 1 }
+            )
+            .padding(DemlemeMetric.space4)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .accessibilityIdentifier("phone.\(screen.rawValue).error")
+        case .ready(let presentation):
+            if presentation.sections.isEmpty {
+                ContentUnavailableView(
+                    PhoneMoreText.text("empty_\(screen.rawValue)"),
+                    systemImage: "tray",
+                    description: Text(PhoneMoreText.text("empty_message"))
+                )
+                .accessibilityIdentifier("phone.\(screen.rawValue).empty")
+            } else {
+                PhoneCompactScreen(
+                    presentation: presentation,
+                    onAction: { _ in },
+                    onCompleteTodayTask: completeTask
+                )
+            }
+        }
+    }
+
+    private var completeTask: ((PhoneCompactAction) async throws -> Void)? {
+        guard let completer else { return nil }
+        return { @MainActor action in
+            try await completer.complete(action)
+            attempt += 1
+        }
+    }
+
+    private func load() async {
+        if case .ready = phase {} else { phase = .loading }
+        do {
+            phase = .ready(try await loader.load())
+        } catch is CancellationError {
+            return
+        } catch {
+            phase = .failed
+        }
+    }
+}
+
+/// E61 (`pane-bk`): the notification inbox with the live service. An action loads the list again.
+struct PhoneLiveNotificationsDestination: View {
+    let service: any PhoneNotificationsLoading
+
+    @State private var items: [PhoneNotificationItem] = []
+    @State private var historySelected = false
+    @State private var coordinator = PhoneActionCoordinator()
+    @State private var loadFailed = false
+
+    var body: some View {
+        PhoneNotificationsView(
+            text: PhoneNotificationsText(
+                title: PhoneMoreText.title(.e61),
+                activeTab: PhoneMoreText.text("notifications_active"),
+                historyTab: PhoneMoreText.text("notifications_history"),
+                emptyMessage: PhoneMoreText.text(loadFailed ? "error" : "empty_e61"),
+                errorTitle: PhoneMoreText.text("error")
+            ),
+            items: items,
+            historySelected: $historySelected,
+            coordinator: coordinator,
+            errorText: { _ in PhoneMoreText.text("error") },
+            perform: { @MainActor id, action in
+                try await service.perform(notificationID: id, action: action)
+                await load()
+            }
+        )
+        .task(id: historySelected) { await load() }
+        .refreshable { await load() }
+    }
+
+    private func load() async {
+        do {
+            items = try await service.items(history: historySelected)
+            loadFailed = false
+        } catch is CancellationError {
+            return
+        } catch {
+            items = []
+            loadFailed = true
+        }
+    }
+}
