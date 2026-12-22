@@ -863,6 +863,18 @@ async fn vessel_pairing_validates_workspace_and_requires_explicit_target_switch(
     )
     .await;
     assert_eq!(deleted.status, StatusCode::UNPROCESSABLE_ENTITY);
+    // A device on a deleted vessel can still change other fields; the stored link is not checked again.
+    let renamed = call_as(
+        &w,
+        w.admin,
+        "PATCH",
+        &format!("/devices/{}", created.body["id"].as_str().unwrap()),
+        Some(json!({"name": "Tank 2"})),
+        &[],
+    )
+    .await;
+    assert_eq!(renamed.status, StatusCode::OK, "{}", renamed.body);
+    assert_eq!(renamed.body["vessel_id"], vessel.to_string());
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]

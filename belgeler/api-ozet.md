@@ -154,7 +154,7 @@ Devices: registration, pairing and the data address key
 | POST | `/v1/workspaces/{workspace_id}/devices` | Registers a device and returns its key once. The key is part of the data address. | devices.manage |  |  |
 | DELETE | `/v1/workspaces/{workspace_id}/devices/{id}` | Deletes a device (soft delete). Its data address stops working at once. | devices.manage |  |  |
 | GET | `/v1/workspaces/{workspace_id}/devices/{id}` | Reads a device. | recipe.view |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/devices/{id}` | Changes the name, the calibration or the paired batch (`null` unpairs). `If-Match` is optional: each reading also changes the version. | devices.manage |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/devices/{id}` | Changes the name, calibration or target (`null` unpairs). Clear the previous target explicitly when switching between a batch and a vessel. `If-Match` is optional: each reading also changes the version. | devices.manage |  |  |
 | POST | `/v1/workspaces/{workspace_id}/devices/{id}/rotate-key` | Makes a new key and returns it once. The old key stops working at once. Needs the second step when the auth services run. | devices.manage |  |  |
 
 ## events

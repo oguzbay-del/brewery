@@ -56,7 +56,7 @@ pub struct Device {
     pub name: String,
     /// The paired batch.
     pub batch_id: Option<Uuid>,
-    /// Vessel to pair with. Cannot be combined with `batch_id`.
+    /// The paired vessel. A device has a batch or a vessel, not both.
     pub vessel_id: Option<Uuid>,
     /// Calibration record, for example `{"schema_version": 1, "gravity_unit": "plato"}`.
     #[schema(value_type = Option<Object>)]
@@ -462,7 +462,7 @@ pub async fn device_update(
     if let Some(b) = batch_id.filter(|b| Some(*b) != before.batch_id) {
         check_batch(&mut tx, b).await?;
     }
-    if let Some(v) = vessel_id {
+    if let Some(v) = vessel_id.filter(|v| Some(*v) != before.vessel_id) {
         check_vessel(&mut tx, v).await?;
     }
     sqlx::query(

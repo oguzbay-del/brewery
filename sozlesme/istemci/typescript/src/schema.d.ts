@@ -1599,7 +1599,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Changes the name, the calibration or the paired batch (`null` unpairs). `If-Match` is
+         * Changes the name, calibration or target (`null` unpairs). Clear the previous target
+         *     explicitly when switching between a batch and a vessel. `If-Match` is
          *     optional: each reading also changes the version.
          */
         patch: operations["device_update"];
@@ -5820,6 +5821,11 @@ export interface components {
              * @description Version (`ETag`).
              */
             version: number;
+            /**
+             * Format: uuid
+             * @description The paired vessel. A device has a batch or a vessel, not both.
+             */
+            vessel_id?: string | null;
         };
         /** @description Body of `POST /v1/workspaces/{ws}/shared-devices/{id}/rotate-key`. */
         DeviceKeyRotate: {
@@ -7313,6 +7319,11 @@ export interface components {
             kind: string;
             /** @description Name (1 to 200 characters). */
             name: string;
+            /**
+             * Format: uuid
+             * @description Vessel to pair with. Cannot be combined with `batch_id`.
+             */
+            vessel_id?: string | null;
         };
         /** @description Body of a new draft. */
         NewDraft: {
@@ -8012,6 +8023,11 @@ export interface components {
                  * @description Version (`ETag`).
                  */
                 version: number;
+                /**
+                 * Format: uuid
+                 * @description The paired vessel. A device has a batch or a vessel, not both.
+                 */
+                vessel_id?: string | null;
             }[];
             /** @description Cursor of the next page; `null` on the last page. */
             next_cursor?: string | null;
@@ -24957,7 +24973,8 @@ export interface operations {
                      *           "last_data_at": "2026-11-21T10:15:00Z",
                      *           "name": "Green iSpindel",
                      *           "updated_at": "2026-11-21T10:15:00Z",
-                     *           "version": 3
+                     *           "version": 3,
+                     *           "vessel_id": null
                      *         }
                      *       ],
                      *       "next_cursor": null
@@ -25092,7 +25109,8 @@ export interface operations {
                      *       "last_data_at": "2026-11-21T10:15:00Z",
                      *       "name": "Green iSpindel",
                      *       "updated_at": "2026-11-21T10:15:00Z",
-                     *       "version": 3
+                     *       "version": 3,
+                     *       "vessel_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["DeviceWithKey"];
@@ -25255,7 +25273,8 @@ export interface operations {
                      *       "last_data_at": "2026-11-21T10:15:00Z",
                      *       "name": "Green iSpindel",
                      *       "updated_at": "2026-11-21T10:15:00Z",
-                     *       "version": 3
+                     *       "version": 3,
+                     *       "vessel_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["Device"];
@@ -25537,7 +25556,8 @@ export interface operations {
                      *       "last_data_at": "2026-11-21T10:15:00Z",
                      *       "name": "Green iSpindel",
                      *       "updated_at": "2026-11-21T10:15:00Z",
-                     *       "version": 3
+                     *       "version": 3,
+                     *       "vessel_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["Device"];
@@ -25703,7 +25723,8 @@ export interface operations {
                      *       "last_data_at": "2026-11-21T10:15:00Z",
                      *       "name": "Green iSpindel",
                      *       "updated_at": "2026-11-21T10:15:00Z",
-                     *       "version": 3
+                     *       "version": 3,
+                     *       "vessel_id": null
                      *     }
                      */
                     "application/json": components["schemas"]["DeviceWithKey"];
