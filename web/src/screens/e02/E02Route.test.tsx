@@ -34,6 +34,22 @@ vi.mock('./api', () => ({
   publishVersion: vi.fn(),
   submitForReview: vi.fn(),
 }));
+vi.mock('../../recipes/adjust/TargetAdjustPanel', async () => {
+  const React = await import('react');
+  return {
+    TargetAdjustPanel: (props: { workspaceId: string; versionId: string; onSaved?: () => void }) =>
+      React.createElement(
+        'div',
+        { 'data-testid': 'target-adjust' },
+        `${props.workspaceId}/${props.versionId}`,
+        React.createElement(
+          'button',
+          { type: 'button', onClick: () => props.onSaved?.() },
+          'adjust-saved',
+        ),
+      ),
+  };
+});
 vi.mock('../../recipes/editor/RecipeVersionReader', async () => {
   const React = await import('react');
   return {
@@ -216,6 +232,61 @@ describe('E02Route', () => {
     expect(await screen.findByText(text.draftLoadFailed)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: text.retry }));
     expect(await screen.findByText(text.noDraft)).toBeInTheDocument();
+  });
+
+  it('shows the target adjust panel for the draft', async () => {
+    vi.mocked(getRecipe).mockResolvedValue(recipe('version-1'));
+    vi.mocked(getVersionWithEtag).mockResolvedValue({ version: draftVersion, etag: '"3"' });
+    renderRoute();
+
+    const panel = await screen.findByTestId('target-adjust');
+    expect(panel).toHaveTextContent('ws-1/version-1');
+  });
+
+  it('does not show the target adjust panel without the edit permission', async () => {
+    mocks.workspace = {
+      status: 'ready',
+      workspaceId: 'ws-1',
+      mode: 'home',
+      permissions: ['cost.view'],
+    };
+    vi.mocked(getRecipe).mockResolvedValue(recipe('version-1'));
+    vi.mocked(getVersionWithEtag).mockResolvedValue({ version: draftVersion, etag: '"3"' });
+    renderRoute();
+
+    await waitFor(() => expect(getVersionWithEtag).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByText(text.loadingDraft)).not.toBeInTheDocument());
+    expect(screen.queryByTestId('target-adjust')).not.toBeInTheDocument();
+  });
+
+  it('loads the draft and its ETag again after the target adjust panel saves', async () => {
+    vi.mocked(getRecipe).mockResolvedValue(recipe('version-1'));
+    vi.mocked(getVersionWithEtag)
+      .mockResolvedValueOnce({ version: draftVersion, etag: '"3"' })
+      .mockResolvedValueOnce({ version: draftVersion, etag: '"9"' });
+    vi.mocked(updateRecipeDraft).mockResolvedValue({ body: {}, etag: '"10"' });
+    renderRoute();
+
+    const panel = await screen.findByTestId('target-adjust');
+    fireEvent.click(within(panel).getByRole('button', { name: 'adjust-saved' }));
+
+    await waitFor(() => expect(getVersionWithEtag).toHaveBeenCalledTimes(2));
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: `${lines.addLine}: ${lines.fermentables}` }),
+    );
+    const line = screen.getByRole('group', { name: lines.lineLabel(lines.fermentables, 1) });
+    fireEvent.change(within(line).getByRole('textbox', { name: lines.name }), {
+      target: { value: 'Pale malt' },
+    });
+    fireEvent.change(within(line).getByRole('textbox', { name: lines.amountKg }), {
+      target: { value: '4.5' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: draftLabels.save }));
+
+    await waitFor(() => expect(updateRecipeDraft).toHaveBeenCalledTimes(1));
+    // The new ETag of the reloaded draft, not the stale one of the first load.
+    expect(vi.mocked(updateRecipeDraft).mock.calls[0]?.[3]).toBe('"9"');
   });
 });
 

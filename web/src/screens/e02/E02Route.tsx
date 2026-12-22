@@ -9,6 +9,7 @@ import { useLocale } from '../../i18n/locale';
 import { useTranslate } from '../../i18n/useText';
 import { Callout } from '../../kit';
 import { useModuleAccess } from '../../modules/ModulesProvider';
+import { TargetAdjustPanel } from '../../recipes/adjust/TargetAdjustPanel';
 import type { VersionInput } from '../../recipes/draft/api';
 import { RecipeLineEditor } from '../../recipes/draft/lines/RecipeLineEditor';
 import { lineEditorText } from '../../recipes/draft/lines/text';
@@ -289,6 +290,18 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
             }}
             onCancel={reload}
           />
+          {permission === 'allowed' && (
+            <TargetAdjustPanel
+              workspaceId={workspaceId}
+              versionId={current.version.id}
+              onSaved={() => {
+                // The panel saved new amounts in the draft: load the draft and its ETag again so
+                // that the next save does not get 412.
+                reload();
+                onChanged();
+              }}
+            />
+          )}
           <PublishPanel
             workspaceId={workspaceId}
             versionId={current.version.id}
