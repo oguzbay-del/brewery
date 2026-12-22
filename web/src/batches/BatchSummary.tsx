@@ -1,10 +1,23 @@
-import type { BatchSummaryData } from './api';
-import { batchSummaryLabels, type BatchSummaryBaseLabels } from './text';
+import { useState } from 'react';
+
+import { ApiError } from '../api/errors';
+import { TASTING_NOTE_MAX, updateTastingNote, type BatchSummaryData } from './api';
+import {
+  batchSummaryLabels,
+  type BatchSummaryBaseLabels,
+  type BatchTastingNoteLabels,
+} from './text';
 
 interface Props {
   summary: BatchSummaryData;
   strings: BatchSummaryBaseLabels;
   onClose: () => void;
+  /** The workspace identifier. The batch record in the summary is the default. */
+  workspaceId?: string;
+  /** The batch identifier. The batch record in the summary is the default. */
+  batchId?: string;
+  /** The batch version for `If-Match`. The batch record in the summary is the default. */
+  version?: number;
 }
 
 function numberValue(value: unknown): string {
@@ -28,9 +41,121 @@ function toBatchStepActuals(summary: BatchSummaryData) {
   }));
 }
 
-export default function BatchSummary({ summary, strings, onClose }: Props) {
+function readTastingNote(summary: BatchSummaryData): string {
+  const note = summary.tasting_note ?? summary.batch?.tasting_note ?? null;
+  return typeof note === 'string' ? note : '';
+}
+
+function readVersion(summary: BatchSummaryData): number | null {
+  return finiteNumber(summary.batch?.version);
+}
+
+function tastingNoteErrorText(cause: unknown, labels: BatchTastingNoteLabels): string {
+  const status = cause instanceof ApiError ? cause.status : null;
+  if (status === 409) return labels.tastingNoteClosed;
+  if (status === 412) return labels.tastingNoteStale;
+  if (status === 403) return labels.tastingNoteForbidden;
+  return labels.tastingNoteError;
+}
+
+interface TastingNoteEditorProps {
+  workspaceId: string | null;
+  batchId: string | null;
+  note: string;
+  version: number | null;
+  labels: BatchTastingNoteLabels;
+}
+
+function TastingNoteEditor({
+  workspaceId,
+  batchId,
+  note,
+  version,
+  labels,
+}: TastingNoteEditorProps) {
+  const [savedNote, setSavedNote] = useState(note);
+  const [draft, setDraft] = useState(note);
+  const [currentVersion, setCurrentVersion] = useState(version);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const fieldId = `tasting-note-${batchId ?? 'batch'}`;
+  const canEdit = workspaceId !== null && batchId !== null && currentVersion !== null;
+
+  async function handleSave() {
+    if (workspaceId === null || batchId === null || currentVersion === null) {
+      return;
+    }
+    setSaving(true);
+    setSaved(false);
+    setError(null);
+    try {
+      const response = await updateTastingNote(workspaceId, batchId, draft, currentVersion);
+      const nextNote = typeof response.tasting_note === 'string' ? response.tasting_note : draft;
+      setSavedNote(nextNote);
+      setDraft(nextNote);
+      if (typeof response.version === 'number' && Number.isFinite(response.version)) {
+        setCurrentVersion(response.version);
+      }
+      setSaved(true);
+    } catch (cause) {
+      setError(tastingNoteErrorText(cause, labels));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section className="batches__note" aria-label={labels.tastingNote}>
+      <h3>{labels.tastingNote}</h3>
+      <p className="batches__note-value">
+        {savedNote.length > 0 ? savedNote : labels.tastingNoteEmpty}
+      </p>
+      <label htmlFor={fieldId}>{labels.tastingNoteField}</label>
+      <textarea
+        id={fieldId}
+        value={draft}
+        rows={4}
+        maxLength={TASTING_NOTE_MAX}
+        disabled={!canEdit || saving}
+        onChange={(event) => {
+          setDraft(event.target.value);
+          setSaved(false);
+        }}
+      />
+      <button
+        type="button"
+        onClick={() => {
+          void handleSave();
+        }}
+        disabled={!canEdit || saving}
+      >
+        {saving ? labels.tastingNoteSaving : labels.tastingNoteSave}
+      </button>
+      {canEdit ? null : <p className="batches__note-hint">{labels.tastingNoteReadOnly}</p>}
+      {saved ? <p role="status">{labels.tastingNoteSaved}</p> : null}
+      {error === null ? null : <p role="alert">{error}</p>}
+    </section>
+  );
+}
+
+export default function BatchSummary({
+  summary,
+  strings,
+  onClose,
+  workspaceId,
+  batchId,
+  version,
+}: Props) {
   const labels = batchSummaryLabels(strings);
   const steps = toBatchStepActuals(summary);
+  const noteWorkspace = workspaceId ?? summary.batch?.workspace_id ?? null;
+  const noteBatch = batchId ?? summary.batch?.id ?? null;
+  const noteVersion = version ?? readVersion(summary);
+  const noteText = readTastingNote(summary);
+  // The editor starts again with the server note when the note or the version changes.
+  const noteKey = [noteWorkspace, noteBatch, noteVersion, noteText].join('|');
 
   return (
     <aside className="batches__summary" aria-label={labels.summary}>
@@ -73,6 +198,14 @@ export default function BatchSummary({ summary, strings, onClose }: Props) {
           )}
         </tbody>
       </table>
+      <TastingNoteEditor
+        key={noteKey}
+        workspaceId={noteWorkspace}
+        batchId={noteBatch}
+        note={noteText}
+        version={noteVersion}
+        labels={labels}
+      />
     </aside>
   );
 }
