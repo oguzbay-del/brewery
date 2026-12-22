@@ -33,7 +33,8 @@ export const photos = {
   "feature-analytics-reports": { en: "Five glasses of amber beer in a row, from lighter to darker, for batch comparison.", tr: "Parti karşılaştırması için açıktan koyuya sıralanmış beş bardak amber bira." },
 } as const;
 
-const featureFallback: Record<string, PhotoKey> = {};
+// No own photo yet: reuse the batch-comparison photo, which fits the page example.
+const featureFallback: Record<string, PhotoKey> = { "connect-your-ai-agent": "feature-analytics-reports" };
 
 export function featurePhoto(slug: string): PhotoKey | undefined {
   const key = `feature-${slug}`;

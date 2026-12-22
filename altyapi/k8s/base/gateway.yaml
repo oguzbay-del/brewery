@@ -1,6 +1,6 @@
 # Kenar girişi: Gateway API (açık standart; T2.32d). Uygulama ortama göre seçilir (gatewayClassName);
 # yerelde ve ADR-0009'a göre Istio. Gateway CRD'leri kümede önceden kurulu olmalıdır.
-# Herkese açık dinleyici (`genel`) `/v1` yollarını ve OAuth'un tam yollarını sunar. `/internal`
+# Herkese açık dinleyici (`genel`) `/v1` yollarını, `/mcp`'yi ve OAuth'un tam yollarını sunar. `/internal`
 # için kural yoktur, bu yüzden 404 döner. Yeni bir herkese açık yol eklenirse bir HTTPRoute'a
 # açıkça yazılır.
 apiVersion: gateway.networking.k8s.io/v1
@@ -58,6 +58,11 @@ spec:
     - matches:
         - path: { type: Exact, value: /.well-known/oauth-protected-resource/mcp }
         - path: { type: Exact, value: /.well-known/oauth-protected-resource/v1 }
+      backendRefs:
+        - { name: api, port: 8080 }
+    # MCP sunucusu (ADR-0015 madde 1.2): tek uç, tam eşleşme; `api.` konağında.
+    - matches:
+        - path: { type: Exact, value: /mcp }
       backendRefs:
         - { name: api, port: 8080 }
 ---

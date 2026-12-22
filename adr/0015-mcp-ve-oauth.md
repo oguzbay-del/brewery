@@ -31,7 +31,12 @@ Kaynak: [MCP Authorization](https://modelcontextprotocol.io/specification/2026-0
 - Yanıtta `iss` parametresi (RFC 9207) önerilir; ileride zorunlu olması beklenir.
 - Yetersiz kapsamda `403` ve `WWW-Authenticate: Bearer error="insufficient_scope", scope="..."` önerilir. Bir işlem için gereken bütün kapsamlar tek yanıtta verilir. `offline_access` korunan kaynağın `scopes_supported` listesine yazılmaz.
 
-Şunlar birincil kaynaktan doğrulanmadı: Streamable HTTP aktarımının `2026-07-28` sürümündeki başlık ve oturum ayrıntıları (`Mcp-Method`, `MCP-Protocol-Version`) `to be verified`; Claude ve ChatGPT istemcilerinin bugün CIMD mi DCR mi kullandığı `to be verified`; araç ek bilgilerinin (`readOnlyHint`, `destructiveHint`) güncel adları `to be verified`.
+M3'te birincil kaynaktan doğrulandı (22 Aralık 2026; [Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http), [Versioning](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning), [Tools](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)):
+- `2026-07-28` oturumsuzdur: `initialize` el sıkışması, `Mcp-Session-Id` ve `GET` akışı kaldırıldı. Her istek `MCP-Protocol-Version`, `Mcp-Method` ve (araç çağrısında) `Mcp-Name` başlığını taşır; sunucu bunları gövdeyle karşılaştırır. `server/discover` zorunludur.
+- Eski sürümler (`2025-11-25` ve öncesi) `initialize` ile açılır. Sunucumuz iki dönemi aynı uçta destekler; oturum kimliği vermez, SSE açmaz.
+- Araç ek bilgilerinin adları `readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`'tir.
+
+Hâlâ `to be verified`: Claude ve ChatGPT istemcilerinin bugün CIMD mi DCR mi kullandığı (ikisi de açık; gerçek istemciyle deneme test ortamı ister).
 
 ## Karar
 
@@ -162,7 +167,7 @@ Notlar:
    - Yanıt başına en çok 64 KiB; liste araçları sayfalıdır (ADR-0008 madde 4), sayfa en çok 50 kayıt.
    - Denetim karakterleri, Unicode yön karakterleri (bidi) ve görünmez karakterler (U+200B–U+200F, U+2060–U+206F, U+FEFF, etiket karakterleri U+E0000–U+E007F) çıktıdan çıkarılır.
    - Markdown görsel ve bağlantı sözdizimi kaçışlanır; çıktıda dış alan adına bağlantı yoktur. Neden: görsel bağlantısı, ajanın veriyi adres parametresiyle sızdırma yoludur.
-4. **Yazma onayı:** yazma araçları ek bilgilerde yıkıcı olmayan yazma, okuma araçları salt okunur olarak işaretlenir (adlar `to be verified`). İstemci kullanıcıdan onay isteyebilir; bu istemcinin işidir, güvenlik bu işarete dayanmaz.
+4. **Yazma onayı:** yazma araçları ek bilgilerde yıkıcı olmayan yazma (`destructiveHint: false`), okuma araçları salt okunur (`readOnlyHint: true`) olarak işaretlenir. İstemci kullanıcıdan onay isteyebilir; bu istemcinin işidir, güvenlik bu işarete dayanmaz.
 5. **Çalışma alanları arası sızma:**
    - Belirteç tek çalışma alanına bağlıdır (madde 3.2); araçta çalışma alanı parametresi yoktur.
    - Her araç çağrısı `SET LOCAL` ile o çalışma alanı bağlamında çalışır; RLS ikinci katmandır (ADR-0007 madde 2).

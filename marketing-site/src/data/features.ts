@@ -37,7 +37,25 @@ export type FeatureCapability = {
  * a producer question, 3–4 main capabilities, the Business/Home difference
  * and the feature to read next. The full `sections` list stays unchanged.
  */
+/**
+ * Extra blocks of the "Connect your AI agent" page: an example conversation,
+ * the limits, the connection steps and the brewery controls.
+ */
+export type FeatureAgentBlocks = {
+  example: {
+    question: string;
+    reading: string;
+    columns: string[];
+    rows: string[][];
+    answer: string[];
+  };
+  cannot: { title: string; text: string }[];
+  steps: { title: string; text: string }[];
+  controls: { title: string; text: string }[];
+};
+
 export type FeatureStory = {
+  agent?: FeatureAgentBlocks;
   question: string;
   capabilities: FeatureCapability[];
   modes: { business: string; home: string };
@@ -232,6 +250,21 @@ const featureBase: FeatureBase[] = [
       { heading: "Professional sensors", intro: "The Business roadmap considers a tank-level monitoring workflow.", items: ["Planned measurement context may include gravity, pH, dissolved oxygen and pressure.", "Planned tank assignment and connection-status context.", "Potential API or CSV ingestion for professional sensors, subject to connector implementation and validation.", "Read-only industrial-gateway connectivity for protocols such as Modbus TCP, OPC UA and MQTT remains a planned direction, subject to implementation and security review.", "Sending control commands to equipment is outside scope"] },
       { heading: "Data use and reliability", intro: "The intended design aims to keep recorded measurements useful when a sensor connection is interrupted.", items: ["A device or gateway could buffer readings and forward them when connectivity returns.", "The planned records would show source labels and calibration context alongside measurements.", "Device adapters are intended to remain independent of any single manufacturer.", "Readings could inform fermentation trends and configured threshold alerts.", "The Business roadmap may include an API and production-data webhooks; Homebrew device webhooks are a separate design path. Any public endpoint remains subject to implementation, security review and release approval.", "The planned industrial-gateway direction is read-only; equipment command and control remains outside scope."] },
     ]
+  },
+  {
+    slug: "connect-your-ai-agent",
+    modules: ["connections"],
+    title: "Ask your own AI about your beer",
+    eyebrow: "CONNECT YOUR AI AGENT",
+    summary: "You will be able to connect the assistant you already use to your recipes, batches and stock. It will read and draft, GRISTORA will calculate, and you will decide.",
+    audiences: ["Breweries", "Homebrewers"],
+    stages: ["Homebrew second release", "Business second release"],
+    sections: [
+      { heading: "Reading and searching", intro: "With read permission, the assistant will work from your own records.", items: ["Search recipes, batches and stock", "Read recipes and their versions, and compare two versions", "Read batch records and fermentation measurements", "Read stock lots and the shopping list"] },
+      { heading: "Calculating and adding", intro: "The numbers will come from GRISTORA's calculation engine, not from the assistant.", items: ["Ask GRISTORA to calculate or scale a recipe", "Add or edit a draft recipe", "Add a measurement to a batch", "Add or edit a shopping list line"] },
+      { heading: "Permissions and connection", intro: "You will choose what each connection can reach.", items: ["Assistants that support MCP (Model Context Protocol)", "One workspace for each connection", "Separate read and write permissions", "Remove a connection at any time"] },
+    ],
+    note: "Planned for the second release of both Home and Business mode. It is not available today. The records your assistant reads will go to your own AI provider, under that provider's terms.",
   },
   {
     slug: "imports-exports-tools",
@@ -451,6 +484,52 @@ const featureStories: Record<string, FeatureStory> = {
     modes: {
       business: "The roadmap considers tank-level sensors and read-only industrial gateways later, subject to connector work and security review.",
       home: "Selected fermentation monitors are the starting point, and manual readings work without any device.",
+    },
+    next: "connect-your-ai-agent",
+  },
+  "connect-your-ai-agent": {
+    question: "Could you ask about your own batches in plain words, in the assistant you already use?",
+    capabilities: [
+      { title: "Read and search", text: "It will look through your recipes, batches, measurements and stock, within the permissions you give." },
+      { title: "Calculate and scale", text: "It will ask GRISTORA to calculate or scale a recipe. The calculation engine will produce the numbers." },
+      { title: "Add drafts and records", text: "With write permission it will add draft recipes, measurements and shopping list lines. You will review them." },
+    ],
+    agent: {
+      example: {
+        question: "Why did my last three IPAs miss the target final gravity?",
+        reading: "The assistant reads three batch records",
+        columns: ["Batch", "Target FG", "Measured FG", "Mash, target 66.0 °C"],
+        rows: [
+          ["IPA 14", "1.012", "1.016", "67.8 °C"],
+          ["IPA 15", "1.012", "1.015", "67.4 °C"],
+          ["IPA 16", "1.012", "1.014", "67.1 °C"],
+        ],
+        answer: [
+          "All three mashed warmer than planned and finished above the target. The warmest mash finished highest.",
+          "Three batches are not proof. Check your mash thermometer before you change the recipe.",
+        ],
+      },
+      cannot: [
+        { title: "It will not publish", text: "A draft stays a draft until you publish it. A published recipe version does not change." },
+        { title: "It will not approve", text: "Recipe approval and quality release stay with people." },
+        { title: "It will not delete", text: "No recipe, batch, measurement or stock record can be deleted through the connection." },
+        { title: "It will not move stock", text: "Stock movements stay in GRISTORA, done by you or your team." },
+      ],
+      steps: [
+        { title: "Copy the address", text: "In GRISTORA, open the connected apps settings and copy the MCP address." },
+        { title: "Add it to your assistant", text: "Paste the address into the connection settings of an assistant that supports MCP." },
+        { title: "Choose what it can access", text: "On the GRISTORA approval page, pick the workspace and the permissions. Write access and costs are separate choices." },
+      ],
+      controls: [
+        { title: "Role permissions", text: "A connection will never have more rights than the role of the person who made it." },
+        { title: "Separate cost permission", text: "Costs will be shared only with a separate permission, and only if the role may see costs." },
+        { title: "Audit trail", text: "Each record added or changed through the connection will be marked in the audit trail as made through MCP. Reading is not logged there." },
+        { title: "Administrator switch", text: "A workspace administrator will be able to turn agent connections off for the whole workspace. Existing connections will end." },
+      ],
+    },
+    modes: {
+      business: "Each team member will connect their own assistant within their role. An administrator will be able to switch connections off.",
+      home: "Ask why a batch turned out differently, then save a scaled recipe as a draft to review.",
     },
     next: "imports-exports-tools",
   },

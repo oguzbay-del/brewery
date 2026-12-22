@@ -80,6 +80,11 @@ code=$(edge_code auth.demleme.local /.well-known/oauth-authorization-server)
 if [ "$code" = 200 ]; then ok "auth konağı yetki sunucusu üst verisi (200)"; else bad "auth konağı yetki sunucusu üst verisi ($code; 200 olmalıydı)"; fi
 code=$(edge_code demleme.local /.well-known/oauth-protected-resource/mcp)
 if [ "$code" = 200 ]; then ok "api konağı korunan kaynak üst verisi (200)"; else bad "api konağı korunan kaynak üst verisi ($code; 200 olmalıydı)"; fi
+# MCP (M3): GET is not a method of the endpoint, so 405 shows that the request reached api.
+code=$(edge_code demleme.local /mcp)
+if [ "$code" = 405 ]; then ok "api konağı /mcp api'ye ulaşır (GET 405)"; else bad "api konağı /mcp ($code; 405 olmalıydı)"; fi
+code=$(edge_code auth.demleme.local /mcp)
+if [ "$code" = 404 ]; then ok "auth konağı /mcp sunmaz (404)"; else bad "auth konağı /mcp ($code; 404 olmalıydı)"; fi
 code=$(edge_code auth.demleme.local /internal/v1/workspaces)
 if [ "$code" = 404 ]; then ok "auth konağı /internal/v1/... 404"; else bad "auth konağı /internal/v1/... ($code; 404 olmalıydı)"; fi
 code=$(edge_code demleme.local /authorize)
