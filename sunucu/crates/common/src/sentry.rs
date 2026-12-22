@@ -184,13 +184,15 @@ fn clean_text(text: &str) -> String {
     mask_emails(&scrub_text(text))
 }
 
-/// Whether a field with this name holds a secret. `code` must match the whole name, so that
-/// `status_code` and `error_code` stay.
+/// Field names that hold `code` but no secret.
+const PLAIN_CODE_FIELDS: &[&str] = &["status_code", "error_code"];
+
+/// Whether a field with this name holds a secret.
 fn is_secret_field(name: &str) -> bool {
-    name.eq_ignore_ascii_case("code")
-        || QUERY_FRAGMENTS
+    contains_any(name, QUERY_FRAGMENTS)
+        && !PLAIN_CODE_FIELDS
             .iter()
-            .any(|f| *f != "code" && contains_any(name, &[f]))
+            .any(|f| name.eq_ignore_ascii_case(f))
 }
 
 /// Cleans one named value, also inside lists and objects.
@@ -228,8 +230,8 @@ fn scrub_request(request: &mut Request) {
         }
     }
     if let Some(url) = request.url.take() {
-        let cleaned = clean_text(url.as_str());
-        request.url = cleaned.parse().ok().or(Some(url));
+        // Never fall back to the raw URL: a URL that does not parse after cleaning is dropped.
+        request.url = clean_text(url.as_str()).parse().ok();
     }
 }
 

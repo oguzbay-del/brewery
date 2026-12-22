@@ -311,6 +311,7 @@ fn cleans_text_with_other_alphabets_quotes_and_nested_urls() {
 fn keeps_status_code_fields() {
     let fields: BTreeMap<String, Value> = [
         ("code".to_owned(), "abc".into()),
+        ("auth_code".to_owned(), "abc".into()),
         ("status_code".to_owned(), 503.into()),
     ]
     .into_iter()
@@ -326,5 +327,20 @@ fn keeps_status_code_fields() {
         panic!("the context stays");
     };
     assert_eq!(fields["code"], Value::from(FILTERED));
+    assert_eq!(fields["auth_code"], Value::from(FILTERED));
     assert_eq!(fields["status_code"], Value::from(503));
+}
+
+#[test]
+fn never_keeps_the_raw_url() {
+    let mut event = empty_event();
+    event.request = Some(Request {
+        url: "https://user@example.com/cb?token=abc".parse().ok(),
+        ..Default::default()
+    });
+
+    let event = scrub(event).expect("scrub returns Some");
+
+    let url = event.request.expect("request stays").url;
+    assert!(url.is_none_or(|u| !u.as_str().contains("abc")));
 }
