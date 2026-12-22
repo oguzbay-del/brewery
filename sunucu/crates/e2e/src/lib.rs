@@ -38,6 +38,16 @@ pub struct User {
     pub email: String,
 }
 
+/// A user signed in as client `web`: a session cookie plus the CSRF token for writes.
+#[derive(Debug, Clone)]
+pub struct WebUser {
+    /// `Cookie` header value (`__Host-session=...`).
+    pub cookie: String,
+    /// Value for the `X-CSRF-Token` header, from the sign-in answer.
+    pub csrf_token: String,
+    pub email: String,
+}
+
 impl Context {
     /// Returns `None` when `E2E_BASE_URL` is absent; this is the normal workspace-test mode.
     #[must_use]
@@ -83,6 +93,50 @@ impl Context {
 
     /// Creates a fresh Apple-backed user with the requested verified email.
     pub async fn login_with_email(&self, email: &str) -> TestResult<User> {
+        let response = self.apple_sign_in(email, "ios").await?;
+        let login: Value = response.json().await?;
+        let token = login["session"]["token"]
+            .as_str()
+            .ok_or("login response did not contain a session token")?
+            .to_owned();
+
+        Ok(User {
+            token,
+            email: email.to_owned(),
+        })
+    }
+
+    /// Creates a fresh Apple-backed user that signs in as client `web` (cookie session).
+    pub async fn login_web(&self) -> TestResult<WebUser> {
+        let email = format!("e2e-web-{}@example.test", Uuid::new_v4());
+        let response = self.apple_sign_in(&email, "web").await?;
+        let cookie = response
+            .headers()
+            .get_all(reqwest::header::SET_COOKIE)
+            .iter()
+            .filter_map(|v| v.to_str().ok())
+            .find_map(|v| {
+                let pair = v.split(';').next()?.trim();
+                pair.starts_with("__Host-session=").then(|| pair.to_owned())
+            })
+            .ok_or("web login response did not set the session cookie")?;
+        let login: Value = response.json().await?;
+        if !login["session"]["token"].is_null() {
+            return Err("web login response must not contain a bearer token".into());
+        }
+        let csrf_token = login["session"]["csrf_token"]
+            .as_str()
+            .ok_or("web login response did not contain csrf_token")?
+            .to_owned();
+        Ok(WebUser {
+            cookie,
+            csrf_token,
+            email,
+        })
+    }
+
+    /// Signs in through the fake Apple OIDC service as `client` (`ios` or `web`).
+    async fn apple_sign_in(&self, email: &str, client: &str) -> TestResult<Response> {
         let nonce_response = self
             .client
             .post(format!("{}/v1/auth/nonce", self.base_url))
@@ -122,29 +176,43 @@ impl Context {
             .as_str()
             .ok_or("fake OIDC response did not contain id_token")?;
 
-        let login: Value = self
+        Ok(self
             .client
             .post(format!("{}/v1/auth/apple", self.base_url))
             .json(&json!({
                 "id_token": id_token,
                 "nonce": nonce,
-                "client": "ios",
+                "client": client,
                 "display_name": "GRISTORA E2E"
             }))
             .send()
             .await?
-            .error_for_status()?
-            .json()
-            .await?;
-        let token = login["session"]["token"]
-            .as_str()
-            .ok_or("login response did not contain a session token")?
-            .to_owned();
+            .error_for_status()?)
+    }
 
-        Ok(User {
-            token,
-            email: email.to_owned(),
-        })
+    /// Builds an API request with the web session cookie and the web `Origin`.
+    ///
+    /// `csrf` adds the `X-CSRF-Token` header. No bearer token is sent.
+    pub fn web_request(
+        &self,
+        method: Method,
+        path: &str,
+        user: &WebUser,
+        csrf: bool,
+    ) -> RequestBuilder {
+        let request = self
+            .client
+            .request(
+                method,
+                format!("{}/{}", self.base_url, path.trim_start_matches('/')),
+            )
+            .header(reqwest::header::COOKIE, &user.cookie)
+            .header(reqwest::header::ORIGIN, WEBAUTHN_ORIGIN);
+        if csrf {
+            request.header("X-CSRF-Token", &user.csrf_token)
+        } else {
+            request
+        }
     }
 
     /// Registers a software passkey for `user` through the public passkey endpoints.

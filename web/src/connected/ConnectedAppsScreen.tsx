@@ -5,6 +5,7 @@ import {
   type ConnectedApp,
   type ConnectedApps,
 } from './api';
+import { ConnectAgent, type ConnectAgentLabels } from './ConnectAgent';
 import './connected.css';
 
 export interface ConnectedAppsLabels {
@@ -16,6 +17,8 @@ export interface ConnectedAppsLabels {
   appName: string;
   workspace: string;
   scopes: string;
+  /** The text of a scope; the scope itself when absent. */
+  scopeName?: (scope: string) => string;
   lastUsed: string;
   neverUsed: string;
   remove: string;
@@ -23,6 +26,8 @@ export interface ConnectedAppsLabels {
   cancel: string;
   removing: string;
   removeError: string;
+  /** The "Connect your AI agent" block. */
+  agent?: ConnectAgentLabels;
 }
 
 export interface ConnectedAppsScreenProps {
@@ -71,16 +76,9 @@ function getApps(payload: ConnectedAppsPayload): ConnectedApp[] {
   return value.items ?? value.apps ?? value.connected_apps ?? value.data ?? value.grants ?? [];
 }
 
-function formatScopes(scopes: unknown): string {
-  if (scopes == null) {
-    return '';
-  }
-
-  if (Array.isArray(scopes)) {
-    return scopes.map((scope) => String(scope)).join(', ');
-  }
-
-  return String(scopes);
+function scopeNames(scopes: unknown): string[] {
+  if (scopes == null) return [];
+  return Array.isArray(scopes) ? scopes.map((scope) => String(scope)) : [String(scopes)];
 }
 
 function formatLastUsed(value: unknown, locale: string): string | null {
@@ -109,6 +107,7 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [mcpUrl, setMcpUrl] = useState('');
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const cancelButtonRef = useRef<HTMLButtonElement | null>(null);
   const removeButtonRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -124,6 +123,7 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
           }
 
           setApps(getApps(payload));
+          setMcpUrl(Array.isArray(payload) ? '' : (payload.mcp_url ?? ''));
           setError(null);
           setLoading(false);
         })
@@ -301,7 +301,13 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
                 <tr key={grantId}>
                   <td>{fields.client_name ?? ''}</td>
                   <td>{fields.workspace_name ?? ''}</td>
-                  <td>{formatScopes(fields.scopes)}</td>
+                  <td>
+                    <ul className="connected-apps__scopes">
+                      {scopeNames(fields.scopes).map((scope) => (
+                        <li key={scope}>{labels.scopeName?.(scope) ?? scope}</li>
+                      ))}
+                    </ul>
+                  </td>
                   <td>{lastUsed ?? labels.neverUsed}</td>
                   <td>
                     <div className="connected-apps__actions">
@@ -351,6 +357,10 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
             })}
           </tbody>
         </table>
+      ) : null}
+
+      {!loading && !error && mcpUrl && labels.agent ? (
+        <ConnectAgent url={mcpUrl} labels={labels.agent} />
       ) : null}
     </section>
   );

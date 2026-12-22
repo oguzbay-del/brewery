@@ -58,6 +58,7 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K48 | GCP: kaynak açan apply için ayrı dağıtım hesabı mı, tek hesap mı | Tek hesap: bütün roller `mcp-ajan-hesabi` üzerinde; rol verme yetkisi koşullu (yalnız düğüm ve Cloud SQL rolleri); apply ve deploy yine sahip onayıyla | cevap (22.12.2026, sahip mesajı "Tek hesap"; önerilen ayrı hesaptı) |
 | K49 | GCP dev kurulumu (apply) şimdi mi | Ertelendi: geliştirme yerelde ve CI'da sürer; kurulum gerçek cihaz ya da TestFlight denemesi (beta) gerektiğinde yapılır. Erişim, roller, plan (72 kaynak) ve gcp-dev onay ortamı hazır; kaynak açılmadı | cevap (22.12.2026, sahip mesajı "Ürünü bitirmek için gerekli değilse sonra yapalım") |
 | K50 | #1542 K17 uygulaması: cihazlar güvenilir saat göndermiyor, "cihaz + zaman damgası" neye göre? | Sunucu alım dakikası: aynı cihazın aynı ölçüm türü aynı dakikada ikinci kez gelirse yok sayılır; RAPT `created_date` gönderirse o kullanılır | cevap (22.12.2026): aynı dakika |
+| K51 | #1889: destek talebini kim açabilir? | Her üye (önerilen); yeni yetki; yalnız yöneticiler | cevap (22.12.2026, Oguz): her üye açabilsin; `supportrequest_create` için yetki kodu yok, iki modda da açık |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 
