@@ -2429,6 +2429,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/recipe-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the built-in recipe templates. */
+        get: operations["recipe_template_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/recipe-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads a template with its content. */
+        get: operations["recipe_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/recipe-templates/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copies a template into the workspace as a new recipe with a draft. */
+        post: operations["recipe_template_copy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/recipe-versions/{id}": {
         parameters: {
             query?: never;
@@ -5515,6 +5566,26 @@ export interface components {
             /** @description Name of the copy. */
             name: string;
         };
+        /** @description Body of a template copy. */
+        CopyTemplate: {
+            /**
+             * Format: double
+             * @description New batch volume, L. The amounts change by the ratio to the template volume.
+             */
+            batch_volume_l?: number | null;
+            /**
+             * Format: uuid
+             * @description Equipment of the draft. The template keeps its own volumes unless `batch_volume_l` is set.
+             */
+            equipment_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Folder of the new recipe.
+             */
+            folder_id?: string | null;
+            /** @description Name of the new recipe (default: the template name). */
+            name?: string | null;
+        };
         /** @description Body of `stock_correction_create`. */
         CorrectionBody: {
             /** Format: uuid */
@@ -8235,6 +8306,56 @@ export interface components {
             next_cursor?: string | null;
         };
         /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_RecipeTemplateSummary: {
+            /** @description The rows of this page. */
+            items: {
+                /**
+                 * Format: double
+                 * @description Batch volume of the template, L.
+                 */
+                batch_volume_l: number;
+                /** @description All source lines are in the template. When `false`, `unmapped` names the others. */
+                complete: boolean;
+                /** @description Licence of the source (SPDX; `NOASSERTION` when the source names none). */
+                data_license: string;
+                /** @description Source of the template (`diydog:5am_saint`). */
+                data_source: string;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /** @description `all_grain`, `extract`, ... */
+                kind: string;
+                /** @description Name. */
+                name: string;
+                /**
+                 * Format: double
+                 * @description Final gravity the source states, SG.
+                 */
+                source_fg_sg?: number | null;
+                /**
+                 * Format: double
+                 * @description Bitterness the source states, IBU.
+                 */
+                source_ibu?: number | null;
+                /**
+                 * Format: double
+                 * @description Original gravity the source states, SG (not a calculation).
+                 */
+                source_og_sg?: number | null;
+                /**
+                 * Format: double
+                 * @description Color the source states, SRM.
+                 */
+                source_srm?: number | null;
+                /** @description One line about the beer. */
+                summary?: string | null;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
         Page_ScannedDocument: {
             /** @description The rows of this page. */
             items: {
@@ -9225,6 +9346,68 @@ export interface components {
             name?: string | null;
             /** @description Notes. */
             notes?: string | null;
+        };
+        /** @description A template with its content. */
+        RecipeTemplate: components["schemas"]["RecipeTemplateSummary"] & {
+            /** @description Notes (description, food pairing, tips of the source). */
+            notes?: string | null;
+            /** @description Lines of the source that are not in the template (no library values). */
+            unmapped: components["schemas"]["UnmappedLine"][];
+            /**
+             * Format: date-time
+             * @description Last change of the row.
+             */
+            updated_at: string;
+            /**
+             * @description The content that a copy gets: the `VersionInput` of `recipe_create` (lines with
+             *     `ingredient_id` take their values from the library).
+             */
+            version: Record<string, never>;
+        };
+        /** @description One template in the list. */
+        RecipeTemplateSummary: {
+            /**
+             * Format: double
+             * @description Batch volume of the template, L.
+             */
+            batch_volume_l: number;
+            /** @description All source lines are in the template. When `false`, `unmapped` names the others. */
+            complete: boolean;
+            /** @description Licence of the source (SPDX; `NOASSERTION` when the source names none). */
+            data_license: string;
+            /** @description Source of the template (`diydog:5am_saint`). */
+            data_source: string;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description `all_grain`, `extract`, ... */
+            kind: string;
+            /** @description Name. */
+            name: string;
+            /**
+             * Format: double
+             * @description Final gravity the source states, SG.
+             */
+            source_fg_sg?: number | null;
+            /**
+             * Format: double
+             * @description Bitterness the source states, IBU.
+             */
+            source_ibu?: number | null;
+            /**
+             * Format: double
+             * @description Original gravity the source states, SG (not a calculation).
+             */
+            source_og_sg?: number | null;
+            /**
+             * Format: double
+             * @description Color the source states, SRM.
+             */
+            source_srm?: number | null;
+            /** @description One line about the beer. */
+            summary?: string | null;
         };
         /** @description Response of a successful registration. */
         RegistrationDone: {
@@ -10681,6 +10864,15 @@ export interface components {
              * @description Last instant a restore works.
              */
             restorable_until: string;
+        };
+        /** @description One left-out line of a template. */
+        UnmappedLine: {
+            /** @description Name in the source. */
+            name: string;
+            /** @description `no_library_match`, `no_alpha` or `no_attenuation`. */
+            reason: string;
+            /** @description `fermentables`, `hops` or `yeasts`. */
+            section: string;
         };
         /** @description Body of an unplanned ingredient. */
         UnplannedActual: {
@@ -34884,6 +35076,451 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_template_list: {
+        parameters: {
+            query?: {
+                /** @description Text in the name (case blind) */
+                q?: string;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `name` (default) or `-name` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "batch_volume_l": 20,
+                     *           "complete": true,
+                     *           "data_license": "NOASSERTION",
+                     *           "data_source": "diydog:5am_saint",
+                     *           "id": "0b0a3c1e-55f5-4d8c-9e7a-6d1f1b2a3c4d",
+                     *           "kind": "all_grain",
+                     *           "name": "5am Saint",
+                     *           "source_fg_sg": 1.012,
+                     *           "source_ibu": 30,
+                     *           "source_og_sg": 1.05,
+                     *           "source_srm": 15.5,
+                     *           "summary": "Bittersweet Chaos. Malty. Fruity. Bite."
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_RecipeTemplateSummary"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Template */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batch_volume_l": 20,
+                     *       "complete": true,
+                     *       "data_license": "NOASSERTION",
+                     *       "data_source": "diydog:5am_saint",
+                     *       "id": "0b0a3c1e-55f5-4d8c-9e7a-6d1f1b2a3c4d",
+                     *       "kind": "all_grain",
+                     *       "name": "5am Saint",
+                     *       "notes": "Brewdog 5am Saint",
+                     *       "source_fg_sg": 1.012,
+                     *       "source_ibu": 30,
+                     *       "source_og_sg": 1.05,
+                     *       "source_srm": 15.5,
+                     *       "summary": "Bittersweet Chaos. Malty. Fruity. Bite.",
+                     *       "unmapped": [],
+                     *       "updated_at": "2026-12-22T10:00:00Z",
+                     *       "version": {
+                     *         "batch_volume_l": 20,
+                     *         "boil_time_min": 60,
+                     *         "efficiency_pct": 75,
+                     *         "fermentables": [
+                     *           {
+                     *             "amount_kg": 2.56,
+                     *             "ingredient_id": "1d6c0b1e-8f0a-3c5e-9b7d-2a4f6e8c0b1d",
+                     *             "name": "Extra Pale"
+                     *           }
+                     *         ],
+                     *         "hops": [],
+                     *         "kind": "all_grain",
+                     *         "miscs": [],
+                     *         "target_og_sg": 1.05,
+                     *         "yeasts": []
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["RecipeTemplate"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_template_copy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Template */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "batch_volume_l": 23,
+                 *       "name": "My 5am Saint"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CopyTemplate"];
+            };
+        };
+        responses: {
+            /** @description Recipe created with draft number 1 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "approved_version_id": null,
+                     *       "created_at": "2026-12-22T10:00:00Z",
+                     *       "deleted_at": null,
+                     *       "draft_version_id": "0192f1c07a3b7000800000000000000c",
+                     *       "folder_id": null,
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "is_favorite": false,
+                     *       "is_locked": false,
+                     *       "kind": "all_grain",
+                     *       "name": "My 5am Saint",
+                     *       "notes": "Brewdog 5am Saint",
+                     *       "tag_ids": [],
+                     *       "updated_at": "2026-12-22T10:00:00Z",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Recipe"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

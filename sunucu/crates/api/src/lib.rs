@@ -31,6 +31,7 @@ pub mod openapi;
 pub mod pagination;
 pub mod ratelimit;
 pub mod recipe_org;
+pub mod recipe_templates;
 pub mod recipes;
 pub use common::redis_client;
 pub mod request;

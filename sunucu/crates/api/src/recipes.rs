@@ -455,7 +455,7 @@ fn recipe_cols(user: &str) -> String {
     )
 }
 
-async fn fetch_recipe(tx: &mut PgConnection, user: Uuid, id: Uuid) -> ApiResult<Recipe> {
+pub(crate) async fn fetch_recipe(tx: &mut PgConnection, user: Uuid, id: Uuid) -> ApiResult<Recipe> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {} FROM recipes r WHERE r.id = $2 AND r.deleted_at IS NULL",
         recipe_cols("$1")
