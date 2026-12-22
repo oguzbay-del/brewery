@@ -11,8 +11,10 @@
 #![cfg(feature = "sentry")]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+use std::collections::BTreeMap;
+
 use common::sentry::{FILTERED, scrub};
-use sentry::protocol::{Breadcrumb, Event, Level, Request, User};
+use sentry::protocol::{Breadcrumb, Context, Event, Exception, Level, Request, User, Value};
 
 fn empty_event() -> Event<'static> {
     Event::default()
@@ -229,4 +231,116 @@ fn returns_some_for_empty_event() {
     assert!(event.request.is_none());
     assert!(event.breadcrumbs.values.is_empty());
     assert_eq!(event.level, level);
+}
+
+#[test]
+fn filters_tracing_fields_message_and_exception() {
+    let fields: BTreeMap<String, Value> = [
+        ("api_token".to_owned(), "tok999".into()),
+        (
+            "error".to_owned(),
+            "550 <fake@example.com> refused, token=abc123".into(),
+        ),
+        ("batch".to_owned(), 12.into()),
+    ]
+    .into_iter()
+    .collect();
+    let mut event = empty_event();
+    event
+        .contexts
+        .insert("Rust Tracing Fields".to_owned(), Context::Other(fields));
+    event.message = Some("mail to fake@example.com failed".into());
+    event.exception.values.push(Exception {
+        ty: "Error".into(),
+        value: Some("no user fake@example.com.".into()),
+        ..Default::default()
+    });
+
+    let event = scrub(event).expect("scrub returns Some");
+
+    let Some(Context::Other(fields)) = event.contexts.get("Rust Tracing Fields") else {
+        panic!("the context stays");
+    };
+    assert_eq!(fields["api_token"], Value::from(FILTERED));
+    assert_eq!(fields["batch"], Value::from(12));
+    assert_eq!(
+        fields["error"],
+        Value::from(format!("550 <{FILTERED}> refused, token={FILTERED}"))
+    );
+    assert_eq!(event.message, Some(format!("mail to {FILTERED} failed")));
+    assert_eq!(
+        event.exception.values[0].value,
+        Some(format!("no user {FILTERED}."))
+    );
+}
+
+#[test]
+fn keeps_text_with_an_at_sign_that_is_no_address() {
+    let mut event = empty_event();
+    event.message = Some("pinned @sha256 and a@b".into());
+
+    let event = scrub(event).expect("scrub returns Some");
+
+    assert_eq!(event.message.as_deref(), Some("pinned @sha256 and a@b"));
+}
+
+#[test]
+fn cleans_text_with_other_alphabets_quotes_and_nested_urls() {
+    for (text, want) in [
+        ("değer=5", "değer=5".to_owned()),
+        ("→token=abc", format!("→token={FILTERED}")),
+        ("geçersiz (ş=1) ığ", "geçersiz (ş=1) ığ".to_owned()),
+        ("token=\"a b\" x", format!("token=\"{FILTERED}\" x")),
+        ("token= abc", format!("token= {FILTERED}")),
+        (
+            "url=https://h/cb?code=abc&x=1",
+            format!("url=https://h/cb?code={FILTERED}&x=1"),
+        ),
+        ("oğuz@örnek.com.tr yok", format!("{FILTERED} yok")),
+    ] {
+        let mut event = empty_event();
+        event.message = Some(text.into());
+
+        let event = scrub(event).expect("scrub returns Some");
+
+        assert_eq!(event.message.as_deref(), Some(want.as_str()), "{text}");
+    }
+}
+
+#[test]
+fn keeps_status_code_fields() {
+    let fields: BTreeMap<String, Value> = [
+        ("code".to_owned(), "abc".into()),
+        ("auth_code".to_owned(), "abc".into()),
+        ("status_code".to_owned(), 503.into()),
+    ]
+    .into_iter()
+    .collect();
+    let mut event = empty_event();
+    event
+        .contexts
+        .insert("Rust Tracing Fields".to_owned(), Context::Other(fields));
+
+    let event = scrub(event).expect("scrub returns Some");
+
+    let Some(Context::Other(fields)) = event.contexts.get("Rust Tracing Fields") else {
+        panic!("the context stays");
+    };
+    assert_eq!(fields["code"], Value::from(FILTERED));
+    assert_eq!(fields["auth_code"], Value::from(FILTERED));
+    assert_eq!(fields["status_code"], Value::from(503));
+}
+
+#[test]
+fn never_keeps_the_raw_url() {
+    let mut event = empty_event();
+    event.request = Some(Request {
+        url: "https://user@example.com/cb?token=abc".parse().ok(),
+        ..Default::default()
+    });
+
+    let event = scrub(event).expect("scrub returns Some");
+
+    let url = event.request.expect("request stays").url;
+    assert!(url.is_none_or(|u| !u.as_str().contains("abc")));
 }

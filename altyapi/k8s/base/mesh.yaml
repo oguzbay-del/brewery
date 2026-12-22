@@ -140,7 +140,7 @@ spec:
 apiVersion: security.istio.io/v1
 kind: AuthorizationPolicy
 metadata:
-  name: redis-yalniz-api
+  name: redis-yalniz-api-ingest
 spec:
   selector:
     matchLabels: { app.kubernetes.io/name: redis }
@@ -150,6 +150,7 @@ spec:
         - source:
             principals:
               - cluster.local/ns/demleme/sa/api
+              - cluster.local/ns/demleme/sa/ingest
       to:
         - operation:
             ports: ["6379"]

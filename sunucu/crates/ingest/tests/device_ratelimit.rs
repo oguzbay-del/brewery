@@ -175,7 +175,7 @@ fn config(device: u32, invalid: u32) -> IngestRateConfig {
     IngestRateConfig {
         device_per_minute: device,
         invalid_per_minute: invalid,
-        trust_forwarded_for: false,
+        proxy_hops: 0,
     }
 }
 
