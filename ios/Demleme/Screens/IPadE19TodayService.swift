@@ -28,14 +28,16 @@ struct LiveIPadE19TodayService: IPadE19TodayService {
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        return try decode(data)
+        return try Self.decode(data)
     }
 }
 
-private extension LiveIPadE19TodayService {
-    // The server aggregate is the single source. This switch is the only place
-    // that reads the wire field names, in one reviewable boundary.
-    private func decode(_ data: Data) throws -> IPadScreenSnapshot {
+extension LiveIPadE19TodayService {
+    // The server aggregate (`OperatorToday`) is the single source. This function is the only
+    // place that reads the wire field names, in one reviewable boundary. The unread
+    // notifications are in the field `notifications`; the section keeps its title key
+    // `unread_notifications`.
+    static func decode(_ data: Data) throws -> IPadScreenSnapshot {
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw IPadE19TodayServiceError.unreadableResponse
         }
@@ -43,12 +45,22 @@ private extension LiveIPadE19TodayService {
             section(named: "brew_days", in: object),
             section(named: "active_batches", in: object),
             section(named: "due_tasks", in: object),
-            section(named: "unread_notifications", in: object),
+            section(named: "notifications", titleName: "unread_notifications", in: object) { row in
+                // `title` is a catalog text key (`OperatorNotification`).
+                guard let key = row["title"] as? String, !key.isEmpty else { return nil }
+                let kind = (row["kind"] as? String ?? "").replacingOccurrences(of: "_", with: " ")
+                return UiText.text(key, fallback: kind.isEmpty ? key : kind)
+            },
         ]
         return IPadScreenSnapshot(sections: sections)
     }
 
-    private func section(named name: String, in object: [String: Any]) -> IPadScreenSection {
+    private static func section(
+        named name: String,
+        titleName: String? = nil,
+        in object: [String: Any],
+        displayTitle: ([String: Any]) -> String? = { _ in nil }
+    ) -> IPadScreenSection {
         let list: [[String: Any]]
         if let direct = object[name] as? [[String: Any]] {
             list = direct
@@ -58,13 +70,15 @@ private extension LiveIPadE19TodayService {
         } else {
             list = []
         }
-        let records = list.compactMap { IPadScreenRecord($0) }
+        let records = list.compactMap { IPadScreenRecord($0, displayTitle: displayTitle($0)) }
         return IPadScreenSection(
-            title: IPadE19TodayText.section(name),
+            title: IPadE19TodayText.section(titleName ?? name),
             records: records
         )
     }
+}
 
+private extension LiveIPadE19TodayService {
     private func capture(_ operation: @escaping @Sendable () async throws -> Void) async throws -> Data {
         let response = APIResponseCapture()
         try await APIClient.capturing(response) {

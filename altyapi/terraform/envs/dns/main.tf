@@ -8,11 +8,9 @@ terraform {
     }
   }
 
-  # Durum kovası açılınca yapılandır. Bölgesel köklerden ayrı tut.
-  # backend "gcs" {
-  #   bucket = "<DURUM_KOVASI_ADI>"
-  #   prefix = "terraform/dns/gristora-com"
-  # }
+  # Durum kovası (GCS): kısmi yapılandırma; bölgesel köklerden ayrı önek.
+  #   terraform init -backend-config="bucket=<DURUM_KOVASI>" -backend-config="prefix=terraform/dns/gristora-com"
+  backend "gcs" {}
 }
 
 provider "google" {

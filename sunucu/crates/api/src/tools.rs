@@ -14,8 +14,9 @@
 //! the user, so it has no idempotency key. The engine result is cached; the `calc_results` row
 //! is not tied to a record.
 //!
-//! The recipe calculation (`recipe_version_calculate`) does not return the water and pH results,
-//! so the water page uses the endpoints of this module without a recipe.
+//! The recipe calculation (`recipe_version_calculate`) returns the water and pH results of the
+//! recipe in `water_profile` (B9); the water page also uses the endpoints of this module
+//! without a recipe.
 
 #![allow(clippy::too_many_lines)]
 
@@ -881,6 +882,44 @@ fn salts_json(list: &[proto::SaltAmount]) -> Vec<Value> {
         .collect()
 }
 
+/// The JSON of a `CalculateWater` answer: ion profiles, mash figures, mash pH and warnings. The
+/// water tool and the recipe summary (`water_profile`) give the same fields.
+pub(crate) fn water_result_json(o: &proto::CalculateWaterResponse) -> Value {
+    let mut m = Map::new();
+    m.insert("base".to_owned(), ions_json(o.base.as_ref()));
+    m.insert("water_ph".to_owned(), json!(o.water_ph));
+    m.insert("mash".to_owned(), ions_json(o.mash.as_ref()));
+    m.insert("sparge".to_owned(), ions_json(o.sparge.as_ref()));
+    m.insert(
+        "mash_and_sparge".to_owned(),
+        ions_json(o.mash_and_sparge.as_ref()),
+    );
+    m.insert("boil".to_owned(), ions_json(o.boil.as_ref()));
+    m.insert("beer".to_owned(), ions_json(o.beer.as_ref()));
+    m.insert("boil_scale".to_owned(), json!(o.boil_scale));
+    m.insert(
+        "mash_stats".to_owned(),
+        o.mash_stats.as_ref().map_or(Value::Null, stats_json),
+    );
+    m.insert(
+        "mash_ph".to_owned(),
+        o.mash_ph.as_ref().map_or(Value::Null, |p| {
+            json!({
+                "grist_ph": p.grist_ph, "ra_slope": p.ra_slope,
+                "estimated_ph": p.estimated_ph, "adjusted_ph": p.adjusted_ph,
+                "grain_kg": p.grain_kg,
+            })
+        }),
+    );
+    let warnings: Vec<Value> = o
+        .warnings
+        .iter()
+        .map(|w| enum_name!(proto::WaterWarning, "WATER_WARNING_", *w))
+        .collect();
+    m.insert("warnings".to_owned(), json!(warnings));
+    Value::Object(m)
+}
+
 /// Water screen: ion profiles, mash figures and the mash pH, for one set of source waters and
 /// salts. It needs no recipe.
 #[utoipa::path(
@@ -937,6 +976,7 @@ pub async fn tool_water_calculate(
                     acid: a.choice("acid", parse_enum!(proto::AcidKind, "ACID_KIND_"), true),
                     volume_ml: a.num("volume_ml", None),
                     concentration_pct: a.num("concentration_pct", None),
+                    mass_g: 0.0,
                 })
                 .collect(),
             target_ph: m.num("target_ph", TARGET_PH),
@@ -952,41 +992,7 @@ pub async fn tool_water_calculate(
                 .calculate_water(r)
                 .await
         },
-        |o| {
-            let mut m = Map::new();
-            m.insert("base".to_owned(), ions_json(o.base.as_ref()));
-            m.insert("water_ph".to_owned(), json!(o.water_ph));
-            m.insert("mash".to_owned(), ions_json(o.mash.as_ref()));
-            m.insert("sparge".to_owned(), ions_json(o.sparge.as_ref()));
-            m.insert(
-                "mash_and_sparge".to_owned(),
-                ions_json(o.mash_and_sparge.as_ref()),
-            );
-            m.insert("boil".to_owned(), ions_json(o.boil.as_ref()));
-            m.insert("beer".to_owned(), ions_json(o.beer.as_ref()));
-            m.insert("boil_scale".to_owned(), json!(o.boil_scale));
-            m.insert(
-                "mash_stats".to_owned(),
-                o.mash_stats.as_ref().map_or(Value::Null, stats_json),
-            );
-            m.insert(
-                "mash_ph".to_owned(),
-                o.mash_ph.as_ref().map_or(Value::Null, |p| {
-                    json!({
-                        "grist_ph": p.grist_ph, "ra_slope": p.ra_slope,
-                        "estimated_ph": p.estimated_ph, "adjusted_ph": p.adjusted_ph,
-                        "grain_kg": p.grain_kg,
-                    })
-                }),
-            );
-            let warnings: Vec<Value> = o
-                .warnings
-                .iter()
-                .map(|w| enum_name!(proto::WaterWarning, "WATER_WARNING_", *w))
-                .collect();
-            m.insert("warnings".to_owned(), json!(warnings));
-            Value::Object(m)
-        },
+        water_result_json,
     )
     .await
 }

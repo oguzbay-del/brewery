@@ -6,6 +6,7 @@
 //! untrusted files: see [`xml`] for the limits and the entity rules.
 //!
 //! `.bsmx` (`BeerSmith`) is read by [`bsmx`]. The sample file is in `tests/fixtures/bsmx`.
+//! [`diydog`] reads the `BrewDog` DIY Dog export and maps it to recipe templates (T3.11).
 
 #![allow(clippy::too_many_lines, clippy::similar_names)]
 
@@ -15,6 +16,7 @@ pub mod brewfather;
 pub mod bsmx;
 pub mod convert;
 pub mod csv;
+pub mod diydog;
 pub mod model;
 pub mod xml;
 pub mod zip;

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   access: { current: 'on' as ModuleAccess },
   listMeasurements: vi.fn(),
   createMeasurement: vi.fn(),
+  loadTargetSegments: vi.fn(),
 }));
 
 const labels = vi.hoisted<FermentationLabels>(() => ({
@@ -44,6 +45,10 @@ vi.mock('./api', () => ({
   createMeasurement: mocks.createMeasurement,
 }));
 
+vi.mock('./profileApi', () => ({
+  loadTargetSegments: mocks.loadTargetSegments,
+}));
+
 vi.mock('../../i18n/useText', () => ({
   useTranslate: () => (key: string) => key,
 }));
@@ -72,6 +77,15 @@ describe('E06Route', () => {
       }),
     );
     mocks.createMeasurement.mockResolvedValue(undefined);
+    mocks.loadTargetSegments.mockReset();
+    mocks.loadTargetSegments.mockResolvedValue([
+      {
+        name: 'Primary',
+        fromMs: Date.parse('2026-12-01T00:00:00.000Z'),
+        toMs: Date.parse('2026-12-08T00:00:00.000Z'),
+        tempC: 18,
+      },
+    ]);
   });
 
   afterEach(() => {
@@ -93,5 +107,14 @@ describe('E06Route', () => {
   it('shows the batch measurements in the table', async () => {
     render(<E06Route workspaceId="ws-1" batchId="batch-1" />);
     expect(await screen.findByText('1.05')).toBeTruthy();
+  });
+
+  it('draws the measurement chart with the profile target above the table', async () => {
+    render(<E06Route workspaceId="ws-1" batchId="batch-1" />);
+    expect(await screen.findByTestId('gravity-line')).toBeTruthy();
+    expect(mocks.loadTargetSegments).toHaveBeenCalledWith('ws-1', 'batch-1', expect.anything());
+    await vi.waitFor(() => {
+      expect(screen.getByTestId('target-band').querySelectorAll('rect')).toHaveLength(1);
+    });
   });
 });

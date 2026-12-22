@@ -162,6 +162,9 @@ pub enum EscalationTarget {
     User,
     /// Every member of a role (`target_id` is the role code).
     Role,
+    /// Every member on call in one shift window of the workspace schedule
+    /// (`target_id` is the shift id).
+    Group,
 }
 
 /// Channel of an escalation step.
@@ -181,7 +184,7 @@ pub struct EscalationStep {
     pub after_minutes: i32,
     /// Kind of the target.
     pub notify: EscalationTarget,
-    /// User id (UUID) or role code, as `notify` says.
+    /// User id (UUID), role code or shift id (UUID), as `notify` says.
     pub target_id: String,
     /// Channel.
     pub channel: EscalationChannel,
@@ -206,11 +209,30 @@ pub struct NotificationShift {
     pub member_ids: Vec<Uuid>,
 }
 
+/// A shift window in the body of `notificationshift_put`.
+#[derive(Debug, Clone, Deserialize, ToSchema)]
+pub struct NotificationShiftInput {
+    /// Identifier of a stored shift. Leave it out for a new shift.
+    pub id: Option<Uuid>,
+    /// Name.
+    pub name: String,
+    /// Days of the week, 0 (Sunday) to 6 (Saturday).
+    pub days: Vec<i16>,
+    /// Start, `HH:MM`.
+    pub start: String,
+    /// End, `HH:MM`.
+    pub end: String,
+    /// IANA time zone.
+    pub timezone: String,
+    /// Members on call.
+    pub member_ids: Vec<Uuid>,
+}
+
 /// Body of `notificationshift_put`: the full list replaces the stored one.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct NotificationShiftsBody {
     /// The shifts. An element without `id` is new.
-    pub shifts: Vec<NotificationShift>,
+    pub shifts: Vec<NotificationShiftInput>,
 }
 
 const RULE_COLUMNS: &str =
@@ -984,6 +1006,7 @@ mod spec {
         EscalationTarget,
         EscalationChannel,
         NotificationShift,
+        NotificationShiftInput,
         NotificationShiftsBody
     )),
     tags((name = "notifications", description = "Notification inbox, preferences and alert rules"))

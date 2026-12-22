@@ -1,6 +1,7 @@
 import { useLocale } from './i18n/locale';
 import { useText } from './i18n/useText';
 import { AppShell, type ShellLabels } from './shell/AppShell';
+import { NavigationProfileProvider } from './shell/NavigationProfile';
 import { RouteContent } from './shell/routes';
 import { ThemeProvider } from './shell/ThemeProvider';
 import { ModulesProvider } from './modules/ModulesProvider';
@@ -30,10 +31,12 @@ export default function App() {
     <ThemeProvider>
       <WorkspaceProvider>
         <ModulesProvider>
-          <AppShell labels={labels}>
-            {/* Screens read the locale when they mount, so a new locale mounts them again. */}
-            <RouteContent key={locale} labels={labels} />
-          </AppShell>
+          <NavigationProfileProvider>
+            <AppShell labels={labels}>
+              {/* Screens read the locale when they mount, so a new locale mounts them again. */}
+              <RouteContent key={locale} labels={labels} />
+            </AppShell>
+          </NavigationProfileProvider>
         </ModulesProvider>
       </WorkspaceProvider>
     </ThemeProvider>

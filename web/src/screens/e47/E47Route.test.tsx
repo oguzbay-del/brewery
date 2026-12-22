@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -104,5 +104,89 @@ describe('E47Route', () => {
     api.getRecipeVersion.mockRejectedValue(new ApiError(403, null));
     fireEvent.click(screen.getByRole('button', { name: text.retry }));
     expect(await screen.findByText(text.forbiddenTitle)).toBeInTheDocument();
+  });
+
+  it('discards a pending preview when switching modes and accepts a fresh preview', async () => {
+    api.getRecipeVersion.mockResolvedValue(version);
+    let resolveObsolete!: (value: typeof scaled) => void;
+    const freshScaled = {
+      factor: 1.5,
+      batch_volume_l: 30,
+      fermentables: [{ name: 'Pale malt', amount_kg: 6 }],
+      hops: [{ name: 'Cascade', amount_kg: 0.045 }],
+    };
+    api.scaleRecipeVersion
+      .mockReturnValueOnce(
+        new Promise<typeof scaled>((resolve) => {
+          resolveObsolete = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(freshScaled);
+
+    view();
+    await setFactor('2');
+    fireEvent.click(screen.getByRole('button', { name: text.preview }));
+    expect(screen.getByRole('button', { name: text.preview })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('radio', { name: text.volumeMode }));
+    expect(screen.getByRole('button', { name: text.preview })).toBeEnabled();
+
+    await act(async () => {
+      resolveObsolete(scaled);
+    });
+
+    expect(screen.queryByText('8 kg')).not.toBeInTheDocument();
+    expect(screen.queryByText('40')).not.toBeInTheDocument();
+
+    const volume = await screen.findByLabelText(new RegExp(text.volume));
+    fireEvent.change(volume, { target: { value: '30' } });
+    fireEvent.blur(volume);
+    fireEvent.click(screen.getByRole('button', { name: text.preview }));
+
+    expect(await screen.findByText('6 kg')).toBeInTheDocument();
+    expect(screen.getByText('30')).toBeInTheDocument();
+  });
+
+  it('clears the prior version while loading and ignores an obsolete version response', async () => {
+    let resolveObsolete!: (value: typeof version) => void;
+    let resolveCurrent!: (value: typeof version) => void;
+    api.getRecipeVersion
+      .mockResolvedValueOnce(version)
+      .mockImplementationOnce(
+        () =>
+          new Promise<typeof version>((resolve) => {
+            resolveObsolete = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<typeof version>((resolve) => {
+            resolveCurrent = resolve;
+          }),
+      );
+    api.scaleRecipeVersion.mockResolvedValue(scaled);
+
+    const { rerender } = view();
+    await setFactor('2');
+    fireEvent.click(screen.getByRole('button', { name: text.preview }));
+    expect(await screen.findByText('8 kg')).toBeInTheDocument();
+
+    rerender(<E47Route workspaceId="w" versionId="obsolete" />);
+    expect(screen.getByText(text.loading)).toBeInTheDocument();
+    expect(screen.queryByText('Pale malt')).not.toBeInTheDocument();
+    expect(screen.queryByText('40')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: text.preview })).not.toBeInTheDocument();
+
+    rerender(<E47Route workspaceId="other" versionId="current" />);
+    const current = { ...version, fermentables: [{ name: 'Wheat malt', amount_kg: 4 }] };
+    await act(async () => resolveCurrent(current));
+    expect(screen.getByText('Wheat malt')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: text.preview }));
+    expect(await screen.findByText(text.valueRequired)).toBeInTheDocument();
+    expect(api.scaleRecipeVersion).toHaveBeenCalledTimes(1);
+
+    await act(async () => resolveObsolete(version));
+    expect(screen.getByText('Wheat malt')).toBeInTheDocument();
+    expect(screen.queryByText('Pale malt')).not.toBeInTheDocument();
   });
 });

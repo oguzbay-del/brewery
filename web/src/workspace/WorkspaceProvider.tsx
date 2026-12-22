@@ -1,21 +1,50 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { apiFetch } from '../api/client';
 
 interface WorkspaceSummary {
   id: string;
+  mode?: string;
+  permissions?: unknown;
 }
 interface SessionInfo {
+  user?: { id: string };
   workspaces: WorkspaceSummary[];
 }
 
+/** `home` or `business`, as the session reports it. */
+export type WorkspaceMode = 'home' | 'business';
+
 export type WorkspaceState =
   | { status: 'loading'; workspaceId: null }
-  | { status: 'ready'; workspaceId: string }
+  | {
+      status: 'ready';
+      workspaceId: string;
+      userId?: string;
+      /** Missing when the session did not report a known mode. */
+      mode?: WorkspaceMode;
+      /** Permission keys of the user in this workspace. Missing when the session had none. */
+      permissions?: readonly string[];
+    }
   | { status: 'empty'; workspaceId: null }
   | { status: 'error'; workspaceId: null; error: unknown };
 
+export interface WorkspaceActions {
+  /** Loads the session again and selects `workspaceId` when the session has it. */
+  reload: (workspaceId?: string) => void;
+}
+
 const STORAGE_KEY = 'gristora.workspace_id';
 const WorkspaceContext = createContext<WorkspaceState | null>(null);
+const WorkspaceActionsContext = createContext<WorkspaceActions | null>(null);
+const NO_ACTIONS: WorkspaceActions = { reload: () => undefined };
 
 function savedWorkspaceId(): string | null {
   try {
@@ -33,11 +62,21 @@ function saveWorkspaceId(value: string): void {
   }
 }
 
+function modeOf(workspace: WorkspaceSummary): WorkspaceMode | undefined {
+  return workspace.mode === 'home' || workspace.mode === 'business' ? workspace.mode : undefined;
+}
+
+function permissionsOf(workspace: WorkspaceSummary): readonly string[] | undefined {
+  if (!Array.isArray(workspace.permissions)) return undefined;
+  return workspace.permissions.filter((item): item is string => typeof item === 'string');
+}
+
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<WorkspaceState>({
     status: 'loading',
     workspaceId: null,
   });
+  const [loadCount, setLoadCount] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -53,20 +92,44 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           return;
         }
         saveWorkspaceId(selected.id);
-        setState({ status: 'ready', workspaceId: selected.id });
+        const ready: WorkspaceState = {
+          status: 'ready',
+          workspaceId: selected.id,
+          userId: session.user?.id,
+        };
+        const mode = modeOf(selected);
+        const permissions = permissionsOf(selected);
+        if (mode) ready.mode = mode;
+        if (permissions) ready.permissions = permissions;
+        setState(ready);
       },
       (error: unknown) => {
         if (!controller.signal.aborted) setState({ status: 'error', workspaceId: null, error });
       },
     );
     return () => controller.abort();
-  }, []);
+  }, [loadCount]);
 
-  return <WorkspaceContext.Provider value={state}>{children}</WorkspaceContext.Provider>;
+  const reload = useCallback((workspaceId?: string) => {
+    if (workspaceId) saveWorkspaceId(workspaceId);
+    setLoadCount((count) => count + 1);
+  }, []);
+  const actions = useMemo<WorkspaceActions>(() => ({ reload }), [reload]);
+
+  return (
+    <WorkspaceActionsContext.Provider value={actions}>
+      <WorkspaceContext.Provider value={state}>{children}</WorkspaceContext.Provider>
+    </WorkspaceActionsContext.Provider>
+  );
 }
 
 export function useWorkspace(): WorkspaceState {
   const state = useContext(WorkspaceContext);
   if (!state) throw new Error('useWorkspace requires WorkspaceProvider');
   return state;
+}
+
+/** Actions of the provider. Without a provider, `reload` does nothing. */
+export function useWorkspaceActions(): WorkspaceActions {
+  return useContext(WorkspaceActionsContext) ?? NO_ACTIONS;
 }

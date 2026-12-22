@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Button, DataTable, SelectField, StateView, SummaryCard } from '../../kit';
 import type { DataTableColumn, SelectFieldOption } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
@@ -57,6 +57,9 @@ export interface E26ScreenProps {
   reports: E26Report[];
   periodOptions: SelectFieldOption[];
   period: string | null;
+  periodDetails?: ReactNode;
+  periodDisabled?: boolean;
+  generateDisabled?: boolean;
   onPeriodChange?: (value: string) => void;
   onOpenReport?: (id: string) => void;
   onGenerateRegulatory?: () => void;
@@ -76,6 +79,9 @@ export function E26Screen({
   reports,
   periodOptions,
   period,
+  periodDetails,
+  periodDisabled,
+  generateDisabled,
   onPeriodChange,
   onOpenReport,
   onGenerateRegulatory,
@@ -204,8 +210,10 @@ export function E26Screen({
               options={periodOptions}
               value={period}
               onChange={onPeriodChange}
+              isDisabled={periodDisabled}
             />
           </div>
+          {periodDetails}
           <DataTable
             aria-label={text.reportsLabel}
             columns={columns}
@@ -222,6 +230,7 @@ export function E26Screen({
           <p className="e26-regulatory-text">{text.regulatoryDescription}</p>
           <div>
             <Button
+              isDisabled={generateDisabled}
               onPress={() => {
                 void handleRunReport();
               }}

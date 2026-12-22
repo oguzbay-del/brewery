@@ -1,0 +1,64 @@
+# Dev (GKE Autopilot, Terraform envs/dev): Istio ambient YOK. Autopilot ayrıcalıklı podları yalnız
+# izin listesindeki ortaklara açar; istio-cni ve ztunnel listede değil (altyapi/GCP-HAZIRLIK.md › 6).
+# Bu yüzden: Istio kimlik politikaları (PeerAuthentication, AuthorizationPolicy) çıkarılır,
+# ServiceAccount'lar ve NetworkPolicy (ikinci katman; Autopilot Dataplane V2 uygular) kalır.
+# Kenar: aynı Gateway ve HTTPRoute'lar, GKE'nin kendi Gateway denetleyicisiyle
+# (gke-l7-global-external-managed; Terraform gcp-gke `gateway_api_config`). Servisler arası mTLS dev'de yok.
+# Canlı için seçim (GKE Standard + Istio ambient ya da Cloud Service Mesh) sahip kararıdır.
+#
+# Yer tutucular depoda kalır; `altyapi/scripts/gcp-dagit.sh` geçici kopyada doldurur:
+#   KAYIT-DEFTERI, SURUM: Artifact Registry yolu (Terraform `image_prefix`) ve commit SHA.
+#   dagitim.env içindeki Terraform çıktısı yer tutucuları (kova adları, bölge).
+# DATABASE_URL, REDIS_URL gibi adresler Secret'tadır: `altyapi/scripts/gcp-sirlar.sh`.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: demleme
+resources:
+  - ../../base
+  - gke.yaml
+images:
+  - { name: demleme/api, newName: KAYIT-DEFTERI/demleme/api, newTag: SURUM }
+  - { name: demleme/web, newName: KAYIT-DEFTERI/demleme/web, newTag: SURUM }
+  - { name: demleme/engine-service, newName: KAYIT-DEFTERI/demleme/engine-service, newTag: SURUM }
+  - { name: demleme/worker, newName: KAYIT-DEFTERI/demleme/worker, newTag: SURUM }
+  - { name: demleme/ingest, newName: KAYIT-DEFTERI/demleme/ingest, newTag: SURUM }
+  - { name: demleme/migrate, newName: KAYIT-DEFTERI/demleme/migrate, newTag: SURUM }
+configMapGenerator:
+  - name: demleme-config
+    behavior: merge
+    envs:
+      - dagitim.env
+patches:
+  # Istio CRD'leri kümede yok: bütün kimlik politikaları çıkarılır.
+  - target: { group: security.istio.io, kind: AuthorizationPolicy }
+    patch: |-
+      $patch: delete
+      apiVersion: security.istio.io/v1
+      kind: AuthorizationPolicy
+      metadata:
+        name: hepsi
+  - target: { group: security.istio.io, kind: PeerAuthentication }
+    patch: |-
+      $patch: delete
+      apiVersion: security.istio.io/v1
+      kind: PeerAuthentication
+      metadata:
+        name: hepsi
+  - target: { kind: Namespace, name: demleme }
+    patch: |-
+      - op: remove
+        path: /metadata/labels/istio.io~1dataplane-mode
+  # GKE Gateway denetleyicisi Istio'nun `infrastructure.parametersRef` ConfigMap'ini tanımaz.
+  - target: { group: gateway.networking.k8s.io, kind: Gateway, name: kenar }
+    patch: |-
+      - op: replace
+        path: /spec/gatewayClassName
+        value: gke-l7-global-external-managed
+      - op: remove
+        path: /spec/infrastructure
+  - patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: kenar-ayar

@@ -3,19 +3,19 @@
 
 use engine::mash::{
     self, ABOVE_BOILING_C, DecoctVolInput, InfusionAmountInput, InfusionTempInput, RecalcBiabInput,
-    RecalcMashInput, SpargeAction as EngineAction, SpargeParams, StepInput, StrikeTempInput,
-    TotalWaterInput, Tun, VolumeChainInput,
+    RecalcMashInput, SpargeAction as EngineAction, SpargeParams, SpargeVolInput, StepInput,
+    StrikeTempInput, ThicknessStep, TotalWaterInput, Tun, VolumeChainInput,
 };
-use engine::recipe::{RecipeType, StepKind};
+use engine::recipe::{GrainType, GrainUse, RecipeType, StepKind};
 use tonic::{Request, Response, Status};
 
 use crate::check::{finite, non_negative, out};
 use crate::proto::{
     DecoctionVolumeRequest, DecoctionVolumeResponse, InfusionAmountRequest, InfusionAmountResponse,
-    InfusionTempRequest, InfusionTempResponse, MashScheduleRequest, MashScheduleResponse,
-    MashStepResult, MashTun, SpargeAction, SpargePlanRequest, SpargePlanResponse, SpargeStep,
-    StrikeTempRequest, StrikeTempResponse, TotalWaterRequest, TotalWaterResponse,
-    VolumeChainRequest, VolumeChainResponse,
+    InfusionTempRequest, InfusionTempResponse, MashScheduleRequest, MashScheduleResponse, MashStep,
+    MashStepResult, MashTun, RecipeWaterRequest, RecipeWaterResponse, SpargeAction,
+    SpargePlanRequest, SpargePlanResponse, SpargeStep, StrikeTempRequest, StrikeTempResponse,
+    TotalWaterRequest, TotalWaterResponse, VolumeChainRequest, VolumeChainResponse,
     mash_service_server::{MashService, MashServiceServer},
 };
 use crate::recipe::engine_code;
@@ -52,6 +52,196 @@ fn map_step_result(r: &mash::StepResult) -> Result<MashStepResult, Status> {
     })
 }
 
+/// Grain temperature of a new mash profile (spec 05 §0.3, `InitMashSchema`: 72 F), C.
+const DEFAULT_GRAIN_C: f64 = (72.0 - 32.0) * 5.0 / 9.0;
+
+/// Maps the wire mash steps to the engine step inputs.
+fn map_steps(steps: &[MashStep]) -> Result<Vec<StepInput>, Status> {
+    steps
+        .iter()
+        .enumerate()
+        .map(|(i, s)| {
+            Ok(StepInput {
+                kind: engine_code(&format!("steps[{i}].kind"), s.kind, StepKind::from_code)?,
+                infusion_l: non_negative(&format!("steps[{i}].infusion_l"), s.infusion_l)?,
+                step_c: finite(&format!("steps[{i}].temp_c"), s.temp_c)?,
+            })
+        })
+        .collect()
+}
+
+/// Maps an engine volume chain to the wire message.
+fn map_chain(v: &mash::VolumeChain) -> Result<VolumeChainResponse, Status> {
+    Ok(VolumeChainResponse {
+        boil_off_l: out("boil_off_l", v.boil_off_l)?,
+        preboil_l: out("preboil_l", v.preboil_l)?,
+        postboil_l: out("postboil_l", v.postboil_l)?,
+        cool_loss_l: out("cool_loss_l", v.cool_loss_l)?,
+        cold_wort_l: out("cold_wort_l", v.cold_wort_l)?,
+        pretrub_l: out("pretrub_l", v.pretrub_l)?,
+        evap_pct_per_h: out("evap_pct_per_h", v.evap_pct)?,
+        bottle_l: out("bottle_l", v.bottle_l)?,
+    })
+}
+
+/// The volume chain of a recipe water plan (spec 05 §5.1-§5.7). A pre-boil volume set by the
+/// recipe replaces the calculated one (§5.2: the user value when the equipment does not calculate
+/// it); the volumes after it follow (§5.3-§5.6).
+fn water_chain(r: &RecipeWaterRequest) -> Result<mash::VolumeChain, Status> {
+    let boil_time_min = non_negative("boil_time_min", r.boil_time_min)?;
+    let cool_pct = non_negative("cool_pct", r.cool_pct)?;
+    let mut chain = mash::volume_chain(&VolumeChainInput {
+        batch_l: non_negative("batch_l", r.batch_l)?,
+        topup_ferm_l: non_negative("topup_fermenter_l", r.topup_fermenter_l)?,
+        trub_l: non_negative("trub_l", r.trub_l)?,
+        cool_pct,
+        boil_off_l: non_negative("boil_off_l_per_h", r.boil_off_l_per_h)?,
+        boil_time_min,
+        rate_flag: true,
+        fermenter_loss_l: non_negative("fermenter_loss_l", r.fermenter_loss_l)?,
+    });
+    if let Some(pre) = r.preboil_l {
+        let pre = non_negative("preboil_l", pre)?;
+        let post = mash::post_boil_vol(pre, chain.boil_off_l);
+        let cool = mash::cool_loss(cool_pct, post);
+        chain.preboil_l = pre;
+        chain.postboil_l = post;
+        chain.cool_loss_l = cool;
+        chain.cold_wort_l = post - cool;
+        chain.evap_pct = mash::evap_rate(chain.boil_off_l, pre, boil_time_min);
+    }
+    Ok(chain)
+}
+
+/// Main mash thickness of the recalculated steps (spec 05 §2.8): every step holds the mash
+/// grain weight, as `RecalculateMash` copies it into each step (spec 05 §2.5).
+fn main_thickness(
+    steps: &[StepInput],
+    results: &[mash::StepResult],
+    w_mash: f64,
+    mash_water: f64,
+) -> Result<f64, Status> {
+    let list: Vec<ThicknessStep> = steps
+        .iter()
+        .zip(results)
+        .map(|(s, x)| ThicknessStep {
+            grain_kg: w_mash,
+            step_c: s.step_c,
+            start_vol_l: x.start_vol_l,
+            tot_infusion_l: x.tot_infusion_l,
+            decoction: s.kind == StepKind::Decoction,
+        })
+        .collect();
+    out(
+        "main_mash_thickness_l_per_kg",
+        mash::main_mash_thickness(&list, mash_water, w_mash),
+    )
+}
+
+/// The water plan of one recipe (`RecipeWater`): the composition of the spec 05 functions.
+fn recipe_water(r: &RecipeWaterRequest) -> Result<RecipeWaterResponse, Status> {
+    let recipe_type = engine_code("kind", r.kind, RecipeType::from_code)?;
+    let chain = water_chain(r)?;
+    let batch = r.batch_l;
+    let topup_ferm = r.topup_fermenter_l;
+    let topup_kettle = non_negative("topup_kettle_l", r.topup_kettle_l)?;
+    let deadspace = non_negative("deadspace_l", r.deadspace_l)?;
+    let preboil = chain.preboil_l;
+    let grains = r
+        .fermentables
+        .iter()
+        .enumerate()
+        .map(|(i, f)| {
+            Ok((
+                engine_code(
+                    &format!("fermentables[{i}].usage"),
+                    f.usage,
+                    GrainUse::from_code,
+                )?,
+                engine_code(
+                    &format!("fermentables[{i}].kind"),
+                    f.kind,
+                    GrainType::from_code,
+                )?,
+                non_negative(&format!("fermentables[{i}].amount_kg"), f.amount_kg)?,
+            ))
+        })
+        .collect::<Result<Vec<_>, Status>>()?;
+    let w_mash = mash::mash_grain_weight(&grains);
+    let w_sparge = mash::sparge_grain_weight(&grains);
+    let steps = map_steps(&r.steps)?;
+    let grain_c = finite("grain_c", r.grain_c.unwrap_or(DEFAULT_GRAIN_C))?;
+    let tun = map_tun(r.tun)?;
+    let tun_c = r.tun_c.map(|v| finite("tun_c", v)).transpose()?;
+    let boil_c = finite("boil_c", r.boil_c.unwrap_or(ABOVE_BOILING_C))?;
+    let biab_volume = if r.biab {
+        mash::biab_mash_vol(preboil, deadspace, topup_kettle, w_mash)
+    } else {
+        0.0
+    };
+    let results = if r.biab {
+        mash::recalc_biab(&RecalcBiabInput {
+            steps: &steps,
+            grain_kg: w_mash,
+            grain_c,
+            biab_vol_l: biab_volume,
+            tun,
+            tun_c,
+            boil_c,
+        })
+    } else {
+        mash::recalc_mash(&RecalcMashInput {
+            steps: &steps,
+            grain_kg: w_mash,
+            grain_c,
+            tun,
+            tun_c,
+            deadspace_l: deadspace,
+            boil_c,
+        })
+    };
+    let water: Vec<(StepKind, f64, f64)> = steps
+        .iter()
+        .zip(&results)
+        .map(|(s, x)| (s.kind, x.infusion_l, x.tun_addition_l))
+        .collect();
+    let mash_water = mash::mash_tot_water(&water);
+    let absorb = mash::grain_absorb(w_mash, r.biab);
+    let sparge_absorb = mash::sparge_absorb(w_sparge, r.biab);
+    let sparge = mash::sparge_vol(&SpargeVolInput {
+        v_preboil_l: preboil,
+        absorb_l: absorb,
+        sparge_absorb_l: sparge_absorb,
+        tun_deadspace_l: deadspace,
+        topup_kettle_l: topup_kettle,
+        mash_tot_water_l: mash_water,
+    });
+    let total = mash::total_water(&TotalWaterInput {
+        recipe_type,
+        has_boil_ing: r.has_boil_ingredients,
+        mash_tot_water_l: mash_water,
+        sparge_l: sparge,
+        topup_kettle_l: topup_kettle,
+        topup_ferm_l: topup_ferm,
+        batch_l: batch,
+        v_preboil_l: preboil,
+    });
+    Ok(RecipeWaterResponse {
+        volumes: Some(map_chain(&chain)?),
+        mash_grain_kg: out("mash_grain_kg", w_mash)?,
+        absorption_l: out("absorption_l", absorb + sparge_absorb)?,
+        biab_volume_l: out("biab_volume_l", biab_volume)?,
+        steps: results
+            .iter()
+            .map(map_step_result)
+            .collect::<Result<Vec<_>, Status>>()?,
+        mash_water_l: out("mash_water_l", mash_water)?,
+        sparge_l: out("sparge_l", sparge)?,
+        total_water_l: out("total_water_l", total)?,
+        main_mash_thickness_l_per_kg: main_thickness(&steps, &results, w_mash, mash_water)?,
+    })
+}
+
 #[tonic::async_trait]
 impl MashService for MashHandler {
     async fn volume_chain(
@@ -69,16 +259,7 @@ impl MashService for MashHandler {
             rate_flag: r.boil_off_is_rate,
             fermenter_loss_l: non_negative("fermenter_loss_l", r.fermenter_loss_l)?,
         });
-        Ok(Response::new(VolumeChainResponse {
-            boil_off_l: out("boil_off_l", v.boil_off_l)?,
-            preboil_l: out("preboil_l", v.preboil_l)?,
-            postboil_l: out("postboil_l", v.postboil_l)?,
-            cool_loss_l: out("cool_loss_l", v.cool_loss_l)?,
-            cold_wort_l: out("cold_wort_l", v.cold_wort_l)?,
-            pretrub_l: out("pretrub_l", v.pretrub_l)?,
-            evap_pct_per_h: out("evap_pct_per_h", v.evap_pct)?,
-            bottle_l: out("bottle_l", v.bottle_l)?,
-        }))
+        Ok(Response::new(map_chain(&v)?))
     }
 
     async fn strike_temp(
@@ -145,18 +326,7 @@ impl MashService for MashHandler {
         request: Request<MashScheduleRequest>,
     ) -> Result<Response<MashScheduleResponse>, Status> {
         let r = request.into_inner();
-        let steps = r
-            .steps
-            .iter()
-            .enumerate()
-            .map(|(i, s)| {
-                Ok(StepInput {
-                    kind: engine_code(&format!("steps[{i}].kind"), s.kind, StepKind::from_code)?,
-                    infusion_l: non_negative(&format!("steps[{i}].infusion_l"), s.infusion_l)?,
-                    step_c: finite(&format!("steps[{i}].temp_c"), s.temp_c)?,
-                })
-            })
-            .collect::<Result<Vec<_>, Status>>()?;
+        let steps = map_steps(&r.steps)?;
         let grain_kg = non_negative("grain_kg", r.grain_kg)?;
         let grain_c = finite("grain_c", r.grain_c)?;
         let tun = map_tun(r.tun)?;
@@ -280,6 +450,13 @@ impl MashService for MashHandler {
             total_water_l: out("total_water_l", v)?,
         }))
     }
+
+    async fn recipe_water(
+        &self,
+        request: Request<RecipeWaterRequest>,
+    ) -> Result<Response<RecipeWaterResponse>, Status> {
+        Ok(Response::new(recipe_water(&request.into_inner())?))
+    }
 }
 
 /// Builds the tonic server wrapper for the mash handler.
@@ -291,7 +468,9 @@ pub fn server() -> MashServiceServer<MashHandler> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::proto::{MashStep, MashStepKind, MashTun, RecipeKind};
+    use crate::proto::{
+        Fermentable, FermentableKind, FermentableUse, MashStep, MashStepKind, MashTun, RecipeKind,
+    };
     use tonic::Code;
 
     fn field_of(s: &Status) -> String {
@@ -1105,6 +1284,159 @@ mod tests {
                 .await
                 .unwrap_err();
             assert_eq!(e.code(), Code::InvalidArgument);
+        }
+    }
+
+    fn grain(amount_kg: f64, usage: FermentableUse) -> Fermentable {
+        Fermentable {
+            amount_kg,
+            kind: FermentableKind::Grain as i32,
+            usage: usage as i32,
+            ..Default::default()
+        }
+    }
+
+    fn water_req() -> RecipeWaterRequest {
+        RecipeWaterRequest {
+            kind: RecipeKind::AllGrain as i32,
+            batch_l: 23.0,
+            boil_time_min: 60.0,
+            boil_off_l_per_h: 4.0,
+            trub_l: 1.0,
+            cool_pct: 4.0,
+            steps: schedule_req().steps,
+            grain_c: Some(20.0),
+            fermentables: vec![
+                grain(5.0, FermentableUse::Mash),
+                grain(1.0, FermentableUse::Boil),
+            ],
+            ..Default::default()
+        }
+    }
+
+    // Composition of the 05.json vectors: equip_boil_vol (batch 23, trub 1, 4 %, 4 L boil-off:
+    // 29 L), recalc_mash #1 (5 kg, 66/72/76 C: 22 L), grain_absorb (5 kg: 5.007...). Sparge
+    // and total water are the spec 05 §4.1 and §5.8 sums of these values.
+    #[tokio::test]
+    async fn recipe_water_composes_the_vectors() {
+        let r = MashHandler
+            .recipe_water(Request::new(water_req()))
+            .await
+            .unwrap()
+            .into_inner();
+        let v = r.volumes.unwrap();
+        close(v.preboil_l, 29.0);
+        close(v.boil_off_l, 4.0);
+        close(v.postboil_l, 25.0);
+        close(r.mash_grain_kg, 5.0);
+        close(r.absorption_l, 5.007_242_671_211_598);
+        close(r.steps[0].infusion_c.unwrap(), 71.826_666_666_666_67);
+        close(r.steps[1].infusion_c.unwrap(), 97.35);
+        close(r.mash_water_l, 22.0);
+        close(r.biab_volume_l, 0.0);
+        close(r.sparge_l, 29.0 + 5.007_242_671_211_598 - 22.0);
+        close(r.total_water_l, 22.0 + r.sparge_l);
+    }
+
+    // main_mash_thickness 05.json #1 (66 C with 15 L, 72 C with 4 L, 5 kg: 3.0000496...),
+    // #3 (67.5 C with 12 L, 66 C with 6 L: 2.4000396...) and the case without grain or steps.
+    #[tokio::test]
+    async fn recipe_water_gives_the_main_mash_thickness() {
+        for (steps, mash_kg, expected) in [
+            (
+                vec![
+                    step(MashStepKind::Infusion, 66.0, 15.0),
+                    step(MashStepKind::Infusion, 72.0, 4.0),
+                ],
+                5.0,
+                3.000_049_611_315_866,
+            ),
+            (
+                vec![
+                    step(MashStepKind::Infusion, 67.5, 12.0),
+                    step(MashStepKind::Infusion, 66.0, 6.0),
+                ],
+                5.0,
+                2.400_039_689_052_693,
+            ),
+            (vec![], 0.0, 0.0),
+        ] {
+            let r = MashHandler
+                .recipe_water(Request::new(RecipeWaterRequest {
+                    steps,
+                    fermentables: vec![grain(mash_kg, FermentableUse::Mash)],
+                    ..water_req()
+                }))
+                .await
+                .unwrap()
+                .into_inner();
+            close(r.main_mash_thickness_l_per_kg, expected);
+        }
+    }
+
+    // BIAB: biab_mash_vol #1 (pre-boil 29, deadspace 1, 5 kg: 33.0565...); all water goes into
+    // the mash, so the sparge water is the sparge grain absorption (0 here, spec 05 §4.1).
+    #[tokio::test]
+    async fn recipe_water_biab_puts_all_water_in_the_mash() {
+        let r = MashHandler
+            .recipe_water(Request::new(RecipeWaterRequest {
+                biab: true,
+                preboil_l: Some(29.0),
+                boil_off_l_per_h: 0.0,
+                deadspace_l: 1.0,
+                steps: vec![step(MashStepKind::Infusion, 66.0, 0.0)],
+                ..water_req()
+            }))
+            .await
+            .unwrap()
+            .into_inner();
+        close(r.volumes.unwrap().preboil_l, 29.0);
+        close(r.biab_volume_l, 33.056_504_380_552_08);
+        close(r.steps[0].infusion_l, r.biab_volume_l);
+        close(r.mash_water_l, r.biab_volume_l);
+        close(r.absorption_l, 3.056_504_380_552_08);
+        assert!(r.sparge_l.abs() < 1e-9, "{}", r.sparge_l);
+        close(r.total_water_l, r.biab_volume_l + r.sparge_l);
+    }
+
+    #[tokio::test]
+    async fn recipe_water_rejects_bad_input() {
+        for (req, field) in [
+            (
+                RecipeWaterRequest {
+                    kind: RecipeKind::Unspecified as i32,
+                    ..water_req()
+                },
+                "kind",
+            ),
+            (
+                RecipeWaterRequest {
+                    batch_l: -1.0,
+                    ..water_req()
+                },
+                "batch_l",
+            ),
+            (
+                RecipeWaterRequest {
+                    preboil_l: Some(f64::NAN),
+                    ..water_req()
+                },
+                "preboil_l",
+            ),
+            (
+                RecipeWaterRequest {
+                    fermentables: vec![Fermentable::default()],
+                    ..water_req()
+                },
+                "fermentables[0].usage",
+            ),
+        ] {
+            let e = MashHandler
+                .recipe_water(Request::new(req))
+                .await
+                .unwrap_err();
+            assert_eq!(e.code(), Code::InvalidArgument);
+            assert_eq!(field_of(&e), field);
         }
     }
 }

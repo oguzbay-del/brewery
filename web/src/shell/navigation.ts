@@ -1,3 +1,5 @@
+import type { TextKey } from '../i18n/catalog';
+
 export const ROUTES = ['/', '/recipes', '/batches', '/stock', '/containers', '/settings'] as const;
 export type AppRoute = (typeof ROUTES)[number];
 
@@ -21,12 +23,17 @@ export type ScreenRouteId =
   | 'E07'
   | 'E08'
   | 'E09'
+  | 'E12'
   | 'E14'
   | 'E16'
   | 'E18'
   | 'E19'
   | 'E20'
   | 'E21'
+  | 'E26'
+  | 'E39'
+  | 'E45'
+  | 'E51'
   | 'E27'
   | 'E28'
   | 'E29'
@@ -60,8 +67,9 @@ export interface ScreenRoute {
 }
 
 /**
- * Screens that the route map (K1) binds beyond the six navigation entries above.
- * These routes are reachable by link and hash only. They are not navigation entries.
+ * Screens that the route map (K1) binds beyond the six root routes above. `NAV_GROUPS`,
+ * `SETTINGS_ENTRIES` and `PAGE_LINKS` below link them; a screen with a `:param` segment is
+ * linked from the screen of its parent object.
  * Put a fixed segment before a `:param` segment that could match it.
  */
 export const SCREEN_ROUTES: readonly ScreenRoute[] = [
@@ -91,6 +99,8 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E42', pattern: '/settings/audit', moduleId: 'core' },
   { key: 'E44', pattern: '/containers/:containerId/label', moduleId: 'production' },
   { key: 'E47', pattern: '/recipes/:versionId/scale', moduleId: 'core' },
+  { key: 'E12', pattern: '/recipes/:versionId/water', moduleId: 'core' },
+  { key: 'E51', pattern: '/recipes/:versionId/explanation', moduleId: 'core' },
   { key: 'E46', pattern: '/recipes/:recipeId/start-batch', moduleId: 'core' },
   // After `/recipes/compare`, so that the fixed segment wins.
   { key: 'E02', pattern: '/recipes/:recipeId', moduleId: 'core' },
@@ -98,8 +108,169 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E53', pattern: '/water-reports', moduleId: 'core' },
   { key: 'E54', pattern: '/calibration', moduleId: 'core' },
   { key: 'E55', pattern: '/operator', moduleId: 'production' },
+  { key: 'E26', pattern: '/reports', moduleId: 'core' },
+  { key: 'E39', pattern: '/vessels/moves', moduleId: 'production' },
+  { key: 'E45', pattern: '/production/tank-tour', moduleId: 'production' },
   { key: 'E57', pattern: '/settings/notifications', moduleId: 'core' },
   { key: 'E61', pattern: '/notifications', moduleId: null },
   { key: 'E62', pattern: '/settings/security', moduleId: null },
   { key: 'E63', pattern: '/help', moduleId: 'core' },
 ];
+
+/** `home` or `business`: the mode of a workspace (`WorkspaceSummary.mode`). */
+export type WorkspaceMode = 'home' | 'business';
+
+/**
+ * Extra limits of one navigation entry, after its module. The concept shows the entry only in
+ * the given mode, and only to a user with the given workspace-wide permission code.
+ */
+export interface NavGate {
+  mode?: WorkspaceMode;
+  permission?: string;
+}
+
+export type NavEntry =
+  | { kind: 'route'; route: AppRoute }
+  | ({ kind: 'screen'; key: ScreenRouteId; label: TextKey } & NavGate);
+
+export interface NavGroup {
+  id: 'main' | 'recipe' | 'brewing' | 'production' | 'system';
+  /** The group heading. `null`: the group has no heading. */
+  label: TextKey | null;
+  entries: readonly NavEntry[];
+}
+
+const route = (path: AppRoute): NavEntry => ({ kind: 'route', route: path });
+const screen = (key: ScreenRouteId, label: TextKey, gate: NavGate = {}): NavEntry => ({
+  kind: 'screen',
+  key,
+  label,
+  ...gate,
+});
+
+/**
+ * The sidebar of the concept (iPad and web): the six root routes and the root screens, in the
+ * groups of the concept screen map (Recipe, Brewing, Production, System). Business-only
+ * screens of the `core` module carry `mode: 'business'`. Screens of the `production` and
+ * `team` modules need no mode gate, because the server turns those modules off in Home mode.
+ */
+export const NAV_GROUPS: readonly NavGroup[] = [
+  {
+    id: 'main',
+    label: null,
+    entries: [
+      route('/'),
+      screen('E19', 'ui.nav.today', { mode: 'business' }),
+      screen('E36', 'ui.nav.search'),
+      screen('E61', 'ui.nav.inbox'),
+    ],
+  },
+  {
+    id: 'recipe',
+    label: 'ui.nav.group_recipe',
+    entries: [
+      route('/recipes'),
+      screen('E14', 'ui.nav.import'),
+      screen('E27', 'ui.nav.fermentation_profiles'),
+      screen('E53', 'ui.nav.water_reports'),
+      screen('E52', 'ui.nav.custom_ingredient'),
+    ],
+  },
+  {
+    id: 'brewing',
+    label: 'ui.nav.group_brewing',
+    entries: [route('/batches'), screen('E32', 'ui.nav.calendar'), screen('E16', 'ui.nav.tools')],
+  },
+  {
+    id: 'production',
+    label: 'ui.nav.group_production',
+    entries: [
+      screen('E09', 'ui.nav.production_board'),
+      screen('E55', 'ui.nav.operator'),
+      screen('E20', 'ui.nav.approvals', { mode: 'business', permission: 'recipe.approve' }),
+      route('/containers'),
+      screen('E39', 'ui.nav.tank_moves'),
+      screen('E45', 'ui.nav.tank_tour'),
+      screen('E26', 'ui.nav.reports', { mode: 'business', permission: 'reports.export' }),
+    ],
+  },
+  {
+    id: 'system',
+    label: 'ui.nav.group_system',
+    entries: [route('/stock'), screen('E54', 'ui.nav.calibration'), route('/settings')],
+  },
+];
+
+/** The settings list of the concept (Settings page). Each entry opens one settings screen. */
+export const SETTINGS_ENTRIES: readonly NavEntry[] = [
+  screen('E29', 'ui.nav.settings_equipment'),
+  screen('E41', 'ui.nav.settings_users', { permission: 'users.manage' }),
+  screen('E62', 'ui.nav.settings_security'),
+  screen('E42', 'ui.nav.settings_audit', { mode: 'business', permission: 'workspace.manage' }),
+  screen('E57', 'ui.nav.settings_notifications'),
+  screen('E28', 'ui.nav.settings_alert_rules'),
+  screen('E30', 'ui.nav.settings_devices'),
+  screen('E08', 'ui.connected_apps.title'),
+  screen('E63', 'ui.help.title'),
+];
+
+/** Links in the page heading of a root route to the screens under it. */
+export const PAGE_LINKS: Partial<Record<AppRoute, readonly NavEntry[]>> = {
+  '/stock': [
+    screen('E07', 'ui.inventory.inventory'),
+    screen('E31', 'ui.stock_receiving.title'),
+    screen('E50', 'ui.nav.lot_trace'),
+  ],
+  '/containers': [screen('E09', 'ui.production_board.title')],
+};
+
+/** Whether a route pattern has a `:param` segment. */
+export function hasPathParam(pattern: string): boolean {
+  return pattern.split('/').some((part) => part.startsWith(':'));
+}
+
+/** The route of a screen key. */
+export function screenRoute(key: ScreenRouteId): ScreenRoute {
+  const found = SCREEN_ROUTES.find((candidate) => candidate.key === key);
+  if (!found) throw new Error(`Unknown screen route ${key}`);
+  return found;
+}
+
+/** The hash link of a screen without path parameters. */
+export function screenHash(key: ScreenRouteId): string {
+  const { pattern } = screenRoute(key);
+  if (hasPathParam(pattern)) throw new Error(`Screen route ${key} needs path parameters`);
+  return `#${pattern}`;
+}
+
+/**
+ * The root route that owns a screen in the settings list or in the page links, or `null`.
+ * The sidebar marks this route as current while the screen is open.
+ */
+export function parentRouteOf(key: ScreenRouteId): AppRoute | null {
+  if (SETTINGS_ENTRIES.some((entry) => entry.kind === 'screen' && entry.key === key)) {
+    return '/settings';
+  }
+  for (const [parent, entries] of Object.entries(PAGE_LINKS)) {
+    if (entries.some((entry) => entry.kind === 'screen' && entry.key === key)) {
+      return parent as AppRoute;
+    }
+  }
+  return null;
+}
+
+/**
+ * Whether the mode and permission limits allow an entry. `null` mode or permissions mean that
+ * the session could not be read: then the interface hides nothing, and the server still
+ * enforces the limits (the same rule as the module state `unknown`).
+ */
+export function navGateAllows(
+  gate: NavGate,
+  profile: { mode: WorkspaceMode | null; permissions: readonly string[] | null },
+): boolean {
+  if (gate.mode && profile.mode !== null && profile.mode !== gate.mode) return false;
+  if (gate.permission && profile.permissions !== null) {
+    return profile.permissions.includes(gate.permission);
+  }
+  return true;
+}

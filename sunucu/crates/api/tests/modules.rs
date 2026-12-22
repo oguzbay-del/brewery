@@ -17,6 +17,125 @@ use sqlx::PgPool;
 use support::{FakeAuth, insert_user, insert_workspace, send, state_with};
 use uuid::Uuid;
 
+fn with_team_services(mut state: AppState) -> AppState {
+    let cfg = api::ApiConfig::from_lookup(|name| match name {
+        "DATABASE_URL" => Some("postgres://unused".to_owned()),
+        "CSRF_HMAC_KEY" => Some("test-csrf-key-0123456789".to_owned()),
+        _ => None,
+    })
+    .unwrap();
+    let services = api::auth::AuthServices::new(
+        state.db.clone(),
+        Redis::disabled(),
+        cfg.auth,
+        Arc::new(api::auth::email::MemoryMailer::default()),
+    )
+    .unwrap();
+    state = state.with_auth_services(Arc::new(services));
+    state
+}
+
+fn ends_workspace_access(method: &str, template: &str) -> bool {
+    let segments: Vec<_> = template.trim_start_matches('/').split('/').collect();
+    match segments.as_slice() {
+        ["v1", "workspaces", _, "shared-devices" | "invitations", _] => method == "delete",
+        ["v1", "workspaces", _, "members", _] => method == "delete" || method == "patch",
+        _ => false,
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn real_team_routes_reach_input_validation_and_keep_reads_open(pool: PgPool) {
+    for access in ["trial", "expired", "entitled"] {
+        let (workspace, user) = (Uuid::now_v7(), Uuid::now_v7());
+        insert_user(&pool, user).await;
+        insert_workspace(&pool, workspace).await;
+        if access != "trial" {
+            expire_trial(&pool, workspace).await;
+        }
+        if access == "entitled" {
+            insert_paid_feature(&pool, workspace).await;
+        }
+        let auth = Arc::new(FakeAuth::default());
+        auth.add(user, workspace, &["users.manage"]);
+        let state = state_with(
+            &pool,
+            Redis::disabled(),
+            auth,
+            support::config("postgres://unused"),
+        )
+        .await;
+        let app = api::build(with_team_services(state), Router::new());
+        let path = format!("/v1/workspaces/{workspace}/roles");
+        let key = Uuid::now_v7().to_string();
+        let reply = send(
+            &app,
+            support::json_post(&path, user, Some(&key), &serde_json::json!({})),
+        )
+        .await;
+        if access == "expired" {
+            assert_eq!(reply.status, StatusCode::FORBIDDEN, "{}", reply.body);
+            assert_eq!(reply.body["code"], "module_disabled");
+        } else {
+            // Missing name and permissions are rejected by the real request extractor.
+            // This proves the gate opened, not successful role creation or step-up.
+            assert_eq!(reply.status, StatusCode::BAD_REQUEST, "{}", reply.body);
+            assert_eq!(reply.body["code"], "malformed_request");
+        }
+        let reply = send(
+            &app,
+            support::req("GET", &path, Some(user))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(reply.status, StatusCode::OK, "{access}: {}", reply.body);
+        assert!(reply.body["items"].is_array());
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn expired_workspace_can_queue_and_read_a_real_export(pool: PgPool) {
+    let (workspace, user) = (Uuid::now_v7(), Uuid::now_v7());
+    insert_user(&pool, user).await;
+    insert_workspace(&pool, workspace).await;
+    expire_trial(&pool, workspace).await;
+    let auth = Arc::new(FakeAuth::default());
+    auth.add(user, workspace, &["reports.export"]);
+    let state = state_with(
+        &pool,
+        Redis::disabled(),
+        auth,
+        support::config("postgres://unused"),
+    )
+    .await;
+    // The existing FakeAuth fixture does not exercise step-up; export itself is real.
+    let app = api::build(state, Router::new());
+    let path = format!("/v1/workspaces/{workspace}/exports");
+    let key = Uuid::now_v7().to_string();
+    let reply = send(
+        &app,
+        support::json_post(
+            &path,
+            user,
+            Some(&key),
+            &serde_json::json!({"scope": "workspace", "format": "zip"}),
+        ),
+    )
+    .await;
+    assert_eq!(reply.status, StatusCode::ACCEPTED, "{}", reply.body);
+    let id = reply.body["id"].as_str().unwrap();
+    let reply = send(
+        &app,
+        support::req("GET", &format!("{path}/{id}"), Some(user))
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(reply.status, StatusCode::OK, "{}", reply.body);
+    assert_eq!(reply.body["id"], id);
+}
+
 fn team_path_template() -> String {
     let module = MODULES
         .iter()
@@ -300,4 +419,145 @@ async fn export_routes_remain_available_without_a_paid_entitlement(pool: PgPool)
         .unwrap();
     let response = send(&app, request).await;
     assert_eq!(response.status, StatusCode::OK, "{:?}", response.body);
+}
+
+/// Real Production handlers, with valid bodies and permissions. This complements the
+/// middleware probes above; it does not stand in for Team or every paid write.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn production_creates_and_reads_follow_trial_and_entitlement(pool: PgPool) {
+    for access in ["trial", "expired", "entitled"] {
+        let (workspace, user, package_type) = (Uuid::now_v7(), Uuid::now_v7(), Uuid::now_v7());
+        insert_user(&pool, user).await;
+        insert_workspace(&pool, workspace).await;
+        if access != "trial" {
+            expire_trial(&pool, workspace).await;
+        }
+        if access == "entitled" {
+            insert_paid_feature(&pool, workspace).await;
+        }
+        sqlx::query(
+            "INSERT INTO package_types (id, workspace_id, kind, name, volume_l)
+             VALUES ($1, $2, 'keg', 'Seed keg', 30)",
+        )
+        .bind(package_type)
+        .bind(workspace)
+        .execute(&pool)
+        .await
+        .unwrap();
+        let auth = Arc::new(FakeAuth::default());
+        auth.add(user, workspace, &["container.manage", "field.view"]);
+        let state = state_with(
+            &pool,
+            Redis::disabled(),
+            auth,
+            support::config("postgres://unused"),
+        )
+        .await;
+        let app = api::build(state, Router::new());
+        for (resource, body) in [
+            (
+                "package-types",
+                serde_json::json!({"kind": "keg", "name": "HTTP keg", "volume_l": 30.0}),
+            ),
+            (
+                "containers",
+                serde_json::json!({"package_type_id": package_type, "prefix": "TRIAL-", "count": 1}),
+            ),
+        ] {
+            let path = format!("/v1/workspaces/{workspace}/{resource}");
+            let key = Uuid::now_v7().to_string();
+            let reply = send(&app, support::json_post(&path, user, Some(&key), &body)).await;
+            if access == "expired" {
+                assert_eq!(
+                    reply.status,
+                    StatusCode::FORBIDDEN,
+                    "{resource}: {}",
+                    reply.body
+                );
+                assert_eq!(reply.body["code"], "module_disabled", "{resource}");
+            } else {
+                assert_eq!(
+                    reply.status,
+                    StatusCode::CREATED,
+                    "{access} {resource}: {}",
+                    reply.body
+                );
+            }
+            let request = support::req("GET", &path, Some(user))
+                .body(Body::empty())
+                .unwrap();
+            let reply = send(&app, request).await;
+            assert_eq!(
+                reply.status,
+                StatusCode::OK,
+                "{access} {resource}: {}",
+                reply.body
+            );
+            if access == "expired" && resource == "containers" {
+                assert!(reply.body["items"].as_array().unwrap().is_empty());
+            }
+        }
+    }
+}
+
+/// Discover paid workspace writes from the real registry. A newly registered route
+/// joins this test automatically, including routes in mixed modules such as settings.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn every_registered_paid_workspace_write_is_blocked_after_expiry(pool: PgPool) {
+    let (workspace, user) = (Uuid::now_v7(), Uuid::now_v7());
+    insert_user(&pool, user).await;
+    insert_workspace(&pool, workspace).await;
+    expire_trial(&pool, workspace).await;
+    let auth = Arc::new(FakeAuth::default());
+    auth.add(
+        user,
+        workspace,
+        &["container.manage", "container.status", "field.view"],
+    );
+    let state = state_with(
+        &pool,
+        Redis::disabled(),
+        auth,
+        support::config("postgres://unused"),
+    )
+    .await;
+    let app = api::build(with_team_services(state), Router::new());
+    let document: Value = serde_json::from_str(&api::openapi_json().unwrap()).unwrap();
+    let mut checked = 0;
+    for (template, item) in document["paths"].as_object().unwrap() {
+        let Some(module_id) = modules::module_for_path(template) else {
+            continue;
+        };
+        if !template.starts_with("/v1/workspaces/")
+            || modules::is_free_module(module_id)
+            || modules::is_export_path(template)
+        {
+            continue;
+        }
+        for method in ["post", "put", "patch", "delete"] {
+            if item.get(method).is_none() || ends_workspace_access(method, template) {
+                continue;
+            }
+            let path = concrete_path(template, workspace);
+            let request = support::req(&method.to_ascii_uppercase(), &path, Some(user))
+                .header("content-type", "application/json")
+                .header("idempotency-key", Uuid::now_v7().to_string())
+                .header("if-match", "\"1\"")
+                .body(Body::from("{}"))
+                .unwrap();
+            let reply = send(&app, request).await;
+            assert_eq!(
+                reply.status,
+                StatusCode::FORBIDDEN,
+                "{method} {template}: {}",
+                reply.body
+            );
+            assert_eq!(reply.body["code"], "module_disabled", "{method} {template}");
+            checked += 1;
+        }
+    }
+    assert!(
+        checked > 0,
+        "the paid workspace write inventory must not be empty"
+    );
 }

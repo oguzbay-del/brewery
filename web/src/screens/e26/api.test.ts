@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../../api/client';
 import { createReportRun, getReportRun, listReportDefinitions } from './api';
 
-vi.mock('../../api/client', () => ({ apiFetch: vi.fn() }));
+vi.mock('../../api/client', () => ({ apiFetch: vi.fn(), newUuid: () => 'generated-key' }));
 
 const fetchMock = vi.mocked(apiFetch);
 
@@ -29,13 +29,17 @@ describe('e26 report api', () => {
 
   it('starts a report run with a POST and a JSON body', async () => {
     const controller = new AbortController();
-    const body = { definition_id: 'reg-1', parameters: {}, format: 'csv' };
-    await createReportRun('ws-1', body, { signal: controller.signal });
+    const body = {
+      definition_id: 'production-summary',
+      parameters: { from: '2026-12-21', to: '2026-12-21' },
+      format: 'csv',
+    };
+    await createReportRun('ws-1', body, { signal: controller.signal, idempotencyKey: 'same-key' });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledWith('/v1/workspaces/ws-1/report-runs', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      body,
+      idempotencyKey: 'same-key',
       signal: controller.signal,
     });
   });

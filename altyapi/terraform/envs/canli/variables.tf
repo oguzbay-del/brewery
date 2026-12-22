@@ -99,6 +99,12 @@ variable "redis_memory_size_gb" {
   default     = 5
 }
 
+variable "redis_transit_encryption_mode" {
+  description = "Memorystore aktarım şifrelemesi (TLS). Bu ortamın dağıtımından önce sunucunun redis paketine TLS özelliği eklenmeli (bağımlılık değişikliği, sahip onayı); yoksa rediss:// çalışmaz."
+  type        = string
+  default     = "SERVER_AUTHENTICATION"
+}
+
 variable "notification_email" {
   description = "Uyarı e-posta adresi. Yalnız yerel tfvars veya CI değişkeninde verilir; depoda yazılmaz."
   type        = string
@@ -134,21 +140,14 @@ variable "registry_writer_members" {
   default     = []
 }
 
-variable "secret_ids" {
-  description = "Boş kap olarak açılacak sırlar; değerler Secret Manager'a Terraform dışında girilir."
-  type        = list(string)
-  default = [
-    "api-session-signing-key",
-    "oidc-apple-client-secret",
-    "oidc-google-client-secret",
-    "email-provider-api-key",
-    "github-app-private-key",
-    "redis-auth",
-  ]
-}
-
 variable "digest_retention_locked" {
   description = "Denetim zinciri özetleri kovasının saklama politikasını kalıcı kilitle (WORM, geri alınamaz). Sahip kararı olmadan true yapma."
   type        = bool
   default     = false
+}
+
+variable "kms_key_ring_suffix" {
+  description = "KMS anahtar halkası adının soneki (ör. \"-2\"). KMS halkaları silinemez: aynı projede eski bir halka aynı adla duruyorsa apply \"already exists\" verir; sonek yeni bir ad verir (içe aktarma gerekmez). İlk apply'dan sonra değiştirme: yeni halka ve anahtarlar açılır."
+  type        = string
+  default     = ""
 }

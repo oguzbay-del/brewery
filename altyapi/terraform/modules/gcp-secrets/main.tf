@@ -50,7 +50,7 @@ resource "google_secret_manager_secret" "this" {
   for_each = toset(var.secret_ids)
 
   project   = var.project_id
-  secret_id = each.value
+  secret_id = "${var.secret_id_prefix}${each.value}"
   labels    = var.labels
 
   replication {

@@ -3,6 +3,8 @@
 //! - [`database_url`] / [`connect`] / [`connect_from_env`]: connection pool setup.
 //! - [`migrate`]: applies `sunucu/migrations/` (embedded at compile time).
 //! - [`provision_role`]: login and password for the application roles (after migrating).
+//! - [`library::seed_library`]: shared ingredient library from open data (after migrating).
+//! - [`templates::seed_templates`]: built-in recipe templates (after the library).
 //! - [`append_audit`], [`verify_chain`], [`verify_all_chains`]: tamper-evident audit log
 //!   (hash chain per workspace, ADR-0007 rule 5).
 //! - [`outbox::enqueue`]: transactional outbox writes (events for SSE and consumers).
@@ -14,6 +16,7 @@ mod audit;
 pub mod containers;
 mod context;
 mod error;
+pub mod library;
 pub mod maintenance;
 mod measurement;
 pub mod outbox;
@@ -21,6 +24,7 @@ mod pool;
 mod roles;
 pub mod seed;
 mod support_issues;
+pub mod templates;
 
 pub use support_issues::{
     SupportIssuePending, account_deletion_support_issues, support_issue_anonymize_done,

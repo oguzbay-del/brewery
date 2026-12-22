@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../kit';
 import { ApiError } from '../../api/errors';
 import { E47Screen, type E47Line, type E47Mode, type E47ScreenState } from './E47Screen';
@@ -11,6 +11,7 @@ import {
   type ScaledRecipe,
 } from './api';
 import { e47Text, type E47Text } from './text';
+import { TargetAdjustPanel } from '../../recipes/adjust/TargetAdjustPanel';
 
 export interface E47RouteProps {
   workspaceId: string;
@@ -49,7 +50,11 @@ function buildLines(text: E47Text, original: LineSections, scaled: LineSections 
   return lines;
 }
 
-export function E47Route({ workspaceId, versionId }: E47RouteProps) {
+export function E47Route(props: E47RouteProps) {
+  return <E47RouteContent key={JSON.stringify([props.workspaceId, props.versionId])} {...props} />;
+}
+
+function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
   const text = e47Text();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -59,16 +64,31 @@ export function E47Route({ workspaceId, versionId }: E47RouteProps) {
   const [scaled, setScaled] = useState<ScaledRecipe | null>(null);
   const [forbidden, setForbidden] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
+  const previewRequestId = useRef(0);
+
+  const invalidatePreview = useCallback(() => {
+    previewRequestId.current += 1;
+    setIsPreviewing(false);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     getRecipeVersion(workspaceId, versionId, controller.signal)
-      .then((version) => setLoad({ kind: 'ready', version }))
+      .then((version) => {
+        if (controller.signal.aborted) return;
+        setScaled(null);
+        setValueError(undefined);
+        setForbidden(false);
+        setLoad({ kind: 'ready', version });
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         setLoad({ kind: 'failed', status: error instanceof ApiError ? error.status : null });
       });
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      previewRequestId.current += 1;
+    };
   }, [workspaceId, versionId, attempt]);
 
   const retry = useCallback(() => {
@@ -81,27 +101,54 @@ export function E47Route({ workspaceId, versionId }: E47RouteProps) {
     [load, scaled, text],
   );
 
+  const onModeChange = useCallback(
+    (next: E47Mode) => {
+      invalidatePreview();
+      setMode(next);
+      setValue(null);
+      setScaled(null);
+      setValueError(undefined);
+    },
+    [invalidatePreview],
+  );
+
+  const onValueChange = useCallback(
+    (next: number | null) => {
+      invalidatePreview();
+      setValue(next);
+    },
+    [invalidatePreview],
+  );
+
   const onPreview = useCallback(() => {
     setValueError(undefined);
     if (value === null || !(value > 0)) {
+      invalidatePreview();
       setValueError(text.valueRequired);
       return;
     }
+    const requestId = ++previewRequestId.current;
     setIsPreviewing(true);
     scaleRecipeVersion(
       workspaceId,
       versionId,
       mode === 'factor' ? { factor: value } : { batch_volume_l: value },
     )
-      .then(setScaled)
+      .then((next) => {
+        if (previewRequestId.current !== requestId) return;
+        setScaled(next);
+      })
       .catch((error: unknown) => {
+        if (previewRequestId.current !== requestId) return;
         const status = error instanceof ApiError ? error.status : null;
         if (status === 403) setForbidden(true);
         else if (status === 422) setValueError(text.previewRange);
         else setValueError(text.previewError);
       })
-      .finally(() => setIsPreviewing(false));
-  }, [value, mode, workspaceId, versionId, text]);
+      .finally(() => {
+        if (previewRequestId.current === requestId) setIsPreviewing(false);
+      });
+  }, [value, mode, workspaceId, versionId, text, invalidatePreview]);
 
   let state: E47ScreenState | undefined;
   if (load.kind === 'loading') state = { kind: 'loading', title: text.loading };
@@ -117,40 +164,42 @@ export function E47Route({ workspaceId, versionId }: E47RouteProps) {
   }
 
   return (
-    <E47Screen
-      title={text.title}
-      description={text.description}
-      state={state}
-      modeLabel={text.mode}
-      factorModeLabel={text.factorMode}
-      volumeModeLabel={text.volumeMode}
-      mode={mode}
-      onModeChange={(next) => {
-        setMode(next);
-        setValue(null);
-        setScaled(null);
-        setValueError(undefined);
-      }}
-      factorLabel={text.factor}
-      volumeLabel={text.volume}
-      volumeUnit={text.volumeUnit}
-      value={value}
-      onValueChange={setValue}
-      valueError={valueError}
-      previewLabel={text.preview}
-      onPreview={onPreview}
-      isPreviewing={isPreviewing}
-      tableLabel={text.table}
-      nameHeader={text.name}
-      originalHeader={text.original}
-      scaledHeader={text.scaled}
-      lines={lines}
-      summary={
-        scaled
-          ? { label: text.summary, value: `${scaled.batch_volume_l}`, unit: text.volumeUnit }
-          : undefined
-      }
-      emptyTitle={text.emptyTitle}
-    />
+    <>
+      <E47Screen
+        title={text.title}
+        description={text.description}
+        state={state}
+        modeLabel={text.mode}
+        factorModeLabel={text.factorMode}
+        volumeModeLabel={text.volumeMode}
+        mode={mode}
+        onModeChange={onModeChange}
+        factorLabel={text.factor}
+        volumeLabel={text.volume}
+        volumeUnit={text.volumeUnit}
+        value={value}
+        onValueChange={onValueChange}
+        valueError={valueError}
+        previewLabel={text.preview}
+        onPreview={onPreview}
+        isPreviewing={isPreviewing}
+        tableLabel={text.table}
+        nameHeader={text.name}
+        originalHeader={text.original}
+        scaledHeader={text.scaled}
+        lines={lines}
+        summary={
+          scaled
+            ? { label: text.summary, value: `${scaled.batch_volume_l}`, unit: text.volumeUnit }
+            : undefined
+        }
+        emptyTitle={text.emptyTitle}
+      />
+      {load.kind === 'ready' && !forbidden && (
+        <div className="screen-e47">
+          <TargetAdjustPanel workspaceId={workspaceId} versionId={versionId} />
+        </div>
+      )}
+    </>
   );
 }

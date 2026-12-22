@@ -1,0 +1,75 @@
+# GKE Gateway (gke-l7-global-external-managed) için ek kaynaklar. Yalnız dev overlay'inde.
+# Yük dengeleyicinin sağlık denetimi varsayılan olarak `/` yoluna gider; api ve ingest `/`
+# için 200 vermez. HealthCheckPolicy her arka uç Servisi için doğru yolu verir.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: api-saglik
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck:
+        portSpecification: USE_SERVING_PORT
+        requestPath: /healthz
+  targetRef: { group: "", kind: Service, name: api }
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: ingest-saglik
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck:
+        portSpecification: USE_SERVING_PORT
+        requestPath: /healthz
+  targetRef: { group: "", kind: Service, name: ingest }
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: web-saglik
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck:
+        portSpecification: USE_SERVING_PORT
+        requestPath: /
+  targetRef: { group: "", kind: Service, name: web }
+---
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: oauth2-proxy-saglik
+spec:
+  default:
+    config:
+      type: HTTP
+      httpHealthCheck:
+        portSpecification: USE_SERVING_PORT
+        requestPath: /ping
+  targetRef: { group: "", kind: Service, name: oauth2-proxy }
+---
+# Istio'nun Gateway podu yok: yük dengeleyici podlara doğrudan gelir (container-native, NEG).
+# Kaynak adresler Google'ın yük dengeleyici ve sağlık denetimi aralıklarıdır (belgelenmiş sabit
+# aralıklar). api ve ingest zaten her kaynağa açık (base › api-ingest-giris); burada web ve
+# oauth2-proxy açılır. Varsayılan red (base › varsayilan-giris-kapali) diğer her şey için kalır.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gke-yuk-dengeleyici-giris
+spec:
+  podSelector:
+    matchExpressions:
+      - { key: app.kubernetes.io/name, operator: In, values: [web, oauth2-proxy] }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock: { cidr: 35.191.0.0/16 }
+        - ipBlock: { cidr: 130.211.0.0/22 }
+      ports:
+        - { protocol: TCP, port: 8080 }
+        - { protocol: TCP, port: 4180 }

@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { invitationLabels, recipeVersionReaderLabels } from '../i18n/productScreenLabels';
+import { invitationLabels } from '../i18n/productScreenLabels';
 import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
 import { useModuleAccess } from '../modules/ModulesProvider';
@@ -12,7 +12,6 @@ import {
   RECIPES_HASH,
   recipeHash,
   searchHitHash,
-  startBatchHash,
 } from './screenLinks';
 
 // Each screen is a separate chunk; the browser loads it when the route opens.
@@ -23,9 +22,7 @@ const AlertRulesScreen = lazy(() => import('../alerts/AlertRulesScreen'));
 const CalendarScreen = lazy(() => import('../calendar/CalendarScreen'));
 const DevicesScreen = lazy(() => import('../devices/DevicesScreen'));
 const EquipmentScreen = lazy(() => import('../equipment/EquipmentScreen'));
-const RecipeVersionReader = lazy(() =>
-  import('../recipes/editor/RecipeVersionReader').then((m) => ({ default: m.RecipeVersionReader })),
-);
+const E02Route = lazy(() => import('../screens/e02').then((m) => ({ default: m.E02Route })));
 const ImportScreen = lazy(() => import('../imports/ImportScreen'));
 const NotificationInbox = lazy(() => import('../notifications/inbox/NotificationInbox'));
 const E42Route = lazy(() => import('../screens/e42').then((m) => ({ default: m.E42Route })));
@@ -34,11 +31,18 @@ const SecurityScreen = lazy(() => import('../security/SecurityScreen'));
 const E63Route = lazy(() => import('../screens/e63').then((m) => ({ default: m.E63Route })));
 const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E18Route })));
 const E50Route = lazy(() => import('../screens/e50').then((m) => ({ default: m.E50Route })));
+const E26Route = lazy(() => import('../screens/e26').then((m) => ({ default: m.E26Route })));
+const E39Route = lazy(() => import('../screens/e39').then((m) => ({ default: m.E39Route })));
+const E45Route = lazy(() => import('../screens/e45').then((m) => ({ default: m.E45Route })));
+const E51Route = lazy(() => import('../screens/e51').then((m) => ({ default: m.E51Route })));
 const E20Route = lazy(() => import('../screens/e20').then((m) => ({ default: m.E20Route })));
 const E21Route = lazy(() => import('../screens/e21').then((m) => ({ default: m.E21Route })));
 const E19Route = lazy(() => import('../screens/e19').then((m) => ({ default: m.E19Route })));
 const E27Route = lazy(() => import('../screens/e27').then((m) => ({ default: m.E27Route })));
 const E47Route = lazy(() => import('../screens/e47').then((m) => ({ default: m.E47Route })));
+const E12RecipeRoute = lazy(() =>
+  import('../screens/e12').then((m) => ({ default: m.E12RecipeRoute })),
+);
 const E53Route = lazy(() => import('../screens/e53').then((m) => ({ default: m.E53Route })));
 const CalibrationScreen = lazy(() =>
   import('../screens/web-06').then((m) => ({ default: m.CalibrationScreen })),
@@ -100,16 +104,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E02':
       if (!params.recipeId) return null;
       return (
-        <>
-          <RecipeVersionReader
-            workspaceId={workspaceId}
-            recipeId={params.recipeId}
-            labels={recipeVersionReaderLabels(translate)}
-          />
-          <p>
-            <a href={startBatchHash(params.recipeId)}>{translate('ui.start_batch.title')}</a>
-          </p>
-        </>
+        <E02Route key={params.recipeId} workspaceId={workspaceId} recipeId={params.recipeId} />
       );
     case 'E06':
       if (!params.batchId) return null;
@@ -144,6 +139,15 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           onOpenBatches={() => go(BATCHES_HASH)}
         />
       );
+    case 'E26':
+      return <E26Route workspaceId={workspaceId} />;
+    case 'E39':
+      return <E39Route workspaceId={workspaceId} actorId={workspace.userId ?? ''} />;
+    case 'E45':
+      return <E45Route workspaceId={workspaceId} />;
+    case 'E51':
+      if (!params.versionId) return null;
+      return <E51Route workspaceId={workspaceId} versionId={params.versionId} />;
     case 'E20':
       return <E20Route workspaceId={workspaceId} />;
     case 'E50':
@@ -219,6 +223,15 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           recipeId={params.recipeId}
           canWrite={canWrite}
           onCreated={() => go(BATCHES_HASH)}
+        />
+      );
+    case 'E12':
+      if (!params.versionId) return null;
+      return (
+        <E12RecipeRoute
+          workspaceId={workspaceId}
+          versionId={params.versionId}
+          canWrite={canWrite}
         />
       );
     case 'E47':

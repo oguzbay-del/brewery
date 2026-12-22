@@ -138,9 +138,26 @@ impl World {
     }
 
     async fn post(&self, key: &str, ip: &str) -> (StatusCode, Option<String>, String) {
-        let mut request = Request::post(format!("/v1/ingest/{key}"))
-            .body(Body::from(ISPINDEL))
-            .unwrap();
+        self.post_with(key, None, Some("application/json"), ip)
+            .await
+    }
+
+    async fn post_with(
+        &self,
+        key: &str,
+        format: Option<&str>,
+        content_type: Option<&str>,
+        ip: &str,
+    ) -> (StatusCode, Option<String>, String) {
+        let path = match format {
+            Some(format_name) => format!("/v1/ingest/{key}/{format_name}"),
+            None => format!("/v1/ingest/{key}"),
+        };
+        let mut builder = Request::post(path);
+        if let Some(content_type) = content_type {
+            builder = builder.header("content-type", content_type);
+        }
+        let mut request = builder.body(Body::from(ISPINDEL)).unwrap();
         let peer: SocketAddr = format!("{ip}:4000").parse().unwrap();
         request.extensions_mut().insert(ConnectInfo(peer));
         let response = self.app.clone().oneshot(request).await.unwrap();
@@ -292,5 +309,75 @@ async fn malformed_and_oversize_bodies_store_no_device_events(base: PgPool) {
         .await
         .unwrap();
         assert_eq!(pending, 0);
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn allowed_content_types_are_accepted_on_both_routes(base: PgPool) {
+    let limiter = DeviceLimiter::with_store_and_clock(
+        Arc::new(Memory::default()),
+        config(100, 100),
+        Arc::new(|| 1_800_000_010),
+    );
+    let w = world(&base, limiter).await;
+    let key = w.device().await;
+    let cases: &[(Option<&str>, &str)] = &[
+        (None, "application/json"),
+        (None, "text/plain"),
+        (None, "application/json; charset=utf-8"),
+        (None, "text/plain; charset=UTF-8"),
+        (Some("ispindel"), "application/json"),
+        (Some("ispindel"), "text/plain"),
+        (Some("ispindel"), "application/json; charset=utf-8"),
+        (Some("ispindel"), "text/plain; charset=UTF-8"),
+    ];
+    for &(format, content_type) in cases {
+        let (status, _, body) = w
+            .post_with(&key, format, Some(content_type), "10.0.0.1")
+            .await;
+        assert_eq!(status, StatusCode::OK, "{format:?} {content_type}: {body}");
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn unsupported_content_types_are_rejected_without_storing(base: PgPool) {
+    let limiter = DeviceLimiter::with_store_and_clock(
+        Arc::new(Memory::default()),
+        config(100, 100),
+        Arc::new(|| 1_800_000_010),
+    );
+    let w = world(&base, limiter).await;
+    let key = w.device().await;
+    let cases: &[(Option<&str>, Option<&str>)] = &[
+        (None, None),
+        (None, Some("application/xml")),
+        (None, Some("text/html")),
+        (None, Some("application/jsonx")),
+        (None, Some("application/x-www-form-urlencoded")),
+        (Some("ispindel"), None),
+        (Some("ispindel"), Some("application/xml")),
+        (Some("ispindel"), Some("text/html")),
+        (Some("ispindel"), Some("application/jsonx")),
+    ];
+    for &(format, content_type) in cases {
+        let (status, _, body) = w.post_with(&key, format, content_type, "10.0.0.1").await;
+        assert_eq!(
+            status,
+            StatusCode::UNSUPPORTED_MEDIA_TYPE,
+            "{format:?} {content_type:?}: {body}"
+        );
+        let stored: i64 =
+            sqlx::query_scalar("SELECT count(*) FROM external_events WHERE source = 'device'")
+                .fetch_one(&base)
+                .await
+                .unwrap();
+        assert_eq!(stored, 0, "{format:?} {content_type:?}");
+        let pending: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM outbox WHERE topic = 'device.reading_received'",
+        )
+        .fetch_one(&base)
+        .await
+        .unwrap();
+        assert_eq!(pending, 0, "{format:?} {content_type:?}");
     }
 }
