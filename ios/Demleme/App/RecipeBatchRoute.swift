@@ -12,6 +12,11 @@ struct RecipeBatchRoute: View {
 
     @State private var phase: Phase = .loading
     @State private var attempt = 0
+    /// True when the recipe list offers "start from template" (E01, T3.11): always on the
+    /// iPad; on the iPhone only in Home mode (plan › iPhone kapsamı: Ev'de tarif sihirbazı).
+    @State private var offersTemplates = false
+    @State private var showTemplates = false
+    @State private var refreshCount = 0
 
     private enum Phase {
         case loading
@@ -42,6 +47,8 @@ struct RecipeBatchRoute: View {
                 onSelect: { _ in },
                 detail: batchSummary
             )
+            .recipeListAction(templateAction, refreshCount: refreshCount)
+            .sheet(isPresented: $showTemplates) { templateSheet }
         case .noWorkspace:
             ContentUnavailableView(UiText.text("modules.empty"), systemImage: "tray")
                 .accessibilityIdentifier("recipe_batch_route.no_workspace")
@@ -96,6 +103,32 @@ struct RecipeBatchRoute: View {
         }
     }
 
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    private var templateAction: AnyView? {
+        guard offersTemplates, live != nil else { return nil }
+        return AnyView(
+            Button {
+                showTemplates = true
+            } label: {
+                Label(UiText.text("recipe_wizard.start_template"), systemImage: "doc.on.doc")
+            }
+            .accessibilityIdentifier("recipe_batch_route.start_template")
+        )
+    }
+
+    @ViewBuilder
+    private var templateSheet: some View {
+        if let live {
+            RecipeTemplateSheet(
+                templates: LiveRecipeTemplateService(api: live.api, workspace: live.workspace),
+                editor: LiveRecipeEditorService(api: live.api, workspace: live.workspace),
+                isPad: isPad,
+                onCopied: { _ in refreshCount += 1 }
+            )
+        }
+    }
+
     /// Finds the workspace once. A ready list is kept when the tab appears again.
     private func resolve() async {
         if case .ready = phase { return }
@@ -109,6 +142,8 @@ struct RecipeBatchRoute: View {
                 phase = .noWorkspace
                 return
             }
+            let context = try? await live.workspace.context()
+            offersTemplates = RecipeBatchRoute.offersTemplates(isPad: isPad, mode: context?.mode)
             let service = LiveRecipeBatchListService(api: live.api)
             phase = .ready(RecipeBatchListStore(service: service, workspaceID: workspaceID))
         } catch is CancellationError {
@@ -116,6 +151,13 @@ struct RecipeBatchRoute: View {
         } catch {
             phase = .failed
         }
+    }
+}
+
+extension RecipeBatchRoute {
+    /// The device split is a layout rule (plan › iPhone kapsamı); the server checks permissions.
+    static func offersTemplates(isPad: Bool, mode: String?) -> Bool {
+        isPad || mode == "home"
     }
 }
 

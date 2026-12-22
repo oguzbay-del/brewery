@@ -37,7 +37,13 @@ struct IPadRouteDestination: View {
         let workspace = live.workspace
         switch route {
         case .brewing:
-            IPadE01E10View(service: LiveIPadE01E10Service(api: api, workspace: workspace))
+            IPadE01E10View(
+                service: LiveIPadE01E10Service(api: api, workspace: workspace),
+                templateFlow: RecipeTemplateFlow(
+                    templates: LiveRecipeTemplateService(api: api, workspace: workspace),
+                    editor: LiveRecipeEditorService(api: api, workspace: workspace)
+                )
+            )
         case .waterMash:
             IPadE12WaterMashView(service: LiveIPadE12WaterMashService(api: api, workspace: workspace))
         case .mashYeast:
