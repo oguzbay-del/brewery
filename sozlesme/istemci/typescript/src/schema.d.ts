@@ -1536,10 +1536,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists the saved views of the caller. */
+        /** Lists the saved views of the caller, by page, oldest first. */
         get: operations["dashboardview_list"];
         put?: never;
-        /** Creates a personal saved view. Only Business mode edits the layout. */
+        /** Creates a personal saved view (not the default). Only Business mode edits the layout. */
         post: operations["dashboardview_create"];
         delete?: never;
         options?: never;
@@ -1557,7 +1557,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Deletes a personal saved view. */
+        /** Deletes a personal saved view. Only Business mode edits the layout. */
         delete: operations["dashboardview_delete"];
         options?: never;
         head?: never;
@@ -5704,13 +5704,16 @@ export interface components {
         };
         /** @description One card of a view. */
         DashboardCard: {
-            /** @description The card. */
+            /** @description The card. A card type occurs at most one time in a view. */
             card_type: components["schemas"]["CardType"];
-            /** @description Options of the card. The shape depends on `card_type`. */
+            /**
+             * @description Options of the card. `fermentation_chart`: `{"vessel_ids": [..]}` (0..=10 vessels of the
+             *     workspace). Every other card: `{}`.
+             */
             config: unknown;
             /**
              * Format: int32
-             * @description Place of the card, from 0.
+             * @description Place of the card, from 0. The positions of a view are `0..n`, each one time.
              */
             position: number;
         };
@@ -5742,11 +5745,14 @@ export interface components {
             /** @description The views. */
             views: components["schemas"]["DashboardView"][];
         };
-        /** @description Merge patch of `dashboardview_update`. */
+        /** @description Merge patch of `dashboardview_update`. No field takes `null`. */
         DashboardViewPatch: {
             /** @description New cards. Replaces the whole list. */
             cards?: components["schemas"]["DashboardCard"][] | null;
-            /** @description Whether the page opens with this view. */
+            /**
+             * @description Whether the page opens with this view. `true` clears the default of the other views of
+             *     the same page.
+             */
             is_default?: boolean | null;
             /** @description New name. */
             name?: string | null;
@@ -7329,7 +7335,7 @@ export interface components {
         };
         /** @description Body of `dashboardview_create`. */
         NewDashboardView: {
-            /** @description The cards in order. */
+            /** @description The cards in order, at most one of each card type. */
             cards: components["schemas"]["DashboardCard"][];
             /** @description Name of the view. */
             name: string;

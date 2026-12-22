@@ -3156,13 +3156,13 @@
         "properties": {
           "card_type": {
             "$ref": "#/components/schemas/CardType",
-            "description": "The card."
+            "description": "The card. A card type occurs at most one time in a view."
           },
           "config": {
-            "description": "Options of the card. The shape depends on `card_type`."
+            "description": "Options of the card. `fermentation_chart`: `{\"vessel_ids\": [..]}` (0..=10 vessels of the\nworkspace). Every other card: `{}`."
           },
           "position": {
-            "description": "Place of the card, from 0.",
+            "description": "Place of the card, from 0. The positions of a view are `0..n`, each one time.",
             "format": "int32",
             "type": "integer"
           }
@@ -3239,7 +3239,7 @@
         "type": "object"
       },
       "DashboardViewPatch": {
-        "description": "Merge patch of `dashboardview_update`.",
+        "description": "Merge patch of `dashboardview_update`. No field takes `null`.",
         "properties": {
           "cards": {
             "description": "New cards. Replaces the whole list.",
@@ -3252,7 +3252,7 @@
             ]
           },
           "is_default": {
-            "description": "Whether the page opens with this view.",
+            "description": "Whether the page opens with this view. `true` clears the default of the other views of\nthe same page.",
             "type": [
               "boolean",
               "null"
@@ -6752,7 +6752,7 @@
         "description": "Body of `dashboardview_create`.",
         "properties": {
           "cards": {
-            "description": "The cards in order.",
+            "description": "The cards in order, at most one of each card type.",
             "items": {
               "$ref": "#/components/schemas/DashboardCard"
             },
@@ -45142,7 +45142,7 @@
             "bearer": []
           }
         ],
-        "summary": "Lists the saved views of the caller.",
+        "summary": "Lists the saved views of the caller, by page, oldest first.",
         "tags": [
           "dashboard-views"
         ],
@@ -45545,7 +45545,7 @@
             "bearer": []
           }
         ],
-        "summary": "Creates a personal saved view. Only Business mode edits the layout.",
+        "summary": "Creates a personal saved view (not the default). Only Business mode edits the layout.",
         "tags": [
           "dashboard-views"
         ],
@@ -45947,7 +45947,7 @@
             "bearer": []
           }
         ],
-        "summary": "Deletes a personal saved view.",
+        "summary": "Deletes a personal saved view. Only Business mode edits the layout.",
         "tags": [
           "dashboard-views"
         ],
