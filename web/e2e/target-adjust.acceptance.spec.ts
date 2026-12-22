@@ -90,6 +90,7 @@ async function fixture(page: Page, permissions: string[], mode: 'home' | 'busine
   });
   return events;
 }
+// The kit DataTable (React Aria) exposes the role `grid`, not `table`.
 const labels = {
   en: {
     panel: 'Adjust to target',
@@ -137,7 +138,7 @@ for (const mode of ['home', 'business'] as const) {
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
           await panel.getByRole('textbox', { name: labels[locale].value }).fill('1.06');
           await panel.getByRole('button', { name: labels[locale].preview }).click();
-          await expect(panel.getByRole('table', { name: labels[locale].table })).toContainText(
+          await expect(panel.getByRole('grid', { name: labels[locale].table })).toContainText(
             'Pale malt',
           );
           expect(
@@ -169,7 +170,7 @@ for (const mode of ['home', 'business'] as const) {
     const panel = page.getByRole('region', { name: labels.en.panel });
     await panel.getByRole('textbox', { name: labels.en.value }).fill('1.06');
     await panel.getByRole('button', { name: labels.en.preview }).click();
-    await expect(panel.getByRole('table', { name: labels.en.table })).toBeVisible();
+    await expect(panel.getByRole('grid', { name: labels.en.table })).toBeVisible();
     await panel.getByRole('button', { name: labels.en.save }).click();
     await expect.poll(() => events.filter((event) => event.method === 'PATCH').length).toBe(1);
     const patch = events.find((event) => event.method === 'PATCH');
@@ -187,7 +188,7 @@ for (const mode of ['home', 'business'] as const) {
             .filter((event) => event.method === 'GET' && event.path === versionPath).length,
       )
       .toBeGreaterThanOrEqual(2);
-    await expect(panel.getByRole('table', { name: labels.en.table })).toHaveCount(0);
+    await expect(panel.getByRole('grid', { name: labels.en.table })).toHaveCount(0);
     await panel.getByRole('textbox', { name: labels.en.value }).fill('1.06');
     await panel.getByRole('button', { name: labels.en.preview }).click();
     await panel.getByRole('button', { name: labels.en.save }).click();
@@ -199,7 +200,11 @@ for (const mode of ['home', 'business'] as const) {
     const events = await fixture(page, ['recipe.view'], mode);
     await page.goto('/#/recipes/recipe-1');
     await expect(page.locator('.recipe-draft-editor #recipe-draft-editor-title')).toBeVisible();
-    await expect(page.locator('.recipe-draft-editor fieldset')).toBeDisabled();
+    // The draft fieldset holds the line sections; a disabled fieldset disables all of them.
+    await expect(page.locator('.recipe-draft-editor__fieldset')).toBeDisabled();
+    await expect(
+      page.locator('.recipe-draft-editor__fieldset :is(input, select, textarea, button):enabled'),
+    ).toHaveCount(0);
     await expect(page.getByRole('region', { name: labels.en.panel })).toHaveCount(0);
     expect(events.filter((event) => event.path === `${versionPath}/adjust`)).toEqual([]);
   });
