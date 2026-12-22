@@ -85,6 +85,18 @@ esac
 exit 0
 """
 
+# A runner can have a real `kustomize`; the fake shadows it so the placeholder check reads the
+# same files on every machine.
+FAKE_KUSTOMIZE = """#!/usr/bin/env bash
+printf 'kustomize %s\\n' "$*" >> "$FAKE_LOG"
+for a in "$@"; do
+  if [ -d "$a" ]; then
+    cat "$a/kustomization.yaml"
+    if [ -f "$a/dagitim.env" ]; then cat "$a/dagitim.env"; cat "$a/dagitim.env" >> "$FAKE_LOG.env"; fi
+  fi
+done
+"""
+
 MUTATING_KUBECTL = (" scale ", " set image ", " apply", " delete ", " rollout undo", " create ")
 MUTATING_GCLOUD = (" patch ", "backups create")
 
@@ -94,7 +106,7 @@ class ScriptTest(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.bin = Path(self.tmp.name) / "bin"
         self.bin.mkdir()
-        for name, body in (("gcloud", FAKE_GCLOUD), ("kubectl", FAKE_KUBECTL)):
+        for name, body in (("gcloud", FAKE_GCLOUD), ("kubectl", FAKE_KUBECTL), ("kustomize", FAKE_KUSTOMIZE)):
             p = self.bin / name
             p.write_text(body)
             p.chmod(p.stat().st_mode | stat.S_IEXEC)
