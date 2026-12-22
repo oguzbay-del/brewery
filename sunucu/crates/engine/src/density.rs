@@ -699,7 +699,7 @@ pub fn estimate_og(r: &RecipeInput, volume_floz: f64, phase: GrainUse) -> f64 {
 
 /// Volume used for OG and FG: the pre-trub volume for Extract recipes, else the batch volume.
 fn og_volume(r: &RecipeInput) -> f64 {
-    if r.kind == RecipeType::Extract {
+    if crate::recipe::og_uses_pre_trub_volume(r.kind) {
         r.equipment.pre_trub_loss_floz
     } else {
         r.volume_floz

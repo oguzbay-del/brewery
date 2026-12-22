@@ -1592,6 +1592,12 @@ fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value, plans
         "mash_efficiency_pct": s.mash_efficiency_pct,
         "energy_kcal_per_100ml": s.energy_kcal_per_100ml,
         "carbohydrates_g_per_100ml": s.carbohydrates_g_per_100ml,
+        "formulas": s.formulas.iter().map(|f| json!({
+            "metric": f.metric, "formula_id": f.formula_id, "formula_name": f.formula_name,
+            "inputs": f.inputs.iter().map(|i| json!({
+                "name": i.name, "value": i.value, "unit": i.unit,
+            })).collect::<Vec<_>>(),
+        })).collect::<Vec<_>>(),
         "est_cells_ml": est_cells_ml(v),
         "honey_pct": honey_pct(v),
         "water": plans.water.as_ref().map(water_json),
@@ -2641,7 +2647,20 @@ pub struct ExplainQuery {
     pub metric: Option<ExplainMetric>,
 }
 
-/// The total of one metric with its precision.
+/// One input value of the formula of a metric.
+#[derive(Debug, Deserialize, Serialize, ToSchema)]
+pub struct FormulaInputValue {
+    /// Input name, for example `batch_volume_l`.
+    pub name: String,
+    /// Input value.
+    pub value: f64,
+    /// Unit: `L`, `%`, `min`, `m` or `SG`.
+    pub unit: String,
+}
+
+/// The total of one metric with its precision and, from phase 2 (owner decision K39), the
+/// formula in `formuller/` that produced it with its input values. No intermediate values,
+/// steps or warnings.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct MetricExplanation {
     /// The metric: `ibu`, `og`, `fg`, `abv` or `color`.
@@ -2652,6 +2671,14 @@ pub struct MetricExplanation {
     pub unit: String,
     /// Decimal places of `value`.
     pub precision: i32,
+    /// Spec file number and section of the formula, for example `01 §3.3`. `null` when a
+    /// stored summary was saved before the record existed.
+    pub formula_id: Option<String>,
+    /// Function name in the spec, for example `RecipeOGFunc`. `null` as `formula_id`.
+    pub formula_name: Option<String>,
+    /// Scalar input values of the formula, metric units; the ingredient lines are not
+    /// repeated. Empty as `formula_id`.
+    pub inputs: Vec<FormulaInputValue>,
 }
 
 /// How a calculated value was derived. The Rust engine makes it on the server; no formula code
@@ -2685,11 +2712,15 @@ pub struct CalculationExplanation {
         body = CalculationExplanation,
         example = json!({"engine_version": "0.1.0", "schema_version": 1, "source": "engine",
             "metrics": [
-                {"metric": "og", "value": 1.052, "unit": "SG", "precision": 3},
-                {"metric": "fg", "value": 1.011, "unit": "SG", "precision": 3},
-                {"metric": "abv", "value": 5.4, "unit": "%", "precision": 1},
-                {"metric": "ibu", "value": 40.0, "unit": "IBU", "precision": 1},
-                {"metric": "color", "value": 8.0, "unit": "SRM", "precision": 1}]})))
+                {"metric": "og", "value": 1.052, "unit": "SG", "precision": 3,
+                    "formula_id": "01 §3.3", "formula_name": "RecipeOGFunc",
+                    "inputs": [{"name": "batch_volume_l", "value": 20.0, "unit": "L"},
+                        {"name": "efficiency_pct", "value": 72.0, "unit": "%"},
+                        {"name": "steep_efficiency_pct", "value": 15.0, "unit": "%"}]},
+                {"metric": "abv", "value": 5.4, "unit": "%", "precision": 1,
+                    "formula_id": "01 §6.3", "formula_name": "CalcABV",
+                    "inputs": [{"name": "og_sg", "value": 1.052, "unit": "SG"},
+                        {"name": "fg_sg", "value": 1.011, "unit": "SG"}]}]})))
 )]
 pub async fn recipe_version_calculation_explain(
     State(state): State<AppState>,
@@ -2733,11 +2764,25 @@ fn explanation(summary: &Value, source: &str, metric: ExplainMetric) -> Calculat
         .iter()
         .filter(|(m, ..)| metric == ExplainMetric::All || *m == metric)
         .filter_map(|&(_, name, key, unit, precision)| {
+            let formula = summary
+                .get("formulas")
+                .and_then(Value::as_array)
+                .and_then(|all| all.iter().find(|f| f["metric"] == name));
             opt_num(summary, key).map(|value| MetricExplanation {
                 metric: name.to_owned(),
                 value,
                 unit: unit.to_owned(),
                 precision,
+                formula_id: formula
+                    .and_then(|f| f["formula_id"].as_str())
+                    .map(str::to_owned),
+                formula_name: formula
+                    .and_then(|f| f["formula_name"].as_str())
+                    .map(str::to_owned),
+                inputs: formula
+                    .and_then(|f| f.get("inputs").cloned())
+                    .and_then(|i| serde_json::from_value(i).ok())
+                    .unwrap_or_default(),
             })
         })
         .collect();
@@ -4049,6 +4094,7 @@ mod spec {
         AdjustBody,
         ExplainMetric,
         MetricExplanation,
+        FormulaInputValue,
         CalculationExplanation
     ))
 )]

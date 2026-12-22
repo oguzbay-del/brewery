@@ -4804,6 +4804,30 @@
         ],
         "type": "object"
       },
+      "FormulaInputValue": {
+        "description": "One input value of the formula of a metric.",
+        "properties": {
+          "name": {
+            "description": "Input name, for example `batch_volume_l`.",
+            "type": "string"
+          },
+          "unit": {
+            "description": "Unit: `L`, `%`, `min`, `m` or `SG`.",
+            "type": "string"
+          },
+          "value": {
+            "description": "Input value.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "value",
+          "unit"
+        ],
+        "type": "object"
+      },
       "FromRecipe": {
         "additionalProperties": false,
         "description": "Body of a shopping list build from a recipe.",
@@ -6289,8 +6313,29 @@
         "type": "object"
       },
       "MetricExplanation": {
-        "description": "The total of one metric with its precision.",
+        "description": "The total of one metric with its precision and, from phase 2 (owner decision K39), the\nformula in `formuller/` that produced it with its input values. No intermediate values,\nsteps or warnings.",
         "properties": {
+          "formula_id": {
+            "description": "Spec file number and section of the formula, for example `01 §3.3`. `null` when a\nstored summary was saved before the record existed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "formula_name": {
+            "description": "Function name in the spec, for example `RecipeOGFunc`. `null` as `formula_id`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inputs": {
+            "description": "Scalar input values of the formula, metric units; the ingredient lines are not\nrepeated. Empty as `formula_id`.",
+            "items": {
+              "$ref": "#/components/schemas/FormulaInputValue"
+            },
+            "type": "array"
+          },
           "metric": {
             "description": "The metric: `ibu`, `og`, `fg`, `abv` or `color`.",
             "type": "string"
@@ -6314,7 +6359,8 @@
           "metric",
           "value",
           "unit",
-          "precision"
+          "precision",
+          "inputs"
         ],
         "type": "object"
       },
@@ -73154,34 +73200,49 @@
                   "engine_version": "0.1.0",
                   "metrics": [
                     {
+                      "formula_id": "01 §3.3",
+                      "formula_name": "RecipeOGFunc",
+                      "inputs": [
+                        {
+                          "name": "batch_volume_l",
+                          "unit": "L",
+                          "value": 20.0
+                        },
+                        {
+                          "name": "efficiency_pct",
+                          "unit": "%",
+                          "value": 72.0
+                        },
+                        {
+                          "name": "steep_efficiency_pct",
+                          "unit": "%",
+                          "value": 15.0
+                        }
+                      ],
                       "metric": "og",
                       "precision": 3,
                       "unit": "SG",
                       "value": 1.052
                     },
                     {
-                      "metric": "fg",
-                      "precision": 3,
-                      "unit": "SG",
-                      "value": 1.011
-                    },
-                    {
+                      "formula_id": "01 §6.3",
+                      "formula_name": "CalcABV",
+                      "inputs": [
+                        {
+                          "name": "og_sg",
+                          "unit": "SG",
+                          "value": 1.052
+                        },
+                        {
+                          "name": "fg_sg",
+                          "unit": "SG",
+                          "value": 1.011
+                        }
+                      ],
                       "metric": "abv",
                       "precision": 1,
                       "unit": "%",
                       "value": 5.4
-                    },
-                    {
-                      "metric": "ibu",
-                      "precision": 1,
-                      "unit": "IBU",
-                      "value": 40.0
-                    },
-                    {
-                      "metric": "color",
-                      "precision": 1,
-                      "unit": "SRM",
-                      "value": 8.0
                     }
                   ],
                   "schema_version": 1,
