@@ -1,0 +1,91 @@
+import Foundation
+import Security
+import Synchronization
+
+/// Stores the bearer token of the signed-in iOS session.
+public protocol SessionTokenStore: Sendable {
+    /// The saved token, or `nil` when the app is signed out.
+    func token() -> String?
+    /// Saves the token of a successful sign-in.
+    func save(_ token: String)
+    /// Removes the token. The next request is unauthenticated.
+    func clear()
+}
+
+/// Keychain-backed store. The token is device-only and does not sync to iCloud.
+public struct KeychainSessionTokenStore: SessionTokenStore {
+    /// The store used outside tests.
+    public static let shared = KeychainSessionTokenStore()
+
+    private let service: String
+    private let account: String
+
+    public init(
+        service: String = "app.demleme.session",
+        account: String = "session-token"
+    ) {
+        self.service = service
+        self.account = account
+    }
+
+    public func token() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var item: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
+        guard status == errSecSuccess, let data = item as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    public func save(_ token: String) {
+        let data = Data(token.utf8)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        let attributes: [String: Any] = [kSecValueData as String: data]
+        let updateStatus = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
+        if updateStatus == errSecItemNotFound {
+            var addQuery = query
+            addQuery[kSecValueData as String] = data
+            addQuery[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            _ = SecItemAdd(addQuery as CFDictionary, nil)
+        }
+    }
+
+    public func clear() {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        _ = SecItemDelete(query as CFDictionary)
+    }
+}
+
+/// In-memory store for tests.
+public final class InMemorySessionTokenStore: SessionTokenStore, @unchecked Sendable {
+    private let stored = Mutex<String?>(nil)
+
+    public init(token: String? = nil) {
+        stored.withLock { $0 = token }
+    }
+
+    public func token() -> String? {
+        stored.withLock { $0 }
+    }
+
+    public func save(_ token: String) {
+        stored.withLock { $0 = token }
+    }
+
+    public func clear() {
+        stored.withLock { $0 = nil }
+    }
+}

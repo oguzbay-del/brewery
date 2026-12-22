@@ -44,18 +44,29 @@ public struct APIHeadersMiddleware: ClientMiddleware {
     static let requestIdName = HTTPField.Name("X-Request-Id")!
     static let idempotencyKeyName = HTTPField.Name("Idempotency-Key")!
     static let ifMatchName = HTTPField.Name("If-Match")!
+    static let authorizationName = HTTPField.Name("Authorization")!
     static let maxErrorBodyBytes = 1 << 20
     static let maxCapturedBodyBytes = 8 << 20
 
     private let languageProvider: @Sendable () -> String
     private let makeRequestId: @Sendable () -> String
+    private let tokenProvider: @Sendable () -> String?
+    private let clearToken: @Sendable () -> Void
 
     public init(
         languageProvider: @escaping @Sendable () -> String = { APIClient.currentLanguage() },
-        makeRequestId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }
+        makeRequestId: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
+        tokenProvider: @escaping @Sendable () -> String? = {
+            KeychainSessionTokenStore.shared.token()
+        },
+        clearToken: @escaping @Sendable () -> Void = {
+            KeychainSessionTokenStore.shared.clear()
+        }
     ) {
         self.languageProvider = languageProvider
         self.makeRequestId = makeRequestId
+        self.tokenProvider = tokenProvider
+        self.clearToken = clearToken
     }
 
     public func intercept(
@@ -71,8 +82,14 @@ public struct APIHeadersMiddleware: ClientMiddleware {
         request.headerFields[.acceptLanguage] = languageProvider()
         if let key = context.idempotencyKey { request.headerFields[Self.idempotencyKeyName] = key }
         if let etag = context.ifMatch { request.headerFields[Self.ifMatchName] = etag }
+        if let token = tokenProvider() {
+            request.headerFields[Self.authorizationName] = "Bearer \(token)"
+        }
 
         let (response, responseBody) = try await next(request, body, baseURL)
+        if response.status.code == 401 {
+            clearToken()
+        }
         if response.status.code < 400 {
             APIResponseCapture.current?.store(etag: response.headerFields[.eTag])
             guard let capture = APIResponseCapture.current, let responseBody else { return (response, responseBody) }

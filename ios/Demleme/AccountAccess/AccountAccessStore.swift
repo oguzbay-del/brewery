@@ -47,6 +47,7 @@ protocol AccountSessionService: Sendable {
 final class AccountAccessStore {
     private let service: AccountAccessService
     private let sessionService: (any AccountSessionService)?
+    private let tokenStore: any SessionTokenStore
     private(set) var identities: [AccountIdentity] = []
     private(set) var passkeys: [AccountPasskey] = []
     private(set) var sessions: [AccountSessionSummary] = []
@@ -63,9 +64,14 @@ final class AccountAccessStore {
     /// True while the store sends an e-mail link token from a universal link.
     private(set) var isVerifyingLink = false
 
-    init(service: AccountAccessService, sessionService: (any AccountSessionService)? = nil) {
+    init(
+        service: AccountAccessService,
+        sessionService: (any AccountSessionService)? = nil,
+        tokenStore: any SessionTokenStore = KeychainSessionTokenStore.shared
+    ) {
         self.service = service
         self.sessionService = sessionService
+        self.tokenStore = tokenStore
     }
 
     func loadMethods() async {
@@ -181,6 +187,7 @@ final class AccountAccessStore {
             try await sessionService.revokeSession(id: session.id)
             self.sessions.removeAll { $0.id == session.id }
             if session.isCurrent {
+                self.tokenStore.clear()
                 self.isSignedOut = true
             }
         }
