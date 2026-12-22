@@ -323,7 +323,10 @@ pub struct VersionInput {
     /// Water profile snapshot.
     #[schema(value_type = Option<Object>)]
     pub water_snapshot: Option<Value>,
-    /// Calculation options (engine `RecipeOptions` keys and `ibu_equation`).
+    /// Calculation options (engine `RecipeOptions` keys and `ibu_equation`). Plan keys (B9):
+    /// `ale_type` (`ale` default, `lager`, `hybrid`) for the yeast pitch rate,
+    /// `carbonation_temp_c` (default: the highest fermentation step temperature) and
+    /// `priming_agent` (`corn_sugar` default, `dme`, `table_sugar`) for the priming plan.
     #[schema(value_type = Option<Object>)]
     pub options: Option<Value>,
     /// Fermentable lines (replaces all).
@@ -1215,12 +1218,167 @@ fn water_json(w: &proto::RecipeWaterResponse) -> Value {
     })
 }
 
-fn summary_json(
-    s: &proto::RecipeSummary,
-    engine_version: &str,
+/// The engine request of the yeast pitch plan of a version (B9): the wort volume (batch), the
+/// calculated OG and the yeast lines. `options.ale_type` (`ale`, `lager`, `hybrid`; default
+/// `ale`) selects the recommended pitch rate (spec 04 `F_R_ALE_TYPE`). A line without a package
+/// date has age 0.
+fn pitch_request(
+    v: &Value,
+    request: &proto::CalculateRecipeRequest,
+    og_sg: f64,
+) -> proto::PitchPlanRequest {
+    let o = v.get("options").cloned().unwrap_or(Value::Null);
+    let ale_type = match text(&o, "ale_type") {
+        "lager" => proto::AleType::Lager,
+        "hybrid" => proto::AleType::Hybrid,
+        _ => proto::AleType::Ale,
+    };
+    let yeasts = lines(v, "yeasts")
+        .iter()
+        .map(|l| {
+            let form = match text(l, "form") {
+                "dry" => proto::YeastForm::Dry,
+                "slant" => proto::YeastForm::Slant,
+                "culture" => proto::YeastForm::Culture,
+                _ => proto::YeastForm::Liquid,
+            };
+            // Grams for dry yeast, mL for the other forms; the line holds kg (or L).
+            let amount = opt_num(l, "amount_kg").unwrap_or(0.0) * 1000.0;
+            proto::PitchYeast {
+                form: form as i32,
+                add_to_secondary: flag(l, "add_to_secondary"),
+                use_packages: l
+                    .get("use_packages")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true),
+                packs: opt_num(l, "packs").unwrap_or(1.0),
+                cells_per_pack_billion: num(l, "total_cells_billion"),
+                amount,
+                cells_per_ml_billion: opt_num(l, "cells_per_ml_billion"),
+                dry_pitch_rate_g_per_hl: opt_num(l, "dry_pitch_rate_g_per_hl"),
+                viability_pct: opt_num(l, "viability_pct"),
+                ..Default::default()
+            }
+        })
+        .collect();
+    proto::PitchPlanRequest {
+        volume_l: request.batch_volume_l,
+        og_sg,
+        target: Some(proto::pitch_plan_request::Target::Recipe(
+            proto::RecipePitchTarget {
+                kind: request.kind,
+                ale_type: ale_type as i32,
+            },
+        )),
+        yeasts,
+        ..Default::default()
+    }
+}
+
+fn yeast_json(y: &proto::PitchPlanResponse) -> Value {
+    json!({
+        "cells_needed_billion": y.cells_needed_billion,
+        "cells_available_billion": y.cells_available_billion,
+        "pitched_m_per_ml": y.pitched_m_per_ml,
+        "pitch_rate_m_ml_p": y.pitch_rate_m_ml_p,
+        "pitch_min_m_ml_p": y.pitch_min_m_ml_p, "pitch_max_m_ml_p": y.pitch_max_m_ml_p,
+        "pack_count": y.pack_count, "pack_viability_pct": y.pack_viability_pct,
+        "packs_needed": y.packs_needed,
+        "dry_by_weight": y.dry_by_weight, "dry_needed_g": y.dry_needed_g,
+        "dry_packs_11_5g": y.dry_packs_11_5g, "dry_packs_5g": y.dry_packs_5g,
+        "dry_in_recipe_g": y.dry_in_recipe_g, "rehydrate_water_ml": y.rehydrate_water_ml,
+    })
+}
+
+/// The engine request of the priming plan (B9), or `None` when the version has no target CO2
+/// or no temperature. The temperature is `options.carbonation_temp_c`, else the highest step
+/// temperature of the fermentation snapshot (spec 04 §3.2: the highest beer temperature after
+/// fermentation). The volume is the planned bottling volume, else the batch volume. The agent
+/// is `options.priming_agent` (`corn_sugar` default, `dme`, `table_sugar`).
+fn carbonation_request(
     v: &Value,
     water: Option<&proto::RecipeWaterResponse>,
-) -> Value {
+) -> Option<proto::CarbonationRequest> {
+    let co2 = opt_num(v, "target_co2_vols")?;
+    let o = v.get("options").cloned().unwrap_or(Value::Null);
+    let fermentation = v
+        .get("fermentation_snapshot")
+        .cloned()
+        .unwrap_or(Value::Null);
+    let temp_c = opt_num(&o, "carbonation_temp_c").or_else(|| {
+        lines(&fermentation, "steps")
+            .iter()
+            .filter_map(|s| opt_num(s, "temp_c"))
+            .reduce(f64::max)
+    })?;
+    let volume_l = water
+        .and_then(|w| w.volumes.as_ref())
+        .map(|vol| vol.bottle_l)
+        .filter(|l| *l > 0.0)
+        .unwrap_or_else(|| num(v, "batch_volume_l"));
+    let agent = match text(&o, "priming_agent") {
+        "dme" => proto::PrimingAgent::Dme,
+        "table_sugar" => proto::PrimingAgent::TableSugar,
+        _ => proto::PrimingAgent::CornSugar,
+    };
+    Some(proto::CarbonationRequest {
+        r#type: proto::CarbonationType::Bottle as i32,
+        co2_volumes: co2,
+        temp_c,
+        volume_l,
+        agent: agent as i32,
+        carb_rate_pct: None,
+    })
+}
+
+fn carbonation_json(r: &proto::CarbonationRequest, c: &proto::CarbonationResponse) -> Value {
+    let agent = match proto::PrimingAgent::try_from(r.agent) {
+        Ok(proto::PrimingAgent::Dme) => "dme",
+        Ok(proto::PrimingAgent::TableSugar) => "table_sugar",
+        _ => "corn_sugar",
+    };
+    json!({
+        "co2_volumes": r.co2_volumes, "temp_c": r.temp_c, "volume_l": r.volume_l,
+        "agent": agent,
+        "residual_co2_volumes": c.residual_co2_volumes, "priming_g": c.priming_g,
+        "corn_sugar_g": c.corn_sugar_g, "dme_g": c.dme_g, "table_sugar_g": c.table_sugar_g,
+        "keg_pressure_bar": c.keg_pressure_bar,
+    })
+}
+
+/// The optional plans of a summary (B9). Each one is `None` when it is not available.
+#[derive(Default)]
+struct Plans {
+    water: Option<proto::RecipeWaterResponse>,
+    yeast: Option<proto::PitchPlanResponse>,
+    carbonation: Option<(proto::CarbonationRequest, proto::CarbonationResponse)>,
+}
+
+/// Runs one optional engine call; a failure gives `None` and a warning.
+async fn optional_calc<Req, Resp, F, Fut>(
+    state: &AppState,
+    tx: &mut PgConnection,
+    scope: &CalcScope,
+    kind: &str,
+    request: Req,
+    call: F,
+) -> Option<Resp>
+where
+    Req: prost::Message,
+    Resp: prost::Message + Default,
+    F: FnOnce(tonic::transport::Channel, Req) -> Fut,
+    Fut: std::future::Future<Output = Result<tonic::Response<Resp>, tonic::Status>>,
+{
+    match state.engine.calculate(tx, scope, kind, request, call).await {
+        Ok(done) => Some(done.output),
+        Err(e) => {
+            tracing::warn!(kind, error = ?e.problem().status, "optional calculation failed");
+            None
+        }
+    }
+}
+
+fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value, plans: &Plans) -> Value {
     json!({
         "schema_version": 1,
         "engine_version": engine_version,
@@ -1232,7 +1390,9 @@ fn summary_json(
         "carbohydrates_g_per_100ml": s.carbohydrates_g_per_100ml,
         "est_cells_ml": est_cells_ml(v),
         "honey_pct": honey_pct(v),
-        "water": water.map(water_json),
+        "water": plans.water.as_ref().map(water_json),
+        "yeast": plans.yeast.as_ref().map(yeast_json),
+        "carbonation": plans.carbonation.as_ref().map(|(r, c)| carbonation_json(r, c)),
     })
 }
 
@@ -1251,27 +1411,19 @@ async fn prepared_request(
 ) {
     let mut request = build_request(v);
     let scope = CalcScope::new(ws, Some(ctx.identity.user_id));
-    let water = match state
-        .engine
-        .calculate(
-            tx,
-            &scope,
-            "recipe_water",
-            water_request(v, &request),
-            |ch, r| async move {
-                proto::mash_service_client::MashServiceClient::new(ch)
-                    .recipe_water(r)
-                    .await
-            },
-        )
-        .await
-    {
-        Ok(done) => Some(done.output),
-        Err(e) => {
-            tracing::warn!(error = ?e.problem().status, "recipe water plan failed");
-            None
-        }
-    };
+    let water = optional_calc(
+        state,
+        tx,
+        &scope,
+        "recipe_water",
+        water_request(v, &request),
+        |ch, r| async move {
+            proto::mash_service_client::MashServiceClient::new(ch)
+                .recipe_water(r)
+                .await
+        },
+    )
+    .await;
     if opt_num(v, "boil_volume_l").is_none()
         && let Some(pre) = water
             .as_ref()
@@ -1294,6 +1446,7 @@ pub(crate) async fn calculate_json(
     target: CalcTarget,
 ) -> ApiResult<(Value, &'static str)> {
     let (request, water) = prepared_request(state, tx, ctx, ws, v).await;
+    let base = request.clone();
     let mut scope = CalcScope::new(ws, Some(ctx.identity.user_id));
     scope.target = target;
     let done = state
@@ -1309,8 +1462,49 @@ pub(crate) async fn calculate_json(
         crate::engine::Source::Database => "database",
         crate::engine::Source::Engine => "engine",
     };
+    // The yeast and priming plans need the calculated gravity and the planned volumes (B9).
+    let plain = CalcScope::new(ws, Some(ctx.identity.user_id));
+    let yeast = if lines(v, "yeasts").is_empty() {
+        None
+    } else {
+        optional_calc(
+            state,
+            tx,
+            &plain,
+            "recipe_pitch",
+            pitch_request(v, &base, done.output.og_sg),
+            |ch, r| async move {
+                proto::yeast_service_client::YeastServiceClient::new(ch)
+                    .pitch_plan(r)
+                    .await
+            },
+        )
+        .await
+    };
+    let carbonation = match carbonation_request(v, water.as_ref()) {
+        Some(r) => optional_calc(
+            state,
+            tx,
+            &plain,
+            "recipe_carbonation",
+            r,
+            |ch, r| async move {
+                proto::yeast_service_client::YeastServiceClient::new(ch)
+                    .carbonation(r)
+                    .await
+            },
+        )
+        .await
+        .map(|c| (r, c)),
+        None => None,
+    };
+    let plans = Plans {
+        water,
+        yeast,
+        carbonation,
+    };
     Ok((
-        summary_json(&done.output, &done.engine_version, v, water.as_ref()),
+        summary_json(&done.output, &done.engine_version, v, &plans),
         source,
     ))
 }
@@ -2149,7 +2343,15 @@ fn stored_summary(v: &Value) -> Option<&Value> {
         `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, \
         `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come \
         from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil \
-        volume", body = Object,
+        volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, \
+        `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, \
+        `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, \
+        `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, \
+        `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for \
+        `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, \
+        `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), \
+        `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target \
+        CO2 or a temperature", body = Object,
         example = json!({"schema_version": 1, "engine_version": "0.1.0", "og_sg": 1.060,
             "fg_sg": 1.012, "abv_pct": 6.3, "ibu": 40.0, "color_srm": 8.0, "est_cells_ml": 0.0,
             "honey_pct": null, "source": "engine"})))
@@ -2645,7 +2847,7 @@ pub async fn recipe_version_adjust(
     adjusted["fermentables"] = with_amounts(&v, "fermentables", &o.fermentable_amounts_kg);
     adjusted["hops"] = with_amounts(&v, "hops", &hop_kg);
     let summary = o.summary.as_ref().map_or(Value::Null, |s| {
-        summary_json(s, &done.engine_version, &adjusted, None)
+        summary_json(s, &done.engine_version, &adjusted, &Plans::default())
     });
     Ok(Json(json!({
         "target": body.target,

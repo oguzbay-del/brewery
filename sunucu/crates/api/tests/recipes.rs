@@ -402,6 +402,81 @@ async fn calculation_gives_the_water_plan_from_the_equipment(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn calculation_gives_the_yeast_and_priming_plans(pool: PgPool) {
+    // B9: cells and packs for the recipe yeast; priming sugar for the target CO2.
+    let w = world(&pool).await;
+    let mut body = ipa();
+    let version = body["version"].as_object_mut().unwrap();
+    version.insert("target_co2_vols".into(), json!(2.4));
+    version.insert(
+        "fermentation_snapshot".into(),
+        json!({"schema_version": 1, "steps": [
+            {"name": "Primary", "days": 10, "temp_c": 18.0},
+            {"name": "Rest", "days": 2, "temp_c": 20.0}]}),
+    );
+    let r = post(&w, "/recipes", body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let draft = r.body["draft_version_id"].as_str().unwrap().to_owned();
+    let c = post(
+        &w,
+        &format!("/recipe-versions/{draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(c.status, StatusCode::OK, "{}", c.body);
+
+    // Priming: the same engine result as the carbonation tool with the recipe inputs (highest
+    // fermentation temperature, bottling volume = batch volume without equipment losses).
+    let carb = &c.body["carbonation"];
+    assert_eq!(carb["temp_c"], 20.0);
+    assert_eq!(carb["volume_l"], 20.0);
+    assert_eq!(carb["agent"], "corn_sugar");
+    let tool = post(
+        &w,
+        "/tools/carbonation",
+        json!({"type": "bottle", "co2_volumes": 2.4, "temp_c": 20.0, "volume_l": 20.0,
+            "agent": "corn_sugar"}),
+    )
+    .await;
+    assert_eq!(tool.status, StatusCode::OK, "{}", tool.body);
+    for key in [
+        "priming_g",
+        "residual_co2_volumes",
+        "corn_sugar_g",
+        "dme_g",
+        "table_sugar_g",
+        "keg_pressure_bar",
+    ] {
+        assert_eq!(carb[key], tool.body[key], "{key}");
+    }
+    assert!(carb["priming_g"].as_f64().unwrap() > 0.0);
+
+    // Yeast: one dry pack of 200 billion cells for 20 L.
+    let yeast = &c.body["yeast"];
+    let needed = yeast["cells_needed_billion"].as_f64().unwrap();
+    assert!(needed > 0.0, "{yeast}");
+    assert!(
+        yeast["cells_available_billion"].as_f64().unwrap() > 0.0,
+        "{yeast}"
+    );
+    assert!(yeast["packs_needed"].as_i64().unwrap() >= 1, "{yeast}");
+    let rate = yeast["pitch_rate_m_ml_p"].as_f64().unwrap();
+    assert!(rate >= yeast["pitch_min_m_ml_p"].as_f64().unwrap());
+    assert!(rate <= yeast["pitch_max_m_ml_p"].as_f64().unwrap());
+
+    // No target CO2: no priming plan.
+    let plain = post(&w, "/recipes", ipa()).await;
+    let plain_draft = plain.body["draft_version_id"].as_str().unwrap().to_owned();
+    let c = post(
+        &w,
+        &format!("/recipe-versions/{plain_draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert!(c.body["carbonation"].is_null(), "{}", c.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn calculation_explanation_phase_one_totals(pool: PgPool) {
     // #1338, owner decision K6: totals from the engine, existing fields, each time.
     let w = world(&pool).await;
