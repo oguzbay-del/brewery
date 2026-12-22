@@ -108,9 +108,9 @@ private actor ProductScreenTransport: ClientTransport {
         """
         {"engine_version":"1.0.0","schema_version":1,"source":"engine","metrics":[\
         {"metric":"og","value":1.052,"unit":"SG",\
-        "precision":3},\
+        "precision":3,"inputs":[]},\
         {"metric":"ibu","value":40.0,"unit":"IBU",\
-        "precision":1}\
+        "precision":1,"inputs":[]}\
         ]}
         """
     }
