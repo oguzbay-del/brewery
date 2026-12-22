@@ -24,7 +24,7 @@ struct LiveConnectedAppsService: ConnectedAppsService {
     private static func decodeApps(from data: Data) throws -> [ConnectedApp] {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .rfc3339
         guard let dto = try? decoder.decode(ConnectedAppsResponseDTO.self, from: data) else {
             throw ConnectedAppsServiceError.unreadableResponse
         }

@@ -103,7 +103,7 @@ struct LiveSupportService: SupportService {
         guard let data = capture.data else { throw SupportServiceError.unreadableResponse }
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .rfc3339
         do {
             return try decoder.decode(type, from: data)
         } catch {
