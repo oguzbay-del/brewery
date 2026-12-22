@@ -6,7 +6,6 @@ export type BatchDeviationList = components['schemas']['BatchDeviationList'];
 export type BatchDeviationListQuery = NonNullable<
   operations['batchdeviation_list']['parameters']['query']
 >;
-export type NewBatchDeviation = components['schemas']['NewBatchDeviation'];
 export type BatchDeviationPatch = components['schemas']['BatchDeviationPatch'];
 
 /** Builds the deviation path of a batch. */
@@ -29,16 +28,6 @@ export function getBatchDeviations(
   const search = params.toString();
   const path = deviationsPath(workspaceId, batchId);
   return apiFetch(search === '' ? path : `${path}?${search}`, { signal });
-}
-
-/** Records a manual deviation on a batch. The server sets the status and the figures. */
-export function createBatchDeviation(
-  workspaceId: string,
-  batchId: string,
-  body: NewBatchDeviation,
-  signal?: AbortSignal,
-): Promise<BatchDeviation> {
-  return apiFetch(deviationsPath(workspaceId, batchId), { method: 'POST', body, signal });
 }
 
 /** Changes the status or the note of a deviation. The server decides pass or fail. */

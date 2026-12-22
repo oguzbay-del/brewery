@@ -1094,8 +1094,7 @@ export interface paths {
         /** Lists the deviation records of a batch. */
         get: operations["batchdeviation_list"];
         put?: never;
-        /** Logs a manual deviation record, for example off-flavor or a gravity miss. */
-        post: operations["batchdeviation_create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1115,7 +1114,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Changes the status or the note of a deviation record. Open to acknowledged to resolved; reopen is allowed. */
+        /** Changes the status or the note of a deviation record. A resolved record cannot be reopened. */
         patch: operations["batchdeviation_update"];
         trace?: never;
     };
@@ -4823,7 +4822,7 @@ export interface components {
              * @description Identifier.
              */
             id: string;
-            /** @description Kind, for example `ingredient_amount` or a manual quality kind. */
+            /** @description Kind, for example `ingredient_amount`. */
             kind: string;
             /** @description The plan line that the record refers to. */
             line_ref?: string | null;
@@ -4854,7 +4853,7 @@ export interface components {
              * @description The member who resolved the record.
              */
             resolved_by?: string | null;
-            /** @description `open`, `acknowledged` or `resolved`. */
+            /** @description `open` or `resolved`. */
             status: string;
         };
         /** @description The deviation records of a batch. */
@@ -4866,7 +4865,7 @@ export interface components {
         BatchDeviationPatch: {
             /** @description Note. */
             note?: string | null;
-            /** @description `open`, `acknowledged` or `resolved`. Reopen is allowed. */
+            /** @description `open` or `resolved`. A resolved record cannot be reopened. */
             status?: string | null;
         };
         /** @description The result of one code in a batch scan. */
@@ -7289,18 +7288,6 @@ export interface components {
              * @description Target volume, L (default: the batch volume of the recipe).
              */
             target_volume_l?: number | null;
-        };
-        /** @description Body that logs a manual deviation. */
-        NewBatchDeviation: {
-            /** @description Kind of the deviation. */
-            kind: string;
-            /**
-             * Format: double
-             * @description Measured value.
-             */
-            measured_value?: number | null;
-            /** @description Note. */
-            note: string;
         };
         /** @description Body of `dashboardview_create`. */
         NewDashboardView: {
@@ -19936,7 +19923,7 @@ export interface operations {
     batchdeviation_list: {
         parameters: {
             query?: {
-                /** @description `open`, `acknowledged` or `resolved` */
+                /** @description `open` or `resolved` */
                 status?: string;
             };
             header?: never;
@@ -20007,164 +19994,6 @@ export interface operations {
             };
             /** @description Not found */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Upgrade required */
-            426: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Rate limited */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Service unavailable */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    batchdeviation_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace */
-                workspace_id: string;
-                /** @description Batch */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewBatchDeviation"];
-            };
-        };
-        responses: {
-            /** @description The created record */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "actual": 1.046,
-                     *       "id": "0192f1c07a3b7000800000000000000b",
-                     *       "kind": "gravity_miss",
-                     *       "line_ref": null,
-                     *       "note": "Mash too short",
-                     *       "opened_at": "2026-11-28T12:00:00Z",
-                     *       "percent": null,
-                     *       "planned": 1.052,
-                     *       "resolved_at": null,
-                     *       "resolved_by": null,
-                     *       "status": "open"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["BatchDeviation"];
-                };
-            };
-            /** @description Malformed request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict; Request with this idempotency key is in progress */
-            409: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Payload too large */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unsupported media type */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Validation failed; Idempotency key reused with a different request */
-            422: {
                 headers: {
                     [name: string]: unknown;
                 };
