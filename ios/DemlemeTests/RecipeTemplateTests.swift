@@ -83,7 +83,8 @@ private final class TemplateTransport: ClientTransport, @unchecked Sendable {
             {"id":"0192f1c0-7a3b-7000-8000-0000000000aa","name":"5am Saint","kind":"all_grain",\
             "draft_version_id":"0192f1c0-7a3b-7000-8000-0000000000ab","approved_version_id":null,\
             "folder_id":null,"is_favorite":false,"is_locked":false,"notes":null,"tag_ids":[],\
-            "created_at":"2026-12-22T10:00:00Z","updated_at":"2026-12-22T10:00:00Z","deleted_at":null}
+            "created_at":"2026-12-22T10:00:00Z","updated_at":"2026-12-22T10:00:00Z","deleted_at":null,\
+            "version":1}
             """
         default:
             json = """
