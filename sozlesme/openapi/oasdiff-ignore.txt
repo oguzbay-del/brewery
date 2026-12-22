@@ -36,3 +36,7 @@ POST /v1/workspaces/{workspace_id}/exports added `#/components/schemas/ExportDow
 GET /v1/workspaces/{workspace_id}/exports/{id} added `#/components/schemas/ExportDownload` to the `download` response property `oneOf` list for the response status `200`
 POST /v1/workspaces/{workspace_id}/report-runs added `#/components/schemas/ExportDownload` to the `download` response property `oneOf` list for the response status `202`
 GET /v1/workspaces/{workspace_id}/report-runs/{id} added `#/components/schemas/ExportDownload` to the `download` response property `oneOf` list for the response status `200`
+# Issue #1153/#1154, owner decision on #1001 (2026-12-06): only automatically opened amount
+# deviations are in scope, so the manual create operation goes. The handler was a contract-only
+# 503 stub (never routed) and no client sends it; the web E43 helper drops it in the same PR.
+POST /v1/workspaces/{workspace_id}/batches/{id}/deviations API removed without deprecation

@@ -2240,7 +2240,7 @@ pub struct BoardQuery {
 pub struct BatchDeviation {
     /// Identifier.
     pub id: Uuid,
-    /// Kind, for example `ingredient_amount` or a manual quality kind.
+    /// Kind, for example `ingredient_amount`.
     pub kind: String,
     /// The plan line that the record refers to.
     pub line_ref: Option<String>,
@@ -2250,7 +2250,7 @@ pub struct BatchDeviation {
     pub actual: Option<f64>,
     /// Deviation, percent.
     pub percent: Option<f64>,
-    /// `open`, `acknowledged` or `resolved`.
+    /// `open` or `resolved`.
     pub status: String,
     /// Note.
     pub note: Option<String>,
@@ -2272,7 +2272,7 @@ pub struct BatchDeviationList {
 /// Filter of the deviation list.
 #[derive(Debug, Deserialize)]
 pub struct DeviationFilter {
-    /// `open`, `acknowledged` or `resolved`.
+    /// `open` or `resolved`.
     status: Option<DeviationStatus>,
 }
 
@@ -2280,27 +2280,14 @@ pub struct DeviationFilter {
 #[serde(rename_all = "snake_case")]
 enum DeviationStatus {
     Open,
-    Acknowledged,
     Resolved,
-}
-
-/// Body that logs a manual deviation.
-#[derive(Debug, Clone, Deserialize, ToSchema)]
-#[serde(deny_unknown_fields)]
-pub struct NewBatchDeviation {
-    /// Kind of the deviation.
-    pub kind: String,
-    /// Note.
-    pub note: String,
-    /// Measured value.
-    pub measured_value: Option<f64>,
 }
 
 /// Patch of a deviation record.
 #[derive(Debug, Clone, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct BatchDeviationPatch {
-    /// `open`, `acknowledged` or `resolved`. Reopen is allowed.
+    /// `open` or `resolved`. A resolved record cannot be reopened.
     pub status: Option<String>,
     /// Note.
     pub note: Option<String>,
@@ -2555,7 +2542,7 @@ pub async fn production_board_get(
     params(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
         ("id" = Uuid, Path, description = "Batch"),
-        ("status" = Option<String>, Query, description = "`open`, `acknowledged` or `resolved`")
+        ("status" = Option<String>, Query, description = "`open` or `resolved`")
     ),
     responses((status = 200, description = "The deviation records", body = BatchDeviationList,
         example = json!({"items": [{"id": "0192f1c07a3b7000800000000000000b",
@@ -2573,7 +2560,6 @@ pub async fn batchdeviation_list(
     let ws = workspace(&ctx)?;
     let status = filter.status.map(|status| match status {
         DeviationStatus::Open => "open",
-        DeviationStatus::Acknowledged => "acknowledged",
         DeviationStatus::Resolved => "closed",
     });
     let mut tx = ctx.begin(&state.db).await?;
@@ -2607,36 +2593,7 @@ pub async fn batchdeviation_list(
     Ok(Json(BatchDeviationList { items }))
 }
 
-/// Logs a manual deviation record, for example off-flavor or a gravity miss.
-#[utoipa::path(
-    post,
-    path = "/v1/workspaces/{workspace_id}/batches/{id}/deviations",
-    tag = "batches",
-    operation_id = "batchdeviation_create",
-    params(
-        ("workspace_id" = Uuid, Path, description = "Workspace"),
-        ("id" = Uuid, Path, description = "Batch")
-    ),
-    request_body = NewBatchDeviation,
-    responses((status = 201, description = "The created record", body = BatchDeviation,
-        example = json!({"id": "0192f1c07a3b7000800000000000000b", "kind": "gravity_miss",
-            "line_ref": null, "planned": 1.052, "actual": 1.046, "percent": null,
-            "status": "open", "note": "Mash too short", "opened_at": "2026-11-28T12:00:00Z",
-            "resolved_at": null, "resolved_by": null})))
-)]
-// contract only, see #995-#998
-#[allow(clippy::needless_pass_by_value)]
-pub fn batchdeviation_create(
-    State(_state): State<AppState>,
-    ctx: RequestContext,
-    Path((_ws, _id)): Path<(Uuid, Uuid)>,
-    ApiJson(_body): ApiJson<NewBatchDeviation>,
-) -> ApiResult<Response> {
-    ctx.require(RECORD_PERMISSION)?;
-    Err(contract_only())
-}
-
-/// Changes the status or the note of a deviation record. Open to acknowledged to resolved; reopen is allowed.
+/// Changes the status or the note of a deviation record. A resolved record cannot be reopened.
 #[utoipa::path(
     patch,
     path = "/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}",
@@ -2655,16 +2612,85 @@ pub fn batchdeviation_create(
             "opened_at": "2026-11-28T12:00:00Z", "resolved_at": "2026-11-29T09:00:00Z",
             "resolved_by": "0192f1c07a3b70008000000000000010"})))
 )]
-// contract only, see #995-#998
-#[allow(clippy::needless_pass_by_value)]
-pub fn batchdeviation_update(
-    State(_state): State<AppState>,
+pub async fn batchdeviation_update(
+    State(state): State<AppState>,
     ctx: RequestContext,
-    Path((_ws, _id, _deviation)): Path<(Uuid, Uuid, Uuid)>,
-    MergePatch(_patch): MergePatch<BatchDeviationPatch>,
-) -> ApiResult<Response> {
+    Path((_ws, id, deviation)): Path<(Uuid, Uuid, Uuid)>,
+    MergePatch(patch): MergePatch<BatchDeviationPatch>,
+) -> ApiResult<Json<BatchDeviation>> {
     ctx.require(RECORD_PERMISSION)?;
-    Err(contract_only())
+    let ws = workspace(&ctx)?;
+    if patch
+        .status
+        .as_deref()
+        .is_some_and(|s| !matches!(s, "open" | "resolved"))
+    {
+        return Err(issue("/status", "invalid_value"));
+    }
+    let mut tx = ctx.begin(&state.db).await?;
+    fetch_batch(&mut tx, id, false).await?;
+    let (status, stored_note): (String, Option<String>) = sqlx::query_as(
+        "SELECT status, closure_note FROM deviations WHERE workspace_id = $1 AND batch_id = $2 \
+         AND id = $3 AND deleted_at IS NULL FOR UPDATE",
+    )
+    .bind(ws)
+    .bind(id)
+    .bind(deviation)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(not_found)?;
+    if status == "closed" && patch.status.as_deref() == Some("open") {
+        return Err(issue("/status", "cannot_reopen"));
+    }
+    let note = patch.note.as_deref().map(str::trim);
+    if patch.status.as_deref() == Some("resolved") && note.is_none_or(str::is_empty) {
+        return Err(issue("/note", "required"));
+    }
+    // A resolution is final: a wrong one is corrected by a new record (owner decision, #1001).
+    if status == "closed" && note.is_some_and(|n| stored_note.as_deref() != Some(n)) {
+        return Err(issue("/note", "resolved_read_only"));
+    }
+    let resolve = patch.status.as_deref() == Some("resolved") && status != "closed";
+    sqlx::query(
+        "UPDATE deviations SET closure_note = COALESCE($4, closure_note), \
+             status = CASE WHEN $5 THEN 'closed' ELSE status END, \
+             closed_at = CASE WHEN $5 THEN now() ELSE closed_at END, \
+             closed_by = CASE WHEN $5 THEN $6 ELSE closed_by END \
+         WHERE workspace_id = $1 AND batch_id = $2 AND id = $3 AND deleted_at IS NULL",
+    )
+    .bind(ws)
+    .bind(id)
+    .bind(deviation)
+    .bind(note)
+    .bind(resolve)
+    .bind(ctx.identity.user_id)
+    .execute(&mut *tx)
+    .await?;
+    let sql = sqlx::AssertSqlSafe(format!(
+        "SELECT d.id, d.kind, a.line_kind || ':' || a.line_id AS line_ref, \
+                a.planned_amount_kg AS planned, \
+                CASE WHEN d.kind = 'ingredient_amount' AND d.status = 'open' \
+                     THEN a.actual_amount_kg END AS actual, \
+                CASE WHEN d.kind = 'ingredient_amount' AND d.status = 'open' \
+                          AND a.planned_amount_kg > 0 \
+                     THEN (a.actual_amount_kg - a.planned_amount_kg) / a.planned_amount_kg * 100.0 \
+                END AS percent, \
+                CASE WHEN d.status = 'closed' THEN 'resolved' ELSE d.status END AS status, \
+                d.closure_note AS note, d.created_at AS opened_at, \
+                d.closed_at AS resolved_at, d.closed_by AS resolved_by \
+         FROM deviations d \
+         LEFT JOIN ({ACTUAL_SQL}) a ON a.id = d.actual_id \
+         WHERE d.workspace_id = $2 AND d.batch_id = $1 AND d.deleted_at IS NULL \
+           AND d.id = $3"
+    ));
+    let result = sqlx::query_as(sql)
+        .bind(id)
+        .bind(ws)
+        .bind(deviation)
+        .fetch_one(&mut *tx)
+        .await?;
+    tx.commit().await?;
+    Ok(Json(result))
 }
 
 /// The batch routes, wrapped with the sign-in and idempotency layers.
@@ -2722,6 +2748,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         .route(
             &format!("{WS}/batches/{{id}}/deviations"),
             get(batchdeviation_list),
+        )
+        .route(
+            &format!("{WS}/batches/{{id}}/deviations/{{deviation_id}}"),
+            axum::routing::patch(batchdeviation_update),
         )
         .route(&format!("{WS}/tank-tour"), get(tank_tour_get))
         .route(&format!("{WS}/yeast-harvests"), get(yeast_harvest_list))
@@ -3523,12 +3553,6 @@ mod spec {
         file_op("yeast_harvest_list", Some("recipe.view"), None, LIST),
         file_op("batchdeviation_list", Some("recipe.view"), None, READ),
         file_op(
-            "batchdeviation_create",
-            Some("batch.record"),
-            Some(Concurrency::Append),
-            CREATE,
-        ),
-        file_op(
             "batchdeviation_update",
             Some("batch.record"),
             Some(Concurrency::FieldLww),
@@ -3577,7 +3601,6 @@ mod spec {
         yeast_harvest_create,
         yeast_harvest_list,
         batchdeviation_list,
-        batchdeviation_create,
         batchdeviation_update,
         calendar_list,
         calendar_plan,
@@ -3601,7 +3624,6 @@ mod spec {
         BoardVessel,
         BatchDeviation,
         BatchDeviationList,
-        NewBatchDeviation,
         BatchDeviationPatch,
         Batch,
         BatchStep,
