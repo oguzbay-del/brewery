@@ -39,6 +39,12 @@ struct EmailSignInResult: Sendable, Equatable {
 
 protocol AccountAccessService: Sendable {
     func startEmailLink(email: String) async throws -> EmailLinkResult
+    func createSignInNonce() async throws -> String
+    func signInWithApple(
+        credential: AppleSignInCredential,
+        nonce: String,
+        deviceName: String?
+    ) async throws -> EmailSignInResult
     func verifyEmailLink(token: String, deviceName: String?) async throws -> EmailSignInResult
     func listIdentities() async throws -> [AccountIdentity]
     func linkIdentity(
@@ -55,12 +61,38 @@ protocol AccountAccessService: Sendable {
 enum AccountAccessServiceError: Error, Equatable, Sendable {
     case noIOSSessionToken
     case unreadableResponse
+    case unsupported
+}
+
+/// Sign in with Apple (E62). The default implementations keep older fakes compiling.
+/// `LiveAccountAccessService` implements both operations.
+extension AccountAccessService {
+    /// `POST /v1/auth/nonce`: a single-use raw nonce for one Apple sign-in.
+    func createSignInNonce() async throws -> String {
+        throw AccountAccessServiceError.unsupported
+    }
+
+    /// `POST /v1/auth/apple` with `client: ios`. The result has the same shape as the
+    /// e-mail sign-in result.
+    func signInWithApple(
+        credential _: AppleSignInCredential,
+        nonce _: String,
+        deviceName _: String?
+    ) async throws -> EmailSignInResult {
+        throw AccountAccessServiceError.unsupported
+    }
 }
 
 struct UnavailableAccountAccessService: AccountAccessService {
     let error: any Error
 
     func startEmailLink(email _: String) async throws -> EmailLinkResult { throw error }
+    func createSignInNonce() async throws -> String { throw error }
+    func signInWithApple(
+        credential _: AppleSignInCredential,
+        nonce _: String,
+        deviceName _: String?
+    ) async throws -> EmailSignInResult { throw error }
     func verifyEmailLink(token _: String, deviceName _: String?) async throws -> EmailSignInResult { throw error }
     func listIdentities() async throws -> [AccountIdentity] { throw error }
     func linkIdentity(
