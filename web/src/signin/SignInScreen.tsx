@@ -13,6 +13,7 @@ import {
   type PasskeySummary,
 } from './api';
 import { continueAfterSignIn } from '../shell/signInLink';
+import { useWorkspaceActions } from '../workspace/WorkspaceProvider';
 import { signInText, type SignInText } from './text';
 import './signin.css';
 
@@ -183,6 +184,7 @@ function SignInPasskeys({ strings }: SignInPasskeysProps) {
 
 export default function SignInScreen({ token = null, providerError = null }: SignInScreenProps) {
   const strings = signInText();
+  const { reload } = useWorkspaceActions();
   const [email, setEmail] = useState('');
   const [state, setState] = useState<SignInState>({ kind: token ? 'pending' : 'idle' });
 
@@ -198,6 +200,8 @@ export default function SignInScreen({ token = null, providerError = null }: Sig
       controller.signal,
     ).then(
       (response) => {
+        // The session started signed out. Read it again, else the menu sends the user back here.
+        reload();
         if (!controller.signal.aborted) setState({ kind: 'verified', response });
       },
       () => {
@@ -205,7 +209,7 @@ export default function SignInScreen({ token = null, providerError = null }: Sig
       },
     );
     return () => controller.abort();
-  }, [strings.error, token]);
+  }, [reload, strings.error, token]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
