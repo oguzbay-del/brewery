@@ -2450,6 +2450,27 @@ export interface paths {
         patch: operations["recipe_version_update"];
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/recipe-versions/{id}/adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Previews a recipe adjusted to a target OG, IBU or colour (plan: Tarif editörü, Hedefle
+         *     ayarlama). The engine changes only fermentable and hop amounts. Nothing is saved: send the
+         *     lines in a patch to a draft (`recipe_version_update`) to keep them.
+         */
+        post: operations["recipe_version_adjust"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/recipe-versions/{id}/approve": {
         parameters: {
             query?: never;
@@ -4334,6 +4355,21 @@ export interface components {
             /** @description Notes. */
             notes?: string | null;
         };
+        /** @description Body of a target adjustment preview. */
+        AdjustBody: {
+            /** @description What to adjust. */
+            target: components["schemas"]["AdjustTargetKind"];
+            /**
+             * Format: double
+             * @description Target value: SG for `og`, IBU for `ibu`, SRM for `color`.
+             */
+            value: number;
+        };
+        /**
+         * @description What a target adjustment changes.
+         * @enum {string}
+         */
+        AdjustTargetKind: "og" | "ibu" | "color";
         /** @description An alert rule. */
         AlertRule: {
             /** @description Condition (`schema_version`, `measurement`, `op`, `value`, `cooldown_min`). */
@@ -35145,6 +35181,157 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_version_adjust: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Recipe version */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "target": "og",
+                 *       "value": 1.055
+                 *     }
+                 */
+                "application/json": components["schemas"]["AdjustBody"];
+            };
+        };
+        responses: {
+            /** @description The adjusted lines and the calculation */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "color_max_srm": null,
+                     *       "color_min_srm": null,
+                     *       "fermentables": [],
+                     *       "hops": [],
+                     *       "reached": true,
+                     *       "status": "adjusted",
+                     *       "summary": null,
+                     *       "target": "og",
+                     *       "value": 1.055
+                     *     }
+                     */
+                    "application/json": Record<string, never>;
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
                 headers: {
                     [name: string]: unknown;
                 };

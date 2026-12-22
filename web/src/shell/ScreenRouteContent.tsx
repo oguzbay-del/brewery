@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, useState } from 'react';
 import { invitationLabels, recipeVersionReaderLabels } from '../i18n/productScreenLabels';
 import { useLocale } from '../i18n/locale';
 import { useTranslate } from '../i18n/useText';
@@ -12,8 +12,8 @@ import {
   RECIPES_HASH,
   recipeHash,
   searchHitHash,
-  startBatchHash,
 } from './screenLinks';
+import { RecipeDetailLinks } from './RecipeDetailLinks';
 
 // Each screen is a separate chunk; the browser loads it when the route opens.
 const InvitationScreen = lazy(() =>
@@ -80,6 +80,27 @@ function go(hash: string): void {
   window.location.hash = hash;
 }
 
+/** E02: the recipe reader and the links to the screens of the recipe and its version. */
+function RecipeDetail({ workspaceId, recipeId }: { workspaceId: string; recipeId: string }) {
+  const translate = useTranslate();
+  const [selectedVersionId, setSelectedVersionId] = useState<string>();
+  return (
+    <>
+      <RecipeVersionReader
+        workspaceId={workspaceId}
+        recipeId={recipeId}
+        labels={recipeVersionReaderLabels(translate)}
+        onVersionSelect={(version) => setSelectedVersionId(version.id)}
+      />
+      <RecipeDetailLinks
+        workspaceId={workspaceId}
+        recipeId={recipeId}
+        selectedVersionId={selectedVersionId}
+      />
+    </>
+  );
+}
+
 export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
   const workspace = useWorkspace();
   const access = useModuleAccess(match.route.moduleId);
@@ -104,16 +125,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E02':
       if (!params.recipeId) return null;
       return (
-        <>
-          <RecipeVersionReader
-            workspaceId={workspaceId}
-            recipeId={params.recipeId}
-            labels={recipeVersionReaderLabels(translate)}
-          />
-          <p>
-            <a href={startBatchHash(params.recipeId)}>{translate('ui.start_batch.title')}</a>
-          </p>
-        </>
+        <RecipeDetail key={params.recipeId} workspaceId={workspaceId} recipeId={params.recipeId} />
       );
     case 'E06':
       if (!params.batchId) return null;

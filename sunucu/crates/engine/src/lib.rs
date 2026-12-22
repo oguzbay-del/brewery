@@ -11,6 +11,7 @@
 
 #![allow(clippy::many_single_char_names)] // formula bodies keep the spec symbols (w, a, t, v, ...)
 
+pub mod adjust;
 pub mod brewery;
 pub mod brewery_tax;
 pub mod density;

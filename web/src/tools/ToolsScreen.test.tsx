@@ -79,15 +79,24 @@ afterEach(() => {
 });
 
 describe('ToolsScreen', () => {
-  it('renders the four groups with the refractometer selected', () => {
+  it('renders the eight groups of the concept with the refractometer selected', () => {
     render(<ToolsScreen />);
 
     expect(screen.getByRole('heading', { name: 'Araçlar' })).toBeTruthy();
-    expect(screen.getAllByRole('tab')).toHaveLength(4);
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Refraktometre',
+      'Hidrometre düzeltmesi',
+      'Alkol',
+      'Priming şekeri',
+      'Fıçı basıncı',
+      'Seyreltme',
+      'Strike ve infüzyon',
+      'Birim çevirici',
+    ]);
     expect(screen.getByRole('tab', { name: 'Refraktometre' }).getAttribute('aria-selected')).toBe(
       'true',
     );
-    expect(readyCard('Fermantasyonsuz refraktometre')).toBeTruthy();
+    expect(readyCard('Fermantasyon öncesi')).toBeTruthy();
   });
 
   it('shows the empty state when no workspace is selected', () => {
@@ -124,29 +133,92 @@ describe('ToolsScreen', () => {
     expect(document.activeElement).toBe(tabAt(1));
   });
 
-  it('posts the carbonation tool with the right URL and body', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ volumes_co2: 2.4 }));
+  it('posts the keg pressure tool with the contract field names', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ keg_pressure_bar: 0.83, priming_g: 0, engine_version: '0.1.0' }),
+    );
 
     render(<ToolsScreen />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Karbonasyon' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Fıçı basıncı' }));
 
-    const card = readyCard('Karbonasyon');
-    fireEvent.change(within(card).getByLabelText(/Sıcaklık/), {
-      target: { value: '18' },
-    });
-    fireEvent.change(within(card).getByLabelText(/Basınç/), {
-      target: { value: '150' },
+    const card = readyCard('Hacim ve sıcaklıktan basınç');
+    fireEvent.change(within(card).getByLabelText(/Hedef CO₂/), { target: { value: '2.4' } });
+    fireEvent.change(within(card).getByLabelText(/Bira sıcaklığı/), { target: { value: '4' } });
+    fireEvent.click(within(card).getByRole('button', { name: 'Hesapla' }));
+
+    expect(await within(card).findByText('0.83')).toBeTruthy();
+    const call = fetchMock.mock.calls[0] as unknown[];
+    expect(calledUrl(call)).toContain('/v1/workspaces/ws-1/tools/carbonation');
+    expect(calledBody(call)).toEqual({ co2_volumes: 2.4, temp_c: 4, type: 'keg', volume_l: 0 });
+    expect(within(card).getByText('Regülatör basıncı (bar)')).toBeTruthy();
+    expect(within(card).queryByText(/Seçilen şeker/)).toBeNull();
+  });
+
+  it('posts the strike temperature and leaves an empty optional field out', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ strike_c: 72.6666 }));
+
+    render(<ToolsScreen />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Strike ve infüzyon' }));
+
+    const card = readyCard('Strike suyu sıcaklığı');
+    fireEvent.change(within(card).getByLabelText(/Strike suyu/), { target: { value: '15' } });
+    fireEvent.change(within(card).getByLabelText(/^Tahıl \(kg\)/), { target: { value: '5' } });
+    fireEvent.change(within(card).getByLabelText(/Tahıl sıcaklığı/), { target: { value: '20' } });
+    fireEvent.change(within(card).getByLabelText(/Hedef mash sıcaklığı/), {
+      target: { value: '66' },
     });
     fireEvent.click(within(card).getByRole('button', { name: 'Hesapla' }));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-
+    expect(await within(card).findByText('72.6666')).toBeTruthy();
     const call = fetchMock.mock.calls[0] as unknown[];
-    expect(calledUrl(call)).toContain('/v1/workspaces/ws-1/tools/carbonation');
+    expect(calledUrl(call)).toContain('/v1/workspaces/ws-1/tools/strike-temp');
+    expect(calledBody(call)).toEqual({ water_l: 15, grain_kg: 5, grain_c: 20, step_c: 66 });
+  });
+
+  it('posts keg priming with the select and checkbox values and shows warnings', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        sugar_g: 95,
+        peak_bar: 1.0,
+        co2_topup_bar: null,
+        warnings: [{ code: 'dry_matter_unknown', point: null }],
+      }),
+    );
+
+    render(<ToolsScreen />);
+    fireEvent.click(screen.getByRole('tab', { name: 'Priming şekeri' }));
+
+    const card = readyCard('Fıçıda doğal karbonasyon');
+    const values: Array<[RegExp, string]> = [
+      [/Hedef CO₂/, '2.4'],
+      [/Bira hacmi/, '19'],
+      [/Boşluk hacmi/, '1'],
+      [/En yüksek fermantasyon/, '20'],
+      [/Olgunlaştırma/, '20'],
+      [/Servis sıcaklığı/, '4'],
+    ];
+    for (const [label, value] of values) {
+      fireEvent.change(within(card).getByLabelText(label), { target: { value } });
+    }
+    fireEvent.change(within(card).getByLabelText('Şeker'), { target: { value: 'sucrose' } });
+    fireEvent.click(within(card).getByLabelText(/süpürüldü/));
+    fireEvent.click(within(card).getByRole('button', { name: 'Hesapla' }));
+
+    expect(await within(card).findByText('Kuru madde bilinmiyor; 1,0 kabul edildi.')).toBeTruthy();
+    const call = fetchMock.mock.calls[0] as unknown[];
+    expect(calledUrl(call)).toContain('/v1/workspaces/ws-1/tools/keg-priming');
     expect(calledBody(call)).toEqual({
-      temperature_c: 18,
-      pressure_kpa: 150,
+      co2_vol: 2.4,
+      beer_l: 19,
+      headspace_l: 1,
+      fermentation_max_c: 20,
+      conditioning_c: 20,
+      serving_c: 4,
+      sugar: 'sucrose',
+      mode: 'full',
+      purged: true,
     });
+    expect(within(card).queryByText(/CO₂ tamamlama/)).toBeNull();
   });
 
   it('shows a field error from a 422 problem+json response', async () => {
@@ -164,7 +236,7 @@ describe('ToolsScreen', () => {
 
     render(<ToolsScreen />);
 
-    const card = readyCard('Fermantasyonsuz refraktometre');
+    const card = readyCard('Fermantasyon öncesi');
     fireEvent.change(within(card).getByLabelText(/Brix/), {
       target: { value: '12' },
     });
@@ -174,18 +246,19 @@ describe('ToolsScreen', () => {
   });
 
   it('shows the result returned by the API', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ specific_gravity: 1.048 }));
+    fetchMock.mockResolvedValue(jsonResponse({ og_sg: 1.048, source: 'engine' }));
 
     render(<ToolsScreen />);
 
-    const card = readyCard('Fermantasyonsuz refraktometre');
+    const card = readyCard('Fermantasyon öncesi');
     fireEvent.change(within(card).getByLabelText(/Brix/), {
       target: { value: '12' },
     });
     fireEvent.click(within(card).getByRole('button', { name: 'Hesapla' }));
 
     expect(await screen.findByText('1.048')).toBeTruthy();
-    expect(screen.getByText('specific gravity')).toBeTruthy();
+    expect(screen.getByText('OG (SG)')).toBeTruthy();
+    expect(screen.queryByText('engine')).toBeNull();
   });
 
   it('shows a submitting state while the request is pending', async () => {
@@ -199,7 +272,7 @@ describe('ToolsScreen', () => {
 
     render(<ToolsScreen />);
 
-    const card = readyCard('Fermantasyonsuz refraktometre');
+    const card = readyCard('Fermantasyon öncesi');
     fireEvent.change(within(card).getByLabelText(/Brix/), {
       target: { value: '12' },
     });
@@ -208,7 +281,7 @@ describe('ToolsScreen', () => {
     expect(await within(card).findByRole('button', { name: 'Hesaplanıyor…' })).toBeTruthy();
 
     await waitFor(() => expect(resolveFetch).toBeDefined());
-    resolveFetch?.(jsonResponse({ specific_gravity: 1.048 }));
+    resolveFetch?.(jsonResponse({ og_sg: 1.048 }));
 
     expect(await screen.findByText('1.048')).toBeTruthy();
   });

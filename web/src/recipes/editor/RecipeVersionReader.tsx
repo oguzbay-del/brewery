@@ -7,6 +7,7 @@ import {
   type RecipeVersion,
   type RecipeVersionSummary,
 } from './api';
+import { ExportAction } from '../../exports/ExportAction';
 import './RecipeVersionReader.css';
 
 export interface RecipeVersionReaderLabels {
@@ -511,6 +512,7 @@ export function RecipeVersionReader({
           </>
         )}
       </section>
+      <ExportAction workspaceId={workspaceId} scope="recipe" scopeId={recipeId} />
     </section>
   );
 }

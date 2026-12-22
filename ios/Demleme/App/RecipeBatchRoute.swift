@@ -60,14 +60,19 @@ struct RecipeBatchRoute: View {
         }
     }
 
-    /// The detail of a selected row. A batch opens E15 (`pane-bs`) with the live batch summary service.
-    /// A recipe opens the editor (E02, T3.9) on the iPad and the read-only reader on the iPhone.
+    /// The detail of a selected row. A batch opens E15 (`pane-bs`) with the live batch summary
+    /// service and the brew-day control (E04). A recipe opens the editor (E02, T3.9) on the iPad
+    /// and the read-only reader on the iPhone.
     private func batchSummary(_ row: RecipeBatchListRow) -> AnyView? {
         guard let live else { return nil }
         switch row {
         case .batch(let item):
             let service = LiveIPadE15BatchSummaryService(api: live.api, workspace: live.workspace)
-            return AnyView(IPadE15BatchSummaryView(service: service, batchID: item.id))
+            return AnyView(
+                BrewDayEntry(live: live, batchID: item.id) {
+                    IPadE15BatchSummaryView(service: service, batchID: item.id)
+                }
+            )
         case .recipe(let item):
             let service = LiveRecipeEditorService(api: live.api, workspace: live.workspace)
             return AnyView(

@@ -1,59 +1,30 @@
 import { useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { useWorkspace } from '../workspace/useWorkspace';
-import {
-  alcohol,
-  carbonation,
-  dilution,
-  gravityConvert,
-  hydrometerCorrect,
-  refractometerFermenting,
-  refractometerUnfermented,
-} from './api';
-import type { ToolResult } from './api';
+import { runTool } from './api';
+import { GROUP_ORDER, TOOLS } from './definitions';
+import type { GroupId, ToolDef } from './definitions';
 import { ToolForm } from './ToolForm';
 import type { ToolField } from './ToolForm';
 import { getMessages } from './text';
 import type { Messages } from './text';
 import './tools.css';
 
-type GroupId = 'refractometer' | 'carbonation' | 'dilution' | 'converter';
-
-type ToolId =
-  | 'refractometer-unfermented'
-  | 'refractometer-fermenting'
-  | 'carbonation'
-  | 'dilution'
-  | 'gravity-convert'
-  | 'hydrometer-correct'
-  | 'alcohol';
-
-type ToolConfig = {
-  id: ToolId;
-  group: GroupId;
-  fields: ToolField[];
-  submit: (workspaceId: string, values: Record<string, number | string>) => Promise<ToolResult>;
-};
-
-const GROUP_ORDER: GroupId[] = ['refractometer', 'carbonation', 'dilution', 'converter'];
-
 // The browser never converts or calculates values. Inputs are sent in SI units
 // and the server is the only place where calculations run.
-function toNumber(values: Record<string, number | string>, name: string): number {
-  const value = values[name];
-  return typeof value === 'number' ? value : Number(value);
-}
-
-function toText(values: Record<string, number | string>, name: string): string {
-  return String(values[name] ?? '');
-}
-
-function gravityOptions(text: Messages): ToolField['options'] {
-  return [
-    { value: 'sg', label: text.units.gravity },
-    { value: 'plato', label: text.units.plato },
-    { value: 'brix', label: text.units.brix },
-  ];
+function formFields(tool: ToolDef, text: Messages): ToolField[] {
+  return tool.fields.map((field) => ({
+    kind: field.kind,
+    name: field.name,
+    label: text.fields[field.name] ?? field.name,
+    unit: field.unit ? text.units[field.unit] : undefined,
+    step: field.step,
+    optional: field.optional,
+    options: field.options?.map((value) => ({
+      value,
+      label: text.options[field.name]?.[value] ?? value,
+    })),
+  }));
 }
 
 export function ToolsScreen() {
@@ -73,194 +44,6 @@ export function ToolsScreen() {
   const workspaceId =
     workspaceContext.workspaceId ?? workspaceContext.id ?? workspaceContext.workspace?.id ?? null;
   const isLoading = workspaceContext.loading === true || workspaceContext.isLoading === true;
-
-  const toolDefinitions: ToolConfig[] = [
-    {
-      id: 'refractometer-unfermented',
-      group: 'refractometer',
-      fields: [
-        {
-          kind: 'number',
-          name: 'brix',
-          label: text.fields.brix,
-          unit: text.units.brix,
-          step: '0.1',
-        },
-      ],
-      submit: (id, values) => refractometerUnfermented(id, { brix: toNumber(values, 'brix') }),
-    },
-    {
-      id: 'refractometer-fermenting',
-      group: 'refractometer',
-      fields: [
-        {
-          kind: 'number',
-          name: 'brix',
-          label: text.fields.brix,
-          unit: text.units.brix,
-          step: '0.1',
-        },
-        {
-          kind: 'number',
-          name: 'original_gravity',
-          label: text.fields.original_gravity,
-          unit: text.units.gravity,
-          step: '0.001',
-        },
-      ],
-      submit: (id, values) =>
-        refractometerFermenting(id, {
-          brix: toNumber(values, 'brix'),
-          original_gravity: toNumber(values, 'original_gravity'),
-        }),
-    },
-    {
-      id: 'carbonation',
-      group: 'carbonation',
-      fields: [
-        {
-          kind: 'number',
-          name: 'temperature_c',
-          label: text.fields.temperature_c,
-          unit: text.units.celsius,
-          step: '0.1',
-        },
-        {
-          kind: 'number',
-          name: 'pressure_kpa',
-          label: text.fields.pressure_kpa,
-          unit: text.units.kilopascal,
-          step: '1',
-        },
-      ],
-      submit: (id, values) =>
-        carbonation(id, {
-          temperature_c: toNumber(values, 'temperature_c'),
-          pressure_kpa: toNumber(values, 'pressure_kpa'),
-        }),
-    },
-    {
-      id: 'dilution',
-      group: 'dilution',
-      fields: [
-        {
-          kind: 'number',
-          name: 'current_gravity',
-          label: text.fields.current_gravity,
-          unit: text.units.gravity,
-          step: '0.001',
-        },
-        {
-          kind: 'number',
-          name: 'current_volume_l',
-          label: text.fields.current_volume_l,
-          unit: text.units.liter,
-          step: '0.1',
-        },
-        {
-          kind: 'number',
-          name: 'target_gravity',
-          label: text.fields.target_gravity,
-          unit: text.units.gravity,
-          step: '0.001',
-        },
-      ],
-      submit: (id, values) =>
-        dilution(id, {
-          current_gravity: toNumber(values, 'current_gravity'),
-          current_volume_l: toNumber(values, 'current_volume_l'),
-          target_gravity: toNumber(values, 'target_gravity'),
-        }),
-    },
-    {
-      id: 'gravity-convert',
-      group: 'converter',
-      fields: [
-        {
-          kind: 'number',
-          name: 'value',
-          label: text.fields.value,
-          step: '0.001',
-        },
-        {
-          kind: 'select',
-          name: 'from',
-          label: text.fields.from,
-          options: gravityOptions(text),
-        },
-        {
-          kind: 'select',
-          name: 'to',
-          label: text.fields.to,
-          options: gravityOptions(text),
-        },
-      ],
-      submit: (id, values) =>
-        gravityConvert(id, {
-          value: toNumber(values, 'value'),
-          from: toText(values, 'from'),
-          to: toText(values, 'to'),
-        }),
-    },
-    {
-      id: 'hydrometer-correct',
-      group: 'converter',
-      fields: [
-        {
-          kind: 'number',
-          name: 'reading',
-          label: text.fields.reading,
-          unit: text.units.gravity,
-          step: '0.001',
-        },
-        {
-          kind: 'number',
-          name: 'temperature_c',
-          label: text.fields.temperature_c,
-          unit: text.units.celsius,
-          step: '0.1',
-        },
-        {
-          kind: 'number',
-          name: 'calibration_temperature_c',
-          label: text.fields.calibration_temperature_c,
-          unit: text.units.celsius,
-          step: '0.1',
-        },
-      ],
-      submit: (id, values) =>
-        hydrometerCorrect(id, {
-          reading: toNumber(values, 'reading'),
-          temperature_c: toNumber(values, 'temperature_c'),
-          calibration_temperature_c: toNumber(values, 'calibration_temperature_c'),
-        }),
-    },
-    {
-      id: 'alcohol',
-      group: 'converter',
-      fields: [
-        {
-          kind: 'number',
-          name: 'original_gravity',
-          label: text.fields.original_gravity,
-          unit: text.units.gravity,
-          step: '0.001',
-        },
-        {
-          kind: 'number',
-          name: 'final_gravity',
-          label: text.fields.final_gravity,
-          unit: text.units.gravity,
-          step: '0.001',
-        },
-      ],
-      submit: (id, values) =>
-        alcohol(id, {
-          original_gravity: toNumber(values, 'original_gravity'),
-          final_gravity: toNumber(values, 'final_gravity'),
-        }),
-    },
-  ];
 
   function selectTab(index: number) {
     const group = GROUP_ORDER[index];
@@ -336,7 +119,7 @@ export function ToolsScreen() {
     );
   }
 
-  const visibleTools = toolDefinitions.filter((tool) => tool.group === activeGroup);
+  const visibleTools = TOOLS.filter((tool) => tool.group === activeGroup);
 
   return (
     <section className="tools-screen" aria-labelledby="tools-heading">
@@ -378,9 +161,14 @@ export function ToolsScreen() {
           <section key={tool.id} className="tools-card" aria-labelledby={`tools-title-${tool.id}`}>
             <h3 id={`tools-title-${tool.id}`}>{text.tools[tool.id]}</h3>
             <ToolForm
-              fields={tool.fields}
+              fields={formFields(tool, text)}
               text={text}
-              onSubmit={(values) => tool.submit(workspaceId, values)}
+              resultKeys={tool.resultKeys}
+              resultLabel={(key) => text.results[key]}
+              warningLabel={(code) => text.warnings[code]}
+              onSubmit={(values) =>
+                runTool(workspaceId, tool.endpoint, { ...values, ...tool.fixed })
+              }
             />
           </section>
         ))}
