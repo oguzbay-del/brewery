@@ -46,11 +46,10 @@ use crate::{
     AppState,
     auth::step_up::ProtectedAction,
     context::RequestContext,
-    engine::CalcTarget,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue},
     library::{issue, not_found, workspace},
     recipe_org::{conflict, optional_body, recipe_event},
-    recipes::{NewRecipe, calculate_json, insert_recipe, version_json},
+    recipes::{NewRecipe, insert_recipe, store_draft_summary},
 };
 
 /// Permission that imports recipes.
@@ -629,27 +628,11 @@ pub async fn import_apply(
         let (recipe_id, version_id) = insert_recipe(&mut tx, ws, user, &new, &name).await?;
         recipe_event(&mut tx, ws, "recipe.created", recipe_id, 1, None).await?;
         first_recipe.get_or_insert(recipe_id);
-        // The calculation must not break the import: a failure rolls back to the savepoint.
-        sqlx::query("SAVEPOINT import_calc")
-            .execute(&mut *tx)
-            .await?;
-        let v = version_json(&mut tx, version_id).await?;
-        let calculated = match calculate_json(&state, &mut tx, &ctx, ws, &v, CalcTarget::None).await
-        {
-            Ok((summary, _)) => {
-                sqlx::query("RELEASE SAVEPOINT import_calc")
-                    .execute(&mut *tx)
-                    .await?;
-                Some(calc_figures(&summary))
-            }
-            Err(e) => {
-                tracing::warn!(error = ?e.problem().status, "import calculation failed");
-                sqlx::query("ROLLBACK TO SAVEPOINT import_calc")
-                    .execute(&mut *tx)
-                    .await?;
-                None
-            }
-        };
+        // The calculation must not break the import: a failure gives no figures (B8: the
+        // summary is stored on the draft, so lists show it).
+        let calculated = store_draft_summary(&state, &mut tx, &ctx, ws, version_id)
+            .await?
+            .map(|summary| calc_figures(&summary));
         decisions.push(json!({
             "index": pick.index,
             "recipe_id": recipe_id,

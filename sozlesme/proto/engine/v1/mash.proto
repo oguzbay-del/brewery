@@ -24,6 +24,10 @@ service MashService {
   rpc DecoctionVolume(DecoctionVolumeRequest) returns (DecoctionVolumeResponse);
   // Total brewing water (spec 05 §5.8).
   rpc TotalWater(TotalWaterRequest) returns (TotalWaterResponse);
+  // Water plan of one recipe in one call: volume chain, mash steps (strike and infusion
+  // temperatures), grain absorption, sparge water and total water (spec 05 §1.2, §1.3, §2.5,
+  // §2.6, §3.1, §3.2, §4.1, §5.2-§5.8). The recipe calculation's call.
+  rpc RecipeWater(RecipeWaterRequest) returns (RecipeWaterResponse);
 }
 
 message VolumeChainRequest {
@@ -216,4 +220,57 @@ message TotalWaterRequest {
 
 message TotalWaterResponse {
   double total_water_l = 1;
+}
+
+message RecipeWaterRequest {
+  RecipeKind kind = 1;
+  // Batch volume into the fermenter, L.
+  double batch_l = 2;
+  double boil_time_min = 3;
+  // Pre-boil volume that the recipe sets, L; unset: the volume chain value (spec 05 §5.2).
+  optional double preboil_l = 4;
+  // Equipment: boil-off rate, L per hour.
+  double boil_off_l_per_h = 5;
+  double trub_l = 6;
+  // Cooling shrinkage, percent (capped at 99).
+  double cool_pct = 7;
+  double topup_fermenter_l = 8;
+  double topup_kettle_l = 9;
+  double fermenter_loss_l = 10;
+  // Mash tun deadspace, L.
+  double deadspace_l = 11;
+  MashTun tun = 12;
+  // Mash steps in order; `MashStep.temp_c` is the target step temperature.
+  repeated MashStep steps = 13;
+  // Brew in a bag (spec 05 §3).
+  bool biab = 14;
+  // Grain temperature, C (default 72 F, spec 05 §0.3).
+  optional double grain_c = 15;
+  // Tun pre-heat temperature, C (default: the grain temperature).
+  optional double tun_c = 16;
+  // Decoction boiling temperature, C (default 100).
+  optional double boil_c = 17;
+  // The fermentables; mash and sparge grain weights come from them (spec 05 §2.6, §1.3).
+  repeated Fermentable fermentables = 18;
+  // The recipe has boil ingredients (extract-type recipes only, spec 05 §5.8).
+  bool has_boil_ingredients = 19;
+}
+
+message RecipeWaterResponse {
+  // Volume chain; `preboil_l` is the pre-boil volume that the plan uses.
+  VolumeChainResponse volumes = 1;
+  // Mash grain weight (spec 05 §2.6), kg.
+  double mash_grain_kg = 2;
+  // Grain absorption of the mash and sparge grains (spec 05 §1.2, §1.3), L.
+  double absorption_l = 3;
+  // BIAB total mash water (spec 05 §3.1), L; 0 when not BIAB.
+  double biab_volume_l = 4;
+  repeated MashStepResult steps = 5;
+  // Total mash water, decoction steps excluded (spec 05 §1.5), L.
+  double mash_water_l = 6;
+  // Sparge water (spec 05 §4.1), L; negative when the mash water is more than the pre-boil
+  // volume needs.
+  double sparge_l = 7;
+  // Total brewing water (spec 05 §5.8), L.
+  double total_water_l = 8;
 }

@@ -514,7 +514,7 @@ fn openapi() -> utoipa::openapi::OpenApi {
     paths.insert(
         "/v1/workspaces/{workspace_id}/equipment/wizard".to_owned(),
         json!({"post": operation("equipment_wizard",
-            "Creates an equipment record from the four answers of the equipment wizard",
+            "Creates an equipment record from the answers of the equipment wizard. The boil volume is the engine pre-boil volume (spec 05 §5.2); a missing boil time, boil-off, trub or cooling answer takes the default",
             &[ws_param(), header_param("Idempotency-Key", "Client generated key (ADR-0008 rule 6)", true)],
             Some(json_body(&schema_ref("EquipmentWizardRequest"), &wizard_ex)),
             &record_response("201", "Equipment created", &schema_ref("Equipment"), &equipment_ex))}),

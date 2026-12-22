@@ -26,10 +26,12 @@ fn request_event() -> Event<'static> {
     }
     headers.insert("accept".to_owned(), "application/json".to_owned());
     let request = Request {
-        url: "https://api.example.com/v1/x?token=abc&page=2".parse().ok(),
+        url: "https://api.example.com/v1/x?token=tokqqq&page=2"
+            .parse()
+            .ok(),
         data: Some("{\"password\":\"hunter2\"}".to_owned()),
-        cookies: Some("sid=abc".to_owned()),
-        query_string: Some("token=abc&page=2".to_owned()),
+        cookies: Some("sid=tokqqq".to_owned()),
+        query_string: Some("token=tokqqq&page=2".to_owned()),
         headers,
         env: BTreeMap::from([("REMOTE_ADDR".to_owned(), "10.0.0.1".to_owned())]),
         ..Default::default()
@@ -66,7 +68,8 @@ fn secrets_are_removed_and_page_stays() {
     let event = scrub(request_event()).unwrap();
     let dump = format!("{event:?}");
     for secret in [
-        "abc",
+        // Not hex: the random event id (a UUID) must not match by chance.
+        "tokqqq",
         "hunter2",
         "sid=",
         "10.0.0.1",
