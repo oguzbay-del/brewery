@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { collectGeometryFindings } from './visual/geometry';
+import { collectGeometryFindings, type GeometryFinding } from './visual/geometry';
 
 const recipe = '/v1/workspaces/workspace-1/recipes/recipe-1';
 const versionPath = '/v1/workspaces/workspace-1/recipe-versions/version-1';
@@ -150,7 +150,21 @@ for (const mode of ['home', 'business'] as const) {
             body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
             contentType: 'image/png',
           });
-          expect((await collectGeometryFindings(page)).findings).toEqual([]);
+          // React Aria's live announcer is a visually hidden status node for screen readers
+          // (1x1 px, clipped on purpose). It is not visible content, so it is left out.
+          const findings: GeometryFinding[] = [];
+          for (const finding of (await collectGeometryFindings(page)).findings) {
+            const selector = finding.element?.selector;
+            const announcer =
+              selector !== undefined &&
+              (await page.evaluate(
+                (target) =>
+                  Boolean(document.querySelector(target)?.closest('[data-live-announcer="true"]')),
+                selector,
+              ));
+            if (!announcer) findings.push(finding);
+          }
+          expect(findings).toEqual([]);
           expect(
             (
               await new AxeBuilder({ page })
@@ -201,7 +215,8 @@ for (const mode of ['home', 'business'] as const) {
     await page.goto('/#/recipes/recipe-1');
     await expect(page.locator('.recipe-draft-editor #recipe-draft-editor-title')).toBeVisible();
     // The draft fieldset holds the line sections; a disabled fieldset disables all of them.
-    await expect(page.locator('.recipe-draft-editor__fieldset')).toBeDisabled();
+    // Playwright reads `toBeDisabled` from the ARIA state, which a fieldset does not expose.
+    await expect(page.locator('.recipe-draft-editor__fieldset')).toHaveJSProperty('disabled', true);
     await expect(
       page.locator('.recipe-draft-editor__fieldset :is(input, select, textarea, button):enabled'),
     ).toHaveCount(0);
