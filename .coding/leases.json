@@ -1,1 +1,1 @@
-[{"body_sha": "575e2fdeed993aa30880ba63c984c10057b94a9464b5fbccdb318e1d77096c64", "branch": "deepseek/issue-1767", "expected_head": "0000000000000000000000000000000000000000", "issue": 1767, "paths": ["web/src/screens/e45"], "run_id": 50827622248}]
+[{"body_sha": "fcd1c8a06c2b36300b1ec192b07974912a5a2bfb807f5de4d36fa9b0f3446726", "branch": "deepseek/issue-1800", "expected_head": "0000000000000000000000000000000000000000", "issue": 1800, "paths": ["sozlesme/katalog", "web/src/i18n", "web/src/recipes/wizard"], "run_id": 51022196774}]
