@@ -1,11 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useText } from '../i18n/useText';
-import { fermentationHash } from '../shell/screenLinks';
+import { navGateAllows } from '../shell/navigation';
+import { useNavigationProfile } from '../shell/NavigationProfile';
+import { fermentationHash, qualityHash } from '../shell/screenLinks';
 import { getBatchSummary, listBatches, type Batch, type BatchSummaryData } from './api';
 import BatchSummary from './BatchSummary';
 import BrewDayHost from './BrewDayHost';
 import { batchText } from './text';
 import './batches.css';
+import { ExportAction } from '../exports/ExportAction';
 
 type State =
   | { kind: 'loading' }
@@ -49,6 +52,9 @@ function BatchSummaryRequest({
   const [reload, setReload] = useState(0);
   const summaryRef = useRef<HTMLDivElement>(null);
   const fermentationTitle = useText('ui.fermentation.title');
+  const qualityTitle = useText('ui.batch_links.quality');
+  // Quality and release (E21) is a Business mode screen in the concept.
+  const showQuality = navGateAllows({ mode: 'business' }, useNavigationProfile());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -75,10 +81,12 @@ function BatchSummaryRequest({
     return (
       <div ref={summaryRef} className="batches__summary-flow">
         <BatchSummary summary={state.summary} strings={strings} onClose={onClose} />
+        <ExportAction workspaceId={workspaceId} scope="batch" scopeId={batchId} />
         <button className="batches__open-brew-day" type="button" onClick={onOpenBrewDay}>
           {strings.openBrewDay}
         </button>
         <a href={fermentationHash(batchId)}>{fermentationTitle}</a>
+        {showQuality && <a href={qualityHash(batchId)}>{qualityTitle}</a>}
       </div>
     );
   }

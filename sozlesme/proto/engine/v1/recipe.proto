@@ -7,6 +7,9 @@ package demleme.engine.v1;
 service RecipeService {
   // Computes the recipe summary: gravities, alcohol, bitterness, colour, efficiency, calories.
   rpc Calculate(CalculateRecipeRequest) returns (RecipeSummary);
+  // Adjusts fermentable and hop amounts to a target OG, IBU or colour (spec 01 §3.7 and
+  // §8.3, spec 02 §6.1). OG and colour keep the IBU. Returns the new amounts and summary.
+  rpc AdjustToTarget(AdjustToTargetRequest) returns (AdjustToTargetResponse);
 }
 
 // Recipe type (`F_R_TYPE`).
@@ -239,4 +242,52 @@ message RecipeSummary {
   double energy_kcal_per_100ml = 11;
   // Carbohydrates per 100 mL, g.
   double carbohydrates_g_per_100ml = 12;
+}
+
+// What `AdjustToTarget` adjusts.
+enum AdjustTarget {
+  ADJUST_TARGET_UNSPECIFIED = 0;
+  // Original gravity, SG.
+  ADJUST_TARGET_OG = 1;
+  // Bitterness, IBU.
+  ADJUST_TARGET_IBU = 2;
+  // Colour, SRM.
+  ADJUST_TARGET_COLOR = 3;
+}
+
+// Outcome of `AdjustToTarget`.
+enum AdjustStatus {
+  ADJUST_STATUS_UNSPECIFIED = 0;
+  // Amounts changed.
+  ADJUST_STATUS_ADJUSTED = 1;
+  // Target equals the current value, or nothing to scale: amounts unchanged.
+  ADJUST_STATUS_UNCHANGED = 2;
+  // Colour target outside the reachable range: amounts unchanged.
+  ADJUST_STATUS_OUT_OF_RANGE = 3;
+  // Colour adjustment on cider, mead, wine or seltzer: amounts unchanged.
+  ADJUST_STATUS_NOT_APPLICABLE = 4;
+  // Current or target IBU is about zero: amounts unchanged.
+  ADJUST_STATUS_FAILED = 5;
+}
+
+message AdjustToTargetRequest {
+  CalculateRecipeRequest recipe = 1;
+  AdjustTarget target = 2;
+  // Target value: SG for OG, IBU for IBU, SRM for colour.
+  double value = 3;
+}
+
+message AdjustToTargetResponse {
+  AdjustStatus status = 1;
+  // New fermentable amounts, kg, in request order.
+  repeated double fermentable_amounts_kg = 2;
+  // New hop amounts, g (mL for CO2 and isomerized extracts), in request order.
+  repeated double hop_amounts = 3;
+  // Summary of the adjusted recipe.
+  RecipeSummary summary = 4;
+  // Colour only: the colour target is reached (|colour - target| < 0.049).
+  bool reached = 5;
+  // Colour only: lowest and highest reachable colour, SRM.
+  optional double color_min_srm = 6;
+  optional double color_max_srm = 7;
 }

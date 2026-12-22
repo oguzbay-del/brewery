@@ -5,6 +5,7 @@ import {
   useState,
   type Dispatch,
   type FormEvent,
+  type ReactNode,
   type SetStateAction,
 } from 'react';
 import { ApiError } from '../../api/errors';
@@ -68,6 +69,8 @@ export interface FermentationMeasurementsProps {
   hostWritePermission: 'granted' | 'denied' | 'unknown';
   labels: FermentationLabels;
   locale: string;
+  /** Draws a chart of the loaded measurements above the table (T3.19). */
+  renderChart?: (items: Measurement[]) => ReactNode;
 }
 
 const kinds: MeasurementKind[] = ['sg', 'temp_c', 'ph'];
@@ -154,6 +157,7 @@ export default function FermentationMeasurements({
   hostWritePermission,
   labels,
   locale,
+  renderChart,
 }: FermentationMeasurementsProps) {
   const key = JSON.stringify([workspaceId, batchId]);
   return (
@@ -165,6 +169,7 @@ export default function FermentationMeasurements({
       hostWritePermission={hostWritePermission}
       labels={labels}
       locale={locale}
+      renderChart={renderChart}
     />
   );
 }
@@ -176,6 +181,7 @@ function FermentationMeasurementScope({
   hostWritePermission,
   labels,
   locale,
+  renderChart,
 }: FermentationMeasurementsProps) {
   const [pending, setPending] = useState<NewMeasurement | null>(null);
   const permissionKey = JSON.stringify([moduleAccess, hostWritePermission]);
@@ -190,6 +196,7 @@ function FermentationMeasurementScope({
       setPending={setPending}
       labels={labels}
       locale={locale}
+      renderChart={renderChart}
     />
   );
 }
@@ -203,6 +210,7 @@ function FermentationMeasurementView({
   setPending,
   labels,
   locale,
+  renderChart,
 }: FermentationMeasurementsProps & {
   pending: NewMeasurement | null;
   setPending: Dispatch<SetStateAction<NewMeasurement | null>>;
@@ -389,6 +397,7 @@ function FermentationMeasurementView({
           />
         ) : (
           <>
+            {currentState.items.length > 0 && renderChart?.(currentState.items)}
             {currentState.items.length === 0 ? (
               <StateView kind="empty" title={labels.empty} />
             ) : (

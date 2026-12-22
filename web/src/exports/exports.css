@@ -1,0 +1,29 @@
+.export-action {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.export-action h2,
+.export-action p {
+  margin: 0;
+}
+
+.export-action__description {
+  color: var(--label2);
+}
+
+.export-action__form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.export-action__dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.export-action__dates label {
+  display: grid;
+  gap: var(--space-1);
+}

@@ -1,1 +1,7 @@
-export { useWorkspace, type WorkspaceState } from './WorkspaceProvider';
+export {
+  useWorkspace,
+  useWorkspaceActions,
+  type WorkspaceActions,
+  type WorkspaceMode,
+  type WorkspaceState,
+} from './WorkspaceProvider';

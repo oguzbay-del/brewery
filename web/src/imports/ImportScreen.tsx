@@ -6,6 +6,7 @@ import { applyImport, createImport, errorMessage, IMPORT_FORMATS, newIdempotency
 import type { ApplyResult, ImportFormat, ImportPreview as ImportPreviewData } from './api';
 import ImportPreview from './ImportPreview';
 import { formatTemplate, importText } from './text';
+import { ExportAction } from '../exports/ExportAction';
 
 export type ImportScreenState = 'idle' | 'uploading' | 'preview' | 'applying' | 'done' | 'error';
 
@@ -232,6 +233,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
           }}
         />
       )}
+      <ExportAction workspaceId={workspaceId} scope="workspace" />
     </section>
   );
 }

@@ -99,6 +99,17 @@
   gap: 0.25rem;
 }
 
+.tool-field--checkbox {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.tool-field--checkbox .tool-field__error {
+  flex-basis: 100%;
+}
+
 .tool-field__label {
   font-weight: 600;
 }

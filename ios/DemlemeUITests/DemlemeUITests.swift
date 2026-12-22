@@ -46,8 +46,15 @@ final class DemlemeUITests: XCTestCase {
         XCTAssertTrue(tab.waitForExistence(timeout: 5))
         tab.tap()
         XCTAssertTrue(app.descendants(matching: .any)["module.read_only_banner"].waitForExistence(timeout: 5))
-        let write = app.buttons["module.write_button"]
-        XCTAssertTrue(write.exists)
+        // The Kegs tab shows the keg batch scan. With a code in the list, only the read-only
+        // module keeps the write (submit) button disabled.
+        let field = app.textFields["batch.code_field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        field.typeText("K30-0147")
+        app.buttons["batch.add"].tap()
+        let write = app.buttons["batch.submit"]
+        XCTAssertTrue(write.waitForExistence(timeout: 5))
         XCTAssertFalse(write.isEnabled)
     }
 

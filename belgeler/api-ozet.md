@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **308** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **309** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -300,6 +300,7 @@ Recipes, versions, folders, tags, favorites and the edit session
 | GET | `/v1/workspaces/{workspace_id}/recipe-reviews` | Lists the versions that wait for an approver (Business mode, E20): versions in review and approved versions that are not released. Oldest request first, at most 200. | recipe.approve |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}` | Reads a version with its lines, snapshots and (when published) the calculation summary. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/recipe-versions/{id}` | Changes a draft. Arrays replace the lines of their section. A stale `If-Match` answers `412` with the current version and `conflicting_fields` (the fields of the patch that differ). | recipe.edit |  | required |
+| POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/adjust` | Previews a recipe adjusted to a target OG, IBU or colour (plan: Tarif editörü, Hedefle ayarlama). The engine changes only fermentable and hop amounts. Nothing is saved: send the lines in a patch to a draft (`recipe_version_update`) to keep them. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/approve` | Approves a version in review (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculate` | Calculates a version with the engine. A published version returns its stored summary. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation` | Explains how the calculated values of a recipe version were derived. A published version returns the stored explanation; a draft is recalculated, as in `recipe_version_calculate`. | recipe.view |  |  |
