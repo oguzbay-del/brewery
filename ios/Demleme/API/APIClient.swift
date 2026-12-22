@@ -51,7 +51,8 @@ public struct APIHeadersMiddleware: ClientMiddleware {
     private let languageProvider: @Sendable () -> String
     private let makeRequestId: @Sendable () -> String
     private let tokenProvider: @Sendable () -> String?
-    private let clearToken: @Sendable () -> Void
+    /// Removes the saved token when it is still the given token (the one the request sent).
+    private let clearToken: @Sendable (String) -> Void
 
     public init(
         languageProvider: @escaping @Sendable () -> String = { APIClient.currentLanguage() },
@@ -59,8 +60,8 @@ public struct APIHeadersMiddleware: ClientMiddleware {
         tokenProvider: @escaping @Sendable () -> String? = {
             KeychainSessionTokenStore.shared.token()
         },
-        clearToken: @escaping @Sendable () -> Void = {
-            KeychainSessionTokenStore.shared.clear()
+        clearToken: @escaping @Sendable (String) -> Void = { sent in
+            KeychainSessionTokenStore.shared.clear(ifToken: sent)
         }
     ) {
         self.languageProvider = languageProvider
@@ -73,7 +74,7 @@ public struct APIHeadersMiddleware: ClientMiddleware {
         _ request: HTTPRequest,
         body: HTTPBody?,
         baseURL: URL,
-        operationID _: String,
+        operationID: String,
         next: @Sendable (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?)
     ) async throws -> (HTTPResponse, HTTPBody?) {
         var request = request
@@ -82,14 +83,12 @@ public struct APIHeadersMiddleware: ClientMiddleware {
         request.headerFields[.acceptLanguage] = languageProvider()
         if let key = context.idempotencyKey { request.headerFields[Self.idempotencyKeyName] = key }
         if let etag = context.ifMatch { request.headerFields[Self.ifMatchName] = etag }
-        if let token = tokenProvider() {
-            request.headerFields[Self.authorizationName] = "Bearer \(token)"
+        let sentToken = tokenProvider()
+        if let sentToken {
+            request.headerFields[Self.authorizationName] = "Bearer \(sentToken)"
         }
 
         let (response, responseBody) = try await next(request, body, baseURL)
-        if response.status.code == 401 {
-            clearToken()
-        }
         if response.status.code < 400 {
             APIResponseCapture.current?.store(etag: response.headerFields[.eTag])
             guard let capture = APIResponseCapture.current, let responseBody else { return (response, responseBody) }
@@ -102,11 +101,29 @@ public struct APIHeadersMiddleware: ClientMiddleware {
         if let responseBody {
             data = (try? await Data(collecting: responseBody, upTo: Self.maxErrorBodyBytes)) ?? Data()
         }
+        if response.status.code == 401, let sentToken,
+           Self.closesSession(operationID: operationID, errorBody: data) {
+            clearToken(sentToken)
+        }
         throw APIError.make(
             status: response.status.code,
             body: data,
             headerRequestId: response.headerFields[Self.requestIdName]
         )
+    }
+
+    /// True when a 401 answer means that the session token itself is not valid any more.
+    ///
+    /// The sign-in operations (`auth_*`) answer 401 for an expired e-mail link or an invalid
+    /// provider token, and the identity link answers 401 for an invalid provider token. These
+    /// answers carry a field issue (`errors`) and do not close the session. A 401 for a missing,
+    /// expired or closed session carries no field issue.
+    static func closesSession(operationID: String, errorBody: Data) -> Bool {
+        if operationID.hasPrefix("auth_") { return false }
+        guard let object = try? JSONSerialization.jsonObject(with: errorBody) as? [String: Any],
+              let errors = object["errors"] as? [Any]
+        else { return true }
+        return errors.isEmpty
     }
 }
 

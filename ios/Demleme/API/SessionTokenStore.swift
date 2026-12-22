@@ -10,6 +10,15 @@ public protocol SessionTokenStore: Sendable {
     func save(_ token: String)
     /// Removes the token. The next request is unauthenticated.
     func clear()
+    /// Removes the token only when it is still `expected`. A late 401 for a request that sent
+    /// an old token must not remove the token of a newer sign-in.
+    func clear(ifToken expected: String)
+}
+
+public extension SessionTokenStore {
+    func clear(ifToken expected: String) {
+        if token() == expected { clear() }
+    }
 }
 
 /// Keychain-backed store. The token is device-only and does not sync to iCloud.
@@ -87,5 +96,9 @@ public final class InMemorySessionTokenStore: SessionTokenStore, @unchecked Send
 
     public func clear() {
         stored.withLock { $0 = nil }
+    }
+
+    public func clear(ifToken expected: String) {
+        stored.withLock { if $0 == expected { $0 = nil } }
     }
 }
