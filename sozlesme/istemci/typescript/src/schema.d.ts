@@ -848,6 +848,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/agent-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * `GET /v1/workspaces/{ws}/agent-records`: what the agents of the caller added through MCP in
+         *     the last 30 days. A member sees only the records of their own agents. A draft leaves the
+         *     list when it is no longer a draft.
+         */
+        get: operations["agent_record_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/alert-rules": {
         parameters: {
             query?: never;
@@ -4432,6 +4453,41 @@ export interface components {
          * @enum {string}
          */
         AdjustTargetKind: "og" | "ibu" | "color";
+        /** @description One recipe or batch that the agent wrote to. */
+        AgentRecord: {
+            /** @description Name of the client of the last write. The client chose it; it is not verified. */
+            client_name?: string | null;
+            /** @description What the agent did. */
+            kind: components["schemas"]["AgentRecordKind"];
+            /**
+             * Format: date-time
+             * @description The last write.
+             */
+            last_write_at: string;
+            /**
+             * Format: uuid
+             * @description The recipe or the batch.
+             */
+            record_id: string;
+            /** @description Name of the recipe; name or code of the batch. */
+            title: string;
+            /**
+             * Format: int64
+             * @description Number of write calls of the last 30 days. For measurements over MCP: the number of
+             *     measurements.
+             */
+            write_count: number;
+        };
+        /**
+         * @description What the agent did.
+         * @enum {string}
+         */
+        AgentRecordKind: "draft_recipe" | "measurements";
+        /** @description The list, newest first. */
+        AgentRecords: {
+            /** @description Records of the last 30 days. */
+            items: components["schemas"]["AgentRecord"][];
+        };
         /** @description An alert rule. */
         AlertRule: {
             /** @description Condition (`schema_version`, `measurement`, `op`, `value`, `cooldown_min`). */
@@ -16805,6 +16861,102 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    agent_record_list: {
+        parameters: {
+            query?: {
+                /** @description Largest number of items, 1 to 50. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace id */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Records that the agents of the caller wrote */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "client_name": "Example Agent",
+                     *           "kind": "draft_recipe",
+                     *           "last_write_at": "2026-12-22T10:00:00Z",
+                     *           "record_id": "0192f1c07a3b7000800000000000000a",
+                     *           "title": "House IPA",
+                     *           "write_count": 2
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["AgentRecords"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
