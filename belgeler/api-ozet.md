@@ -139,9 +139,9 @@ Saved dashboard and Today layouts, personal or shared with the workspace
 
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
-| GET | `/v1/workspaces/{workspace_id}/dashboard-views` | Lists the saved views of the caller. |  |  |  |
-| POST | `/v1/workspaces/{workspace_id}/dashboard-views` | Creates a personal saved view. Only Business mode edits the layout. |  | required |  |
-| DELETE | `/v1/workspaces/{workspace_id}/dashboard-views/{view_id}` | Deletes a personal saved view. |  |  | required |
+| GET | `/v1/workspaces/{workspace_id}/dashboard-views` | Lists the saved views of the caller, by page, oldest first. |  |  |  |
+| POST | `/v1/workspaces/{workspace_id}/dashboard-views` | Creates a personal saved view (not the default). Only Business mode edits the layout. |  | required |  |
+| DELETE | `/v1/workspaces/{workspace_id}/dashboard-views/{view_id}` | Deletes a personal saved view. Only Business mode edits the layout. |  |  | required |
 | PATCH | `/v1/workspaces/{workspace_id}/dashboard-views/{view_id}` | Changes a personal saved view (merge patch). Only Business mode edits the layout. |  |  | required |
 
 ## devices
@@ -261,7 +261,7 @@ Notification inbox, preferences and alert rules
 | GET | `/v1/workspaces/{workspace_id}/me/notification-preferences` | The notification preferences of the caller. Defaults when nothing is saved. |  |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/me/notification-preferences` | Changes the notification preferences of the caller. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/notification-shifts` | The on-call shift windows of the workspace, oldest first. |  |  |  |
-| PUT | `/v1/workspaces/{workspace_id}/notification-shifts` | Replaces the full list of on-call shift windows. A stored shift that is not in the list is deleted. Business mode only. | workspace.manage | required | optional |
+| PUT | `/v1/workspaces/{workspace_id}/notification-shifts` | Replaces the full list of on-call shift windows. A stored shift that is not in the list is deleted. Business mode only. `If-Match` must hold the list version of `notificationshift_list` (`428` without it, `412` with the current list when another write came first). | workspace.manage | required | required |
 | GET | `/v1/workspaces/{workspace_id}/notifications` | The inbox of the caller, newest first. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/notifications/{id}/actions` | Approves, postpones or ignores a notification. |  |  |  |
 

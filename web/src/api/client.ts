@@ -98,7 +98,83 @@ function notifyUnauthorized(path: string, error: ApiError): void {
   );
 }
 
+/** Header that carries the CSRF token of a cookie session (ADR-0009 rule 3.5). */
+export const CSRF_HEADER = 'X-CSRF-Token';
+
+let csrfToken: string | null = null;
+/** User of the token. A write is not repeated when the session belongs to another user. */
+let csrfUserId: string | null = null;
+let csrfLoad: Promise<string | null> | null = null;
+
+/** Sets the CSRF token of the current web session (`null` clears it). */
+export function setCsrfToken(token: string | null): void {
+  csrfToken = token;
+  if (token === null) csrfUserId = null;
+}
+
+/** Reads `session.csrf_token` and `user.id` of a `SessionInfo` or `LoginResponse` answer. */
+function keepSession(body: unknown): void {
+  if (typeof body !== 'object' || body === null) return;
+  const { session, user } = body as {
+    session?: { csrf_token?: unknown };
+    user?: { id?: unknown };
+  };
+  const token = session?.csrf_token;
+  if (typeof token !== 'string' || token === '') return;
+  csrfToken = token;
+  csrfUserId = typeof user?.id === 'string' ? user.id : null;
+}
+
+function isUnsafe(method: string): boolean {
+  return !['GET', 'HEAD', 'OPTIONS'].includes(method.toUpperCase());
+}
+
+/** Sign-in endpoints run before a session exists, so they need no CSRF token. */
+function needsCsrf(path: string): boolean {
+  return !pathOf(path).startsWith('/v1/auth/');
+}
+
+/** The CSRF token, read once from `GET /v1/me/session` when not known yet. */
+function loadCsrfToken(): Promise<string | null> {
+  if (csrfToken !== null) return Promise.resolve(csrfToken);
+  csrfLoad ??= fetch(apiUrl('/v1/me/session'), {
+    credentials: 'include',
+    headers: { Accept: 'application/json' },
+  })
+    .then(async (response) => (response.ok ? ((await response.json()) as unknown) : null))
+    .then((body) => {
+      keepSession(body);
+      return csrfToken;
+    })
+    .catch(() => null)
+    .finally(() => {
+      csrfLoad = null;
+    });
+  return csrfLoad;
+}
+
+function isCsrfRejection(error: ApiError): boolean {
+  // The server writes the header name in lower case.
+  const header = CSRF_HEADER.toLowerCase();
+  return error.status === 403 && error.errors.some((issue) => issue.field.toLowerCase() === header);
+}
+
+/** Keeps the CSRF token from a sign-in answer or from the current session. */
+function rememberCsrf(path: string, body: unknown): void {
+  const p = pathOf(path);
+  if (p.startsWith('/v1/auth/') || p === '/v1/me/session') keepSession(body);
+}
+
 async function send(path: string, options: ApiRequestOptions, accept: string): Promise<Response> {
+  return sendOnce(path, options, accept, true);
+}
+
+async function sendOnce(
+  path: string,
+  options: ApiRequestOptions,
+  accept: string,
+  retryCsrf: boolean,
+): Promise<Response> {
   const {
     method,
     body,
@@ -116,10 +192,18 @@ async function send(path: string, options: ApiRequestOptions, accept: string): P
   if (payload !== undefined) headers.set('Content-Type', contentType ?? 'application/json');
   if (ifMatch !== undefined) headers.set('If-Match', ifMatch);
   if (idempotencyKey !== undefined) headers.set('Idempotency-Key', idempotencyKey);
+  const resolvedMethod = method ?? (payload === undefined ? 'GET' : 'POST');
+  // The token comes from the sign-in answer or from `GET /v1/me/session`, which the shell
+  // reads at start. Bearer sessions need none.
+  // The repeat replaces a token that the caller set, because the server refused it.
+  if (isUnsafe(resolvedMethod) && needsCsrf(path) && (!retryCsrf || !headers.has(CSRF_HEADER))) {
+    const token = retryCsrf ? csrfToken : await loadCsrfToken();
+    if (token !== null) headers.set(CSRF_HEADER, token);
+  }
 
   const response = await fetch(apiUrl(path), {
     ...rest,
-    method: method ?? (payload === undefined ? 'GET' : 'POST'),
+    method: resolvedMethod,
     credentials: 'include',
     headers,
     body: payload,
@@ -128,7 +212,19 @@ async function send(path: string, options: ApiRequestOptions, accept: string): P
     const error = await apiErrorFromResponse(response);
     const kind = moduleErrorKind(error);
     if (kind) moduleErrorListeners.forEach((listener) => listener(kind));
-    if (error.status === 401) notifyUnauthorized(path, error);
+    if (error.status === 401) {
+      setCsrfToken(null);
+      notifyUnauthorized(path, error);
+    }
+    // A stale token (for example after a new sign-in) is read again once; the server did not
+    // run the request when it refused the token.
+    if (retryCsrf && isCsrfRejection(error)) {
+      const user = csrfUserId;
+      csrfToken = null;
+      await loadCsrfToken();
+      // Another tab can sign in as a different user. Do not send this write for that user.
+      if (user === null || user === csrfUserId) return sendOnce(path, options, accept, false);
+    }
     throw error;
   }
   return response;
@@ -138,7 +234,9 @@ async function send(path: string, options: ApiRequestOptions, accept: string): P
 export async function apiFetch<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   const response = await send(path, options, 'application/json');
   if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  const data = (await response.json()) as T;
+  rememberCsrf(path, data);
+  return data;
 }
 
 /**
