@@ -3097,12 +3097,8 @@ pub async fn recipe_version_scale(
     scaled["yeasts"] = times_engine_factor(
         &v,
         "yeasts",
-        &[
-            "amount_kg",
-            "total_cells_billion",
-            "viable_cells_billion",
-            "packs",
-        ],
+        // The cells of one pack do not change (#1887).
+        &["amount_kg", "packs"],
         o.yeast_factor,
     );
     scaled["miscs"] = times_engine_factor(&v, "miscs", &["amount"], o.misc_factor);

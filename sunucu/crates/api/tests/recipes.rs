@@ -1803,3 +1803,35 @@ async fn library_dry_yeast_has_cells(pool: PgPool) {
     }
 }
 
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn scaling_doubles_the_yeast_cells_once(pool: PgPool) {
+    // #1887: the pack count scales, the cells of one pack do not.
+    let w = world(&pool).await;
+    for (key, avail) in [
+        ("total_cells_billion", 97.0),
+        ("viable_cells_billion", 100.0),
+    ] {
+        let mut body = ipa();
+        let mut line = json!({"name": "Liquid ale", "form": "liquid", "packs": 1.0,
+            "min_attenuation_pct": 73.0, "max_attenuation_pct": 80.0});
+        line[key] = json!(100.0);
+        body["version"]["yeasts"] = json!([line]);
+        let v = draft_of(&w, body).await;
+        let before = calculated(&w, &v).await;
+        let cells = f(&before["yeast"]["cells_available_billion"]);
+        assert!((cells - avail).abs() < 1e-9, "{key}: {cells}");
+        let s = post(
+            &w,
+            &format!("/recipe-versions/{v}/scale"),
+            json!({"factor": 2.0}),
+        )
+        .await;
+        assert_eq!(s.status, StatusCode::OK, "{}", s.body);
+        assert_eq!(s.body["yeasts"][0]["packs"], 2.0);
+        assert_eq!(s.body["yeasts"][0][key], 100.0);
+        let after = &s.body["summary"];
+        assert!((f(&after["yeast"]["cells_available_billion"]) - 2.0 * avail).abs() < 1e-9);
+        assert!((f(&after["est_cells_ml"]) - f(&before["est_cells_ml"])).abs() < 1e-9);
+    }
+}
+
