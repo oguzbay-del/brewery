@@ -1094,8 +1094,7 @@ export interface paths {
         /** Lists the deviation records of a batch. */
         get: operations["batchdeviation_list"];
         put?: never;
-        /** Logs a manual deviation record, for example off-flavor or a gravity miss. */
-        post: operations["batchdeviation_create"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1115,7 +1114,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Changes the status or the note of a deviation record. Open to acknowledged to resolved; reopen is allowed. */
+        /** Changes the status or the note of a deviation record. A resolved record cannot be reopened. */
         patch: operations["batchdeviation_update"];
         trace?: never;
     };
@@ -1653,7 +1652,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Creates an equipment record from the four answers of the equipment wizard */
+        /** Creates an equipment record from the answers of the equipment wizard. The boil volume is the engine pre-boil volume (spec 05 §5.2); a missing boil time, boil-off, trub or cooling answer takes the default */
         post: operations["equipment_wizard"];
         delete?: never;
         options?: never;
@@ -2429,6 +2428,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/recipe-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lists the built-in recipe templates. */
+        get: operations["recipe_template_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/recipe-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reads a template with its content. */
+        get: operations["recipe_template_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/recipe-templates/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copies a template into the workspace as a new recipe with a draft. */
+        post: operations["recipe_template_copy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/recipe-versions/{id}": {
         parameters: {
             query?: never;
@@ -2436,7 +2486,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Reads a version with its lines, snapshots and (when published) the calculation summary. */
+        /**
+         * Reads a version with its lines, snapshots and the calculation summary (`null` when the
+         *     version has no fermentables or the calculation was not available).
+         */
         get: operations["recipe_version_get"];
         put?: never;
         post?: never;
@@ -2500,7 +2553,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Calculates a version with the engine. A published version returns its stored summary. */
+        /**
+         * Calculates a version with the engine. A published version returns its stored summary; a
+         *     draft is calculated now (its `calc_summary`, written when it is saved, is for lists).
+         */
         post: operations["recipe_version_calculate"];
         delete?: never;
         options?: never;
@@ -4766,7 +4822,7 @@ export interface components {
              * @description Identifier.
              */
             id: string;
-            /** @description Kind, for example `ingredient_amount` or a manual quality kind. */
+            /** @description Kind, for example `ingredient_amount`. */
             kind: string;
             /** @description The plan line that the record refers to. */
             line_ref?: string | null;
@@ -4797,7 +4853,7 @@ export interface components {
              * @description The member who resolved the record.
              */
             resolved_by?: string | null;
-            /** @description `open`, `acknowledged` or `resolved`. */
+            /** @description `open` or `resolved`. */
             status: string;
         };
         /** @description The deviation records of a batch. */
@@ -4809,7 +4865,7 @@ export interface components {
         BatchDeviationPatch: {
             /** @description Note. */
             note?: string | null;
-            /** @description `open`, `acknowledged` or `resolved`. Reopen is allowed. */
+            /** @description `open` or `resolved`. A resolved record cannot be reopened. */
             status?: string | null;
         };
         /** @description The result of one code in a batch scan. */
@@ -5515,6 +5571,26 @@ export interface components {
             /** @description Name of the copy. */
             name: string;
         };
+        /** @description Body of a template copy. */
+        CopyTemplate: {
+            /**
+             * Format: double
+             * @description New batch volume, L. The amounts change by the ratio to the template volume.
+             */
+            batch_volume_l?: number | null;
+            /**
+             * Format: uuid
+             * @description Equipment of the draft. The template keeps its own volumes unless `batch_volume_l` is set.
+             */
+            equipment_id?: string | null;
+            /**
+             * Format: uuid
+             * @description Folder of the new recipe.
+             */
+            folder_id?: string | null;
+            /** @description Name of the new recipe (default: the template name). */
+            name?: string | null;
+        };
         /** @description Body of `stock_correction_create`. */
         CorrectionBody: {
             /** Format: uuid */
@@ -6026,12 +6102,20 @@ export interface components {
             /** Format: double */
             batch_volume_l: number;
             /** Format: double */
+            boil_off_l_per_h?: number;
+            /** Format: double */
+            boil_time_min?: number;
+            /** Format: double */
+            cooling_shrinkage_pct?: number;
+            /** Format: double */
             efficiency_pct?: number;
             /** Format: double */
             kettle_volume_l: number;
             /** @enum {string} */
             method: "all_grain" | "biab" | "extract";
             name?: string;
+            /** Format: double */
+            trub_loss_l?: number;
         };
         /**
          * @description Every error code the API returns. The single list: the `OpenAPI` document and the text
@@ -6068,6 +6152,20 @@ export interface components {
          * @enum {string}
          */
         ExplainMetric: "ibu" | "og" | "fg" | "abv" | "color" | "all";
+        /**
+         * @description The download link of a finished export job or report run.
+         *
+         *     Not the same schema as the file `DownloadLink` (no `content_type`, no `size_bytes`).
+         */
+        ExportDownload: {
+            /**
+             * Format: date-time
+             * @description When this link stops working.
+             */
+            expires_at: string;
+            /** @description Presigned `GET` URL. */
+            url: string;
+        };
         /** @description An export job. */
         ExportJob: {
             /**
@@ -6075,7 +6173,7 @@ export interface components {
              * @description Created at.
              */
             created_at: string;
-            download?: components["schemas"]["DownloadLink"] | null;
+            download?: components["schemas"]["ExportDownload"] | null;
             /** @description Error text of a failed job. */
             error?: string | null;
             /**
@@ -6512,6 +6610,16 @@ export interface components {
              * @description Created at.
              */
             created_at: string;
+            /**
+             * @description Licence of the data of a library row (SPDX name, for example `ODbL-1.0`). Empty for a
+             *     workspace row. Read only.
+             */
+            data_license?: string | null;
+            /**
+             * @description Data source of a library row: source and id in it, for example
+             *     `open-brewing-data:hops/varieties/admiral`. Empty for a workspace row. Read only.
+             */
+            data_source?: string | null;
             /**
              * Format: date-time
              * @description Deleted at (soft delete).
@@ -7180,18 +7288,6 @@ export interface components {
              * @description Target volume, L (default: the batch volume of the recipe).
              */
             target_volume_l?: number | null;
-        };
-        /** @description Body that logs a manual deviation. */
-        NewBatchDeviation: {
-            /** @description Kind of the deviation. */
-            kind: string;
-            /**
-             * Format: double
-             * @description Measured value.
-             */
-            measured_value?: number | null;
-            /** @description Note. */
-            note: string;
         };
         /** @description Body of `dashboardview_create`. */
         NewDashboardView: {
@@ -7987,6 +8083,16 @@ export interface components {
                  */
                 created_at: string;
                 /**
+                 * @description Licence of the data of a library row (SPDX name, for example `ODbL-1.0`). Empty for a
+                 *     workspace row. Read only.
+                 */
+                data_license?: string | null;
+                /**
+                 * @description Data source of a library row: source and id in it, for example
+                 *     `open-brewing-data:hops/varieties/admiral`. Empty for a workspace row. Read only.
+                 */
+                data_source?: string | null;
+                /**
                  * Format: date-time
                  * @description Deleted at (soft delete).
                  */
@@ -8164,6 +8270,12 @@ export interface components {
                  */
                 approved_version_id?: string | null;
                 /**
+                 * @description Calculation summary of the published (or else the draft) version, as in
+                 *     `recipe_version_get`. A draft gets its summary when it is saved; `null` when the version
+                 *     has no fermentables or the calculation was not available.
+                 */
+                calc_summary?: Record<string, never> | null;
+                /**
                  * Format: date-time
                  * @description Created at.
                  */
@@ -8210,6 +8322,56 @@ export interface components {
                  * @description Record version (`ETag`).
                  */
                 version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_RecipeTemplateSummary: {
+            /** @description The rows of this page. */
+            items: {
+                /**
+                 * Format: double
+                 * @description Batch volume of the template, L.
+                 */
+                batch_volume_l: number;
+                /** @description All source lines are in the template. When `false`, `unmapped` names the others. */
+                complete: boolean;
+                /** @description Licence of the source (SPDX; `NOASSERTION` when the source names none). */
+                data_license: string;
+                /** @description Source of the template (`diydog:5am_saint`). */
+                data_source: string;
+                /**
+                 * Format: uuid
+                 * @description Identifier.
+                 */
+                id: string;
+                /** @description `all_grain`, `extract`, ... */
+                kind: string;
+                /** @description Name. */
+                name: string;
+                /**
+                 * Format: double
+                 * @description Final gravity the source states, SG.
+                 */
+                source_fg_sg?: number | null;
+                /**
+                 * Format: double
+                 * @description Bitterness the source states, IBU.
+                 */
+                source_ibu?: number | null;
+                /**
+                 * Format: double
+                 * @description Original gravity the source states, SG (not a calculation).
+                 */
+                source_og_sg?: number | null;
+                /**
+                 * Format: double
+                 * @description Color the source states, SRM.
+                 */
+                source_srm?: number | null;
+                /** @description One line about the beer. */
+                summary?: string | null;
             }[];
             /** @description Cursor of the next page; `null` on the last page. */
             next_cursor?: string | null;
@@ -9145,6 +9307,12 @@ export interface components {
              */
             approved_version_id?: string | null;
             /**
+             * @description Calculation summary of the published (or else the draft) version, as in
+             *     `recipe_version_get`. A draft gets its summary when it is saved; `null` when the version
+             *     has no fermentables or the calculation was not available.
+             */
+            calc_summary?: Record<string, never> | null;
+            /**
              * Format: date-time
              * @description Created at.
              */
@@ -9205,6 +9373,68 @@ export interface components {
             name?: string | null;
             /** @description Notes. */
             notes?: string | null;
+        };
+        /** @description A template with its content. */
+        RecipeTemplate: components["schemas"]["RecipeTemplateSummary"] & {
+            /** @description Notes (description, food pairing, tips of the source). */
+            notes?: string | null;
+            /** @description Lines of the source that are not in the template (no library values). */
+            unmapped: components["schemas"]["UnmappedLine"][];
+            /**
+             * Format: date-time
+             * @description Last change of the row.
+             */
+            updated_at: string;
+            /**
+             * @description The content that a copy gets: the `VersionInput` of `recipe_create` (lines with
+             *     `ingredient_id` take their values from the library).
+             */
+            version: Record<string, never>;
+        };
+        /** @description One template in the list. */
+        RecipeTemplateSummary: {
+            /**
+             * Format: double
+             * @description Batch volume of the template, L.
+             */
+            batch_volume_l: number;
+            /** @description All source lines are in the template. When `false`, `unmapped` names the others. */
+            complete: boolean;
+            /** @description Licence of the source (SPDX; `NOASSERTION` when the source names none). */
+            data_license: string;
+            /** @description Source of the template (`diydog:5am_saint`). */
+            data_source: string;
+            /**
+             * Format: uuid
+             * @description Identifier.
+             */
+            id: string;
+            /** @description `all_grain`, `extract`, ... */
+            kind: string;
+            /** @description Name. */
+            name: string;
+            /**
+             * Format: double
+             * @description Final gravity the source states, SG.
+             */
+            source_fg_sg?: number | null;
+            /**
+             * Format: double
+             * @description Bitterness the source states, IBU.
+             */
+            source_ibu?: number | null;
+            /**
+             * Format: double
+             * @description Original gravity the source states, SG (not a calculation).
+             */
+            source_og_sg?: number | null;
+            /**
+             * Format: double
+             * @description Color the source states, SRM.
+             */
+            source_srm?: number | null;
+            /** @description One line about the beer. */
+            summary?: string | null;
         };
         /** @description Response of a successful registration. */
         RegistrationDone: {
@@ -9274,7 +9504,7 @@ export interface components {
             created_at: string;
             /** @description The report definition. */
             definition_id: string;
-            download?: components["schemas"]["DownloadLink"] | null;
+            download?: components["schemas"]["ExportDownload"] | null;
             /** @description Error text of a failed run. */
             error?: string | null;
             /**
@@ -10662,6 +10892,15 @@ export interface components {
              */
             restorable_until: string;
         };
+        /** @description One left-out line of a template. */
+        UnmappedLine: {
+            /** @description Name in the source. */
+            name: string;
+            /** @description `no_library_match`, `no_alpha` or `no_attenuation`. */
+            reason: string;
+            /** @description `fermentables`, `hops` or `yeasts`. */
+            section: string;
+        };
         /** @description Body of an unplanned ingredient. */
         UnplannedActual: {
             /**
@@ -10746,7 +10985,12 @@ export interface components {
             mash_snapshot?: Record<string, never> | null;
             /** @description Misc lines (replaces all). */
             miscs?: components["schemas"]["MiscLine"][] | null;
-            /** @description Calculation options (engine `RecipeOptions` keys and `ibu_equation`). */
+            /**
+             * @description Calculation options (engine `RecipeOptions` keys and `ibu_equation`). Plan keys (B9):
+             *     `ale_type` (`ale` default, `lager`, `hybrid`) for the yeast pitch rate,
+             *     `carbonation_temp_c` (default: the highest fermentation step temperature) and
+             *     `priming_agent` (`corn_sugar` default, `dme`, `table_sugar`) for the priming plan.
+             */
             options?: Record<string, never> | null;
             /**
              * Format: uuid
@@ -10785,7 +11029,13 @@ export interface components {
             target_srm?: number | null;
             /** @description Water addition lines (replaces all). */
             water_additions?: components["schemas"]["WaterAdditionLine"][] | null;
-            /** @description Water profile snapshot. */
+            /**
+             * @description Water profile snapshot (B9): `{source, target_ph, ph_model}`. `source` is the source
+             *     water, a copy of a water profile: `water_profile_id`, `name`, `calcium_mg_l`,
+             *     `magnesium_mg_l`, `sodium_mg_l`, `sulfate_mg_l`, `chloride_mg_l`, `bicarbonate_mg_l`,
+             *     `ph`. `target_ph` is the target mash pH (default 5.2); `ph_model` is `mph3` (default) or
+             *     `bw`. Without `source` the summary has no `water_profile`.
+             */
             water_snapshot?: Record<string, never> | null;
             /** @description Yeast lines (replaces all). */
             yeasts?: components["schemas"]["YeastLine"][] | null;
@@ -19673,7 +19923,7 @@ export interface operations {
     batchdeviation_list: {
         parameters: {
             query?: {
-                /** @description `open`, `acknowledged` or `resolved` */
+                /** @description `open` or `resolved` */
                 status?: string;
             };
             header?: never;
@@ -19744,164 +19994,6 @@ export interface operations {
             };
             /** @description Not found */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Upgrade required */
-            426: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Rate limited */
-            429: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Internal error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Service unavailable */
-            503: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
-    batchdeviation_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Workspace */
-                workspace_id: string;
-                /** @description Batch */
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NewBatchDeviation"];
-            };
-        };
-        responses: {
-            /** @description The created record */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    /**
-                     * @example {
-                     *       "actual": 1.046,
-                     *       "id": "0192f1c07a3b7000800000000000000b",
-                     *       "kind": "gravity_miss",
-                     *       "line_ref": null,
-                     *       "note": "Mash too short",
-                     *       "opened_at": "2026-11-28T12:00:00Z",
-                     *       "percent": null,
-                     *       "planned": 1.052,
-                     *       "resolved_at": null,
-                     *       "resolved_by": null,
-                     *       "status": "open"
-                     *     }
-                     */
-                    "application/json": components["schemas"]["BatchDeviation"];
-                };
-            };
-            /** @description Malformed request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthenticated */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict; Request with this idempotency key is in progress */
-            409: {
-                headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Payload too large */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unsupported media type */
-            415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Validation failed; Idempotency key reused with a different request */
-            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -26100,10 +26192,14 @@ export interface operations {
                 /**
                  * @example {
                  *       "batch_volume_l": 20,
+                 *       "boil_off_l_per_h": 3,
+                 *       "boil_time_min": 60,
+                 *       "cooling_shrinkage_pct": 4,
                  *       "efficiency_pct": 72,
                  *       "kettle_volume_l": 30,
                  *       "method": "all_grain",
-                 *       "name": "My brew house"
+                 *       "name": "My brew house",
+                 *       "trub_loss_l": 1
                  *     }
                  */
                 "application/json": components["schemas"]["EquipmentWizardRequest"];
@@ -34913,6 +35009,451 @@ export interface operations {
             };
         };
     };
+    recipe_template_list: {
+        parameters: {
+            query?: {
+                /** @description Text in the name (case blind) */
+                q?: string;
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `name` (default) or `-name` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of templates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "batch_volume_l": 20,
+                     *           "complete": true,
+                     *           "data_license": "NOASSERTION",
+                     *           "data_source": "diydog:5am_saint",
+                     *           "id": "0b0a3c1e-55f5-4d8c-9e7a-6d1f1b2a3c4d",
+                     *           "kind": "all_grain",
+                     *           "name": "5am Saint",
+                     *           "source_fg_sg": 1.012,
+                     *           "source_ibu": 30,
+                     *           "source_og_sg": 1.05,
+                     *           "source_srm": 15.5,
+                     *           "summary": "Bittersweet Chaos. Malty. Fruity. Bite."
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_RecipeTemplateSummary"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_template_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Template */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The template */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batch_volume_l": 20,
+                     *       "complete": true,
+                     *       "data_license": "NOASSERTION",
+                     *       "data_source": "diydog:5am_saint",
+                     *       "id": "0b0a3c1e-55f5-4d8c-9e7a-6d1f1b2a3c4d",
+                     *       "kind": "all_grain",
+                     *       "name": "5am Saint",
+                     *       "notes": "Brewdog 5am Saint",
+                     *       "source_fg_sg": 1.012,
+                     *       "source_ibu": 30,
+                     *       "source_og_sg": 1.05,
+                     *       "source_srm": 15.5,
+                     *       "summary": "Bittersweet Chaos. Malty. Fruity. Bite.",
+                     *       "unmapped": [],
+                     *       "updated_at": "2026-12-22T10:00:00Z",
+                     *       "version": {
+                     *         "batch_volume_l": 20,
+                     *         "boil_time_min": 60,
+                     *         "efficiency_pct": 75,
+                     *         "fermentables": [
+                     *           {
+                     *             "amount_kg": 2.56,
+                     *             "ingredient_id": "1d6c0b1e-8f0a-3c5e-9b7d-2a4f6e8c0b1d",
+                     *             "name": "Extra Pale"
+                     *           }
+                     *         ],
+                     *         "hops": [],
+                     *         "kind": "all_grain",
+                     *         "miscs": [],
+                     *         "target_og_sg": 1.05,
+                     *         "yeasts": []
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["RecipeTemplate"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_template_copy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Template */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "batch_volume_l": 23,
+                 *       "name": "My 5am Saint"
+                 *     }
+                 */
+                "application/json": components["schemas"]["CopyTemplate"];
+            };
+        };
+        responses: {
+            /** @description Recipe created with draft number 1 */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "approved_version_id": null,
+                     *       "created_at": "2026-12-22T10:00:00Z",
+                     *       "deleted_at": null,
+                     *       "draft_version_id": "0192f1c07a3b7000800000000000000c",
+                     *       "folder_id": null,
+                     *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "is_favorite": false,
+                     *       "is_locked": false,
+                     *       "kind": "all_grain",
+                     *       "name": "My 5am Saint",
+                     *       "notes": "Brewdog 5am Saint",
+                     *       "tag_ids": [],
+                     *       "updated_at": "2026-12-22T10:00:00Z",
+                     *       "version": 1
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Recipe"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     recipe_version_get: {
         parameters: {
             query?: never;
@@ -35565,7 +36106,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The calculation summary */
+            /** @description The calculation summary. `water` is the water plan (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target CO2 or a temperature. `water_profile` is the water chemistry of the source water in `water_snapshot` with the water additions: the fields of `tool_water_calculate` (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a concentration), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. `mash_ph` is `null` for kinds without a mash */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -36896,6 +37437,7 @@ export interface operations {
                      *       "items": [
                      *         {
                      *           "approved_version_id": null,
+                     *           "calc_summary": null,
                      *           "created_at": "2026-11-20T10:00:00Z",
                      *           "deleted_at": null,
                      *           "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -37032,6 +37574,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "approved_version_id": null,
+                     *       "calc_summary": null,
                      *       "created_at": "2026-11-20T10:00:00Z",
                      *       "deleted_at": null,
                      *       "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -37189,6 +37732,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "approved_version_id": null,
+                     *       "calc_summary": null,
                      *       "created_at": "2026-11-20T10:00:00Z",
                      *       "deleted_at": null,
                      *       "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -37478,6 +38022,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "approved_version_id": null,
+                     *       "calc_summary": null,
                      *       "created_at": "2026-11-20T10:00:00Z",
                      *       "deleted_at": null,
                      *       "draft_version_id": "0192f1c07a3b7000800000000000000c",

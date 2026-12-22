@@ -47,6 +47,11 @@ export function scaleHash(versionId: string): string {
   return `#/recipes/${encodeURIComponent(versionId)}/scale`;
 }
 
+/** The hash route of the water and mash pH screen of a recipe version (E12). */
+export function waterHash(versionId: string): string {
+  return `#/recipes/${encodeURIComponent(versionId)}/water`;
+}
+
 /** The hash route of the "how it was calculated" screen of a recipe version (E51). */
 export function explanationHash(versionId: string): string {
   return `#/recipes/${encodeURIComponent(versionId)}/explanation`;

@@ -269,6 +269,384 @@ async fn recipe_to_calculation_to_publish_keeps_old_version(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn draft_save_stores_the_current_summary(pool: PgPool) {
+    // B8: a draft shows its current figures in lists, before any publish.
+    let w = world(&pool).await;
+    let r = post(&w, "/recipes", ipa()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let draft = r.body["draft_version_id"].as_str().unwrap().to_owned();
+    let og = r.body["calc_summary"]["og_sg"].as_f64().unwrap();
+    assert!(og > 1.040 && og < 1.080, "og {og}");
+    assert!(r.body["calc_summary"]["ibu"].as_f64().unwrap() > 10.0);
+    let list = get(&w, "/recipes").await;
+    assert_eq!(list.body["items"][0]["calc_summary"]["og_sg"], json!(og));
+    let v = get(&w, &format!("/recipe-versions/{draft}")).await;
+    assert_eq!(v.body["status"], "draft");
+    assert_eq!(v.body["calc_summary"]["og_sg"], json!(og));
+    // The draft calculation still runs the engine, and it agrees with the stored summary.
+    let c = post(
+        &w,
+        &format!("/recipe-versions/{draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_ne!(c.body["source"], "stored");
+    assert_eq!(c.body["og_sg"], json!(og));
+
+    // A save stores the summary of the new content; the row version goes up by one.
+    let row_version = v.body["version"].as_i64().unwrap();
+    let mut fermentables = v.body["fermentables"].clone();
+    fermentables[0]["amount_kg"] = json!(5.5);
+    let saved = patch(
+        &w,
+        &format!("/recipe-versions/{draft}"),
+        json!({"fermentables": fermentables, "efficiency_pct": 75.0}),
+        v.header("etag"),
+    )
+    .await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);
+    assert_eq!(saved.body["version"].as_i64().unwrap(), row_version + 1);
+    let og2 = saved.body["calc_summary"]["og_sg"].as_f64().unwrap();
+    assert!(og2 > og, "{og2} > {og}");
+    let c2 = post(
+        &w,
+        &format!("/recipe-versions/{draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(c2.body["og_sg"], json!(og2));
+    let list = get(&w, "/recipes").await;
+    assert_eq!(list.body["items"][0]["calc_summary"]["og_sg"], json!(og2));
+
+    // No fermentables: no summary.
+    let saved = patch(
+        &w,
+        &format!("/recipe-versions/{draft}"),
+        json!({"fermentables": []}),
+        saved.header("etag"),
+    )
+    .await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);
+    assert!(saved.body["calc_summary"].is_null(), "{}", saved.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn calculation_gives_the_water_plan_from_the_equipment(pool: PgPool) {
+    // B9: volumes, strike and infusion temperatures, sparge and total water. The numbers are
+    // the formuller/05 vectors: equip_boil_vol (23 L, trub 1, 4 %, 4 L boil-off: 29 L),
+    // recalc_mash #1 (5 kg at 20 C, 66/72/76 C) and grain_absorb (5 kg).
+    let w = world(&pool).await;
+    let eq = post(
+        &w,
+        "/equipment",
+        json!({"name": "Kettle", "batch_volume_l": 23.0, "efficiency_pct": 72.0,
+            "trub_loss_l": 1.0, "boil_off_l_per_h": 4.0, "cooling_shrinkage_pct": 4.0,
+            "boil_time_min": 60.0}),
+    )
+    .await;
+    assert_eq!(eq.status, StatusCode::CREATED, "{}", eq.body);
+    let mut body = ipa();
+    let version = body["version"].as_object_mut().unwrap();
+    version.remove("boil_volume_l");
+    version.insert("batch_volume_l".into(), json!(23.0));
+    version.insert("equipment_id".into(), eq.body["id"].clone());
+    version.insert(
+        "fermentables".into(),
+        json!([
+            {"name": "Pale malt", "amount_kg": 4.5, "grain_type": "grain", "yield_pct": 80.0},
+            {"name": "Crystal 60", "amount_kg": 0.5, "grain_type": "grain", "yield_pct": 74.0,
+             "color_srm": 60.0}
+        ]),
+    );
+    version.insert(
+        "mash_snapshot".into(),
+        json!({"schema_version": 1, "grain_temp_c": 20.0, "steps": [
+            {"kind": "infusion", "temp_c": 66.0, "infusion_l": 15.0, "time_min": 60.0},
+            {"kind": "infusion", "temp_c": 72.0, "infusion_l": 4.0, "time_min": 10.0},
+            {"kind": "infusion", "temp_c": 76.0, "infusion_l": 3.0, "time_min": 10.0}]}),
+    );
+    let r = post(&w, "/recipes", body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let draft = r.body["draft_version_id"].as_str().unwrap().to_owned();
+    let c = post(
+        &w,
+        &format!("/recipe-versions/{draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(c.status, StatusCode::OK, "{}", c.body);
+    let water = &c.body["water"];
+    let close = |key: &str, want: f64| {
+        let got = water[key].as_f64().unwrap_or(f64::NAN);
+        assert!((got - want).abs() < 1e-9, "{key}: {got} != {want}");
+    };
+    close("preboil_l", 29.0);
+    close("boil_off_l", 4.0);
+    close("postboil_l", 25.0);
+    close("mash_grain_kg", 5.0);
+    close("absorption_l", 5.007_242_671_211_598);
+    close("mash_water_l", 22.0);
+    close("strike_c", 71.826_666_666_666_67);
+    close("sparge_l", 29.0 + 5.007_242_671_211_598 - 22.0);
+    close("total_water_l", 29.0 + 5.007_242_671_211_598);
+    assert_eq!(water["mash_steps"].as_array().unwrap().len(), 3);
+    assert!((water["mash_steps"][1]["infusion_c"].as_f64().unwrap() - 97.35).abs() < 1e-9);
+    // The pre-boil volume of the plan replaces the batch volume: the pre-boil gravity is lower
+    // than the original gravity.
+    assert!(c.body["pre_boil_sg"].as_f64().unwrap() < c.body["og_sg"].as_f64().unwrap());
+    // The stored draft summary has the same plan.
+    assert_eq!(
+        r.body["calc_summary"]["water"]["preboil_l"],
+        water["preboil_l"]
+    );
+}
+
+/// A recipe with the equipment and mash of the water plan test, two mash steps (66 C with
+/// 15 L, 72 C with 4 L: formuller/05 `main_mash_thickness` #1) and a source water of
+/// formuller/03 T2 and T3 (Ca 50, Mg 10, Na 15, SO4 40, Cl 30, HCO3 150, pH 7.5).
+async fn water_recipe(w: &domain::World, additions: Value) -> String {
+    let eq = post(
+        w,
+        "/equipment",
+        json!({"name": "Kettle", "batch_volume_l": 23.0, "efficiency_pct": 72.0,
+            "trub_loss_l": 1.0, "boil_off_l_per_h": 4.0, "cooling_shrinkage_pct": 4.0,
+            "boil_time_min": 60.0}),
+    )
+    .await;
+    assert_eq!(eq.status, StatusCode::CREATED, "{}", eq.body);
+    let mut body = ipa();
+    let version = body["version"].as_object_mut().unwrap();
+    version.remove("boil_volume_l");
+    version.insert("batch_volume_l".into(), json!(23.0));
+    version.insert("equipment_id".into(), eq.body["id"].clone());
+    version.insert(
+        "fermentables".into(),
+        json!([
+            {"name": "Pale malt", "amount_kg": 4.5, "grain_type": "grain", "yield_pct": 80.0,
+             "color_srm": 2.0},
+            {"name": "Crystal 60", "amount_kg": 0.5, "grain_type": "grain", "yield_pct": 74.0,
+             "color_srm": 60.0}
+        ]),
+    );
+    version.insert(
+        "mash_snapshot".into(),
+        json!({"schema_version": 1, "grain_temp_c": 20.0, "steps": [
+            {"kind": "infusion", "temp_c": 66.0, "infusion_l": 15.0, "time_min": 60.0},
+            {"kind": "infusion", "temp_c": 72.0, "infusion_l": 4.0, "time_min": 10.0}]}),
+    );
+    version.insert(
+        "water_snapshot".into(),
+        json!({"source": {"name": "Tap", "calcium_mg_l": 50.0, "magnesium_mg_l": 10.0,
+            "sodium_mg_l": 15.0, "sulfate_mg_l": 40.0, "chloride_mg_l": 30.0,
+            "bicarbonate_mg_l": 150.0, "ph": 7.5}, "target_ph": 5.4}),
+    );
+    version.insert("water_additions".into(), additions);
+    let r = post(w, "/recipes", body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    r.body["draft_version_id"].as_str().unwrap().to_owned()
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn calculation_gives_the_water_profile_and_mash_ph(pool: PgPool) {
+    // B9: the water profile and the mash pH of the recipe come from the engine.
+    let w = world(&pool).await;
+
+    // Without salts the mash water is the source water: RA of formuller/03
+    // `residual_alkalinity` #1 (Ca 50, Mg 10, HCO3 150). The thickness is
+    // formuller/05 `main_mash_thickness` #1.
+    let draft = water_recipe(&w, json!([])).await;
+    let c = post(
+        &w,
+        &format!("/recipe-versions/{draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(c.status, StatusCode::OK, "{}", c.body);
+    let wp = &c.body["water_profile"];
+    let ra = wp["mash_stats"]["residual_alkalinity_ppm"]
+        .as_f64()
+        .unwrap();
+    assert!((ra - 81.354_181_016_668_96).abs() < 1e-9, "{ra}");
+    let t = wp["inputs"]["mash_thickness_l_per_kg"].as_f64().unwrap();
+    assert!((t - 3.000_049_611_315_866).abs() < 1e-12, "{t}");
+    assert_eq!(wp["inputs"]["ph_model"], "mph3");
+    assert_eq!(wp["inputs"]["target_ph"], 5.4);
+    assert_eq!(wp["mash"], wp["base"]);
+    assert!(
+        (wp["water_ph"].as_f64().unwrap() - 7.5).abs() < 1e-12,
+        "{wp}"
+    );
+    assert_eq!(wp["mash_ph"]["estimated_ph"], wp["mash_ph"]["adjusted_ph"]);
+
+    // Salts and a mash acid: the same engine result as the water tool with the recipe inputs.
+    // The tool takes the acid volume; the recipe stores the mass of the solution, so the test
+    // writes the volume with the density of formuller/03 §5.4a (lactic 1 + 0.237 p).
+    let draft = water_recipe(
+        &w,
+        json!([
+            {"agent": "gypsum", "stage": "mash", "amount_kg": 0.005},
+            {"agent": "calcium_chloride", "stage": "sparge", "amount_kg": 0.002},
+            {"agent": "lactic_acid", "stage": "mash", "amount_kg": 0.004,
+             "concentration_pct": 88.0},
+            {"agent": "lactic_acid", "stage": "sparge", "amount_kg": 0.001,
+             "concentration_pct": 88.0},
+            {"agent": "acid_malt", "stage": "mash", "amount_kg": 0.1}
+        ]),
+    )
+    .await;
+    let c = post(
+        &w,
+        &format!("/recipe-versions/{draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(c.status, StatusCode::OK, "{}", c.body);
+    let wp = &c.body["water_profile"];
+    let inputs = &wp["inputs"];
+    assert_eq!(inputs["salts"].as_array().unwrap().len(), 2, "{inputs}");
+    assert_eq!(inputs["acids"][0]["in_mash_ph"], true);
+    assert_eq!(inputs["acids"][1]["in_mash_ph"], false);
+    assert_eq!(inputs["ignored"][0]["agent"], "acid_malt");
+    let water = &c.body["water"];
+    let volume_ml = 4.0 / (1.0 + 0.237 * 0.88);
+    let tool = post(
+        &w,
+        "/tools/water-calculate",
+        json!({
+            "kind": "all_grain",
+            "waters": [{"amount_l": inputs["source"]["amount_l"], "ph": 7.5,
+                "ions": {"calcium_ppm": 50.0, "magnesium_ppm": 10.0, "sodium_ppm": 15.0,
+                    "sulfate_ppm": 40.0, "chloride_ppm": 30.0, "bicarbonate_ppm": 150.0}}],
+            "salts": [{"salt": "gypsum", "amount_g": 5.0, "usage": "mash"},
+                {"salt": "calcium_chloride", "amount_g": 2.0, "usage": "sparge"}],
+            "volumes": {"mash_water_l": water["mash_water_l"], "sparge_l": water["sparge_l"],
+                "boil_l": water["preboil_l"], "post_boil_l": water["postboil_l"],
+                "cool_loss_l": water["cool_loss_l"], "trub_loss_l": 1.0, "batch_l": 23.0,
+                "has_boil_ingredients": true},
+            "mash_ph": {"grains": [
+                    {"amount_kg": 4.5, "color_srm": 2.0, "kind": "grain"},
+                    {"amount_kg": 0.5, "color_srm": 60.0, "kind": "grain"}],
+                "mash_thickness_l_per_kg": t,
+                "acids": [{"acid": "lactic", "volume_ml": volume_ml, "concentration_pct": 88.0}],
+                "target_ph": 5.4}
+        }),
+    )
+    .await;
+    assert_eq!(tool.status, StatusCode::OK, "{}", tool.body);
+    for key in [
+        "base",
+        "mash",
+        "sparge",
+        "mash_and_sparge",
+        "boil",
+        "beer",
+        "mash_stats",
+        "warnings",
+    ] {
+        assert_eq!(wp[key], tool.body[key], "{key}");
+    }
+    for key in [
+        "grist_ph",
+        "estimated_ph",
+        "adjusted_ph",
+        "ra_slope",
+        "grain_kg",
+    ] {
+        let a = wp["mash_ph"][key].as_f64().unwrap();
+        let b = tool.body["mash_ph"][key].as_f64().unwrap();
+        assert!((a - b).abs() < 1e-12, "{key}: {a} != {b}");
+    }
+    let est = wp["mash_ph"]["estimated_ph"].as_f64().unwrap();
+    assert!(wp["mash_ph"]["adjusted_ph"].as_f64().unwrap() < est);
+
+    // No source water: no water profile.
+    let plain = post(&w, "/recipes", ipa()).await;
+    let plain_draft = plain.body["draft_version_id"].as_str().unwrap().to_owned();
+    let c = post(
+        &w,
+        &format!("/recipe-versions/{plain_draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert!(c.body["water_profile"].is_null(), "{}", c.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn calculation_gives_the_yeast_and_priming_plans(pool: PgPool) {
+    // B9: cells and packs for the recipe yeast; priming sugar for the target CO2.
+    let w = world(&pool).await;
+    let mut body = ipa();
+    let version = body["version"].as_object_mut().unwrap();
+    version.insert("target_co2_vols".into(), json!(2.4));
+    version.insert(
+        "fermentation_snapshot".into(),
+        json!({"schema_version": 1, "steps": [
+            {"name": "Primary", "days": 10, "temp_c": 18.0},
+            {"name": "Rest", "days": 2, "temp_c": 20.0}]}),
+    );
+    let r = post(&w, "/recipes", body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let draft = r.body["draft_version_id"].as_str().unwrap().to_owned();
+    let c = post(
+        &w,
+        &format!("/recipe-versions/{draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(c.status, StatusCode::OK, "{}", c.body);
+
+    // Priming: the same engine result as the carbonation tool with the recipe inputs (highest
+    // fermentation temperature, bottling volume = batch volume without equipment losses).
+    let carb = &c.body["carbonation"];
+    assert_eq!(carb["temp_c"], 20.0);
+    assert_eq!(carb["volume_l"], 20.0);
+    assert_eq!(carb["agent"], "corn_sugar");
+    let tool = post(
+        &w,
+        "/tools/carbonation",
+        json!({"type": "bottle", "co2_volumes": 2.4, "temp_c": 20.0, "volume_l": 20.0,
+            "agent": "corn_sugar"}),
+    )
+    .await;
+    assert_eq!(tool.status, StatusCode::OK, "{}", tool.body);
+    for key in [
+        "priming_g",
+        "residual_co2_volumes",
+        "corn_sugar_g",
+        "dme_g",
+        "table_sugar_g",
+        "keg_pressure_bar",
+    ] {
+        assert_eq!(carb[key], tool.body[key], "{key}");
+    }
+    assert!(carb["priming_g"].as_f64().unwrap() > 0.0);
+
+    // Yeast: one dry pack of 200 billion cells for 20 L.
+    let yeast = &c.body["yeast"];
+    let needed = yeast["cells_needed_billion"].as_f64().unwrap();
+    assert!(needed > 0.0, "{yeast}");
+    assert!(
+        yeast["cells_available_billion"].as_f64().unwrap() > 0.0,
+        "{yeast}"
+    );
+    assert!(yeast["packs_needed"].as_i64().unwrap() >= 1, "{yeast}");
+    let rate = yeast["pitch_rate_m_ml_p"].as_f64().unwrap();
+    assert!(rate >= yeast["pitch_min_m_ml_p"].as_f64().unwrap());
+    assert!(rate <= yeast["pitch_max_m_ml_p"].as_f64().unwrap());
+
+    // No target CO2: no priming plan.
+    let plain = post(&w, "/recipes", ipa()).await;
+    let plain_draft = plain.body["draft_version_id"].as_str().unwrap().to_owned();
+    let c = post(
+        &w,
+        &format!("/recipe-versions/{plain_draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert!(c.body["carbonation"].is_null(), "{}", c.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn calculation_explanation_phase_one_totals(pool: PgPool) {
     // #1338, owner decision K6: totals from the engine, existing fields, each time.
     let w = world(&pool).await;

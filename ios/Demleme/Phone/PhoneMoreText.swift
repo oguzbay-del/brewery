@@ -4,8 +4,20 @@ import Foundation
 /// wins when it exists; the table below gives the Turkish and English text until then.
 enum PhoneMoreText {
     static func text(_ key: String, locale: KatalogLocale = .device) -> String {
+        text(key, [:], locale: locale)
+    }
+
+    /// Text with `{name}` placeholders replaced from `values`.
+    static func text(_ key: String, _ values: [String: String], locale: KatalogLocale = .device) -> String {
         let table = locale == .tr ? turkish : english
-        return UiText.text("phone_more.\(key)", locale: locale, fallback: table[key] ?? key)
+        return UiText.text("phone_more.\(key)", values, locale: locale, fallback: table[key] ?? key)
+    }
+
+    /// Name of a batch step kind (`batch_steps.kind`). An unknown kind is shown as words.
+    static func stepKind(_ kind: String, locale: KatalogLocale = .device) -> String {
+        let table = locale == .tr ? turkish : english
+        guard let name = table["step_\(kind)"] else { return PhoneLiveRead.words(kind) }
+        return UiText.text("phone_more.step_\(kind)", locale: locale, fallback: name)
     }
 
     static func title(_ screen: PhoneMoreScreen, locale: KatalogLocale = .device) -> String {
@@ -52,6 +64,48 @@ enum PhoneMoreText {
         "title_e33": "Mead, cider and seltzer",
         "title_e36": "Search",
         "title_e48": "Account",
+        "section_production": "Today and production",
+        "section_inbox": "Notifications and help",
+        "title_e15": "Batch summary",
+        "title_e19": "Today",
+        "title_e20": "Approvals",
+        "title_e22": "CIP records",
+        "title_e25": "Yeast",
+        "title_e61": "Notifications",
+        "empty_e19": "Nothing is due today",
+        "empty_e20": "No recipe waits for approval",
+        "empty_e22": "No CIP records",
+        "empty_e25": "No yeast harvests",
+        "empty_e61": "No notifications",
+        "empty_e15": "No summary values yet",
+        "notifications_active": "Active",
+        "notifications_history": "History",
+        "notification_approve": "Acknowledge",
+        "notification_postpone": "Snooze 1 h",
+        "notification_ignore": "Dismiss",
+        "notification_state_snoozed": "Snoozed",
+        "notification_state_acknowledged": "Acknowledged",
+        "notification_state_dismissed": "Dismissed",
+        "notification_state_resolved": "Resolved",
+        "complete_task": "Complete: {task} {time}",
+        "today_due_tasks": "Due tasks",
+        "today_brew_days": "Brew days",
+        "today_batches": "Active batches",
+        "today_notes": "Unread notifications",
+        "approval_in_review": "In review",
+        "approval_approved": "Approved, waiting for release",
+        "yeast_harvests": "Harvests",
+        "cip_runs": "CIP runs",
+        "cip_result_pass": "Pass",
+        "cip_result_fail": "Fail",
+        "summary_steps": "Steps done",
+        "summary_plan": "Plan",
+        "summary_difference": "Difference",
+        "step_prepare": "Prepare",
+        "step_mash": "Mash",
+        "step_boil": "Boil",
+        "step_ferment": "Fermentation",
+        "step_package": "Packaging",
         "empty_e27": "No fermentation profiles",
         "empty_e32": "No planned batches",
         "empty_e33": "No mead, cider or seltzer recipes",
@@ -73,6 +127,48 @@ enum PhoneMoreText {
         "title_e33": "Mead, cider ve seltzer",
         "title_e36": "Arama",
         "title_e48": "Hesap",
+        "section_production": "Bugün ve üretim",
+        "section_inbox": "Bildirimler ve yardım",
+        "title_e15": "Parti özeti",
+        "title_e19": "Bugün",
+        "title_e20": "Onay bekleyenler",
+        "title_e22": "CIP kayıtları",
+        "title_e25": "Maya",
+        "title_e61": "Bildirimler",
+        "empty_e19": "Bugün yapılacak iş yok",
+        "empty_e20": "Onay bekleyen tarif yok",
+        "empty_e22": "CIP kaydı yok",
+        "empty_e25": "Maya hasadı yok",
+        "empty_e61": "Bildirim yok",
+        "empty_e15": "Henüz özet değeri yok",
+        "notifications_active": "Etkin",
+        "notifications_history": "Geçmiş",
+        "notification_approve": "Gördüm",
+        "notification_postpone": "1 sa ertele",
+        "notification_ignore": "Yok say",
+        "notification_state_snoozed": "Ertelendi",
+        "notification_state_acknowledged": "Görüldü",
+        "notification_state_dismissed": "Yok sayıldı",
+        "notification_state_resolved": "Çözüldü",
+        "complete_task": "Tamamla: {task} {time}",
+        "today_due_tasks": "Yapılacak işler",
+        "today_brew_days": "Demleme günleri",
+        "today_batches": "Etkin partiler",
+        "today_notes": "Okunmamış bildirimler",
+        "approval_in_review": "İncelemede",
+        "approval_approved": "Onaylandı, serbest bırakma bekliyor",
+        "yeast_harvests": "Hasatlar",
+        "cip_runs": "CIP çalışmaları",
+        "cip_result_pass": "Geçti",
+        "cip_result_fail": "Kaldı",
+        "summary_steps": "Tamamlanan adım",
+        "summary_plan": "Plan",
+        "summary_difference": "Fark",
+        "step_prepare": "Hazırlık",
+        "step_mash": "Mash",
+        "step_boil": "Kaynatma",
+        "step_ferment": "Fermantasyon",
+        "step_package": "Ambalaj",
         "empty_e27": "Fermantasyon profili yok",
         "empty_e32": "Planlanmış parti yok",
         "empty_e33": "Mead, cider veya seltzer tarifi yok",

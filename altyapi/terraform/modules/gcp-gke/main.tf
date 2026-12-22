@@ -62,6 +62,11 @@ resource "google_container_cluster" "this" {
     channel = var.release_channel
   }
 
+  # GKE Gateway API denetleyicisi (gke-l7-* GatewayClass'ları). Dev overlay'i Istio olmadan bunu kullanır.
+  gateway_api_config {
+    channel = var.gateway_api_channel
+  }
+
   # Workload Identity Autopilot'ta açıktır; Pod'lar hizmet hesabına buradan bağlanır.
   workload_identity_config {
     workload_pool = "${var.project_id}.svc.id.goog"

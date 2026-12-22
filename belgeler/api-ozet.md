@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **309** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **311** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -79,8 +79,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Reads the newest package of a batch. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Creates a signed brew day package for a batch. | batch.plan | required |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/deviations` | Lists the deviation records of a batch. | recipe.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/batches/{id}/deviations` | Logs a manual deviation record, for example off-flavor or a gravity miss. | batch.record |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}` | Changes the status or the note of a deviation record. Open to acknowledged to resolved; reopen is allowed. | batch.record |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}` | Changes the status or the note of a deviation record. A resolved record cannot be reopened. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Lists the measurements of a batch in time order. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Sends measurements. An item with a known `id` is not stored again, so the client can repeat the request after a lost answer. An item that names a package is checked against the package. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/quality` | Reads the quality specification, laboratory results and release state of a batch. | recipe.view |  |  |
@@ -287,6 +286,16 @@ OAuth 2.1 authorization server, consent, connected apps (ADR-0015)
 | GET | `/v1/workspaces/{workspace_id}/mcp` | `GET /v1/workspaces/{ws}/mcp`. | workspace.manage |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/mcp` | `PUT /v1/workspaces/{ws}/mcp`: an administrator of a Business workspace turns MCP on or off. Off closes every MCP grant of the workspace; on does not bring them back. | workspace.manage |  |  |
 
+## recipe-templates
+
+Built-in recipe templates to copy into a workspace
+
+| Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
+|---|---|---|---|---|---|
+| GET | `/v1/workspaces/{workspace_id}/recipe-templates` | Lists the built-in recipe templates. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/recipe-templates/{id}` | Reads a template with its content. | recipe.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/recipe-templates/{id}/copy` | Copies a template into the workspace as a new recipe with a draft. | recipe.edit | required |  |
+
 ## recipes
 
 Recipes, versions, folders, tags, favorites and the edit session
@@ -298,11 +307,11 @@ Recipes, versions, folders, tags, favorites and the edit session
 | DELETE | `/v1/workspaces/{workspace_id}/folders/{id}` | Deletes an empty folder (soft delete). A folder with subfolders or recipes answers `409`. | recipe.edit |  | optional |
 | PATCH | `/v1/workspaces/{workspace_id}/folders/{id}` | Renames or moves a folder. | recipe.edit |  | optional |
 | GET | `/v1/workspaces/{workspace_id}/recipe-reviews` | Lists the versions that wait for an approver (Business mode, E20): versions in review and approved versions that are not released. Oldest request first, at most 200. | recipe.approve |  |  |
-| GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}` | Reads a version with its lines, snapshots and (when published) the calculation summary. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}` | Reads a version with its lines, snapshots and the calculation summary (`null` when the version has no fermentables or the calculation was not available). | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/recipe-versions/{id}` | Changes a draft. Arrays replace the lines of their section. A stale `If-Match` answers `412` with the current version and `conflicting_fields` (the fields of the patch that differ). | recipe.edit |  | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/adjust` | Previews a recipe adjusted to a target OG, IBU or colour (plan: Tarif editörü, Hedefle ayarlama). The engine changes only fermentable and hop amounts. Nothing is saved: send the lines in a patch to a draft (`recipe_version_update`) to keep them. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/approve` | Approves a version in review (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |
-| POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculate` | Calculates a version with the engine. A published version returns its stored summary. | recipe.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculate` | Calculates a version with the engine. A published version returns its stored summary; a draft is calculated now (its `calc_summary`, written when it is saved, is for lists). | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation` | Explains how the calculated values of a recipe version were derived. A published version returns the stored explanation; a draft is recalculated, as in `recipe_version_calculate`. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/compare/{other_id}` | Compares two versions (of the same recipe or of two recipes): header fields, lines by name, and the calculation summaries. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/publish` | Publishes a draft: refreshes the equipment snapshot, calculates, stores the summary and makes the version immutable. Home mode needs `recipe.edit`; Business mode needs `recipe.approve`. TODO: the review steps of Business mode (submit, review, reject) come in stage 6. | recipe.edit | required | required |
@@ -353,7 +362,7 @@ Equipment, profiles, vessels, workspace and user settings (last writer wins for 
 | POST | `/v1/workspaces/{workspace_id}/carbonation-profiles/{id}/history/{history_id}/restore` | Writes the values of a history row back (a new change with its own history row) | settings.equipment |  |  |
 | GET | `/v1/workspaces/{workspace_id}/equipment` | Lists records: Equipment profile: volumes, losses, efficiency, altitude and hop utilization | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/equipment` | Creates a record: Equipment profile: volumes, losses, efficiency, altitude and hop utilization | settings.equipment | required |  |
-| POST | `/v1/workspaces/{workspace_id}/equipment/wizard` | Creates an equipment record from the four answers of the equipment wizard | settings.equipment | required |  |
+| POST | `/v1/workspaces/{workspace_id}/equipment/wizard` | Creates an equipment record from the answers of the equipment wizard. The boil volume is the engine pre-boil volume (spec 05 §5.2); a missing boil time, boil-off, trub or cooling answer takes the default | settings.equipment | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/equipment/{id}` | Deletes a record (soft delete; the history can restore it) | settings.equipment |  | optional |
 | GET | `/v1/workspaces/{workspace_id}/equipment/{id}` | Reads one record | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/equipment/{id}` | Changes fields of a record (merge patch). Last writer wins for each field; `If-Match` is optional | settings.equipment |  | optional |

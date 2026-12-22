@@ -659,7 +659,9 @@ async fn workspace_and_user_settings_with_history(pool: PgPool) {
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn equipment_wizard(pool: PgPool) {
-    let w = world(&pool).await;
+    let (url, _stop) = start_engine().await;
+    let engine = EngineClient::connect_lazy(EngineConfig::new(url), Redis::disabled()).unwrap();
+    let w = world_with_engine(&pool, Some(engine)).await;
     let r = post(
         &w,
         "/equipment/wizard",
@@ -668,7 +670,25 @@ async fn equipment_wizard(pool: PgPool) {
     .await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
     assert_eq!(r.body["batch_volume_l"], 20.0);
-    assert_eq!(r.body["boil_volume_l"], 24.0);
+    // Engine volume chain (spec 05 §5.2) with the defaults: 3 L/h for 60 min, trub 1 L, 4 %
+    // cooling: 3 + 21 / 0.96 = 24.875 L.
+    let boil = r.body["boil_volume_l"].as_f64().unwrap();
+    assert!((boil - 24.875).abs() < 1e-9, "{boil}");
+    assert_eq!(r.body["cooling_shrinkage_pct"], 4.0);
+    // The answers replace the defaults: 2 L/h for 90 min, no trub, no cooling: 20 + 3 = 23 L.
+    let given = post(
+        &w,
+        "/equipment/wizard",
+        json!({"method": "all_grain", "name": "Pot", "batch_volume_l": 20.0,
+            "kettle_volume_l": 30.0, "boil_time_min": 90.0, "boil_off_l_per_h": 2.0,
+            "trub_loss_l": 0.0, "cooling_shrinkage_pct": 0.0}),
+    )
+    .await;
+    assert_eq!(given.status, StatusCode::CREATED, "{}", given.body);
+    assert_eq!(given.body["boil_volume_l"], 23.0);
+    assert_eq!(given.body["boil_off_l_per_h"], 2.0);
+    assert_eq!(given.body["boil_time_min"], 90.0);
+    assert_eq!(given.body["trub_loss_l"], 0.0);
     assert_eq!(r.body["mash_tun_volume_l"], 30.0);
     assert_eq!(r.body["is_default"], true);
     let small = post(
@@ -691,6 +711,7 @@ async fn start_engine() -> (String, oneshot::Sender<()>) {
         Server::builder()
             .add_service(engine_service::service::server())
             .add_service(engine_service::brewery::server())
+            .add_service(engine_service::mash::server())
             .serve_with_incoming_shutdown(TcpListenerStream::new(listener), async {
                 let _ = rx.await;
             })

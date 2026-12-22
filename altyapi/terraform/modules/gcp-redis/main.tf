@@ -9,7 +9,7 @@ resource "google_redis_instance" "this" {
   authorized_network      = var.network_id
   connect_mode            = "PRIVATE_SERVICE_ACCESS"
   auth_enabled            = true
-  transit_encryption_mode = "SERVER_AUTHENTICATION"
+  transit_encryption_mode = var.transit_encryption_mode
   customer_managed_key    = var.kms_key_name
   labels                  = var.labels
 

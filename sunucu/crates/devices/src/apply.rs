@@ -8,7 +8,7 @@
 //! - The time of a measurement is the device time when the device sends a usable one, else the
 //!   receive time.
 //! - A second value of the same device and kind in the same UTC minute is a repeat and is dropped
-//!   (K47). The update of the device row locks it until commit, so two workers cannot both insert.
+//!   (K50). The update of the device row locks it until commit, so two workers cannot both insert.
 //!
 //! `external_events.processed_at` and the framework record `processed_events` make the work run
 //! once, also when NATS delivers an event two times.

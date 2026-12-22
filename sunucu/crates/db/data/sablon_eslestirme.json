@@ -1,0 +1,487 @@
+{
+  "format": 1,
+  "fermentables": [
+    {
+      "name": "Acidulated Malt",
+      "ref": "open-brewing-data:fermentables/weyermann/acidulated-malt",
+      "why": "Two library rows; Weyermann is the common acid malt"
+    },
+    {
+      "name": "Acidulated Malt for kettle souring",
+      "ref": "open-brewing-data:fermentables/weyermann/acidulated-malt"
+    },
+    {
+      "name": "Amber",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/amber-malt",
+      "why": "BrewDog (Scotland) uses UK malts; Simpsons row"
+    },
+    {
+      "name": "Black Malt",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/black-malt"
+    },
+    {
+      "name": "Black Patent",
+      "ref": "open-brewing-data:fermentables/generic/black-patent-malt"
+    },
+    {
+      "name": "Brown",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/brown-malt"
+    },
+    {
+      "name": "Carafa Special Malt Type 1",
+      "ref": "open-brewing-data:fermentables/weyermann/carafa-special-type-1"
+    },
+    {
+      "name": "Carafa Special Malt Type 2",
+      "ref": "open-brewing-data:fermentables/weyermann/carafa-special-type-2"
+    },
+    {
+      "name": "Carafa Special Malt Type 3",
+      "ref": "open-brewing-data:fermentables/weyermann/carafa-special-type-3"
+    },
+    {
+      "name": "Caramalt",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/caramalt",
+      "why": "Two library rows (Simpsons, Fawcett); Simpsons"
+    },
+    {
+      "name": "Caramunich",
+      "ref": "open-brewing-data:fermentables/generic/caramunich-malt"
+    },
+    {
+      "name": "Carapils",
+      "ref": "open-brewing-data:fermentables/generic/cara-pils-dextrine"
+    },
+    {
+      "name": "Chocolate Wheat",
+      "ref": "open-brewing-data:fermentables/weyermann/chocolate-wheat-malt"
+    },
+    {
+      "name": "Crisp Rye",
+      "ref": "open-brewing-data:fermentables/crisp-malt/rye-malt"
+    },
+    {
+      "name": "Crystal",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/crystal-medium",
+      "why": "Unspecified crystal; medium crystal"
+    },
+    {
+      "name": "Crystal 120",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/crystal-light",
+      "why": "120 EBC; Simpsons Crystal Light is about 115 EBC"
+    },
+    {
+      "name": "Crystal 150",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/crystal-t50",
+      "why": "150 EBC; Simpsons Crystal T50 is about 147 EBC"
+    },
+    {
+      "name": "DRC",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/simpsons-drc",
+      "why": "Simpsons Double Roasted Crystal"
+    },
+    {
+      "name": "Double Roasted Crystal",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/simpsons-drc"
+    },
+    {
+      "name": "Dark Crystal 350",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/simpsons-drc",
+      "why": "350 EBC; Simpsons DRC is about 330 EBC"
+    },
+    {
+      "name": "Dark Crystal 350-400",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/simpsons-drc",
+      "why": "350-400 EBC; Simpsons DRC is about 330 EBC"
+    },
+    {
+      "name": "Dark Muscavado (Wort Kettle)",
+      "ref": "open-brewing-data:fermentables/generic/dark-brown-sugar",
+      "why": "Muscovado is a dark brown sugar"
+    },
+    {
+      "name": "Dextrin Malt",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/dextrin-malt"
+    },
+    {
+      "name": "Extra Dark Crystal",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/crystal-extra-dark"
+    },
+    {
+      "name": "Extra Pale",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/extra-pale-ale-malt",
+      "why": "BrewDog base malt; Simpsons Extra Pale Ale Malt"
+    },
+    {
+      "name": "Extra Pale - Spring Blend",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/extra-pale-ale-malt"
+    },
+    {
+      "name": "Flaked Malted Oats",
+      "ref": "open-brewing-data:fermentables/generic/oats-malted"
+    },
+    {
+      "name": "Flaked Oats",
+      "ref": "open-brewing-data:fermentables/generic/oats-flaked"
+    },
+    {
+      "name": "Maris Otter Extra Pale",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/low-colour-maris-otter",
+      "why": "Low colour Maris Otter"
+    },
+    {
+      "name": "Munich",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/munich-malt",
+      "why": "Two exact rows (BESTMALZ, Malteurop); Simpsons Munich, about 24 EBC"
+    },
+    {
+      "name": "Munich Type 1 Light",
+      "ref": "open-brewing-data:fermentables/weyermann/munich-malt-type-1"
+    },
+    {
+      "name": "Organic Caramalt",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/caramalt",
+      "why": "Values of the conventional malt"
+    },
+    {
+      "name": "Organic Chocolate",
+      "ref": "open-brewing-data:fermentables/briess/organic-chocolate-malt"
+    },
+    {
+      "name": "Organic Lager",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/finest-lager-malt",
+      "why": "Values of the conventional malt"
+    },
+    {
+      "name": "Pale Ale - Tipple",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/best-pale-ale-malt",
+      "why": "Tipple is a barley variety of UK pale ale malt"
+    },
+    {
+      "name": "Pale Chocolate",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/pale-chocolate-malt"
+    },
+    {
+      "name": "Pale Crystal",
+      "ref": "open-brewing-data:fermentables/generic/caramel-crystal-malt-20l",
+      "why": "Pale crystal, about 50-60 EBC"
+    },
+    {
+      "name": "Pale Crystal 60",
+      "ref": "open-brewing-data:fermentables/generic/caramel-crystal-malt-20l",
+      "why": "60 EBC is about 26 SRM"
+    },
+    {
+      "name": "Pilsner",
+      "ref": "open-brewing-data:fermentables/weyermann/pilsner-malt"
+    },
+    {
+      "name": "Pinhead Oats",
+      "ref": "open-brewing-data:fermentables/generic/oats-flaked",
+      "why": "Cut raw oats; flaked oat values"
+    },
+    {
+      "name": "Propino Pale Malt",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/best-pale-ale-malt",
+      "why": "Propino is a barley variety of UK pale ale malt"
+    },
+    {
+      "name": "Propino Pale Malt for kettle souring",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/best-pale-ale-malt"
+    },
+    {
+      "name": "Rye",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/malted-rye"
+    },
+    {
+      "name": "Simpsons Rye",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/malted-rye"
+    },
+    {
+      "name": "Smoked Peaty",
+      "ref": "open-brewing-data:fermentables/generic/peat-smoked-malt"
+    },
+    {
+      "name": "Smoked Warminster",
+      "ref": "open-brewing-data:fermentables/generic/smoked-malt",
+      "why": "Warminster smoked malt; generic smoked malt"
+    },
+    {
+      "name": "Smoked Weyermann",
+      "ref": "open-brewing-data:fermentables/weyermann/beech-smoked-barley-malt"
+    },
+    {
+      "name": "Spelt",
+      "ref": "open-brewing-data:fermentables/weyermann/spelt-malt"
+    },
+    {
+      "name": "Torrified Wheat",
+      "ref": "open-brewing-data:fermentables/generic/wheat-torrified"
+    },
+    {
+      "name": "Vienna",
+      "ref": "open-brewing-data:fermentables/weyermann/vienna-malt",
+      "why": "Two exact rows; Weyermann"
+    },
+    {
+      "name": "Weyermann Beech Smoked",
+      "ref": "open-brewing-data:fermentables/weyermann/beech-smoked-barley-malt"
+    },
+    {
+      "name": "Weyermann Smoked",
+      "ref": "open-brewing-data:fermentables/weyermann/beech-smoked-barley-malt"
+    },
+    {
+      "name": "Wheat",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/wheat-malt"
+    },
+    {
+      "name": "Wheat Malt",
+      "ref": "open-brewing-data:fermentables/simpsons-malt/wheat-malt",
+      "why": "Several exact rows; Simpsons"
+    },
+    {
+      "name": "White Cane Sugar",
+      "ref": "open-brewing-data:fermentables/generic/cane-sugar"
+    }
+  ],
+  "hops": [
+    {
+      "name": "Challenger (UK)",
+      "ref": "open-brewing-data:hops/varieties/wye-challenger"
+    },
+    {
+      "name": "Equinox",
+      "ref": "open-brewing-data:hops/varieties/ekuanot",
+      "why": "Equinox is the old name of Ekuanot (HBC 366)"
+    },
+    {
+      "name": "EXP 366",
+      "ref": "open-brewing-data:hops/varieties/ekuanot",
+      "why": "Experimental number of Ekuanot"
+    },
+    {
+      "name": "HBC 366",
+      "ref": "open-brewing-data:hops/varieties/ekuanot",
+      "why": "Breeder number of Ekuanot"
+    },
+    {
+      "name": "HBC 369",
+      "ref": "open-brewing-data:hops/varieties/loral",
+      "why": "Breeder number of Loral"
+    },
+    {
+      "name": "Hersbrucker (DE)",
+      "ref": "open-brewing-data:hops/varieties/hersbrucker-spat"
+    },
+    {
+      "name": "Saphire",
+      "ref": "open-brewing-data:hops/varieties/saphir"
+    },
+    {
+      "name": "Styrian Goldings",
+      "ref": "open-brewing-data:hops/varieties/styrian-savinjski-golding"
+    },
+    {
+      "name": "Tettnang (US)",
+      "ref": "open-brewing-data:hops/varieties/tettnanger",
+      "why": "US-grown Tettnang; alpha of the recipe is kept"
+    },
+    {
+      "name": "Tomahawk",
+      "ref": "open-brewing-data:hops/varieties/ctz",
+      "why": "Tomahawk is a CTZ name"
+    },
+    {
+      "name": "Dana",
+      "ref": "open-brewing-data:hops/varieties/extra-styrian-dana"
+    },
+    {
+      "name": "East Kent Goldings",
+      "ref": "open-brewing-data:hops/varieties/east-kent-golding"
+    },
+    {
+      "name": "German Cascade",
+      "ref": "open-brewing-data:hops/varieties/cascade-de"
+    },
+    {
+      "name": "German Comet",
+      "ref": "open-brewing-data:hops/varieties/comet-de"
+    },
+    {
+      "name": "Hallertauer Blanc",
+      "ref": "open-brewing-data:hops/varieties/hallertau-blanc"
+    },
+    {
+      "name": "NZ Nelson Sauvin",
+      "ref": "open-brewing-data:hops/varieties/nelson-sauvin"
+    },
+    {
+      "name": "Pacific Hallertau",
+      "ref": "open-brewing-data:hops/varieties/pacifica",
+      "why": "Pacifica was first named Pacific Hallertau"
+    },
+    {
+      "name": "Perle (US)",
+      "ref": "open-brewing-data:hops/varieties/perle-us"
+    },
+    {
+      "name": "Columbus Extract",
+      "ref": "open-brewing-data:hops/varieties/columbus",
+      "why": "CO2 extract of Columbus",
+      "form": "co2_extract"
+    }
+  ],
+  "yeasts": [
+    {
+      "name": "Saflager S189",
+      "ref": "open-brewing-data:cultures/fermentis/saflager-s-189"
+    },
+    {
+      "name": "Saflager W-34/70",
+      "ref": "open-brewing-data:cultures/fermentis/saflager-w-34-70"
+    },
+    {
+      "name": "WLP4000 - Vermont Ale",
+      "ref": "open-brewing-data:cultures/white-labs/wlp4000-vermont-ale-yeast"
+    }
+  ],
+  "hop_list_fermentables": [
+    {
+      "name": "Dark Muscavado",
+      "ref": "open-brewing-data:fermentables/generic/dark-brown-sugar"
+    },
+    {
+      "name": "Muscovado Sugar",
+      "ref": "open-brewing-data:fermentables/generic/dark-brown-sugar"
+    },
+    {
+      "name": "Demerara Sugar",
+      "ref": "open-brewing-data:fermentables/generic/demerara-sugar"
+    },
+    {
+      "name": "Golden Honey",
+      "ref": "open-brewing-data:fermentables/generic/honey"
+    },
+    {
+      "name": "Heather Honey",
+      "ref": "open-brewing-data:fermentables/generic/honey"
+    },
+    {
+      "name": "Honey",
+      "ref": "open-brewing-data:fermentables/generic/honey"
+    },
+    {
+      "name": "Lactose",
+      "ref": "open-brewing-data:fermentables/generic/lactose"
+    },
+    {
+      "name": "Milk Sugars",
+      "ref": "open-brewing-data:fermentables/generic/milk-sugar"
+    },
+    {
+      "name": "Maple Syrup",
+      "ref": "open-brewing-data:fermentables/generic/maple-syrup"
+    }
+  ],
+  "misc": [
+    "1 lemon drop chilli",
+    "American Oak Chips Heavy Toast Soaked in Bourbon",
+    "American Oak Chips Heavy Toast soaked in Speyside Whisky",
+    "American Oak Chips Medium Toast Soaked in Bourbon",
+    "American Oak Chips Medium Toast soaked in Speyside Whisky",
+    "American Oak Chips Medium Toast Soaked In Speyside Whisky",
+    "American Oak Wood- chip medium toast, Ageing soaked in Bourbon",
+    "American Oak Wood- chip medium toast, Ageing soaked in Rye Whisky",
+    "Apricot Juice",
+    "Bay Leaves",
+    "Bitter Orange",
+    "Bitter Orange Peel",
+    "Black Pepper",
+    "Blackberry Concentrate",
+    "Blackcurrant Concentrate",
+    "Blueberries",
+    "Blueberry Juice",
+    "Cacao Nibs",
+    "Cacoa Nibs",
+    "Cardamon",
+    "Cascara",
+    "Cinnamon",
+    "Cinnamon Powder",
+    "Cloudberries",
+    "Cocoa Nibs",
+    "Coconut Extract",
+    "Coffee",
+    "Coffee Beans",
+    "Cold Brew Coffee",
+    "Cold Infused Coffee",
+    "Coriander",
+    "Coriander Seed",
+    "Coriander Seeds",
+    "Elderflower",
+    "Elderflower Concentrate",
+    "French Oak Chips Medium Toast",
+    "Fresh Strawberries",
+    "Ginger",
+    "Ginger Powder",
+    "Ginger Root",
+    "Grapefruit Peel",
+    "Ground Coffee",
+    "Guarana Powder",
+    "Habanero",
+    "Habanero powder",
+    "Habenero Powder",
+    "Jasmine",
+    "Juniper Berries",
+    "Juniper Berry",
+    "Kola Nut Powder",
+    "Lemon Concentrate",
+    "Lemon drop chili",
+    "Lemon Juice",
+    "Lemon Peel",
+    "Lingonberry Juice",
+    "Mandarin Segements",
+    "Mango",
+    "Mango Concentrate",
+    "Mango Puree",
+    "Marshmallows",
+    "Nutmeg",
+    "Oak Chips",
+    "Oat Husks",
+    "Orange Peel",
+    "Peach Concentrate",
+    "Peach Juice",
+    "Peppercorn",
+    "Peppercorns",
+    "Pineapple Juice",
+    "Pink Peppercorns",
+    "Plum Concentrate",
+    "Poppy Seed",
+    "Raspberry Juice",
+    "Rosemary",
+    "Seville Orange Juice",
+    "Sodium Chloride",
+    "Sour Cherry Puree",
+    "Star Anis",
+    "Sweet Orange Peel",
+    "Tangerine Extract",
+    "Vanilla",
+    "Vanilla Extract"
+  ],
+  "corrections": [
+    {
+      "recipe": "ship_wreck",
+      "section": "fermentables",
+      "name": "Wheat",
+      "amount_kg": 0.36,
+      "why": "The source gives grams as kilograms (360 kg in a 20 L batch; the other malt is 7.3 kg, OG 1088)"
+    },
+    {
+      "recipe": "ship_wreck",
+      "section": "fermentables",
+      "name": "Smoked Malt",
+      "amount_kg": 0.535,
+      "why": "The source gives grams as kilograms (535 kg in a 20 L batch)"
+    }
+  ]
+}

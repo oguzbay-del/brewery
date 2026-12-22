@@ -12,6 +12,8 @@ struct ContentView: View {
     @SceneStorage("app.selectedModule") private var selectedModule: String?
     /// True when the role of the caller opens the field (Saha) view (#391). iPhone only.
     @State private var fieldView = false
+    /// E62 sign-in state: one store for the sign-in screen and the e-mail universal link.
+    @State private var signInStore: AccountAccessStore?
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
@@ -59,9 +61,22 @@ struct ContentView: View {
         live != nil && store.phase == .noWorkspace
     }
 
+    /// True when the server answered 401: the app asks for a sign-in (plan › Kimlik ve giriş).
+    /// Fixtures and previews never show it.
+    private var needsSignIn: Bool {
+        live != nil && store.phase == .signInRequired
+    }
+
     var body: some View {
         Group {
-            if needsWorkspaceSetup, let live {
+            if needsSignIn, let signInStore {
+                SignInGateView(
+                    store: signInStore,
+                    text: .catalog(),
+                    deviceName: UIDevice.current.name,
+                    onSignedIn: signedIn
+                )
+            } else if needsWorkspaceSetup, let live {
                 WorkspaceSetupView(
                     store: WorkspaceSetupStore(service: LiveWorkspaceSetupService(workspace: live.workspace)),
                     onCreated: { _ in
@@ -76,6 +91,44 @@ struct ContentView: View {
             }
         }
         .task {
+            _ = ensureSignInStore()
+            await store.load()
+            await loadFieldView()
+        }
+        // The e-mail sign-in link opens the app as a universal link (E62).
+        .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+            guard let url = activity.webpageURL else { return }
+            openSignInLink(url)
+        }
+    }
+
+    /// The sign-in store, made on first use. It needs the live API. Call it from an event
+    /// handler or a task, not from `body`.
+    private func ensureSignInStore() -> AccountAccessStore? {
+        if let signInStore { return signInStore }
+        guard let live else { return nil }
+        let made = AccountAccessStore(service: LiveAccountAccessService(api: live.api))
+        signInStore = made
+        return made
+    }
+
+    /// Sends the token of an e-mail sign-in link to the server. Other URLs are ignored.
+    private func openSignInLink(_ url: URL) {
+        guard let token = SignInLink.emailToken(from: url, domain: SignInLink.domain()),
+              let signInStore = ensureSignInStore()
+        else { return }
+        Task {
+            if await signInStore.verifyOpenedLink(token: token, deviceName: UIDevice.current.name),
+               !needsSignIn {
+                // Signed in again while the app was open: read the new user's state.
+                signedIn()
+            }
+        }
+    }
+
+    /// The server gave a session: read the modules and the role again.
+    private func signedIn() {
+        Task {
             await store.load()
             await loadFieldView()
         }

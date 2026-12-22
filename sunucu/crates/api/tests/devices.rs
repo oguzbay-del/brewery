@@ -678,7 +678,7 @@ async fn new_device_measurement_kinds_are_stored_and_read(pool: PgPool) {
     assert!(bad.is_err());
 }
 
-/// K47: a second value of the same device and kind in the same minute is a repeat.
+/// K50: a second value of the same device and kind in the same minute is a repeat.
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn repeated_reading_in_the_same_minute_is_stored_once(pool: PgPool) {
     let w = world(&pool).await;

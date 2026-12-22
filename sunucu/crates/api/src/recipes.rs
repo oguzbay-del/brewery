@@ -3,7 +3,9 @@
 //! A recipe holds the identity. The content lives in versions with a number. A draft changes in
 //! place (`If-Match` required). A publish makes the version immutable (status `approved`, enforced
 //! by database triggers), runs the calculation and stores the summary in `calc_summary`. A
-//! change after the publish starts a new draft that copies the published version.
+//! change after the publish starts a new draft that copies the published version. A draft save
+//! also stores the summary of the new content in `calc_summary`, so lists show current figures
+//! (B8); the calculate endpoint calculates a draft again each time.
 //!
 //! The lines of a version (fermentables, hops, yeasts, miscs, water additions) copy the
 //! properties of the library ingredient when the line is written (the snapshot of an
@@ -138,6 +140,11 @@ pub struct Recipe {
     pub draft_version_id: Option<Uuid>,
     /// Kind of the published (or else the draft) version.
     pub kind: Option<String>,
+    /// Calculation summary of the published (or else the draft) version, as in
+    /// `recipe_version_get`. A draft gets its summary when it is saved; `null` when the version
+    /// has no fermentables or the calculation was not available.
+    #[schema(value_type = Option<Object>)]
+    pub calc_summary: Option<Value>,
     /// Tags of the recipe.
     pub tag_ids: Vec<Uuid>,
     /// The caller marked the recipe as favorite.
@@ -313,10 +320,17 @@ pub struct VersionInput {
     /// Fermentation profile snapshot: `{steps: [{name, days, temp_c}]}`.
     #[schema(value_type = Option<Object>)]
     pub fermentation_snapshot: Option<Value>,
-    /// Water profile snapshot.
+    /// Water profile snapshot (B9): `{source, target_ph, ph_model}`. `source` is the source
+    /// water, a copy of a water profile: `water_profile_id`, `name`, `calcium_mg_l`,
+    /// `magnesium_mg_l`, `sodium_mg_l`, `sulfate_mg_l`, `chloride_mg_l`, `bicarbonate_mg_l`,
+    /// `ph`. `target_ph` is the target mash pH (default 5.2); `ph_model` is `mph3` (default) or
+    /// `bw`. Without `source` the summary has no `water_profile`.
     #[schema(value_type = Option<Object>)]
     pub water_snapshot: Option<Value>,
-    /// Calculation options (engine `RecipeOptions` keys and `ibu_equation`).
+    /// Calculation options (engine `RecipeOptions` keys and `ibu_equation`). Plan keys (B9):
+    /// `ale_type` (`ale` default, `lager`, `hybrid`) for the yeast pitch rate,
+    /// `carbonation_temp_c` (default: the highest fermentation step temperature) and
+    /// `priming_agent` (`corn_sugar` default, `dme`, `table_sugar`) for the priming plan.
     #[schema(value_type = Option<Object>)]
     pub options: Option<Value>,
     /// Fermentable lines (replaces all).
@@ -448,6 +462,8 @@ fn recipe_cols(user: &str) -> String {
          r.draft_version_id, \
          (SELECT v.kind FROM recipe_versions v \
             WHERE v.id = COALESCE(r.approved_version_id, r.draft_version_id)) AS kind, \
+         (SELECT v.calc_summary FROM recipe_versions v \
+            WHERE v.id = COALESCE(r.approved_version_id, r.draft_version_id)) AS calc_summary, \
          COALESCE((SELECT array_agg(t.tag_id ORDER BY t.tag_id) FROM recipe_tags t \
             WHERE t.recipe_id = r.id), '{{}}'::uuid[]) AS tag_ids, \
          EXISTS (SELECT 1 FROM favorites f WHERE f.recipe_id = r.id AND f.user_id = {user}) AS is_favorite, \
@@ -455,7 +471,7 @@ fn recipe_cols(user: &str) -> String {
     )
 }
 
-async fn fetch_recipe(tx: &mut PgConnection, user: Uuid, id: Uuid) -> ApiResult<Recipe> {
+pub(crate) async fn fetch_recipe(tx: &mut PgConnection, user: Uuid, id: Uuid) -> ApiResult<Recipe> {
     sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT {} FROM recipes r WHERE r.id = $2 AND r.deleted_at IS NULL",
         recipe_cols("$1")
@@ -1135,7 +1151,438 @@ fn honey_pct(v: &Value) -> Option<f64> {
     (all > 0.0).then(|| honey / all * 100.0)
 }
 
-fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value) -> Value {
+/// The engine request of the recipe water plan (B9). The volumes come from the equipment
+/// snapshot (boil-off, trub, cooling, top-up, losses, mash tun), the steps and the grain
+/// temperature from the mash snapshot, and the fermentables and kind from `request`. A pre-boil
+/// volume of the version replaces the calculated one.
+fn water_request(v: &Value, request: &proto::CalculateRecipeRequest) -> proto::RecipeWaterRequest {
+    let eq = v.get("equipment_snapshot").cloned().unwrap_or(Value::Null);
+    let mash_src = v.get("mash_snapshot").cloned().unwrap_or(Value::Null);
+    let mash = request.mash.clone().unwrap_or_default();
+    proto::RecipeWaterRequest {
+        kind: request.kind,
+        batch_l: request.batch_volume_l,
+        boil_time_min: request.boil_time_min,
+        preboil_l: opt_num(v, "boil_volume_l"),
+        boil_off_l_per_h: num(&eq, "boil_off_l_per_h"),
+        trub_l: num(&eq, "trub_loss_l"),
+        cool_pct: num(&eq, "cooling_shrinkage_pct"),
+        topup_fermenter_l: num(&eq, "top_up_l"),
+        topup_kettle_l: 0.0,
+        fermenter_loss_l: num(&eq, "fermenter_loss_l"),
+        deadspace_l: num(&eq, "mash_dead_space_l"),
+        tun: Some(proto::MashTun {
+            mass_kg: num(&eq, "mash_tun_mass_kg"),
+            specific_heat_cal: num(&eq, "mash_tun_specific_heat"),
+            volume_l: num(&eq, "mash_tun_volume_l"),
+        }),
+        steps: mash.steps,
+        biab: mash.biab,
+        grain_c: opt_num(&mash_src, "grain_temp_c"),
+        tun_c: None,
+        boil_c: None,
+        fermentables: request.fermentables.clone(),
+        has_boil_ingredients: has_boil_ingredients(v),
+    }
+}
+
+/// The version has a fermentable, hop or misc line used in the boil (`F_R_HAS_BOIL_ING`).
+fn has_boil_ingredients(v: &Value) -> bool {
+    let boil_use = |key: &str, uses: &[&str]| {
+        lines(v, key)
+            .iter()
+            .any(|l| uses.contains(&text(l, "usage")))
+    };
+    boil_use("fermentables", &["boil"])
+        || boil_use("hops", &["boil", "first_wort"])
+        || boil_use("miscs", &["boil"])
+}
+
+/// The water plan for the summary (B9): volumes, mash steps with strike and infusion
+/// temperatures, sparge and total water, all litres and C.
+fn water_json(w: &proto::RecipeWaterResponse) -> Value {
+    let vol = w.volumes.unwrap_or_default();
+    let steps: Vec<Value> = w
+        .steps
+        .iter()
+        .map(|s| {
+            json!({
+                "infusion_l": s.infusion_l, "tun_addition_l": s.tun_addition_l,
+                "total_infusion_l": s.total_infusion_l, "start_volume_l": s.start_volume_l,
+                "start_c": s.start_c, "infusion_c": s.infusion_c, "decoction_l": s.decoction_l,
+                "above_boiling": s.above_boiling, "no_water": s.no_water,
+            })
+        })
+        .collect();
+    json!({
+        "boil_off_l": vol.boil_off_l, "preboil_l": vol.preboil_l, "postboil_l": vol.postboil_l,
+        "cool_loss_l": vol.cool_loss_l, "cold_wort_l": vol.cold_wort_l,
+        "pretrub_l": vol.pretrub_l, "evap_pct_per_h": vol.evap_pct_per_h,
+        "bottle_l": vol.bottle_l,
+        "mash_grain_kg": w.mash_grain_kg, "absorption_l": w.absorption_l,
+        "biab_volume_l": w.biab_volume_l, "mash_water_l": w.mash_water_l,
+        "sparge_l": w.sparge_l, "total_water_l": w.total_water_l,
+        "strike_c": w.steps.first().and_then(|s| s.infusion_c),
+        "mash_steps": steps,
+    })
+}
+
+/// The engine request of the yeast pitch plan of a version (B9): the wort volume (batch), the
+/// calculated OG and the yeast lines. `options.ale_type` (`ale`, `lager`, `hybrid`; default
+/// `ale`) selects the recommended pitch rate (spec 04 `F_R_ALE_TYPE`). A line without a package
+/// date has age 0.
+fn pitch_request(
+    v: &Value,
+    request: &proto::CalculateRecipeRequest,
+    og_sg: f64,
+) -> proto::PitchPlanRequest {
+    let o = v.get("options").cloned().unwrap_or(Value::Null);
+    let ale_type = match text(&o, "ale_type") {
+        "lager" => proto::AleType::Lager,
+        "hybrid" => proto::AleType::Hybrid,
+        _ => proto::AleType::Ale,
+    };
+    let yeasts = lines(v, "yeasts")
+        .iter()
+        .map(|l| {
+            let form = match text(l, "form") {
+                "dry" => proto::YeastForm::Dry,
+                "slant" => proto::YeastForm::Slant,
+                "culture" => proto::YeastForm::Culture,
+                _ => proto::YeastForm::Liquid,
+            };
+            // Grams for dry yeast, mL for the other forms; the line holds kg (or L).
+            let amount = opt_num(l, "amount_kg").unwrap_or(0.0) * 1000.0;
+            proto::PitchYeast {
+                form: form as i32,
+                add_to_secondary: flag(l, "add_to_secondary"),
+                use_packages: l
+                    .get("use_packages")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true),
+                packs: opt_num(l, "packs").unwrap_or(1.0),
+                cells_per_pack_billion: num(l, "total_cells_billion"),
+                amount,
+                cells_per_ml_billion: opt_num(l, "cells_per_ml_billion"),
+                dry_pitch_rate_g_per_hl: opt_num(l, "dry_pitch_rate_g_per_hl"),
+                viability_pct: opt_num(l, "viability_pct"),
+                ..Default::default()
+            }
+        })
+        .collect();
+    proto::PitchPlanRequest {
+        volume_l: request.batch_volume_l,
+        og_sg,
+        target: Some(proto::pitch_plan_request::Target::Recipe(
+            proto::RecipePitchTarget {
+                kind: request.kind,
+                ale_type: ale_type as i32,
+            },
+        )),
+        yeasts,
+        ..Default::default()
+    }
+}
+
+fn yeast_json(y: &proto::PitchPlanResponse) -> Value {
+    json!({
+        "cells_needed_billion": y.cells_needed_billion,
+        "cells_available_billion": y.cells_available_billion,
+        "pitched_m_per_ml": y.pitched_m_per_ml,
+        "pitch_rate_m_ml_p": y.pitch_rate_m_ml_p,
+        "pitch_min_m_ml_p": y.pitch_min_m_ml_p, "pitch_max_m_ml_p": y.pitch_max_m_ml_p,
+        "pack_count": y.pack_count, "pack_viability_pct": y.pack_viability_pct,
+        "packs_needed": y.packs_needed,
+        "dry_by_weight": y.dry_by_weight, "dry_needed_g": y.dry_needed_g,
+        "dry_packs_11_5g": y.dry_packs_11_5g, "dry_packs_5g": y.dry_packs_5g,
+        "dry_in_recipe_g": y.dry_in_recipe_g, "rehydrate_water_ml": y.rehydrate_water_ml,
+    })
+}
+
+/// The engine request of the priming plan (B9), or `None` when the version has no target CO2
+/// or no temperature. The temperature is `options.carbonation_temp_c`, else the highest step
+/// temperature of the fermentation snapshot (spec 04 §3.2: the highest beer temperature after
+/// fermentation). The volume is the planned bottling volume, else the batch volume. The agent
+/// is `options.priming_agent` (`corn_sugar` default, `dme`, `table_sugar`).
+fn carbonation_request(
+    v: &Value,
+    water: Option<&proto::RecipeWaterResponse>,
+) -> Option<proto::CarbonationRequest> {
+    let co2 = opt_num(v, "target_co2_vols")?;
+    let o = v.get("options").cloned().unwrap_or(Value::Null);
+    let fermentation = v
+        .get("fermentation_snapshot")
+        .cloned()
+        .unwrap_or(Value::Null);
+    let temp_c = opt_num(&o, "carbonation_temp_c").or_else(|| {
+        lines(&fermentation, "steps")
+            .iter()
+            .filter_map(|s| opt_num(s, "temp_c"))
+            .reduce(f64::max)
+    })?;
+    let volume_l = water
+        .and_then(|w| w.volumes.as_ref())
+        .map(|vol| vol.bottle_l)
+        .filter(|l| *l > 0.0)
+        .unwrap_or_else(|| num(v, "batch_volume_l"));
+    let agent = match text(&o, "priming_agent") {
+        "dme" => proto::PrimingAgent::Dme,
+        "table_sugar" => proto::PrimingAgent::TableSugar,
+        _ => proto::PrimingAgent::CornSugar,
+    };
+    Some(proto::CarbonationRequest {
+        r#type: proto::CarbonationType::Bottle as i32,
+        co2_volumes: co2,
+        temp_c,
+        volume_l,
+        agent: agent as i32,
+        carb_rate_pct: None,
+    })
+}
+
+fn carbonation_json(r: &proto::CarbonationRequest, c: &proto::CarbonationResponse) -> Value {
+    let agent = match proto::PrimingAgent::try_from(r.agent) {
+        Ok(proto::PrimingAgent::Dme) => "dme",
+        Ok(proto::PrimingAgent::TableSugar) => "table_sugar",
+        _ => "corn_sugar",
+    };
+    json!({
+        "co2_volumes": r.co2_volumes, "temp_c": r.temp_c, "volume_l": r.volume_l,
+        "agent": agent,
+        "residual_co2_volumes": c.residual_co2_volumes, "priming_g": c.priming_g,
+        "corn_sugar_g": c.corn_sugar_g, "dme_g": c.dme_g, "table_sugar_g": c.table_sugar_g,
+        "keg_pressure_bar": c.keg_pressure_bar,
+    })
+}
+
+/// Default target mash pH when the water snapshot has none: `F_R_TARGET_PH` (spec 03 §8).
+const DEFAULT_TARGET_PH: f64 = 5.2;
+
+/// The engine salt of a water addition agent; `None` for an acid.
+fn water_salt(agent: &str) -> Option<proto::WaterSalt> {
+    use proto::WaterSalt as S;
+    Some(match agent {
+        "gypsum" => S::Gypsum,
+        "calcium_chloride" => S::CalciumChloride,
+        "epsom_salt" => S::Epsom,
+        "baking_soda" => S::BakingSoda,
+        "chalk" => S::Chalk,
+        "table_salt" => S::TableSalt,
+        "slaked_lime" => S::PicklingLime,
+        "magnesium_chloride" => S::MagnesiumChloride,
+        _ => return None,
+    })
+}
+
+/// The engine acid of a liquid acid agent; `None` for any other agent.
+fn liquid_acid(agent: &str) -> Option<proto::AcidKind> {
+    match agent {
+        "lactic_acid" => Some(proto::AcidKind::Lactic),
+        "phosphoric_acid" => Some(proto::AcidKind::Phosphoric),
+        _ => None,
+    }
+}
+
+/// The engine request of the water profile and mash pH of a version (B9), and the inputs for
+/// the summary. `None` when the water snapshot has no `source` water.
+///
+/// - Source water: `water_snapshot.source` with the ion fields of a water profile
+///   (`calcium_mg_l`, `magnesium_mg_l`, `sodium_mg_l`, `sulfate_mg_l`, `chloride_mg_l`,
+///   `bicarbonate_mg_l`, `ph`); its amount is the total water of the plan.
+/// - Salts: the water additions of a salt agent, grams, in the stage of the line.
+/// - Liquid acids: the mash additions of `lactic_acid` and `phosphoric_acid` with a
+///   concentration, as the mass of the solution (the engine turns it into a volume). Sparge and
+///   boil acids do not change the mash pH. `acid_malt` additions and acids without a
+///   concentration are listed in `ignored`.
+/// - Volumes: the water plan (a negative sparge volume sends 0: no sparge water).
+/// - Mash pH (mash kinds with mash grain only): the mash fermentables, the main mash thickness
+///   of the engine plan, `water_snapshot.target_ph` (default 5.2) and
+///   `water_snapshot.ph_model` (`mph3` default, `bw`).
+fn water_profile_request(
+    v: &Value,
+    request: &proto::CalculateRecipeRequest,
+    plan: &proto::RecipeWaterResponse,
+) -> Option<(proto::CalculateWaterRequest, Value)> {
+    let snapshot = v.get("water_snapshot").cloned().unwrap_or(Value::Null);
+    let source = snapshot.get("source").filter(|s| s.is_object())?;
+    let ions = proto::IonProfile {
+        calcium_ppm: num(source, "calcium_mg_l"),
+        magnesium_ppm: num(source, "magnesium_mg_l"),
+        sodium_ppm: num(source, "sodium_mg_l"),
+        sulfate_ppm: num(source, "sulfate_mg_l"),
+        chloride_ppm: num(source, "chloride_mg_l"),
+        bicarbonate_ppm: num(source, "bicarbonate_mg_l"),
+    };
+    let source_ph = opt_num(source, "ph");
+    let mut salts = Vec::new();
+    let mut salt_json = Vec::new();
+    let mut acids = Vec::new();
+    let mut acid_json = Vec::new();
+    let mut ignored = Vec::new();
+    for l in lines(v, "water_additions") {
+        let agent = text(l, "agent");
+        let stage = match text(l, "stage") {
+            "" => "mash",
+            other => other,
+        };
+        // kg to g is a metric prefix, no unit system change.
+        let grams = num(l, "amount_kg") * 1000.0;
+        if let Some(salt) = water_salt(agent) {
+            let usage = match stage {
+                "sparge" => proto::MiscUse::Sparge,
+                "boil" => proto::MiscUse::Boil,
+                _ => proto::MiscUse::Mash,
+            };
+            salts.push(proto::SaltAddition {
+                salt: salt as i32,
+                amount_g: grams,
+                usage: usage as i32,
+            });
+            salt_json.push(json!({"agent": agent, "stage": stage, "amount_g": grams}));
+        } else if let (Some(acid), Some(conc)) =
+            (liquid_acid(agent), opt_num(l, "concentration_pct"))
+        {
+            let in_mash = stage == "mash";
+            if in_mash {
+                acids.push(proto::LiquidAcid {
+                    acid: acid as i32,
+                    volume_ml: 0.0,
+                    concentration_pct: conc,
+                    mass_g: grams,
+                });
+            }
+            acid_json.push(json!({
+                "agent": agent, "stage": stage, "mass_g": grams, "concentration_pct": conc,
+                "in_mash_ph": in_mash,
+            }));
+        } else {
+            let reason = if liquid_acid(agent).is_some() {
+                "no_concentration"
+            } else {
+                "not_supported"
+            };
+            ignored.push(json!({"agent": agent, "stage": stage, "reason": reason}));
+        }
+    }
+    let vol = plan.volumes.unwrap_or_default();
+    let eq = v.get("equipment_snapshot").cloned().unwrap_or(Value::Null);
+    let mash_kind = request.kind == proto::RecipeKind::AllGrain as i32
+        || request.kind == proto::RecipeKind::PartialMash as i32;
+    let grains: Vec<proto::MashGrain> = request
+        .fermentables
+        .iter()
+        .filter(|f| f.usage == proto::FermentableUse::Mash as i32)
+        .map(|f| proto::MashGrain {
+            amount_kg: f.amount_kg,
+            color_srm: f.color_srm,
+            kind: f.kind,
+            acid_malt: false,
+            acid_pct: 0.0,
+        })
+        .collect();
+    let thickness = plan.main_mash_thickness_l_per_kg;
+    let target_ph = opt_num(&snapshot, "target_ph").unwrap_or(DEFAULT_TARGET_PH);
+    let (model, model_name) = match text(&snapshot, "ph_model") {
+        "bw" => (proto::PhModel::Bw, "bw"),
+        _ => (proto::PhModel::Mph3, "mph3"),
+    };
+    let has_mash_ph = mash_kind && thickness > 0.0 && grains.iter().any(|g| g.amount_kg > 0.0);
+    let calc = proto::CalculateWaterRequest {
+        kind: request.kind,
+        waters: vec![proto::SourceWater {
+            amount_l: plan.total_water_l.max(0.0),
+            ions: Some(ions),
+            ph: source_ph.unwrap_or(0.0),
+        }],
+        salts,
+        ignore_salts: false,
+        volumes: Some(proto::WaterVolumes {
+            mash_water_l: plan.mash_water_l,
+            sparge_l: plan.sparge_l.max(0.0),
+            mash_available_l: 0.0,
+            kettle_top_up_l: 0.0,
+            boil_l: vol.preboil_l,
+            post_boil_l: vol.postboil_l,
+            cool_loss_l: vol.cool_loss_l,
+            trub_loss_l: num(&eq, "trub_loss_l"),
+            fermenter_top_up_l: num(&eq, "top_up_l"),
+            batch_l: request.batch_volume_l,
+            has_boil_ingredients: has_boil_ingredients(v),
+        }),
+        model: model as i32,
+        beersmith_compatible: false,
+        mash_ph: has_mash_ph.then_some(proto::MashPhInput {
+            grains,
+            mash_thickness_l_per_kg: thickness,
+            acids,
+            target_ph,
+        }),
+    };
+    let inputs = json!({
+        "source": {
+            "water_profile_id": source.get("water_profile_id").cloned().unwrap_or(Value::Null),
+            "name": source.get("name").cloned().unwrap_or(Value::Null),
+            "calcium_ppm": ions.calcium_ppm, "magnesium_ppm": ions.magnesium_ppm,
+            "sodium_ppm": ions.sodium_ppm, "sulfate_ppm": ions.sulfate_ppm,
+            "chloride_ppm": ions.chloride_ppm, "bicarbonate_ppm": ions.bicarbonate_ppm,
+            "ph": source_ph, "amount_l": plan.total_water_l.max(0.0),
+        },
+        "salts": salt_json,
+        "acids": acid_json,
+        "ignored": ignored,
+        "mash_water_l": plan.mash_water_l,
+        "sparge_l": plan.sparge_l.max(0.0),
+        "mash_thickness_l_per_kg": thickness,
+        "target_ph": target_ph,
+        "ph_model": model_name,
+    });
+    Some((calc, inputs))
+}
+
+/// The water profile of the summary (B9): the inputs and the engine answer (the fields of
+/// `tool_water_calculate`).
+fn water_profile_json(inputs: Value, o: &proto::CalculateWaterResponse) -> Value {
+    let mut out = crate::tools::water_result_json(o);
+    if let Some(m) = out.as_object_mut() {
+        m.insert("inputs".to_owned(), inputs);
+    }
+    out
+}
+
+/// The optional plans of a summary (B9). Each one is `None` when it is not available.
+#[derive(Default)]
+struct Plans {
+    water: Option<proto::RecipeWaterResponse>,
+    water_profile: Option<Value>,
+    yeast: Option<proto::PitchPlanResponse>,
+    carbonation: Option<(proto::CarbonationRequest, proto::CarbonationResponse)>,
+}
+
+/// Runs one optional engine call; a failure gives `None` and a warning.
+async fn optional_calc<Req, Resp, F, Fut>(
+    state: &AppState,
+    tx: &mut PgConnection,
+    scope: &CalcScope,
+    kind: &str,
+    request: Req,
+    call: F,
+) -> Option<Resp>
+where
+    Req: prost::Message,
+    Resp: prost::Message + Default,
+    F: FnOnce(tonic::transport::Channel, Req) -> Fut,
+    Fut: std::future::Future<Output = Result<tonic::Response<Resp>, tonic::Status>>,
+{
+    match state.engine.calculate(tx, scope, kind, request, call).await {
+        Ok(done) => Some(done.output),
+        Err(e) => {
+            tracing::warn!(kind, error = ?e.problem().status, "optional calculation failed");
+            None
+        }
+    }
+}
+
+fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value, plans: &Plans) -> Value {
     json!({
         "schema_version": 1,
         "engine_version": engine_version,
@@ -1147,7 +1594,51 @@ fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value) -> Va
         "carbohydrates_g_per_100ml": s.carbohydrates_g_per_100ml,
         "est_cells_ml": est_cells_ml(v),
         "honey_pct": honey_pct(v),
+        "water": plans.water.as_ref().map(water_json),
+        "water_profile": plans.water_profile.clone(),
+        "yeast": plans.yeast.as_ref().map(yeast_json),
+        "carbonation": plans.carbonation.as_ref().map(|(r, c)| carbonation_json(r, c)),
     })
+}
+
+/// The engine request of a version with its water plan (B9). The plan runs first: its pre-boil
+/// volume replaces the batch volume when the version sets no boil volume. A failure of the plan
+/// does not stop the calculation (no plan, the batch volume as before).
+async fn prepared_request(
+    state: &AppState,
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    ws: Uuid,
+    v: &Value,
+) -> (
+    proto::CalculateRecipeRequest,
+    Option<proto::RecipeWaterResponse>,
+) {
+    let mut request = build_request(v);
+    let scope = CalcScope::new(ws, Some(ctx.identity.user_id));
+    let water = optional_calc(
+        state,
+        tx,
+        &scope,
+        "recipe_water",
+        water_request(v, &request),
+        |ch, r| async move {
+            proto::mash_service_client::MashServiceClient::new(ch)
+                .recipe_water(r)
+                .await
+        },
+    )
+    .await;
+    if opt_num(v, "boil_volume_l").is_none()
+        && let Some(pre) = water
+            .as_ref()
+            .and_then(|w| w.volumes.as_ref())
+            .map(|vol| vol.preboil_l)
+            .filter(|pre| *pre > 0.0)
+    {
+        request.boil_volume_l = pre;
+    }
+    (request, water)
 }
 
 /// Calculates a version JSON with the engine. Returns the summary and where it came from.
@@ -1159,7 +1650,8 @@ pub(crate) async fn calculate_json(
     v: &Value,
     target: CalcTarget,
 ) -> ApiResult<(Value, &'static str)> {
-    let request = build_request(v);
+    let (request, water) = prepared_request(state, tx, ctx, ws, v).await;
+    let base = request.clone();
     let mut scope = CalcScope::new(ws, Some(ctx.identity.user_id));
     scope.target = target;
     let done = state
@@ -1175,7 +1667,173 @@ pub(crate) async fn calculate_json(
         crate::engine::Source::Database => "database",
         crate::engine::Source::Engine => "engine",
     };
-    Ok((summary_json(&done.output, &done.engine_version, v), source))
+    // The yeast and priming plans need the calculated gravity and the planned volumes (B9).
+    let plain = CalcScope::new(ws, Some(ctx.identity.user_id));
+    let yeast = if lines(v, "yeasts").is_empty() {
+        None
+    } else {
+        optional_calc(
+            state,
+            tx,
+            &plain,
+            "recipe_pitch",
+            pitch_request(v, &base, done.output.og_sg),
+            |ch, r| async move {
+                proto::yeast_service_client::YeastServiceClient::new(ch)
+                    .pitch_plan(r)
+                    .await
+            },
+        )
+        .await
+    };
+    let carbonation = match carbonation_request(v, water.as_ref()) {
+        Some(r) => optional_calc(
+            state,
+            tx,
+            &plain,
+            "recipe_carbonation",
+            r,
+            |ch, r| async move {
+                proto::yeast_service_client::YeastServiceClient::new(ch)
+                    .carbonation(r)
+                    .await
+            },
+        )
+        .await
+        .map(|c| (r, c)),
+        None => None,
+    };
+    let water_profile = match water
+        .as_ref()
+        .and_then(|w| water_profile_request(v, &base, w))
+    {
+        Some((r, inputs)) => optional_calc(
+            state,
+            tx,
+            &plain,
+            "recipe_water_profile",
+            r,
+            |ch, r| async move {
+                proto::water_service_client::WaterServiceClient::new(ch)
+                    .calculate_water(r)
+                    .await
+            },
+        )
+        .await
+        .map(|o| water_profile_json(inputs, &o)),
+        None => None,
+    };
+    let plans = Plans {
+        water,
+        water_profile,
+        yeast,
+        carbonation,
+    };
+    Ok((
+        summary_json(&done.output, &done.engine_version, v, &plans),
+        source,
+    ))
+}
+
+/// The summary of a draft for `calc_summary` (B8): the stored value lets lists and other
+/// readers show the current figures of a draft. The calculation must not block the save, so an
+/// engine failure rolls back to a savepoint and gives `None`. A draft without fermentables has
+/// no summary.
+pub(crate) async fn draft_summary(
+    state: &AppState,
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    ws: Uuid,
+    v: &Value,
+) -> ApiResult<Option<Value>> {
+    if lines(v, "fermentables").is_empty() {
+        return Ok(None);
+    }
+    sqlx::query("SAVEPOINT draft_calc")
+        .execute(&mut *tx)
+        .await?;
+    match calculate_json(state, tx, ctx, ws, v, CalcTarget::None).await {
+        Ok((summary, _)) => {
+            sqlx::query("RELEASE SAVEPOINT draft_calc")
+                .execute(&mut *tx)
+                .await?;
+            Ok(Some(summary))
+        }
+        Err(e) => {
+            tracing::warn!(error = ?e.problem().status, "draft calculation failed");
+            sqlx::query("ROLLBACK TO SAVEPOINT draft_calc")
+                .execute(&mut *tx)
+                .await?;
+            Ok(None)
+        }
+    }
+}
+
+/// Calculates a draft as it is stored now and writes the summary into `calc_summary` (B8).
+/// A version that is not a draft does not change. Returns the summary.
+pub(crate) async fn store_draft_summary(
+    state: &AppState,
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    ws: Uuid,
+    id: Uuid,
+) -> ApiResult<Option<Value>> {
+    let v = version_json(tx, id).await?;
+    if text(&v, "status") != "draft" {
+        return Ok(None);
+    }
+    let summary = draft_summary(state, tx, ctx, ws, &v).await?;
+    sqlx::query(
+        "UPDATE recipe_versions SET calc_summary = $2, engine_version = $3, \
+             calculated_at = CASE WHEN $2::jsonb IS NULL THEN NULL ELSE now() END \
+         WHERE id = $1 AND status = 'draft'",
+    )
+    .bind(id)
+    .bind(&summary)
+    .bind(
+        summary
+            .as_ref()
+            .map(|s| text(s, "engine_version").to_owned()),
+    )
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    Ok(summary)
+}
+
+/// The header fields of `h` as the version JSON names them (for a calculation before the
+/// header is written).
+fn header_json(h: &Header) -> Map<String, Value> {
+    let mut m = Map::new();
+    let mut put = |k: &str, v: Value| {
+        m.insert(k.to_owned(), v);
+    };
+    put("kind", json!(h.kind));
+    put("style_id", json!(h.style_id));
+    put("equipment_id", json!(h.equipment_id));
+    put("batch_volume_l", json!(h.batch_volume_l));
+    put("boil_volume_l", json!(h.boil_volume_l));
+    put("boil_time_min", json!(h.boil_time_min));
+    put("efficiency_pct", json!(h.efficiency_pct));
+    for (key, value) in [
+        "target_og_sg",
+        "target_fg_sg",
+        "target_ibu",
+        "target_srm",
+        "target_abv_pct",
+        "target_co2_vols",
+    ]
+    .iter()
+    .zip(h.targets)
+    {
+        put(key, json!(value));
+    }
+    put("equipment_snapshot", h.equipment_snapshot.clone());
+    put("mash_snapshot", json!(h.mash));
+    put("fermentation_snapshot", json!(h.fermentation));
+    put("water_snapshot", json!(h.water));
+    put("options", h.options.clone());
+    m
 }
 
 /// The version JSON, plus the fields of `patch` that differ from it (for the `412` body).
@@ -1261,7 +1919,7 @@ macro_rules! recipe_example {
         "id": "0192f1c07a3b7000800000000000000b", "name": "House IPA", "folder_id": null,
         "is_locked": false, "notes": null, "approved_version_id": null,
         "draft_version_id": "0192f1c07a3b7000800000000000000c", "kind": "all_grain",
-        "tag_ids": [], "is_favorite": false, "created_at": "2026-11-20T10:00:00Z",
+        "calc_summary": null, "tag_ids": [], "is_favorite": false, "created_at": "2026-11-20T10:00:00Z",
         "updated_at": "2026-11-20T10:00:00Z", "deleted_at": null, "version": 1
         })
     };
@@ -1425,7 +2083,8 @@ pub async fn recipe_create(
     }
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
-    let (id, _) = insert_recipe(&mut tx, ws, user, &new, &name).await?;
+    let (id, version_id) = insert_recipe(&mut tx, ws, user, &new, &name).await?;
+    store_draft_summary(&state, &mut tx, &ctx, ws, version_id).await?;
     let row = fetch_recipe(&mut tx, user, id).await?;
     recipe_event(&mut tx, ws, "recipe.created", id, row.version, None).await?;
     tx.commit().await?;
@@ -1666,13 +2325,14 @@ pub async fn recipe_version_create(
              equipment_id, batch_volume_l, boil_volume_l, boil_time_min, efficiency_pct, \
              target_og_sg, target_fg_sg, target_ibu, target_srm, target_abv_pct, target_co2_vols, \
              change_note, equipment_snapshot, mash_snapshot, fermentation_snapshot, water_snapshot, \
-             options, created_by, updated_by) \
+             options, calc_summary, engine_version, calculated_at, created_by, updated_by) \
          SELECT $2, workspace_id, recipe_id, \
              (SELECT max(number) + 1 FROM recipe_versions WHERE recipe_id = $3), kind, style_id, \
              equipment_id, batch_volume_l, boil_volume_l, boil_time_min, efficiency_pct, \
              target_og_sg, target_fg_sg, target_ibu, target_srm, target_abv_pct, target_co2_vols, \
              $4, equipment_snapshot, mash_snapshot, fermentation_snapshot, water_snapshot, \
-             options, $5, $5 FROM recipe_versions WHERE id = $1",
+             options, calc_summary, engine_version, calculated_at, $5, $5 \
+         FROM recipe_versions WHERE id = $1",
     )
     .bind(source)
     .bind(new_id)
@@ -1713,7 +2373,8 @@ pub async fn recipe_version_create(
     ))
 }
 
-/// Reads a version with its lines, snapshots and (when published) the calculation summary.
+/// Reads a version with its lines, snapshots and the calculation summary (`null` when the
+/// version has no fermentables or the calculation was not available).
 #[utoipa::path(
     get,
     path = "/v1/workspaces/{workspace_id}/recipe-versions/{id}",
@@ -1819,13 +2480,30 @@ pub async fn recipe_version_update(
             .unwrap_or(json!({"schema_version": 1})),
     ));
     let h = resolve_header(&mut tx, &input, previous).await?;
+    // The lines first, then the header with the summary of the new content: one UPDATE of the
+    // version row, so the row version goes up by one (B8).
+    for (key, _, _) in SECTIONS {
+        if patch.get(*key).is_some()
+            && let Some(rows) = resolve_section(&mut tx, key, &input).await?
+        {
+            write_section(&mut tx, ws, user, id, key, &rows).await?;
+        }
+    }
+    let mut preview = version_json(&mut tx, id).await?;
+    if let Some(m) = preview.as_object_mut() {
+        m.extend(header_json(&h));
+    }
+    let summary = draft_summary(&state, &mut tx, &ctx, ws, &preview).await?;
     sqlx::query(
         "UPDATE recipe_versions SET kind = $2, style_id = $3, equipment_id = $4, \
              batch_volume_l = $5, boil_volume_l = $6, boil_time_min = $7, efficiency_pct = $8, \
              target_og_sg = $9, target_fg_sg = $10, target_ibu = $11, target_srm = $12, \
              target_abv_pct = $13, target_co2_vols = $14, change_note = $15, \
              equipment_snapshot = $16, mash_snapshot = $17, fermentation_snapshot = $18, \
-             water_snapshot = $19, options = $20, updated_by = $21 WHERE id = $1",
+             water_snapshot = $19, options = $20, updated_by = $21, calc_summary = $22, \
+             engine_version = $23, \
+             calculated_at = CASE WHEN $22::jsonb IS NULL THEN NULL ELSE now() END \
+         WHERE id = $1",
     )
     .bind(id)
     .bind(&h.kind)
@@ -1848,16 +2526,15 @@ pub async fn recipe_version_update(
     .bind(&h.water)
     .bind(&h.options)
     .bind(user)
+    .bind(&summary)
+    .bind(
+        summary
+            .as_ref()
+            .map(|s| text(s, "engine_version").to_owned()),
+    )
     .execute(&mut *tx)
     .await
     .map_err(constraint_error)?;
-    for (key, _, _) in SECTIONS {
-        if patch.get(*key).is_some()
-            && let Some(rows) = resolve_section(&mut tx, key, &input).await?
-        {
-            write_section(&mut tx, ws, user, id, key, &rows).await?;
-        }
-    }
     let v = version_json(&mut tx, id).await?;
     recipe_event(&mut tx, ws, "recipe.updated", recipe_id, 0, None).await?;
     tx.commit().await?;
@@ -1865,7 +2542,16 @@ pub async fn recipe_version_update(
     Ok(concurrency::record_response(StatusCode::OK, version, &v))
 }
 
-/// Calculates a version with the engine. A published version returns its stored summary.
+/// The stored summary of a version that is not a draft (a draft is calculated again).
+fn stored_summary(v: &Value) -> Option<&Value> {
+    if text(v, "status") == "draft" {
+        return None;
+    }
+    v.get("calc_summary").filter(|s| s.is_object())
+}
+
+/// Calculates a version with the engine. A published version returns its stored summary; a
+/// draft is calculated now (its `calc_summary`, written when it is saved, is for lists).
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculate",
@@ -1875,7 +2561,31 @@ pub async fn recipe_version_update(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
         ("id" = Uuid, Path, description = "Recipe version")
     ),
-    responses((status = 200, description = "The calculation summary", body = Object,
+    responses((status = 200, description = "The calculation summary. `water` is the water plan \
+        (B9): `preboil_l`, `boil_off_l`, `postboil_l`, `cool_loss_l`, `cold_wort_l`, `pretrub_l`, \
+        `evap_pct_per_h`, `bottle_l`, `mash_grain_kg`, `absorption_l`, `biab_volume_l`, \
+        `mash_water_l`, `sparge_l` (negative: more mash water than the pre-boil volume needs), \
+        `total_water_l`, `strike_c` and `mash_steps` (per step: `infusion_l`, `tun_addition_l`, \
+        `total_infusion_l`, `start_volume_l`, `start_c`, `infusion_c`, `decoction_l`, \
+        `above_boiling`, `no_water`); `null` when the plan was not available. The volumes come \
+        from the equipment snapshot; a version without `boil_volume_l` uses the planned pre-boil \
+        volume. `yeast` is the pitch plan of the yeast lines (`cells_needed_billion`, \
+        `cells_available_billion`, `pitched_m_per_ml`, `pitch_rate_m_ml_p`, `pitch_min_m_ml_p`, \
+        `pitch_max_m_ml_p`, `pack_count`, `pack_viability_pct`, `packs_needed`, `dry_by_weight`, \
+        `dry_needed_g`, `dry_packs_11_5g`, `dry_packs_5g`, `dry_in_recipe_g`, \
+        `rehydrate_water_ml`); `null` without yeast lines. `carbonation` is the priming plan for \
+        `target_co2_vols` (`co2_volumes`, `temp_c`, `volume_l`, `agent`, \
+        `residual_co2_volumes`, `priming_g` (negative: the target is below the residual CO2), \
+        `corn_sugar_g`, `dme_g`, `table_sugar_g`, `keg_pressure_bar`); `null` without a target \
+        CO2 or a temperature. `water_profile` is the water chemistry of the source water in \
+        `water_snapshot` with the water additions: the fields of `tool_water_calculate` \
+        (`base`, `water_ph`, `mash`, `sparge`, `mash_and_sparge`, `boil`, `beer`, `boil_scale`, \
+        `mash_stats` with `residual_alkalinity_ppm`, `mash_ph` with `estimated_ph` and \
+        `adjusted_ph`, `warnings`) and `inputs` (`source`, `salts`, `acids` (mash acids change \
+        the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a \
+        concentration), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash \
+        thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. \
+        `mash_ph` is `null` for kinds without a mash", body = Object,
         example = json!({"schema_version": 1, "engine_version": "0.1.0", "og_sg": 1.060,
             "fg_sg": 1.012, "abv_pct": 6.3, "ibu": 40.0, "color_srm": 8.0, "est_cells_ml": 0.0,
             "honey_pct": null, "source": "engine"})))
@@ -1889,7 +2599,9 @@ pub async fn recipe_version_calculate(
     let ws = workspace(&ctx)?;
     let mut tx = ctx.begin(&state.db).await?;
     let v = version_json(&mut tx, id).await?;
-    if let Some(stored) = v.get("calc_summary").filter(|s| s.is_object()) {
+    // A draft is calculated again: its stored summary is for lists and may be older than the
+    // engine (B8).
+    if let Some(stored) = stored_summary(&v) {
         let mut out = stored.clone();
         out["source"] = json!("stored");
         return Ok(Json(out));
@@ -1991,7 +2703,7 @@ pub async fn recipe_version_calculation_explain(
     let v = version_json(&mut tx, id).await?;
     // Phase 1 (#1338, owner decision K6): the totals come from the engine summary, with the
     // existing fields. A published version uses its stored summary; a draft is calculated now.
-    let (summary, source) = if let Some(stored) = v.get("calc_summary").filter(|s| s.is_object()) {
+    let (summary, source) = if let Some(stored) = stored_summary(&v) {
         (stored.clone(), "stored")
     } else {
         let (summary, _) = calculate_json(&state, &mut tx, &ctx, ws, &v, CalcTarget::None).await?;
@@ -2328,8 +3040,11 @@ pub async fn recipe_version_adjust(
     }
     let mut tx = ctx.begin(&state.db).await?;
     let v = version_json(&mut tx, id).await?;
+    // The water plan of the stored lines gives the pre-boil volume; the adjusted amounts change
+    // the grain weight, so the preview summary carries no water plan.
+    let (recipe, _) = prepared_request(&state, &mut tx, &ctx, ws, &v).await;
     let request = proto::AdjustToTargetRequest {
-        recipe: Some(build_request(&v)),
+        recipe: Some(recipe),
         target: target as i32,
         value: body.value,
     };
@@ -2366,7 +3081,7 @@ pub async fn recipe_version_adjust(
     adjusted["fermentables"] = with_amounts(&v, "fermentables", &o.fermentable_amounts_kg);
     adjusted["hops"] = with_amounts(&v, "hops", &hop_kg);
     let summary = o.summary.as_ref().map_or(Value::Null, |s| {
-        summary_json(s, &done.engine_version, &adjusted)
+        summary_json(s, &done.engine_version, &adjusted, &Plans::default())
     });
     Ok(Json(json!({
         "target": body.target,

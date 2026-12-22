@@ -28,3 +28,15 @@ PATCH /v1/workspaces/{workspace_id}/dashboard-views/{view_id} removed the enum v
 PATCH /v1/workspaces/{workspace_id}/dashboard-views/{view_id} removed the enum value `active_batches` of the request property `cards/items/card_type`
 PATCH /v1/workspaces/{workspace_id}/dashboard-views/{view_id} removed the enum value `stock_alerts` of the request property `cards/items/card_type`
 PATCH /v1/workspaces/{workspace_id}/dashboard-views/{view_id} removed the enum value `calendar` of the request property `cards/items/card_type`
+# T2.26, 2026-12-22: ExportJob.download and ReportRun.download use their own schema ExportDownload
+# (url, expires_at). The old $ref named the file DownloadLink, which the server never sent for these
+# routes (no content_type, no size_bytes), so generated clients could not decode them. Wire format
+# does not change.
+POST /v1/workspaces/{workspace_id}/exports added `#/components/schemas/ExportDownload` to the `download` response property `oneOf` list for the response status `202`
+GET /v1/workspaces/{workspace_id}/exports/{id} added `#/components/schemas/ExportDownload` to the `download` response property `oneOf` list for the response status `200`
+POST /v1/workspaces/{workspace_id}/report-runs added `#/components/schemas/ExportDownload` to the `download` response property `oneOf` list for the response status `202`
+GET /v1/workspaces/{workspace_id}/report-runs/{id} added `#/components/schemas/ExportDownload` to the `download` response property `oneOf` list for the response status `200`
+# Issue #1153/#1154, owner decision on #1001 (2026-12-06): only automatically opened amount
+# deviations are in scope, so the manual create operation goes. The handler was a contract-only
+# 503 stub (never routed) and no client sends it; the web E43 helper drops it in the same PR.
+POST /v1/workspaces/{workspace_id}/batches/{id}/deviations API removed without deprecation
