@@ -77,6 +77,35 @@ class PeerReviewTests(unittest.TestCase):
             with self.subTest(raw=raw), self.assertRaises(ReviewError):
                 parse_findings(raw, self.lines)
 
+    def test_one_outer_fence_is_removed(self):
+        body = json.dumps({"findings": [self.finding]})
+        for raw in ("```json\n" + body + "\n```", "```\n" + body + "\n```",
+                    "\n```JSON \r\n" + body + "\r\n```\n", "```json\n{\"findings\":[]}\n```"):
+            with self.subTest(raw=raw):
+                self.assertIn(parse_findings(raw, self.lines), ([self.finding], []))
+
+    def test_fence_does_not_relax_the_schema(self):
+        body = json.dumps({"findings": [self.finding]})
+        bad = json.dumps({"findings": [dict(self.finding, line=99)]})
+        cases = [
+            ("Here is the review:\n```json\n" + body + "\n```", "Invalid review JSON, shape other prefix."),
+            ("```json\n" + body + "\n```\nDone.", "Invalid review JSON, shape fenced."),
+            ("```json\n" + body + "\n```\n```json\n" + body + "\n```", "Invalid review JSON, shape fenced."),
+            ("```json " + body + "```", "Invalid review JSON, shape fenced."),
+            ("```python\n" + body + "\n```", "Invalid review JSON, shape fenced."),
+            ("```json\nnot json\n```", "Invalid review JSON, shape other prefix."),
+            ("```json\n{\"findings\":[],\"approve\":true}\n```", "Unexpected review schema."),
+            ("```json\n" + bad + "\n```", "Invalid finding."),
+        ]
+        for raw, message in cases:
+            with self.subTest(raw=raw), self.assertRaisesRegex(ReviewError, "^" + message.replace(".", "\\.") + "$"):
+                parse_findings(raw, self.lines)
+
+    def test_credential_check_sees_the_fenced_reply(self):
+        raw = "```json\n" + json.dumps({"findings": [dict(self.finding, message="key k-123")]}) + "\n```"
+        with self.assertRaisesRegex(ReviewError, "Credential in result"):
+            parse_findings(raw, self.lines, ("k-123",))
+
     def test_limits_and_credential(self):
         with self.assertRaises(ReviewError):
             parse_findings(" " * 32769, self.lines)
