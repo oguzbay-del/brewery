@@ -174,10 +174,14 @@ fn split_or_single(
     }
 }
 
-fn map_equipment(eq: &proto::Equipment) -> Equipment {
+/// `batch_l`: the batch volume of the recipe, for the pre-trub volume `batch + trub`
+/// (spec 05 §5.5), which extract recipes use for OG and FG (spec 01 §3.3). The specification
+/// calculates it, so `pre_trub_loss_l` of the request has no effect (#1885: its default 0 gave
+/// OG 1.000).
+fn map_equipment(eq: &proto::Equipment, batch_l: f64) -> Equipment {
     Equipment {
         trub_loss_floz: convert::l_to_floz(eq.trub_loss_l),
-        pre_trub_loss_floz: convert::l_to_floz(eq.pre_trub_loss_l),
+        pre_trub_loss_floz: convert::l_to_floz(engine::mash::pre_trub_vol(batch_l, eq.trub_loss_l)),
         altitude_ft: convert::m_to_ft(eq.altitude_m),
         hop_util_pct: eq.hop_util_pct,
         whirlpool_carry: eq.whirlpool_carry,
@@ -251,7 +255,7 @@ fn to_engine(r: &CalculateRecipeRequest) -> Result<RecipeInput, Status> {
         boil_vol_floz: convert::l_to_floz(r.boil_volume_l),
         boil_time_min: r.boil_time_min,
         efficiency_pct: efficiency_pct(r)?,
-        equipment: map_equipment(eq),
+        equipment: map_equipment(eq, r.batch_volume_l),
         fermentables,
         hops,
         yeasts: r.yeasts.iter().map(map_yeast).collect(),
@@ -330,7 +334,11 @@ fn result_formulas(
 ) -> Vec<proto::ResultFormula> {
     let eq = r.equipment.unwrap_or_default();
     let volume = if og_uses_pre_trub_volume(input.kind) {
-        formula_input("pre_trub_loss_l", eq.pre_trub_loss_l, "L")
+        formula_input(
+            "pre_trub_loss_l",
+            engine::mash::pre_trub_vol(r.batch_volume_l, eq.trub_loss_l),
+            "L",
+        )
     } else {
         formula_input("batch_volume_l", r.batch_volume_l, "L")
     };
@@ -532,7 +540,7 @@ fn scale(r: &ScaleRecipeRequest) -> Result<ScaleRecipeResponse, Status> {
                 r.lauter_efficiency_pct,
             )?,
         )?,
-        equipment: map_equipment(eq),
+        equipment: map_equipment(eq, r.batch_volume_l),
         mode,
     };
     let mut check = input.clone();
@@ -792,6 +800,26 @@ mod tests {
         let s = calc(steep25()).await.unwrap();
         close("og", s.og_sg, 1.042_131_818_181_818_2);
         close("fg", s.fg_sg, 1.010_954_272_727_272_7);
+    }
+
+    #[tokio::test]
+    async fn extract_og_volume_is_batch_plus_trub() {
+        // #1885: spec 01 §3.3 reads the pre-trub volume, spec 05 §5.5 gives it: batch + trub.
+        // The equipment value has no effect: with 0 (the default) the vector result stays.
+        let mut r = steep25();
+        r.equipment.as_mut().unwrap().pre_trub_loss_l = 0.0;
+        let s = calc(r.clone()).await.unwrap();
+        close("og", s.og_sg, 1.042_131_818_181_818_2);
+        close("fg", s.fg_sg, 1.010_954_272_727_272_7);
+        assert!(s.abv_pct > 3.0 && s.carbohydrates_g_per_100ml > 0.0);
+        close(
+            "pre-trub",
+            input_of(&s.formulas[0], "pre_trub_loss_l").value,
+            convert::floz_to_l(704.0),
+        );
+        // Scaling: the target volume moves the OG volume too.
+        let out = scale_rpc(r, proto::ScaleMode::Target).await.unwrap();
+        assert_eq!(out.og_reached, Some(true));
     }
 
     #[tokio::test]

@@ -1706,3 +1706,59 @@ async fn adjust_previews_amounts_for_a_target_and_saves_nothing(pool: PgPool) {
     let after = get(&w, &format!("/recipe-versions/{v}")).await;
     assert_eq!(after.body["fermentables"][0]["amount_kg"], 4.5);
 }
+
+async fn draft_of(w: &domain::World, body: Value) -> String {
+    let r = post(w, "/recipes", body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    r.body["draft_version_id"].as_str().unwrap().to_owned()
+}
+
+async fn calculated(w: &domain::World, version: &str) -> Value {
+    let c = post(
+        w,
+        &format!("/recipe-versions/{version}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(c.status, StatusCode::OK, "{}", c.body);
+    c.body
+}
+
+fn f(v: &Value) -> f64 {
+    v.as_f64().unwrap_or_else(|| panic!("no number: {v}"))
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn extract_recipe_without_equipment_has_a_gravity(pool: PgPool) {
+    // #1885: 3 kg of dry extract (95 %) in 20 L, no equipment. formuller/01 §2.1 and §3.3 with
+    // the volume of formuller/05 §5.5 (batch + trub = 20 L).
+    let w = world(&pool).await;
+    let v = draft_of(
+        &w,
+        json!({"name": "Extract ale", "version": {
+            "kind": "extract", "batch_volume_l": 20.0, "efficiency_pct": 72.0,
+            "fermentables": [{"name": "DME", "amount_kg": 3.0, "grain_type": "dry_extract",
+                "yield_pct": 95.0, "usage": "boil"}],
+            "yeasts": [{"name": "US-05", "form": "dry", "min_attenuation_pct": 73.0,
+                "max_attenuation_pct": 80.0}]}}),
+    )
+    .await;
+    let c = calculated(&w, &v).await;
+    let lb_per_gal = (3.0 / 0.453_592_37) / (20.0 / 3.785_411_784);
+    let og = 1.0 + 0.95 * 46.0 * lb_per_gal / 1000.0;
+    assert!((f(&c["og_sg"]) - og).abs() < 5e-4, "{} != {og}", c["og_sg"]);
+    let abv = f(&c["abv_pct"]);
+    assert!((5.0..8.0).contains(&abv), "{abv}");
+    assert!(f(&c["carbohydrates_g_per_100ml"]) > 0.0, "{c}");
+
+    // A doubled batch keeps the gravity.
+    let s = post(
+        &w,
+        &format!("/recipe-versions/{v}/scale"),
+        json!({"factor": 2.0}),
+    )
+    .await;
+    assert_eq!(s.status, StatusCode::OK, "{}", s.body);
+    assert!((f(&s.body["summary"]["og_sg"]) - f(&c["og_sg"])).abs() < 1e-9);
+}
+
