@@ -116,7 +116,7 @@ Sahibin WIF komutu için iki not:
 6. **KMS anahtar halkası adı:** halka adı `demleme-<env>-<us|uk>`; KMS halkası ve anahtarları silinemez. Eski kurulum aynı projede halka bırakmışsa apply "already exists" verir. Önce oku (değiştirmez): `gcloud kms keyrings list --location us-east4 --project <PROJE> --format='value(name)'`. `.../keyRings/demleme-dev-us` görünürse `GCP_KMS_KEY_RING_SUFFIX=-2` değişkenini ver (Terraform `kms_key_ring_suffix`; içe aktarma gerekmez). Not: anahtarlar açılır ama henüz hiçbir kaynak CMEK kullanmıyor (`kms_key_name` modüllere verilmiyor); 5 anahtar sürümü sürekli küçük ücret doğurur. **Sahip kararı:** CMEK'i bağlamak ya da anahtarları sonraya bırakmak.
 7. **Kontrol düzlemine erişim:** `master_authorized_networks` boşsa kontrol düzlemi dışarıya kapalıdır: Cloud Shell'den `kubectl`, `gcp-sirlar.sh` ve `gcp-dagit.sh` çalışmaz. Sahip kendi IP'sini GitHub değişkeni `GCP_MASTER_AUTHORIZED_NETWORKS` ile verir: `[{"cidr_block":"<IP>/32","display_name":"yonetici"}]` (depoya IP yazılmaz). Cloud Shell IP'si oturuma göre değişir; her değişiklik yeni plan ve apply ister (küme yerinde güncellenir, yeniden açılmaz). GitHub makinelerinin IP'si sabit değil; küme dağıtımı bu yüzden iş akışında değil. İleride: GKE DNS tabanlı kontrol düzlemi ucu (IAM ile, IP listesi gerekmez; Terraform değişikliği, karar).
 8. **Tek proje:** Terraform her ortamı ayrı projede varsayar; tek projede de çalışır (kaynak ve Secret Manager adları ortam önekli), ama ortamlar arası IAM ayrımı zayıflar. Kova adları ortam öneki taşımaz (`<PROJE>-<us|uk>-*`): aynı projede ikinci ortam aynı kovaları açmaya çalışır (test ve canlı ayrı projede olmalı ya da kova öneki eklenmeli).
-9. **Plan sayısı:** 22.12.2026'daki ilk plan 51 kaynak gösterdi (6 Secret Manager kabı). Tek listeyle kap sayısı 28 olur: yeni plan yaklaşık 73 kaynak ekler. Ayrıca kümede Gateway API açılır.
+9. **Plan sayısı:** 22.12.2026'daki ilk plan 51 kaynak gösterdi (6 Secret Manager kabı). Tek listeyle kap sayısı 30 olur: yeni plan yaklaşık 75 kaynak ekler. Ayrıca kümede Gateway API açılır.
 
 ## 7. Dağıtım hesabı ve dev için kesin sıra
 
@@ -203,7 +203,7 @@ Seçenek 2 için aynı 2. ve 3. adımlar `SA=<AJAN_SA>` ile çalışır; 1., 4. 
 2. Sahip: 7.2 komutları; GitHub ortamı `gcp-dev` (Required reviewers, yalnız `main`); `GCP_DEPLOY_SERVICE_ACCOUNT`.
 3. Sahip (okur): `gcloud kms keyrings list --location us-east4 --project <PROJE> --format='value(name)'`. `demleme-dev-us` varsa `GCP_KMS_KEY_RING_SUFFIX=-2`.
 4. Sahip: `GCP_MASTER_AUTHORIZED_NETWORKS` = Cloud Shell (ya da kendi) IP'si `/32` (› 6.7).
-5. Bu değişiklik main'e girince `gcp-plan` (`env=dev`): beklenen yaklaşık 73 ekleme, 0 değişiklik, 0 silme; Redis `transit_encryption_mode = DISABLED`, kümede `gateway_api_config`.
+5. Bu değişiklik main'e girince `gcp-plan` (`env=dev`): beklenen yaklaşık 75 ekleme, 0 değişiklik, 0 silme; Redis `transit_encryption_mode = DISABLED`, kümede `gateway_api_config`.
 6. `gcp-apply` (`env=dev`, `confirm=apply-dev`), `gcp-dev` onayı. İş sonunda `terraform output` yazar; çıktıyı `cikti.json` olarak kaydetmek için Cloud Shell'de `terraform output -json` ya da değerleri elle kullan.
 7. `gcp-images` (`env=dev`): main SHA'sı için 6 imaj.
 8. Secret Manager değerleri (› 5): en az `app-api-password`, `app-worker-password`, `migrate-db-password`, `internal-proxy-token`; önerilen `csrf-hmac-key`.

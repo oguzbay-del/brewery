@@ -28,6 +28,9 @@ configMapGenerator:
     behavior: merge
     envs:
       - dagitim.env
+    # GKE yük dengeleyicisi iki girdi ekler (istemci, yük dengeleyici).
+    literals:
+      - TRUSTED_PROXY_HOPS=2
 patches:
   # Istio CRD'leri kümede yok: bütün kimlik politikaları çıkarılır.
   - target: { group: security.istio.io, kind: AuthorizationPolicy }

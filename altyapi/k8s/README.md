@@ -50,7 +50,7 @@ Doğrulama: `kubectl kustomize altyapi/k8s/overlays/<ad>` ve `kubectl apply --dr
 | AuthorizationPolicy | Hedef port | İzin verilen ServiceAccount |
 |---|---|---|
 | `postgres-yalniz-uygulama` | PostgreSQL TCP 5432 | `api`, `worker`, `ingest`, `migrate` |
-| `redis-yalniz-api` | Redis TCP 6379 | `api` |
+| `redis-yalniz-api-ingest` | Redis TCP 6379 | `api`, `ingest` |
 | `nats-yalniz-uygulama` | NATS TCP 4222 | `api`, `worker`, `ingest` |
 
 `make kind-test`, `api` kimliğinin üç veri servisine ulaşabildiğini ve `engine-service` kimliğinin üçünde de reddedildiğini denetler.

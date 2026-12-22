@@ -879,7 +879,7 @@ pub async fn email_start(
     let ip = client_ip_of(
         &headers,
         connect.map(|c| (c.0).0),
-        state.rate.config().trust_forwarded_for,
+        state.rate.config().proxy_hops,
     );
     state
         .rate
