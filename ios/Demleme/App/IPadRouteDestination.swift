@@ -60,6 +60,8 @@ struct IPadRouteDestination: View {
         switch route {
         case .today:
             IPadE19TodayView(service: LiveIPadE19TodayService(api: api, workspace: workspace))
+        case .inbox:
+            IPadNotificationInboxRoute(service: LivePhoneE61Service(api: api, workspace: workspace))
         case .approvals:
             IPadE20ApprovalView(service: LiveIPadE20ApprovalService(api: api, workspace: workspace))
         case .yeast:
