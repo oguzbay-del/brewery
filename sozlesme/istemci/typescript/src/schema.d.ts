@@ -2436,7 +2436,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Reads a version with its lines, snapshots and (when published) the calculation summary. */
+        /**
+         * Reads a version with its lines, snapshots and the calculation summary (`null` when the
+         *     version has no fermentables or the calculation was not available).
+         */
         get: operations["recipe_version_get"];
         put?: never;
         post?: never;
@@ -2500,7 +2503,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Calculates a version with the engine. A published version returns its stored summary. */
+        /**
+         * Calculates a version with the engine. A published version returns its stored summary; a
+         *     draft is calculated now (its `calc_summary`, written when it is saved, is for lists).
+         */
         post: operations["recipe_version_calculate"];
         delete?: never;
         options?: never;
@@ -8184,6 +8190,12 @@ export interface components {
                  */
                 approved_version_id?: string | null;
                 /**
+                 * @description Calculation summary of the published (or else the draft) version, as in
+                 *     `recipe_version_get`. A draft gets its summary when it is saved; `null` when the version
+                 *     has no fermentables or the calculation was not available.
+                 */
+                calc_summary?: Record<string, never> | null;
+                /**
                  * Format: date-time
                  * @description Created at.
                  */
@@ -9164,6 +9176,12 @@ export interface components {
              * @description The last published version.
              */
             approved_version_id?: string | null;
+            /**
+             * @description Calculation summary of the published (or else the draft) version, as in
+             *     `recipe_version_get`. A draft gets its summary when it is saved; `null` when the version
+             *     has no fermentables or the calculation was not available.
+             */
+            calc_summary?: Record<string, never> | null;
             /**
              * Format: date-time
              * @description Created at.
@@ -36916,6 +36934,7 @@ export interface operations {
                      *       "items": [
                      *         {
                      *           "approved_version_id": null,
+                     *           "calc_summary": null,
                      *           "created_at": "2026-11-20T10:00:00Z",
                      *           "deleted_at": null,
                      *           "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -37052,6 +37071,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "approved_version_id": null,
+                     *       "calc_summary": null,
                      *       "created_at": "2026-11-20T10:00:00Z",
                      *       "deleted_at": null,
                      *       "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -37209,6 +37229,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "approved_version_id": null,
+                     *       "calc_summary": null,
                      *       "created_at": "2026-11-20T10:00:00Z",
                      *       "deleted_at": null,
                      *       "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -37498,6 +37519,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "approved_version_id": null,
+                     *       "calc_summary": null,
                      *       "created_at": "2026-11-20T10:00:00Z",
                      *       "deleted_at": null,
                      *       "draft_version_id": "0192f1c07a3b7000800000000000000c",

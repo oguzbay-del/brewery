@@ -269,6 +269,68 @@ async fn recipe_to_calculation_to_publish_keeps_old_version(pool: PgPool) {
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
+async fn draft_save_stores_the_current_summary(pool: PgPool) {
+    // B8: a draft shows its current figures in lists, before any publish.
+    let w = world(&pool).await;
+    let r = post(&w, "/recipes", ipa()).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let draft = r.body["draft_version_id"].as_str().unwrap().to_owned();
+    let og = r.body["calc_summary"]["og_sg"].as_f64().unwrap();
+    assert!(og > 1.040 && og < 1.080, "og {og}");
+    assert!(r.body["calc_summary"]["ibu"].as_f64().unwrap() > 10.0);
+    let list = get(&w, "/recipes").await;
+    assert_eq!(list.body["items"][0]["calc_summary"]["og_sg"], json!(og));
+    let v = get(&w, &format!("/recipe-versions/{draft}")).await;
+    assert_eq!(v.body["status"], "draft");
+    assert_eq!(v.body["calc_summary"]["og_sg"], json!(og));
+    // The draft calculation still runs the engine, and it agrees with the stored summary.
+    let c = post(
+        &w,
+        &format!("/recipe-versions/{draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_ne!(c.body["source"], "stored");
+    assert_eq!(c.body["og_sg"], json!(og));
+
+    // A save stores the summary of the new content; the row version goes up by one.
+    let row_version = v.body["version"].as_i64().unwrap();
+    let mut fermentables = v.body["fermentables"].clone();
+    fermentables[0]["amount_kg"] = json!(5.5);
+    let saved = patch(
+        &w,
+        &format!("/recipe-versions/{draft}"),
+        json!({"fermentables": fermentables, "efficiency_pct": 75.0}),
+        v.header("etag"),
+    )
+    .await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);
+    assert_eq!(saved.body["version"].as_i64().unwrap(), row_version + 1);
+    let og2 = saved.body["calc_summary"]["og_sg"].as_f64().unwrap();
+    assert!(og2 > og, "{og2} > {og}");
+    let c2 = post(
+        &w,
+        &format!("/recipe-versions/{draft}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(c2.body["og_sg"], json!(og2));
+    let list = get(&w, "/recipes").await;
+    assert_eq!(list.body["items"][0]["calc_summary"]["og_sg"], json!(og2));
+
+    // No fermentables: no summary.
+    let saved = patch(
+        &w,
+        &format!("/recipe-versions/{draft}"),
+        json!({"fermentables": []}),
+        saved.header("etag"),
+    )
+    .await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.body);
+    assert!(saved.body["calc_summary"].is_null(), "{}", saved.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
 async fn calculation_explanation_phase_one_totals(pool: PgPool) {
     // #1338, owner decision K6: totals from the engine, existing fields, each time.
     let w = world(&pool).await;

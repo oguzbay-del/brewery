@@ -8732,6 +8732,13 @@
                     "null"
                   ]
                 },
+                "calc_summary": {
+                  "description": "Calculation summary of the published (or else the draft) version, as in\n`recipe_version_get`. A draft gets its summary when it is saved; `null` when the version\nhas no fermentables or the calculation was not available.",
+                  "type": [
+                    "object",
+                    "null"
+                  ]
+                },
                 "created_at": {
                   "description": "Created at.",
                   "format": "date-time",
@@ -10726,6 +10733,13 @@
             "format": "uuid",
             "type": [
               "string",
+              "null"
+            ]
+          },
+          "calc_summary": {
+            "description": "Calculation summary of the published (or else the draft) version, as in\n`recipe_version_get`. A draft gets its summary when it is saved; `null` when the version\nhas no fermentables or the calculation was not available.",
+            "type": [
+              "object",
               "null"
             ]
           },
@@ -70578,7 +70592,7 @@
             "bearer": []
           }
         ],
-        "summary": "Reads a version with its lines, snapshots and (when published) the calculation summary.",
+        "summary": "Reads a version with its lines, snapshots and the calculation summary (`null` when the\nversion has no fermentables or the calculation was not available).",
         "tags": [
           "recipes"
         ],
@@ -72151,7 +72165,7 @@
             "bearer": []
           }
         ],
-        "summary": "Calculates a version with the engine. A published version returns its stored summary.",
+        "summary": "Calculates a version with the engine. A published version returns its stored summary; a\ndraft is calculated now (its `calc_summary`, written when it is saved, is for lists).",
         "tags": [
           "recipes"
         ],
@@ -75059,6 +75073,7 @@
                   "items": [
                     {
                       "approved_version_id": null,
+                      "calc_summary": null,
                       "created_at": "2026-11-20T10:00:00Z",
                       "deleted_at": null,
                       "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -75365,6 +75380,7 @@
               "application/json": {
                 "example": {
                   "approved_version_id": null,
+                  "calc_summary": null,
                   "created_at": "2026-11-20T10:00:00Z",
                   "deleted_at": null,
                   "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -76162,6 +76178,7 @@
               "application/json": {
                 "example": {
                   "approved_version_id": null,
+                  "calc_summary": null,
                   "created_at": "2026-11-20T10:00:00Z",
                   "deleted_at": null,
                   "draft_version_id": "0192f1c07a3b7000800000000000000c",
@@ -76446,6 +76463,7 @@
               "application/json": {
                 "example": {
                   "approved_version_id": null,
+                  "calc_summary": null,
                   "created_at": "2026-11-20T10:00:00Z",
                   "deleted_at": null,
                   "draft_version_id": "0192f1c07a3b7000800000000000000c",

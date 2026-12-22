@@ -3,7 +3,9 @@
 //! A recipe holds the identity. The content lives in versions with a number. A draft changes in
 //! place (`If-Match` required). A publish makes the version immutable (status `approved`, enforced
 //! by database triggers), runs the calculation and stores the summary in `calc_summary`. A
-//! change after the publish starts a new draft that copies the published version.
+//! change after the publish starts a new draft that copies the published version. A draft save
+//! also stores the summary of the new content in `calc_summary`, so lists show current figures
+//! (B8); the calculate endpoint calculates a draft again each time.
 //!
 //! The lines of a version (fermentables, hops, yeasts, miscs, water additions) copy the
 //! properties of the library ingredient when the line is written (the snapshot of an
@@ -138,6 +140,11 @@ pub struct Recipe {
     pub draft_version_id: Option<Uuid>,
     /// Kind of the published (or else the draft) version.
     pub kind: Option<String>,
+    /// Calculation summary of the published (or else the draft) version, as in
+    /// `recipe_version_get`. A draft gets its summary when it is saved; `null` when the version
+    /// has no fermentables or the calculation was not available.
+    #[schema(value_type = Option<Object>)]
+    pub calc_summary: Option<Value>,
     /// Tags of the recipe.
     pub tag_ids: Vec<Uuid>,
     /// The caller marked the recipe as favorite.
@@ -448,6 +455,8 @@ fn recipe_cols(user: &str) -> String {
          r.draft_version_id, \
          (SELECT v.kind FROM recipe_versions v \
             WHERE v.id = COALESCE(r.approved_version_id, r.draft_version_id)) AS kind, \
+         (SELECT v.calc_summary FROM recipe_versions v \
+            WHERE v.id = COALESCE(r.approved_version_id, r.draft_version_id)) AS calc_summary, \
          COALESCE((SELECT array_agg(t.tag_id ORDER BY t.tag_id) FROM recipe_tags t \
             WHERE t.recipe_id = r.id), '{{}}'::uuid[]) AS tag_ids, \
          EXISTS (SELECT 1 FROM favorites f WHERE f.recipe_id = r.id AND f.user_id = {user}) AS is_favorite, \
@@ -1178,6 +1187,107 @@ pub(crate) async fn calculate_json(
     Ok((summary_json(&done.output, &done.engine_version, v), source))
 }
 
+/// The summary of a draft for `calc_summary` (B8): the stored value lets lists and other
+/// readers show the current figures of a draft. The calculation must not block the save, so an
+/// engine failure rolls back to a savepoint and gives `None`. A draft without fermentables has
+/// no summary.
+pub(crate) async fn draft_summary(
+    state: &AppState,
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    ws: Uuid,
+    v: &Value,
+) -> ApiResult<Option<Value>> {
+    if lines(v, "fermentables").is_empty() {
+        return Ok(None);
+    }
+    sqlx::query("SAVEPOINT draft_calc")
+        .execute(&mut *tx)
+        .await?;
+    match calculate_json(state, tx, ctx, ws, v, CalcTarget::None).await {
+        Ok((summary, _)) => {
+            sqlx::query("RELEASE SAVEPOINT draft_calc")
+                .execute(&mut *tx)
+                .await?;
+            Ok(Some(summary))
+        }
+        Err(e) => {
+            tracing::warn!(error = ?e.problem().status, "draft calculation failed");
+            sqlx::query("ROLLBACK TO SAVEPOINT draft_calc")
+                .execute(&mut *tx)
+                .await?;
+            Ok(None)
+        }
+    }
+}
+
+/// Calculates a draft as it is stored now and writes the summary into `calc_summary` (B8).
+/// A version that is not a draft does not change. Returns the summary.
+pub(crate) async fn store_draft_summary(
+    state: &AppState,
+    tx: &mut PgConnection,
+    ctx: &RequestContext,
+    ws: Uuid,
+    id: Uuid,
+) -> ApiResult<Option<Value>> {
+    let v = version_json(tx, id).await?;
+    if text(&v, "status") != "draft" {
+        return Ok(None);
+    }
+    let summary = draft_summary(state, tx, ctx, ws, &v).await?;
+    sqlx::query(
+        "UPDATE recipe_versions SET calc_summary = $2, engine_version = $3, \
+             calculated_at = CASE WHEN $2::jsonb IS NULL THEN NULL ELSE now() END \
+         WHERE id = $1 AND status = 'draft'",
+    )
+    .bind(id)
+    .bind(&summary)
+    .bind(
+        summary
+            .as_ref()
+            .map(|s| text(s, "engine_version").to_owned()),
+    )
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    Ok(summary)
+}
+
+/// The header fields of `h` as the version JSON names them (for a calculation before the
+/// header is written).
+fn header_json(h: &Header) -> Map<String, Value> {
+    let mut m = Map::new();
+    let mut put = |k: &str, v: Value| {
+        m.insert(k.to_owned(), v);
+    };
+    put("kind", json!(h.kind));
+    put("style_id", json!(h.style_id));
+    put("equipment_id", json!(h.equipment_id));
+    put("batch_volume_l", json!(h.batch_volume_l));
+    put("boil_volume_l", json!(h.boil_volume_l));
+    put("boil_time_min", json!(h.boil_time_min));
+    put("efficiency_pct", json!(h.efficiency_pct));
+    for (key, value) in [
+        "target_og_sg",
+        "target_fg_sg",
+        "target_ibu",
+        "target_srm",
+        "target_abv_pct",
+        "target_co2_vols",
+    ]
+    .iter()
+    .zip(h.targets)
+    {
+        put(key, json!(value));
+    }
+    put("equipment_snapshot", h.equipment_snapshot.clone());
+    put("mash_snapshot", json!(h.mash));
+    put("fermentation_snapshot", json!(h.fermentation));
+    put("water_snapshot", json!(h.water));
+    put("options", h.options.clone());
+    m
+}
+
 /// The version JSON, plus the fields of `patch` that differ from it (for the `412` body).
 fn with_conflicts(mut current: Value, patch: &Value) -> Value {
     let fields: Vec<String> = patch
@@ -1261,7 +1371,7 @@ macro_rules! recipe_example {
         "id": "0192f1c07a3b7000800000000000000b", "name": "House IPA", "folder_id": null,
         "is_locked": false, "notes": null, "approved_version_id": null,
         "draft_version_id": "0192f1c07a3b7000800000000000000c", "kind": "all_grain",
-        "tag_ids": [], "is_favorite": false, "created_at": "2026-11-20T10:00:00Z",
+        "calc_summary": null, "tag_ids": [], "is_favorite": false, "created_at": "2026-11-20T10:00:00Z",
         "updated_at": "2026-11-20T10:00:00Z", "deleted_at": null, "version": 1
         })
     };
@@ -1425,7 +1535,8 @@ pub async fn recipe_create(
     }
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
-    let (id, _) = insert_recipe(&mut tx, ws, user, &new, &name).await?;
+    let (id, version_id) = insert_recipe(&mut tx, ws, user, &new, &name).await?;
+    store_draft_summary(&state, &mut tx, &ctx, ws, version_id).await?;
     let row = fetch_recipe(&mut tx, user, id).await?;
     recipe_event(&mut tx, ws, "recipe.created", id, row.version, None).await?;
     tx.commit().await?;
@@ -1666,13 +1777,14 @@ pub async fn recipe_version_create(
              equipment_id, batch_volume_l, boil_volume_l, boil_time_min, efficiency_pct, \
              target_og_sg, target_fg_sg, target_ibu, target_srm, target_abv_pct, target_co2_vols, \
              change_note, equipment_snapshot, mash_snapshot, fermentation_snapshot, water_snapshot, \
-             options, created_by, updated_by) \
+             options, calc_summary, engine_version, calculated_at, created_by, updated_by) \
          SELECT $2, workspace_id, recipe_id, \
              (SELECT max(number) + 1 FROM recipe_versions WHERE recipe_id = $3), kind, style_id, \
              equipment_id, batch_volume_l, boil_volume_l, boil_time_min, efficiency_pct, \
              target_og_sg, target_fg_sg, target_ibu, target_srm, target_abv_pct, target_co2_vols, \
              $4, equipment_snapshot, mash_snapshot, fermentation_snapshot, water_snapshot, \
-             options, $5, $5 FROM recipe_versions WHERE id = $1",
+             options, calc_summary, engine_version, calculated_at, $5, $5 \
+         FROM recipe_versions WHERE id = $1",
     )
     .bind(source)
     .bind(new_id)
@@ -1713,7 +1825,8 @@ pub async fn recipe_version_create(
     ))
 }
 
-/// Reads a version with its lines, snapshots and (when published) the calculation summary.
+/// Reads a version with its lines, snapshots and the calculation summary (`null` when the
+/// version has no fermentables or the calculation was not available).
 #[utoipa::path(
     get,
     path = "/v1/workspaces/{workspace_id}/recipe-versions/{id}",
@@ -1819,13 +1932,30 @@ pub async fn recipe_version_update(
             .unwrap_or(json!({"schema_version": 1})),
     ));
     let h = resolve_header(&mut tx, &input, previous).await?;
+    // The lines first, then the header with the summary of the new content: one UPDATE of the
+    // version row, so the row version goes up by one (B8).
+    for (key, _, _) in SECTIONS {
+        if patch.get(*key).is_some()
+            && let Some(rows) = resolve_section(&mut tx, key, &input).await?
+        {
+            write_section(&mut tx, ws, user, id, key, &rows).await?;
+        }
+    }
+    let mut preview = version_json(&mut tx, id).await?;
+    if let Some(m) = preview.as_object_mut() {
+        m.extend(header_json(&h));
+    }
+    let summary = draft_summary(&state, &mut tx, &ctx, ws, &preview).await?;
     sqlx::query(
         "UPDATE recipe_versions SET kind = $2, style_id = $3, equipment_id = $4, \
              batch_volume_l = $5, boil_volume_l = $6, boil_time_min = $7, efficiency_pct = $8, \
              target_og_sg = $9, target_fg_sg = $10, target_ibu = $11, target_srm = $12, \
              target_abv_pct = $13, target_co2_vols = $14, change_note = $15, \
              equipment_snapshot = $16, mash_snapshot = $17, fermentation_snapshot = $18, \
-             water_snapshot = $19, options = $20, updated_by = $21 WHERE id = $1",
+             water_snapshot = $19, options = $20, updated_by = $21, calc_summary = $22, \
+             engine_version = $23, \
+             calculated_at = CASE WHEN $22::jsonb IS NULL THEN NULL ELSE now() END \
+         WHERE id = $1",
     )
     .bind(id)
     .bind(&h.kind)
@@ -1848,16 +1978,15 @@ pub async fn recipe_version_update(
     .bind(&h.water)
     .bind(&h.options)
     .bind(user)
+    .bind(&summary)
+    .bind(
+        summary
+            .as_ref()
+            .map(|s| text(s, "engine_version").to_owned()),
+    )
     .execute(&mut *tx)
     .await
     .map_err(constraint_error)?;
-    for (key, _, _) in SECTIONS {
-        if patch.get(*key).is_some()
-            && let Some(rows) = resolve_section(&mut tx, key, &input).await?
-        {
-            write_section(&mut tx, ws, user, id, key, &rows).await?;
-        }
-    }
     let v = version_json(&mut tx, id).await?;
     recipe_event(&mut tx, ws, "recipe.updated", recipe_id, 0, None).await?;
     tx.commit().await?;
@@ -1865,7 +1994,16 @@ pub async fn recipe_version_update(
     Ok(concurrency::record_response(StatusCode::OK, version, &v))
 }
 
-/// Calculates a version with the engine. A published version returns its stored summary.
+/// The stored summary of a version that is not a draft (a draft is calculated again).
+fn stored_summary(v: &Value) -> Option<&Value> {
+    if text(v, "status") == "draft" {
+        return None;
+    }
+    v.get("calc_summary").filter(|s| s.is_object())
+}
+
+/// Calculates a version with the engine. A published version returns its stored summary; a
+/// draft is calculated now (its `calc_summary`, written when it is saved, is for lists).
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculate",
@@ -1889,7 +2027,9 @@ pub async fn recipe_version_calculate(
     let ws = workspace(&ctx)?;
     let mut tx = ctx.begin(&state.db).await?;
     let v = version_json(&mut tx, id).await?;
-    if let Some(stored) = v.get("calc_summary").filter(|s| s.is_object()) {
+    // A draft is calculated again: its stored summary is for lists and may be older than the
+    // engine (B8).
+    if let Some(stored) = stored_summary(&v) {
         let mut out = stored.clone();
         out["source"] = json!("stored");
         return Ok(Json(out));
@@ -1991,7 +2131,7 @@ pub async fn recipe_version_calculation_explain(
     let v = version_json(&mut tx, id).await?;
     // Phase 1 (#1338, owner decision K6): the totals come from the engine summary, with the
     // existing fields. A published version uses its stored summary; a draft is calculated now.
-    let (summary, source) = if let Some(stored) = v.get("calc_summary").filter(|s| s.is_object()) {
+    let (summary, source) = if let Some(stored) = stored_summary(&v) {
         (stored.clone(), "stored")
     } else {
         let (summary, _) = calculate_json(&state, &mut tx, &ctx, ws, &v, CalcTarget::None).await?;
