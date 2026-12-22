@@ -301,3 +301,66 @@ async fn ten_views_at_most_and_business_mode_only(pool: PgPool) {
     // Reading still works.
     assert_eq!(w.list(w.other).await.as_array().unwrap().len(), 1);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn concurrent_writes_lose_no_change_and_keep_one_default(pool: PgPool) {
+    // #1869 review: two changes with the same `If-Match` give one 200 and one 412 (no lost
+    // update); two requests that set different default views give one default (no 500).
+    let w = world(pool).await;
+    let cards = json!([{"card_type": "tasks", "position": 0, "config": {}}]);
+    let a = w.create(w.user, &view("A", "today", &cards)).await;
+    let b = w.create(w.user, &view("B", "today", &cards)).await;
+    assert_eq!(a.status, StatusCode::CREATED, "{}", a.body);
+    assert_eq!(b.status, StatusCode::CREATED, "{}", b.body);
+    let (a_id, b_id) = (
+        a.body["id"].as_str().unwrap().to_owned(),
+        b.body["id"].as_str().unwrap().to_owned(),
+    );
+    let (a_tag, b_tag) = (etag(&a), etag(&b));
+
+    let (first, second) = (json!({"name": "First"}), json!({"name": "Second"}));
+    let (one, two) = tokio::join!(
+        w.patch(w.user, &a_id, Some(&a_tag), &first),
+        w.patch(w.user, &a_id, Some(&a_tag), &second),
+    );
+    let mut codes = [one.status, two.status];
+    codes.sort();
+    assert_eq!(
+        codes,
+        [StatusCode::OK, StatusCode::PRECONDITION_FAILED],
+        "{} / {}",
+        one.body,
+        two.body
+    );
+    let winner = if one.status == StatusCode::OK {
+        &one
+    } else {
+        &two
+    };
+    let views = w.list(w.user).await;
+    let stored = views
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|v| v["id"] == json!(a_id))
+        .unwrap();
+    assert_eq!(stored["name"], winner.body["name"]);
+    let a_tag = etag(winner);
+
+    let default = json!({"is_default": true});
+    let (one, two) = tokio::join!(
+        w.patch(w.user, &a_id, Some(&a_tag), &default),
+        w.patch(w.user, &b_id, Some(&b_tag), &default),
+    );
+    assert_eq!(one.status, StatusCode::OK, "{}", one.body);
+    assert_eq!(two.status, StatusCode::OK, "{}", two.body);
+    let defaults = w
+        .list(w.user)
+        .await
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|v| v["is_default"] == true)
+        .count();
+    assert_eq!(defaults, 1);
+}

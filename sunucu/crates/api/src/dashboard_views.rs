@@ -281,6 +281,18 @@ async fn require_business(tx: &mut PgConnection, ws: Uuid) -> ApiResult<()> {
     }
 }
 
+/// One writer at a time for each member (transaction advisory lock). Every write takes it before
+/// it reads: the view limit holds, a request with an old `If-Match` reads the new version (412)
+/// and not a lost update, and two requests that set different default views do not both pass
+/// the clear step (no `500` from `dashboard_views_default_idx`).
+async fn lock_member(tx: &mut PgConnection, member: Uuid) -> ApiResult<()> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
+        .bind(member)
+        .execute(tx)
+        .await?;
+    Ok(())
+}
+
 async fn read_view(tx: &mut PgConnection, member: Uuid, id: Uuid) -> ApiResult<ViewRow> {
     let sql = sqlx::AssertSqlSafe(format!(
         "SELECT {VIEW_COLUMNS} FROM dashboard_views
@@ -377,11 +389,7 @@ pub async fn dashboardview_create(
     require_business(&mut tx, ws).await?;
     let member = member_id(&mut tx, &ctx).await?;
     let cards = check_cards(&mut tx, &ctx, body.cards).await?;
-    // One writer at a time for each member, so that the limit holds.
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1::text, 0))")
-        .bind(member)
-        .execute(&mut *tx)
-        .await?;
+    lock_member(&mut tx, member).await?;
     let count: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM dashboard_views WHERE member_id = $1 AND deleted_at IS NULL",
     )
@@ -458,6 +466,7 @@ pub async fn dashboardview_update(
     let mut tx = ctx.begin(&state.db).await?;
     require_business(&mut tx, ws).await?;
     let member = member_id(&mut tx, &ctx).await?;
+    lock_member(&mut tx, member).await?;
     let current = read_view(&mut tx, member, view_id).await?;
     let version = current.version;
     let page = current.page.clone();
@@ -515,6 +524,7 @@ pub async fn dashboardview_delete(
     let mut tx = ctx.begin(&state.db).await?;
     require_business(&mut tx, ws).await?;
     let member = member_id(&mut tx, &ctx).await?;
+    lock_member(&mut tx, member).await?;
     let current = read_view(&mut tx, member, view_id).await?;
     let version = current.version;
     let current = current.into_view()?;
