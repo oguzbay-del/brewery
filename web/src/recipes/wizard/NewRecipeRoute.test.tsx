@@ -33,6 +33,25 @@ vi.mock('./RecipeWizard', () => ({
   ),
 }));
 
+vi.mock('./TemplatePicker', () => ({
+  TemplatePicker: ({
+    onCreated,
+    onBack,
+  }: {
+    onCreated: (r: unknown) => void;
+    onBack: () => void;
+  }) => (
+    <>
+      <button type="button" onClick={() => onCreated({ id: 'copied' })}>
+        Copy template
+      </button>
+      <button type="button" onClick={onBack}>
+        Back to blank
+      </button>
+    </>
+  ),
+}));
+
 import NewRecipeRoute from './NewRecipeRoute';
 
 afterEach(() => {
@@ -83,5 +102,26 @@ describe('NewRecipeRoute', () => {
     render(<NewRecipeRoute workspaceId="w1" onCreated={vi.fn()} onCancel={onCancel} />);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(onCancel).toHaveBeenCalled();
+  });
+
+  it('starts from a template and reports the copied recipe', async () => {
+    const onCreated = vi.fn();
+    render(<NewRecipeRoute workspaceId="w1" onCreated={onCreated} onCancel={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start from a template' }));
+    expect(screen.queryByRole('button', { name: 'Create draft' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Copy template' }));
+
+    await waitFor(() => expect(onCreated).toHaveBeenCalledWith({ id: 'copied' }));
+    expect(draftApi.createRecipe).not.toHaveBeenCalled();
+  });
+
+  it('goes back from the templates to the blank wizard', () => {
+    render(<NewRecipeRoute workspaceId="w1" onCreated={vi.fn()} onCancel={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Start from a template' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Back to blank' }));
+
+    expect(screen.getByRole('button', { name: 'Create draft' })).toBeTruthy();
   });
 });
