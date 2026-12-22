@@ -30,6 +30,7 @@ const E44Route = lazy(() => import('../screens/e44').then((m) => ({ default: m.E
 const SecurityScreen = lazy(() => import('../security/SecurityScreen'));
 const E63Route = lazy(() => import('../screens/e63').then((m) => ({ default: m.E63Route })));
 const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E18Route })));
+const E49Route = lazy(() => import('../screens/e49').then((m) => ({ default: m.E49Route })));
 const E50Route = lazy(() => import('../screens/e50').then((m) => ({ default: m.E50Route })));
 const E22Route = lazy(() => import('../screens/e22').then((m) => ({ default: m.E22Route })));
 const E26Route = lazy(() => import('../screens/e26').then((m) => ({ default: m.E26Route })));
@@ -163,6 +164,9 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <E51Route workspaceId={workspaceId} versionId={params.versionId} />;
     case 'E20':
       return <E20Route workspaceId={workspaceId} />;
+    case 'E49':
+      if (!params.vesselId) return null;
+      return <E49Route workspaceId={workspaceId} vesselId={params.vesselId} />;
     case 'E50':
       // The key drops the search and the trace of the old workspace on a workspace change.
       return <E50Route key={workspaceId} workspaceId={workspaceId} />;

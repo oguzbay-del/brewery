@@ -27,6 +27,11 @@ export function startBatchHash(recipeId: string): string {
   return `${recipeHash(recipeId)}/start-batch`;
 }
 
+/** The hash route of the detail screen of a tank (E49). */
+export function vesselHash(vesselId: string): string {
+  return `#/vessels/${encodeURIComponent(vesselId)}`;
+}
+
 /** The hash route of the label information of a keg (E44). */
 export function containerLabelHash(containerId: string): string {
   return `#/containers/${encodeURIComponent(containerId)}/label`;

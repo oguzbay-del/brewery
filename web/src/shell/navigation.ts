@@ -49,6 +49,7 @@ export type ScreenRouteId =
   | 'E44'
   | 'E46'
   | 'E47'
+  | 'E49'
   | 'E50'
   | 'E52'
   | 'E53'
@@ -111,6 +112,8 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E55', pattern: '/operator', moduleId: 'production' },
   { key: 'E26', pattern: '/reports', moduleId: 'core' },
   { key: 'E39', pattern: '/vessels/moves', moduleId: 'production' },
+  // After `/vessels/moves`, so that the fixed segment wins.
+  { key: 'E49', pattern: '/vessels/:vesselId', moduleId: 'production' },
   { key: 'E45', pattern: '/production/tank-tour', moduleId: 'production' },
   { key: 'E22', pattern: '/production/cip', moduleId: 'production' },
   { key: 'E57', pattern: '/settings/notifications', moduleId: 'core' },
