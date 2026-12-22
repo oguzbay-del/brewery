@@ -9,6 +9,7 @@ CREATE TABLE notification_shift_schedules (
     workspace_id  uuid PRIMARY KEY REFERENCES workspaces (id) ON DELETE CASCADE,
     created_at    timestamptz NOT NULL DEFAULT now(),
     updated_at    timestamptz NOT NULL DEFAULT now(),
+    deleted_at    timestamptz,
     version       bigint NOT NULL DEFAULT 0,
     created_by    uuid REFERENCES users (id),
     updated_by    uuid REFERENCES users (id)
