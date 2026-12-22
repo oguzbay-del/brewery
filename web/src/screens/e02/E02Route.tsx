@@ -27,6 +27,7 @@ const APPROVALS_HASH = '#/approvals';
 import { useWorkspace } from '../../workspace/useWorkspace';
 import { createDraft, getVersionWithEtag } from './api';
 import { PublishPanel, type PublishOutcome } from './PublishPanel';
+import { StyleRanges } from './StyleRanges';
 import { e02Text, type E02Text } from './text';
 import './e02.css';
 
@@ -335,6 +336,7 @@ export interface E02RouteProps {
 export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
   const translate = useTranslate();
   const text = e02Text(useLocale());
+  const readerLabels = recipeVersionReaderLabels(translate);
   const [refresh, setRefresh] = useState(0);
   const [selectedVersionId, setSelectedVersionId] = useState<string>();
   return (
@@ -343,13 +345,19 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
         key={refresh}
         workspaceId={workspaceId}
         recipeId={recipeId}
-        labels={recipeVersionReaderLabels(translate)}
+        labels={readerLabels}
         onVersionSelect={(version) => setSelectedVersionId(version.id)}
       />
       <RecipeDetailLinks
         workspaceId={workspaceId}
         recipeId={recipeId}
         selectedVersionId={selectedVersionId}
+      />
+      <StyleRanges
+        workspaceId={workspaceId}
+        recipeId={recipeId}
+        text={text}
+        labels={readerLabels}
       />
       <DraftPanel
         workspaceId={workspaceId}

@@ -1,0 +1,108 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../api/errors';
+import { getStyleFit, type StyleFit } from '../e38/api';
+import { StyleRanges, type StyleRangeLabels } from './StyleRanges';
+import { e02Text } from './text';
+
+vi.mock('../e38/api', () => ({ getStyleFit: vi.fn() }));
+
+vi.mock('../../kit/InspectorPanel/InspectorPanel', () => ({
+  InspectorPanel: ({ title, children }: { title: string; children: ReactNode }) => (
+    <section aria-label={title}>{children}</section>
+  ),
+}));
+
+const mockedFit = vi.mocked(getStyleFit);
+const text = e02Text('en');
+
+const labels: StyleRangeLabels = {
+  originalGravity: 'OG',
+  finalGravity: 'FG',
+  bitterness: 'IBU',
+  color: 'Color',
+  alcohol: 'ABV',
+  formatNumber: (value) => String(value),
+};
+
+const fit: StyleFit = {
+  recipe_version_id: 'version-1',
+  style_id: 'style-1',
+  overall_within_count: 1,
+  metrics: [
+    { key: 'og', value: 1.056, min: 1.045, max: 1.06, status: 'within' },
+    { key: 'ibu', value: 62, min: 30, max: 50, status: 'above' },
+  ],
+};
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe('StyleRanges', () => {
+  it('shows the loading state while the request runs', async () => {
+    mockedFit.mockResolvedValueOnce(fit);
+    render(<StyleRanges workspaceId="w1" recipeId="r1" text={text} labels={labels} />);
+    expect(screen.getByText(text.styleRangesLoading)).toBeTruthy();
+    expect(await screen.findByText('1.056')).toBeTruthy();
+  });
+
+  it('shows each metric with the value, the range and the server status', async () => {
+    mockedFit.mockResolvedValueOnce(fit);
+    render(<StyleRanges workspaceId="w1" recipeId="r1" text={text} labels={labels} />);
+    expect(await screen.findByText('OG')).toBeTruthy();
+    expect(screen.getByText('1.056')).toBeTruthy();
+    expect(screen.getByText('1.045–1.06')).toBeTruthy();
+    expect(screen.getByText(text.styleWithin)).toBeTruthy();
+    expect(screen.getByText('IBU')).toBeTruthy();
+    expect(screen.getByText('62')).toBeTruthy();
+    expect(screen.getByText('30–50')).toBeTruthy();
+    expect(screen.getByText(text.styleAbove)).toBeTruthy();
+  });
+
+  it('marks a value out of range with a word and an icon', async () => {
+    mockedFit.mockResolvedValueOnce({
+      ...fit,
+      metrics: [
+        { key: 'og', value: 1.07, min: 1.045, max: 1.06, status: 'above' },
+        { key: 'ibu', value: 40, min: 30, max: 50, status: 'within' },
+      ],
+    });
+    render(<StyleRanges workspaceId="w1" recipeId="r1" text={text} labels={labels} />);
+    const rows = await screen.findAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    expect(rows[0].dataset.status).toBe('above');
+    expect(rows[0].textContent).toContain(text.styleAbove);
+    expect(rows[0].querySelector('svg')).not.toBeNull();
+    expect(rows[1].dataset.status).toBe('within');
+    expect(rows[1].querySelector('svg')).toBeNull();
+  });
+
+  it('shows the mash pH row when the server sends that metric', async () => {
+    mockedFit.mockResolvedValueOnce({
+      ...fit,
+      metrics: [{ key: 'mash_ph', value: 5.6, min: 5.2, max: 5.4, status: 'above' }],
+    });
+    render(<StyleRanges workspaceId="w1" recipeId="r1" text={text} labels={labels} />);
+    expect(await screen.findByText(text.styleMetricPh)).toBeTruthy();
+    expect(screen.getByText('5.2–5.4')).toBeTruthy();
+    expect(screen.getByText(text.styleAbove)).toBeTruthy();
+  });
+
+  it('shows the empty state when the recipe has no style', async () => {
+    mockedFit.mockRejectedValueOnce(new ApiError(404, null));
+    render(<StyleRanges workspaceId="w1" recipeId="r1" text={text} labels={labels} />);
+    expect(await screen.findByText(text.styleRangesNoStyle)).toBeTruthy();
+  });
+
+  it('shows the error state and loads again on retry', async () => {
+    mockedFit.mockRejectedValueOnce(new ApiError(500, null));
+    mockedFit.mockResolvedValueOnce(fit);
+    render(<StyleRanges workspaceId="w1" recipeId="r1" text={text} labels={labels} />);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: text.retry }));
+    expect(await screen.findByText('1.056')).toBeTruthy();
+  });
+});

@@ -30,6 +30,18 @@ export interface E02Text {
   publishDenied: string;
   publishFailed: string;
   reload: string;
+  styleRangesHeading: string;
+  styleRangesTrigger: string;
+  styleRangesClose: string;
+  styleRangesLoading: string;
+  styleRangesFailed: string;
+  styleRangesNoStyle: string;
+  styleRangesEmpty: string;
+  styleMetricPh: string;
+  styleWithin: string;
+  styleBelow: string;
+  styleAbove: string;
+  styleUnknown: string;
 }
 
 const text: Record<E02Locale, E02Text> = {
@@ -62,6 +74,19 @@ const text: Record<E02Locale, E02Text> = {
     publishDenied: 'You do not have the permission for this step.',
     publishFailed: 'The step failed. Try again.',
     reload: 'Load again',
+    styleRangesHeading: 'Style ranges',
+    styleRangesTrigger: 'Style ranges',
+    styleRangesClose: 'Close',
+    styleRangesLoading: 'Loading the style ranges…',
+    styleRangesFailed: 'The style ranges could not be loaded.',
+    styleRangesNoStyle:
+      'This recipe has no style, or the style has no stored calculation. Save the draft and open the panel again.',
+    styleRangesEmpty: 'The style has no limits for these values.',
+    styleMetricPh: 'Mash pH',
+    styleWithin: 'In range',
+    styleBelow: 'Below range',
+    styleAbove: 'Above range',
+    styleUnknown: 'Not compared',
   },
   tr: {
     editHeading: 'Tarifi düzenle',
@@ -92,6 +117,19 @@ const text: Record<E02Locale, E02Text> = {
     publishDenied: 'Bu adım için yetkin yok.',
     publishFailed: 'Adım tamamlanamadı. Yeniden dene.',
     reload: 'Yeniden yükle',
+    styleRangesHeading: 'Stil aralıkları',
+    styleRangesTrigger: 'Stil aralıkları',
+    styleRangesClose: 'Kapat',
+    styleRangesLoading: 'Stil aralıkları yükleniyor…',
+    styleRangesFailed: 'Stil aralıkları yüklenemedi.',
+    styleRangesNoStyle:
+      'Bu tarifin stili yok ya da stilin kayıtlı hesabı yok. Taslağı kaydet ve paneli yeniden aç.',
+    styleRangesEmpty: 'Stilin bu değerler için sınırı yok.',
+    styleMetricPh: 'Ezme pH',
+    styleWithin: 'Aralıkta',
+    styleBelow: 'Aralığın altında',
+    styleAbove: 'Aralığın üstünde',
+    styleUnknown: 'Karşılaştırılmadı',
   },
 };
 
