@@ -20,6 +20,9 @@ configMapGenerator:
   - name: demleme-config
     literals:
       - RUST_LOG=info
+      # İstemci IP'si X-Forwarded-For'dan, sağdan sayılarak okunur. Istio Gateway bir girdi ekler.
+      - TRUST_FORWARDED_FOR=true
+      - TRUSTED_PROXY_HOPS=1
       - NATS_URL=nats://nats:4222
       - ENGINE_URL=http://engine-service:50051
       - S3_ENDPOINT=

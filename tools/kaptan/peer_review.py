@@ -8,6 +8,10 @@ SHA = re.compile(r"[0-9a-f]{40}\Z")
 BRANCH = re.compile(r"(deepseek|kaptan)/issue-([1-9][0-9]*)\Z")
 STOP = {"loop:pause", "loop:needs-owner"}
 SEVERITIES = {"P0", "P1", "P2", "P3"}
+# One Markdown code fence around the whole reply, with an optional `json` tag. Some chat models
+# (the Kaptan Qwen model) add it although the prompt asks for bare JSON. Nothing may stand
+# before the opening line or after the closing fence.
+FENCE = re.compile(r"```(?:json)?[ \t]*\r?\n(.*?)\r?\n[ \t]*```", re.DOTALL | re.IGNORECASE)
 
 
 class ReviewError(ValueError):
@@ -54,17 +58,35 @@ def _unique_object(pairs):
     return result
 
 
+def _unwrap_fence(raw):
+    """Return the JSON text of a reply. Remove one code fence that wraps the whole reply.
+
+    A reply without a fence comes back unchanged. A reply with a second fence inside, or with
+    text outside the fence, is refused, so the strict schema check below sees the same JSON
+    document that the model sent.
+    """
+    stripped = raw.strip()
+    if not stripped.startswith("```"):
+        return raw
+    match = FENCE.fullmatch(stripped)
+    if match is None or "```" in match[1]:
+        raise ReviewError("Invalid review JSON, shape fenced.")
+    return match[1]
+
+
 def parse_findings(raw, changed_lines, forbidden=()):
     """Validate only findings anchored to trusted changed-line metadata."""
     if not isinstance(raw, str) or len(raw.encode("utf-8")) > MAX_RESULT:
         raise ReviewError("Invalid result size.")
     if any(secret and secret in raw for secret in forbidden):
         raise ReviewError("Credential in result.")
+    text = _unwrap_fence(raw)
     try:
-        data = json.loads(raw, object_pairs_hook=_unique_object)
+        data = json.loads(text, object_pairs_hook=_unique_object)
     except (ValueError, RecursionError):
-        # Shape label only: never the reply text.
-        stripped = raw.strip()
+        # Shape label only: never the reply text. After a fence is removed, the label
+        # describes the text inside it.
+        stripped = text.strip()
         if stripped.startswith("```"):
             shape = "fenced"
         elif stripped.startswith("{"):

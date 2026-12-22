@@ -626,6 +626,7 @@ async fn apply_reading(
         device_id: device.parse().unwrap(),
         workspace_id: ws,
         received_at: at,
+        device_time: None,
         readings: readings
             .iter()
             .map(|(kind, value)| devices::Reading {
@@ -981,4 +982,40 @@ async fn vessel_readings_follow_actual_occupancy_and_stop_after_deletion(pool: P
             .await
             .unwrap();
     assert_eq!(count, 1);
+}
+
+/// K50: a second value of the same device and kind in the same minute is a repeat.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn repeated_reading_in_the_same_minute_is_stored_once(pool: PgPool) {
+    let w = world(&pool).await;
+    let worker = worker_pool(&pool).await;
+    let (_, device, _) = paired_device(&w, "other").await;
+    let minute = chrono::DurationRound::duration_trunc(
+        chrono::Utc::now() - chrono::Duration::minutes(10),
+        chrono::Duration::minutes(1),
+    )
+    .unwrap();
+    let at = |seconds| minute + chrono::Duration::seconds(seconds);
+    let first = [("sg", 1.050)];
+    assert_eq!(
+        apply_reading(&worker, w.ws, &device, &first, at(1)).await,
+        1
+    );
+    // The same value again, and a changed value, in the same minute.
+    assert_eq!(
+        apply_reading(&worker, w.ws, &device, &first, at(2)).await,
+        0
+    );
+    let changed = [("sg", 1.049), ("temp_c", 19.0)];
+    assert_eq!(
+        apply_reading(&worker, w.ws, &device, &changed, at(59)).await,
+        1
+    );
+    // The next minute is a new reading.
+    assert_eq!(
+        apply_reading(&worker, w.ws, &device, &first, at(60)).await,
+        1
+    );
+    let stored = device_measurements(&pool, &device).await;
+    assert_eq!(stored.len(), 3, "{stored:?}");
 }

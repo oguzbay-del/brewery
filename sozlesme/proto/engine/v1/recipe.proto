@@ -242,6 +242,31 @@ message RecipeSummary {
   double energy_kcal_per_100ml = 11;
   // Carbohydrates per 100 mL, g.
   double carbohydrates_g_per_100ml = 12;
+  // The formula of each main result (og, fg, abv, ibu, color) with its input values (owner
+  // decision K39).
+  repeated ResultFormula formulas = 13;
+}
+
+// The formula in `formuller/` that produced one result, with its input values (owner decision
+// K39). No intermediate values, steps or warnings.
+message ResultFormula {
+  // Result: `og`, `fg`, `abv`, `ibu` or `color`.
+  string metric = 1;
+  // Spec file number and section, for example `01 §3.3`.
+  string formula_id = 2;
+  // Function name in the spec, for example `RecipeOGFunc`.
+  string formula_name = 3;
+  // Scalar input values of the formula, metric units. The ingredient lines are not repeated.
+  repeated FormulaInput inputs = 4;
+}
+
+// One input value of a result formula.
+message FormulaInput {
+  // Input name, for example `batch_volume_l`.
+  string name = 1;
+  double value = 2;
+  // Unit: `L`, `%`, `min`, `m`, `SG`.
+  string unit = 3;
 }
 
 // What `AdjustToTarget` adjusts.

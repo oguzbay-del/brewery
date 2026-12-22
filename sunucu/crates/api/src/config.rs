@@ -18,9 +18,8 @@ pub struct RateLimitConfig {
     pub user_per_minute: u32,
     /// Requests per minute per workspace.
     pub workspace_per_minute: u32,
-    /// Take the client IP from the first `X-Forwarded-For` entry (only behind a trusted
-    /// proxy; otherwise the header is spoofable).
-    pub trust_forwarded_for: bool,
+    /// Trusted proxies that write `X-Forwarded-For`; `0` reads the socket address only.
+    pub proxy_hops: u8,
 }
 
 impl Default for RateLimitConfig {
@@ -29,7 +28,7 @@ impl Default for RateLimitConfig {
             ip_per_minute: 300,
             user_per_minute: 600,
             workspace_per_minute: 1200,
-            trust_forwarded_for: false,
+            proxy_hops: 0,
         }
     }
 }
@@ -119,8 +118,12 @@ impl ApiConfig {
                 "RATE_LIMIT_WORKSPACE_PER_MINUTE",
                 defaults.workspace_per_minute,
             )?,
-            trust_forwarded_for: lookup("TRUST_FORWARDED_FOR")
-                .is_some_and(|v| matches!(v.trim(), "1" | "true")),
+            proxy_hops: common::forwarded::proxy_hops(&lookup).map_err(|reason| {
+                Error::InvalidEnv {
+                    name: "TRUSTED_PROXY_HOPS",
+                    reason,
+                }
+            })?,
         };
         let min_versions = MinVersions {
             ios: parse_version(&lookup, "MIN_APP_VERSION_IOS")?,

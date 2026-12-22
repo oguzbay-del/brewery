@@ -396,7 +396,7 @@ fn caller_ip(
     crate::ratelimit::client_ip_of(
         headers,
         connect.map(|c| c.0.0),
-        state.config.rate.trust_forwarded_for,
+        state.config.rate.proxy_hops,
     )
 }
 

@@ -469,6 +469,58 @@ pub struct RecipeInput {
     pub options: Options,
 }
 
+/// The formula in `formuller/` that produces one recipe result (owner decision K39): the spec
+/// section and the spec function name. Reference data only; it calculates nothing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FormulaRef {
+    /// Spec file number and section, for example `01 §3.3`.
+    pub id: &'static str,
+    /// Function name in the spec, for example `RecipeOGFunc`.
+    pub name: &'static str,
+}
+
+/// Recipe OG, `density::recipe_og` (spec 01 §3.3).
+pub const OG_FORMULA: FormulaRef = FormulaRef {
+    id: "01 §3.3",
+    name: "RecipeOGFunc",
+};
+/// Recipe FG, `density::recipe_fg` (spec 01 §5.1).
+pub const FG_FORMULA: FormulaRef = FormulaRef {
+    id: "01 §5.1",
+    name: "RecipeFGFunc",
+};
+/// Alcohol by volume, `density::abv` (spec 01 §6.3).
+pub const ABV_FORMULA: FormulaRef = FormulaRef {
+    id: "01 §6.3",
+    name: "CalcABV",
+};
+/// Recipe colour (Morey), `density::recipe_color_checked` (spec 01 §8.1).
+pub const COLOR_FORMULA: FormulaRef = FormulaRef {
+    id: "01 §8.1",
+    name: "RecipeColorFunc",
+};
+
+/// Recipe IBU, `hops::recipe_ibu` (spec 02 §5.4). The name is the spec variant of the
+/// bitterness equation (`RecipeIBUTinseth`, `RecipeIBURager`, `RecipeIBUGaretz`).
+#[must_use]
+pub const fn ibu_formula(equation: crate::hops::HopEquation) -> FormulaRef {
+    use crate::hops::HopEquation;
+    FormulaRef {
+        id: "02 §5.4",
+        name: match equation {
+            HopEquation::Tinseth => "RecipeIBUTinseth",
+            HopEquation::Rager => "RecipeIBURager",
+            HopEquation::Garetz => "RecipeIBUGaretz",
+        },
+    }
+}
+
+/// Recipe types whose OG and FG use the pre-trub volume, not the batch volume (spec 01 §3.3).
+#[must_use]
+pub fn og_uses_pre_trub_volume(kind: RecipeType) -> bool {
+    kind == RecipeType::Extract
+}
+
 fn check_len(field: &'static str, len: usize) -> Result<()> {
     if len > MAX_LIST_LEN {
         Err(Error::invalid(field, "too many items (max 128)"))

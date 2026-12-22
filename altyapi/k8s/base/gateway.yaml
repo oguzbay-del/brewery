@@ -1,7 +1,8 @@
 # Kenar girişi: Gateway API (açık standart; T2.32d). Uygulama ortama göre seçilir (gatewayClassName);
 # yerelde ve ADR-0009'a göre Istio. Gateway CRD'leri kümede önceden kurulu olmalıdır.
-# Herkese açık dinleyici (`genel`) YALNIZ `/v1` yollarını sunar. `/internal` için kural yoktur,
-# bu yüzden 404 döner. Yeni bir herkese açık ön ek eklenirse genel HTTPRoute'a açıkça yazılır.
+# Herkese açık dinleyici (`genel`) `/v1` yollarını ve OAuth'un tam yollarını sunar. `/internal`
+# için kural yoktur, bu yüzden 404 döner. Yeni bir herkese açık yol eklenirse bir HTTPRoute'a
+# açıkça yazılır.
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -51,6 +52,33 @@ spec:
         - { name: ingest, port: 8082 }
     - matches:
         - path: { type: PathPrefix, value: /v1 }
+      backendRefs:
+        - { name: api, port: 8080 }
+    # Korunan kaynak üst verisi (RFC 9728), `api.` konağında.
+    - matches:
+        - path: { type: Exact, value: /.well-known/oauth-protected-resource/mcp }
+        - path: { type: Exact, value: /.well-known/oauth-protected-resource/v1 }
+      backendRefs:
+        - { name: api, port: 8080 }
+---
+# Yetkilendirme sunucusu konak adı (`auth.`; ADR-0015): yalnız OAuth uçları, her yol tam eşleşir.
+# Onay ekranı `app.` konağındaki web sayfasıdır. Konak adı overlay'de değişir.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: yetki
+spec:
+  parentRefs:
+    - { name: kenar, sectionName: genel }
+  hostnames:
+    - auth.demleme.invalid
+  rules:
+    - matches:
+        - path: { type: Exact, value: /authorize }
+        - path: { type: Exact, value: /token }
+        - path: { type: Exact, value: /revoke }
+        - path: { type: Exact, value: /register }
+        - path: { type: Exact, value: /.well-known/oauth-authorization-server }
       backendRefs:
         - { name: api, port: 8080 }
 ---

@@ -52,8 +52,11 @@ pub struct ReadingBatch {
     pub device_id: uuid::Uuid,
     /// Workspace of the device.
     pub workspace_id: uuid::Uuid,
-    /// Receive time at the server (devices send no reliable clock).
+    /// Receive time at the server (most devices send no usable clock).
     pub received_at: chrono::DateTime<chrono::Utc>,
+    /// Time from the device, when its format carries one (RAPT `created_date`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device_time: Option<chrono::DateTime<chrono::Utc>>,
     /// The values.
     pub readings: Vec<Reading>,
 }
