@@ -96,6 +96,13 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
     setAttempt((n) => n + 1);
   }, []);
 
+  // The panel stays mounted (no loading state), so that its save message does not disappear.
+  const onTargetSaved = useCallback(() => {
+    invalidatePreview();
+    setScaled(null);
+    setAttempt((n) => n + 1);
+  }, [invalidatePreview]);
+
   const lines = useMemo(
     () => (load.kind === 'ready' ? buildLines(text, load.version, scaled) : []),
     [load, scaled, text],
@@ -197,7 +204,11 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
       />
       {load.kind === 'ready' && !forbidden && (
         <div className="screen-e47">
-          <TargetAdjustPanel workspaceId={workspaceId} versionId={versionId} />
+          <TargetAdjustPanel
+            workspaceId={workspaceId}
+            versionId={versionId}
+            onSaved={onTargetSaved}
+          />
         </div>
       )}
     </>
