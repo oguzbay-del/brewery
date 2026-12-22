@@ -21,6 +21,7 @@ pub mod hops;
 pub mod manual;
 pub mod mash;
 pub mod recipe;
+pub mod scale;
 pub mod trigger;
 pub mod units;
 pub mod water;

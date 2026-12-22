@@ -2675,9 +2675,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Previews a recipe scaled by a factor or to a new batch volume. Nothing is saved: send the
-         *     lines in a patch to a draft to keep them.
-         *     TODO: rounding of small amounts comes with the scaling screen (stage 3).
+         * Previews a recipe scaled to a new batch volume and, optionally, to another equipment
+         *     profile (formuller/07 §4). The engine scales the lines: in `target` mode mash grain by
+         *     `r·η0/η1`, then the OG and the IBU of the source recipe are reached with the target
+         *     equipment; in `ratio` mode every line by `r`. Nothing is saved: send the lines in a patch to
+         *     a draft to keep them.
+         *     TODO: rounding of small amounts (07 §4.3), salts by the mash and sparge water volumes,
+         *     acid and yeast packs recalculated (07 §4.1) come with the scaling screen.
          */
         post: operations["recipe_version_scale"];
         delete?: never;
@@ -9402,6 +9406,11 @@ export interface components {
             /** @description Notes. */
             notes?: string | null;
         };
+        /**
+         * @description Scaling mode of a scaling preview (formuller/07 §4.1, §4.2).
+         * @enum {string}
+         */
+        RecipeScaleMode: "target" | "ratio";
         /** @description A template with its content. */
         RecipeTemplate: components["schemas"]["RecipeTemplateSummary"] & {
             /** @description Notes (description, food pairing, tips of the source). */
@@ -9691,16 +9700,23 @@ export interface components {
         ScaleBody: {
             /**
              * Format: double
-             * @description Or: the new batch volume, L (the factor is the ratio to the current volume).
+             * @description Or: the new batch volume, L. With `equipment_id` and neither field, the batch volume
+             *     of the equipment.
              */
             batch_volume_l?: number | null;
             /** @description Calculate the scaled recipe with the engine (default true). */
             calculate?: boolean | null;
             /**
+             * Format: uuid
+             * @description Target equipment profile: its efficiency, losses, altitude and hop utilisation are used.
+             */
+            equipment_id?: string | null;
+            /**
              * Format: double
-             * @description Multiply all amounts by this factor.
+             * @description The volume ratio: the new batch volume is the current volume times this factor.
              */
             factor?: number | null;
+            mode?: components["schemas"]["RecipeScaleMode"] | null;
         };
         /** @description A scan code in the body. */
         ScanBody: {
@@ -37144,10 +37160,16 @@ export interface operations {
                      * @example {
                      *       "batch_volume_l": 40,
                      *       "boil_volume_l": 50,
+                     *       "efficiency_pct": 72,
+                     *       "equipment_id": null,
                      *       "factor": 2,
                      *       "fermentables": [],
                      *       "hops": [],
+                     *       "ibu_reached": null,
+                     *       "mash_snapshot": null,
                      *       "miscs": [],
+                     *       "mode": "ratio",
+                     *       "og_reached": null,
                      *       "summary": null,
                      *       "water_additions": [],
                      *       "yeasts": []
