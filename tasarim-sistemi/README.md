@@ -18,6 +18,7 @@ GRISTORA; ev biracıları ve küçük bira fabrikaları için iPad, iPhone ve we
 - Durum renkleri yalnız durum için: `green` tamam, `yellow` uyarı (açık temada turuncu), `red` hata ve acil, `blue` bilgi ve sistem eylemi. Hiçbiri marka rengi değil; durum her zaman bir kelime veya ikonla birlikte.
 - Seçili satır `tint-soft`. Ayırıcı ve ince kenar `sep`.
 - Grafik serileri `chart-1`…`chart-6` (UIQ-03b): amber, camgöbeği, mor, pembe, koyu arduvaz (koyu temada açık), taş grisi. Her seri sabit bir işaret taşır: daire, kare, üçgen, eşkenar dörtgen, artı, kesikli çizgi; renk tek başına anlam taşımaz, seri adı lejantta veya çizginin ucunda yazılır. Dört temada da `card` üzerinde en az 4.5:1 (en düşük 4.58:1); deuteranopi ve protanopi benzetiminde en yakın iki seri arasında ΔE ≥ 9. Seri renkleri durum rengi değildir: hedef aralığı ve alarm `green`, `yellow`, `red` ile ve kelimeyle gösterilir. Tek seri çizilen grafikte `chart-1` kullanılır; ızgara çizgisi `sep`, eksen yazısı `label2`.
+- Grafik yazısı ve çizgisi `tint-fill` kullanmaz; tek serili grafik `chart-1` ile çizilir. `tint-fill` yalnız dolu alanlardadır.
 - `frame` yalnız konseptteki cihaz çerçevesi ve kapak içindir.
 
 ## Temalar ve erişilebilirlik
@@ -28,6 +29,7 @@ GRISTORA; ev biracıları ve küçük bira fabrikaları için iPad, iPhone ve we
 - Durum hiçbir zaman yalnız renkle anlatılmaz: alarm işaretleri renk + şekil + numara, uyarı kutuları ikon + metin taşır.
 - Yazı boyutu iOS Dinamik Yazı ayarını izler; tablodaki `t-` stilleri varsayılan (Large) boyutlardır. "Hareketi Azalt" açıkken geçiş animasyonları kapanır.
 - Dokunma alanı en az `tap-min` (44 px).
+- Konseptin tema seçicisi yüksek karşıtlığın açık ve koyu halini de gösterir.
 
 ## Tipografi
 
@@ -48,7 +50,20 @@ GRISTORA; ev biracıları ve küçük bira fabrikaları için iPad, iPhone ve we
 - Her ekran dört gezinme tipinden birindedir: sekme kökü, ileri itme (geri düğmesi önceki ekranın adını taşır), sheet (Vazgeç / Kaydet), tam ekran (demleme günü, sihirbaz; çıkış sol üstte). Sheet üstüne sheet açılmaz.
 - Süren demleme her ekranda `BrewReturnBar` ile görünür.
 - Web'de her ekranın kendi adresi vardır; üç seviyeden derin ekranlarda üstte iz yolu.
+- iPhone sekmeleri sabittir: Ana sayfa, Tarifler, Partiler, Fıçılar, Ayarlar; kapalı modülün sekmesi gizlenir (Ev modunda Fıçılar yoktur). İşletmede Saha rolü: Tara, Bugün, Fıçılar, Bildirimler.
+- İçerik sütunu `content-min` (480 px) altına inmez.
+- Web'de ⌘K (Windows'ta Ctrl+K) genel aramayı açar. Üzerine gelince çıkan eylem, o eylemin tek yolu olmaz.
 - Uygulamada sistem bileşenleri kullanılır (SwiftUI `TabView`, `NavigationSplitView`, `List`, `Toggle`, `Picker`); buradaki bileşenler web uygulaması ve konsept için aynı görünümü tanımlar. iOS 26'nın cam (Liquid Glass) görünümü yalnız gezinme katmanında ve sistemden gelir; içerikte ve operatör görünümünde cam kullanılmaz.
+
+## Yerleşim ve taşma
+
+- Kart ve hücrede sabit yükseklik yok; `min-height` kullanılır, büyük yazıda aşağı esner.
+- Grid ve Flex çocuklarında `min-width: 0`; SwiftUI'da dar alanda `ViewThatFits`.
+- Başlık ve uyarı alt satıra sarar; dar ikili satır dikey olur; sekme kesilmez, kayar; geniş tablo sayfayı değil kendini kaydırır.
+- Sayı ile birim arasında bölünmez boşluk (`21,0\u00a0°C`).
+- Yüzen bar (`BrewReturnBar`) içeriği örtmez (`safeAreaInset`).
+- Grafik etiketi veri çizgisine binmez; sığmıyorsa üst özet şeridi veya tek ipucu balonu.
+- Sınama: uzun Türkçe metin, iOS `AX1`, web %150 ve %200 yakınlaştırma, 768 px.
 
 ## Giriş düğmeleri ve iç araçlar
 
@@ -61,10 +76,12 @@ GRISTORA; ev biracıları ve küçük bira fabrikaları için iPad, iPhone ve we
 - Renk yalnız sapmada: `AlarmMark` 1 acil (`hp-a1`, kare), 2 uyarı (`hp-a2`, eşkenar dörtgen), 3 bilgi (`hp-a3`, daire). Yanıp sönme yalnız onaylanmamış acil alarmda.
 - Değerlerin yanında küçük ölçek: ray `hp-track`, normal aralık `hp-band`.
 - Bildirim öncelikleri aynı üç seviyeyi kullanır.
+- Onay düğmeleri en az `tap-min` (44 px).
+- Sensör verisi eskimişse kartta ikon ve "Veri eski · saat" yazar; alarm rengi kullanılmaz.
 
 ## Baskı
 
-- Yazdırılan formlar (brew sheet, tank turu, etiket) temadan bağımsızdır: her zaman beyaz kağıt üzerinde siyah. Kağıt boyutu bölgeye göre (US Letter, diğerleri A4). Formdaki QR kod taramayı doğru partiye bağlar. Fıçı, tank ve lot QR etiketi de aynı kuralla basılır; kodun yanında okunur seri numarası veya lot kodu bulunur.
+- Yazdırılan formlar (brew sheet, tank turu, etiket) temadan bağımsızdır: her zaman beyaz kağıt üzerinde siyah (yalnız marka sembolü Forest Green olabilir). Kağıt boyutu bölgeye göre (US Letter, diğerleri A4). Formdaki QR kod taramayı doğru partiye bağlar. Fıçı, tank ve lot QR etiketi de aynı kuralla basılır; kodun yanında okunur seri numarası veya lot kodu bulunur.
 
 ## İkonlar ve logo
 

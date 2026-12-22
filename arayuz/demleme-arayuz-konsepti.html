@@ -7,7 +7,7 @@
 :root{
   --bg:#f2f2f7; --card:#ffffff; --fill:#e5e5ea; --fill2:#f2f2f7; --sep:rgba(60,60,67,.18);
   --label:#000000; --label2:rgba(60,60,67,.75); --label3:rgba(60,60,67,.35);
-  --tint:#985600; --tint-fill:#F4A261; --tint-ink:#1a1206; --tint-soft:rgba(152,86,0,.13);
+  --tint:#985600; --tint-fill:#F4A261; --chart-1:#a35a00; --tint-ink:#1a1206; --tint-soft:rgba(152,86,0,.13);
   --green:#1d7233; --yellow:#a04800; --red:#c40013; --blue:#0066cc;
   --frame:#1d1d1f; --lock1:#2b2f3a; --lock2:#52423a;
   --sys:-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", "Segoe UI", system-ui, sans-serif;
@@ -15,16 +15,16 @@
   --mono:"SF Mono", ui-monospace, Menlo, Consolas, monospace;
   color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]):not([data-theme="contrast"]){
   --bg:#000000; --card:#1c1c1e; --fill:#2c2c2e; --fill2:#1c1c1e; --sep:rgba(84,84,88,.6);
   --label:#ffffff; --label2:rgba(235,235,245,.62); --label3:rgba(235,235,245,.32);
-  --tint:#F4A261; --tint-fill:#F4A261; --tint-ink:#1a1206; --tint-soft:rgba(244,162,97,.18);
+  --tint:#F4A261; --tint-fill:#F4A261; --chart-1:#f4a261; --tint-ink:#1a1206; --tint-soft:rgba(244,162,97,.18);
   --green:#30d158; --yellow:#ffd60a; --red:#ff453a; --blue:#0a84ff;
   --frame:#3a3a3c; color-scheme:dark}}
-:root[data-theme="dark"]{
+:root[data-theme="dark"],:root[data-theme="contrast-dark"]{
   --bg:#000000; --card:#1c1c1e; --fill:#2c2c2e; --fill2:#1c1c1e; --sep:rgba(84,84,88,.6);
   --label:#ffffff; --label2:rgba(235,235,245,.62); --label3:rgba(235,235,245,.32);
-  --tint:#F4A261; --tint-fill:#F4A261; --tint-ink:#1a1206; --tint-soft:rgba(244,162,97,.18);
+  --tint:#F4A261; --tint-fill:#F4A261; --chart-1:#f4a261; --tint-ink:#1a1206; --tint-soft:rgba(244,162,97,.18);
   --green:#30d158; --yellow:#ffd60a; --red:#ff453a; --blue:#0a84ff;
   --frame:#3a3a3c; color-scheme:dark}
 
@@ -56,8 +56,8 @@ ul.clean{margin:0;padding-left:18px;display:grid;gap:4px}
 
 /* operator (high-performance) view: ISA-101 inspired */
 .hp{--hp-bg:#cfd0d2;--hp-tile:#e2e3e5;--hp-ink:#1d1d1f;--hp-ink2:#4a4a4f;--hp-track:#b4b5b8;--hp-band:#f7f7f8;--hp-a1:#c4001a;--hp-a2:#9a4d00;--hp-a3:#086f86;--hp-a2-ink:#ffffff;background:var(--hp-bg);color:var(--hp-ink)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .hp{--hp-bg:#2b2c2e;--hp-tile:#3a3b3e;--hp-ink:#e6e6e8;--hp-ink2:#a9a9ad;--hp-track:#55565a;--hp-band:#8e8f93;--hp-a1:#ff5a5f;--hp-a2:#ffb340;--hp-a3:#52c7e0;--hp-a2-ink:#111111}}
-:root[data-theme="dark"] .hp{--hp-bg:#2b2c2e;--hp-tile:#3a3b3e;--hp-ink:#e6e6e8;--hp-ink2:#a9a9ad;--hp-track:#55565a;--hp-band:#8e8f93;--hp-a1:#ff5a5f;--hp-a2:#ffb340;--hp-a3:#52c7e0;--hp-a2-ink:#111111}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]):not([data-theme="contrast"]) .hp{--hp-bg:#2b2c2e;--hp-tile:#3a3b3e;--hp-ink:#e6e6e8;--hp-ink2:#a9a9ad;--hp-track:#55565a;--hp-band:#8e8f93;--hp-a1:#ff5a5f;--hp-a2:#ffb340;--hp-a3:#52c7e0;--hp-a2-ink:#111111}}
+:root[data-theme="dark"] .hp,:root[data-theme="contrast-dark"] .hp{--hp-bg:#2b2c2e;--hp-tile:#3a3b3e;--hp-ink:#e6e6e8;--hp-ink2:#a9a9ad;--hp-track:#55565a;--hp-band:#8e8f93;--hp-a1:#ff5a5f;--hp-a2:#ffb340;--hp-a3:#52c7e0;--hp-a2-ink:#111111}
 .ipad .scr.hp{background:var(--hp-bg)}
 .lvl{--hp-a1:#c4001a;--hp-a2:#9a4d00;--hp-a3:#086f86;--hp-a2-ink:#ffffff}
 .backpill{margin:0 10px 6px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;background:var(--tint-fill);color:var(--tint-ink);font-size:12.5px;font-weight:600}
@@ -109,8 +109,8 @@ ul.clean{margin:0;padding-left:18px;display:grid;gap:4px}
 .mdmap[data-mode="ev"] .mdc[data-ev="K"],.mdmap[data-mode="ev"] .mdc[data-ev="KA"]{background:transparent;color:var(--label3);border-style:dotted}
 .mdkey{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--label2)}
 .mdkey i{display:inline-block;width:22px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-1px;border:1px solid var(--sep);background:var(--card)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .lvl{--hp-a1:#ff5a5f;--hp-a2:#ffb340;--hp-a3:#52c7e0;--hp-a2-ink:#111111}}
-:root[data-theme="dark"] .lvl{--hp-a1:#ff5a5f;--hp-a2:#ffb340;--hp-a3:#52c7e0;--hp-a2-ink:#111111}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]):not([data-theme="contrast"]) .lvl{--hp-a1:#ff5a5f;--hp-a2:#ffb340;--hp-a3:#52c7e0;--hp-a2-ink:#111111}}
+:root[data-theme="dark"] .lvl,:root[data-theme="contrast-dark"] .lvl{--hp-a1:#ff5a5f;--hp-a2:#ffb340;--hp-a3:#52c7e0;--hp-a2-ink:#111111}
 .edm{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;flex:none;color:#fff;font-weight:700;font-size:16px;line-height:1}
 .edm.rm{background:var(--red)} .edm.ad{background:var(--green)}
 .grip{margin-left:auto;color:var(--label3);font-size:18px;line-height:1;letter-spacing:-1px}
@@ -122,7 +122,7 @@ ul.clean{margin:0;padding-left:18px;display:grid;gap:4px}
 .hprow.done{color:var(--hp-ink2)} .hprow.done .t{text-decoration:line-through}
 .hprow.next{font-weight:700}
 .hprow.al2{box-shadow:inset 4px 0 0 var(--hp-a2)} .hprow.al1{box-shadow:inset 4px 0 0 var(--hp-a1)}
-.hpbtn{font:700 12.5px var(--sys);border:1px solid var(--hp-ink2);border-radius:5px;padding:5px 12px;background:var(--hp-tile);color:var(--hp-ink)}
+.hpbtn{min-height:44px;font:700 12.5px var(--sys);border:1px solid var(--hp-ink2);border-radius:5px;padding:5px 12px;background:var(--hp-tile);color:var(--hp-ink)}
 .hpbtn.pri{background:var(--hp-ink);color:var(--hp-bg);border-color:var(--hp-ink)}
 .hpbox{background:var(--hp-tile);border-radius:6px;padding:10px 12px;display:grid;gap:6px}
 .hpbox h4{margin:0;font-size:11.5px;letter-spacing:.04em;color:var(--hp-ink2)}
@@ -135,7 +135,7 @@ ul.clean{margin:0;padding-left:18px;display:grid;gap:4px}
 .hpmark{display:inline-grid;place-items:center;width:18px;height:18px;font-size:11px;font-weight:800;color:#fff;border-radius:2px}
 .hpmark.a1{background:var(--hp-a1)} .hpmark.a2{background:var(--hp-a2);color:var(--hp-a2-ink,#111);transform:rotate(45deg) scale(.82)} .hpmark.a3{background:var(--hp-a3);border-radius:50%}
 .hpmark.a2>*{transform:rotate(-45deg)}
-.hp .ack{font-size:11.5px;font-weight:700;border:1px solid var(--hp-ink2);border-radius:4px;padding:2px 8px;color:var(--hp-ink)}
+.hp .ack{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;border:1px solid var(--hp-ink2);border-radius:4px;padding:2px 8px;color:var(--hp-ink)}
 .hpgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px}
 .hptile{background:var(--hp-tile);border-radius:6px;padding:10px 12px;display:grid;gap:4px;border:2px solid transparent;min-width:0}
 .hptile .hd{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700;color:var(--hp-ink2);letter-spacing:.03em}
@@ -154,7 +154,7 @@ ul.clean{margin:0;padding-left:18px;display:grid;gap:4px}
 .flowfig figcaption{font-size:13px;color:var(--label2);max-width:90ch}
 svg.flow{display:block;width:100%;min-width:900px;height:auto;color:var(--label);font-family:var(--sys)}
 svg.flow .fnode rect{fill:var(--card);stroke:currentColor;stroke-opacity:.22;stroke-width:1}
-svg.flow .fnode.main rect{stroke:var(--tint-fill);stroke-opacity:1;stroke-width:2}
+svg.flow .fnode.main rect{stroke:var(--tint);stroke-opacity:1;stroke-width:2}
 svg.flow .biz rect,svg.flow .fclus.biz > rect{stroke-dasharray:5 4;stroke-opacity:.6}
 svg.flow .fclus > rect{fill:var(--fill2);stroke:currentColor;stroke-opacity:.22}
 svg.flow .nl{font-size:13px;font-weight:600;fill:currentColor}
@@ -162,7 +162,7 @@ svg.flow .ns{font-size:11px;fill:var(--label2)}
 svg.flow .ct{font-size:11px;font-weight:600;fill:var(--label2);text-transform:uppercase;letter-spacing:.04em}
 svg.flow .flink text{font-size:12.5px;fill:var(--tint)}
 svg.flow .e{fill:none;stroke-linejoin:round}
-svg.flow .e.main{stroke:var(--tint-fill);stroke-width:2.5}
+svg.flow .e.main{stroke:var(--tint);stroke-width:2.5}
 svg.flow .e.side{stroke:currentColor;stroke-opacity:.55;stroke-width:1.5}
 svg.flow .el{font-size:11px;fill:var(--label2)}
 svg.flow [data-go]{cursor:pointer}
@@ -185,7 +185,7 @@ svg.flow [data-go]:focus-visible rect{stroke:var(--blue);stroke-width:2.5;stroke
 .iphone.mini .large{font-size:24px}
 .iphone.mini .status{padding:10px 20px 2px;min-height:34px;font-size:12px}
 .iphone.mini .island{height:24px;min-width:76px;top:7px}
-.appicon{width:76px;height:76px;border-radius:18px;background:linear-gradient(160deg,var(--tint-fill),color-mix(in srgb,var(--tint-fill) 60%,#5a2a00));display:grid;place-items:center;color:#fff;font-size:40px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.appicon{width:76px;height:76px;border-radius:18px;background:#0B2F26;display:grid;place-items:center;color:#fff;font-size:40px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
 .siwa{background:var(--label);color:var(--bg);border-radius:12px;padding:12px;text-align:center;font-weight:600;font-size:15px}
 .sigo{background:var(--card);color:var(--label);border:1px solid var(--sep);border-radius:12px;padding:11px;text-align:center;font-weight:600;font-size:15px}
 .ion{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;text-align:center}
@@ -226,7 +226,7 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 .chev{color:var(--label3);font-size:16px}
 .badge{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:#fff;flex:none;font-size:15px}
 .swatch{width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.12)}
-.tabbar{display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px 18px;border-top:1px solid var(--sep);background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(20px)}
+.tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:6px 6px 18px;border-top:1px solid var(--sep);background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(20px)}
 .tabbar span{display:grid;justify-items:center;gap:2px;font-size:10px;color:var(--label2)}
 .tabbar span .ico{font-size:22px}
 .tabbar span.on{color:var(--tint)}
@@ -234,8 +234,8 @@ button:focus-visible,[tabindex]:focus-visible,a:focus-visible{outline:3px solid 
 .btn.fill{background:var(--tint-fill);color:var(--tint-ink)}
 .btn.big{width:100%;padding:15px;font-size:17px;border-radius:14px}
 .btn.sm{font-size:13px;padding:6px 11px;border-radius:9px}
-.mini-seg{display:flex;gap:2px;padding:2px;border-radius:9px;background:var(--fill)}
-.mini-seg span{flex:1;text-align:center;font-size:12.5px;font-weight:500;padding:5px 8px;border-radius:7px;white-space:nowrap}
+.mini-seg{display:flex;overflow-x:auto;gap:2px;padding:2px;border-radius:9px;background:var(--fill)}
+.mini-seg span{flex:1 0 auto;text-align:center;font-size:12.5px;font-weight:500;padding:5px 8px;border-radius:7px;white-space:nowrap}
 .mini-seg span.on{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.12);font-weight:600}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px 10px}
 .stat{background:var(--card);border-radius:12px;padding:8px 6px;text-align:center;display:grid}
@@ -380,8 +380,10 @@ table.ing td.r,table.ing th.r{text-align:right}
 .paper th,.paper td{color:var(--ink)}
 .badge[style*="var(--tint-fill)"]{color:var(--tint-ink)}
 .paper h4{margin:0;font-size:17px}
-@media (prefers-contrast: more){:root:not([data-theme="dark"]){--tint:#8a4d00;--tint-fill:#8a4d00;--tint-ink:#ffffff;--label2:rgba(60,60,67,.85);--sep:rgba(60,60,67,.45)}}
-.themesw{justify-self:start}
+@media (prefers-contrast: more){:root:not([data-theme="dark"]):not([data-theme="contrast-dark"]){--tint:#8a4d00;--tint-fill:#8a4d00;--tint-ink:#ffffff;--label2:rgba(60,60,67,.85);--sep:rgba(60,60,67,.45)}}
+.themesw{justify-self:start;flex-wrap:wrap}
+:root[data-theme="contrast"]{--tint:#8a4d00;--tint-fill:#8a4d00;--tint-ink:#ffffff;--label2:rgba(60,60,67,.85);--sep:rgba(60,60,67,.45);color-scheme:light}
+:root[data-theme="contrast-dark"]{--tint:#ffc266;--tint-fill:#ffc266;--tint-ink:#000000;--label2:rgba(235,235,245,.85);--sep:rgba(235,235,245,.45)}
 .paper .ph{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:10px}
 .paper .qr{width:58px;height:58px;flex:none;background:repeating-linear-gradient(90deg,#111 0 4px,#fff 4px 7px),repeating-linear-gradient(0deg,#111 0 3px,#fff 3px 8px);background-blend-mode:difference;border:3px solid #111}
 .paper table{width:100%;border-collapse:collapse}
@@ -414,7 +416,7 @@ table.cmp td:first-child{font-weight:600}
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-8.5z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/></symbol><symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 8V5h3M17 5h3v3M20 16v3h-3M7 19H4v-3M7 12h10"/></symbol><symbol id="i-keg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="3" width="12" height="18" rx="4"/><path d="M6 9h12M6 15h12"/></symbol><symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3-1-3 0-6 1-8.5z"/></symbol>
   <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M12 3c4 2 6 5 6 9a6 6 0 0 1-12 0c0-4 2-7 6-9z"/><path d="M12 7v13M9 11l3 2 3-2M9 15l3 2 3-2"/></symbol>
   <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></symbol>
@@ -448,7 +450,7 @@ table.cmp td:first-child{font-weight:600}
   <h1>GRISTORA Arayüz Konsepti</h1>
   <p class="lead">iPad ve iPhone için native SwiftUI uygulaması (Apple Watch ileride opsiyonel); masaüstünde (Mac ve PC) aynı özellikleri taşıyan web uygulaması. Ekranlar Apple'ın tasarım ilkelerine (HIG) göre çizildi ve her biri benzer işi yapan bir Apple uygulamasından fikir alıyor.</p>
   <div class="row"><span class="chip">Örnek tarif: <b>Citra Pale Ale</b> · 23 L · OG 1.052 · 38 IBU · 7 SRM</span><span class="chip">Tüm değerler örnektir</span></div>
-  <div class="row"><span style="font-size:13px;color:var(--label2)">Görünüm</span><div class="seg themesw" role="group" aria-label="Görünüm"><button data-th="system" aria-pressed="true">Sistem</button><button data-th="light" aria-pressed="false">Açık</button><button data-th="dark" aria-pressed="false">Koyu</button></div></div>
+  <div class="row"><span style="font-size:13px;color:var(--label2)">Görünüm</span><div class="seg themesw" role="group" aria-label="Görünüm"><button data-th="system" aria-pressed="true">Sistem</button><button data-th="light" aria-pressed="false">Açık</button><button data-th="dark" aria-pressed="false">Koyu</button><button data-th="contrast" aria-pressed="false">Yüksek karşıtlık · açık</button><button data-th="contrast-dark" aria-pressed="false">Yüksek karşıtlık · koyu</button></div></div>
 </header>
 
 <section>
@@ -533,7 +535,7 @@ table.cmp td:first-child{font-weight:600}
   <span class="eyebrow">Ekran akışı</span>
   <h2>Ekranlar arası geçiş</h2>
   <p class="lead">Ana iş akışı soldan sağa: tarif → parti → demleme → fermantasyon → özet; özetteki tadım notu tarifin yeni sürümüne döner. Kutulara tıklayınca ilgili ekran açılır.</p>
-  <div class="row"><span class="chip"><svg width="26" height="10" aria-hidden="true"><line x1="0" y1="5" x2="26" y2="5" stroke="var(--tint-fill)" stroke-width="2.5"/></svg> ana akış</span><span class="chip"><svg width="26" height="10" aria-hidden="true"><line x1="0" y1="5" x2="26" y2="5" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5"/></svg> yan ekran, sayfa</span><span class="chip"><svg width="26" height="12" aria-hidden="true"><rect x="1" y="1" width="24" height="10" rx="3" fill="none" stroke="currentColor" stroke-dasharray="3 2"/></svg> yalnız İşletme modu</span></div>
+  <div class="row"><span class="chip"><svg width="26" height="10" aria-hidden="true"><line x1="0" y1="5" x2="26" y2="5" stroke="var(--tint)" stroke-width="2.5"/></svg> ana akış</span><span class="chip"><svg width="26" height="10" aria-hidden="true"><line x1="0" y1="5" x2="26" y2="5" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5"/></svg> yan ekran, sayfa</span><span class="chip"><svg width="26" height="12" aria-hidden="true"><rect x="1" y="1" width="24" height="10" rx="3" fill="none" stroke="currentColor" stroke-dasharray="3 2"/></svg> yalnız İşletme modu</span></div>
   <figure class="flowfig"><div class="scroller"><svg viewBox="0 36 1300 484" role="group" aria-label="Ana iş akışı: tarif, parti başlatma, demleme günü, fermantasyon, parti özeti ve geri dönüş" class="flow"><defs><marker id="ah-main" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--tint-fill)"/></marker><marker id="ah-side" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor" opacity=".55"/></marker></defs><path d="M150 170 L168 170 L168 246 L188 246" class="e side" marker-end="url(#ah-side)"/><path d="M150 256 L188 256" class="e side" marker-end="url(#ah-side)"/><path d="M150 345 L168 345 L168 266 L188 266" class="e side" marker-end="url(#ah-side)"/><path d="M265 220 L265 228" class="e side" marker-end="url(#ah-side)"/><path d="M340 256 L528 256" class="e main" marker-end="url(#ah-main)"/><text x="435" y="248" text-anchor="middle" class="el">Demlemeyi başlat</text><path d="M300 282 L300 350 L378 350" class="e side" marker-end="url(#ah-side)"/><text x="306" y="318" text-anchor="start" class="el">onaya gönder</text><path d="M490 350 L560 350 L560 284" class="e side" marker-end="url(#ah-side)"/><text x="494" y="342" text-anchor="start" class="el">onaylı</text><path d="M600 230 L600 178" class="e side" marker-end="url(#ah-side)"/><text x="606" y="214" text-anchor="start" class="el">takvime ekler</text><path d="M630 282 L630 358" class="e side" marker-end="url(#ah-side)"/><text x="636" y="326" text-anchor="start" class="el">ayırır</text><path d="M600 440 L600 402" class="e side" marker-end="url(#ah-side)"/><text x="606" y="426" text-anchor="start" class="el">giriş</text><path d="M670 256 L708 256" class="e main" marker-end="url(#ah-main)"/><path d="M780 230 L780 178" class="e side" marker-end="url(#ah-side)"/><text x="786" y="214" text-anchor="start" class="el">aynı sayaçlar</text><path d="M760 282 L760 358" class="e side" marker-end="url(#ah-side)"/><text x="766" y="326" text-anchor="start" class="el">yazdır</text><path d="M800 360 L800 284" class="e side" marker-end="url(#ah-side)"/><text x="806" y="340" text-anchor="start" class="el">tara, düzelt</text><path d="M850 256 L888 256" class="e main" marker-end="url(#ah-main)"/><path d="M960 172 L960 228" class="e side" marker-end="url(#ah-side)"/><text x="966" y="214" text-anchor="start" class="el">ölçüm, adım, uyarı</text><path d="M960 282 L960 348" class="e side" marker-end="url(#ah-side)"/><path d="M1030 256 L1098 256" class="e main" marker-end="url(#ah-main)"/><text x="1036" y="248" text-anchor="start" class="el">ambalaj (ev)</text><path d="M1030 270 L1070 270 L1070 380 L1098 380" class="e side" marker-end="url(#ah-side)"/><text x="1074" y="330" text-anchor="start" class="el">transfer</text><path d="M1175 360 L1175 284" class="e side" marker-end="url(#ah-side)"/><path d="M1250 256 L1280 256 L1280 505 L265 505 L265 284" class="e main" marker-end="url(#ah-main)"/><text x="700" y="498" text-anchor="middle" class="el">tadım notu → yeni tarif sürümü</text><g class="fnode" data-go="wiz" tabindex="0" role="button" aria-label="Sihirbaz ekranını aç"><rect x="20" y="150" width="130" height="40" rx="10"/><text x="85" y="174.5" text-anchor="middle" class="nl">Sihirbaz</text></g><g class="fnode" data-go="im" tabindex="0" role="button" aria-label="İçe aktarma ekranını aç"><rect x="20" y="236" width="130" height="40" rx="10"/><text x="85" y="260.5" text-anchor="middle" class="nl">İçe aktarma</text></g><g class="fnode" data-go="rl" tabindex="0" role="button" aria-label="Tarif listesi ekranını aç"><rect x="20" y="322" width="130" height="46" rx="10"/><text x="85" y="340" text-anchor="middle" class="nl">Tarif listesi</text><text x="85" y="355" text-anchor="middle" class="ns">şablon, mevcut tarif</text></g><g class="fnode main" data-go="ed" tabindex="0" role="button" aria-label="Tarif editörü ekranını aç"><rect x="190" y="230" width="150" height="52" rx="10"/><text x="265" y="251" text-anchor="middle" class="nl">Tarif editörü</text><text x="265" y="266" text-anchor="middle" class="ns">sürümlü</text></g><g class="fclus"><rect x="178" y="46" width="196" height="174" rx="12"/><text x="190" y="65" class="ct">Editörden açılan</text><g class="flink" data-go="wa" tabindex="0" role="button" aria-label="Su ve pH · Su raporu ekranını aç"><text x="190" y="89">Su ve pH · Su raporu ›</text></g><g class="flink" data-go="mm" tabindex="0" role="button" aria-label="Mash ve maya ekranını aç"><text x="190" y="113">Mash ve maya ›</text></g><g class="flink" data-go="ci" tabindex="0" role="button" aria-label="Malzeme · Kendi malzemen ekranını aç"><text x="190" y="137">Malzeme · Kendi malzemen ›</text></g><g class="flink" data-go="sc" tabindex="0" role="button" aria-label="Ölçekleme ekranını aç"><text x="190" y="161">Ölçekleme ›</text></g><g class="flink" data-go="hw" tabindex="0" role="button" aria-label="Nasıl hesaplandı ekranını aç"><text x="190" y="185">Nasıl hesaplandı ›</text></g><g class="flink" data-go="sg" tabindex="0" role="button" aria-label="Stil kılavuzları ekranını aç"><text x="190" y="209">Stil kılavuzları ›</text></g></g><g class="fnode biz" data-go="ap" tabindex="0" role="button" aria-label="Onaylar ekranını aç"><rect x="380" y="330" width="110" height="40" rx="10"/><text x="435" y="354.5" text-anchor="middle" class="nl">Onaylar</text></g><g class="fnode main" data-go="pb" tabindex="0" role="button" aria-label="Parti başlatma ekranını aç"><rect x="530" y="230" width="140" height="52" rx="10"/><text x="600" y="251" text-anchor="middle" class="nl">Parti başlatma</text><text x="600" y="266" text-anchor="middle" class="ns">tarih, ekipman, tank</text></g><g class="fnode" data-go="cal" tabindex="0" role="button" aria-label="Takvim ekranını aç"><rect x="540" y="140" width="120" height="36" rx="10"/><text x="600" y="162.5" text-anchor="middle" class="nl">Takvim</text></g><g class="fnode" data-go="inv" tabindex="0" role="button" aria-label="Stok ekranını aç"><rect x="530" y="360" width="140" height="40" rx="10"/><text x="600" y="384.5" text-anchor="middle" class="nl">Stok</text></g><g class="fnode" data-go="rcv" tabindex="0" role="button" aria-label="Mal kabul ve sayım ekranını aç"><rect x="530" y="440" width="140" height="40" rx="10"/><text x="600" y="464.5" text-anchor="middle" class="nl">Mal kabul ve sayım</text></g><g class="fnode main" data-go="bd" tabindex="0" role="button" aria-label="Demleme günü ekranını aç"><rect x="710" y="230" width="140" height="52" rx="10"/><text x="780" y="251" text-anchor="middle" class="nl">Demleme günü</text><text x="780" y="266" text-anchor="middle" class="ns">sayaçlar, ölçümler</text></g><g class="fnode" data-go="bd" tabindex="0" role="button" aria-label="Live Activity ekranını aç"><rect x="710" y="140" width="140" height="36" rx="10"/><text x="780" y="162.5" text-anchor="middle" class="nl">Live Activity</text></g><g class="fnode" data-go="pp" tabindex="0" role="button" aria-label="Kağıt ve düzeltme ekranını aç"><rect x="710" y="360" width="140" height="40" rx="10"/><text x="780" y="384.5" text-anchor="middle" class="nl">Kağıt ve düzeltme</text></g><g class="fnode main" data-go="fe" tabindex="0" role="button" aria-label="Fermantasyon ekranını aç"><rect x="890" y="230" width="140" height="52" rx="10"/><text x="960" y="251" text-anchor="middle" class="nl">Fermantasyon</text><text x="960" y="266" text-anchor="middle" class="ns">grafik, görevler</text></g><g class="fclus"><rect x="880" y="70" width="160" height="102" rx="12"/><text x="892" y="89" class="ct">Ölçüm ve kurallar</text><g class="flink" data-go="fp" tabindex="0" role="button" aria-label="Fermantasyon profili ekranını aç"><text x="892" y="113">Fermantasyon profili ›</text></g><g class="flink" data-go="dv" tabindex="0" role="button" aria-label="Cihazlar ekranını aç"><text x="892" y="137">Cihazlar ›</text></g><g class="flink" data-go="ru" tabindex="0" role="button" aria-label="Uyarı kuralları ekranını aç"><text x="892" y="161">Uyarı kuralları ›</text></g></g><g class="fclus biz"><rect x="880" y="350" width="160" height="126" rx="12"/><text x="892" y="369" class="ct">Tank işleri</text><g class="flink" data-go="tk" tabindex="0" role="button" aria-label="Tank detayı ekranını aç"><text x="892" y="393">Tank detayı ›</text></g><g class="flink" data-go="mv" tabindex="0" role="button" aria-label="Tank hareketi ekranını aç"><text x="892" y="417">Tank hareketi ›</text></g><g class="flink" data-go="qa" tabindex="0" role="button" aria-label="Kalite · Sapma ekranını aç"><text x="892" y="441">Kalite · Sapma ›</text></g><g class="flink" data-go="sh" tabindex="0" role="button" aria-label="Saha (iPhone) ekranını aç"><text x="892" y="465">Saha (iPhone) ›</text></g></g><g class="fnode main" data-go="bs" tabindex="0" role="button" aria-label="Parti özeti ekranını aç"><rect x="1100" y="230" width="150" height="52" rx="10"/><text x="1175" y="251" text-anchor="middle" class="nl">Parti özeti</text><text x="1175" y="266" text-anchor="middle" class="ns">tadım, plan–gerçek</text></g><g class="fnode biz" data-go="cip" tabindex="0" role="button" aria-label="CIP ve ambalaj ekranını aç"><rect x="1100" y="360" width="150" height="40" rx="10"/><text x="1175" y="384.5" text-anchor="middle" class="nl">CIP ve ambalaj</text></g><g class="fclus biz"><rect x="1090" y="420" width="170" height="78" rx="12"/><text x="1102" y="439" class="ct">Ambalajdan sonra</text><g class="flink" data-go="lb" tabindex="0" role="button" aria-label="Etiket ekranını aç"><text x="1102" y="463">Etiket ›</text></g><g class="flink" data-go="kg" tabindex="0" role="button" aria-label="Fıçılar ekranını aç"><text x="1176" y="463">Fıçılar ›</text></g><g class="flink" data-go="lt" tabindex="0" role="button" aria-label="İzlenebilirlik ekranını aç"><text x="1102" y="487">İzlenebilirlik ›</text></g></g></svg></div>
     <figcaption>Ev modunda kesikli kutular yok: tarif doğrudan partiye, fermantasyon doğrudan parti özetine gider. İşletme modunda tarif onaydan geçer, fermantasyondan sonra tank hareketi, kalite ve CIP ve ambalaj ekranları devreye girer; ambalajdan sonra fıçılar izlenir, sahadaki tarama iPhone'un Saha ekranından yapılır.</figcaption></figure>
   <h3>Parti durumları</h3>
@@ -544,7 +546,7 @@ table.cmp td:first-child{font-weight:600}
     <thead><tr><th>Giriş</th><th>Açılan ekran</th><th>Not</th></tr></thead>
     <tbody>
       <tr><td>İlk açılış</td><td><a href="#" data-go="ob">İlk açılış</a> → <a href="#" data-go="eqw">Ekipman sihirbazı</a></td><td>Giriş, mod ve bölge seçilir</td></tr>
-      <tr><td>Uygulama simgesi · Ev</td><td><a href="#" data-go="rl">Tarif listesi</a>; aktif parti varsa üstte kartı</td><td>iPhone sekmeleri: Tarifler, Demle, Fermantasyon, Stok</td></tr>
+      <tr><td>Uygulama simgesi · Ev</td><td><a href="#" data-go="rl">Tarif listesi</a>; aktif parti varsa üstte kartı</td><td>iPhone sekmeleri: Ana sayfa, Tarifler, Partiler, Ayarlar (İşletmede ayrıca Fıçılar; Saha rolünde Tara, Bugün, Fıçılar, Bildirimler)</td></tr>
       <tr><td>Uygulama simgesi · İşletme</td><td>Role göre: Operatör <a href="#" data-go="td">Bugün</a>, Brewmaster <a href="#" data-go="pr">Üretim panosu</a>, Kalite <a href="#" data-go="ap">Onaylar</a>, Saha (iPhone) <a href="#" data-go="sh">Tara</a></td><td>Ortak cihazda önce <a href="#" data-go="us">Kullanıcı değiştir</a>; açılış ekranı rolde ayarlanır; iPhone yalnız <a href="#" data-go="md">cihaz ayrımındaki</a> ekranları gösterir</td></tr>
       <tr><td>Bildirim</td><td><a href="#" data-go="bd">Demleme günü</a> (hop alarmı), <a href="#" data-go="fe">Fermantasyon</a> (kural uyarısı), <a href="#" data-go="ap">Onaylar</a></td><td>Bildirim ilgili partinin ilgili adımına açılır; kime ve ne zaman gideceği <a href="#" data-go="nt">Bildirim yönlendirme</a>de</td></tr>
       <tr><td>Live Activity</td><td><a href="#" data-go="bd">Demleme günü</a></td><td>Kilit ekranından adım onayı uygulamayı açmadan yazılır</td></tr>
@@ -689,10 +691,10 @@ table.cmp td:first-child{font-weight:600}
 
   <!-- EDITOR -->
   <div id="pane-ed" role="tabpanel" aria-labelledby="tab-ed" hidden>
-    <div class="devices">
+    <div class="devices" style="grid-template-columns:minmax(0,1fr)">
       <div>
         <div class="devlabel">iPAD / WEB · kenar çubuğu + içerik + Inspector</div>
-        <div class="scroller"><div class="ipad"><div class="scr">
+        <div class="scroller"><div class="ipad" style="min-width:1060px"><div class="scr">
           <div class="ipadstatus"><span>09:41</span><span>%84</span></div>
           <div class="split">
             <div class="sidebar">
@@ -711,14 +713,14 @@ table.cmp td:first-child{font-weight:600}
             </div>
             <div class="content">
               <div class="toolbar"><div class="toolbar icons"><svg class="ico"><use href="#i-sidebar"/></svg></div><div class="icons"><svg class="ico"><use href="#i-slider"/></svg><svg class="ico"><use href="#i-share"/></svg><svg class="ico"><use href="#i-plus"/></svg></div></div>
-              <div style="display:grid;gap:2px"><span style="font-size:28px;font-weight:700;letter-spacing:-.02em">Citra Pale Ale</span><span style="color:var(--label2);font-size:13px">All grain · 23 L · verim %72 · sürüm 3</span></div>
+              <div style="display:grid;gap:6px"><div class="row" style="gap:10px;flex-wrap:wrap"><span style="font-size:28px;font-weight:700;letter-spacing:-.02em">Citra Pale Ale</span><span class="chip"><span class="swatch" style="display:inline-block;background:#d8952f;vertical-align:-2px"></span> 7 SRM · 14 EBC</span></div><div class="row" style="gap:6px;flex-wrap:wrap"><span style="color:var(--label2);font-size:13px">All grain</span><button class="btn sm">23 L · Ölçekle</button><button class="btn sm">Sürüm 3</button><button class="btn sm">Verim %72</button></div></div>
               <div class="mini-seg"><span class="on">Malt</span><span>Hop</span><span>Maya</span><span>Su</span><span>Mash</span><span>Fermantasyon</span><span>Notlar</span></div>
               <table class="ing">
                 <thead><tr><th>Malt</th><th class="r">Miktar</th><th class="r">%</th><th class="r">Renk</th></tr></thead>
                 <tbody>
-                  <tr><td><span class="row" style="gap:8px"><span class="swatch" style="background:#f2d27a"></span>Pale Ale malt</span></td><td class="r">4.50 kg</td><td class="r">85.7</td><td class="r">3 °L</td></tr>
-                  <tr><td><span class="row" style="gap:8px"><span class="swatch" style="background:#d9a54c"></span>Munich</span></td><td class="r">0.45 kg</td><td class="r">8.6</td><td class="r">9 °L</td></tr>
-                  <tr><td><span class="row" style="gap:8px"><span class="swatch" style="background:#b8742a"></span>Crystal 40</span></td><td class="r">0.30 kg</td><td class="r">5.7</td><td class="r">40 °L</td></tr>
+                  <tr><td><span class="row" style="gap:8px"><span class="swatch" style="background:#f2d27a"></span>Pale Ale malt<span style="font-size:11.5px;color:var(--label2);border:1px solid var(--sep);border-radius:6px;padding:0 5px">stokta</span></span></td><td class="r">4.50 kg</td><td class="r" style="background:linear-gradient(to left,var(--tint-soft) 85.7%,transparent 0)">85.7</td><td class="r">3 °L</td></tr>
+                  <tr><td><span class="row" style="gap:8px"><span class="swatch" style="background:#d9a54c"></span>Munich<span style="font-size:11.5px;color:var(--label2);border:1px solid var(--sep);border-radius:6px;padding:0 5px">stokta</span></span></td><td class="r">0.45 kg</td><td class="r" style="background:linear-gradient(to left,var(--tint-soft) 8.6%,transparent 0)">8.6</td><td class="r">9 °L</td></tr>
+                  <tr><td><span class="row" style="gap:8px"><span class="swatch" style="background:#b8742a"></span>Crystal 40<span style="font-size:11.5px;color:var(--label2);border:1px solid var(--sep);border-radius:6px;padding:0 5px">stokta</span></span></td><td class="r">0.30 kg</td><td class="r" style="background:linear-gradient(to left,var(--tint-soft) 5.7%,transparent 0)">5.7</td><td class="r">40 °L</td></tr>
                 </tbody>
               </table>
               <div class="row" style="justify-content:space-between"><span style="color:var(--label2);font-size:12.5px">% sütunu düzenlenebilir; miktarlar hedef OG'ye göre hesaplanır.</span><button class="btn sm"><svg class="ico"><use href="#i-plus"/></svg> Malt</button></div>
@@ -728,11 +730,60 @@ table.cmp td:first-child{font-weight:600}
               <h3>Stil</h3>
               <div class="mini-seg"><span class="on">BJCP 2021</span><span>BA</span></div>
               <div style="font-size:13px;font-weight:600">18B American Pale Ale</div>
-              <div class="gauge"><div class="lab"><span>OG</span><span>1.052</span></div><div class="bar"><div class="rng" style="left:30%;width:40%"></div><div class="pt" style="left:48%"></div></div></div>
-              <div class="gauge"><div class="lab"><span>FG</span><span>1.011</span></div><div class="bar"><div class="rng" style="left:25%;width:35%"></div><div class="pt" style="left:40%"></div></div></div>
-              <div class="gauge"><div class="lab"><span>IBU</span><span>38</span></div><div class="bar"><div class="rng" style="left:30%;width:28%"></div><div class="pt" style="left:44%"></div></div></div>
-              <div class="gauge"><div class="lab"><span>Renk</span><span>7 SRM</span></div><div class="bar"><div class="rng" style="left:15%;width:20%"></div><div class="pt" style="left:24%"></div></div></div>
-              <div class="gauge"><div class="lab"><span>Mash pH</span><span>5.62</span></div><div class="bar"><div class="rng" style="left:35%;width:20%"></div><div class="pt warn" style="left:62%"></div></div></div>
+              <div class="gauge"><div class="lab"><span>OG <small style="color:var(--label2)">1.045–1.060</small></span><span>1.052</span></div><div class="bar"><div class="rng" style="left:30%;width:40%"></div><div class="pt" style="left:48%"></div></div></div>
+              <div class="gauge"><div class="lab"><span>FG <small style="color:var(--label2)">1.010–1.015</small></span><span>1.011</span></div><div class="bar"><div class="rng" style="left:25%;width:35%"></div><div class="pt" style="left:40%"></div></div></div>
+              <div class="gauge"><div class="lab"><span>IBU <small style="color:var(--label2)">30–50</small></span><span>38</span></div><div class="bar"><div class="rng" style="left:30%;width:28%"></div><div class="pt" style="left:44%"></div></div></div>
+              <div class="gauge"><div class="lab"><span>Renk <small style="color:var(--label2)">5–10</small></span><span>7 SRM</span></div><div class="bar"><div class="rng" style="left:15%;width:20%"></div><div class="pt" style="left:24%"></div></div></div>
+              <div class="gauge"><div class="lab"><span>Mash pH <small style="color:var(--label2)">5.2–5.6</small></span><span>5.62</span></div><div class="bar"><div class="rng" style="left:35%;width:20%"></div><div class="pt warn" style="left:62%"></div></div></div>
+              <div class="gauge"><div class="lab"><span>Maliyet <small style="color:var(--label2)">maliyet açıksa</small></span><span>$1.84 / L</span></div></div>
+              <h3>Kontrol</h3>
+              <div class="callout warn" style="background:var(--fill2)"><svg class="ico"><use href="#i-warn"/></svg><span>Mash pH yüksek. <b>3.5 mL %88 laktik</b> ekle. <span style="color:var(--tint);font-weight:600">Ekle</span></span></div>
+              <div class="callout info" style="background:var(--fill2)"><svg class="ico"><use href="#i-info"/></svg><span>BA kılavuzunda OG üst sınırı 1.050; bu tarif dışarıda.</span></div>
+            </div>
+          </div>
+        </div></div></div>
+        
+        <div class="devlabel" style="margin-top:18px">WEB 1440 · tarayıcı: iz yolu ve ⌘K ile arama</div>
+        <div class="scroller"><div style="min-width:1060px;border:1px solid var(--sep);border-radius:12px;overflow:hidden;background:var(--bg)"><div class="row" style="justify-content:space-between;padding:8px 14px;background:var(--fill2);border-bottom:1px solid var(--sep);font-size:12.5px;color:var(--label2)"><span>app.gristora.com/recipes/citra-pale-ale</span><span>Tarifler › Citra Pale Ale</span><span class="chip">Ara ⌘K</span></div><div style="display:flex;flex-direction:column;height:600px"><div class="split">
+            <div class="sidebar">
+              <div class="h">Tarifler</div>
+              <a class="on" href="#"><svg class="ico"><use href="#i-book"/></svg>Citra Pale Ale</a>
+              <a href="#"><svg class="ico"><use href="#i-book"/></svg>Kış Porter</a>
+              <a href="#"><svg class="ico"><use href="#i-book"/></svg>Bal Mead</a>
+              <div class="h">Kütüphane</div>
+              <a href="#"><svg class="ico"><use href="#i-drop"/></svg>Maltlar</a>
+              <a href="#"><svg class="ico"><use href="#i-leaf"/></svg>Hoplar</a>
+              <a href="#"><svg class="ico"><use href="#i-flask"/></svg>Mayalar</a>
+              <div class="h">Demleme</div>
+              <a href="#"><svg class="ico"><use href="#i-chart"/></svg>Fermantasyon</a>
+              <a href="#"><svg class="ico"><use href="#i-cart"/></svg>Stok ve alışveriş</a>
+              <a href="#"><svg class="ico"><use href="#i-cal"/></svg>Takvim</a>
+            </div>
+            <div class="content">
+              <div class="toolbar"><div class="toolbar icons"><svg class="ico"><use href="#i-sidebar"/></svg></div><div class="icons"><svg class="ico"><use href="#i-slider"/></svg><svg class="ico"><use href="#i-share"/></svg><svg class="ico"><use href="#i-plus"/></svg></div></div>
+              <div style="display:grid;gap:6px"><div class="row" style="gap:10px;flex-wrap:wrap"><span style="font-size:28px;font-weight:700;letter-spacing:-.02em">Citra Pale Ale</span><span class="chip"><span class="swatch" style="display:inline-block;background:#d8952f;vertical-align:-2px"></span> 7 SRM · 14 EBC</span></div><div class="row" style="gap:6px;flex-wrap:wrap"><span style="color:var(--label2);font-size:13px">All grain</span><button class="btn sm">23 L · Ölçekle</button><button class="btn sm">Sürüm 3</button><button class="btn sm">Verim %72</button></div></div>
+              <div class="mini-seg"><span class="on">Malt</span><span>Hop</span><span>Maya</span><span>Su</span><span>Mash</span><span>Fermantasyon</span><span>Notlar</span></div>
+              <table class="ing">
+                <thead><tr><th>Malt</th><th class="r">Miktar</th><th class="r">%</th><th class="r">Renk</th></tr></thead>
+                <tbody>
+                  <tr><td><span class="row" style="gap:8px"><span class="swatch" style="background:#f2d27a"></span>Pale Ale malt<span style="font-size:11.5px;color:var(--label2);border:1px solid var(--sep);border-radius:6px;padding:0 5px">stokta</span></span></td><td class="r">4.50 kg</td><td class="r" style="background:linear-gradient(to left,var(--tint-soft) 85.7%,transparent 0)">85.7</td><td class="r">3 °L</td></tr>
+                  <tr><td><span class="row" style="gap:8px"><span class="swatch" style="background:#d9a54c"></span>Munich<span style="font-size:11.5px;color:var(--label2);border:1px solid var(--sep);border-radius:6px;padding:0 5px">stokta</span></span></td><td class="r">0.45 kg</td><td class="r" style="background:linear-gradient(to left,var(--tint-soft) 8.6%,transparent 0)">8.6</td><td class="r">9 °L</td></tr>
+                  <tr><td><span class="row" style="gap:8px"><span class="swatch" style="background:#b8742a"></span>Crystal 40<span style="font-size:11.5px;color:var(--label2);border:1px solid var(--sep);border-radius:6px;padding:0 5px">stokta</span></span></td><td class="r">0.30 kg</td><td class="r" style="background:linear-gradient(to left,var(--tint-soft) 5.7%,transparent 0)">5.7</td><td class="r">40 °L</td></tr>
+                </tbody>
+              </table>
+              <div class="row" style="justify-content:space-between"><span style="color:var(--label2);font-size:12.5px">% sütunu düzenlenebilir; miktarlar hedef OG'ye göre hesaplanır.</span><button class="btn sm"><svg class="ico"><use href="#i-plus"/></svg> Malt</button></div>
+              <div class="row"><button class="btn fill"><svg class="ico f"><use href="#i-play"/></svg> Demlemeyi başlat</button><button class="btn">Hedefle ayarla</button></div>
+            </div>
+            <div class="inspector">
+              <h3>Stil</h3>
+              <div class="mini-seg"><span class="on">BJCP 2021</span><span>BA</span></div>
+              <div style="font-size:13px;font-weight:600">18B American Pale Ale</div>
+              <div class="gauge"><div class="lab"><span>OG <small style="color:var(--label2)">1.045–1.060</small></span><span>1.052</span></div><div class="bar"><div class="rng" style="left:30%;width:40%"></div><div class="pt" style="left:48%"></div></div></div>
+              <div class="gauge"><div class="lab"><span>FG <small style="color:var(--label2)">1.010–1.015</small></span><span>1.011</span></div><div class="bar"><div class="rng" style="left:25%;width:35%"></div><div class="pt" style="left:40%"></div></div></div>
+              <div class="gauge"><div class="lab"><span>IBU <small style="color:var(--label2)">30–50</small></span><span>38</span></div><div class="bar"><div class="rng" style="left:30%;width:28%"></div><div class="pt" style="left:44%"></div></div></div>
+              <div class="gauge"><div class="lab"><span>Renk <small style="color:var(--label2)">5–10</small></span><span>7 SRM</span></div><div class="bar"><div class="rng" style="left:15%;width:20%"></div><div class="pt" style="left:24%"></div></div></div>
+              <div class="gauge"><div class="lab"><span>Mash pH <small style="color:var(--label2)">5.2–5.6</small></span><span>5.62</span></div><div class="bar"><div class="rng" style="left:35%;width:20%"></div><div class="pt warn" style="left:62%"></div></div></div>
+              <div class="gauge"><div class="lab"><span>Maliyet <small style="color:var(--label2)">maliyet açıksa</small></span><span>$1.84 / L</span></div></div>
               <h3>Kontrol</h3>
               <div class="callout warn" style="background:var(--fill2)"><svg class="ico"><use href="#i-warn"/></svg><span>Mash pH yüksek. <b>3.5 mL %88 laktik</b> ekle. <span style="color:var(--tint);font-weight:600">Ekle</span></span></div>
               <div class="callout info" style="background:var(--fill2)"><svg class="ico"><use href="#i-info"/></svg><span>BA kılavuzunda OG üst sınırı 1.050; bu tarif dışarıda.</span></div>
@@ -779,6 +830,7 @@ table.cmp td:first-child{font-weight:600}
                 <div class="clip" id="c-cas" tabindex="0" role="slider" aria-label="Cascade ekleme zamanı" style="background:#4f8a3a"></div>
                 <div class="clip fixed" id="c-cit" style="background:#2f78a8"></div>
               </div>
+              <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:13px">Cascade</span><button class="btn sm" data-nudge="ArrowRight" style="min-height:44px">−1 dk</button><button class="btn sm" data-nudge="ArrowLeft" style="min-height:44px">+1 dk</button><span style="font-size:12px;color:var(--label2)">Aynı dakikaya düşen klipler alt şeride iner.</span></div>
               <div class="tracklab"><span>Yeşil: aroma · kahve: acılık · mavi: whirlpool</span><span>Kırmızı alan: kaynama, mavi alan: alev kesildikten sonra</span></div>
             </div>
             <div class="grid3" style="gap:10px">
@@ -813,7 +865,7 @@ table.cmp td:first-child{font-weight:600}
             </div>
             <div class="content" style="justify-items:center">
               <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--fill)" stroke-width="9"/><circle id="ringA" cx="50" cy="50" r="44" fill="none" stroke="var(--tint-fill)" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="59"/></svg><div class="in"><span style="font-size:13px;color:var(--label2);font-weight:600">KAYNATMA</span><span class="timer" id="t1">47:12</span><span style="font-size:13px;color:var(--label2)">60 dk'dan</span></div></div>
-              <div class="nextcard" style="width:100%"><svg class="ico"><use href="#i-leaf"/></svg><span><b>Cascade 30 g + Whirlfloc</b><span id="nx1">37:12 sonra · 10 dk kala</span></span></div>
+              <div class="nextcard" style="width:100%"><svg class="ico"><use href="#i-leaf"/></svg><span><b>Cascade 30 g + Whirlfloc</b><span id="nx1">37:12 sonra · 10 dk kala</span></span><button class="btn sm" style="margin-left:auto;min-height:44px;background:var(--card)">Eklendi</button></div>
               <div class="row" style="width:100%"><button class="btn" id="tpause" style="flex:1">Duraklat</button><button class="btn" style="flex:1">+1 dk</button><button class="btn fill" style="flex:1">Adımı bitir</button></div>
             </div>
             <div class="inspector">
@@ -837,13 +889,18 @@ table.cmp td:first-child{font-weight:600}
           <div class="nav"><span>Küçült</span><span class="t">Kaynatma · 4/7</span><span>Adımlar</span></div>
           <div class="body" style="gap:16px">
             <div class="ring" style="width:220px;height:220px"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="var(--fill)" stroke-width="9"/><circle id="ringB" cx="50" cy="50" r="44" fill="none" stroke="var(--tint-fill)" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="59"/></svg><div class="in"><span class="timer" id="t2">47:12</span><span style="font-size:13px;color:var(--label2)">kalan</span></div></div>
-            <div class="nextcard"><svg class="ico"><use href="#i-leaf"/></svg><span><b>Cascade 30 g</b><span id="nx2">37:12 sonra</span></span></div>
+            <div class="nextcard"><svg class="ico"><use href="#i-leaf"/></svg><span><b>Cascade 30 g</b><span id="nx2">37:12 sonra</span></span><button class="btn sm" style="margin-left:auto;min-height:44px;background:var(--card)">Eklendi</button></div>
             <div class="circbtns"><button class="circ pause">Duraklat</button><button class="circ" style="background:var(--fill);color:var(--label)">+1 dk</button><button class="circ done">Bitir</button></div>
+            <button class="btn" style="min-height:44px">Ölçüm gir</button>
           </div>
         </div></div>
       </div>
     </div>
     <div class="extras">
+      <div>
+        <div class="devlabel">MAYA ADIMI · SHEET · fermantasyona al</div>
+        <div class="group" style="max-width:316px"><div class="cell" style="justify-content:space-between"><span style="color:var(--tint)">Vazgeç</span><b>Fermantasyona al</b><span style="color:var(--tint);font-weight:600">Kaydet</span></div><div class="cell">Gerçek OG<span class="v">1.053</span></div><div class="cell">Fermentöre hacim<span class="v">21.5 L</span></div><div class="cell">Maya lotu<span class="v">US-05 · L-2610-02</span></div><div class="cell">Sensör<span class="v">iSpindel 1</span></div></div>
+      </div>
       <div>
         <div class="devlabel">KİLİT EKRANI · Live Activity</div>
         <div class="lock"><div class="scr">
@@ -888,10 +945,10 @@ table.cmp td:first-child{font-weight:600}
                   <text x="48" y="205">Pzt</text><text x="176" y="205">Sal</text><text x="304" y="205">Çar</text><text x="432" y="205">Per</text><text x="560" y="205">Cum</text><text x="664" y="205">Cmt</text>
                 </g>
                 <path d="M48,20 C118,22 168,40 228,78 S330,146 420,160 S560,168 640,169 L640,186 L48,186 Z" fill="color-mix(in srgb, var(--tint) 14%, transparent)"/>
-                <path d="M48,20 C118,22 168,40 228,78 S330,146 420,160 S560,168 640,169" fill="none" stroke="var(--tint-fill)" stroke-width="2.5"/>
+                <path d="M48,20 C118,22 168,40 228,78 S330,146 420,160 S560,168 640,169" fill="none" stroke="var(--chart-1)" stroke-width="2.5"/>
                 <path d="M48,116 L300,114 L430,114 L470,98 L640,96" fill="none" stroke="var(--blue)" stroke-width="1.8"/>
-                <circle cx="640" cy="169" r="5" fill="var(--tint-fill)" stroke="var(--card)" stroke-width="2"/>
-                <g font-family="-apple-system, system-ui, sans-serif" font-size="12" font-weight="600"><text x="520" y="156" fill="var(--tint-fill)">SG 1.013</text><text x="474" y="90" fill="var(--blue)">21 °C</text></g>
+                <circle cx="640" cy="169" r="5" fill="var(--chart-1)" stroke="var(--card)" stroke-width="2"/>
+                <g font-family="-apple-system, system-ui, sans-serif" font-size="12" font-weight="600"><text x="520" y="156" fill="var(--chart-1)">SG 1.013</text><text x="474" y="90" fill="var(--blue)">21 °C</text></g>
               </svg>
             </div>
             <div class="grid3" style="gap:10px">
@@ -922,7 +979,7 @@ table.cmp td:first-child{font-weight:600}
               <div style="font-size:12px;font-weight:600">Bugün: dry hop</div>
             </div>
           </div>
-          <div class="tabbar"><span><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span><svg class="ico"><use href="#i-flame"/></svg>Demle</span><span class="on"><svg class="ico"><use href="#i-chart"/></svg>Fermantasyon</span><span><svg class="ico"><use href="#i-cart"/></svg>Stok</span></div>
+          <div class="tabbar"><span><svg class="ico"><use href="#i-home"/></svg>Ana sayfa</span><span><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span class="on"><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span><svg class="ico"><use href="#i-gear"/></svg>Ayarlar</span></div>
         </div></div>
       </div>
     </div>
@@ -1021,7 +1078,7 @@ table.cmp td:first-child{font-weight:600}
       <div class="iphone mini"><div class="scr">
         <div class="status"><span>09:41</span><span class="island"></span><span>%84</span></div>
         <div class="body" style="align-content:center;justify-items:center;text-align:center;gap:14px">
-          <span class="appicon"><svg class="ico"><use href="#i-flame"/></svg></span>
+          <span class="appicon"><svg viewBox="0 0 130 160" width="62%" height="72%" aria-hidden="true"><g fill="#F4A261"><path d="M126 4H62C25 4 4 30 4 70c0 39 26 69 64 71v-25c-24-2-41-21-41-46 0-26 19-45 44-45h48c2-5 5-12 7-21Z"/><path d="M69 48h61c-1 14-12 22-25 22H66c1-9 1-16 3-22Z"/><path d="M70 91c10-12 21-17 36-17L70 106Z"/><path d="M71 129c5-17 21-36 41-50l18-3c-2 23-22 49-43 53Z"/></g></svg></span>
           <b style="font-size:24px">Demleme</b>
           <p style="color:var(--label2);font-size:13.5px">Tarif, demleme günü ve fermantasyon tek yerde.</p>
         </div>
@@ -1127,7 +1184,7 @@ table.cmp td:first-child{font-weight:600}
             <div class="cell"><span class="swatch" style="background:#2b1a10;width:26px;height:26px;border-radius:50%"></span><span>Kış Porter<span class="sub">20A · %5.8</span></span><span class="chev">›</span></div>
             <div class="cell"><span class="swatch" style="background:#e7c26a;width:26px;height:26px;border-radius:50%"></span><span>Bal Mead<span class="sub">M1B · %13.4</span></span><span class="chev">›</span></div>
           </div></div>
-          <div class="tabbar"><span class="on"><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span><svg class="ico"><use href="#i-chart"/></svg>Fermantasyon</span><span><svg class="ico"><use href="#i-cart"/></svg>Stok</span></div>
+          <div class="tabbar"><span><svg class="ico"><use href="#i-home"/></svg>Ana sayfa</span><span class="on"><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span><svg class="ico"><use href="#i-gear"/></svg>Ayarlar</span></div>
         </div></div>
       </div>
     </div>
@@ -1198,7 +1255,7 @@ table.cmp td:first-child{font-weight:600}
                 <svg viewBox="0 0 480 130" width="100%" role="img" aria-label="Mash sıcaklık profili: 66 derecede 60 dakika, 76 derecede 10 dakika">
                   <g stroke="var(--sep)"><line x1="40" x2="470" y1="20" y2="20"/><line x1="40" x2="470" y1="60" y2="60"/><line x1="40" x2="470" y1="100" y2="100"/></g>
                   <g font-size="10.5" fill="var(--label2)"><text x="34" y="24" text-anchor="end">80</text><text x="34" y="64" text-anchor="end">70</text><text x="34" y="104" text-anchor="end">60</text><text x="40" y="122">0</text><text x="330" y="122">60</text><text x="440" y="122">80 dk</text></g>
-                  <path d="M40,76 L330,76 L370,36 L430,36" fill="none" stroke="var(--tint-fill)" stroke-width="2.5"/>
+                  <path d="M40,76 L330,76 L370,36 L430,36" fill="none" stroke="var(--chart-1)" stroke-width="2.5"/>
                   <g font-size="11.5" font-weight="600" fill="var(--label)"><text x="150" y="70">66 °C · 60 dk</text><text x="360" y="30">76 °C · 10 dk</text></g>
                 </svg>
               </div>
@@ -1451,7 +1508,7 @@ table.cmp td:first-child{font-weight:600}
               <div class="cell"><span class="mono" style="width:40px;color:var(--label2)">15:00</span><span>FV4 CIP</span></div>
             </div>
           </div>
-          <div class="tabbar"><span class="on"><svg class="ico"><use href="#i-cal"/></svg>Bugün</span><span><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span><svg class="ico"><use href="#i-chart"/></svg>Fermantasyon</span><span><svg class="ico"><use href="#i-cart"/></svg>Stok</span></div>
+          <div class="tabbar"><span><svg class="ico"><use href="#i-scan"/></svg>Tara</span><span class="on"><svg class="ico"><use href="#i-cal"/></svg>Bugün</span><span><svg class="ico"><use href="#i-keg"/></svg>Fıçılar</span><span><svg class="ico"><use href="#i-bell"/></svg>Bildirimler</span></div>
         </div></div>
       </div>
     </div>
@@ -1703,6 +1760,7 @@ table.cmp td:first-child{font-weight:600}
   <div id="pane-sh" role="tabpanel" aria-labelledby="tab-sh" hidden>
     <p class="lead" style="margin-bottom:14px">İşletme modunda iPhone'un saha görünümü: tek tarama ekranı tank, lot ve fıçı QR'ını okur, okunan koda göre kart ve kısa eylemler açılır. Sekmeler: Tara, Bugün, Fıçılar, Bildirimler. Eylemler kullanıcının yetkisine bağlıdır; tarama yetki vermez.</p>
     <div class="strip"><div><div class="devlabel">1 · TANK TARANDI</div><div class="iphone mini"><div class="scr" style="height:auto;padding-bottom:14px"><div class="status"><span>07:52</span><span class="island"></span><span>%80</span></div><div class="nav"><span>Saha</span><span class="t">Tara</span><span>Bitti</span></div><div class="body"><div style="height:96px;border-radius:12px;background:#1c1c1e;display:grid;place-items:center"><div style="width:64px;height:64px;border:3px solid var(--tint);border-radius:12px"></div></div><div style="display:grid;gap:2px"><span style="font-size:12px;color:var(--label2);font-weight:600">TANK QR · FV4 · 10 hL</span><span style="font-size:18px;font-weight:700">Citra Pale Ale #12 · gün 5</span></div><div class="group"><div class="cell">Son SG<span class="v">1.013 · 21 °C</span></div><div class="cell">Sonraki iş<span class="v">Dry hop · 10:00</span></div></div><button class="btn fill big">Ölçüm gir</button><div class="row"><button class="btn sm">Adımı kapat</button><button class="btn sm">Tank detayı</button></div></div></div></div></div><div><div class="devlabel">2 · LOT TARANDI</div><div class="iphone mini"><div class="scr" style="height:auto;padding-bottom:14px"><div class="status"><span>08:15</span><span class="island"></span><span>%80</span></div><div class="nav"><span>Saha</span><span class="t">Tara</span><span>Bitti</span></div><div class="body"><div style="height:96px;border-radius:12px;background:#1c1c1e;display:grid;place-items:center"><div style="width:64px;height:64px;border:3px solid var(--tint);border-radius:12px"></div></div><div style="display:grid;gap:2px"><span style="font-size:12px;color:var(--label2);font-weight:600">LOT QR · MALT · L-2611-04</span><span style="font-size:18px;font-weight:700">Pale Ale malt · 25 kg</span></div><div class="group"><div class="cell">Stokta<span class="v">8 çuval</span></div><div class="cell">Ayrılmış<span class="v">#13 · 4.5 kg</span></div><div class="cell">COA<span class="v">var</span></div></div><button class="btn fill big">Stoktan düş</button><div class="row"><button class="btn sm">Sayım</button><button class="btn sm">Kullanıldığı partiler</button></div></div></div></div></div><div><div class="devlabel">3 · SERİ TARAMA (FIÇI)</div><div class="iphone mini"><div class="scr" style="height:auto;padding-bottom:14px"><div class="status"><span>10:20</span><span class="island"></span><span>%80</span></div><div class="nav"><span>Saha</span><span class="t">Seri tarama</span><span>Bitti</span></div><div class="body"><div style="height:96px;border-radius:12px;background:#1c1c1e;display:grid;place-items:center"><div style="width:64px;height:64px;border:3px solid var(--tint);border-radius:12px"></div></div><div style="display:grid;gap:2px"><span style="font-size:12px;color:var(--label2);font-weight:600">7 FIÇI TARANDI</span><span style="font-size:18px;font-weight:700">Yeni durum: temiz</span></div><div class="group"><div class="cell"><span class="mono" style="white-space:nowrap">K30-0098</span><span class="v">kirli → temiz</span></div><div class="cell"><span class="mono" style="white-space:nowrap">K30-0112</span><span class="v">kirli → temiz</span></div><div class="cell"><span class="mono" style="white-space:nowrap">K50-0004</span><span class="v">kirli → temiz</span></div><div class="cell"><span class="sub">+4 fıçı</span></div></div><button class="btn fill big">7 fıçıyı kaydet</button></div></div></div></div></div>
+    <p style="font-size:12.5px;color:var(--label2);margin-top:8px">Seri taramada aynı kod ikinci kez eklenmez. Kaydetmeden önce satır listeden silinebilir.</p>
     <div class="inspo"><span class="chip">İlham: <b>Kamera</b> kod tarayıcı, <b>Kontrol Merkezi</b> denetimi, Eylem düğmesi</span><span class="chip">Kontrol Merkezi, kilit ekranı ve Siri: "Fıçı tara"</span><span class="chip">Tedarikçi barkodu (GS1) mal kabulde okunur</span><span class="chip">Yetkisi olmayan eylem görünmez</span></div>
   </div>
 
@@ -1754,8 +1812,8 @@ table.cmp td:first-child{font-weight:600}
             <svg viewBox="0 0 320 120" width="100%" role="img" aria-label="Son on partide brewhouse verimi yüzde 76 ile 81 arasında">
               <g stroke="var(--sep)"><line x1="30" x2="312" y1="20" y2="20"/><line x1="30" x2="312" y1="95" y2="95"/></g>
               <g font-size="10.5" fill="var(--label2)"><text x="26" y="24" text-anchor="end">82</text><text x="26" y="99" text-anchor="end">74</text></g>
-              <polyline points="40,67 70,48 100,57 130,39 160,48 190,30 220,39 250,48 280,30 305,34" fill="none" stroke="var(--tint-fill)" stroke-width="2"/>
-              <circle cx="305" cy="34" r="4" fill="var(--tint-fill)"/>
+              <polyline points="40,67 70,48 100,57 130,39 160,48 190,30 220,39 250,48 280,30 305,34" fill="none" stroke="var(--chart-1)" stroke-width="2"/>
+              <circle cx="305" cy="34" r="4" fill="var(--chart-1)"/>
             </svg>
           </div>
           <div class="hcard"><div class="k"><svg class="ico"><use href="#i-list"/></svg>Tank kullanımı</div>
@@ -1802,8 +1860,8 @@ table.cmp td:first-child{font-weight:600}
                   <rect x="253" y="20" width="86" height="98" fill="color-mix(in srgb, var(--green) 10%, transparent)"/>
                   <text x="258" y="34" font-size="10.5" fill="var(--green)">dry hop</text>
                   <path d="M36,35 L210,35 L224,25 L296,25 L310,113 L470,113" fill="none" stroke="var(--blue)" stroke-width="2.2"/>
-                  <path d="M36,22 C90,30 140,70 210,95 S300,104 470,106" fill="none" stroke="var(--tint-fill)" stroke-width="2" stroke-dasharray="5 4"/>
-                  <g font-size="11" font-weight="600"><text x="70" y="48" fill="var(--blue)">sıcaklık</text><text x="120" y="78" fill="var(--tint-fill)">tahmini SG</text></g>
+                  <path d="M36,22 C90,30 140,70 210,95 S300,104 470,106" fill="none" stroke="var(--chart-1)" stroke-width="2" stroke-dasharray="5 4"/>
+                  <g font-size="11" font-weight="600"><text x="70" y="48" fill="var(--blue)">sıcaklık</text><text x="120" y="78" fill="var(--chart-1)">tahmini SG</text></g>
                 </svg>
               </div>
             </div>
@@ -2442,7 +2500,7 @@ table.cmp td:first-child{font-weight:600}
             <div class="group"><div class="cell"><span>Citra Pale Ale #12<span class="sub">gün 5 · 1.018</span></span><span class="chev">›</span></div><div class="cell"><span>Bal Mead #9<span class="sub">gün 21 · 1.002</span></span><span class="chev">›</span></div></div>
           </div>
           <div class="backpill"><svg class="ico"><use href="#i-flame"/></svg><span>Demlemeye dön · 4/7</span><span class="tm">12:40</span></div>
-          <div class="tabbar"><span><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span><svg class="ico"><use href="#i-flame"/></svg>Demle</span><span class="on"><svg class="ico"><use href="#i-chart"/></svg>Fermantasyon</span><span><svg class="ico"><use href="#i-cart"/></svg>Stok</span></div>
+          <div class="tabbar"><span><svg class="ico"><use href="#i-home"/></svg>Ana sayfa</span><span><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span class="on"><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span><svg class="ico"><use href="#i-gear"/></svg>Ayarlar</span></div>
         </div></div>
       </div>
       <div>
@@ -2466,7 +2524,7 @@ table.cmp td:first-child{font-weight:600}
             <div class="hcard"><div class="k"><svg class="ico"><use href="#i-list"/></svg>Yarıda kalan</div><b>Mal kabul · adım 3/5</b><p>Dün 16:20 · Mert D.</p><button class="btn sm fill">Devam et</button></div>
             <div class="group"><div class="cell">Pilsner malt<span class="v">425 kg</span></div><div class="cell">Citra<span class="v">3,2 kg</span></div></div>
           </div>
-          <div class="tabbar"><span><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span><svg class="ico"><use href="#i-flame"/></svg>Demle</span><span><svg class="ico"><use href="#i-chart"/></svg>Fermantasyon</span><span class="on"><svg class="ico"><use href="#i-cart"/></svg>Stok</span></div>
+          <div class="tabbar"><span class="on"><svg class="ico"><use href="#i-home"/></svg>Ana sayfa</span><span><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span><svg class="ico"><use href="#i-gear"/></svg>Ayarlar</span></div>
         </div></div>
       </div>
     </div>
@@ -2515,7 +2573,7 @@ table.cmp td:first-child{font-weight:600}
               <div class="hcard"><div class="k"><svg class="ico"><use href="#i-flame"/></svg>Aktif parti</div><b>Citra Pale Ale #12</b><p>Fermantasyon · gün 5 · 1.018</p></div>
               <div class="group"><div class="cell">Citra Pale Ale<span class="chev">›</span></div><div class="cell">Weizen<span class="chev">›</span></div><div class="cell">Bal Mead<span class="chev">›</span></div></div>
             </div>
-            <div class="tabbar"><span class="on"><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span><svg class="ico"><use href="#i-flame"/></svg>Demle</span><span><svg class="ico"><use href="#i-chart"/></svg>Fermantasyon</span><span><svg class="ico"><use href="#i-cart"/></svg>Stok</span></div>
+            <div class="tabbar"><span><svg class="ico"><use href="#i-home"/></svg>Ana sayfa</span><span class="on"><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span><svg class="ico"><use href="#i-gear"/></svg>Ayarlar</span></div>
           </div></div>
         </div>
         <div>
@@ -2527,7 +2585,7 @@ table.cmp td:first-child{font-weight:600}
               <div class="callout warn"><svg class="ico"><use href="#i-warn"/></svg><span>FV2 SG okuması gecikti</span></div>
               <div class="group"><div class="cell"><span class="mono" style="width:40px;color:var(--label2)">10:00</span><span>FV1 dry hop</span></div><div class="cell"><span class="mono" style="width:40px;color:var(--label2)">11:00</span><span>Tank turu</span></div><div class="cell"><span class="mono" style="width:40px;color:var(--label2)">15:00</span><span>FV4 CIP</span></div></div>
             </div>
-            <div class="tabbar"><span class="on"><svg class="ico"><use href="#i-cal"/></svg>Bugün</span><span><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span><svg class="ico"><use href="#i-chart"/></svg>Fermantasyon</span><span><svg class="ico"><use href="#i-cart"/></svg>Stok</span></div>
+            <div class="tabbar"><span><svg class="ico"><use href="#i-scan"/></svg>Tara</span><span class="on"><svg class="ico"><use href="#i-cal"/></svg>Bugün</span><span><svg class="ico"><use href="#i-keg"/></svg>Fıçılar</span><span><svg class="ico"><use href="#i-bell"/></svg>Bildirimler</span></div>
           </div></div>
         </div>
       </div>
@@ -2612,7 +2670,7 @@ table.cmp td:first-child{font-weight:600}
           <div class="status"><span>09:41</span><span class="island"></span><span>%84</span></div>
           <div class="nav"><span>Kapat</span><span class="t"></span><span>Geri yükle</span></div>
           <div class="body">
-            <div class="wizhero" style="padding:0"><span class="appicon" style="width:56px;height:56px;font-size:28px;border-radius:14px"><svg class="ico"><use href="#i-flame"/></svg></span><h3 style="font-size:20px">Planlar</h3></div>
+            <div class="wizhero" style="padding:0"><span class="appicon" style="width:56px;height:56px;font-size:28px;border-radius:14px"><svg viewBox="0 0 130 160" width="62%" height="72%" aria-hidden="true"><g fill="#F4A261"><path d="M126 4H62C25 4 4 30 4 70c0 39 26 69 64 71v-25c-24-2-41-21-41-46 0-26 19-45 44-45h48c2-5 5-12 7-21Z"/><path d="M69 48h61c-1 14-12 22-25 22H66c1-9 1-16 3-22Z"/><path d="M70 91c10-12 21-17 36-17L70 106Z"/><path d="M71 129c5-17 21-36 41-50l18-3c-2 23-22 49-43 53Z"/></g></svg></span><h3 style="font-size:20px">Planlar</h3></div>
             <div class="opts">
               <div class="opt"><span class="t"><b>Ücretsiz</b><small>Tarif editörü, hesaplar, demleme günü</small></span></div>
               <div class="opt sel"><span class="t"><b>Ev Pro · ₺—/ay</b><small>Cihazlar (Tilt, iSpindel), su ve pH, sınırsız tarif</small></span><svg class="ico ck"><use href="#i-checkc"/></svg></div>
@@ -3364,7 +3422,7 @@ table.cmp td:first-child{font-weight:600}
             <div class="row" style="justify-content:space-between"><div style="display:grid;gap:2px"><span style="font-size:13px;color:var(--label2);font-weight:600">30 L ALL-IN-ONE · SON 5 PARTİ</span><span style="font-size:26px;font-weight:700;letter-spacing:-.02em">Kalibrasyon</span></div><span class="chip"><b>2 öneri</b> bekliyor</span></div>
             <table class="ing">
               <thead><tr><th>Değer</th><th>Son 5 parti (#4–#8)</th><th>Ölçümler</th><th>Durum</th></tr></thead>
-              <tbody><tr><td><b>Trub ve ölü hacim kaybı</b><span style="display:block;font-size:12px;color:var(--label2)">profil 1.0 L</span></td><td style="color:var(--label2)"><svg viewBox="0 0 150 34" width="150" height="34" aria-hidden="true"><line x1="4" x2="146" y1="27.4" y2="27.4" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--tint-fill)" stroke-width="2" points="8.0,26.1 75.0,22.2 108.5,23.5 142.0,20.9"/><circle cx="8.0" cy="26.1" r="3" fill="var(--tint-fill)"/><circle cx="41.5" cy="6.6" r="3.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><circle cx="75.0" cy="22.2" r="3" fill="var(--tint-fill)"/><circle cx="108.5" cy="23.5" r="3" fill="var(--tint-fill)"/><circle cx="142.0" cy="20.9" r="3" fill="var(--tint-fill)"/></svg></td><td style="font-size:12.5px;color:var(--label2)">1.1 · 2.6 · 1.4 · 1.3 · 1.5 L</td><td><span class="dev">öneri 1.4 L</span></td></tr><tr><td><b>Buharlaşma</b><span style="display:block;font-size:12px;color:var(--label2)">profil 4.0 L/saat</span></td><td style="color:var(--label2)"><svg viewBox="0 0 150 34" width="150" height="34" aria-hidden="true"><line x1="4" x2="146" y1="9.8" y2="9.8" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--tint-fill)" stroke-width="2" points="8.0,12.7 75.0,24.2 108.5,21.3 142.0,18.4"/><circle cx="8.0" cy="12.7" r="3" fill="var(--tint-fill)"/><circle cx="41.5" cy="15.6" r="3.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><circle cx="75.0" cy="24.2" r="3" fill="var(--tint-fill)"/><circle cx="108.5" cy="21.3" r="3" fill="var(--tint-fill)"/><circle cx="142.0" cy="18.4" r="3" fill="var(--tint-fill)"/></svg></td><td style="font-size:12.5px;color:var(--label2)">3.9 · 3.8 · 3.5 · 3.6 · 3.7</td><td><span class="dev">öneri 3.6 L/saat</span></td></tr><tr><td><b>Mash verimi</b><span style="display:block;font-size:12px;color:var(--label2)">profil %72</span></td><td style="color:var(--label2)"><svg viewBox="0 0 150 34" width="150" height="34" aria-hidden="true"><line x1="4" x2="146" y1="15.1" y2="15.1" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--tint-fill)" stroke-width="2" points="8.0,18.9 75.0,11.4 108.5,15.1 142.0,18.9"/><circle cx="8.0" cy="18.9" r="3" fill="var(--tint-fill)"/><circle cx="41.5" cy="22.6" r="3.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><circle cx="75.0" cy="11.4" r="3" fill="var(--tint-fill)"/><circle cx="108.5" cy="15.1" r="3" fill="var(--tint-fill)"/><circle cx="142.0" cy="18.9" r="3" fill="var(--tint-fill)"/></svg></td><td style="font-size:12.5px;color:var(--label2)">71 · 70 · 73 · 72 · 71</td><td><span class="dev ok">tutarlı</span></td></tr><tr><td><b>Tahıl emilimi</b><span style="display:block;font-size:12px;color:var(--label2)">profil 0.96 L/kg</span></td><td style="color:var(--label2)"><svg viewBox="0 0 150 34" width="150" height="34" aria-hidden="true"><line x1="4" x2="146" y1="20.3" y2="20.3" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="3 3"/><circle cx="108.5" cy="10.5" r="3" fill="var(--tint-fill)"/><circle cx="142.0" cy="13.8" r="3" fill="var(--tint-fill)"/></svg></td><td style="font-size:12.5px;color:var(--label2)">1.02 · 1.00 L/kg (2 ölçüm)</td><td><span class="dev" style="background:var(--fill);color:var(--label2)">veri bekleniyor</span></td></tr></tbody>
+              <tbody><tr><td><b>Trub ve ölü hacim kaybı</b><span style="display:block;font-size:12px;color:var(--label2)">profil 1.0 L</span></td><td style="color:var(--label2)"><svg viewBox="0 0 150 34" width="150" height="34" aria-hidden="true"><line x1="4" x2="146" y1="27.4" y2="27.4" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--chart-1)" stroke-width="2" points="8.0,26.1 75.0,22.2 108.5,23.5 142.0,20.9"/><circle cx="8.0" cy="26.1" r="3" fill="var(--tint-fill)"/><circle cx="41.5" cy="6.6" r="3.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><circle cx="75.0" cy="22.2" r="3" fill="var(--tint-fill)"/><circle cx="108.5" cy="23.5" r="3" fill="var(--tint-fill)"/><circle cx="142.0" cy="20.9" r="3" fill="var(--tint-fill)"/></svg></td><td style="font-size:12.5px;color:var(--label2)">1.1 · 2.6 · 1.4 · 1.3 · 1.5 L</td><td><span class="dev">öneri 1.4 L</span></td></tr><tr><td><b>Buharlaşma</b><span style="display:block;font-size:12px;color:var(--label2)">profil 4.0 L/saat</span></td><td style="color:var(--label2)"><svg viewBox="0 0 150 34" width="150" height="34" aria-hidden="true"><line x1="4" x2="146" y1="9.8" y2="9.8" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--chart-1)" stroke-width="2" points="8.0,12.7 75.0,24.2 108.5,21.3 142.0,18.4"/><circle cx="8.0" cy="12.7" r="3" fill="var(--tint-fill)"/><circle cx="41.5" cy="15.6" r="3.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><circle cx="75.0" cy="24.2" r="3" fill="var(--tint-fill)"/><circle cx="108.5" cy="21.3" r="3" fill="var(--tint-fill)"/><circle cx="142.0" cy="18.4" r="3" fill="var(--tint-fill)"/></svg></td><td style="font-size:12.5px;color:var(--label2)">3.9 · 3.8 · 3.5 · 3.6 · 3.7</td><td><span class="dev">öneri 3.6 L/saat</span></td></tr><tr><td><b>Mash verimi</b><span style="display:block;font-size:12px;color:var(--label2)">profil %72</span></td><td style="color:var(--label2)"><svg viewBox="0 0 150 34" width="150" height="34" aria-hidden="true"><line x1="4" x2="146" y1="15.1" y2="15.1" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="3 3"/><polyline fill="none" stroke="var(--chart-1)" stroke-width="2" points="8.0,18.9 75.0,11.4 108.5,15.1 142.0,18.9"/><circle cx="8.0" cy="18.9" r="3" fill="var(--tint-fill)"/><circle cx="41.5" cy="22.6" r="3.5" fill="none" stroke="currentColor" stroke-opacity=".5"/><circle cx="75.0" cy="11.4" r="3" fill="var(--tint-fill)"/><circle cx="108.5" cy="15.1" r="3" fill="var(--tint-fill)"/><circle cx="142.0" cy="18.9" r="3" fill="var(--tint-fill)"/></svg></td><td style="font-size:12.5px;color:var(--label2)">71 · 70 · 73 · 72 · 71</td><td><span class="dev ok">tutarlı</span></td></tr><tr><td><b>Tahıl emilimi</b><span style="display:block;font-size:12px;color:var(--label2)">profil 0.96 L/kg</span></td><td style="color:var(--label2)"><svg viewBox="0 0 150 34" width="150" height="34" aria-hidden="true"><line x1="4" x2="146" y1="20.3" y2="20.3" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="3 3"/><circle cx="108.5" cy="10.5" r="3" fill="var(--tint-fill)"/><circle cx="142.0" cy="13.8" r="3" fill="var(--tint-fill)"/></svg></td><td style="font-size:12.5px;color:var(--label2)">1.02 · 1.00 L/kg (2 ölçüm)</td><td><span class="dev" style="background:var(--fill);color:var(--label2)">veri bekleniyor</span></td></tr></tbody>
             </table>
             <span style="font-size:12px;color:var(--label2)">Kesikli çizgi profildeki değer; boş daire kalibrasyon dışı bırakılan parti (#5: "fermentör vanası açık kaldı").</span>
             <div class="grid2" style="gap:10px">
@@ -3417,7 +3475,7 @@ table.cmp td:first-child{font-weight:600}
         <div class="r"><span class="hpmark a2"><span>2</span></span><span>09:15</span><span><b>FV2 çakışma</b> · Perşembe IPA #14 atanmış, transfer 6 Kas</span><span class="ack">ONAYLA</span></div>
         <div class="r"><span class="hpmark a3">3</span><span>08:00</span><span>Bal Mead #9 · besin 2/4 bekliyor (12:00)</span><span style="font-size:11.5px;color:var(--hp-ink2)">onaylandı · Mert D.</span></div>
       </div>
-      <div class="hpgrid"><div class="hptile"><div class="hd"><span>BREWHOUSE</span></div><div class="nm">Weizen #13</div><div class="st">Kaynatma · 47:12 kaldı</div><div class="hpind"><span class="l">Sıcaklık</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="122.5" y="8" width="9.2" height="6" fill="var(--hp-band)"/><path d="M124.9 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M124.9 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">99.6<small> °C</small></span></div><div class="ft">Sıradaki: Cascade 30 g · 37:12</div></div><div class="hptile"><div class="hd"><span>FV1 · 10 hL</span></div><div class="nm">Citra Pale Ale #12</div><div class="st">Fermantasyon · gün 5</div><div class="hpind"><span class="l">Sıcaklık</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="92.2" y="8" width="17.2" height="6" fill="var(--hp-band)"/><path d="M98.4 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M98.4 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">21.0<small> °C</small></span></div><div class="hpind"><span class="l">SG</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="29.0" y="8" width="13.8" height="6" fill="var(--hp-band)"/><path d="M33.4 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M33.4 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">1.013<small> </small></span></div><div class="ft">Görev: dry hop bugün</div></div><div class="hptile al2"><div class="hd"><span>FV2 · 10 hL</span><span class="hpmark a2">2</span></div><div class="nm">Kış Porter #11</div><div class="st">Kondisyon</div><div class="hpind"><span class="l">Sıcaklık</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="33.6" y="8" width="27.6" height="6" fill="var(--hp-band)"/><path d="M47.7 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M47.7 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">3.2<small> °C</small></span></div><div class="ft">Çakışma: Perşembe IPA #14</div></div><div class="hptile empty"><div class="hd"><span>FV3 · 20 hL</span></div><div class="nm">Boş · temiz</div><div class="st">CIP 31 Eki</div><div class="ft">Weizen #13 doldurma 12:30</div></div><div class="hptile al1"><div class="hd"><span>FV4 · 5 hL</span><span class="hpmark a1">1</span></div><div class="nm">Bal Mead #9</div><div class="st">Fermantasyon · gün 3</div><div class="hpind"><span class="l">Sıcaklık</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="66.4" y="8" width="17.2" height="6" fill="var(--hp-band)"/><path d="M94.9 3 l5 0 l-2.5 5 z" fill="var(--hp-a1)"/><path d="M94.9 19 l5 0 l-2.5 -5 z" fill="var(--hp-a1)"/></svg><span class="v" style="color:var(--hp-a1);font-weight:700">20.6<small> °C</small></span></div><div class="hpind"><span class="l">SG</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="84.0" y="8" width="36.0" height="6" fill="var(--hp-band)"/><path d="M107.9 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M107.9 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">1.082<small> </small></span></div><div class="ft">Sıcaklık hedef üstünde · glikol kontrol</div></div><div class="hptile"><div class="hd"><span>BBT1 · 10 hL</span></div><div class="nm">Pilsner #10</div><div class="st">Ambalaja hazır</div><div class="hpind"><span class="l">Sıcaklık</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="33.6" y="8" width="27.6" height="6" fill="var(--hp-band)"/><path d="M44.9 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M44.9 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">1.0<small> °C</small></span></div><div class="hpind"><span class="l">CO₂</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="68.1" y="8" width="27.6" height="6" fill="var(--hp-band)"/><path d="M79.4 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M79.4 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">2.6<small> vol</small></span></div><div class="ft">Dolum 6 Kas 09:00</div></div></div>
+      <div class="hpgrid"><div class="hptile"><div class="hd"><span>BREWHOUSE</span></div><div class="nm">Weizen #13</div><div class="st">Kaynatma · 47:12 kaldı</div><div class="hpind"><span class="l">Sıcaklık</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="122.5" y="8" width="9.2" height="6" fill="var(--hp-band)"/><path d="M124.9 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M124.9 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">99.6<small> °C</small></span></div><div class="ft">Sıradaki: Cascade 30 g · 37:12</div></div><div class="hptile"><div class="hd"><span>FV1 · 10 hL</span></div><div class="nm">Citra Pale Ale #12</div><div class="st">Fermantasyon · gün 5</div><div class="hpind"><span class="l">Sıcaklık</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="92.2" y="8" width="17.2" height="6" fill="var(--hp-band)"/><path d="M98.4 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M98.4 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">21.0<small> °C</small></span></div><div class="hpind"><span class="l">SG</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="29.0" y="8" width="13.8" height="6" fill="var(--hp-band)"/><path d="M33.4 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M33.4 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">1.013<small> </small></span></div><div class="ft">Görev: dry hop bugün</div></div><div class="hptile al2"><div class="hd"><span>FV2 · 10 hL</span><span class="hpmark a2">2</span></div><div class="nm">Kış Porter #11</div><div class="st">Kondisyon</div><div style="display:flex;gap:6px;align-items:center;font-size:12px;color:var(--hp-ink2)"><svg class="ico"><use href="#i-timer"/></svg>Veri eski · 08:20</div><div class="hpind"><span class="l">Sıcaklık</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="33.6" y="8" width="27.6" height="6" fill="var(--hp-band)"/><path d="M47.7 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M47.7 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">3.2<small> °C</small></span></div><div class="ft">Çakışma: Perşembe IPA #14</div></div><div class="hptile empty"><div class="hd"><span>FV3 · 20 hL</span></div><div class="nm">Boş · temiz</div><div class="st">CIP 31 Eki</div><div class="ft">Weizen #13 doldurma 12:30</div></div><div class="hptile al1"><div class="hd"><span>FV4 · 5 hL</span><span class="hpmark a1">1</span></div><div class="nm">Bal Mead #9</div><div class="st">Fermantasyon · gün 3</div><div class="hpind"><span class="l">Sıcaklık</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="66.4" y="8" width="17.2" height="6" fill="var(--hp-band)"/><path d="M94.9 3 l5 0 l-2.5 5 z" fill="var(--hp-a1)"/><path d="M94.9 19 l5 0 l-2.5 -5 z" fill="var(--hp-a1)"/></svg><span class="v" style="color:var(--hp-a1);font-weight:700">20.6<small> °C</small></span></div><div class="hpind"><span class="l">SG</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="84.0" y="8" width="36.0" height="6" fill="var(--hp-band)"/><path d="M107.9 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M107.9 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">1.082<small> </small></span></div><div class="ft">Sıcaklık hedef üstünde · glikol kontrol</div></div><div class="hptile"><div class="hd"><span>BBT1 · 10 hL</span></div><div class="nm">Pilsner #10</div><div class="st">Ambalaja hazır</div><div class="hpind"><span class="l">Sıcaklık</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="33.6" y="8" width="27.6" height="6" fill="var(--hp-band)"/><path d="M44.9 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M44.9 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">1.0<small> °C</small></span></div><div class="hpind"><span class="l">CO₂</span><svg viewBox="0 0 150 22" width="150" height="22" aria-hidden="true"><rect x="6" y="8" width="138" height="6" fill="var(--hp-track)"/><rect x="68.1" y="8" width="27.6" height="6" fill="var(--hp-band)"/><path d="M79.4 3 l5 0 l-2.5 5 z" fill="var(--hp-ink)"/><path d="M79.4 19 l5 0 l-2.5 -5 z" fill="var(--hp-ink)"/></svg><span class="v">2.6<small> vol</small></span></div><div class="ft">Dolum 6 Kas 09:00</div></div></div>
     </div></div></div>
 
     <h3 style="margin:22px 0 6px">Diğer üretim ekranları</h3>
@@ -3566,7 +3624,7 @@ table.cmp td:first-child{font-weight:600}
             </div>
             <p style="font-size:12px;color:var(--label2);padding:0 4px">Roller ve yetkiler iPhone'da görüntülenir; düzenleme iPad veya web'den. Bağlı uygulama izni ekleme ve kaldırma da iPad veya web'den yapılır.</p>
           </div>
-          <div class="tabbar"><span><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span><svg class="ico"><use href="#i-chart"/></svg>Fermantasyon</span><span class="on"><svg class="ico"><use href="#i-gear"/></svg>Ayarlar</span></div>
+          <div class="tabbar"><span><svg class="ico"><use href="#i-home"/></svg>Ana sayfa</span><span><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span class="on"><svg class="ico"><use href="#i-gear"/></svg>Ayarlar</span></div>
         </div></div>
       </div>
     </div>
@@ -3715,6 +3773,26 @@ table.cmp td:first-child{font-weight:600}
             </div>
           </div>
         </div></div></div>
+        <div class="devlabel" style="margin-top:18px">WEB 1440 · tarayıcı: kendi adresi ve ⌘K ile arama</div>
+        <div class="scroller"><div style="min-width:800px;border:1px solid var(--sep);border-radius:12px;overflow:hidden;background:var(--bg)"><div class="row" style="justify-content:space-between;padding:8px 14px;background:var(--fill2);border-bottom:1px solid var(--sep);font-size:12.5px;color:var(--label2)"><span>app.gristora.com/production</span><span class="chip">Ara ⌘K</span></div><div class="content" style="padding:6px 22px 20px">
+            <div class="row" style="justify-content:space-between"><span style="font-size:28px;font-weight:700;letter-spacing:-.02em">Üretim</span><div class="mini-seg" style="width:280px"><span class="on">Tanklar</span><span>Aşamalar</span><span>Takvim</span></div></div>
+            <div class="row"><span class="chip">Aktif parti <b>5</b></span><span class="chip">Tank doluluk <b>%71</b></span><span class="chip" style="color:var(--yellow)"><svg class="ico"><use href="#i-warn"/></svg>FV2 için çakışma: Perşembe</span></div>
+            <div class="tanks">
+              <div class="tank" style="outline:2px solid var(--tint-fill)"><div class="hd"><span>BREWHOUSE</span><svg class="ico" style="color:var(--tint)"><use href="#i-flame"/></svg></div><div class="nm">Weizen · #13</div><span class="stg" style="background:var(--tint-soft);color:var(--tint)">Kaynatma · 47:12</span><div class="meta">Hedef FV3 · doldurma 12:30</div><div class="pg"><b style="width:58%;background:var(--tint-fill)"></b></div></div>
+              <div class="tank"><div class="hd"><span>FV1 · 10 hL</span><svg class="ico"><use href="#i-therm"/></svg></div><div class="nm">Citra Pale Ale · #12</div><span class="stg" style="background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)">Fermantasyon · gün 5</span><div class="meta">SG 1.013 · 21 °C · dry hop bugün</div><div class="pg"><b style="width:78%;background:var(--green)"></b></div></div>
+              <div class="tank"><div class="hd"><span>FV2 · 10 hL</span><svg class="ico"><use href="#i-therm"/></svg></div><div class="nm">Kış Porter · #11</div><span class="stg" style="background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue)">Soğutma / kondisyon</span><div class="meta">3 °C · BBT1'e transfer Perşembe</div><div class="pg"><b style="width:90%;background:var(--blue)"></b></div></div>
+              <div class="tank empty"><div class="hd"><span>FV3 · 20 hL</span><span>boş</span></div><div class="nm" style="color:var(--label2)">CIP tamamlandı</div><div class="meta">Weizen #13 bekliyor · 12:30</div></div>
+              <div class="tank"><div class="hd"><span>FV4 · 5 hL</span><svg class="ico"><use href="#i-therm"/></svg></div><div class="nm">Bal Mead · #9</div><span class="stg" style="background:color-mix(in srgb,var(--yellow) 20%,transparent);color:var(--yellow)">Besin 2/4 bekliyor</span><div class="meta">SG 1.082 · 18 °C</div><div class="pg"><b style="width:25%;background:var(--yellow)"></b></div></div>
+              <div class="tank"><div class="hd"><span>BBT1 · 10 hL</span><svg class="ico"><use href="#i-therm"/></svg></div><div class="nm">Pilsner · #10</div><span class="stg" style="background:color-mix(in srgb,var(--label) 10%,transparent);color:var(--label)">Ambalaja hazır</span><div class="meta">2.6 vol · 1 °C · şişeleme Cuma</div><div class="pg"><b style="width:100%;background:var(--label2)"></b></div></div>
+            </div>
+            <div class="gantt" aria-label="Bu haftanın tank takvimi">
+              <div class="gr"><span></span><div class="row" style="justify-content:space-between;color:var(--label2);font-size:11px"><span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span></div></div>
+              <div class="gr"><span>FV1</span><div class="ln"><b style="left:0;width:100%;background:var(--green)">Citra Pale Ale #12</b><i style="left:72%"></i></div></div>
+              <div class="gr"><span>FV2</span><div class="ln"><b style="left:0;width:52%;background:var(--blue)">Kış Porter #11</b><b style="left:50%;width:30%;background:var(--yellow);color:#1a1206">Çakışma: IPA #14</b><i style="left:72%"></i></div></div>
+              <div class="gr"><span>FV3</span><div class="ln"><b style="left:72%;width:28%;background:var(--tint-fill);color:var(--tint-ink)">Weizen #13</b><i style="left:72%"></i></div></div>
+              <div class="gr"><span>BBT1</span><div class="ln"><b style="left:0;width:62%;background:var(--label2)">Pilsner #10</b><b style="left:58%;width:42%;background:var(--blue)">Kış Porter #11</b><i style="left:72%"></i></div></div>
+            </div>
+          </div></div></div>
         <div class="inspo"><span class="chip">İlham: <b>Ev (Home)</b> uygulamasındaki cihaz kutucukları</span><span class="chip"><b>Takvim</b> haftalık görünüm</span><span class="chip"><b>Anımsatıcılar</b> sütun görünümü (Aşamalar)</span></div>
       </div>
       <div>
@@ -3729,7 +3807,7 @@ table.cmp td:first-child{font-weight:600}
             <div><div class="ghead">Kondisyon · 1</div><div class="group"><div class="cell"><span class="badge" style="background:var(--blue)"><svg class="ico"><use href="#i-therm"/></svg></span><span>Kış Porter #11<span class="sub">FV2 · 3 °C · transfer Perşembe</span></span><span class="chev">›</span></div></div></div>
             <div><div class="ghead">Ambalaja hazır · 1</div><div class="group"><div class="cell"><span class="badge" style="background:#8e8e93"><svg class="ico"><use href="#i-check"/></svg></span><span>Pilsner #10<span class="sub">BBT1 · 2.6 vol</span></span><span class="chev">›</span></div></div></div>
           </div>
-          <div class="tabbar"><span><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span class="on"><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span><svg class="ico"><use href="#i-chart"/></svg>Fermantasyon</span><span><svg class="ico"><use href="#i-cart"/></svg>Stok</span></div>
+          <div class="tabbar"><span><svg class="ico"><use href="#i-home"/></svg>Ana sayfa</span><span><svg class="ico"><use href="#i-book"/></svg>Tarifler</span><span class="on"><svg class="ico"><use href="#i-list"/></svg>Partiler</span><span><svg class="ico"><use href="#i-keg"/></svg>Fıçılar</span><span><svg class="ico"><use href="#i-gear"/></svg>Ayarlar</span></div>
         </div></div>
       </div>
     </div>
@@ -3953,6 +4031,7 @@ table.cmp td:first-child{font-weight:600}
     h.el.addEventListener('pointerdown',function(e){drag=true;h.el.setPointerCapture(e.pointerId);});
     h.el.addEventListener('pointermove',function(e){if(!drag)return;var b=trk.getBoundingClientRect(),p=(e.clientX-b.left)/b.width*100;p=Math.max(0,Math.min(75,p));h.t=Math.round(60-p/75*60);upd();});
     h.el.addEventListener('pointerup',function(){drag=false;});
+    if(h.el.id==='c-cas'){[].forEach.call(document.querySelectorAll('[data-nudge]'),function(b){b.addEventListener('click',function(){h.el.dispatchEvent(new KeyboardEvent('keydown',{key:b.getAttribute('data-nudge')}));});});}
     h.el.addEventListener('keydown',function(e){if(e.key==='ArrowLeft'){h.t=Math.min(60,h.t+1);upd();e.preventDefault();}if(e.key==='ArrowRight'){h.t=Math.max(0,h.t-1);upd();e.preventDefault();}});
   });
   upd();

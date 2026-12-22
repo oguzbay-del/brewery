@@ -36,7 +36,7 @@
 .dm-nav{display:flex;justify-content:space-between;align-items:center;padding:6px 16px;color:var(--tint);font-size:17px;min-height:var(--tap-min)}
 .dm-nav .t{color:var(--label);font-weight:600}
 .dm-large{font-size:34px;line-height:41px;font-weight:700;padding:2px 16px 8px;letter-spacing:-.01em}
-.dm-tabbar{display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px 18px;border-top:1px solid var(--sep);background:var(--card)}
+.dm-tabbar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:6px 6px 18px;border-top:1px solid var(--sep);background:var(--card)}
 .dm-tabbar span{display:grid;justify-items:center;gap:2px;font-size:10px;color:var(--label2)}
 .dm-tabbar span .dm-ico{font-size:22px}
 .dm-tabbar span[aria-current="page"]{color:var(--tint)}

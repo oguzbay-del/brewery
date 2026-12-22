@@ -7539,7 +7539,7 @@
         "type": "object"
       },
       "NotificationShift": {
-        "description": "A shift window of the on-call schedule.",
+        "description": "A shift window of the on-call schedule. An `end` before `start` crosses midnight.",
         "properties": {
           "days": {
             "description": "Days of the week, 0 (Sunday) to 6 (Saturday).",
@@ -7559,7 +7559,7 @@
             "type": "string"
           },
           "member_ids": {
-            "description": "Members on call.",
+            "description": "Workspace member ids (`MemberResponse.id`) on call.",
             "items": {
               "format": "uuid",
               "type": "string"
@@ -7614,7 +7614,7 @@
             ]
           },
           "member_ids": {
-            "description": "Members on call.",
+            "description": "Workspace member ids (`MemberResponse.id`) on call, 1..=50, active members only.",
             "items": {
               "format": "uuid",
               "type": "string"
@@ -7648,7 +7648,7 @@
         "description": "Body of `notificationshift_put`: the full list replaces the stored one.",
         "properties": {
           "shifts": {
-            "description": "The shifts. An element without `id` is new.",
+            "description": "The shifts, at most 20. An element without `id` is new. A stored shift that is not in\nthe list is deleted.",
             "items": {
               "$ref": "#/components/schemas/NotificationShiftInput"
             },
@@ -66671,7 +66671,7 @@
             "bearer": []
           }
         ],
-        "summary": "Routes of this module.\nThe on-call shift windows of the workspace.",
+        "summary": "The on-call shift windows of the workspace, oldest first.",
         "tags": [
           "notifications"
         ],
@@ -67081,7 +67081,7 @@
             "bearer": []
           }
         ],
-        "summary": "Replaces the full list of on-call shift windows.",
+        "summary": "Replaces the full list of on-call shift windows. A stored shift that is not in the list is\ndeleted. Business mode only.",
         "tags": [
           "notifications"
         ],
