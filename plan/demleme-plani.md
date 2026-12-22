@@ -516,6 +516,7 @@ Her adımdan "Editöre geç" ile çıkılır, hiçbir şey kaybolmaz. Apple'da i
 Editör Numbers gibi çalışır: tablo değişince tüm değerler sunucuda yeniden hesaplanır (değişiklikler kısa aralıklarla toplu gönderilir), sağdaki Inspector stil uygunluğunu ve tarif kontrolünü gösterir.
 
 - **Hedefle ayarlama:** OG, IBU, renk hedefi verilir, miktarlar ayarlanır; bir değer kilitlenip diğeri kaydırılır. Tahıl yüzdesi doğrudan düzenlenir.
+- **Başlık bağlamı:** bira rengi kapsülü (renk ve EBC/SRM sayısı), ölçekle ve sürüm yongaları. Malt tablosunda % hücresinde ince pay dolgusu (pay sunucudan gelir); stok modülü açıksa malzemede stok rozeti.
 - **Tarif kontrolü:** sorun, nedeni ve tek dokunuşla düzeltme (ör. "Mash pH 5.62, 3.5 mL %88 laktik ekle").
 - **Kaynatma zaman çizelgesi:** iMovie gibi; hop eklemeleri sürüklenebilir klipler, IBU sunucudan güncellenir. iPhone'da salt okunur liste.
 - **Dönüşümler:** all grain ↔ extract, ölçekleme (hacim, verim, ekipman), malzeme ikamesi.
@@ -539,6 +540,8 @@ Tarif plan, parti gerçekleşendir; demleme gününde yapılan her değişiklik 
 - **Sayaç isteğe bağlı:** her adımda Başlat / Bitir; saatler elle girilir ("Şimdi", "5 dk önce", "15 dk önce", "Plan gibi"); başlangıç + bitiş ya da başlangıç + süre. Adım sayaç bitmeden kapatılabilir; sonraki adımların saatleri kayar.
 - **Düzeltmeler:** gerçek miktar, süre, sıcaklık, hacim; malzeme ikamesi; ek su veya şeker; adım ekle, atla, sırasını değiştir. Her sapma işaretlenir, OG/IBU/ABV gerçek değerlerle sunucuda yeniden hesaplanır (bağlantı yoksa bağlantı gelince). İstenirse "Gerçekleşeni tarifin yeni sürümü olarak kaydet".
 - **Ölçüm yorumu:** girilen ölçüm yorumlanır (internetle; paketteki hedef değerle basit karşılaştırma internetsiz de çalışır) (ör. "hacim 0.6 L düşük ama SG hedefte, düzeltme gerekmiyor").
+- **Ek onayı ve hızlı ölçüm:** hop veya katkı eklemesinde sıradaki adım kartındaki “Eklendi” düğmesi onaylar. iPhone’da sayaç küçülmeden “Ölçüm gir” düğmesi bulunur.
+- **Fermantasyona al:** Maya adımında tek sheet ile gerçek OG, fermentöre giren hacim, maya lotu ve sensör girilir. Kaydedince parti fermantasyona geçer; değerler fermantasyon tahminini ve kalibrasyonu besler. Ayrı ekran değildir.
 - **Yazdırma:** A4 brew sheet; plan değerleri, başladı/bitti/gerçek değer kutuları, ölçüm kutuları, boş satırlar, QR kod. iPad'den AirPrint, web'den yazdır veya PDF.
 - **Kağıttan aktarma:** ekran kağıtla aynı sıra ve numaralarla açılır; "plan gibi" tek dokunuş, yalnız farklı değerler yazılır.
 - **Belge tarama:** VisionKit ile tarama; QR kod taramayı partiye bağlar; aktarılan değerlerle yan yana görüntülenir. İşletme modunda zorunlu yapılabilir ve saklama süresince silinemez. Yazı tanıma ile ön doldurma sonraki aşama; değerler yalnız öneri olarak gelir.
@@ -597,7 +600,7 @@ Her ekran benzer işi yapan bir Apple uygulamasının desenini kullanır; web ay
 - **Renk ve karşıtlık:** Amber iki tonda. Yazı ve ikonlarda koyu amber: açık temada #985600 (beyaz üzerinde 5.7:1, gri zemin ve düğme zemininde en az 4.6:1). Geniş alanlarda (sayaç halkası, büyük düğmeler, sıradaki adım kartı, seçili kenar çubuğu, grafik çubukları, takvim şeritleri) parlak amber #E8901F; üzerindeki yazı koyu (#1A1206, 7.5:1). Koyu temada ikisi de #F0A03C (yaklaşık 8:1). Küçük yazıda en az 4.5:1. iOS "Karşıtlığı Artır" açıkken iki ton da koyu ambere döner, üstündeki yazı beyaz olur.
 - **Baskı:** Yazdırılan formlar (brew sheet, tank turu, etiket) temadan bağımsız; her zaman beyaz kağıt üzerinde siyah.
 - **Operatör görünümü (ISA-101'den):** Üretim panosu, Bugün, Tank detayı ve Demleme günü için isteğe bağlı görünüm. Normal durum gri ve renksiz; aşama renkleri kalkar. Renk yalnız sapmada: 1 kırmızı kare acil, 2 turuncu eşkenar dörtgen uyarı, 3 cam göbeği daire bilgi (şekil ve numara rengi tekrarlar). Değerlerin yanında normal aralık bantlı küçük ölçekler; yanıp sönme yalnız onaylanmamış acil alarmda; onaylama kişiye yazılır. Ayarlar › Görünüm'den cihaz başına açılır (ör. üretim alanındaki duvar iPad'i). Tarif, rapor ve ayar ekranları değişmez; yazı ve bileşenler Apple dilinde kalır.
-- **Kontroller:** Stepper, Slider, Picker, segmented control; kaydırarak düzenle/sil; bağlam menüsü; iPad'de klavye kısayolları; dokunma alanı en az 44 pt.
+- **Kontroller:** Stepper, Slider, Picker, segmented control; kaydırarak düzenle/sil; bağlam menüsü; iPad'de klavye kısayolları; web’de ⌘K (Windows’ta Ctrl+K) genel aramayı açar, komut paleti yoktur; dokunma alanı en az 44 pt.
 - **Sisteme entegrasyon:** Live Activity, widget, Siri ve Kısayollar, zamana duyarlı bildirim.
 - **Erişilebilirlik:** WCAG 2.2 AA hedeflenir. Okunması gereken her metin iki temada da en az 4.5:1; bunun için açık temada ikincil yazı Apple'ın %60 değeri yerine %75 opaklıkta, yeşil, turuncu, kırmızı ve operatör alarm renkleri bir ton koyu (değerler tasarım sisteminde). Odak halkası mavi, 3 px. VoiceOver ölçekleri okur; durum yalnız renkle anlatılmaz; Hareketi Azalt. Native uygulamada sistemin ikincil yazı rengi yerine bu değer, yüksek karşıtlık varyantıyla birlikte asset kataloğunda tanımlanır.
 - **Hesap:** Apple veya Google ile giriş (yedek: e-posta bağlantısı); ayrı kayıt formu ve şifre yok. Veri sunucuda olduğu için giriş ilk açılışta istenir.
@@ -610,7 +613,7 @@ Amaç: kullanıcı her an nerede olduğunu, nasıl geri döneceğini ve yaptığ
 
 - **Kök (sekme veya kenar çubuğu):** Tarif listesi, Bugün, Üretim panosu, Fermantasyon, Stok, Takvim, Onaylar, Raporlar, Ayarlar.
 - **İleri itme (hiyerarşik):** tarif editörü, su ve pH, mash ve maya, fermantasyon profili, malzeme, karşılaştırma, parti özeti, tank detayı, kalite, CIP ve ambalaj, maya yönetimi, izlenebilirlik, etiket, denetim kaydı, kalibrasyon, cihazlar, kaplar, bildirimler, hesap, giriş yöntemleri, yardım ve destek, mod. Geri düğmesi önceki ekranın adını taşır; soldan kaydırarak geri gidilir.
-- **Sheet (kendi içinde biten iş):** parti başlatma, ölçekleme, "nasıl hesaplandı", kendi malzemen, su raporu, tank hareketi, sapma kaydı, mal kabul, içe aktarma, kullanıcı daveti ve değiştirme, Bugün düzenleme, abonelik, destek talebi, e-postayla giriş. Solda Vazgeç, sağda Kaydet veya Bitti.
+- **Sheet (kendi içinde biten iş):** parti başlatma, ölçekleme, "nasıl hesaplandı", kendi malzemen, su raporu, tank hareketi, sapma kaydı, mal kabul, içe aktarma, kullanıcı daveti ve değiştirme, Bugün düzenleme, abonelik, destek talebi, e-postayla giriş, fermantasyona alma. Solda Vazgeç, sağda Kaydet veya Bitti.
 - **Tam ekran:** demleme günü, tarif sihirbazı, ekipman sihirbazı, ilk açılış, davet kabulü, güncelleme gerekli; duvardaki iPad'de operatör görünümü. Çıkış her zaman sol üstte (Küçült veya Vazgeç).
 
 **Kurallar:**
@@ -873,7 +876,7 @@ Rakip uygulamaların (BeerSmith, Brewfather, Brewer's Friend, Grainfather, Ekos,
 
 ### Deneme süresi
 
-- **1 ay tam deneme:** deneme süresince tüm özellikler açık; hesaplar kısıtlanmaz (BeerSmith denemesinde hesapların güncellenmemesi şikayet konusu).
+- **Tam deneme (Ev 3 ay, İşletme 1 ay; Oğuz, 25 Kasım 2026):** deneme süresince tüm özellikler açık; hesaplar kısıtlanmaz (BeerSmith denemesinde hesapların güncellenmemesi şikayet konusu).
 - Deneme bitince veriler silinmez ve her zaman dışa aktarılabilir; ücretli özellikler salt okunur kalır. Katman matrisi ve fiyatlar betadan önce kararlaştırılır; Claude taslak yazar, Oğuz onaylar. Ev modunda sınır tarif sayısından çok cihaz, kullanıcı ve depolama gibi alanlara konur (veri sahipliği sözü korunur).
 - Fiyatlar ve ücretsiz katmanın sınırı hâlâ açık karar. Karar verilirken katmanlara göre özellik matrisi yazılır: tarif, parti, cihaz, kullanıcı ve depolama sınırları, destek yanıt süresi. Hiçbir katmanda dışa aktarma kapatılmaz.
 
@@ -998,7 +1001,7 @@ Ev aboneliği iki yoldan alınır: App Store (uygulama içi satın alma, StoreKi
 
 | Parça | Durum |
 | --- | --- |
-| Subscription ve Entitlement, 1 aylık deneme, deneme sonrası salt okunur | Sunucuda hazır (T2.28) |
+| Subscription ve Entitlement, deneme (sunucuda şimdilik 1 ay; Ev 3 aya çıkacak), deneme sonrası salt okunur | Sunucuda hazır (T2.28) |
 | App Store sunucu bildirimleri v2 (JWS doğrulama) | Hazır (ingest, T2.28) |
 | Paddle webhook adaptörü (imza, durum eşleme) | İncelemede (T2.41, PR #336) |
 | Modül açma kapama; deneme sonrası salt okunur | İncelemede (P1, PR #338) |
@@ -1021,7 +1024,7 @@ Bugün production'da web ödeme yolu 503 döner; satın alma hiçbir kanaldan a�
 
 - **Tek ödeme kaynağı:** çalışma alanının aktif aboneliği ya App Store ya Paddle kaynaklıdır. Öbür kanal satın alma göstermez; mevcut kaynağı ve nereden yönetildiğini gösterir. Çift ödeme olursa destek paneli birini iade ettirir.
 - **Hesaba bağlama:** iOS satın almada `appAccountToken` çalışma alanı kimliğidir; Paddle ödemede çalışma alanı kimliği `custom_data` içinde gider. Webhook bu kimlikle eşlenir.
-- **Deneme:** 1 ay, ödeme bilgisi istenmez, sunucuda tutulur. App Store tanıtım teklifi (ücretsiz deneme) kullanılmaz; yoksa iki deneme olur.
+- **Deneme:** Ev 3 ay, İşletme 1 ay; ödeme bilgisi istenmez, sunucuda tutulur. App Store tanıtım teklifi (ücretsiz deneme) kullanılmaz; yoksa iki deneme olur.
 - **Ev'den İşletme'ye geçiş:** Ev aboneliği App Store'daysa kullanıcı Apple'dan iptal eder (biz iptal edemeyiz). İşletme aboneliği web'den başlar; kalan Apple dönemindeki iade veya mahsup kuralı \[doğrulanacak\].
 - **Vergi ve fatura:** web'de satıcı Paddle'dır (Merchant of Record): KDV, ABD satış vergisi, fatura ve kart bilgisi Paddle'da; App Store'da Apple'da. Bize kart bilgisi gelmez. Para birimi USD ve GBP.
 - **İşletme kullanıcı sayısı:** Paddle aboneliğinde adet koltuk sayısıdır; kullanıcı ekleme sınırı yetkiden gelir. Koltuk değişince oransal faturayı Paddle keser.
