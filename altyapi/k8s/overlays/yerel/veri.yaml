@@ -162,7 +162,8 @@ spec:
   ingress:
     - from:
         - podSelector:
-            matchLabels: { app.kubernetes.io/name: api }
+            matchExpressions:
+              - { key: app.kubernetes.io/name, operator: In, values: [api, ingest] }
       ports:
         - { protocol: TCP, port: 6379 }
         - { protocol: TCP, port: 15008 }

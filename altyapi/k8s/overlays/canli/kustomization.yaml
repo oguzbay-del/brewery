@@ -24,5 +24,6 @@ configMapGenerator:
     literals:
       - APPLE_BUNDLE_ID=BUNDLE-KIMLIGI
       - APPLE_ENVIRONMENT=Production
+      - SENTRY_ENVIRONMENT=canli
 patches:
   - path: kopyalar.yaml
