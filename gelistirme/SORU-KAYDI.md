@@ -55,6 +55,7 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K45 | #1004 E10 onboarding: sunucu oturumu mu, istemci sırası mı | 06.12 kararı korunur: sunucu onboarding oturumu yok; üç taslak uç (`onboarding_get/update/complete`) sözleşmeden kaldırılır (PR #1750); #1157 kapatıldı (Önerilen) | cevap (20.12.2026, sahip mesajı "Kaldır ve kapat") |
 | K46 | #1160 / #1007 E57 yükseltme hedefi `group` neyi gösterir | `group` = çalışma alanı nöbet çizelgesindeki bir vardiya penceresinin nöbetçileri (`target_id` vardiya id); konsept `pane-nt` uyarıyı "o anki vardiyaya" yolluyor ve başka grup kavramı yok (Önerilen). Alternatif: ayrı üye grupları (yeni tablo ve ekran gerekir) | otomatik kabul (21.12.2026, PR #1783; yalnız sözleşme, geri alınabilir); sahip itiraz ederse değişir |
 | K47 | #1156 / #1003 tank birleştirme: farklı partiler bir tankta karışabilir mi | Yalnız aynı tarif sürümündeki partiler birleşir; hedef tank tek partiyle kalır, kaynak parti "birleştirildi" olarak kapanır (Önerilen) | cevap (22.12.2026, sahip mesajı "Aynı tarif sürümü"); temizlik kontrolü ve kayıp kaydı açık |
+| K48 | GCP: kaynak açan apply için ayrı dağıtım hesabı mı, tek hesap mı | Tek hesap: bütün roller `mcp-ajan-hesabi` üzerinde; rol verme yetkisi koşullu (yalnız düğüm ve Cloud SQL rolleri); apply ve deploy yine sahip onayıyla | cevap (22.12.2026, sahip mesajı "Tek hesap"; önerilen ayrı hesaptı) |
 
 ## Açık işler (cevap var, uygulama bekliyor)
 
