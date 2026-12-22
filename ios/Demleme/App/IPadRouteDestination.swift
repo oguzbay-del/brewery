@@ -100,6 +100,8 @@ struct IPadRouteDestination: View {
             )
         case .invitations:
             IPadE41InvitationView(service: LiveIPadE41InvitationService(api: api, workspace: workspace))
+        case .connectedApps:
+            ConnectedAppsView(store: ConnectedAppsStore(service: LiveConnectedAppsService(api: api)))
         default:
             IPadE62Route(api: api)
         }

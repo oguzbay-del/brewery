@@ -51,4 +51,15 @@ struct IPadRouteTests {
         let owners = IPadRoute.allCases.filter(\.ownsNavigation)
         #expect(owners == [.brewing, .recipeKinds, .receiving, .vesselMove])
     }
+
+    @Test("Connected apps (E08) is a workspace route with no module")
+    func connectedAppsRoute() {
+        let route = IPadRoute.connectedApps
+        #expect(route.screenKeys == "E08")
+        #expect(route.section == .workspace)
+        #expect(route.moduleID == nil)
+        #expect(route.systemImage == "link")
+        #expect(!route.title(locale: .en).isEmpty)
+        #expect(!route.title(locale: .tr).isEmpty)
+    }
 }
