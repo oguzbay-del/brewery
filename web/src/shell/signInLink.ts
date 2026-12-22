@@ -5,6 +5,11 @@
 
 export const SIGNIN_HASH = '#/signin';
 const RETURN_KEY = 'gristora.signin_return';
+// The e-mailed sign-in link can open a new tab, which does not share `sessionStorage`. A
+// consent request must survive that, so it is also kept in `localStorage` for the life of
+// the request on the server (10 minutes).
+const CONSENT_RETURN_KEY = 'gristora.consent_return';
+const CONSENT_RETURN_MS = 10 * 60 * 1000;
 
 export interface SignInRoute {
   token: string | null;
@@ -61,6 +66,34 @@ function isReturnHash(hash: string): boolean {
   return hash.startsWith('#/') && !hash.startsWith(SIGNIN_HASH) && !hash.startsWith('#/invite/');
 }
 
+function isConsentHash(hash: string): boolean {
+  return hash.startsWith('#/oauth/consent/');
+}
+
+function sharedStorage(): Storage | null {
+  try {
+    return localStorage;
+  } catch {
+    return null;
+  }
+}
+
+/** Reads the consent page kept for other tabs, once. */
+function takeSharedReturnHash(): string | null {
+  try {
+    const shared = sharedStorage();
+    const value = shared?.getItem(CONSENT_RETURN_KEY);
+    shared?.removeItem(CONSENT_RETURN_KEY);
+    if (!value) return null;
+    const [savedAt, ...rest] = value.split(' ');
+    const hash = rest.join(' ');
+    const fresh = Date.now() - Number(savedAt) <= CONSENT_RETURN_MS;
+    return fresh && isConsentHash(hash) ? hash : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Keeps the page the user tried to open, so sign-in can bring them back to it. */
 export function rememberReturnHash(
   hash: string,
@@ -69,6 +102,9 @@ export function rememberReturnHash(
   if (!isReturnHash(hash)) return;
   try {
     storage.setItem(RETURN_KEY, hash);
+    if (isConsentHash(hash)) {
+      sharedStorage()?.setItem(CONSENT_RETURN_KEY, `${Date.now()} ${hash}`);
+    }
   } catch {
     // Storage can be unavailable in private browsing.
   }
@@ -78,6 +114,7 @@ export function rememberReturnHash(
 export function takeReturnHash(
   storage: Pick<Storage, 'getItem' | 'removeItem'> = sessionStorage,
 ): string {
+  const shared = takeSharedReturnHash();
   try {
     const hash = storage.getItem(RETURN_KEY);
     storage.removeItem(RETURN_KEY);
@@ -85,7 +122,7 @@ export function takeReturnHash(
   } catch {
     // Storage can be unavailable in private browsing.
   }
-  return '#/';
+  return shared ?? '#/';
 }
 
 /**

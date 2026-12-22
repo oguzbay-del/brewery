@@ -399,6 +399,10 @@ jobs:
           git show "origin/$DEFAULT_BRANCH:tools/kaptan/full_diff_gate.py" > "$trusted/full_diff_gate.py"
           git show "origin/$DEFAULT_BRANCH:tools/kaptan/leases.py" > "$trusted/leases.py"
           git show "origin/$DEFAULT_BRANCH:tools/kaptan/edit.py" > "$trusted/kaptan-edit.py"
+          # Aider runs "git add" when the model writes a new file. .git is read-only in the
+          # coding step, so the real "git add" fails and Aider drops all edits of the reply.
+          git show "origin/$DEFAULT_BRANCH:tools/kaptan/aider_git.py" > "$trusted/aider-git.py"
+          chmod 500 "$trusted/aider-git.py"
           {
             echo "dir=$trusted"
             echo "work=$work"
@@ -504,6 +508,7 @@ jobs:
             echo "- In web code never pass an empty locale to Intl. Use document.documentElement.lang || 'en'."
             echo "- Do not delete code that the issue does not name. Add only what the issue asks. A diff that removes many lines from a shared file is rejected."
             echo "- Do not run commands. Edit files only."
+            echo "- Name each file with its full path from the repository root, exactly as in Hedef Dosyalar."
             echo
             echo "## Task (issue #$N)"
             echo
@@ -595,6 +600,8 @@ jobs:
           trap 'chmod -R u+w .git; cp --remove-destination "$RUNNER_TEMP/coding-git-config" .git/config' EXIT
           run_aider() {
             # History files stay outside the repository, so they cannot enter the commit.
+            # A new file stays untracked: "git add" is not run (tools/kaptan/aider_git.py).
+            KAPTAN_REAL_GIT="$(command -v git)" GIT_PYTHON_GIT_EXECUTABLE="$TRUSTED/aider-git.py" \
             timeout 15m aider \
               --model "openai/$DEEPSEEK_MODEL" \
               --weak-model "openai/$DEEPSEEK_MODEL" \
@@ -602,6 +609,7 @@ jobs:
               --no-show-model-warnings \
               --yes-always \
               --no-auto-commits \
+              --no-dirty-commits \
               --no-gitignore \
               --no-auto-lint \
               --no-suggest-shell-commands \
