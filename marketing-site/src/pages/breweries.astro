@@ -120,6 +120,13 @@ const breadcrumbData = buildBreadcrumbList(breadcrumbItems);
               <tbody>{roles.map((item) => <tr><th scope="row">{item.role}</th><td>{item.need}</td><td>{item.focus}</td></tr>)}</tbody>
             </table>
           </div>
+          <div class="agent-card workflow-card">
+            <span class="workflow-number">PLANNED · SECOND RELEASE</span>
+            <h3>Agent access on your terms</h3>
+            <p class="workflow-question">Who can read what, and who can switch it off?</p>
+            <p>Team members will be able to connect their own assistant within their role. Costs will need a separate permission, changes will be marked in the audit trail, and an administrator will be able to turn connections off.</p>
+            <a href={`${base}features/connect-your-ai-agent/`}>Connect your AI agent <span aria-hidden="true">→</span></a>
+          </div>
         </div>
       </section>
       <section class="record-model-section section-pad">

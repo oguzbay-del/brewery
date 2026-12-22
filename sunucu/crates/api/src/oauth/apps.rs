@@ -52,6 +52,8 @@ pub struct ConnectedApp {
 pub struct ConnectedApps {
     /// Active grants of the caller.
     pub items: Vec<ConnectedApp>,
+    /// The MCP address that the user enters in an agent to connect it.
+    pub mcp_url: String,
 }
 
 type GrantRow = (
@@ -78,7 +80,8 @@ type GrantRow = (
             "client_name": "Example Agent", "logo_uri": null,
             "workspace_id": "0192f1c07a3b7000800000000000000b", "workspace_name": "Home",
             "scopes": ["recipes:read"], "resource": "https://api.gristora.com/mcp",
-            "created_at": "2026-11-27T10:00:00Z", "last_used_at": null}]})),
+            "created_at": "2026-11-27T10:00:00Z", "last_used_at": null}],
+            "mcp_url": "https://api.gristora.com/mcp"})),
     )
 )]
 pub async fn connected_app_list(
@@ -120,7 +123,10 @@ pub async fn connected_app_list(
         });
     }
     tx.commit().await?;
-    Ok(Json(ConnectedApps { items }))
+    Ok(Json(ConnectedApps {
+        items,
+        mcp_url: state.config.oauth.mcp_resource.clone(),
+    }))
 }
 
 async fn audit_revocations(
