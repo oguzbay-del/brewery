@@ -151,17 +151,28 @@ public struct APIClient: Sendable {
 public struct RFC3339DateTranscoder: DateTranscoder {
     public init() {}
 
-    public func encode(_ date: Date) throws -> String {
+    // `ISO8601DateFormatter` is thread-safe (iOS 7 and later). Making one for each value is
+    // slow: a long reading list has thousands of dates, so the transcoder keeps two.
+    nonisolated(unsafe) private static let encoder: ISO8601DateFormatter = {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return formatter.string(from: date)
+        return formatter
+    }()
+
+    nonisolated(unsafe) private static let decoder: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+
+    public func encode(_ date: Date) throws -> String {
+        Self.encoder.string(from: date)
     }
 
     public func decode(_ string: String) throws -> Date {
-        let (base, fraction) = Self.split(string)
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-        guard let date = formatter.date(from: base) else {
+        // RFC 3339 (section 5.6) also allows a lower-case `t` and `z`; the formatter does not.
+        let (base, fraction) = Self.split(string.uppercased())
+        guard let date = Self.decoder.date(from: base) else {
             throw DecodingError.dataCorrupted(
                 .init(codingPath: [], debugDescription: "Expected an RFC 3339 date-time, got \(string)")
             )

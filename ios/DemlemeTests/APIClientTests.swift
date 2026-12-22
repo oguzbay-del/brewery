@@ -324,6 +324,29 @@ struct RFC3339DateTranscoderTests {
         #expect(abs(date.timeIntervalSince(whole) - 0.25) < 0.000_01)
     }
 
+    @Test func decodesLowerCaseSeparators() throws {
+        let whole = try #require(ISO8601DateFormatter().date(from: "2026-12-22T10:00:00Z"))
+        let date = try transcoder.decode("2026-12-22t10:00:00.5z")
+        #expect(abs(date.timeIntervalSince(whole) - 0.5) < 0.000_01)
+    }
+
+    @Test func sharedFormattersWorkFromManyTasks() async throws {
+        let whole = try #require(ISO8601DateFormatter().date(from: "2026-12-22T10:00:00Z"))
+        let dates = try await withThrowingTaskGroup(of: Date.self) { group in
+            for index in 0 ..< 200 {
+                let second = String(format: "%02d", index % 60)
+                group.addTask {
+                    try RFC3339DateTranscoder().decode("2026-12-22T10:00:\(second).25Z")
+                }
+            }
+            var all: [Date] = []
+            for try await date in group { all.append(date) }
+            return all
+        }
+        #expect(dates.count == 200)
+        #expect(dates.allSatisfy { $0 >= whole && $0 < whole.addingTimeInterval(60) })
+    }
+
     @Test func refusesAValueThatIsNotADate() {
         #expect(throws: (any Error).self) {
             try transcoder.decode("not a date")
