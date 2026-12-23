@@ -12,11 +12,26 @@ protocol BrewDayService: Sendable {
     /// (the server then keeps the newest write for each field).
     func updateStep(batchID: String, change: BrewDayStepChange, version: Int?) async throws -> BrewDayStep
     func send(batchID: String, measurements: [BrewDayMeasurement]) async throws
+    /// Saves the handoff readings and then moves the batch to fermentation. The two calls run in
+    /// order: the transition does not run when the reading save fails. When the save passes and
+    /// the transition fails, the error is `FermentationHandoffTransitionError`.
+    func handoff(batchID: String, readings: FermentationHandoffReadings) async throws
+    /// Moves a batch whose handoff readings are already saved. Used for a retry after a failed
+    /// transition.
+    func moveToFermentation(batchID: String) async throws
 }
 
 enum BrewDayServiceError: Error, Equatable, Sendable {
     case noWorkspace
     case unreadableResponse
+}
+
+/// The handoff readings are saved, but the batch did not move to fermentation.
+struct FermentationHandoffTransitionError: Error, Equatable, Sendable {}
+
+/// The batch stage that the handoff moves the batch to.
+enum BrewDayTransition {
+    static let fermenting = "fermenting"
 }
 
 /// True when the error is a lost or missing connection, not an answer of the server.
@@ -124,6 +139,47 @@ struct LiveBrewDayService: BrewDayService {
         )
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
     }
+
+    func handoff(batchID: String, readings: FermentationHandoffReadings) async throws {
+        let workspaceID = try await requireWorkspace()
+        let measuredAt = Date()
+        let items = [
+            Components.Schemas.NewMeasurement(
+                id: UUID().uuidString.lowercased(),
+                kind: BrewDayMeasurementKind.gravity.rawValue,
+                measured_at: measuredAt,
+                package_id: nil,
+                source: "manual",
+                value: readings.originalGravity
+            ),
+            Components.Schemas.NewMeasurement(
+                id: UUID().uuidString.lowercased(),
+                kind: BrewDayMeasurementKind.volume.rawValue,
+                measured_at: measuredAt,
+                package_id: nil,
+                source: "manual",
+                value: readings.volumeL
+            ),
+        ]
+        // 1. Save the readings. 2. Move the batch. The transition runs only when the save passes.
+        let saved = try await api.client.measurement_create(
+            .init(
+                path: .init(workspace_id: workspaceID, id: batchID),
+                body: .json(.init(items: items))
+            )
+        )
+        guard case .ok = saved else { throw APIError.unexpected(status: 0) }
+        do {
+            try await move(batchID: batchID, workspaceID: workspaceID)
+        } catch {
+            throw FermentationHandoffTransitionError()
+        }
+    }
+
+    func moveToFermentation(batchID: String) async throws {
+        let workspaceID = try await requireWorkspace()
+        try await move(batchID: batchID, workspaceID: workspaceID)
+    }
 }
 
 private extension LiveBrewDayService {
@@ -132,6 +188,35 @@ private extension LiveBrewDayService {
             throw BrewDayServiceError.noWorkspace
         }
         return workspaceID
+    }
+
+    /// Reads the batch ETag after the readings are saved and moves the batch with `If-Match`.
+    func move(batchID: String, workspaceID: String) async throws {
+        let batchResponse = APIResponseCapture()
+        do {
+            try await APIClient.capturing(batchResponse) {
+                let output = try await api.client.batch_get(
+                    .init(path: .init(workspace_id: workspaceID, id: batchID))
+                )
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+        } catch {
+            // The ETag is in the response headers even when the typed body decode fails.
+            guard APIError.unwrap(error) == nil, !BrewDayConnection.isOffline(error) else { throw error }
+        }
+        guard let etag = batchResponse.etag else { throw BrewDayServiceError.unreadableResponse }
+        _ = try await capture {
+            let moved = try await APIClient.withHeaders(ifMatch: etag) {
+                try await api.client.batch_transition(
+                    .init(
+                        path: .init(workspace_id: workspaceID, id: batchID),
+                        headers: .init(If_hyphen_Match: etag),
+                        body: .json(.init(to_stage: BrewDayTransition.fermenting))
+                    )
+                )
+            }
+            guard case .ok = moved else { throw APIError.unexpected(status: 0) }
+        }
     }
 
     /// Runs `operation` and returns the raw body of its success response. The generated types
