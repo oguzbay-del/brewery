@@ -51,4 +51,14 @@ struct IPadRouteTests {
         let owners = IPadRoute.allCases.filter(\.ownsNavigation)
         #expect(owners == [.brewing, .recipeKinds, .receiving, .vesselMove])
     }
+
+    @Test("E44 label information route is in the production section")
+    func labelInfoRoute() {
+        let route = IPadRoute.labelInfo
+        #expect(route.section == .production)
+        #expect(route.screenKeys == "E44")
+        #expect(!route.title(locale: .tr).isEmpty)
+        #expect(!route.title(locale: .en).isEmpty)
+        #expect(route.moduleID == "production")
+    }
 }

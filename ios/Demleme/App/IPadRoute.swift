@@ -36,6 +36,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case receiving // E31
     case vesselMove // E39
     case calendar // E32
+    case labelInfo // E44
     case alertRules // E28
     case equipment // E29
     case devices // E30
@@ -132,6 +133,10 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .calendar: IPadRouteInfo(
             screenKeys: "E32", section: .production, systemImage: "calendar", moduleID: "core",
             titleKey: nil, english: "Calendar", turkish: "Takvim"
+        ),
+        .labelInfo: IPadRouteInfo(
+            screenKeys: "E44", section: .production, systemImage: "tag", moduleID: "production",
+            titleKey: nil, english: "Label information", turkish: "Etiket bilgisi"
         ),
         .alertRules: IPadRouteInfo(
             screenKeys: "E28", section: .workspace, systemImage: "bell.badge", moduleID: nil,
