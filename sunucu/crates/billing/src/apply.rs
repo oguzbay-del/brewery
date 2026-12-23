@@ -418,6 +418,19 @@ pub async fn apply(
 /// (`support::panel::REVERIFY_TOPIC`).
 pub const REVERIFY_TOPIC: &str = "subscription.reverify_requested";
 
+/// Durable name of the re-verification consumer.
+pub const REVERIFY_CONSUMER: &str = "subscription-reverify";
+
+/// NATS subject filter of the [`REVERIFY_TOPIC`] events (any workspace, any correction).
+#[must_use]
+pub fn reverify_filter() -> String {
+    format!(
+        "{}.*.{}.*.{REVERIFY_TOPIC}",
+        events::SUBJECT_PREFIX,
+        support::panel::CORRECTION_ENTITY
+    )
+}
+
 /// The consumer of [`REVERIFY_TOPIC`] events: it reads the state of each subscription of the
 /// workspace from the store and writes the answer through [`apply`]. It ends the correction with
 /// `support::panel::finish_reverification`.
@@ -539,6 +552,12 @@ pub async fn reverify(
             finish(tx, workspace_id, correction_id, false, &result).await?;
             return Ok(result);
         }
+        if update.entitlement_until().is_none() {
+            // `apply` refuses it for good: end the correction here, or it stays pending.
+            let result = format!("the store gave no period end for {source}/{external_id}");
+            finish(tx, workspace_id, correction_id, false, &result).await?;
+            return Ok(result);
+        }
         if apply(tx, &update).await? {
             changed += 1;
         }
@@ -560,7 +579,9 @@ async fn finish(
     applied: bool,
     result: &str,
 ) -> Result<(), HandlerError> {
-    support::panel::finish_reverification(tx, workspace_id, correction_id, applied, result)
+    // `support_corrections.result` holds 500 characters; a store error text can be longer.
+    let result: String = result.chars().take(500).collect();
+    support::panel::finish_reverification(tx, workspace_id, correction_id, applied, &result)
         .await
         .map_err(|e| HandlerError::Retry(e.to_string()))?;
     Ok(())
