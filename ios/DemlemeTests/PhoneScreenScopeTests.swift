@@ -423,4 +423,13 @@ extension PhoneScreenScopeTests {
         #expect(empty.resolvedSelection(current: "") == "")
         #expect(empty.resolvedSelection(current: "rv-1") == "")
     }
+
+    @Test func e64InvitationScreenUsesDocumentedAcceptOperations() {
+        #expect(PhoneScreenScope.mode(for: .e64) == .full)
+        #expect(PhoneScreenScope.definition(for: .e64).conceptPanel == "pane-dk")
+        #expect(
+            PhoneScreenScope.definition(for: .e64).apiDependency ==
+                .documented(["invitations_preview", "invitations_accept"])
+        )
+    }
 }
