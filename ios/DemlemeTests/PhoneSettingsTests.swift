@@ -1,5 +1,7 @@
 @testable import Demleme
 import Foundation
+import HTTPTypes
+import OpenAPIRuntime
 import SwiftUI
 import Testing
 
@@ -262,5 +264,179 @@ struct PhoneSubscriptionScopeTests {
         #expect(screen.readOperations == ["subscription_get"])
         #expect(screen.writeOperations.isEmpty)
         #expect(PhoneDeliveryActionPolicy.permits(operation: "billing_checkout", for: screen) == false)
+    }
+}
+
+/// Live calls of E57 (`pane-nt`) against a stub transport.
+@Suite("Phone settings notification preferences live")
+struct NotificationPreferencesLiveTests {
+    private static let serverURL = URL(string: "https://api.test")!
+    private static let preferencesPath = "/v1/workspaces/w1/me/notification-preferences"
+    private static let preferencesJSON = """
+    {
+      "timezone": "Europe/Istanbul",
+      "push_enabled": true,
+      "email_enabled": false,
+      "daily_summary": true,
+      "summary_time": "08:30",
+      "quiet_start": "22:00",
+      "quiet_end": "07:00"
+    }
+    """
+
+    private static func preferences() -> PhoneNotificationPreferences {
+        PhoneNotificationPreferences(
+            timeZone: "Europe/Istanbul",
+            pushEnabled: true,
+            emailEnabled: false,
+            dailySummary: true,
+            summaryTime: "08:30",
+            quietStart: "22:00",
+            quietEnd: "07:00"
+        )
+    }
+
+    private static func makeClient(recorder: RequestRecorder) -> Client {
+        let transport = StubTransport(recorder: recorder) { _ in
+            StubReply(status: .ok, json: preferencesJSON)
+        }
+        return APIClient(serverURL: serverURL, transport: transport).client
+    }
+
+    @Test func loadDecodesThePreferences() async throws {
+        let recorder = RequestRecorder()
+        let client = Self.makeClient(recorder: recorder)
+
+        let preferences = try await NotificationPreferencesAPI.load(
+            workspaceID: "w1",
+            client: client
+        )
+
+        #expect(preferences.timeZone == "Europe/Istanbul")
+        #expect(preferences.pushEnabled == true)
+        #expect(preferences.emailEnabled == false)
+        #expect(preferences.dailySummary == true)
+        #expect(preferences.summaryTime == "08:30")
+        #expect(preferences.quietStart == "22:00")
+        #expect(preferences.quietEnd == "07:00")
+
+        let requests = await recorder.requests
+        #expect(requests.count == 1)
+        #expect(requests.first?.method == "GET")
+        #expect(requests.first?.path == Self.preferencesPath)
+    }
+
+    @Test func saveSendsThePreferencesBody() async throws {
+        let recorder = RequestRecorder()
+        let client = Self.makeClient(recorder: recorder)
+
+        try await NotificationPreferencesAPI.save(
+            workspaceID: "w1",
+            body: PhoneNotificationPreferencesBody(preferences: Self.preferences()),
+            client: client
+        )
+
+        let requests = await recorder.requests
+        #expect(requests.count == 1)
+        #expect(requests.first?.method == "PUT")
+        #expect(requests.first?.path == Self.preferencesPath)
+        let body = try #require(
+            JSONSerialization.jsonObject(
+                with: Data((requests.first?.body ?? "").utf8)
+            ) as? [String: Any]
+        )
+        #expect(body["timezone"] as? String == "Europe/Istanbul")
+        #expect(body["push_enabled"] as? Bool == true)
+        #expect(body["email_enabled"] as? Bool == false)
+        #expect(body["daily_summary"] as? Bool == true)
+        #expect(body["summary_time"] as? String == "08:30")
+        #expect(body["quiet_start"] as? String == "22:00")
+        #expect(body["quiet_end"] as? String == "07:00")
+        #expect((body["clear_quiet_hours"] as? Bool) == nil)
+    }
+
+    @Test func removedQuietHoursSendTheClearFlag() async throws {
+        let recorder = RequestRecorder()
+        let client = Self.makeClient(recorder: recorder)
+        var preferences = Self.preferences()
+        preferences.quietStart = nil
+        preferences.quietEnd = nil
+
+        try await NotificationPreferencesAPI.save(
+            workspaceID: "w1",
+            body: PhoneNotificationPreferencesBody(
+                preferences: preferences,
+                clearQuietHours: preferences.clearsQuietHours
+            ),
+            client: client
+        )
+
+        let requests = await recorder.requests
+        #expect(requests.count == 1)
+        let body = try #require(
+            JSONSerialization.jsonObject(
+                with: Data((requests.first?.body ?? "").utf8)
+            ) as? [String: Any]
+        )
+        #expect(body["clear_quiet_hours"] as? Bool == true)
+        #expect((body["quiet_start"] as? String) == nil)
+        #expect((body["quiet_end"] as? String) == nil)
+    }
+}
+
+/// Records the requests that the stub transport receives.
+private actor RequestRecorder {
+    struct RecordedRequest: Sendable {
+        let method: String
+        let path: String
+        let body: String
+    }
+
+    private var items: [RecordedRequest] = []
+
+    var requests: [RecordedRequest] {
+        items
+    }
+
+    func append(_ request: RecordedRequest) {
+        items.append(request)
+    }
+}
+
+/// The answer of the stub transport.
+private struct StubReply: Sendable {
+    let status: HTTPResponseStatus
+    let json: String
+}
+
+/// A transport that records the request and returns a fixed answer.
+private struct StubTransport: ClientTransport {
+    let recorder: RequestRecorder
+    let reply: @Sendable (HTTPRequest) -> StubReply
+
+    func send(
+        _ request: HTTPRequest,
+        body: HTTPBody?,
+        baseURL: URL,
+        operationID: String
+    ) async throws -> HTTPResponse {
+        var payload = ""
+        if let body {
+            let bytes = try await body.collect(upTo: 1_000_000)
+            payload = String(decoding: bytes, as: UTF8.self)
+        }
+        await recorder.append(
+            RequestRecorder.RecordedRequest(
+                method: request.method.rawValue,
+                path: request.path,
+                body: payload
+            )
+        )
+        let answer = reply(request)
+        return HTTPResponse(
+            status: answer.status,
+            headerFields: [HTTPField(name: .contentType, value: "application/json")],
+            body: HTTPBody(string: answer.json)
+        )
     }
 }
