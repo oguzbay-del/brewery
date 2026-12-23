@@ -126,17 +126,24 @@ struct LiveIPadE31ReceivingService: IPadE31ReceivingService {
 
     func updateLot(_ draft: LotUpdateDraft) async throws -> IPadScreenSection {
         let workspaceID = try await requireWorkspace()
+        // The server accepts only a strong version tag (`"3"`) in `If-Match`; it refuses `*`
+        // with 400. Read the lot first and send its `ETag`.
+        let ifMatch = try await lotETag(workspaceID: workspaceID, lotID: draft.lotID)
         let data = try await capture {
             let body = Components.Schemas.LotPatch(
                 notes: draft.note.isEmpty ? nil : draft.note
             )
-            let output = try await api.client.stock_lot_update(
-                .init(
-                    path: .init(workspace_id: workspaceID, id: draft.lotID),
-                    headers: .init(If_hyphen_Match: "*"),
-                    body: .application_merge_hyphen_patch_plus_json(body)
+            // The generated header parameter percent-encodes the value (`%223%22`), so the
+            // middleware sends the raw entity tag.
+            let output = try await APIClient.withHeaders(ifMatch: ifMatch) {
+                try await api.client.stock_lot_update(
+                    .init(
+                        path: .init(workspace_id: workspaceID, id: draft.lotID),
+                        headers: .init(If_hyphen_Match: ifMatch),
+                        body: .application_merge_hyphen_patch_plus_json(body)
+                    )
                 )
-            )
+            }
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
         return try decodeSection(data, title: IPadE31Section.lots)
@@ -172,6 +179,21 @@ private extension LiveIPadE31ReceivingService {
             throw IPadE31ReceivingServiceError.noWorkspace
         }
         return workspaceID
+    }
+
+    /// The `If-Match` value for `stock_lot_update`: the `ETag` of `stock_lot_get`, or the
+    /// record `version` as a strong entity tag when the response has no `ETag`.
+    func lotETag(workspaceID: String, lotID: String) async throws -> String {
+        let response = APIResponseCapture()
+        let output = try await APIClient.capturing(response) {
+            try await api.client.stock_lot_get(
+                .init(path: .init(workspace_id: workspaceID, id: lotID))
+            )
+        }
+        guard case let .ok(ok) = output else { throw APIError.unexpected(status: 0) }
+        if let etag = response.etag, !etag.isEmpty { return etag }
+        let version = try ok.body.json.version
+        return "\"\(version)\""
     }
 
     func capture(_ operation: @escaping @Sendable () async throws -> Void) async throws -> Data {
