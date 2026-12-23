@@ -1,0 +1,37 @@
+# DOĞRULANMAMIŞ TASLAK: `circleci testsuite doctor` henüz çalıştırılmadı.
+---
+name: web unit
+discover: cd web && npx vitest list --filesOnly
+run: cd web && npx vitest run --reporter=default --reporter=junit --outputFile.junit="../<< outputs.junit >>" << test.atoms >>
+outputs:
+  junit: test-reports/web-unit.xml
+---
+name: web e2e
+discover: cd web && find e2e -name '*.spec.ts' ! -name '*-report.spec.ts' ! -name '*-screenshots.spec.ts' | sort
+run: cd web && PLAYWRIGHT_JUNIT_OUTPUT_NAME="../<< outputs.junit >>" npx playwright test --reporter=list,junit --trace off << test.atoms >>
+outputs:
+  junit: test-reports/web-e2e.xml
+---
+name: sunucu tests
+discover: set -o pipefail; cd sunucu && cargo metadata --no-deps --format-version 1 | jq -r '.packages[].name' | sort
+run: cd sunucu && { status=0; cargo nextest run --config-file ../.circleci/nextest.toml --profile ci --test-threads 1 $(printf -- '-p %s ' << test.atoms >>) || status=$?; cp target/nextest/ci/junit.xml "../<< outputs.junit >>"; exit $status; }
+outputs:
+  junit: test-reports/sunucu.xml
+---
+name: python tests
+discover: ls .github/scripts/test_deepseek_gate.py .github/scripts/test_dependency_guard.py .github/scripts/test_empty_file_guard.py .github/scripts/test_ci_fix_dispatcher.py .github/scripts/test_ci_fix_run.py .github/scripts/test_branch_sync.py altyapi/scripts/test_betikler.py formuller/testler/*.py
+run: python3 -I .circleci/run_python_tests.py "<< outputs.junit >>" << test.atoms >>
+outputs:
+  junit: test-reports/python.xml
+---
+name: marketing scripts
+discover: cd marketing-site && ls scripts/*.test.mjs
+run: cd marketing-site && node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination="../<< outputs.junit >>" << test.atoms >>
+outputs:
+  junit: test-reports/marketing-scripts.xml
+---
+name: marketing browser
+discover: cd marketing-site && find tests/browser -name '*.spec.js' | sort
+run: cd marketing-site && PLAYWRIGHT_JUNIT_OUTPUT_NAME="../<< outputs.junit >>" npx playwright test --reporter=list,junit << test.atoms >>
+outputs:
+  junit: test-reports/marketing-browser.xml
