@@ -112,3 +112,31 @@ async fn search_finds_four_kinds_and_stays_in_the_workspace(pool: PgPool) {
         StatusCode::UNPROCESSABLE_ENTITY
     );
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn search_treats_the_turkish_i_letters_as_one_letter(pool: PgPool) {
+    let w = stock_world(&pool).await;
+    malt(&w, "Kış Buğdayı").await;
+    malt(&w, "İzmir Arpası").await;
+    for (query, name) in [
+        ("KIŞ", "Kış Buğdayı"),
+        ("kış", "Kış Buğdayı"),
+        ("BUĞDAYI", "Kış Buğdayı"),
+        ("İzm", "İzmir Arpası"),
+        ("izm", "İzmir Arpası"),
+        ("IZMIR", "İzmir Arpası"),
+        ("İzmir Arp", "İzmir Arpası"),
+        ("ARPASI", "İzmir Arpası"),
+    ] {
+        let encoded: String = query.bytes().map(|b| format!("%{b:02X}")).collect();
+        let r = get(&w, &format!("/search?types=ingredient&q={encoded}")).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        let titles: Vec<&str> = r.body["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|h| h["title"].as_str().unwrap())
+            .collect();
+        assert!(titles.contains(&name), "{query}: {}", r.body);
+    }
+}
