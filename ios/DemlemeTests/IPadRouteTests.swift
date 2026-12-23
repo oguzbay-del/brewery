@@ -51,4 +51,14 @@ struct IPadRouteTests {
         let owners = IPadRoute.allCases.filter(\.ownsNavigation)
         #expect(owners == [.brewing, .recipeKinds, .receiving, .vesselMove])
     }
+
+    @Test("E14 import route is in the recipes section with a title")
+    func importMatchRoute() {
+        let route = IPadRoute.importMatch
+        #expect(route.screenKeys == "E14")
+        #expect(route.section == .recipes)
+        #expect(route.moduleID == "core")
+        #expect(!route.title(locale: .tr).isEmpty)
+        #expect(!route.title(locale: .en).isEmpty)
+    }
 }

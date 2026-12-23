@@ -54,6 +54,11 @@ struct IPadRouteDestination: View {
             IPadE33RecipeKindView(service: LiveIPadE33RecipeKindService(api: api, workspace: workspace))
         case .search:
             IPadE36SearchView(service: LiveIPadE36SearchService(api: api, workspace: workspace))
+        case .importMatch:
+            IPadE14ImportMatchView(
+                service: LiveIPadE14ImportMatchService(api: api, workspace: workspace),
+                importID: nil
+            )
         default:
             IPadE27FermentationProfileView(service: LiveFermentationProfileService(api: api, workspace: workspace))
         }
