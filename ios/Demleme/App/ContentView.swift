@@ -280,7 +280,11 @@ struct ContentView: View {
     @ViewBuilder
     private var settings: some View {
         if UIDevice.current.userInterfaceIdiom == .phone {
-            PhoneSettingsView(loadSubscription: live?.subscriptionLoad ?? PhoneSubscriptionLoader.unconfigured)
+            PhoneSettingsView(
+                loadSubscription: live?.subscriptionLoad ?? PhoneSubscriptionLoader.unconfigured,
+                loadNotificationPreferences: live?.notificationPreferencesLoad,
+                saveNotificationPreferences: live?.notificationPreferencesSave
+            )
         } else {
             ModulesSplitView(store: store, selection: $selectedModule)
                 .foregroundStyle(DemlemeColor.label)
