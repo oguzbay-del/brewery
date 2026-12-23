@@ -70,7 +70,7 @@ struct PhoneMoreTests {
     func e16SendsRefractometerRequest() async {
         let transport = StubPhoneE16Transport()
         let model = LivePhoneE16Tools(transport: transport)
-        let request = PhoneE16ToolRequest.refractometerUnfermented(plato: "12")
+        let request = PhoneE16ToolRequest.refractometerUnfermented(brix: "12")
 
         await model.perform(request)
 
@@ -86,7 +86,13 @@ struct PhoneMoreTests {
         transport.failure = StubPhoneE16Error()
         let model = LivePhoneE16Tools(transport: transport)
 
-        await model.perform(.gravityConvert(gravity: "1.050"))
+        await model.perform(
+            .gravityConvert(
+                reading: "1.050",
+                fromUnit: "sg",
+                toUnit: "plato"
+            )
+        )
 
         #expect(model.results.map(\.value) == ["The server is down"])
     }

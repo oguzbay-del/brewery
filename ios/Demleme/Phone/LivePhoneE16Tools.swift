@@ -102,12 +102,24 @@ extension PhoneE16Text {
         text("phone.e16.field_plato", tr: "Plato", en: "Plato")
     }
 
+    static var brixLabel: String {
+        text("phone.e16.field_brix", tr: "Brix", en: "Brix")
+    }
+
+    static var currentBrixLabel: String {
+        text("phone.e16.field_current_brix", tr: "Güncel Brix", en: "Current Brix")
+    }
+
     static var temperatureLabel: String {
         text("phone.e16.field_temperature", tr: "Sıcaklık (C)", en: "Temperature (C)")
     }
 
     static var pressureLabel: String {
         text("phone.e16.field_pressure", tr: "Basınç (kPa)", en: "Pressure (kPa)")
+    }
+
+    static var co2Label: String {
+        text("phone.e16.field_co2", tr: "CO2", en: "CO2")
     }
 
     static var gravityLabel: String {
@@ -118,8 +130,28 @@ extension PhoneE16Text {
         text("phone.e16.field_volume", tr: "Hacim (L)", en: "Volume (L)")
     }
 
+    static var addedVolumeLabel: String {
+        text(
+            "phone.e16.field_added_volume",
+            tr: "Eklenen hacim (L)",
+            en: "Added volume (L)"
+        )
+    }
+
     static var targetGravityLabel: String {
         text("phone.e16.field_target_gravity", tr: "Hedef yoğunluk", en: "Target gravity")
+    }
+
+    static var readingLabel: String {
+        text("phone.e16.field_reading", tr: "Okuma", en: "Reading")
+    }
+
+    static var fromUnitLabel: String {
+        text("phone.e16.field_from_unit", tr: "Kaynak birim", en: "From unit")
+    }
+
+    static var toUnitLabel: String {
+        text("phone.e16.field_to_unit", tr: "Hedef birim", en: "To unit")
     }
 
     static var calculateTitle: String {
@@ -162,6 +194,17 @@ extension PhoneE16Text {
             )
         }
     }
+
+    static func unitTitle(_ unit: PhoneE16GravityUnit) -> String {
+        switch unit {
+        case .sg:
+            return text("phone.e16.unit_sg", tr: "SG", en: "SG")
+        case .plato:
+            return text("phone.e16.unit_plato", tr: "Plato", en: "Plato")
+        case .brix:
+            return text("phone.e16.unit_brix", tr: "Brix", en: "Brix")
+        }
+    }
 }
 
 /// Errors that the E16 tools produce on the device. No calculation is involved.
@@ -193,44 +236,67 @@ protocol PhoneE16ToolTransport {
     func send(_ request: PhoneE16ToolRequest) async throws -> [PhoneE16ToolResult]
 }
 
-/// The live transport. It calls `LiveIPadE16ToolsService` with the API client and the
-/// workspace. The device never calculates; the server returns the values and units.
+/// The live transport. It calls the shared iPad tool service with the API client and the
+/// workspace resolver. The device never calculates; the server returns the values.
 @MainActor
 struct LivePhoneE16Transport: PhoneE16ToolTransport {
     let api: APIClient
-    let workspace: String
+    let workspace: WorkspaceResolver
 
     func send(_ request: PhoneE16ToolRequest) async throws -> [PhoneE16ToolResult] {
-        let result = try await result(for: request)
+        let service = LiveIPadE16ToolsService(api: api, workspace: workspace)
+        let toolRequest = try Self.toolRequest(for: request)
+        let result = try await service.run(toolRequest)
         return Self.rows(from: result, request: request)
     }
 
-    private func result(for request: PhoneE16ToolRequest) async throws -> IPadToolResult {
-        let service = LiveIPadE16ToolsService(api: api, workspace: workspace)
+    private static func toolRequest(for request: PhoneE16ToolRequest) throws -> IPadToolRequest {
         switch request {
-        case let .refractometerUnfermented(plato):
-            return try await service.refractometerUnfermented(
-                plato: try Self.number(plato)
+        case let .refractometerUnfermented(brix):
+            return try IPadToolRequest(
+                tool: .refractometerUnfermented,
+                numbers: [.brix: number(brix)],
+                fromUnit: nil,
+                toUnit: nil
             )
-        case let .refractometerFermenting(originalGravity, currentPlato):
-            return try await service.refractometerFermenting(
-                originalGravity: try Self.number(originalGravity),
-                currentPlato: try Self.number(currentPlato)
+        case let .refractometerFermenting(originalGravity, currentBrix):
+            return try IPadToolRequest(
+                tool: .refractometerFermenting,
+                numbers: [
+                    .originalGravity: number(originalGravity),
+                    .currentBrix: number(currentBrix),
+                ],
+                fromUnit: nil,
+                toUnit: nil
             )
-        case let .carbonation(temperatureC, pressureKpa):
-            return try await service.carbonation(
-                temperatureC: try Self.number(temperatureC),
-                pressureKpa: try Self.number(pressureKpa)
+        case let .carbonation(volume, co2, temperature):
+            return try IPadToolRequest(
+                tool: .carbonation,
+                numbers: [
+                    .volume: number(volume),
+                    .co2: number(co2),
+                    .temperature: number(temperature),
+                ],
+                fromUnit: nil,
+                toUnit: nil
             )
-        case let .dilution(gravity, volumeL, targetGravity):
-            return try await service.dilution(
-                gravity: try Self.number(gravity),
-                volumeL: try Self.number(volumeL),
-                targetGravity: try Self.number(targetGravity)
+        case let .dilution(volume, gravity, addedVolume):
+            return try IPadToolRequest(
+                tool: .dilution,
+                numbers: [
+                    .volume: number(volume),
+                    .gravity: number(gravity),
+                    .addedVolume: number(addedVolume),
+                ],
+                fromUnit: nil,
+                toUnit: nil
             )
-        case let .gravityConvert(gravity):
-            return try await service.gravityConvert(
-                gravity: try Self.number(gravity)
+        case let .gravityConvert(reading, fromUnit, toUnit):
+            return try IPadToolRequest(
+                tool: .gravityConvert,
+                numbers: [.reading: number(reading)],
+                fromUnit: fromUnit,
+                toUnit: toUnit
             )
         }
     }
@@ -240,21 +306,21 @@ struct LivePhoneE16Transport: PhoneE16ToolTransport {
         request: PhoneE16ToolRequest
     ) -> [PhoneE16ToolResult] {
         let fallbackTitle = PhoneE16Text.resultTitle(for: request)
-        var rows = [
-            PhoneE16ToolResult(
-                id: "\(request.action.id).primary",
-                title: labelText(result.primary.label, fallback: fallbackTitle),
-                value: formatted(
-                    value: result.primary.value,
-                    unit: result.primary.unit
+        var rows: [PhoneE16ToolResult] = []
+        if let primary = result.primary {
+            rows.append(
+                PhoneE16ToolResult(
+                    id: "\(request.action.id).primary",
+                    title: labelText(primary.label, fallback: fallbackTitle),
+                    value: primary.value
                 )
             )
-        ]
+        }
         rows.append(contentsOf: result.rows.enumerated().map { index, row in
             PhoneE16ToolResult(
                 id: "\(request.action.id).row.\(index)",
                 title: labelText(row.label, fallback: fallbackTitle),
-                value: formatted(value: row.value, unit: row.unit)
+                value: row.value
             )
         })
         return rows
@@ -263,12 +329,6 @@ struct LivePhoneE16Transport: PhoneE16ToolTransport {
     private static func labelText(_ label: String?, fallback: String) -> String {
         guard let label, !label.isEmpty else { return fallback }
         return label
-    }
-
-    private static func formatted(value: Any, unit: String?) -> String {
-        let text = String(describing: value)
-        guard let unit, !unit.isEmpty else { return text }
-        return "\(text) \(unit)"
     }
 
     private static func number(_ text: String) throws -> Double {
@@ -326,7 +386,7 @@ final class LivePhoneE16Tools {
 struct PhoneE16ToolsView: View {
     @State private var model: LivePhoneE16Tools
 
-    init(api: APIClient, workspace: String) {
+    init(api: APIClient, workspace: WorkspaceResolver) {
         _model = State(
             initialValue: LivePhoneE16Tools(
                 transport: LivePhoneE16Transport(api: api, workspace: workspace)

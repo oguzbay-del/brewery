@@ -11,12 +11,24 @@ enum PhoneE16RefractometerMode: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+enum PhoneE16GravityUnit: String, CaseIterable, Identifiable, Sendable {
+    case sg
+    case plato
+    case brix
+
+    var id: String { rawValue }
+
+    var title: String {
+        PhoneE16Text.unitTitle(self)
+    }
+}
+
 enum PhoneE16ToolRequest: Equatable, Sendable {
-    case refractometerUnfermented(plato: String)
-    case refractometerFermenting(originalGravity: String, currentPlato: String)
-    case carbonation(temperatureC: String, pressureKpa: String)
-    case dilution(gravity: String, volumeL: String, targetGravity: String)
-    case gravityConvert(gravity: String)
+    case refractometerUnfermented(brix: String)
+    case refractometerFermenting(originalGravity: String, currentBrix: String)
+    case carbonation(volume: String, co2: String, temperature: String)
+    case dilution(volume: String, gravity: String, addedVolume: String)
+    case gravityConvert(reading: String, fromUnit: String, toUnit: String)
 
     var action: PhoneCompactAction {
         PhoneCompactAction(
@@ -73,15 +85,18 @@ struct PhoneE16CompactView: View {
     let perform: (PhoneE16ToolRequest) -> Void
 
     @State private var refractometerMode: PhoneE16RefractometerMode = .unfermented
-    @State private var refractometerPlato = ""
+    @State private var refractometerBrix = ""
     @State private var originalGravity = ""
-    @State private var currentPlato = ""
+    @State private var currentBrix = ""
+    @State private var carbonationVolumeL = ""
+    @State private var co2 = ""
     @State private var temperatureC = ""
-    @State private var pressureKpa = ""
+    @State private var dilutionVolumeL = ""
     @State private var dilutionGravity = ""
-    @State private var volumeL = ""
-    @State private var targetGravity = ""
-    @State private var convertGravity = ""
+    @State private var addedVolume = ""
+    @State private var convertReading = ""
+    @State private var convertFromUnit: PhoneE16GravityUnit = .sg
+    @State private var convertToUnit: PhoneE16GravityUnit = .plato
 
     var body: some View {
         ScrollView {
@@ -116,9 +131,9 @@ extension PhoneE16CompactView {
 
             if refractometerMode == .unfermented {
                 decimalField(
-                    PhoneE16Text.platoLabel,
-                    text: $refractometerPlato,
-                    identifier: "plato"
+                    PhoneE16Text.brixLabel,
+                    text: $refractometerBrix,
+                    identifier: "brix"
                 )
             } else {
                 decimalField(
@@ -127,9 +142,9 @@ extension PhoneE16CompactView {
                     identifier: "original_gravity"
                 )
                 decimalField(
-                    PhoneE16Text.currentPlatoLabel,
-                    text: $currentPlato,
-                    identifier: "current_plato"
+                    PhoneE16Text.currentBrixLabel,
+                    text: $currentBrix,
+                    identifier: "current_brix"
                 )
             }
 
@@ -146,11 +161,11 @@ extension PhoneE16CompactView {
     private var refractometerRequest: PhoneE16ToolRequest {
         switch refractometerMode {
         case .unfermented:
-            return .refractometerUnfermented(plato: refractometerPlato)
+            return .refractometerUnfermented(brix: refractometerBrix)
         case .fermenting:
             return .refractometerFermenting(
                 originalGravity: originalGravity,
-                currentPlato: currentPlato
+                currentBrix: currentBrix
             )
         }
     }
@@ -162,20 +177,26 @@ extension PhoneE16CompactView {
             identifier: "carbonation"
         ) {
             decimalField(
+                PhoneE16Text.volumeLabel,
+                text: $carbonationVolumeL,
+                identifier: "volume"
+            )
+            decimalField(
+                PhoneE16Text.co2Label,
+                text: $co2,
+                identifier: "co2"
+            )
+            decimalField(
                 PhoneE16Text.temperatureLabel,
                 text: $temperatureC,
                 identifier: "temperature"
             )
-            decimalField(
-                PhoneE16Text.pressureLabel,
-                text: $pressureKpa,
-                identifier: "pressure"
-            )
             Button {
                 perform(
                     .carbonation(
-                        temperatureC: temperatureC,
-                        pressureKpa: pressureKpa
+                        volume: carbonationVolumeL,
+                        co2: co2,
+                        temperature: temperatureC
                     )
                 )
             } label: {
@@ -185,7 +206,9 @@ extension PhoneE16CompactView {
             .accessibilityIdentifier("phone.e16.carbonation.calculate")
         }
     }
+}
 
+extension PhoneE16CompactView {
     private var dilutionForm: some View {
         toolCard(
             title: PhoneE16Text.dilutionTitle,
@@ -193,26 +216,26 @@ extension PhoneE16CompactView {
             identifier: "dilution"
         ) {
             decimalField(
+                PhoneE16Text.volumeLabel,
+                text: $dilutionVolumeL,
+                identifier: "volume"
+            )
+            decimalField(
                 PhoneE16Text.gravityLabel,
                 text: $dilutionGravity,
                 identifier: "gravity"
             )
             decimalField(
-                PhoneE16Text.volumeLabel,
-                text: $volumeL,
-                identifier: "volume"
-            )
-            decimalField(
-                PhoneE16Text.targetGravityLabel,
-                text: $targetGravity,
-                identifier: "target_gravity"
+                PhoneE16Text.addedVolumeLabel,
+                text: $addedVolume,
+                identifier: "added_volume"
             )
             Button {
                 perform(
                     .dilution(
+                        volume: dilutionVolumeL,
                         gravity: dilutionGravity,
-                        volumeL: volumeL,
-                        targetGravity: targetGravity
+                        addedVolume: addedVolume
                     )
                 )
             } label: {
@@ -230,12 +253,32 @@ extension PhoneE16CompactView {
             identifier: "gravity"
         ) {
             decimalField(
-                PhoneE16Text.gravityLabel,
-                text: $convertGravity,
-                identifier: "gravity"
+                PhoneE16Text.readingLabel,
+                text: $convertReading,
+                identifier: "reading"
             )
+            Picker(PhoneE16Text.fromUnitLabel, selection: $convertFromUnit) {
+                ForEach(PhoneE16GravityUnit.allCases) { unit in
+                    Text(unit.title).tag(unit)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("phone.e16.gravity.from_unit")
+            Picker(PhoneE16Text.toUnitLabel, selection: $convertToUnit) {
+                ForEach(PhoneE16GravityUnit.allCases) { unit in
+                    Text(unit.title).tag(unit)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("phone.e16.gravity.to_unit")
             Button {
-                perform(.gravityConvert(gravity: convertGravity))
+                perform(
+                    .gravityConvert(
+                        reading: convertReading,
+                        fromUnit: convertFromUnit.rawValue,
+                        toUnit: convertToUnit.rawValue
+                    )
+                )
             } label: {
                 Label(PhoneE16Text.convertTitle, systemImage: "function")
             }
