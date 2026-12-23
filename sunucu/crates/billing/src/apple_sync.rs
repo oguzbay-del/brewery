@@ -10,7 +10,7 @@
 //! The module also has the store client of a re-verification ([`StoreClient`]): the worker reads
 //! the current state of a subscription, then it writes the state through the normal apply path.
 
-use std::{collections::HashMap, future::Future, pin::Pin};
+use std::{collections::HashMap, future::Future, pin::Pin, sync::Arc};
 
 use chrono::{DateTime, Utc};
 use serde_json::Value;
@@ -186,7 +186,7 @@ pub fn parse_transaction(
 pub struct ReverifyRequest {
     /// `subscriptions.workspace_id` (the `appAccountToken` of an App Store transaction).
     pub workspace_id: Uuid,
-    /// `subscriptions.source` (`app_store` or `paddle`).
+    /// `subscriptions.source` (`app_store` or `web`).
     pub source: String,
     /// `subscriptions.external_id` (the original transaction id at the store).
     pub external_id: String,
@@ -201,6 +201,9 @@ pub enum StoreError {
     /// The store answered with an error, or the call failed.
     #[error("store call failed: {0}")]
     Call(String),
+    /// This server has no client for the store.
+    #[error("no store client is configured for {0:?}")]
+    NotConfigured(String),
 }
 
 /// The answer of a store client: the current state of the subscription, or a store error.
@@ -214,6 +217,42 @@ pub type StoreFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub trait StoreClient: Send + Sync {
     /// Reads the current state of the subscription from the store.
     fn reverify<'a>(&'a self, request: &'a ReverifyRequest) -> StoreFuture<'a, StoreResult>;
+}
+
+/// The store clients of this server, by `subscriptions.source`. A source without a client gives
+/// [`StoreError::NotConfigured`]: the correction ends as `failed` with that text, and a staff
+/// member can ask again after the setup.
+#[derive(Default)]
+pub struct StoreClients(HashMap<&'static str, Arc<dyn StoreClient>>);
+
+impl StoreClients {
+    /// Adds the client of `source`.
+    #[must_use]
+    pub fn with(mut self, source: Source, client: Arc<dyn StoreClient>) -> Self {
+        self.0.insert(source.subscription_source(), client);
+        self
+    }
+
+    /// Whether no store has a client.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
+
+impl std::fmt::Debug for StoreClients {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_set().entries(self.0.keys()).finish()
+    }
+}
+
+impl StoreClient for StoreClients {
+    fn reverify<'a>(&'a self, request: &'a ReverifyRequest) -> StoreFuture<'a, StoreResult> {
+        match self.0.get(request.source.as_str()) {
+            Some(client) => client.reverify(request),
+            None => Box::pin(async { Err(StoreError::NotConfigured(request.source.clone())) }),
+        }
+    }
 }
 
 /// Reads a signed `StoreKit` 2 transaction for a subscription (the App Store Server API).
