@@ -60,10 +60,11 @@ struct LivePhoneE12Loader: PhoneE12WaterLoading {
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        guard let profile = Self.profile(try PhoneLiveRead.object(data)) else {
+        let object = try PhoneLiveRead.object(data)
+        guard let loaded = Self.profile(object) else {
             throw PhoneLiveAdapterError.unreadableResponse
         }
-        return profile
+        return loaded
     }
 
     /// Builds one profile from its JSON. A missing or empty value is skipped.
