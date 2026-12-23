@@ -84,7 +84,8 @@ struct RecentlyDeletedTests {
 
         #expect(page.nextCursor == "c2")
         #expect(page.items.first?.name == "Citra Pale Ale")
-        let request = try #require(await transport.requests.last)
+        let requests = await transport.requests
+        let request = try #require(requests.last)
         #expect(request.method == "GET")
         #expect(request.path.hasPrefix("/v1/workspaces/\(workspaceID)/trash?"))
         #expect(request.path.contains("limit=50"))
@@ -96,7 +97,8 @@ struct RecentlyDeletedTests {
         let transport = TrashTransport()
         try await makeService(transport).restore(kind: "recipe", id: recordID)
 
-        let request = try #require(await transport.requests.last)
+        let requests = await transport.requests
+        let request = try #require(requests.last)
         #expect(request.method == "POST")
         #expect(request.path == "/v1/workspaces/\(workspaceID)/trash/recipe/\(recordID)/restore")
     }
