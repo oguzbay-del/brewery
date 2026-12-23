@@ -172,6 +172,7 @@ pub const MODULE_KEY_MAP: &[(&str, &str)] = &[
     ("billing", "core"),
     ("recipe_org", "core"),
     ("recipes", "core"),
+    ("recipe_cost", "core"),
     ("recipe-templates", "core"),
     ("batches", "core"),
     ("dashboard_views", "core"),

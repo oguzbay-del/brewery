@@ -74698,6 +74698,7 @@
           "recipes"
         ],
         "x-concurrency": "none",
+        "x-module": "core",
         "x-permission": "cost.view"
       }
     },
