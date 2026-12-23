@@ -3,9 +3,9 @@ import SwiftUI
 /// The iPhone screens that are not tabs (plan › iPhone kapsamı): read-only recipe sub-screens,
 /// the ingredient library, the calendar list, search, Today and the read-only production lists,
 /// the notification inbox and the account. Each row opens a screen with its live service.
-/// Design, planning and management screens stay on the iPad and the web. The equipment wizard,
-/// device pairing and goods receipt (E29, E30, E31) are not here: their forms need input checks
-/// and a confirmation step first.
+/// Design, planning and management screens stay on the iPad and the web. Device pairing (E30) is
+/// in the list and asks for a confirmation. The equipment wizard and goods receipt (E29, E31) are
+/// not here: their forms need input checks and a confirmation step first.
 struct PhoneMoreView: View {
     let live: AppLive
 
@@ -59,6 +59,11 @@ struct PhoneMoreView: View {
                 }
                 link(.e49, systemImage: "cylinder") {
                     LivePhoneE49Screen(loader: LivePhoneE49Loader(api: live.api, workspace: live.workspace))
+                }
+                link(.e30, systemImage: "sensor") {
+                    PhoneDevicePairingDestination(
+                        service: LivePhoneDeliveryService(api: live.api, workspace: live.workspace)
+                    )
                 }
                 link(.e25, systemImage: "allergens") {
                     PhoneLiveCompactDestination(
@@ -130,6 +135,7 @@ enum PhoneMoreScreen: String, CaseIterable, Sendable {
     case e22
     case e25
     case e27
+    case e30
     case e32
     case e33
     case e36
@@ -156,6 +162,23 @@ struct PhoneDeliveryDestination: View {
             text: PhoneMoreText.deliveryText(screen),
             store: store,
             request: request
+        )
+    }
+}
+
+/// E30 with its own store. Pairing sends `device_create` only after a confirmation.
+struct PhoneDevicePairingDestination: View {
+    @State private var store: PhoneDeliveryStore
+
+    init(service: any PhoneDeliveryService) {
+        _store = State(initialValue: PhoneDeliveryStore(service: service))
+    }
+
+    var body: some View {
+        PhoneDevicePairingView(
+            route: PhoneDeliveryRoute(screen: .e30),
+            text: PhoneMoreText.pairingText(),
+            store: store
         )
     }
 }

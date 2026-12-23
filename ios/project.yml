@@ -71,6 +71,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: GRISTORA
         # Required by iOS for the camera prompt (not a catalog text: Info.plist cannot read the catalog).
         INFOPLIST_KEY_NSCameraUsageDescription: "Scan tank, lot and keg codes."
+        # Required by iOS before CBCentralManager starts (E30 device pairing).
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "Find nearby brewing sensors to pair them."
         # The brew day starts a Live Activity (E04).
         INFOPLIST_KEY_NSSupportsLiveActivities: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
