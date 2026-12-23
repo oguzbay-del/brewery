@@ -57,7 +57,7 @@ describe('E49Route', () => {
     expect(await screen.findByRole('heading', { name: 'Conical one' })).toBeTruthy();
     expect(screen.getByText('FV-1 · Fermenter')).toBeTruthy();
     expect(screen.getByText('Sanitized')).toBeTruthy();
-    expect(screen.getByText('Version 1')).toBeTruthy();
+    expect(await screen.findByText('Version 1')).toBeTruthy();
     expect(screen.getByText('Name, Other field')).toBeTruthy();
     expect(apiFetch.mock.calls.map((call) => call[0]).sort()).toEqual([
       '/v1/workspaces/w1/vessels/v1',
