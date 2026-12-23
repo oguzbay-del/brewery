@@ -147,6 +147,14 @@ enum PhoneMoreText {
         "empty_message": "Nothing to show yet.",
         "error": "The list could not be loaded.",
         "retry": "Try again",
+        "quick_batch_title": "Quick batch",
+        "quick_batch_recipe": "Approved recipe",
+        "quick_batch_empty": "No approved recipe. Publish a recipe on iPad or the web.",
+        "quick_batch_submitting": "Creating the batch",
+        "quick_batch_error": "The batch was not created. Try again.",
+        "quick_batch_start": "Start batch",
+        "quick_batch_created": "Batch created: {code}",
+        "quick_batch_ok": "OK",
     ]
 
     static let turkish: [String: String] = [
@@ -226,5 +234,13 @@ enum PhoneMoreText {
         "empty_message": "Henüz gösterilecek bir şey yok.",
         "error": "Liste yüklenemedi.",
         "retry": "Tekrar dene",
+        "quick_batch_title": "Hızlı parti",
+        "quick_batch_recipe": "Onaylı tarif",
+        "quick_batch_empty": "Onaylı tarif yok. Tarifi iPad veya web'de yayınla.",
+        "quick_batch_submitting": "Parti oluşturuluyor",
+        "quick_batch_error": "Parti oluşturulamadı. Tekrar dene.",
+        "quick_batch_start": "Partiyi başlat",
+        "quick_batch_created": "Parti oluşturuldu: {code}",
+        "quick_batch_ok": "Tamam",
     ]
 }

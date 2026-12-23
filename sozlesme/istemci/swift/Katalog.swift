@@ -1810,6 +1810,14 @@ public enum Katalog {
         "style_comparison.status_within": "Aralıkta",
         "style_comparison.status_above": "Üstünde",
         "style_comparison.status_unknown": "Bilinmiyor",
+        "phone_more.quick_batch_title": "Hızlı parti",
+        "phone_more.quick_batch_recipe": "Onaylı tarif",
+        "phone_more.quick_batch_empty": "Onaylı tarif yok. Tarifi iPad veya web'de yayınla.",
+        "phone_more.quick_batch_submitting": "Parti oluşturuluyor",
+        "phone_more.quick_batch_error": "Parti oluşturulamadı. Tekrar dene.",
+        "phone_more.quick_batch_start": "Partiyi başlat",
+        "phone_more.quick_batch_created": "Parti oluşturuldu: {code}",
+        "phone_more.quick_batch_ok": "Tamam",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -3335,6 +3343,14 @@ public enum Katalog {
         "style_comparison.status_within": "In range",
         "style_comparison.status_above": "Above",
         "style_comparison.status_unknown": "Unknown",
+        "phone_more.quick_batch_title": "Quick batch",
+        "phone_more.quick_batch_recipe": "Approved recipe",
+        "phone_more.quick_batch_empty": "No approved recipe. Publish a recipe on iPad or the web.",
+        "phone_more.quick_batch_submitting": "Creating the batch",
+        "phone_more.quick_batch_error": "The batch was not created. Try again.",
+        "phone_more.quick_batch_start": "Start batch",
+        "phone_more.quick_batch_created": "Batch created: {code}",
+        "phone_more.quick_batch_ok": "OK",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)

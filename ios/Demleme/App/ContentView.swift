@@ -220,6 +220,11 @@ struct ContentView: View {
                     }
                     .accessibilityIdentifier("shell.phone_more")
                 }
+                if store.access(for: AppTab.batches.moduleID) != .off {
+                    ToolbarItem(placement: .topBarLeading) {
+                        PhoneQuickBatchLink(live: live)
+                    }
+                }
             }
         }
     }
