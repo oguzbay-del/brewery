@@ -92,7 +92,9 @@ struct LiveTankDetailService: TankDetailService {
         guard case .ok = historyOutput, let historyData = historyCapture.data else {
             throw ProductScreenServiceError.unreadableResponse
         }
-        return TankDetail(tank: try decode(TankSummary.self, from: tankData), history: try history(historyData))
+        let tank = try decode(TankSummary.self, from: tankData)
+        let entries = try history(historyData)
+        return TankDetail(tank: tank, history: entries)
     }
 
     private func history(_ data: Data) throws -> [TankHistoryEntry] {
