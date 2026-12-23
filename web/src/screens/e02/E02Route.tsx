@@ -21,9 +21,14 @@ import {
 } from '../../recipes/draft/RecipeDraftEditor';
 import { getRecipe, type Recipe, type RecipeVersion } from '../../recipes/editor/api';
 import { listRecipeWizardOptions, type RecipeWizardOptions } from '../../recipes/wizard/api';
-import { RecipeVersionReader } from '../../recipes/editor/RecipeVersionReader';
+import {
+  RecipeVersionReader,
+  type RecipeVersionReaderLabels,
+  type RecipeVersionReaderStock,
+} from '../../recipes/editor/RecipeVersionReader';
 import { RecipeDetailLinks } from '../../shell/RecipeDetailLinks';
-import { startBatchHash } from '../../shell/screenLinks';
+import { getTotals } from '../../inventory/api';
+import { scaleHash, startBatchHash } from '../../shell/screenLinks';
 
 const APPROVALS_HASH = '#/approvals';
 import { useWorkspace } from '../../workspace/useWorkspace';
@@ -230,7 +235,7 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
   }, [recipeId, token, workspaceId]);
 
   const current: DraftState = state?.key === key ? state.draft : { kind: 'loading' };
-  const readerLabels = recipeVersionReaderLabels(translate);
+  const readerText = recipeVersionReaderLabels(translate);
   const kindLabels = recipeWizardLabels(translate).kindOptions;
   const kindOptions: RecipeKindOption[] = RECIPE_KINDS.map((value) => ({
     value,
@@ -341,7 +346,7 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
               />
             )}
             renderCalculation={(result) => (
-              <CalculationResult result={result} text={text} labels={readerLabels} />
+              <CalculationResult result={result} text={text} labels={readerText} />
             )}
             onSaved={(_body, etag) => {
               setSavedEtag({ key, etag });
@@ -388,27 +393,74 @@ export interface E02RouteProps {
 }
 
 /**
+ * The on-hand stock by ingredient, from the stock totals of the server. `null` when the stock
+ * module is off or the request fails: the reader then shows no stock badge.
+ */
+function useStockByIngredient(workspaceId: string): RecipeVersionReaderStock | null {
+  const access = useModuleAccess('stock');
+  const enabled = access === 'on' || access === 'read_only';
+  const [stock, setStock] = useState<{
+    workspaceId: string;
+    value: RecipeVersionReaderStock;
+  } | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    const controller = new AbortController();
+    getTotals(workspaceId, controller.signal)
+      .then((totals) => {
+        const quantityByIngredientId: Record<string, number> = {};
+        const unitByIngredientId: Record<string, string> = {};
+        for (const item of totals.items) {
+          quantityByIngredientId[item.ingredient_id] = item.quantity;
+          unitByIngredientId[item.ingredient_id] = item.unit;
+        }
+        setStock({ workspaceId, value: { quantityByIngredientId, unitByIngredientId } });
+      })
+      .catch(() => {
+        // The badge is optional context. A failed request hides it.
+      });
+    return () => controller.abort();
+  }, [enabled, workspaceId]);
+  return enabled && stock?.workspaceId === workspaceId ? stock.value : null;
+}
+
+function readerLabels(base: RecipeVersionReaderLabels, text: E02Text): RecipeVersionReaderLabels {
+  const format = base.formatNumber;
+  return {
+    ...base,
+    scaleChip: (volumeL) => (volumeL == null ? text.scale : `${text.scale} · ${format(volumeL)} L`),
+    stockBadge: (amount, unit) =>
+      unit ? `${text.inStock}: ${format(amount)} ${unit}` : `${text.inStock}: ${format(amount)}`,
+  };
+}
+
+/**
  * E02 recipe editor (web): the version reader, the batch start link and the draft editor with
  * the ingredient lines. Every derived value comes from the server.
  */
 export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
   const translate = useTranslate();
   const text = e02Text(useLocale());
-  const readerLabels = recipeVersionReaderLabels(translate);
+  const labels = readerLabels(recipeVersionReaderLabels(translate), text);
   const [refresh, setRefresh] = useState(0);
   const [selectedVersionId, setSelectedVersionId] = useState<string>();
   const [selectedVersionKey, setSelectedVersionKey] = useState('none');
+  const stock = useStockByIngredient(workspaceId);
   return (
     <div className="e02">
       <RecipeVersionReader
         key={refresh}
         workspaceId={workspaceId}
         recipeId={recipeId}
-        labels={readerLabels}
+        labels={labels}
         onVersionSelect={(version) => {
           setSelectedVersionId(version.id);
           setSelectedVersionKey(versionKey(version));
         }}
+        onScale={(version) => {
+          window.location.hash = scaleHash(version.id);
+        }}
+        stock={stock}
       />
       <RecipeDetailLinks
         workspaceId={workspaceId}
@@ -420,7 +472,7 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
         recipeId={recipeId}
         refreshKey={`${selectedVersionKey}:${refresh}`}
         text={text}
-        labels={readerLabels}
+        labels={labels}
       />
       <DraftPanel
         workspaceId={workspaceId}

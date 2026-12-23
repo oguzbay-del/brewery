@@ -42,6 +42,10 @@ export interface E02Text {
   styleBelow: string;
   styleAbove: string;
   styleUnknown: string;
+  /** The scale chip of the recipe header. It opens the scaling screen (E47). */
+  scale: string;
+  /** The stock badge of an ingredient row. */
+  inStock: string;
 }
 
 const text: Record<E02Locale, E02Text> = {
@@ -86,6 +90,8 @@ const text: Record<E02Locale, E02Text> = {
     styleBelow: 'Below range',
     styleAbove: 'Above range',
     styleUnknown: 'Not compared',
+    scale: 'Scale',
+    inStock: 'In stock',
   },
   tr: {
     editHeading: 'Tarifi düzenle',
@@ -128,6 +134,8 @@ const text: Record<E02Locale, E02Text> = {
     styleBelow: 'Aralığın altında',
     styleAbove: 'Aralığın üstünde',
     styleUnknown: 'Karşılaştırılmadı',
+    scale: 'Ölçekle',
+    inStock: 'Stokta',
   },
 };
 
