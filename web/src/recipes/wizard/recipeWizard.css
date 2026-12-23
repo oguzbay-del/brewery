@@ -126,9 +126,22 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+.recipe-wizard__link {
+  display: inline-flex;
+  min-block-size: var(--tap-min);
+  align-items: center;
+  justify-self: start;
+  color: var(--blue);
+}
+
+.recipe-wizard :is(a):focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
 .recipe-wizard__primary {
-  border-color: var(--tint) !important;
-  background: var(--tint) !important;
+  border-color: var(--tint-fill) !important;
+  background: var(--tint-fill) !important;
   color: var(--tint-ink) !important;
 }
 

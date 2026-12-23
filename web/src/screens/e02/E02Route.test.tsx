@@ -21,6 +21,17 @@ vi.mock('../../workspace/useWorkspace', () => ({ useWorkspace: () => mocks.works
 vi.mock('../../modules/ModulesProvider', () => ({ useModuleAccess: () => mocks.access }));
 vi.mock('../../recipes/editor/api', () => ({ getRecipe: vi.fn() }));
 vi.mock('../../shell/RecipeDetailLinks', () => ({ RecipeDetailLinks: () => null }));
+vi.mock('../../recipes/list/RecipeActions', async () => {
+  const React = await import('react');
+  return {
+    RecipeActions: (props: { onRenamed?: () => void }) =>
+      React.createElement(
+        'button',
+        { type: 'button', onClick: () => props.onRenamed?.() },
+        'recipe-renamed',
+      ),
+  };
+});
 vi.mock('../../recipes/draft/api', () => ({
   updateRecipeDraft: vi.fn(),
   calculateRecipeDraft: vi.fn(),
@@ -282,6 +293,16 @@ describe('E02Route', () => {
     expect(await screen.findByText(text.draftLoadFailed)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: text.retry }));
     expect(await screen.findByText(text.noDraft)).toBeInTheDocument();
+  });
+
+  it('loads the reader again after a rename', async () => {
+    vi.mocked(getRecipe).mockResolvedValue(recipe(null));
+    renderRoute();
+    await screen.findByText(text.noDraft);
+
+    fireEvent.click(screen.getByRole('button', { name: 'recipe-renamed' }));
+
+    await waitFor(() => expect(mocks.readerMounts).toBe(2));
   });
 
   it('shows the target adjust panel for the draft', async () => {
