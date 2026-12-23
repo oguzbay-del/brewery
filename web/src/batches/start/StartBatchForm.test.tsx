@@ -3,8 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiErrorFromResponse } from '../../api/errors';
 import StartBatchForm, { type StartBatchLabels } from './StartBatchForm';
 
-const api = vi.hoisted(() => ({ listVersions: vi.fn(), createBatch: vi.fn() }));
+const api = vi.hoisted(() => ({
+  listVersions: vi.fn(),
+  createBatch: vi.fn(),
+  shoppingFromRecipe: vi.fn(),
+}));
 vi.mock('./api', () => api);
+const modules = vi.hoisted(() => ({ useModuleAccess: vi.fn() }));
+vi.mock('../../modules/ModulesProvider', () => modules);
 
 const labels: StartBatchLabels = {
   title: 'Start batch',
@@ -70,6 +76,9 @@ function show(canWrite = true, text = labels) {
 beforeEach(() => {
   api.listVersions.mockReset().mockResolvedValue([draft, approved]);
   api.createBatch.mockReset();
+  api.shoppingFromRecipe.mockReset();
+  modules.useModuleAccess.mockReset().mockReturnValue('on');
+  localStorage.setItem('demleme.locale', 'en');
   onCreated.mockReset();
 });
 afterEach(() => {
@@ -394,4 +403,101 @@ describe('StartBatchForm', () => {
     });
     expect(api.createBatch.mock.calls[1]?.[2]).not.toBe(api.createBatch.mock.calls[0]?.[2]);
   });
+});
+
+const addName = 'Add missing items to the shopping list';
+const shoppingResult = {
+  items: [{ id: 'item-1' }, { id: 'item-2' }],
+  covered: [{ ingredient_id: 'hop', ingredient_name: 'Citra' }],
+  unlinked: ['Orange peel'],
+};
+
+describe('StartBatchForm shopping list action', () => {
+  it('sends the selected version and the form volume, then shows the result', async () => {
+    api.shoppingFromRecipe.mockResolvedValue(shoppingResult);
+    show();
+    fireEvent.change(await screen.findByLabelText('Volume'), { target: { value: '25' } });
+    fireEvent.click(screen.getByRole('button', { name: addName }));
+    expect(await screen.findByText('Items added or updated: 2')).toBeInTheDocument();
+    expect(api.shoppingFromRecipe).toHaveBeenCalledWith('workspace', 'approved', 25);
+    expect(screen.getByText('Covered by stock: 1')).toBeInTheDocument();
+    expect(screen.getByText('Citra')).toBeInTheDocument();
+    expect(screen.getByText('Without a library ingredient: 1')).toBeInTheDocument();
+    expect(screen.getByText('Orange peel')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the shopping list' })).toHaveAttribute(
+      'href',
+      '#/',
+    );
+    expect(api.createBatch).not.toHaveBeenCalled();
+    expect(onCreated).not.toHaveBeenCalled();
+    expect(modules.useModuleAccess).toHaveBeenCalledWith('stock');
+
+    fireEvent.change(screen.getByLabelText('Volume'), { target: { value: '30' } });
+    expect(screen.queryByText('Items added or updated: 2')).not.toBeInTheDocument();
+  });
+
+  it('omits an empty volume and rejects a zero volume', async () => {
+    api.shoppingFromRecipe.mockResolvedValue(shoppingResult);
+    show();
+    const volume = await screen.findByLabelText('Volume');
+    fireEvent.change(volume, { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: addName }));
+    expect(screen.getByText('Invalid volume')).toBeInTheDocument();
+    expect(api.shoppingFromRecipe).not.toHaveBeenCalled();
+
+    fireEvent.change(volume, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: addName }));
+    await screen.findByText('Items added or updated: 2');
+    expect(api.shoppingFromRecipe).toHaveBeenCalledWith('workspace', 'approved', undefined);
+  });
+
+  it('sends one request while the first one is open', async () => {
+    api.shoppingFromRecipe.mockReturnValue(new Promise(() => undefined));
+    show();
+    const button = await screen.findByRole('button', { name: addName });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(api.shoppingFromRecipe).toHaveBeenCalledTimes(1);
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('Adding to the shopping list.')).toBeInTheDocument();
+  });
+
+  it.each([
+    { status: 403, message: 'You do not have permission to change the shopping list.' },
+    { status: 422, message: 'The server did not accept the version or the volume.' },
+    { status: 500, message: 'The shopping list could not be updated.' },
+  ])('maps $status to a short message', async ({ status, message }) => {
+    api.shoppingFromRecipe.mockRejectedValueOnce(new ApiError(status, null));
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: addName }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: addName })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Create' })).toBeEnabled();
+  });
+
+  it('uses Turkish texts', async () => {
+    localStorage.setItem('demleme.locale', 'tr');
+    api.shoppingFromRecipe.mockResolvedValue(shoppingResult);
+    show(true, turkishLabels);
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Eksikleri alışveriş listesine ekle' }),
+    );
+    expect(await screen.findByText('Eklenen veya güncellenen kalem: 2')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Alışveriş listesini aç' })).toBeInTheDocument();
+  });
+
+  it('disables the button without write access', async () => {
+    show(false);
+    expect(await screen.findByRole('button', { name: addName })).toBeDisabled();
+  });
+
+  it.each(['off', 'read_only', 'loading', 'unknown'])(
+    'hides the button when the stock module is %s',
+    async (access) => {
+      modules.useModuleAccess.mockReturnValue(access);
+      show();
+      await screen.findByRole('option', { name: 'Version 2' });
+      expect(screen.queryByRole('button', { name: addName })).not.toBeInTheDocument();
+    },
+  );
 });
