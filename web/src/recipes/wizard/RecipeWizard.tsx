@@ -35,6 +35,8 @@ export interface RecipeWizardLabels {
   styleGuideLabel: string;
   styleLabel: string;
   batchVolumeLabel: string;
+  efficiencyLabel: string;
+  efficiencyHint: string;
   bitternessLabel: string;
   colorLabel: string;
   noStyleGuides: string;
@@ -57,6 +59,9 @@ export interface RecipeWizardLabels {
     equipmentRequired: string;
     styleGuideRequired: string;
     styleRequired: string;
+    batchVolumeRequired: string;
+    efficiencyRequired: string;
+    efficiencyRange: string;
     targetInvalid: string;
     nameRequired: string;
   };
@@ -72,6 +77,7 @@ export interface RecipeWizardProps {
 
 interface Targets {
   batchVolume: string;
+  efficiency: string;
   originalGravity: string;
   bitterness: string;
   color: string;
@@ -96,6 +102,8 @@ function buildDraft(
   targets: Targets,
 ): NewRecipe {
   const batchVolume = parseOptionalNumber(targets.batchVolume);
+  // The equipment profile gives the efficiency; without a profile the user enters it.
+  const efficiency = equipmentId ? undefined : parseOptionalNumber(targets.efficiency);
   const originalGravity = parseOptionalNumber(targets.originalGravity);
   const bitterness = parseOptionalNumber(targets.bitterness);
   const color = parseOptionalNumber(targets.color);
@@ -107,6 +115,7 @@ function buildDraft(
       ...(equipmentId ? { equipment_id: equipmentId } : {}),
       ...(styleId ? { style_id: styleId } : {}),
       ...(batchVolume !== undefined ? { batch_volume_l: batchVolume } : {}),
+      ...(efficiency !== undefined ? { efficiency_pct: efficiency } : {}),
       ...(originalGravity !== undefined ? { target_og_sg: originalGravity } : {}),
       ...(bitterness !== undefined ? { target_ibu: bitterness } : {}),
       ...(color !== undefined ? { target_srm: color } : {}),
@@ -133,6 +142,7 @@ function RecipeWizardSession({ workspaceId, labels, onDraft, onCancel }: RecipeW
   const [name, setName] = useState('');
   const [targets, setTargets] = useState<Targets>({
     batchVolume: '',
+    efficiency: '',
     originalGravity: '',
     bitterness: '',
     color: '',
@@ -171,6 +181,10 @@ function RecipeWizardSession({ workspaceId, labels, onDraft, onCancel }: RecipeW
   const currentStyleGuide = options?.styleGuides.find((guide) => guide.id === selectedStyleGuideId);
   const currentStyle = currentStyles.find((item) => item.id === selectedStyleId);
   const errorReference = error ? errorId : undefined;
+  const volumeOnlyError = error === labels.errors.batchVolumeRequired;
+  const efficiencyOnlyError =
+    error === labels.errors.efficiencyRequired || error === labels.errors.efficiencyRange;
+  const sharedTargetError = Boolean(error) && !volumeOnlyError && !efficiencyOnlyError;
 
   function validate(): string {
     if (step === 'kind' && !kind) return labels.errors.kindRequired;
@@ -199,6 +213,15 @@ function RecipeWizardSession({ workspaceId, labels, onDraft, onCancel }: RecipeW
         })
       ) {
         return labels.errors.targetInvalid;
+      }
+      if (!currentEquipment) {
+        // The server takes both values from the equipment profile. Without one they are required.
+        if (targets.batchVolume.trim() === '') return labels.errors.batchVolumeRequired;
+        if (targets.efficiency.trim() === '') return labels.errors.efficiencyRequired;
+        const efficiency = parseOptionalNumber(targets.efficiency);
+        if (efficiency === undefined || efficiency < 0 || efficiency > 100) {
+          return labels.errors.efficiencyRange;
+        }
       }
     }
     if (step === 'review' && !name.trim()) return labels.errors.nameRequired;
@@ -367,6 +390,7 @@ function RecipeWizardSession({ workspaceId, labels, onDraft, onCancel }: RecipeW
       return (
         <div>
           <p>{labels.targetsDescription}</p>
+          {!currentEquipment && <p id={`${titleId}-base-hint`}>{labels.efficiencyHint}</p>}
           <div className="recipe-wizard__fields recipe-wizard__targets">
             <label className="recipe-wizard__field" htmlFor={`${titleId}-volume`}>
               {batchVolumeLabel}
@@ -376,11 +400,31 @@ function RecipeWizardSession({ workspaceId, labels, onDraft, onCancel }: RecipeW
                 min="0"
                 step="any"
                 value={targets.batchVolume}
-                aria-errormessage={errorReference}
-                aria-invalid={Boolean(error)}
+                aria-required={!currentEquipment}
+                aria-describedby={currentEquipment ? undefined : `${titleId}-base-hint`}
+                aria-errormessage={volumeOnlyError || sharedTargetError ? errorId : undefined}
+                aria-invalid={volumeOnlyError || sharedTargetError}
                 onChange={(event) => updateTarget('batchVolume', event.target.value)}
               />
             </label>
+            {!currentEquipment && (
+              <label className="recipe-wizard__field" htmlFor={`${titleId}-efficiency`}>
+                {labels.efficiencyLabel}
+                <input
+                  id={`${titleId}-efficiency`}
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="any"
+                  value={targets.efficiency}
+                  aria-required
+                  aria-describedby={`${titleId}-base-hint`}
+                  aria-errormessage={efficiencyOnlyError ? errorId : undefined}
+                  aria-invalid={efficiencyOnlyError}
+                  onChange={(event) => updateTarget('efficiency', event.target.value)}
+                />
+              </label>
+            )}
             <label className="recipe-wizard__field" htmlFor={`${titleId}-og`}>
               {labels.originalGravityLabel}
               <input
@@ -389,8 +433,8 @@ function RecipeWizardSession({ workspaceId, labels, onDraft, onCancel }: RecipeW
                 min="0"
                 step="any"
                 value={targets.originalGravity}
-                aria-errormessage={errorReference}
-                aria-invalid={Boolean(error)}
+                aria-errormessage={sharedTargetError ? errorId : undefined}
+                aria-invalid={sharedTargetError}
                 onChange={(event) => updateTarget('originalGravity', event.target.value)}
               />
             </label>
@@ -402,8 +446,8 @@ function RecipeWizardSession({ workspaceId, labels, onDraft, onCancel }: RecipeW
                 min="0"
                 step="any"
                 value={targets.bitterness}
-                aria-errormessage={errorReference}
-                aria-invalid={Boolean(error)}
+                aria-errormessage={sharedTargetError ? errorId : undefined}
+                aria-invalid={sharedTargetError}
                 onChange={(event) => updateTarget('bitterness', event.target.value)}
               />
             </label>
@@ -415,8 +459,8 @@ function RecipeWizardSession({ workspaceId, labels, onDraft, onCancel }: RecipeW
                 min="0"
                 step="any"
                 value={targets.color}
-                aria-errormessage={errorReference}
-                aria-invalid={Boolean(error)}
+                aria-errormessage={sharedTargetError ? errorId : undefined}
+                aria-invalid={sharedTargetError}
                 onChange={(event) => updateTarget('color', event.target.value)}
               />
             </label>
@@ -458,6 +502,12 @@ function RecipeWizardSession({ workspaceId, labels, onDraft, onCancel }: RecipeW
             <dt>{batchVolumeLabel}</dt>
             <dd>{targets.batchVolume || labels.reviewEmptyValue}</dd>
           </div>
+          {!currentEquipment && (
+            <div>
+              <dt>{labels.efficiencyLabel}</dt>
+              <dd>{targets.efficiency || labels.reviewEmptyValue}</dd>
+            </div>
+          )}
           <div>
             <dt>{labels.originalGravityLabel}</dt>
             <dd>{targets.originalGravity || labels.reviewEmptyValue}</dd>

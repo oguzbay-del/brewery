@@ -1211,7 +1211,7 @@
         "description": "Patch of a deviation record.",
         "properties": {
           "note": {
-            "description": "Note.",
+            "description": "Note. `null` clears the note of an open record.",
             "type": [
               "string",
               "null"

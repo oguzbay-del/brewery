@@ -75,12 +75,12 @@ describe('AlertRulesScreen', () => {
 
     render(<AlertRulesScreen workspaceId="ws-1" />);
 
-    expect(screen.getByRole('status')).toHaveTextContent('Uyari kurallari yukleniyor.');
+    expect(screen.getByRole('status')).toHaveTextContent('Uyarı kuralları yükleniyor.');
     await act(async () => {
       resolveRequest([]);
     });
-    expect(screen.getByText('Uyari kurali yok.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Kural olustur' })).toBeInTheDocument();
+    expect(screen.getByText('Uyarı kuralı yok.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kural oluştur' })).toBeInTheDocument();
   });
 
   it('ignores a stale response after the workspace changes', async () => {

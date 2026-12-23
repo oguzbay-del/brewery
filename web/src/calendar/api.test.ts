@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../api/client', () => ({ apiFetch: vi.fn() }));
 
 import { apiFetch } from '../api/client';
-import { createBackwardPlan, listCalendar } from './api';
+import { createBackwardPlan, listCalendar, listPlanRecipes } from './api';
 
 afterEach(() => vi.clearAllMocks());
 
@@ -49,5 +49,16 @@ describe('calendar api', () => {
         },
       }),
     );
+  });
+
+  it('reads every recipe page for the plan', async () => {
+    vi.mocked(apiFetch)
+      .mockResolvedValueOnce({ items: [{ id: 'a' }], next_cursor: 'c1' })
+      .mockResolvedValueOnce({ items: [{ id: 'b' }], next_cursor: null });
+    expect(await listPlanRecipes('ws-1')).toEqual([{ id: 'a' }, { id: 'b' }]);
+    expect(vi.mocked(apiFetch).mock.calls.map(([path]) => path)).toEqual([
+      '/v1/workspaces/ws-1/recipes?limit=200&sort=name',
+      '/v1/workspaces/ws-1/recipes?limit=200&sort=name&cursor=c1',
+    ]);
   });
 });

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createBatch, listVersions } from './api';
+import { createBatch, listVersions, shoppingFromRecipe } from './api';
 
 const client = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 vi.mock('../../api/client', () => client);
@@ -43,5 +43,28 @@ describe('batch start API', () => {
     });
     await expect(listVersions('w', 'r', signal)).rejects.toThrow();
     expect(client.apiFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('builds the shopping list with the contract body and a new idempotency key', async () => {
+    client.apiFetch.mockResolvedValue({ items: [], covered: [], unlinked: [] });
+    await shoppingFromRecipe('workspace/a', 'version', 25);
+    await shoppingFromRecipe('workspace/a', 'version', undefined);
+    const path = '/v1/workspaces/workspace%2Fa/shopping-list/from-recipe';
+    const uuid: unknown = expect.stringMatching(/^[0-9a-f-]{36}$/);
+    expect(client.apiFetch.mock.calls[0]).toEqual([
+      path,
+      {
+        method: 'POST',
+        body: { recipe_version_id: 'version', batch_volume_l: 25 },
+        idempotencyKey: uuid,
+      },
+    ]);
+    expect(client.apiFetch.mock.calls[1]).toEqual([
+      path,
+      { method: 'POST', body: { recipe_version_id: 'version' }, idempotencyKey: uuid },
+    ]);
+    expect(client.apiFetch.mock.calls[0]?.[1]?.idempotencyKey).not.toBe(
+      client.apiFetch.mock.calls[1]?.[1]?.idempotencyKey,
+    );
   });
 });

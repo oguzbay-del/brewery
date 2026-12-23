@@ -1019,3 +1019,40 @@ async fn repeated_reading_in_the_same_minute_is_stored_once(pool: PgPool) {
     let stored = device_measurements(&pool, &device).await;
     assert_eq!(stored.len(), 3, "{stored:?}");
 }
+
+/// #1890: the repeat check reads one partition through an index and does not scan the table.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn repeat_check_reads_only_the_partition_of_the_reading(pool: PgPool) {
+    let w = world(&pool).await;
+    let (batch, device, _) = paired_device(&w, "other").await;
+    let at = chrono::Utc::now();
+    let (from, to) = devices::apply::minute_bounds(at);
+    assert!(from <= at && at < to && to - from == chrono::Duration::minutes(1));
+    // Without sequential scans the plan shows if the index can be used at all.
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("SET LOCAL enable_seqscan = off")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let plan: Vec<String> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "EXPLAIN {}",
+        devices::apply::INSERT_READING_SQL
+    )))
+    .bind(Uuid::now_v7())
+    .bind(w.ws)
+    .bind(batch.parse::<Uuid>().unwrap())
+    .bind("sg")
+    .bind(1.05)
+    .bind(at)
+    .bind(device.parse::<Uuid>().unwrap())
+    .bind(from)
+    .bind(to)
+    .fetch_all(&mut *tx)
+    .await
+    .unwrap();
+    let plan = plan.join("\n");
+    let scans = plan.lines().filter(|l| l.contains("Scan")).count();
+    assert_eq!(scans, 1, "{plan}");
+    let condition = plan.lines().find(|l| l.contains("Index Cond")).unwrap();
+    assert!(condition.contains("measured_at"), "{plan}");
+}

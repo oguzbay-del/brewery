@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import {
   recipeDraftEditorLabels,
@@ -17,8 +17,10 @@ import {
   RecipeDraftEditor,
   type RecipeKind,
   type RecipeKindOption,
+  type RecipeReferenceOptions,
 } from '../../recipes/draft/RecipeDraftEditor';
 import { getRecipe, type Recipe, type RecipeVersion } from '../../recipes/editor/api';
+import { listRecipeWizardOptions, type RecipeWizardOptions } from '../../recipes/wizard/api';
 import { RecipeVersionReader } from '../../recipes/editor/RecipeVersionReader';
 import { RecipeDetailLinks } from '../../shell/RecipeDetailLinks';
 import { startBatchHash } from '../../shell/screenLinks';
@@ -97,6 +99,10 @@ interface CalculationValues {
   abv_pct?: unknown;
 }
 
+function oneDecimal(value: unknown): unknown {
+  return typeof value === 'number' ? Math.round(value * 10) / 10 : value;
+}
+
 function CalculationResult({
   result,
   text,
@@ -108,11 +114,12 @@ function CalculationResult({
 }) {
   if (typeof result !== 'object' || result === null) return null;
   const values = result as CalculationValues;
+  // IBU and SRM show one decimal, as in the target adjust panel; the server value stays unchanged.
   const rows: [string, unknown][] = [
     [labels.originalGravity, values.og_sg],
     [labels.finalGravity, values.fg_sg],
-    [labels.bitterness, values.ibu],
-    [labels.color, values.color_srm],
+    [labels.bitterness, oneDecimal(values.ibu)],
+    [labels.color, oneDecimal(values.color_srm)],
     [labels.alcohol, values.abv_pct],
   ];
   return (
@@ -133,6 +140,40 @@ function CalculationResult({
   );
 }
 
+/** Style and equipment names for the editor. A failed request keeps the plain ID fields. */
+function useReferenceOptions(workspaceId: string): RecipeReferenceOptions | undefined {
+  const [loaded, setLoaded] = useState<{
+    workspaceId: string;
+    options: RecipeWizardOptions;
+  } | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    listRecipeWizardOptions(workspaceId, controller.signal).then(
+      (options) => {
+        if (!controller.signal.aborted) setLoaded({ workspaceId, options });
+      },
+      () => undefined,
+    );
+    return () => controller.abort();
+  }, [workspaceId]);
+
+  return useMemo(() => {
+    if (loaded?.workspaceId !== workspaceId) return undefined;
+    const guides = new Map(loaded.options.styleGuides.map((guide) => [guide.id, guide.name]));
+    return {
+      style_id: loaded.options.styles.map((style) => ({
+        value: style.id,
+        label: [guides.get(style.guide_id), style.code, style.name].filter(Boolean).join(' · '),
+      })),
+      equipment_id: loaded.options.equipment.map((item) => ({
+        value: item.id,
+        label: item.name ?? item.id,
+      })),
+    };
+  }, [loaded, workspaceId]);
+}
+
 interface DraftPanelProps {
   workspaceId: string;
   recipeId: string;
@@ -143,6 +184,7 @@ interface DraftPanelProps {
 function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps) {
   const translate = useTranslate();
   const locale = useLocale();
+  const referenceOptions = useReferenceOptions(workspaceId);
   const workspace = useWorkspace();
   const moduleAccess = useModuleAccess('core');
   const permissions = workspace.status === 'ready' ? workspace.permissions : undefined;
@@ -184,6 +226,11 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
     value,
     label: kindLabels[value],
   }));
+  const editorLabels = recipeDraftEditorLabels(translate);
+  if (referenceOptions) {
+    editorLabels.styleId = translate('ui.recipe_wizard.style_label');
+    editorLabels.equipmentId = translate('ui.recipe_wizard.equipment_label');
+  }
   const permission = editPermission(permissions);
   const canStartDraft = moduleAccess === 'on' && permission === 'allowed';
 
@@ -270,7 +317,9 @@ function DraftPanel({ workspaceId, recipeId, text, onChanged }: DraftPanelProps)
             initialDraft={versionInputOf(current.version)}
             moduleAccess={moduleAccess}
             permission={permission}
-            labels={recipeDraftEditorLabels(translate)}
+            labels={editorLabels}
+            referenceOptions={referenceOptions}
+            noReferenceLabel={translate('ui.recipe_wizard.review_empty_value')}
             kindOptions={kindOptions}
             renderLineSections={(draft, onChange, disabled) => (
               <RecipeLineEditor

@@ -1,6 +1,7 @@
 .start-batch,
 .start-batch form,
-.start-batch fieldset {
+.start-batch fieldset,
+.start-batch__shopping {
   display: grid;
   gap: var(--space-3);
   min-inline-size: 0;
@@ -16,4 +17,9 @@
 .start-batch select,
 .start-batch button {
   max-inline-size: 100%;
+}
+
+.start-batch__shopping {
+  justify-items: start;
+  overflow-wrap: anywhere;
 }

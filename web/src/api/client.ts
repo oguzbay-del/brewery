@@ -102,11 +102,27 @@ function notifyUnauthorized(path: string, error: ApiError): void {
 export const CSRF_HEADER = 'X-CSRF-Token';
 
 let csrfToken: string | null = null;
+/** User of the token. A write is not repeated when the session belongs to another user. */
+let csrfUserId: string | null = null;
 let csrfLoad: Promise<string | null> | null = null;
 
 /** Sets the CSRF token of the current web session (`null` clears it). */
 export function setCsrfToken(token: string | null): void {
   csrfToken = token;
+  if (token === null) csrfUserId = null;
+}
+
+/** Reads `session.csrf_token` and `user.id` of a `SessionInfo` or `LoginResponse` answer. */
+function keepSession(body: unknown): void {
+  if (typeof body !== 'object' || body === null) return;
+  const { session, user } = body as {
+    session?: { csrf_token?: unknown };
+    user?: { id?: unknown };
+  };
+  const token = session?.csrf_token;
+  if (typeof token !== 'string' || token === '') return;
+  csrfToken = token;
+  csrfUserId = typeof user?.id === 'string' ? user.id : null;
 }
 
 function isUnsafe(method: string): boolean {
@@ -127,11 +143,7 @@ function loadCsrfToken(): Promise<string | null> {
   })
     .then(async (response) => (response.ok ? ((await response.json()) as unknown) : null))
     .then((body) => {
-      const token =
-        typeof body === 'object' && body !== null && 'csrf_token' in body
-          ? (body as { csrf_token?: unknown }).csrf_token
-          : null;
-      csrfToken = typeof token === 'string' && token !== '' ? token : null;
+      keepSession(body);
       return csrfToken;
     })
     .catch(() => null)
@@ -142,20 +154,15 @@ function loadCsrfToken(): Promise<string | null> {
 }
 
 function isCsrfRejection(error: ApiError): boolean {
-  return error.status === 403 && error.errors.some((issue) => issue.field === CSRF_HEADER);
+  // The server writes the header name in lower case.
+  const header = CSRF_HEADER.toLowerCase();
+  return error.status === 403 && error.errors.some((issue) => issue.field.toLowerCase() === header);
 }
 
 /** Keeps the CSRF token from a sign-in answer or from the current session. */
 function rememberCsrf(path: string, body: unknown): void {
-  if (typeof body !== 'object' || body === null) return;
   const p = pathOf(path);
-  if (p.startsWith('/v1/auth/')) {
-    const session = (body as { session?: { csrf_token?: unknown } }).session;
-    if (typeof session?.csrf_token === 'string') csrfToken = session.csrf_token;
-  } else if (p === '/v1/me/session') {
-    const token = (body as { csrf_token?: unknown }).csrf_token;
-    if (typeof token === 'string') csrfToken = token;
-  }
+  if (p.startsWith('/v1/auth/') || p === '/v1/me/session') keepSession(body);
 }
 
 async function send(path: string, options: ApiRequestOptions, accept: string): Promise<Response> {
@@ -188,7 +195,8 @@ async function sendOnce(
   const resolvedMethod = method ?? (payload === undefined ? 'GET' : 'POST');
   // The token comes from the sign-in answer or from `GET /v1/me/session`, which the shell
   // reads at start. Bearer sessions need none.
-  if (isUnsafe(resolvedMethod) && needsCsrf(path) && !headers.has(CSRF_HEADER)) {
+  // The repeat replaces a token that the caller set, because the server refused it.
+  if (isUnsafe(resolvedMethod) && needsCsrf(path) && (!retryCsrf || !headers.has(CSRF_HEADER))) {
     const token = retryCsrf ? csrfToken : await loadCsrfToken();
     if (token !== null) headers.set(CSRF_HEADER, token);
   }
@@ -205,14 +213,17 @@ async function sendOnce(
     const kind = moduleErrorKind(error);
     if (kind) moduleErrorListeners.forEach((listener) => listener(kind));
     if (error.status === 401) {
-      csrfToken = null;
+      setCsrfToken(null);
       notifyUnauthorized(path, error);
     }
     // A stale token (for example after a new sign-in) is read again once; the server did not
     // run the request when it refused the token.
     if (retryCsrf && isCsrfRejection(error)) {
+      const user = csrfUserId;
       csrfToken = null;
-      return sendOnce(path, options, accept, false);
+      await loadCsrfToken();
+      // Another tab can sign in as a different user. Do not send this write for that user.
+      if (user === null || user === csrfUserId) return sendOnce(path, options, accept, false);
     }
     throw error;
   }

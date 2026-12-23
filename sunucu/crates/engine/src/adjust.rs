@@ -47,8 +47,10 @@ pub struct AdjustOutcome {
     pub status: AdjustStatus,
     /// The recipe; only fermentable and hop amounts differ from the input.
     pub recipe: RecipeInput,
-    /// Colour only: `|colour - target| < 0.049` after the adjustment (§8.3). True for the
-    /// other targets when the status is `Adjusted`.
+    /// The adjusted recipe has the target value. Colour: `|colour - target| < 0.049` (§8.3).
+    /// OG and IBU: a difference below `1e-6`. An IBU target below the IBU of the hopped extract
+    /// is out of reach (02 §6.1: the hopped extract does not scale, `T' = max(target - E, 0)`).
+    /// False when the status is not `Adjusted`.
     pub reached: bool,
     /// Colour only: the reachable colour range (`GetColorAdjRange`).
     pub color_range: Option<ColorRange>,
@@ -56,6 +58,9 @@ pub struct AdjustOutcome {
 
 /// Values closer than this are equal (`DoAdjust*` does nothing when the value did not change).
 const SAME: f64 = 1e-9;
+
+/// Tolerance of `reached` for OG and IBU, as in [`crate::scale`].
+const REACHED: f64 = 1e-6;
 
 /// `ScaleBitterness(recipe, ibu_target)` on the hops of `r`. A failed or unchanged scaling
 /// leaves the hops as they are.
@@ -106,8 +111,8 @@ pub fn adjust_to_target(
             }
             Ok(AdjustOutcome {
                 status: AdjustStatus::Adjusted,
+                reached: (density::recipe_og(&out) - og).abs() < REACHED,
                 recipe: out,
-                reached: true,
                 color_range: None,
             })
         }
@@ -117,8 +122,9 @@ pub fn adjust_to_target(
             Ok(match scale_hops(&mut out, ibu, equation)? {
                 ScaleStatus::Ok => AdjustOutcome {
                     status: AdjustStatus::Adjusted,
+                    reached: (hops::recipe_ibu(&out, equation, out.boil_vol_floz)? - ibu).abs()
+                        < REACHED,
                     recipe: out,
-                    reached: true,
                     color_range: None,
                 },
                 ScaleStatus::Unchanged => unchanged(AdjustStatus::Unchanged),

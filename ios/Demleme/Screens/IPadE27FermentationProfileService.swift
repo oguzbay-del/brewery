@@ -167,20 +167,25 @@ struct LiveFermentationProfileService: FermentationProfileService {
     ) async throws -> FermentationProfileDetail {
         let workspaceID = try await requireWorkspace()
         let capture = APIResponseCapture()
-        let output = try await APIClient.capturing(capture) {
-            try await api.client.fermentation_profiles_update(
-                .init(
-                    path: .init(workspace_id: workspaceID, id: id),
-                    headers: .init(If_hyphen_Match: "\"\(input.version)\""),
-                    body: .application_merge_hyphen_patch_plus_json(
-                        .init(
-                            name: input.name,
-                            notes: input.notes,
-                            steps: input.steps.map(Self.apiStep)
+        let ifMatch = "\"\(input.version)\""
+        // The generated header parameter percent-encodes the value (`%223%22`), so the
+        // middleware sends the raw entity tag.
+        let output = try await APIClient.withHeaders(ifMatch: ifMatch) {
+            try await APIClient.capturing(capture) {
+                try await api.client.fermentation_profiles_update(
+                    .init(
+                        path: .init(workspace_id: workspaceID, id: id),
+                        headers: .init(If_hyphen_Match: ifMatch),
+                        body: .application_merge_hyphen_patch_plus_json(
+                            .init(
+                                name: input.name,
+                                notes: input.notes,
+                                steps: input.steps.map(Self.apiStep)
+                            )
                         )
                     )
                 )
-            )
+            }
         }
         guard case .ok = output, let data = capture.data else {
             throw FermentationProfileServiceError.unreadableResponse

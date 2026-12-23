@@ -1,0 +1,120 @@
+import { useEffect, useState } from 'react';
+import { ApiError } from '../../api/errors';
+import { useLocale } from '../../i18n/locale';
+import { useTranslate } from '../../i18n/useText';
+import { listCipRuns, type CipRun } from './api';
+import { E22Screen, type E22CipRecord } from './E22Screen';
+import { e22Text } from './text';
+
+export interface E22RouteProps {
+  workspaceId: string;
+  /** The `vessel` query parameter of the link. The CIP form needs it. */
+  vesselId?: string;
+  /** False without the `container.status` permission or in a read-only module. */
+  canWrite: boolean;
+}
+
+type Load = { kind: 'loading' | 'error' | 'permission' } | { kind: 'ready'; run?: CipRun };
+
+function laterRun(current: CipRun | undefined, next: CipRun): CipRun {
+  return !current || Date.parse(next.started_at) >= Date.parse(current.started_at) ? next : current;
+}
+
+/**
+ * The list is in creation order and the contract has no sort and no cursor parameter. While the
+ * server has more runs, read on with `from` set to the latest start seen.
+ */
+async function newestRun(
+  workspaceId: string,
+  vesselId: string | undefined,
+  signal: AbortSignal,
+): Promise<CipRun | undefined> {
+  let newest: CipRun | undefined;
+  let from: string | undefined;
+  for (;;) {
+    const page = await listCipRuns(workspaceId, { target_id: vesselId, from, signal });
+    newest = page.items.reduce(laterRun, newest);
+    if (!page.next_cursor || !newest || newest.started_at === from) return newest;
+    from = newest.started_at;
+  }
+}
+
+export function E22Route(props: E22RouteProps) {
+  // The key drops the form and the result of the old target.
+  return <E22Content key={`${props.workspaceId}:${props.vesselId ?? ''}`} {...props} />;
+}
+
+function E22Content({ workspaceId, vesselId, canWrite }: E22RouteProps) {
+  const translate = useTranslate();
+  const locale = useLocale();
+  const text = e22Text(translate);
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    newestRun(workspaceId, vesselId, controller.signal).then(
+      (run) => {
+        if (!controller.signal.aborted) setLoad({ kind: 'ready', run });
+      },
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        const denied = error instanceof ApiError && error.status === 403;
+        setLoad({ kind: denied ? 'permission' : 'error' });
+      },
+    );
+    return () => controller.abort();
+  }, [workspaceId, vesselId, attempt]);
+
+  const run = load.kind === 'ready' ? load.run : undefined;
+  const date = (value: string) =>
+    new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const number = (value: number | null | undefined) =>
+    value === null || value === undefined ? '—' : value.toLocaleString(locale);
+  const cip: E22CipRecord | null = run
+    ? {
+        subtitle: date(run.started_at),
+        steps: [
+          {
+            id: run.id,
+            name: run.program,
+            concentration: number(run.concentration),
+            temperature: number(run.temperature),
+            // The server sends no duration, and the client calculates none.
+            duration: '—',
+          },
+        ],
+        facts: [
+          {
+            id: 'result',
+            label: text.cipResultLabel,
+            value: run.result === 'pass' ? text.cipResultPass : text.cipResultFail,
+            tone: run.result === 'pass' ? 'success' : 'error',
+          },
+          { id: 'started', label: text.cipStartedAtLabel, value: date(run.started_at) },
+          { id: 'ended', label: text.cipEndedAtLabel, value: date(run.ended_at) },
+        ],
+      }
+    : null;
+
+  return (
+    <E22Screen
+      text={text}
+      state={load.kind}
+      cip={cip}
+      workspaceId={canWrite ? workspaceId : undefined}
+      cipTarget={vesselId ? { kind: 'vessel', id: vesselId } : undefined}
+      onCipRunCreated={(created) =>
+        setLoad((previous) =>
+          previous.kind === 'ready'
+            ? { kind: 'ready', run: laterRun(previous.run, created) }
+            : previous,
+        )
+      }
+      onRetry={() => {
+        setLoad({ kind: 'loading' });
+        setAttempt((value) => value + 1);
+      }}
+    />
+  );
+}

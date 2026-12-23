@@ -26,7 +26,10 @@ describe('E09Route', () => {
       unassigned_vessels: [vessel],
     });
     render(<E09Route workspaceId="w" allowed />);
-    expect(await screen.findByText('Kettle 1')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Kettle 1' })).toHaveAttribute(
+      'href',
+      '#/vessels/v1',
+    );
     expect(await screen.findByText('Batch 1')).toBeInTheDocument();
     expect(api.apiFetch).toHaveBeenCalledTimes(1);
     expect(api.apiFetch).toHaveBeenCalledWith('/v1/workspaces/w/production/board', {

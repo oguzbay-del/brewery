@@ -1,0 +1,46 @@
+import type { E22Text } from './E22Screen';
+
+type Translate = (key: string) => string;
+
+export function e22Text(translate: Translate): E22Text {
+  return {
+    title: translate('ui.cip.page_title'),
+    description: translate('ui.cip.page_description'),
+    cipTitle: translate('ui.cip.title'),
+    packageTitle: translate('ui.cip.packaging_title'),
+    cipTableLabel: translate('ui.cip.table_label'),
+    packageTableLabel: translate('ui.cip.packaging_table_label'),
+    stepColumn: translate('ui.cip.program'),
+    concentrationColumn: translate('ui.cip.concentration_short'),
+    temperatureColumn: translate('ui.cip.temperature_short'),
+    durationColumn: translate('ui.cip.duration'),
+    formatColumn: translate('ui.cip.format'),
+    countColumn: translate('ui.cip.count'),
+    volumeColumn: translate('ui.cip.volume'),
+    cipEmptyTitle: translate('ui.cip.empty_title'),
+    cipEmptyDescription: translate('ui.cip.empty_body'),
+    packageEmptyTitle: translate('ui.cip.packaging_empty_title'),
+    packageEmptyDescription: translate('ui.cip.packaging_empty_body'),
+    lotLabel: translate('ui.cip.lot_code'),
+    labelInfoAction: translate('ui.cip.label_info'),
+    printAction: translate('ui.cip.print_form'),
+    cleanTankTitle: translate('ui.cip.form_title'),
+    cleanTankNote: translate('ui.cip.form_note'),
+    loadingTitle: translate('ui.cip.loading_title'),
+    loadingDescription: translate('ui.cip.loading_body'),
+    errorTitle: translate('ui.cip.error_title'),
+    errorDescription: translate('ui.cip.error_body'),
+    retryAction: translate('ui.cip.retry'),
+    permissionTitle: translate('ui.cip.denied_title'),
+    permissionDescription: translate('ui.cip.denied_body'),
+    cipProgramLabel: translate('ui.cip.program'),
+    cipResultLabel: translate('ui.cip.result'),
+    cipResultPass: translate('ui.cip.result_pass'),
+    cipResultFail: translate('ui.cip.result_fail'),
+    cipStartedAtLabel: translate('ui.cip.started_at'),
+    cipEndedAtLabel: translate('ui.cip.ended_at'),
+    cipSubmitAction: translate('ui.cip.submit'),
+    cipRequiredError: translate('ui.cip.required'),
+    cipEndBeforeStartError: translate('ui.cip.end_before_start'),
+  };
+}

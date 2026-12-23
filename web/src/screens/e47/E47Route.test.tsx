@@ -1,12 +1,19 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
 const api = vi.hoisted(() => ({ getRecipeVersion: vi.fn(), scaleRecipeVersion: vi.fn() }));
 vi.mock('./api', () => api);
+const adjust = vi.hoisted(() => ({
+  adjustRecipeVersion: vi.fn(),
+  getVersionWithEtag: vi.fn(() => Promise.reject(new Error('not loaded'))),
+  saveProposedAmounts: vi.fn(),
+}));
+vi.mock('../../recipes/adjust/api', () => adjust);
 
 import { E47Route } from './E47Route';
 import { e47Text } from './text';
+import { targetAdjustText } from '../../recipes/adjust/text';
 
 const text = e47Text('en');
 const version = {
@@ -34,6 +41,7 @@ async function setFactor(value: string): Promise<void> {
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  adjust.getVersionWithEtag.mockRejectedValue(new Error('not loaded'));
 });
 
 describe('E47Route', () => {
@@ -188,5 +196,47 @@ describe('E47Route', () => {
     await act(async () => resolveObsolete(version));
     expect(screen.getByText('Wheat malt')).toBeInTheDocument();
     expect(screen.queryByText('Pale malt')).not.toBeInTheDocument();
+  });
+
+  it('loads the recipe again after a saved target and keeps the save message', async () => {
+    const adjustText = targetAdjustText();
+    const saved = { ...version, fermentables: [{ name: 'Pale malt', amount_kg: 5 }] };
+    api.getRecipeVersion.mockResolvedValueOnce(version).mockResolvedValue(saved);
+    api.scaleRecipeVersion.mockResolvedValue(scaled);
+    adjust.getVersionWithEtag.mockResolvedValue({
+      version: { ...version, status: 'draft' },
+      etag: '"1"',
+    } as never);
+    adjust.adjustRecipeVersion.mockResolvedValue({
+      target: 'og',
+      value: 1.06,
+      status: 'adjusted',
+      reached: true,
+      color_min_srm: null,
+      color_max_srm: null,
+      fermentables: saved.fermentables,
+      hops: version.hops,
+      summary: null,
+    });
+    adjust.saveProposedAmounts.mockResolvedValue({});
+    view();
+    await setFactor('2');
+    fireEvent.click(screen.getAllByRole('button', { name: text.preview })[0]!);
+    expect(await screen.findByText('8 kg')).toBeInTheDocument();
+
+    const target = screen.getByLabelText(new RegExp(adjustText.valueLabel.og));
+    fireEvent.change(target, { target: { value: '1.06' } });
+    fireEvent.blur(target);
+    const panel = target.closest('section')!;
+    fireEvent.click(within(panel).getByRole('button', { name: adjustText.preview }));
+    fireEvent.click(await within(panel).findByRole('button', { name: adjustText.save }));
+
+    const lines = screen.getByRole('grid', { name: text.table });
+    expect(await within(lines).findByText('5 kg')).toBeInTheDocument();
+    expect(within(lines).queryByText('4 kg')).not.toBeInTheDocument();
+    expect(api.getRecipeVersion).toHaveBeenCalledTimes(2);
+    // The old preview belongs to the old amounts.
+    expect(screen.queryByText('8 kg')).not.toBeInTheDocument();
+    expect(screen.getByText(adjustText.saved)).toBeInTheDocument();
   });
 });

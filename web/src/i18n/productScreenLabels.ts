@@ -22,6 +22,7 @@ import type { BatchText } from '../batches/text';
 import type { ConnectedAppsLabels } from '../connected/ConnectedAppsScreen';
 import { scopeTextKey } from '../consent/scopes';
 import type { RecipeStyleValues, Style } from '../recipes/style-comparison/api';
+import type { SubscriptionDetailsLabels } from '../settings/SubscriptionDetails';
 import type { TextKey, TextParams } from './catalog';
 
 type Translate = (key: TextKey, params?: TextParams) => string;
@@ -409,6 +410,8 @@ export function recipeWizardLabels(translate: Translate): RecipeWizardLabels {
     styleGuideLabel: translate('ui.recipe_wizard.style_guide_label'),
     styleLabel: translate('ui.recipe_wizard.style_label'),
     batchVolumeLabel: translate('ui.recipe_wizard.batch_volume_label'),
+    efficiencyLabel: translate('ui.recipe_wizard.efficiency_label'),
+    efficiencyHint: translate('ui.recipe_wizard.efficiency_hint'),
     bitternessLabel: translate('ui.recipe_wizard.bitterness_label'),
     colorLabel: translate('ui.recipe_wizard.color_label'),
     noStyleGuides: translate('ui.recipe_wizard.no_style_guides'),
@@ -431,6 +434,9 @@ export function recipeWizardLabels(translate: Translate): RecipeWizardLabels {
       equipmentRequired: translate('ui.recipe_wizard.error_equipment_required'),
       styleGuideRequired: translate('ui.recipe_wizard.error_style_guide_required'),
       styleRequired: translate('ui.recipe_wizard.error_style_required'),
+      batchVolumeRequired: translate('ui.recipe_wizard.error_batch_volume_required'),
+      efficiencyRequired: translate('ui.recipe_wizard.error_efficiency_required'),
+      efficiencyRange: translate('ui.recipe_wizard.error_efficiency_range'),
       targetInvalid: translate('ui.recipe_wizard.error_target_invalid'),
       nameRequired: translate('ui.recipe_wizard.error_name_required'),
     },
@@ -763,6 +769,12 @@ export function searchLabels(translate: Translate): SearchLabels {
       ingredient: translate('ui.search.category_ingredient'),
       stock: translate('ui.search.category_stock'),
     },
+    ingredientKinds: {
+      fermentable: translate('ui.inventory.kind_fermentable'),
+      hop: translate('ui.inventory.kind_hop'),
+      yeast: translate('ui.inventory.kind_yeast'),
+      misc: translate('ui.inventory.kind_misc'),
+    },
     initial: translate('ui.search.initial'),
     loading: translate('ui.search.loading'),
     empty: translate('ui.search.empty'),
@@ -985,5 +997,26 @@ export function connectedAppsLabels(translate: Translate): ConnectedAppsLabels {
       ],
       cost: translate('ui.connected_apps.agent_cost'),
     },
+  };
+}
+
+export function subscriptionDetailsLabels(translate: Translate): SubscriptionDetailsLabels {
+  return {
+    title: translate('ui.subscription.title'),
+    loading: translate('ui.subscription.loading'),
+    errorTitle: translate('ui.subscription.error_title'),
+    retry: translate('ui.subscription.retry'),
+    emptyTitle: translate('ui.subscription.empty_title'),
+    emptyBody: translate('ui.subscription.empty_body'),
+    plan: translate('ui.subscription.plan'),
+    state: translate('ui.subscription.state'),
+    trialEnd: translate('ui.subscription.trial_end'),
+    seats: translate('ui.subscription.seats'),
+    checkout: translate('ui.subscription.checkout'),
+    portal: translate('ui.subscription.portal'),
+    pending: translate('ui.subscription.pending'),
+    billingUnavailable: translate('ui.subscription.billing_unavailable'),
+    alreadySubscribed: translate('ui.subscription.already_subscribed'),
+    appStoreNotice: translate('ui.subscription.app_store_notice'),
   };
 }

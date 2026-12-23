@@ -14,7 +14,7 @@
 //! `external_events.processed_at` and the framework record `processed_events` make the work run
 //! once, also when NATS delivers an event two times.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, Duration, Utc};
 use db::outbox::{Entity, NewOutboxEvent, enqueue};
 use events::consumer::{BoxFuture, Event, Handler, HandlerError};
 use serde_json::{Value, json};
@@ -138,6 +138,26 @@ async fn target_batch(
     })
 }
 
+/// Inserts one reading, except when the device already has a value of this kind in the same UTC
+/// minute (K50). `$8` and `$9` are [`minute_bounds`] of `$6`: a plain range on `measured_at` lets
+/// PostgreSQL prune the partitions and use `measurements_device_idx`.
+pub const INSERT_READING_SQL: &str = "INSERT INTO measurements (id, workspace_id, batch_id, kind, \
+         value, measured_at, source, device_id) \
+     SELECT $1, $2, $3, $4, $5, $6, 'device', $7 \
+     WHERE NOT EXISTS (SELECT 1 FROM measurements \
+         WHERE workspace_id = $2 AND batch_id = $3 AND device_id = $7 AND kind = $4 \
+           AND measured_at >= $8 AND measured_at < $9) \
+     ON CONFLICT DO NOTHING";
+
+/// The UTC minute that holds `at`: start (inclusive) and end (exclusive).
+#[must_use]
+pub fn minute_bounds(at: DateTime<Utc>) -> (DateTime<Utc>, DateTime<Utc>) {
+    let into_minute = Duration::seconds(at.timestamp().rem_euclid(60))
+        + Duration::nanoseconds(i64::from(at.timestamp_subsec_nanos()));
+    let start = at - into_minute;
+    (start, start + Duration::minutes(1))
+}
+
 /// Writes the measurements of one reading. Returns how many it wrote.
 ///
 /// # Errors
@@ -175,29 +195,23 @@ pub async fn apply(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<u32, H
         tracing::warn!(device_id = %batch.device_id, "reading dropped: time out of range");
         return Ok(0);
     }
+    let (minute_start, minute_end) = minute_bounds(measured_at);
     let mut written = 0_u32;
     for r in &batch.readings {
-        let n = sqlx::query(
-            "INSERT INTO measurements (id, workspace_id, batch_id, kind, value, measured_at, \
-                 source, device_id) \
-             SELECT $1, $2, $3, $4, $5, $6, 'device', $7 \
-             WHERE NOT EXISTS (SELECT 1 FROM measurements \
-                 WHERE batch_id = $3 AND device_id = $7 AND kind = $4 \
-                   AND date_trunc('minute', measured_at, 'UTC') \
-                     = date_trunc('minute', $6::timestamptz, 'UTC')) \
-             ON CONFLICT DO NOTHING",
-        )
-        .bind(Uuid::now_v7())
-        .bind(batch.workspace_id)
-        .bind(batch_id)
-        .bind(&r.kind)
-        .bind(r.value)
-        .bind(measured_at)
-        .bind(batch.device_id)
-        .execute(&mut *tx)
-        .await
-        .map_err(dberr)?
-        .rows_affected();
+        let n = sqlx::query(INSERT_READING_SQL)
+            .bind(Uuid::now_v7())
+            .bind(batch.workspace_id)
+            .bind(batch_id)
+            .bind(&r.kind)
+            .bind(r.value)
+            .bind(measured_at)
+            .bind(batch.device_id)
+            .bind(minute_start)
+            .bind(minute_end)
+            .execute(&mut *tx)
+            .await
+            .map_err(dberr)?
+            .rows_affected();
         written += u32::try_from(n).unwrap_or(0);
     }
     if written > 0 {

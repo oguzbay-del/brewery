@@ -6,8 +6,15 @@
 
 mod common;
 
-use billing::apple_sync::{ReverifyRequest, StoreClient, StoreError, StoreFuture, StoreResult};
-use common::{Seed, api_pool, seed, worker_pool};
+use async_nats::jetstream;
+use billing::{
+    Source,
+    apple_sync::{
+        ReverifyRequest, StoreClient, StoreClients, StoreError, StoreFuture, StoreResult,
+    },
+};
+use common::{Seed, api_pool, nats_url, seed, wait_for, worker_pool};
+use events::{consumer, relay};
 use notifier::enter_workspace;
 use serde_json::json;
 use sqlx::PgPool;
@@ -82,7 +89,7 @@ async fn apply(pool: &PgPool, s: &Seed, id: Uuid) -> Option<String> {
 }
 
 /// Runs the consumer of `subscription.reverify_requested` with the fake store.
-async fn reverify(pool: &PgPool, s: &Seed, id: Uuid, store: &FakeStore) -> String {
+async fn reverify(pool: &PgPool, s: &Seed, id: Uuid, store: &dyn StoreClient) -> String {
     let mut tx = pool.begin().await.unwrap();
     let out = billing::apply::reverify(&mut tx, s.ws, id, store)
         .await
@@ -389,4 +396,124 @@ async fn the_worker_applies_corrections_and_the_api_cannot_write_entitlements(ba
             .unwrap();
     assert_eq!(request_status, "pending");
     assert!(purge_at > chrono::Utc::now());
+}
+
+/// A `subscription_reverify` correction that waits for the store.
+async fn queued_reverification(base: &PgPool, worker: &PgPool, s: &Seed) -> Uuid {
+    let staff = staff(base).await;
+    let id = correction(
+        base,
+        s,
+        staff,
+        "subscription_reverify",
+        json!({"schema_version": 1}),
+    )
+    .await;
+    assert_eq!(
+        apply(worker, s, id).await.as_deref(),
+        Some("re-verification queued")
+    );
+    id
+}
+
+/// The path of production without a store client: outbox, NATS, the registered consumer. The
+/// request ends as `failed` with the reason; it is not lost, not dead-lettered and not retried.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_reverification_without_a_store_client_fails_in_the_open(base: PgPool) {
+    let s = seed(&base).await;
+    let worker = worker_pool(&base).await;
+    let subscription = subscription(&worker, s.ws, "tx-no-client").await;
+    let id = queued_reverification(&base, &worker, &s).await;
+
+    let js = jetstream::new(events::connect(&nats_url()).await.unwrap());
+    events::ensure_streams(&js, 1).await.unwrap();
+    let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
+    let stopped = |mut rx: tokio::sync::watch::Receiver<bool>| async move {
+        let _ = rx.wait_for(|stop| *stop).await;
+    };
+    let relay_task = tokio::spawn(relay::run(
+        worker.clone(),
+        js.clone(),
+        relay::RelayConfig::default(),
+        stopped(stop_rx.clone()),
+    ));
+    // The registered settings; only the durable name is new, because the NATS server is shared.
+    let (mut config, handler) = worker::background::reverify_consumer();
+    config.name = format!("test-reverify-{}", s.ws);
+    let name = config.name.clone();
+    let consumer_task = tokio::spawn(consumer::run(
+        worker.clone(),
+        js.clone(),
+        config,
+        handler,
+        stopped(stop_rx.clone()),
+    ));
+
+    assert!(
+        wait_for(15, || async {
+            correction_status(&base, id).await != "pending"
+        })
+        .await,
+        "the request has no consumer"
+    );
+    assert_eq!(correction_status(&base, id).await, "failed");
+    let result = correction_result(&base, id).await;
+    assert!(
+        result.contains("no store client is configured for \"app_store\""),
+        "{result}"
+    );
+    assert_eq!(audit_rows(&base, id).await, 1);
+    // The event is done: the marker is committed with the final state, so there is no retry.
+    let done: i64 = sqlx::query_scalar("SELECT count(*) FROM processed_events WHERE consumer = $1")
+        .bind(&name)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(done, 1);
+    // Fail closed: the stored subscription did not change and no entitlement appeared.
+    let (status, entitlements): (String, i64) = sqlx::query_as(
+        "SELECT status, (SELECT count(*) FROM entitlements) FROM subscriptions WHERE id = $1",
+    )
+    .bind(subscription)
+    .fetch_one(&base)
+    .await
+    .unwrap();
+    assert_eq!((status.as_str(), entitlements), ("active", 0));
+
+    stop_tx.send(true).unwrap();
+    let _ = tokio::join!(relay_task, consumer_task);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn the_store_client_follows_the_source_and_a_bad_answer_ends_the_request(base: PgPool) {
+    let s = seed(&base).await;
+    let worker = worker_pool(&base).await;
+    subscription(&worker, s.ws, "tx-source").await;
+    let clients = |source, reply| {
+        StoreClients::default().with(source, std::sync::Arc::new(FakeStore::new(vec![reply])))
+    };
+    let answer = from_store(s.ws, "tx-source", chrono::Utc::now());
+
+    // A client of another source is not used.
+    let id = queued_reverification(&base, &worker, &s).await;
+    let result = reverify(&worker, &s, id, &clients(Source::Web, Ok(answer.clone()))).await;
+    assert!(result.contains("no store client"), "{result}");
+    assert_eq!(correction_status(&base, id).await, "failed");
+
+    // An answer that cannot apply, and an error text longer than the column.
+    let mut endless = answer.clone();
+    endless.period_ends_at = None;
+    for reply in [Ok(endless), Err(StoreError::Call("x".repeat(2000)))] {
+        let id = queued_reverification(&base, &worker, &s).await;
+        reverify(&worker, &s, id, &clients(Source::AppStore, reply)).await;
+        assert_eq!(correction_status(&base, id).await, "failed");
+        assert_eq!(audit_rows(&base, id).await, 1);
+    }
+
+    let id = queued_reverification(&base, &worker, &s).await;
+    assert_eq!(
+        reverify(&worker, &s, id, &clients(Source::AppStore, Ok(answer))).await,
+        "1 subscription re-verified"
+    );
+    assert_eq!(correction_status(&base, id).await, "applied");
 }

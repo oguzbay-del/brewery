@@ -46,6 +46,8 @@ const labels: RecipeWizardLabels = {
   targetsDescription: 'Set supported recipe targets.',
   batchVolumeLabel: 'Batch volume',
   originalGravityLabel: 'Original gravity',
+  efficiencyLabel: 'Efficiency (%)',
+  efficiencyHint: 'Enter the efficiency and the batch volume yourself.',
   bitternessLabel: 'Bitterness',
   colorLabel: 'Color',
   nameLabel: 'Recipe name',
@@ -63,6 +65,9 @@ const labels: RecipeWizardLabels = {
     equipmentRequired: 'Select equipment.',
     styleGuideRequired: 'Select a style guide.',
     styleRequired: 'Select a style.',
+    batchVolumeRequired: 'Enter the batch volume.',
+    efficiencyRequired: 'Enter the efficiency.',
+    efficiencyRange: 'Enter an efficiency from 0 to 100.',
     targetInvalid: 'Enter valid target values.',
     nameRequired: 'Enter a recipe name.',
   },
@@ -188,6 +193,68 @@ describe('RecipeWizard', () => {
       });
     });
     expect(form).toBeInTheDocument();
+  });
+
+  it('asks for the efficiency and the volume when no equipment profile gives them', async () => {
+    vi.mocked(listRecipeWizardOptions).mockResolvedValue({ ...options, equipment: [] });
+    const { onDraft } = renderWizard();
+    fireEvent.change(await screen.findByRole('combobox', { name: labels.kindLabel }), {
+      target: { value: 'all_grain' },
+    });
+    advanceForm();
+    expect(screen.getByText(labels.noEquipment)).toBeInTheDocument();
+    advanceForm();
+    fireEvent.change(await screen.findByRole('combobox', { name: labels.styleGuideLabel }), {
+      target: { value: 'guide-1' },
+    });
+    fireEvent.change(screen.getByRole('combobox', { name: labels.styleLabel }), {
+      target: { value: 'style-1' },
+    });
+    advanceForm();
+
+    const volume = screen.getByRole('spinbutton', { name: labels.batchVolumeLabel });
+    const efficiency = screen.getByRole('spinbutton', { name: labels.efficiencyLabel });
+    // No invented default: the user enters the value.
+    expect(efficiency).toHaveValue(null);
+    expect(efficiency).toHaveAccessibleDescription(labels.efficiencyHint);
+
+    advanceForm();
+    expect(screen.getByRole('alert')).toHaveTextContent(labels.errors.batchVolumeRequired);
+    expect(volume).toHaveAttribute('aria-invalid', 'true');
+    expect(efficiency).toHaveAttribute('aria-invalid', 'false');
+
+    fireEvent.change(volume, { target: { value: '20' } });
+    advanceForm();
+    expect(screen.getByRole('alert')).toHaveTextContent(labels.errors.efficiencyRequired);
+    expect(efficiency).toHaveAttribute('aria-invalid', 'true');
+    expect(volume).toHaveAttribute('aria-invalid', 'false');
+
+    fireEvent.change(efficiency, { target: { value: '101' } });
+    advanceForm();
+    expect(screen.getByRole('alert')).toHaveTextContent(labels.errors.efficiencyRange);
+
+    fireEvent.change(efficiency, { target: { value: '72' } });
+    advanceForm();
+    fireEvent.change(screen.getByRole('textbox', { name: labels.nameLabel }), {
+      target: { value: 'No kettle' },
+    });
+    advanceForm();
+
+    expect(onDraft).toHaveBeenCalledWith({
+      name: 'No kettle',
+      version: { kind: 'all_grain', style_id: 'style-1', batch_volume_l: 20, efficiency_pct: 72 },
+    });
+  });
+
+  it('does not ask for the efficiency when an equipment profile is selected', async () => {
+    vi.mocked(listRecipeWizardOptions).mockResolvedValue(options);
+    renderWizard();
+    await completeWizardToReview('With kettle');
+    expect(screen.queryByText(labels.efficiencyLabel)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: labels.back }));
+    expect(
+      screen.queryByRole('spinbutton', { name: labels.efficiencyLabel }),
+    ).not.toBeInTheDocument();
   });
 
   it('keeps the user on the target step when a target is invalid', async () => {

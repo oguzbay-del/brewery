@@ -30,7 +30,9 @@ export type ScreenRouteId =
   | 'E19'
   | 'E20'
   | 'E21'
+  | 'E22'
   | 'E26'
+  | 'E35'
   | 'E39'
   | 'E45'
   | 'E51'
@@ -48,11 +50,13 @@ export type ScreenRouteId =
   | 'E44'
   | 'E46'
   | 'E47'
+  | 'E49'
   | 'E50'
   | 'E52'
   | 'E53'
   | 'E54'
   | 'E55'
+  | 'E56'
   | 'E57'
   | 'E61'
   | 'E62'
@@ -94,6 +98,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E28', pattern: '/settings/alert-rules', moduleId: null },
   { key: 'E29', pattern: '/settings/equipment', moduleId: 'core' },
   { key: 'E30', pattern: '/settings/devices', moduleId: null },
+  { key: 'E35', pattern: '/settings/subscription', moduleId: null },
   { key: 'E32', pattern: '/calendar', moduleId: 'core' },
   { key: 'E41', pattern: '/settings/invite', moduleId: 'team' },
   { key: 'E42', pattern: '/settings/audit', moduleId: 'core' },
@@ -108,9 +113,13 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E53', pattern: '/water-reports', moduleId: 'core' },
   { key: 'E54', pattern: '/calibration', moduleId: 'core' },
   { key: 'E55', pattern: '/operator', moduleId: 'production' },
+  { key: 'E56', pattern: '/today/layout', moduleId: 'core' },
   { key: 'E26', pattern: '/reports', moduleId: 'core' },
   { key: 'E39', pattern: '/vessels/moves', moduleId: 'production' },
+  // After `/vessels/moves`, so that the fixed segment wins.
+  { key: 'E49', pattern: '/vessels/:vesselId', moduleId: 'production' },
   { key: 'E45', pattern: '/production/tank-tour', moduleId: 'production' },
+  { key: 'E22', pattern: '/production/cip', moduleId: 'production' },
   { key: 'E57', pattern: '/settings/notifications', moduleId: 'core' },
   { key: 'E61', pattern: '/notifications', moduleId: null },
   { key: 'E62', pattern: '/settings/security', moduleId: null },
@@ -161,6 +170,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     entries: [
       route('/'),
       screen('E19', 'ui.nav.today', { mode: 'business' }),
+      screen('E56', 'ui.nav.layout', { mode: 'business' }),
       screen('E36', 'ui.nav.search'),
       screen('E61', 'ui.nav.inbox'),
     ],
@@ -191,6 +201,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       route('/containers'),
       screen('E39', 'ui.nav.tank_moves'),
       screen('E45', 'ui.nav.tank_tour'),
+      screen('E22', 'ui.nav.cip', { mode: 'business' }),
       screen('E26', 'ui.nav.reports', { mode: 'business', permission: 'reports.export' }),
     ],
   },
@@ -206,6 +217,7 @@ export const SETTINGS_ENTRIES: readonly NavEntry[] = [
   screen('E29', 'ui.nav.settings_equipment'),
   screen('E41', 'ui.nav.settings_users', { permission: 'users.manage' }),
   screen('E62', 'ui.nav.settings_security'),
+  screen('E35', 'ui.nav.subscription'),
   screen('E42', 'ui.nav.settings_audit', { mode: 'business', permission: 'workspace.manage' }),
   screen('E57', 'ui.nav.settings_notifications'),
   screen('E28', 'ui.nav.settings_alert_rules'),

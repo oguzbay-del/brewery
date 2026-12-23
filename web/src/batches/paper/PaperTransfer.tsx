@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ApiError, StaleVersionError } from '../../api/errors';
+import { batchStepName } from '../stepNames';
 import { Callout, StateView } from '../../kit';
 import { listPaperSteps, updatePaperStep, type PaperStep } from './api';
 import './paperTransfer.css';
@@ -244,12 +245,13 @@ export function PaperTransfer({
                 <tbody>
                   {ready.steps.map((step) => {
                     const edit = ready.edits[step.id]!;
+                    const stepName = batchStepName(step);
                     const rangeInvalid = invalidStep === step.id;
                     const errorId = `${titleId}-${step.id}-error`;
                     return (
                       <tr key={step.id}>
                         <th scope="row">
-                          {step.position + 1}. {step.name}
+                          {step.position + 1}. {stepName}
                         </th>
                         <td>
                           {formatPlanned(step.planned_start_at ?? step.planned_end_at, locale)}
@@ -257,7 +259,7 @@ export function PaperTransfer({
                         <td>
                           <input
                             type="datetime-local"
-                            aria-label={`${labels.started}: ${step.name}`}
+                            aria-label={`${labels.started}: ${stepName}`}
                             aria-invalid={rangeInvalid}
                             aria-describedby={rangeInvalid ? errorId : undefined}
                             value={edit.actualStart}
@@ -270,7 +272,7 @@ export function PaperTransfer({
                         <td>
                           <input
                             type="datetime-local"
-                            aria-label={`${labels.ended}: ${step.name}`}
+                            aria-label={`${labels.ended}: ${stepName}`}
                             aria-invalid={rangeInvalid}
                             aria-describedby={rangeInvalid ? errorId : undefined}
                             value={edit.actualEnd}
@@ -282,7 +284,7 @@ export function PaperTransfer({
                         </td>
                         <td>
                           <select
-                            aria-label={`${labels.status}: ${step.name}`}
+                            aria-label={`${labels.status}: ${stepName}`}
                             value={edit.status}
                             disabled={!canRecord || pendingStep !== null}
                             onChange={(event) => updateEdit(step.id, 'status', event.target.value)}
@@ -298,7 +300,7 @@ export function PaperTransfer({
                           <form onSubmit={(event) => void save(event, step)}>
                             <button
                               type="submit"
-                              aria-label={`${labels.save}: ${step.name}`}
+                              aria-label={`${labels.save}: ${stepName}`}
                               disabled={!canRecord || pendingStep !== null}
                               aria-busy={pendingStep === step.id}
                             >

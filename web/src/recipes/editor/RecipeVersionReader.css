@@ -6,12 +6,13 @@
   color: var(--label);
 }
 
-.recipe-version-reader button,
+.recipe-version-reader button:where(:not([class^='kit-'])),
 .recipe-version-reader select {
   min-block-size: var(--control-height);
 }
 
-.recipe-version-reader button {
+/* Kit components keep their own colors: without this, a selected segment has no visible label. */
+.recipe-version-reader button:where(:not([class^='kit-'])) {
   min-inline-size: var(--tap-min);
   border: 0;
   border-radius: var(--radius-sm);

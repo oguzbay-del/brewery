@@ -4925,7 +4925,7 @@ export interface components {
         };
         /** @description Patch of a deviation record. */
         BatchDeviationPatch: {
-            /** @description Note. */
+            /** @description Note. `null` clears the note of an open record. */
             note?: string | null;
             /** @description `open` or `resolved`. A resolved record cannot be reopened. */
             status?: string | null;

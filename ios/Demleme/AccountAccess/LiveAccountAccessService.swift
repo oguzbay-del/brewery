@@ -121,7 +121,7 @@ struct LiveAccountAccessService: AccountAccessService {
     private func decode<T: Decodable>(_ type: T.Type, from capture: APIResponseCapture) throws -> T {
         guard let data = capture.data else { throw AccountAccessServiceError.unreadableResponse }
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .rfc3339
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         do {
             return try decoder.decode(type, from: data)

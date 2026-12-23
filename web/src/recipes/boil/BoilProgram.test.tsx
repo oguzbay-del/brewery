@@ -44,7 +44,7 @@ const version: RecipeBoilVersion = {
   version: 1,
   boil_time_min: 60,
   boil_volume_l: 26,
-  calc_summary: { ibu: 38 },
+  calc_summary: { ibu: 38.127 },
   hops: [
     {
       id: 'hop-1',
@@ -75,6 +75,8 @@ describe('BoilProgram', () => {
       '0',
     );
     expect(screen.getByText('19 g')).toBeVisible();
+    // The total IBU shows one decimal.
+    expect(screen.getByText('38.1 IBU')).toBeVisible();
     expect(screen.getAllByText('60 min')).toHaveLength(2);
     expect(getVersion).toHaveBeenCalledWith('workspace 1', 'version 1', expect.any(AbortSignal));
   });

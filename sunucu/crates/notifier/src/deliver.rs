@@ -5,8 +5,17 @@
 //! - Priority 3 with the daily summary on is not pushed. It stays in the inbox and in the summary.
 //! - E-mail goes out only for the kinds in [`EMAIL_KINDS`]. Alerts never go out by e-mail.
 //! - A dead APNs token is deleted.
+//!
+//! Retry: `notification_events` holds each final answer (a push target, or the mail). A
+//! notification with an open target stays due (`delivered_at` is null), and the next attempt
+//! skips the targets that have an answer. A `snoozed` event starts a new round: after the
+//! wake-up, each target gets the notification again.
+//!
+//! The provider answer and the database commit are not atomic. After a crash (or a database
+//! error) between the two, the next attempt sends the pushes of the lost attempt again. The
+//! collapse id (`apns::send`) makes the device replace the first alert. A mail has no such guard.
 
-use std::sync::Arc;
+use std::{collections::HashSet, sync::Arc};
 
 use chrono::{DateTime, Utc};
 use events::consumer::{BoxFuture, Event, Handler, HandlerError};
@@ -25,6 +34,11 @@ use crate::{
 /// app.
 pub const EMAIL_KINDS: &[&str] = &["support.reply", "support.emergency_access"];
 
+/// How long the open push targets are tried after the first recorded answer of the round. Then
+/// the failure is recorded and the notification closes: one broken target must not stay in the
+/// due list forever. When no channel gave an answer at all, the notification stays due.
+pub const RETRY_WINDOW: chrono::TimeDelta = chrono::TimeDelta::hours(1);
+
 /// What [`deliver_one`] did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
@@ -32,7 +46,15 @@ pub enum Outcome {
     Skipped,
     /// Quiet hours: delivery moved to this time.
     Deferred(DateTime<Utc>),
-    /// Done: the number of pushes accepted and whether a mail went out.
+    /// This attempt got at least one final answer, but a target or the mail is still open. Commit
+    /// the transaction: the answers are the state of the retry, and the notification stays due.
+    Partial {
+        /// Pushes accepted by APNs in this attempt.
+        pushes: usize,
+        /// A mail was sent in this attempt.
+        email: bool,
+    },
+    /// Done: the number of pushes accepted and whether a mail went out (in this attempt).
     Delivered {
         /// Pushes accepted by APNs.
         pushes: usize,
@@ -144,11 +166,12 @@ async fn record(
     kind: &str,
     target: Option<Uuid>,
     result: Option<&str>,
+    now: DateTime<Utc>,
 ) -> Result<()> {
     sqlx::query(
         "INSERT INTO notification_events
-             (id, workspace_id, notification_id, kind, push_target_id, push_result)
-         VALUES ($1, $2, $3, $4, $5, $6)",
+             (id, workspace_id, notification_id, kind, push_target_id, push_result, occurred_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)",
     )
     .bind(Uuid::now_v7())
     .bind(ws)
@@ -156,9 +179,48 @@ async fn record(
     .bind(kind)
     .bind(target)
     .bind(result)
+    .bind(now)
     .execute(&mut *conn)
     .await?;
     Ok(())
+}
+
+/// The answers of the current round (the events after the last `snoozed` event).
+#[derive(Debug, Default)]
+struct Round {
+    /// Targets with a final answer.
+    targets: HashSet<Uuid>,
+    /// The mail went out.
+    emailed: bool,
+    /// Time of the first answer.
+    since: Option<DateTime<Utc>>,
+}
+
+/// Reads the round. The ids are `UUIDv7` values made while the notification row is locked, so
+/// their order is the order of the transactions; `occurred_at` can be the start of a transaction
+/// that waited for the lock.
+async fn read_round(conn: &mut PgConnection, ws: Uuid, notification: Uuid) -> Result<Round> {
+    let events: Vec<(String, Option<Uuid>, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT e.kind, e.push_target_id, e.occurred_at
+         FROM notification_events e
+         WHERE e.workspace_id = $1 AND e.notification_id = $2 AND e.kind IN ('sent', 'email_sent')
+           AND NOT EXISTS (
+               SELECT 1 FROM notification_events z
+               WHERE z.workspace_id = e.workspace_id AND z.notification_id = e.notification_id
+                 AND z.kind = 'snoozed' AND z.id > e.id
+           )",
+    )
+    .bind(ws)
+    .bind(notification)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut round = Round::default();
+    for (kind, target, at) in events {
+        round.emailed |= kind == "email_sent";
+        round.targets.extend(target);
+        round.since = Some(round.since.map_or(at, |s| s.min(at)));
+    }
+    Ok(round)
 }
 
 fn loc_args(params: &Value) -> Vec<String> {
@@ -176,7 +238,8 @@ fn loc_args(params: &Value) -> Vec<String> {
 /// Delivers one notification in the context of its workspace (call [`enter_workspace`] first).
 ///
 /// # Errors
-/// Database errors, or [`Error::Delivery`] when every push failed in a way a retry can fix.
+/// Database errors, or [`Error::Delivery`] when a retry can help and this attempt got no final
+/// answer (nothing to commit).
 #[allow(clippy::too_many_lines)]
 pub async fn deliver_one(
     conn: &mut PgConnection,
@@ -233,8 +296,11 @@ pub async fn deliver_one(
         return Ok(Outcome::Deferred(until));
     }
 
+    let round = read_round(conn, workspace_id, id).await?;
     let mut pushes = 0;
-    let mut transient: Option<String> = None;
+    let mut progress = false;
+    // Why the notification stays due: the last failure that a retry can fix.
+    let mut open: Option<String> = None;
     let summary_only = priority == 3 && summary;
     if summary_only {
         record(
@@ -244,74 +310,91 @@ pub async fn deliver_one(
             "suppressed",
             None,
             Some("daily_summary"),
+            now,
         )
         .await?;
     } else if let (true, Some(cfg)) = (push_enabled, &d.apns) {
+        let last_attempt = round.since.is_some_and(|since| now >= since + RETRY_WINDOW);
         let targets: Vec<(Uuid, String, String)> =
             sqlx::query_as("SELECT id, environment, token FROM push_targets WHERE user_id = $1")
                 .bind(user_id)
                 .fetch_all(&mut *conn)
                 .await?;
-        let body = apns::payload(priority, &text_key, &loc_args(&params), &id.to_string());
+        let collapse_id = id.to_string();
+        let body = apns::payload(priority, &text_key, &loc_args(&params), &collapse_id);
         for (target, env, token) in targets {
-            match apns::send(&d.http, cfg, &env, &token, priority, &body).await {
+            if round.targets.contains(&target) {
+                continue;
+            }
+            let sent = apns::send(&d.http, cfg, &env, &token, priority, &collapse_id, &body).await;
+            let (result, error) = match sent {
                 Sent::Accepted => {
                     pushes += 1;
+                    ("accepted".to_owned(), None)
+                }
+                Sent::Unregistered => {
                     record(
                         conn,
                         workspace_id,
                         id,
                         "sent",
-                        Some(target),
-                        Some("accepted"),
+                        None,
+                        Some("unregistered"),
+                        now,
                     )
                     .await?;
-                    sqlx::query(
-                        "UPDATE push_targets SET last_success_at = now(), last_error = NULL
-                         WHERE id = $1",
-                    )
-                    .bind(target)
-                    .execute(&mut *conn)
-                    .await?;
-                }
-                Sent::Unregistered => {
-                    record(conn, workspace_id, id, "sent", None, Some("unregistered")).await?;
                     sqlx::query("DELETE FROM push_targets WHERE id = $1")
                         .bind(target)
                         .execute(&mut *conn)
                         .await?;
+                    progress = true;
+                    continue;
                 }
-                Sent::Rejected(reason) => {
-                    record(
-                        conn,
-                        workspace_id,
-                        id,
-                        "sent",
-                        Some(target),
-                        Some(&reason.chars().take(190).collect::<String>()),
-                    )
-                    .await?;
-                    sqlx::query(
-                        "UPDATE push_targets SET last_error = $2, last_error_at = now()
-                         WHERE id = $1",
-                    )
-                    .bind(target)
-                    .bind(reason.chars().take(200).collect::<String>())
-                    .execute(&mut *conn)
-                    .await?;
+                Sent::Rejected(reason) => (reason.clone(), Some(reason)),
+                Sent::Transient(reason) if last_attempt => {
+                    tracing::warn!(notification = %id, %target, %reason, "push gave up");
+                    (format!("gave up: {reason}"), Some(reason))
                 }
-                Sent::Transient(reason) => transient = Some(reason),
-            }
+                Sent::Transient(reason) => {
+                    open = Some(reason);
+                    continue;
+                }
+            };
+            progress = true;
+            let result: String = result.chars().take(190).collect();
+            record(
+                conn,
+                workspace_id,
+                id,
+                "sent",
+                Some(target),
+                Some(&result),
+                now,
+            )
+            .await?;
+            sqlx::query(
+                "UPDATE push_targets
+                 SET last_success_at = CASE WHEN $2::text IS NULL THEN now()
+                                            ELSE last_success_at END,
+                     last_error = $2,
+                     last_error_at = CASE WHEN $2::text IS NULL THEN last_error_at
+                                          ELSE now() END
+                 WHERE id = $1",
+            )
+            .bind(target)
+            .bind(error.map(|e| e.chars().take(200).collect::<String>()))
+            .execute(&mut *conn)
+            .await?;
         }
-    }
-    if pushes == 0
-        && let Some(reason) = transient
-    {
-        return Err(Error::Delivery(reason));
     }
 
     let mut emailed = false;
-    if email_enabled && !summary_only && EMAIL_KINDS.contains(&kind.as_str()) && d.can_mail() {
+    if email_enabled
+        && !summary_only
+        && !round.emailed
+        && EMAIL_KINDS.contains(&kind.as_str())
+        && d.can_mail()
+    {
         let to: Option<Option<String>> = sqlx::query_scalar(
             "SELECT contact_email FROM users
              WHERE id = $1 AND contact_email_verified_at IS NOT NULL",
@@ -325,12 +408,23 @@ pub async fn deliver_one(
                 Ok(sent) => {
                     emailed = sent;
                     if sent {
-                        record(conn, workspace_id, id, "email_sent", None, None).await?;
+                        progress = true;
+                        record(conn, workspace_id, id, "email_sent", None, None, now).await?;
                     }
                 }
-                Err(e) => return Err(Error::Delivery(e)),
+                Err(e) => open = Some(e),
             }
         }
+    }
+    if let Some(reason) = open {
+        if !progress {
+            return Err(Error::Delivery(reason));
+        }
+        tracing::info!(notification = %id, %reason, "delivery is partial; the tick tries again");
+        return Ok(Outcome::Partial {
+            pushes,
+            email: emailed,
+        });
     }
     sqlx::query("UPDATE notifications SET delivered_at = now() WHERE id = $1")
         .bind(id)

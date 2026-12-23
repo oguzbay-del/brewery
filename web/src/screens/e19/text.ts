@@ -48,6 +48,10 @@ const text: Record<'tr' | 'en', E19RouteText> = {
       cancelled: 'Cancelled',
     },
     stepKinds: {
+      prepare: 'Preparation',
+      mash_step: 'Mash step',
+      cool: 'Cooling',
+      pitch: 'Yeast pitch',
       mash: 'Mash',
       boil: 'Boil',
       ferment: 'Fermentation',
@@ -90,6 +94,10 @@ const text: Record<'tr' | 'en', E19RouteText> = {
       cancelled: 'İptal edildi',
     },
     stepKinds: {
+      prepare: 'Hazırlık',
+      mash_step: 'Mash adımı',
+      cool: 'Soğutma',
+      pitch: 'Maya ekleme',
       mash: 'Mash',
       boil: 'Kaynatma',
       ferment: 'Fermantasyon',

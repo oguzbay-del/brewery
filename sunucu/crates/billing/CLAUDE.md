@@ -4,6 +4,7 @@
 - Subscription and entitlement logic (T2.28). `SubscriptionUpdate` is the verified, normalized change of a subscription (source: App Store or web).
 - `apply::store` (role `app_api`, called by `ingest`): inserts `external_events` (unique by source and delivery id) and one outbox event. It returns `Duplicate` for a repeated notification.
 - `apply::NotificationHandler` (role `app_worker`, consumer `subscription-notifications`): upserts `subscriptions` and the entitlement `paid_features`, marks `external_events.processed_at`, and writes the outbox event `subscription.changed`.
+- `apply::ReverifyHandler` (consumer `subscription-reverify`): reads the store again for a support correction. `apple_sync::StoreClients` selects the client by source. A source without a client ends the correction as `failed`. TODO: the App Store Server API client (`SignedTransactionSource`) and the Paddle client do not exist.
 - `access::access` computes the access level: full during the trial (one month from `workspaces.created_at`) or with a valid entitlement; otherwise read-only. Export is never blocked.
 - `provider::WebPaymentProvider` is the interface for the web payment provider (Paddle, decision O6). `FakeProvider` is for tests. The Paddle adapter is not written yet.
 
