@@ -46,6 +46,16 @@ struct IPadRouteTests {
         }
     }
 
+    @Test("E50 lot traceability is in production with the stock module")
+    func lotTraceRoute() {
+        let route = IPadRoute.lotTrace
+        #expect(route.screenKeys == "E50")
+        #expect(route.section == .production)
+        #expect(route.moduleID == "stock")
+        #expect(!route.title(locale: .tr).isEmpty)
+        #expect(!route.title(locale: .en).isEmpty)
+    }
+
     @Test("Screens with their own navigation are not wrapped")
     func ownNavigation() {
         let owners = IPadRoute.allCases.filter(\.ownsNavigation)

@@ -35,6 +35,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case reports // E26
     case receiving // E31
     case vesselMove // E39
+    case lotTrace // E50
     case calendar // E32
     case alertRules // E28
     case equipment // E29
@@ -128,6 +129,11 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .vesselMove: IPadRouteInfo(
             screenKeys: "E39", section: .production, systemImage: "arrow.left.arrow.right", moduleID: "production",
             titleKey: "tank_movement.title", english: "Tank movement", turkish: "Tank hareketi", ownsNavigation: true
+        ),
+        .lotTrace: IPadRouteInfo(
+            screenKeys: "E50", section: .production, systemImage: "point.3.connected.trianglepath.dotted",
+            moduleID: "stock", titleKey: nil,
+            english: "Lot traceability", turkish: "Lot izlenebilirlik"
         ),
         .calendar: IPadRouteInfo(
             screenKeys: "E32", section: .production, systemImage: "calendar", moduleID: "core",
