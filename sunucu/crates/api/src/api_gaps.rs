@@ -510,7 +510,7 @@ async fn insert_occupancy(
     .bind(volume_l)
     .bind(note)
     .bind(user)
-    .execute(tx)
+    .execute(&mut *tx)
     .await
     .map_err(|error| {
         if sqlstate(&error).as_deref() == Some("23P01") {
@@ -519,6 +519,8 @@ async fn insert_occupancy(
             error.into()
         }
     })?;
+    // The worker gives the held device readings of this vessel to the batch (#1924).
+    devices::held::enqueue_occupancy(tx, workspace_id, vessel_id).await?;
     Ok(id)
 }
 
