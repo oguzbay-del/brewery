@@ -188,6 +188,12 @@ def caco3_to(x): return {"dH": x/17.848, "fH": x/10.009, "mEq/L": x/50.04}
 
 # ---------------------------------------------------------------- 6. Hop ve meyve kayıpları
 HOP_ABS = {"pellet": 0.0070, "yaprak": 0.0130, "cryo": 0.0045}   # L/g  [varsayılan, doğrulanacak]
+def grist_share(weights):
+    """§9 malt payı: w_i / Σw · 100; Σw ≤ 0 ise hepsi 0."""
+    total = sum(weights)
+    if total <= 0: return [0.0 for _ in weights]
+    return [w / total * 100 for w in weights]
+
 def kettle_hop_loss(g_by_form): return sum(HOP_ABS[f]*g for f, g in g_by_form.items())
 def dryhop_loss(g_by_form): return sum(HOP_ABS[f]*g for f, g in g_by_form.items())
 def fruit(kg, density=1.05, sediment=0.20):
@@ -282,3 +288,6 @@ if __name__ == "__main__":
     print("TV6.2 dry hop 60 g pellet + 20 g cryo ->", r(dryhop_loss({"pellet": 60, "cryo": 20}), 3), "L")
     v, s = fruit(2.0)
     print("TV6.3 2 kg meyve püresi: eklenen", r(v, 3), "L, tortuda", r(s, 3), "L")
+
+    print("TV9.1 malt payı Pale 4.50, Munich 0.45, Crystal 0.30 ->", [r(x, 2) for x in grist_share([4.50, 0.45, 0.30])], "%")
+    print("TV9.2 toplam 0 ->", grist_share([0.0, 0.0]))

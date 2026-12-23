@@ -254,6 +254,10 @@ def uret():
         v.ekle("fruit", {"kg": kg, "density": d, "sediment": s}, [a, b])
     a, b = ref.fruit(3.0)
     v.ekle("fruit", {"kg": 3.0, "density": 1.05, "sediment": 0.20}, [a, b], "varsayılanlar")
+    # 9. Malt payı
+    for w, not_ in [([4.50, 0.45, 0.30], "TV9.1"), ([0.0, 0.0], "TV9.2 toplam 0"), ([2.5], "tek satır"),
+                    ([5.0, 0.0, 0.25, 0.1], "boş satır ve şeker"), ([], "boş liste")]:
+        v.ekle("grist_share", {"weights_kg": w}, ref.grist_share(w), not_)
     n = "T1.16: hata"
     ad = ("water_l", "grain_kg", "kettle_kg", "t0", "t1", "power_kw", "eff")
     for a in ((15, 0, 8, 15, 72, 0.0, 0.9), (15, 0, 8, 15, 72, 2.5, 0.0), (15, 0, 8, 15, 72, -2.5, 0.9)):

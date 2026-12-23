@@ -106,6 +106,7 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 | K54 | Vardiya listesi PUT'unda `If-Match` | (1) İstemciler gönderince zorunlu yap. (2) İsteğe bağlı kalsın | kapandı: #1896 `If-Match` zorunlu yaptı |
 | K55 | `grain_absorption_l_per_kg` hesapta etkisiz (spec 1,0014, varsayılan 1,04) | (1) Alanı motora bağla, BIAB sabit kalsın. (2) Alanı arayüzden kaldır | açık |
 | K56 | Asit malt asit yüzdesi tarif ve kütüphanede yok | (1) Varsayılan %3 kalsın, sonra alan ekle. (2) Şimdi alan ekle | kapandı: #1894 malzeme satırına `acid_pct` ekledi |
+| K57 | #1878 pano son okuma ve malt payı tanımı | (1) Son okuma: partinin bütün ölçümlerinin (cihaz, elle, kâğıt) en yenisi; `reading_stale` tank turu kuralıyla (24 saat) sunucuda, ölçümü olmayan parti eski sayılmaz. Malt payı: bütün fermente edilebilir satırların ağırlık payı (01 §8.3 `A/TOT_GRAINS`), motorda (07 §9), motor sürümü 0.1.2. (2) Yalnız cihaz ölçümü; payı istemci hesaplar | otomatik kabul (23.12.2026, tam yetki)
 
 ## 2026-12-22: Owner decision (Oğuz): "From your agent" box on Home
 

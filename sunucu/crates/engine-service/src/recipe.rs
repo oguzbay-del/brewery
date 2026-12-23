@@ -306,6 +306,8 @@ fn summarize(r: &CalculateRecipeRequest) -> Result<RecipeSummary, Status> {
     input.validate().map_err(|e| from_engine(&e))?;
     let mut summary = summarize_input(&input, equation)?;
     summary.formulas = result_formulas(r, &input, equation, &summary);
+    let weights: Vec<f64> = r.fermentables.iter().map(|f| f.amount_kg).collect();
+    summary.fermentable_share_pct = engine::home::grist_share_pct(&weights);
     Ok(summary)
 }
 
@@ -438,6 +440,7 @@ fn summarize_input(input: &RecipeInput, equation: HopEquation) -> Result<RecipeS
         energy_kcal_per_100ml: kcal,
         carbohydrates_g_per_100ml: carbs_g,
         formulas: Vec::new(),
+        fermentable_share_pct: Vec::new(),
     })
 }
 

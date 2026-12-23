@@ -306,9 +306,23 @@ Meyvenin şeker ve asit katkısı ayrı bir maddedir ("Sonra" aşaması); burada
 | 6.1 | kazanda 49 g pellet | 0.343 L |
 | 6.2 | dry hop 60 g pellet + 20 g cryo | 0.510 L |
 | 6.3 | 2 kg meyve püresi | eklenen 1.905 L, tortuda 0.381 L |
+| 9.1 | Pale 4.50 kg, Munich 0.45 kg, Crystal 40 0.30 kg | %85.71, %8.57, %5.71 |
+| 9.2 | toplam ağırlık 0 | her satır %0 |
 
 ## 8. Açık noktalar
 
 - **Doğrulanacak varsayılanlar:** η değerleri, varsayılan τ ve debi, hop ve meyve emilimi. İlk kullanıcı verileriyle ve kaynak taramasıyla güncellenecek.
 - **Fermantasyon tahmini için alternatif:** lojistik model, gecikme fazını da kapsar. Gerçek parti verisiyle (Tilt/iSpindel kayıtları) iki model karşılaştırılacak.
 - **Soğuma süresi:** τ'nın hacimle doğrusal ölçeklenmesi kaba bir yaklaşım. Farklı hacimlerde 3–4 ölçümle kontrol edilecek.
+
+## 9. Malt payı (fermente edilebilir listesinde ağırlık payı) [kesin]
+
+Tarif tablosundaki ince pay dolgusu ve yüzde sütunu (tasarım kararı #1868, iş #1878) için. Pay, 01 §8.3'teki `pay = A / TOT_GRAINS` tanımıdır: bütün fermente edilebilir satırlar (tahıl, şeker, ekstrakt, bal; fermente olmayan laktoz da) ağırlıkla toplanır.
+
+```
+pay_i (%) = w_i / Σ w · 100        (w: satırın ağırlığı, kg)
+Σ w ≤ 0 ise her satırın payı 0
+```
+
+- Sırayla, tarifteki satır sırasıyla döner. Yuvarlama gösterimde yapılır (bir ondalık).
+- Hesap sunucuda, hesap motorunda yapılır (`engine::home::grist_share_pct`); istemci yalnız gösterir.
