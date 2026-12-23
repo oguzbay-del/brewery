@@ -22,6 +22,7 @@ import type { BatchText } from '../batches/text';
 import type { ConnectedAppsLabels } from '../connected/ConnectedAppsScreen';
 import { scopeTextKey } from '../consent/scopes';
 import type { RecipeStyleValues, Style } from '../recipes/style-comparison/api';
+import type { SubscriptionDetailsLabels } from '../settings/SubscriptionDetails';
 import type { TextKey, TextParams } from './catalog';
 
 type Translate = (key: TextKey, params?: TextParams) => string;
@@ -990,5 +991,26 @@ export function connectedAppsLabels(translate: Translate): ConnectedAppsLabels {
       ],
       cost: translate('ui.connected_apps.agent_cost'),
     },
+  };
+}
+
+export function subscriptionDetailsLabels(translate: Translate): SubscriptionDetailsLabels {
+  return {
+    title: translate('ui.subscription.title'),
+    loading: translate('ui.subscription.loading'),
+    errorTitle: translate('ui.subscription.error_title'),
+    retry: translate('ui.subscription.retry'),
+    emptyTitle: translate('ui.subscription.empty_title'),
+    emptyBody: translate('ui.subscription.empty_body'),
+    plan: translate('ui.subscription.plan'),
+    state: translate('ui.subscription.state'),
+    trialEnd: translate('ui.subscription.trial_end'),
+    seats: translate('ui.subscription.seats'),
+    checkout: translate('ui.subscription.checkout'),
+    portal: translate('ui.subscription.portal'),
+    pending: translate('ui.subscription.pending'),
+    billingUnavailable: translate('ui.subscription.billing_unavailable'),
+    alreadySubscribed: translate('ui.subscription.already_subscribed'),
+    appStoreNotice: translate('ui.subscription.app_store_notice'),
   };
 }

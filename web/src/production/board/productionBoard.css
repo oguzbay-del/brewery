@@ -35,3 +35,10 @@
 .production-board button {
   min-height: var(--tap-min);
 }
+
+.production-board__vessel {
+  color: var(--tint);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+}

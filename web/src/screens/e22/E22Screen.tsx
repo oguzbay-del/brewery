@@ -349,7 +349,7 @@ export function E22Screen(props: E22ScreenProps) {
                   <span>{run.program}</span>
                   <StatusBadge
                     tone={run.result === 'pass' ? 'success' : 'error'}
-                    label={run.result}
+                    label={run.result === 'pass' ? text.cipResultPass : text.cipResultFail}
                   />
                 </li>
               ))}
