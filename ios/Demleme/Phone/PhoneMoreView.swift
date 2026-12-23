@@ -18,8 +18,13 @@ struct PhoneMoreView: View {
                 link(.e13, systemImage: "thermometer.medium") {
                     PhoneE13CompactView(provider: LivePhoneE13Provider(client: live.api))
                 }
+                link(.e16, systemImage: "function") {
+                    PhoneE16ToolsView(api: live.api, workspace: live.workspace)
+                }
                 link(.e17, systemImage: "leaf") {
-                    PhoneE17CompactView(loader: LivePhoneE17Loader(api: live.api, workspace: live.workspace))
+                    PhoneE17CompactView(
+                        loader: LivePhoneE17Loader(api: live.api, workspace: live.workspace)
+                    )
                 }
                 link(.e27, systemImage: "chart.xyaxis.line") { delivery(.e27) }
                 link(.e33, systemImage: "wineglass") { delivery(.e33) }
@@ -39,7 +44,10 @@ struct PhoneMoreView: View {
                     PhoneLiveCompactDestination(
                         screen: .e20,
                         loader: LivePhoneE20Loader(
-                            service: LiveIPadE20ApprovalService(api: live.api, workspace: live.workspace)
+                            service: LiveIPadE20ApprovalService(
+                                api: live.api,
+                                workspace: live.workspace
+                            )
                         )
                     )
                 }
@@ -53,7 +61,10 @@ struct PhoneMoreView: View {
                     PhoneLiveCompactDestination(
                         screen: .e25,
                         loader: LivePhoneE25Loader(
-                            service: LiveYeastHarvestService(api: live.api, workspace: live.workspace)
+                            service: LiveYeastHarvestService(
+                                api: live.api,
+                                workspace: live.workspace
+                            )
                         )
                     )
                 }
@@ -61,7 +72,10 @@ struct PhoneMoreView: View {
             Section(PhoneMoreText.text("section_inbox")) {
                 link(.e61, systemImage: "bell") {
                     PhoneLiveNotificationsDestination(
-                        service: LivePhoneE61Service(api: live.api, workspace: live.workspace)
+                        service: LivePhoneE61Service(
+                            api: live.api,
+                            workspace: live.workspace
+                        )
                     )
                 }
             }
@@ -106,6 +120,7 @@ enum PhoneMoreScreen: String, CaseIterable, Sendable {
     case e12
     case e13
     case e15
+    case e16
     case e17
     case e19
     case e20
