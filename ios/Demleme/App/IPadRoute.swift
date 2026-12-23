@@ -52,6 +52,8 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case notificationRouting // E57
     case packageDefinitions // E59
     case customIngredient // E52
+    case auditLog // E42
+    case ingredientLibrary // E17
 
     var id: String { rawValue }
 
@@ -211,6 +213,14 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .customIngredient: IPadRouteInfo(
             screenKeys: "E52", section: .recipes, systemImage: "leaf.circle", moduleID: "core",
             titleKey: nil, english: "Add own ingredient", turkish: "Kendi malzemeni ekle"
+        ),
+        .auditLog: IPadRouteInfo(
+            screenKeys: "E42", section: .workspace, systemImage: "list.bullet.clipboard", moduleID: "team",
+            titleKey: "audit_log.title", english: "Audit log", turkish: "Denetim kaydı"
+        ),
+        .ingredientLibrary: IPadRouteInfo(
+            screenKeys: "E17", section: .recipes, systemImage: "books.vertical", moduleID: "core",
+            titleKey: nil, english: "Ingredient library", turkish: "Malzeme kütüphanesi"
         ),
     ]
 }

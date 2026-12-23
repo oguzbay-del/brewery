@@ -64,7 +64,7 @@ struct IPadRouteDestination: View {
         }
     }
 
-    /// The other screens of the recipe section (E27, E52).
+    /// The other screens of the recipe section (E17, E27, E52).
     @ViewBuilder
     private func otherRecipeScreen(_ live: AppLive) -> some View {
         let api = live.api
@@ -72,6 +72,12 @@ struct IPadRouteDestination: View {
         switch route {
         case .customIngredient:
             IPadE52Route(api: api, workspace: workspace)
+        case .ingredientLibrary:
+            IPadE17IngredientListView(
+                editor: LiveRecipeEditorService(api: api, workspace: workspace),
+                detail: LiveIPadE17IngredientDetailService(api: api, workspace: workspace)
+            )
+            .navigationTitle(route.title())
         default:
             IPadE27FermentationProfileView(service: LiveFermentationProfileService(api: api, workspace: workspace))
         }
@@ -125,7 +131,7 @@ struct IPadRouteDestination: View {
         }
     }
 
-    /// The delivery screens of the workspace section (E57, E59).
+    /// The delivery and record screens of the workspace section (E42, E57, E59).
     @ViewBuilder
     private func deliveryScreen(_ live: AppLive) -> some View {
         let api = live.api
@@ -133,6 +139,8 @@ struct IPadRouteDestination: View {
         switch route {
         case .notificationRouting:
             NotificationRoutingScreen(service: LiveNotificationRoutingService(api: api, workspace: workspace))
+        case .auditLog:
+            AuditRecordScreen(service: LiveAuditLogService(api: api, workspace: workspace))
         default:
             IPadE59Route(api: api, workspace: workspace)
         }
@@ -159,7 +167,7 @@ struct IPadRouteDestination: View {
             IPadE63Route(api: api, workspace: workspace)
         case .connectedApps:
             IPadE08Route(api: api)
-        case .notificationRouting, .packageDefinitions:
+        case .notificationRouting, .packageDefinitions, .auditLog:
             deliveryScreen(live)
         default:
             IPadE62Route(api: api)

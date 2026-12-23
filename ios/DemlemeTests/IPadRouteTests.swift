@@ -133,4 +133,26 @@ struct IPadRouteTests {
         #expect(route.title(locale: .en) == "Add own ingredient")
         #expect(route.title(locale: .tr) == "Kendi malzemeni ekle")
     }
+
+    @Test("E42 audit log is a workspace route of the team module")
+    func auditLogRoute() {
+        let route = IPadRoute.auditLog
+        #expect(route.screenKeys == "E42")
+        #expect(route.section == .workspace)
+        #expect(route.moduleID == "team")
+        #expect(!route.ownsNavigation)
+        #expect(!route.title(locale: .en).isEmpty)
+        #expect(!route.title(locale: .tr).isEmpty)
+    }
+
+    @Test("E17 ingredient library is a recipe route")
+    func ingredientLibraryRoute() {
+        let route = IPadRoute.ingredientLibrary
+        #expect(route.screenKeys == "E17")
+        #expect(route.section == .recipes)
+        #expect(route.moduleID == "core")
+        #expect(!route.ownsNavigation)
+        #expect(route.title(locale: .en) == "Ingredient library")
+        #expect(route.title(locale: .tr) == "Malzeme kütüphanesi")
+    }
 }
