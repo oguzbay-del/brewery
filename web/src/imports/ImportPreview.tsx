@@ -9,6 +9,8 @@ export interface ImportPreviewProps {
   busy: boolean;
   /** True once the import has been applied. */
   applied: boolean;
+  /** False when the caller cannot apply an import. */
+  canWrite: boolean;
   onApply: () => void;
 }
 
@@ -17,6 +19,7 @@ export default function ImportPreview({
   strings,
   busy,
   applied,
+  canWrite,
   onApply,
 }: ImportPreviewProps) {
   const recipeCount = preview.recipes.length;
@@ -79,7 +82,7 @@ export default function ImportPreview({
           type="button"
           data-testid="import-apply"
           onClick={onApply}
-          disabled={busy || applied}
+          disabled={busy || applied || !canWrite}
         >
           {busy ? strings.applying : applied ? strings.applied : strings.apply}
         </button>
