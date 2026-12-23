@@ -60,6 +60,19 @@ struct IPadRouteDestination: View {
                 importID: nil
             )
         default:
+            otherRecipeScreen(live)
+        }
+    }
+
+    /// The other screens of the recipe section (E27, E52).
+    @ViewBuilder
+    private func otherRecipeScreen(_ live: AppLive) -> some View {
+        let api = live.api
+        let workspace = live.workspace
+        switch route {
+        case .customIngredient:
+            IPadE52Route(api: api, workspace: workspace)
+        default:
             IPadE27FermentationProfileView(service: LiveFermentationProfileService(api: api, workspace: workspace))
         }
     }
@@ -112,6 +125,19 @@ struct IPadRouteDestination: View {
         }
     }
 
+    /// The delivery screens of the workspace section (E57, E59).
+    @ViewBuilder
+    private func deliveryScreen(_ live: AppLive) -> some View {
+        let api = live.api
+        let workspace = live.workspace
+        switch route {
+        case .notificationRouting:
+            NotificationRoutingScreen(service: LiveNotificationRoutingService(api: api, workspace: workspace))
+        default:
+            IPadE59Route(api: api, workspace: workspace)
+        }
+    }
+
     @ViewBuilder
     private func workspaceScreen(_ live: AppLive) -> some View {
         let api = live.api
@@ -133,9 +159,51 @@ struct IPadRouteDestination: View {
             IPadE63Route(api: api, workspace: workspace)
         case .connectedApps:
             IPadE08Route(api: api)
+        case .notificationRouting, .packageDefinitions:
+            deliveryScreen(live)
         default:
             IPadE62Route(api: api)
         }
+    }
+}
+
+/// E52 (`pane-ci`): a new workspace ingredient. The analysis fields follow the selected kind.
+private struct IPadE52Route: View {
+    @State private var store: CustomIngredientStore
+
+    init(api: APIClient, workspace: WorkspaceResolver) {
+        let draft = CustomIngredientDraft(
+            kind: .fermentable,
+            name: "",
+            manufacturer: "",
+            origin: "",
+            notes: "",
+            detail: LiveCustomIngredientService.detailFields(for: .fermentable)
+        )
+        let service = LiveCustomIngredientService(api: api, workspace: workspace)
+        _store = State(initialValue: CustomIngredientStore(draft: draft, canWrite: true, service: service))
+    }
+
+    var body: some View {
+        CustomIngredientScreen(store: store, copy: .init())
+            .onChange(of: store.draft.kind) { _, kind in
+                store.draft.detail = LiveCustomIngredientService.detailFields(for: kind)
+            }
+    }
+}
+
+/// E59 (`pane-kp`): package types and new containers. The screen does not load by itself.
+private struct IPadE59Route: View {
+    @State private var store: PackageDefinitionsStore
+
+    init(api: APIClient, workspace: WorkspaceResolver) {
+        let service = LivePackageDefinitionsService(api: api, workspace: workspace)
+        _store = State(initialValue: PackageDefinitionsStore(service: service))
+    }
+
+    var body: some View {
+        PackageDefinitionsScreen(store: store, canWrite: true)
+            .task { await store.load() }
     }
 }
 
