@@ -64,3 +64,35 @@ final class IPhoneNavigationUITests: XCTestCase {
         attach("iphone-e60-accessibility-xl", from: app)
     }
 }
+
+/// E61 notification inbox on the iPhone with fixture data: list, empty and error.
+extension IPhoneNavigationUITests {
+    @MainActor
+    private func verifyNotifications(state: String, text: String) throws {
+        try requirePhone()
+        let app = XCUIApplication()
+        app.launchArguments += ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:off"
+        app.launchEnvironment["GRISTORA_UITEST_SCREEN"] = "e61"
+        app.launchEnvironment["GRISTORA_UITEST_STATE"] = state
+        app.launch()
+        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 5), app.debugDescription)
+        try app.performAccessibilityAudit()
+        attach("iphone-e61-\(state)", from: app)
+    }
+
+    @MainActor
+    func testNotificationList() throws {
+        try verifyNotifications(state: "list", text: "Fermentation temperature is high")
+    }
+
+    @MainActor
+    func testNotificationEmptyState() throws {
+        try verifyNotifications(state: "empty", text: "No notifications")
+    }
+
+    @MainActor
+    func testNotificationErrorState() throws {
+        try verifyNotifications(state: "error", text: "The list could not be loaded.")
+    }
+}
