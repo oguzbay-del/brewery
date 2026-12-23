@@ -115,6 +115,12 @@
   list-style: none;
 }
 
+.app-shell__settings-list a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+}
+
 .app-shell > .kit-inspector-panel {
   grid-area: inspector;
   border-inline-start: 1px solid var(--sep);
