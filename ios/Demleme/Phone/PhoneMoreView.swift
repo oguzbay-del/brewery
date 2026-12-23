@@ -12,6 +12,9 @@ struct PhoneMoreView: View {
     var body: some View {
         List {
             Section(PhoneMoreText.text("section_recipe")) {
+                link(.e12, systemImage: "drop") {
+                    PhoneE12CompactView(loader: LivePhoneE12Loader(api: live.api, workspace: live.workspace))
+                }
                 link(.e13, systemImage: "thermometer.medium") {
                     PhoneE13CompactView(provider: LivePhoneE13Provider(client: live.api))
                 }
@@ -100,6 +103,7 @@ struct PhoneMoreView: View {
 
 /// The screen keys of the iPhone "More" list and of the live compact screens (E15 opens from a batch).
 enum PhoneMoreScreen: String, CaseIterable, Sendable {
+    case e12
     case e13
     case e15
     case e17

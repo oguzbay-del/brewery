@@ -35,12 +35,24 @@ struct PhoneMoreTests {
 
     @Test("The list opens only screens in the iPhone scope")
     func screensAreInPhoneScope() {
-        for key in [PhoneScreenKey.e13, .e17, .e48] {
+        for key in [PhoneScreenKey.e12, .e13, .e17, .e48] {
             #expect(PhoneScreenScope.mode(for: key) != .outOfScope)
         }
         for screen in [PhoneDeliveryScreen.e27, .e32, .e33] {
             #expect(screen.mode == .readOnly)
         }
+    }
+
+    @Test("The E12 detail shows the server values with catalog labels")
+    func waterProfileDetail() {
+        let profile = LivePhoneE12Loader.profile(
+            ["id": "w1", "name": "Tap", "kind": "source", "calcium_mg_l": 40, "ph": NSNull(), "notes": ""],
+            locale: .en
+        )
+        #expect(profile?.name == "Tap")
+        #expect(profile?.fields.map(\.id) == ["kind", "calcium_mg_l"])
+        #expect(profile?.fields.first?.value == "Source")
+        #expect(profile?.fields.last?.label == "Calcium (mg/L)")
     }
 
     @Test("The E17 detail shows the server values with catalog labels")
