@@ -98,6 +98,9 @@ pub struct Batch {
     pub started_at: Option<DateTime<Utc>>,
     /// Completed or cancelled at.
     pub completed_at: Option<DateTime<Utc>>,
+    /// The batch that took the last volume of this batch in a tank merge. Set only on a
+    /// `completed` batch that closed as merged.
+    pub merged_into_batch_id: Option<Uuid>,
     /// Target volume, L.
     pub target_volume_l: Option<f64>,
     /// Actual volume, L.
@@ -120,7 +123,8 @@ pub struct Batch {
 
 const BATCH_COLUMNS: &str = "b.id, b.code, b.name, b.recipe_version_id, rv.recipe_id, \
     rv.number AS recipe_version_number, b.equipment_id, b.stage, b.planned_date, b.started_at, \
-    b.completed_at, b.target_volume_l, b.actual_volume_l, b.engine_version, b.notes, \
+    b.completed_at, b.merged_into_batch_id, b.target_volume_l, b.actual_volume_l, \
+    b.engine_version, b.notes, \
     b.tasting_note, b.created_at, b.updated_at, b.deleted_at, b.version";
 
 const BATCH_FROM: &str = "batches b JOIN recipe_versions rv \
@@ -469,7 +473,7 @@ fn batch_example() -> Value {
         "recipe_version_id": "0192f1c07a3b7000800000000000000c",
         "recipe_id": "0192f1c07a3b7000800000000000000d", "recipe_version_number": 1,
         "equipment_id": null, "stage": "planned", "planned_date": "2026-11-28",
-        "started_at": null, "completed_at": null, "target_volume_l": 20.0, "actual_volume_l": null,
+        "started_at": null, "completed_at": null, "merged_into_batch_id": null, "target_volume_l": 20.0, "actual_volume_l": null,
         "engine_version": "0.1.0", "notes": null, "tasting_note": null, "created_at": "2026-11-20T10:00:00Z",
         "updated_at": "2026-11-20T10:00:00Z", "deleted_at": null, "version": 1
     })
@@ -490,7 +494,7 @@ fn closed(batch: &Batch) -> bool {
     matches!(batch.stage.as_str(), "completed" | "cancelled")
 }
 
-async fn batch_event(
+pub(crate) async fn batch_event(
     tx: &mut PgConnection,
     ws: Uuid,
     topic: &str,
@@ -612,7 +616,7 @@ pub async fn batch_list(
             "name": "House IPA", "recipe_version_id": "0192f1c07a3b7000800000000000000c",
             "recipe_id": "0192f1c07a3b7000800000000000000d", "recipe_version_number": 1,
             "equipment_id": null, "stage": "planned", "planned_date": "2026-11-28",
-            "started_at": null, "completed_at": null, "target_volume_l": 20.0,
+            "started_at": null, "completed_at": null, "merged_into_batch_id": null, "target_volume_l": 20.0,
             "actual_volume_l": null, "engine_version": "0.1.0", "notes": null,
             "tasting_note": null,
             "created_at": "2026-11-20T10:00:00Z", "updated_at": "2026-11-20T10:00:00Z",

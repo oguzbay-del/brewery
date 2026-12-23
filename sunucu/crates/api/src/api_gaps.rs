@@ -39,10 +39,15 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         );
     let transfers = idempotent(
         state,
-        Router::new().route(
-            "/v1/workspaces/{workspace_id}/vessels/{id}/transfers",
-            post(vessels_transfer),
-        ),
+        Router::new()
+            .route(
+                "/v1/workspaces/{workspace_id}/vessels/{id}/transfers",
+                post(vessels_transfer),
+            )
+            .route(
+                "/v1/workspaces/{workspace_id}/vessels/{id}/placements",
+                post(vessels_place),
+            ),
     )
     .route_layer(from_fn(require_batch_record));
     authenticated(state, reads.merge(transfers))
@@ -120,8 +125,11 @@ pub struct VesselTransfer {
     pub target: VesselTransferTarget,
 }
 
-/// Records a transfer or split without loss into an empty vessel.
-/// Merge requests return a validation error until the blend lineage rules are set.
+/// Records a transfer, split or merge without loss.
+///
+/// `transfer` and `split` need an empty and clean target vessel. `merge` needs a target vessel
+/// that holds a batch of the same recipe version. The target batch stays. The source batch closes
+/// as `completed` with `merged_into_batch_id` when no vessel holds a volume of it.
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/vessels/{id}/transfers",
@@ -150,17 +158,12 @@ pub async fn vessels_transfer(
     let kind = match body.kind {
         VesselTransferKind::Transfer => "transfer",
         VesselTransferKind::Split => "split",
-        VesselTransferKind::Merge => return Err(issue("/kind", "not_supported_yet")),
+        VesselTransferKind::Merge => "merge",
     };
     if source_id == body.target_vessel_id {
         return Err(issue("/target_vessel_id", "same_vessel"));
     }
-    if !body.volume_l.is_finite() || body.volume_l <= 0.0 {
-        return Err(issue("/volume_l", "out_of_range"));
-    }
-    if body.occurred_at > Utc::now() {
-        return Err(issue("/occurred_at", "in_future"));
-    }
+    check_volume_and_time(body.volume_l, body.occurred_at)?;
 
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
@@ -168,6 +171,9 @@ pub async fn vessels_transfer(
         lock_transfer_vessels(&mut tx, workspace_id, source_id, body.target_vessel_id).await?;
     if !target.capacity_l.is_finite() || body.volume_l > target.capacity_l {
         return Err(issue("/volume_l", "target_capacity_exceeded"));
+    }
+    if kind == "merge" {
+        lock_merge_batches(&mut tx, workspace_id, source_id, target.id).await?;
     }
     let source = transfer_source(&mut tx, workspace_id, source_id, body.occurred_at).await?;
     if body
@@ -179,7 +185,7 @@ pub async fn vessels_transfer(
     if body.volume_l > source.volume_l {
         return Err(issue("/volume_l", "source_volume_exceeded"));
     }
-    let remaining = source.volume_l - body.volume_l;
+    let mut remaining = source.volume_l - body.volume_l;
     if remaining >= source.volume_l {
         return Err(issue("/volume_l", "below_volume_precision"));
     }
@@ -187,24 +193,37 @@ pub async fn vessels_transfer(
         return Err(issue("/volume_l", "split_needs_remaining_volume"));
     }
 
-    check_empty_clean_vessel(&mut tx, workspace_id, &target, body.occurred_at).await?;
+    let (target_batch, target_volume) = if kind == "merge" {
+        if remaining < MERGE_RESIDUE_L {
+            remaining = 0.0;
+        }
+        let into = merge_target(&mut tx, workspace_id, &target, &source, &body).await?;
+        close_occupancy(&mut tx, into.id, body.occurred_at, user).await?;
+        (into.batch_id, into.volume_l + body.volume_l)
+    } else {
+        check_empty_clean_vessel(
+            &mut tx,
+            workspace_id,
+            &target,
+            body.occurred_at,
+            "/target_vessel_id",
+        )
+        .await?;
+        (source.batch_id, body.volume_l)
+    };
 
-    sqlx::query(
-        "UPDATE vessel_occupancies SET period = tstzrange(lower(period), $2, '[)'),
-                updated_by = $3 WHERE id = $1",
-    )
-    .bind(source.id)
-    .bind(body.occurred_at)
-    .bind(user)
-    .execute(&mut *tx)
-    .await?;
-    let occupancies = [(source_id, remaining), (target.id, body.volume_l)];
-    for (vessel_id, volume) in occupancies.into_iter().filter(|(_, volume)| *volume > 0.0) {
+    close_occupancy(&mut tx, source.id, body.occurred_at, user).await?;
+    let occupancies = [
+        (source_id, source.batch_id, remaining),
+        (target.id, target_batch, target_volume),
+    ];
+    for (vessel_id, batch_id, volume) in occupancies.into_iter().filter(|o| o.2 > 0.0) {
         insert_occupancy(
             &mut tx,
-            (workspace_id, source.batch_id, vessel_id),
+            (workspace_id, batch_id, vessel_id),
             body.occurred_at,
             volume,
+            None,
             user,
         )
         .await?;
@@ -218,6 +237,9 @@ pub async fn vessels_transfer(
         &body,
     )
     .await?;
+    if target_batch != source.batch_id {
+        close_merged_batch(&mut tx, workspace_id, &source, target_batch, user).await?;
+    }
     tx.commit().await?;
     Ok((
         StatusCode::CREATED,
@@ -229,11 +251,140 @@ pub async fn vessels_transfer(
             },
             target: VesselTransferTarget {
                 vessel_id: target.id,
-                volume_l: body.volume_l,
-                batch_ids: vec![source.batch_id],
+                volume_l: target_volume,
+                batch_ids: vec![target_batch],
             },
         }),
     ))
+}
+
+/// Request to put a batch into its first vessel.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct NewVesselPlacement {
+    /// Open batch that no vessel holds.
+    pub batch_id: Uuid,
+    /// Volume of the batch in the vessel, in litres.
+    pub volume_l: f64,
+    /// When the batch went into the vessel. It can be in the past.
+    pub occurred_at: DateTime<Utc>,
+    /// Free-text note.
+    pub note: Option<String>,
+}
+
+/// A batch in its first vessel.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct VesselPlacement {
+    /// Occupancy record.
+    pub occupancy_id: Uuid,
+    /// The vessel.
+    pub vessel_id: Uuid,
+    /// The batch.
+    pub batch_id: Uuid,
+    /// Volume in the vessel, in litres.
+    pub volume_l: f64,
+    /// Start of the occupancy.
+    pub occurred_at: DateTime<Utc>,
+}
+
+/// Records the first placement of a batch: from `occurred_at`, the empty and clean vessel holds
+/// the volume of the batch.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/vessels/{id}/placements",
+    tag = "settings",
+    operation_id = "vessels_place",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Vessel that receives the batch"),
+        ("Idempotency-Key" = String, Header, description = "Client generated key (ADR-0008 rule 6)")
+    ),
+    request_body = NewVesselPlacement,
+    responses((status = 201, description = "The batch is in the vessel", body = VesselPlacement,
+        example = json!({"occupancy_id": "0192f1c07a3b7000800000000000000e",
+            "vessel_id": "0192f1c07a3b7000800000000000000a",
+            "batch_id": "0192f1c07a3b7000800000000000000c", "volume_l": 25.0,
+            "occurred_at": "2026-12-23T09:30:00Z"}))
+    )
+)]
+pub async fn vessels_place(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((workspace_id, vessel_id)): Path<(Uuid, Uuid)>,
+    ApiJson(body): ApiJson<NewVesselPlacement>,
+) -> ApiResult<(StatusCode, Json<VesselPlacement>)> {
+    ctx.require(crate::batches::RECORD_PERMISSION)?;
+    check_volume_and_time(body.volume_l, body.occurred_at)?;
+
+    let mut tx = ctx.begin(&state.db).await?;
+    // Same lock order as a transfer: the vessel, then the batch.
+    let vessel: TransferVessel = sqlx::query_as(
+        "SELECT id, capacity_l, cleaning_status, cleaned_at FROM vessels
+         WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE",
+    )
+    .bind(workspace_id)
+    .bind(vessel_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(not_found)?;
+    let batch_stage: String = sqlx::query_scalar(
+        "SELECT stage FROM batches
+         WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE",
+    )
+    .bind(workspace_id)
+    .bind(body.batch_id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(not_found)?;
+    if matches!(batch_stage.as_str(), "completed" | "cancelled") {
+        return Err(conflict("/batch_id", "batch_closed"));
+    }
+    let placed: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM vessel_occupancies
+         WHERE workspace_id = $1 AND batch_id = $2 AND status = 'actual' AND deleted_at IS NULL
+           AND period && tstzrange($3, NULL, '[)'))",
+    )
+    .bind(workspace_id)
+    .bind(body.batch_id)
+    .bind(body.occurred_at)
+    .fetch_one(&mut *tx)
+    .await?;
+    if placed {
+        return Err(conflict("/batch_id", "batch_already_placed"));
+    }
+    if !vessel.capacity_l.is_finite() || body.volume_l > vessel.capacity_l {
+        return Err(issue("/volume_l", "target_capacity_exceeded"));
+    }
+    check_empty_clean_vessel(&mut tx, workspace_id, &vessel, body.occurred_at, "/id").await?;
+    let occupancy_id = insert_occupancy(
+        &mut tx,
+        (workspace_id, body.batch_id, vessel_id),
+        body.occurred_at,
+        body.volume_l,
+        body.note.as_deref(),
+        ctx.identity.user_id,
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(VesselPlacement {
+            occupancy_id,
+            vessel_id,
+            batch_id: body.batch_id,
+            volume_l: body.volume_l,
+            occurred_at: body.occurred_at,
+        }),
+    ))
+}
+
+fn check_volume_and_time(volume_l: f64, occurred_at: DateTime<Utc>) -> ApiResult<()> {
+    if !volume_l.is_finite() || volume_l <= 0.0 {
+        return Err(issue("/volume_l", "out_of_range"));
+    }
+    if occurred_at > Utc::now() {
+        return Err(issue("/occurred_at", "in_future"));
+    }
+    Ok(())
 }
 
 #[derive(sqlx::FromRow)]
@@ -275,6 +426,7 @@ async fn check_empty_clean_vessel(
     workspace_id: Uuid,
     target: &TransferVessel,
     occurred_at: DateTime<Utc>,
+    field: &str,
 ) -> ApiResult<()> {
     let (occupied, last_emptied): (bool, Option<DateTime<Utc>>) = sqlx::query_as(
         "SELECT COALESCE(bool_or(period && tstzrange($3, NULL, '[)')), false),
@@ -288,13 +440,13 @@ async fn check_empty_clean_vessel(
     .fetch_one(tx)
     .await?;
     if occupied {
-        return Err(conflict("/target_vessel_id", "vessel_occupied"));
+        return Err(conflict(field, "vessel_occupied"));
     }
     if !matches!(target.cleaning_status.as_str(), "clean" | "sanitized")
         || target.cleaned_at.is_some_and(|at| at > occurred_at)
         || target.cleaned_at < last_emptied
     {
-        return Err(conflict("/target_vessel_id", "vessel_not_clean"));
+        return Err(conflict(field, "vessel_not_clean"));
     }
     Ok(())
 }
@@ -341,19 +493,22 @@ async fn insert_occupancy(
     (workspace_id, batch_id, vessel_id): (Uuid, Uuid, Uuid),
     occurred_at: DateTime<Utc>,
     volume_l: f64,
+    note: Option<&str>,
     user: Uuid,
-) -> ApiResult<()> {
+) -> ApiResult<Uuid> {
+    let id = Uuid::now_v7();
     sqlx::query(
         "INSERT INTO vessel_occupancies (id, workspace_id, batch_id, vessel_id, status, period,
-                                         volume_l, created_by, updated_by)
-         VALUES ($1, $2, $3, $4, 'actual', tstzrange($5, NULL, '[)'), $6, $7, $7)",
+                                         volume_l, notes, created_by, updated_by)
+         VALUES ($1, $2, $3, $4, 'actual', tstzrange($5, NULL, '[)'), $6, $7, $8, $8)",
     )
-    .bind(Uuid::now_v7())
+    .bind(id)
     .bind(workspace_id)
     .bind(batch_id)
     .bind(vessel_id)
     .bind(occurred_at)
     .bind(volume_l)
+    .bind(note)
     .bind(user)
     .execute(tx)
     .await
@@ -364,7 +519,161 @@ async fn insert_occupancy(
             error.into()
         }
     })?;
+    Ok(id)
+}
+
+/// Ends an open occupancy at `at`. The history and the volume of the row stay.
+async fn close_occupancy(
+    tx: &mut PgConnection,
+    id: Uuid,
+    at: DateTime<Utc>,
+    user: Uuid,
+) -> ApiResult<()> {
+    sqlx::query(
+        "UPDATE vessel_occupancies SET period = tstzrange(lower(period), $2, '[)'),
+                updated_by = $3 WHERE id = $1",
+    )
+    .bind(id)
+    .bind(at)
+    .bind(user)
+    .execute(tx)
+    .await?;
     Ok(())
+}
+
+/// A merge that leaves less than this in the source empties it. Without the limit, the rounding
+/// error of an earlier split could keep the source batch open.
+const MERGE_RESIDUE_L: f64 = 1e-6;
+
+/// Locks the batches of both vessels in id order, so two merges in opposite directions cannot
+/// block each other. The vessel locks already keep the occupancies stable.
+async fn lock_merge_batches(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    source: Uuid,
+    target: Uuid,
+) -> ApiResult<()> {
+    sqlx::query(
+        "SELECT id FROM batches WHERE workspace_id = $1 AND id IN (
+             SELECT batch_id FROM vessel_occupancies
+             WHERE workspace_id = $1 AND vessel_id IN ($2, $3) AND status = 'actual'
+               AND deleted_at IS NULL AND upper_inf(period))
+         ORDER BY id FOR UPDATE",
+    )
+    .bind(workspace_id)
+    .bind(source)
+    .bind(target)
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
+#[derive(sqlx::FromRow)]
+struct MergeTarget {
+    id: Uuid,
+    batch_id: Uuid,
+    volume_l: f64,
+    stage: String,
+    same_recipe_version: bool,
+}
+
+/// The open occupancy that takes the volume of a merge (K47: same recipe version only).
+async fn merge_target(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    target: &TransferVessel,
+    source: &TransferSource,
+    body: &NewVesselTransfer,
+) -> ApiResult<MergeTarget> {
+    let row: MergeTarget = sqlx::query_as(
+        "SELECT o.id, o.batch_id, o.volume_l, b.stage,
+                b.recipe_version_id = s.recipe_version_id AS same_recipe_version
+         FROM vessel_occupancies o
+         JOIN batches b ON b.workspace_id = o.workspace_id AND b.id = o.batch_id
+         JOIN batches s ON s.workspace_id = o.workspace_id AND s.id = $4
+         WHERE o.workspace_id = $1 AND o.vessel_id = $2 AND o.status = 'actual'
+           AND o.deleted_at IS NULL AND b.deleted_at IS NULL
+           AND upper_inf(o.period) AND lower(o.period) < $3",
+    )
+    .bind(workspace_id)
+    .bind(target.id)
+    .bind(body.occurred_at)
+    .bind(source.batch_id)
+    .fetch_optional(tx)
+    .await?
+    .ok_or_else(|| conflict("/target_vessel_id", "target_occupancy_unavailable"))?;
+    if matches!(row.stage.as_str(), "completed" | "cancelled") {
+        return Err(conflict("/target_vessel_id", "batch_closed"));
+    }
+    if !row.same_recipe_version {
+        return Err(conflict("/target_vessel_id", "recipe_version_mismatch"));
+    }
+    let merged = row.volume_l + body.volume_l;
+    if !merged.is_finite() || merged > target.capacity_l {
+        return Err(issue("/volume_l", "target_capacity_exceeded"));
+    }
+    if merged <= row.volume_l {
+        return Err(issue("/volume_l", "below_volume_precision"));
+    }
+    Ok(row)
+}
+
+/// Closes the source batch of a merge as merged into `into`, when no vessel holds it any more.
+async fn close_merged_batch(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    source: &TransferSource,
+    into: Uuid,
+    user: Uuid,
+) -> ApiResult<()> {
+    let (in_vessel, emptied_at): (bool, Option<DateTime<Utc>>) = sqlx::query_as(
+        "SELECT COALESCE(bool_or(upper_inf(period)), false), max(upper(period))
+         FROM vessel_occupancies
+         WHERE workspace_id = $1 AND batch_id = $2 AND status = 'actual' AND deleted_at IS NULL",
+    )
+    .bind(workspace_id)
+    .bind(source.batch_id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if in_vessel {
+        return Ok(());
+    }
+    let version: i64 = sqlx::query_scalar(
+        "UPDATE batches SET stage = 'completed', completed_at = $3, merged_into_batch_id = $4,
+                updated_by = $5
+         WHERE workspace_id = $1 AND id = $2 RETURNING version",
+    )
+    .bind(workspace_id)
+    .bind(source.batch_id)
+    .bind(emptied_at)
+    .bind(into)
+    .bind(user)
+    .fetch_one(&mut *tx)
+    .await?;
+    sqlx::query(
+        "INSERT INTO stage_events (id, workspace_id, batch_id, from_stage, to_stage, occurred_at,
+                                   created_by)
+         VALUES ($1, $2, $3, $4, 'completed', $5, $6)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(workspace_id)
+    .bind(source.batch_id)
+    .bind(&source.stage)
+    .bind(emptied_at)
+    .bind(user)
+    .execute(&mut *tx)
+    .await?;
+    crate::batches::batch_event(
+        tx,
+        workspace_id,
+        "batch.stage_changed",
+        source.batch_id,
+        version,
+        Some(serde_json::json!({
+            "from": source.stage, "to": "completed", "merged_into_batch_id": into
+        })),
+    )
+    .await
 }
 
 async fn record_transfer(
@@ -833,6 +1142,12 @@ mod spec {
             Some(Concurrency::Append),
             CREATE,
         ),
+        file_op(
+            "vessels_place",
+            Some("batch.record"),
+            Some(Concurrency::Append),
+            CREATE,
+        ),
         file_op("style_fit_get", Some("recipe.view"), None, READ),
         file_op("audit_list", Some("workspace.manage"), None, READ),
     ];
@@ -840,8 +1155,8 @@ mod spec {
 
 #[derive(Debug, utoipa::OpenApi)]
 #[openapi(
-    paths(vessels_transfer, style_fit_get, audit_list),
-    components(schemas(NewVesselTransfer, VesselTransfer, VesselTransferSource, VesselTransferTarget, VesselTransferKind, StyleFit, StyleFitMetric, AuditEntryList, AuditEntry, AuditActor, ProblemDetails)),
+    paths(vessels_transfer, vessels_place, style_fit_get, audit_list),
+    components(schemas(NewVesselPlacement, VesselPlacement, NewVesselTransfer, VesselTransfer, VesselTransferSource, VesselTransferTarget, VesselTransferKind, StyleFit, StyleFitMetric, AuditEntryList, AuditEntry, AuditActor, ProblemDetails)),
     tags((name = "api gaps", description = "Contract-only operations for screen gaps"))
 )]
 struct ModuleDoc;

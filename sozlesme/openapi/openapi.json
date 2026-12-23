@@ -1020,6 +1020,14 @@
             "format": "uuid",
             "type": "string"
           },
+          "merged_into_batch_id": {
+            "description": "The batch that took the last volume of this batch in a tank merge. Set only on a\n`completed` batch that closed as merged.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "name": {
             "description": "Name.",
             "type": "string"
@@ -7440,6 +7448,39 @@
         ],
         "type": "object"
       },
+      "NewVesselPlacement": {
+        "description": "Request to put a batch into its first vessel.",
+        "properties": {
+          "batch_id": {
+            "description": "Open batch that no vessel holds.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "note": {
+            "description": "Free-text note.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "occurred_at": {
+            "description": "When the batch went into the vessel. It can be in the past.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "volume_l": {
+            "description": "Volume of the batch in the vessel, in litres.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "batch_id",
+          "volume_l",
+          "occurred_at"
+        ],
+        "type": "object"
+      },
       "NewVesselTransfer": {
         "description": "Request to move liquid between two vessels.",
         "properties": {
@@ -8227,6 +8268,14 @@
                   "description": "Identifier.",
                   "format": "uuid",
                   "type": "string"
+                },
+                "merged_into_batch_id": {
+                  "description": "The batch that took the last volume of this batch in a tank merge. Set only on a\n`completed` batch that closed as merged.",
+                  "format": "uuid",
+                  "type": [
+                    "string",
+                    "null"
+                  ]
                 },
                 "name": {
                   "description": "Name.",
@@ -14782,6 +14831,44 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "VesselPlacement": {
+        "description": "A batch in its first vessel.",
+        "properties": {
+          "batch_id": {
+            "description": "The batch.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "occupancy_id": {
+            "description": "Occupancy record.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "occurred_at": {
+            "description": "Start of the occupancy.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "vessel_id": {
+            "description": "The vessel.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "volume_l": {
+            "description": "Volume in the vessel, in litres.",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "occupancy_id",
+          "vessel_id",
+          "batch_id",
+          "volume_l",
+          "occurred_at"
+        ],
         "type": "object"
       },
       "VesselSummary": {
@@ -30768,6 +30855,7 @@
                       "engine_version": "0.1.0",
                       "equipment_id": null,
                       "id": "0192f1c07a3b7000800000000000000b",
+                      "merged_into_batch_id": null,
                       "name": "House IPA",
                       "notes": null,
                       "planned_date": "2026-11-28",
@@ -31080,6 +31168,7 @@
                   "engine_version": "0.1.0",
                   "equipment_id": null,
                   "id": "0192f1c07a3b7000800000000000000b",
+                  "merged_into_batch_id": null,
                   "name": "House IPA",
                   "notes": null,
                   "planned_date": "2026-11-28",
@@ -32285,6 +32374,7 @@
                   "engine_version": "0.1.0",
                   "equipment_id": null,
                   "id": "0192f1c07a3b7000800000000000000b",
+                  "merged_into_batch_id": null,
                   "name": "House IPA",
                   "notes": null,
                   "planned_date": "2026-11-28",
@@ -32576,6 +32666,7 @@
                   "engine_version": "0.1.0",
                   "equipment_id": null,
                   "id": "0192f1c07a3b7000800000000000000b",
+                  "merged_into_batch_id": null,
                   "name": "House IPA",
                   "notes": null,
                   "planned_date": "2026-11-28",
@@ -38658,6 +38749,7 @@
                   "engine_version": "0.1.0",
                   "equipment_id": null,
                   "id": "0192f1c07a3b7000800000000000000b",
+                  "merged_into_batch_id": null,
                   "name": "House IPA",
                   "notes": null,
                   "planned_date": "2026-11-28",
@@ -109765,8 +109857,448 @@
         "x-permission": "settings.equipment"
       }
     },
+    "/v1/workspaces/{workspace_id}/vessels/{id}/placements": {
+      "post": {
+        "operationId": "vessels_place",
+        "parameters": [
+          {
+            "description": "Workspace",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Vessel that receives the batch",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Client generated key (ADR-0008 rule 6)",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewVesselPlacement"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "batch_id": "0192f1c07a3b7000800000000000000c",
+                  "occupancy_id": "0192f1c07a3b7000800000000000000e",
+                  "occurred_at": "2026-12-23T09:30:00Z",
+                  "vessel_id": "0192f1c07a3b7000800000000000000a",
+                  "volume_l": 25.0
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/VesselPlacement"
+                }
+              }
+            },
+            "description": "The batch is in the vessel"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "malformed_request": {
+                    "summary": "Malformed request",
+                    "value": {
+                      "code": "malformed_request",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 400,
+                      "title": "Malformed request",
+                      "type": "/errors/malformed_request"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Malformed request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unauthenticated": {
+                    "summary": "Unauthenticated",
+                    "value": {
+                      "code": "unauthenticated",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 401,
+                      "title": "Unauthenticated",
+                      "type": "/errors/unauthenticated"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "forbidden": {
+                    "summary": "Forbidden",
+                    "value": {
+                      "code": "forbidden",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Forbidden",
+                      "type": "/errors/forbidden"
+                    }
+                  },
+                  "module_disabled": {
+                    "summary": "Module disabled",
+                    "value": {
+                      "code": "module_disabled",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 403,
+                      "title": "Module disabled",
+                      "type": "/errors/module_disabled"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Forbidden; Module disabled"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "conflict": {
+                    "summary": "Conflict",
+                    "value": {
+                      "code": "conflict",
+                      "errors": [
+                        {
+                          "code": "last_admin",
+                          "field": "/role_id"
+                        }
+                      ],
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 409,
+                      "title": "Conflict",
+                      "type": "/errors/conflict"
+                    }
+                  },
+                  "idempotency_in_progress": {
+                    "summary": "Request with this idempotency key is in progress",
+                    "value": {
+                      "code": "idempotency_in_progress",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 409,
+                      "title": "Request with this idempotency key is in progress",
+                      "type": "/errors/idempotency_in_progress"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Conflict; Request with this idempotency key is in progress",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "413": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "payload_too_large": {
+                    "summary": "Payload too large",
+                    "value": {
+                      "code": "payload_too_large",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 413,
+                      "title": "Payload too large",
+                      "type": "/errors/payload_too_large"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Payload too large"
+          },
+          "415": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unsupported_media_type": {
+                    "summary": "Unsupported media type",
+                    "value": {
+                      "code": "unsupported_media_type",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 415,
+                      "title": "Unsupported media type",
+                      "type": "/errors/unsupported_media_type"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unsupported media type"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "idempotency_mismatch": {
+                    "summary": "Idempotency key reused with a different request",
+                    "value": {
+                      "code": "idempotency_mismatch",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Idempotency key reused with a different request",
+                      "type": "/errors/idempotency_mismatch"
+                    }
+                  },
+                  "validation_failed": {
+                    "summary": "Validation failed",
+                    "value": {
+                      "code": "validation_failed",
+                      "errors": [
+                        {
+                          "code": "out_of_range",
+                          "field": "/fermentables/0/amount_kg",
+                          "params": {
+                            "max": 1000,
+                            "min": 0
+                          }
+                        }
+                      ],
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 422,
+                      "title": "Validation failed",
+                      "type": "/errors/validation_failed"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Validation failed; Idempotency key reused with a different request"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "precondition_required": {
+                    "summary": "Precondition required",
+                    "value": {
+                      "code": "precondition_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 428,
+                      "title": "Precondition required",
+                      "type": "/errors/precondition_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Precondition required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "code": "unavailable",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 503,
+                      "title": "Service unavailable",
+                      "type": "/errors/unavailable"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Records the first placement of a batch: from `occurred_at`, the empty and clean vessel holds\nthe volume of the batch.",
+        "tags": [
+          "settings"
+        ],
+        "x-concurrency": "append",
+        "x-module": "production",
+        "x-permission": "batch.record"
+      }
+    },
     "/v1/workspaces/{workspace_id}/vessels/{id}/transfers": {
       "post": {
+        "description": "`transfer` and `split` need an empty and clean target vessel. `merge` needs a target vessel\nthat holds a batch of the same recipe version. The target batch stays. The source batch closes\nas `completed` with `merged_into_batch_id` when no vessel holds a volume of it.",
         "operationId": "vessels_transfer",
         "parameters": [
           {
@@ -110202,7 +110734,7 @@
             "bearer": []
           }
         ],
-        "summary": "Records a transfer or split without loss into an empty vessel.\nMerge requests return a validation error until the blend lineage rules are set.",
+        "summary": "Records a transfer, split or merge without loss.",
         "tags": [
           "settings"
         ],
