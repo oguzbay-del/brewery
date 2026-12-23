@@ -1,5 +1,6 @@
 @testable import Demleme
 import Foundation
+import HTTPTypes
 import OpenAPIRuntime
 import Testing
 
@@ -13,15 +14,15 @@ private struct StubWorkspaceProvider: WaterReportWorkspaceProvider {
 
 private struct StubRequest: Sendable {
     let path: String
-    let headerFields: [HTTPField]
+    let headerFields: HTTPFields
     let body: String
 
     var idempotencyKey: String? {
-        headerFields.first { $0.name == "Idempotency-Key" }?.value
+        HTTPField.Name("Idempotency-Key").flatMap { headerFields[$0] }
     }
 
     var ifMatch: String? {
-        headerFields.first { $0.name == "If-Match" }?.value
+        HTTPField.Name("If-Match").flatMap { headerFields[$0] }
     }
 }
 
@@ -45,13 +46,13 @@ private actor StubTransport: ClientTransport {
     func send(
         _ request: HTTPRequest,
         body: HTTPBody?,
-        baseURL: URL,
-        operationID: String
-    ) async throws -> HTTPResponse {
+        baseURL _: URL,
+        operationID _: String
+    ) async throws -> (HTTPResponse, HTTPBody?) {
         let text = try await Self.text(of: body)
         requests.append(
             StubRequest(
-                path: request.path,
+                path: request.path ?? "",
                 headerFields: request.headerFields,
                 body: text
             )
@@ -76,18 +77,11 @@ private actor StubTransport: ClientTransport {
         return String(decoding: bytes, as: UTF8.self)
     }
 
-    private static func response(body: String, etag: String?) -> HTTPResponse {
-        var headerFields: [HTTPField] = [
-            HTTPField(name: "Content-Type", value: "application/json")
-        ]
-        if let etag {
-            headerFields.append(HTTPField(name: "ETag", value: etag))
-        }
-        return HTTPResponse(
-            status: .ok,
-            headerFields: headerFields,
-            body: HTTPBody(body)
-        )
+    private static func response(body: String, etag: String?) -> (HTTPResponse, HTTPBody?) {
+        var response = HTTPResponse(status: .ok)
+        response.headerFields[.contentType] = "application/json"
+        response.headerFields[.eTag] = etag
+        return (response, HTTPBody(body))
     }
 }
 
@@ -141,7 +135,7 @@ struct LiveWaterReportServiceTests {
     @Test func createSendsTheWaterProfileFields() async throws {
         let transport = StubTransport(replies: [
             .ok(
-                body: #"{"id":"profile-1","name":"Istanbul supply","ca_mg_l":38,"ph":7.6}"#,
+                body: #"{"id":"profile-1","name":"Istanbul supply","calcium_mg_l":38,"ph":7.6}"#,
                 etag: #""etag-1""#
             )
         ])
@@ -169,20 +163,20 @@ struct LiveWaterReportServiceTests {
         let body = try jsonObject(request.body)
         #expect(body["kind"] as? String == "source")
         #expect(body["name"] as? String == "Istanbul supply")
-        #expect(body["ca_mg_l"] as? Double == 38)
-        #expect(body["mg_mg_l"] as? Double == 8)
+        #expect(body["calcium_mg_l"] as? Double == 38)
+        #expect(body["magnesium_mg_l"] as? Double == 8)
         #expect(body["ph"] as? Double == 7.6)
-        #expect(body["fe_mg_l"] == nil)
+        #expect(body["iron_mg_l"] == nil)
     }
 
     @Test func updateSendsTheStoredETagAsIfMatch() async throws {
         let transport = StubTransport(replies: [
             .ok(
-                body: #"{"id":"profile-1","name":"Istanbul supply","ca_mg_l":38}"#,
+                body: #"{"id":"profile-1","name":"Istanbul supply","calcium_mg_l":38}"#,
                 etag: #""etag-1""#
             ),
             .ok(
-                body: #"{"id":"profile-1","name":"Istanbul supply","ca_mg_l":40}"#,
+                body: #"{"id":"profile-1","name":"Istanbul supply","calcium_mg_l":40}"#,
                 etag: #""etag-2""#
             ),
         ])

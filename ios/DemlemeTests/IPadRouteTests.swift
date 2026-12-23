@@ -59,8 +59,7 @@ struct IPadRouteTests {
     @Test("Screens with their own navigation are not wrapped")
     func ownNavigation() {
         let owners = IPadRoute.allCases.filter(\.ownsNavigation)
-        #expect(owners == [.brewing, .recipeKinds, .receiving, .vesselMove, .support])
-        #expect(owners == [.brewing, .recipeKinds, .receiving, .vesselMove, .connectedApps])
+        #expect(owners == [.brewing, .recipeKinds, .receiving, .vesselMove, .connectedApps, .support])
     }
 
     @Test("Connected apps (E08) is a workspace route with no module")

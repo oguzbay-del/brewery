@@ -83,8 +83,21 @@ struct IPadRouteDestination: View {
             IPadE31ReceivingView(service: LiveIPadE31ReceivingService(api: api, workspace: workspace))
         case .vesselMove:
             IPadE39VesselMoveView(service: LiveIPadE39VesselMoveService(api: api, workspace: workspace))
-        case .deviations, .tanks:
+        case .deviations, .tanks, .labelInfo, .lotTrace:
             recordScreen(live)
+        default:
+            IPadE32CalendarView(service: LiveIPadE32CalendarService(api: api, workspace: workspace))
+        }
+    }
+
+    /// The record screens of the production section (E43, E44, E49, E50).
+    @ViewBuilder
+    private func recordScreen(_ live: AppLive) -> some View {
+        let api = live.api
+        let workspace = live.workspace
+        switch route {
+        case .deviations:
+            QualityDeviationListView(service: LiveQualityDeviationService(api: api, workspace: workspace))
         case .labelInfo:
             LabelInformationScreen(
                 key: .e44,
@@ -93,17 +106,7 @@ struct IPadRouteDestination: View {
         case .lotTrace:
             LotTraceabilityScreen(service: LiveLotTraceabilityService(api: api, workspace: workspace))
         default:
-            IPadE32CalendarView(service: LiveIPadE32CalendarService(api: api, workspace: workspace))
-        }
-    }
-
-    /// The read-only record screens of the production section (E43, E49).
-    @ViewBuilder
-    private func recordScreen(_ live: AppLive) -> some View {
-        if route == .deviations {
-            QualityDeviationListView(service: LiveQualityDeviationService(api: live.api, workspace: live.workspace))
-        } else {
-            TankListView(service: LiveTankDetailService(api: live.api, workspace: live.workspace))
+            TankListView(service: LiveTankDetailService(api: api, workspace: workspace))
         }
     }
 

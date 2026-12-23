@@ -35,8 +35,7 @@ struct PhoneMoreTests {
 
     @Test("The list opens only screens in the iPhone scope")
     func screensAreInPhoneScope() {
-        for key in [PhoneScreenKey.e12, .e13, .e17, .e48] {
-        for key in [PhoneScreenKey.e13, .e16, .e17, .e48] {
+        for key in [PhoneScreenKey.e12, .e13, .e16, .e17, .e48] {
             #expect(PhoneScreenScope.mode(for: key) != .outOfScope)
         }
         for screen in [PhoneDeliveryScreen.e27, .e32, .e33] {

@@ -18,12 +18,12 @@ enum LiveWaterReportError: Error, Equatable, Sendable {
 /// does no calculation. The values go to the server unchanged.
 actor LiveWaterReportService: WaterReportServing {
     private static let ionKeys: [String: String] = [
-        "ca": "ca_mg_l",
-        "mg": "mg_mg_l",
-        "na": "na_mg_l",
-        "so4": "so4_mg_l",
-        "cl": "cl_mg_l",
-        "hco3": "hco3_mg_l",
+        "ca": "calcium_mg_l",
+        "mg": "magnesium_mg_l",
+        "na": "sodium_mg_l",
+        "so4": "sulfate_mg_l",
+        "cl": "chloride_mg_l",
+        "hco3": "bicarbonate_mg_l",
         "ph": "ph",
     ]
 
@@ -39,7 +39,7 @@ actor LiveWaterReportService: WaterReportServing {
     func create(_ input: WaterProfileInput) async throws -> WaterProfileSnapshot {
         let workspaceID = try await resolvedWorkspaceID()
         let idempotencyKey = UUID().uuidString.lowercased()
-        let body = try makeBody(input)
+        let body: Components.Schemas.WaterProfileCreate = try makeBody(input)
         let capture = APIResponseCapture()
         let api = self.api
         _ = try await APIClient.capturing(capture) {
@@ -63,16 +63,15 @@ actor LiveWaterReportService: WaterReportServing {
         guard let etag = etags[id] else {
             throw LiveWaterReportError.missingETag
         }
-        let body = try makeBody(input)
+        let body: Components.Schemas.WaterProfilePatch = try makeBody(input)
         let capture = APIResponseCapture()
         let api = self.api
         _ = try await APIClient.capturing(capture) {
             try await APIClient.withHeaders(ifMatch: etag) {
                 try await api.client.water_profiles_update(
                     .init(
-                        path: .init(workspace_id: workspaceID, profile_id: id),
-                        headers: .init(If_hyphen_Match: etag),
-                        body: .json(body)
+                        path: .init(workspace_id: workspaceID, id: id),
+                        body: .application_merge_hyphen_patch_plus_json(body)
                     )
                 )
             }
@@ -115,12 +114,12 @@ actor LiveWaterReportService: WaterReportServing {
 
     private func ionValues(from dto: WaterProfileDTO) -> [WaterIonValue] {
         let fields: [(id: String, amount: Double?, unit: String)] = [
-            ("ca", dto.caMgL, "mg/L"),
-            ("mg", dto.mgMgL, "mg/L"),
-            ("na", dto.naMgL, "mg/L"),
-            ("so4", dto.so4MgL, "mg/L"),
-            ("cl", dto.clMgL, "mg/L"),
-            ("hco3", dto.hco3MgL, "mg/L"),
+            ("ca", dto.calciumMgL, "mg/L"),
+            ("mg", dto.magnesiumMgL, "mg/L"),
+            ("na", dto.sodiumMgL, "mg/L"),
+            ("so4", dto.sulfateMgL, "mg/L"),
+            ("cl", dto.chlorideMgL, "mg/L"),
+            ("hco3", dto.bicarbonateMgL, "mg/L"),
             ("ph", dto.ph, ""),
         ]
         return fields.compactMap { field in
@@ -129,11 +128,8 @@ actor LiveWaterReportService: WaterReportServing {
         }
     }
 
-    private func makeBody(_ input: WaterProfileInput) throws -> Components.Schemas.WaterProfileCreate {
-        var fields: [String: Any] = [
-            "name": input.name,
-            "kind": "source",
-        ]
+    private func makeBody<Body: Decodable>(_ input: WaterProfileInput) throws -> Body {
+        var fields: [String: Any] = ["name": input.name, "kind": "source"]
         for ion in input.ions {
             guard let key = Self.ionKeys[ion.ion] else { continue }
             fields[key] = ion.amount
@@ -143,7 +139,7 @@ actor LiveWaterReportService: WaterReportServing {
         }
         do {
             let data = try JSONSerialization.data(withJSONObject: fields)
-            return try JSONDecoder().decode(Components.Schemas.WaterProfileCreate.self, from: data)
+            return try JSONDecoder().decode(Body.self, from: data)
         } catch {
             throw LiveWaterReportError.unreadableResponse
         }
@@ -152,22 +148,11 @@ actor LiveWaterReportService: WaterReportServing {
     private func decodeProfile(from data: Data) throws -> WaterProfileDTO {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
-        if let value = try? decoder.decode(WaterProfileDTO.self, from: data) {
-            return value
+        do {
+            return try decoder.decode(WaterProfileDTO.self, from: data)
+        } catch {
+            throw LiveWaterReportError.unreadableResponse
         }
-        let envelopes = ["water_profile", "profile", "item", "data"]
-        if let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
-            for key in envelopes {
-                guard
-                    let nested = root[key],
-                    JSONSerialization.isValidJSONObject(nested),
-                    let nestedData = try? JSONSerialization.data(withJSONObject: nested),
-                    let value = try? decoder.decode(WaterProfileDTO.self, from: nestedData)
-                else { continue }
-                return value
-            }
-        }
-        throw LiveWaterReportError.unreadableResponse
     }
 }
 
@@ -175,10 +160,10 @@ private struct WaterProfileDTO: Decodable {
     let id: String
     let name: String?
     let ph: Double?
-    let caMgL: Double?
-    let mgMgL: Double?
-    let naMgL: Double?
-    let so4MgL: Double?
-    let clMgL: Double?
-    let hco3MgL: Double?
+    let calciumMgL: Double?
+    let magnesiumMgL: Double?
+    let sodiumMgL: Double?
+    let sulfateMgL: Double?
+    let chlorideMgL: Double?
+    let bicarbonateMgL: Double?
 }
