@@ -215,6 +215,8 @@ function BatchListForWorkspace({ workspaceId, workspaceCanRecord = false }: Batc
         workspaceId={workspaceId}
         batchId={selected.id}
         batchName={selected.name}
+        batchStage={selected.stage}
+        onBatchChanged={replaceBatch}
         workspaceCanRecord={workspaceCanRecord}
         onBack={() => {
           setSelectedView('summary');

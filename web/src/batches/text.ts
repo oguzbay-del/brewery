@@ -463,3 +463,62 @@ const stageActionTr: StageActionText = {
 export function stageActionText(): StageActionText {
   return resolveLocale() === 'tr' ? stageActionTr : stageActionEn;
 }
+
+/** "Move to fermentation" sheet at the yeast step (E04). */
+export interface HandoffText {
+  open: string;
+  title: string;
+  og: string;
+  volume: string;
+  invalidOg: string;
+  invalidVolume: string;
+  save: string;
+  saving: string;
+  cancel: string;
+  moved: string;
+  readingsSaved: string;
+  readingsError: string;
+  moveError: string;
+  forbidden: string;
+  rejected: string;
+}
+
+const handoffEn: HandoffText = {
+  open: 'Move to fermentation',
+  title: 'Move to fermentation',
+  og: 'Actual original gravity (SG)',
+  volume: 'Volume into the fermenter (L)',
+  invalidOg: 'Enter the gravity as a number, for example 1.052.',
+  invalidVolume: 'Enter a volume above zero.',
+  save: 'Save',
+  saving: 'Saving.',
+  cancel: 'Cancel',
+  moved: 'The batch is now in fermentation.',
+  readingsSaved: 'The readings are saved.',
+  readingsError: 'The readings could not be saved. The batch did not move.',
+  moveError: 'The batch could not move to fermentation. Try again.',
+  forbidden: 'You do not have permission to record this batch.',
+  rejected: 'The server did not accept these values.',
+};
+
+const handoffTr: HandoffText = {
+  open: 'Fermantasyona al',
+  title: 'Fermantasyona al',
+  og: 'Gerçek başlangıç yoğunluğu (SG)',
+  volume: 'Fermentöre giren hacim (L)',
+  invalidOg: 'Yoğunluğu sayı olarak girin, örneğin 1,052.',
+  invalidVolume: 'Sıfırdan büyük bir hacim girin.',
+  save: 'Kaydet',
+  saving: 'Kaydediliyor.',
+  cancel: 'Vazgeç',
+  moved: 'Parti artık fermantasyonda.',
+  readingsSaved: 'Ölçümler kaydedildi.',
+  readingsError: 'Ölçümler kaydedilemedi. Parti taşınmadı.',
+  moveError: 'Parti fermantasyona alınamadı. Tekrar deneyin.',
+  forbidden: 'Bu partiye kayıt yapma yetkiniz yok.',
+  rejected: 'Sunucu bu değerleri kabul etmedi.',
+};
+
+export function handoffText(): HandoffText {
+  return resolveLocale() === 'tr' ? handoffTr : handoffEn;
+}
