@@ -78,8 +78,20 @@ struct IPadRouteDestination: View {
             IPadE31ReceivingView(service: LiveIPadE31ReceivingService(api: api, workspace: workspace))
         case .vesselMove:
             IPadE39VesselMoveView(service: LiveIPadE39VesselMoveService(api: api, workspace: workspace))
+        case .deviations, .tanks:
+            recordScreen(live)
         default:
             IPadE32CalendarView(service: LiveIPadE32CalendarService(api: api, workspace: workspace))
+        }
+    }
+
+    /// The read-only record screens of the production section (E43, E49).
+    @ViewBuilder
+    private func recordScreen(_ live: AppLive) -> some View {
+        if route == .deviations {
+            QualityDeviationListView(service: LiveQualityDeviationService(api: live.api, workspace: live.workspace))
+        } else {
+            TankListView(service: LiveTankDetailService(api: live.api, workspace: live.workspace))
         }
     }
 
@@ -100,6 +112,8 @@ struct IPadRouteDestination: View {
             )
         case .invitations:
             IPadE41InvitationView(service: LiveIPadE41InvitationService(api: api, workspace: workspace))
+        case .support:
+            IPadE63Route(api: api, workspace: workspace)
         default:
             IPadE62Route(api: api)
         }
@@ -136,5 +150,22 @@ private struct IPadE62Route: View {
             startProvider: nil,
             startPasskey: nil
         )
+    }
+}
+
+/// E63 (`pane-yd`): support requests and support access with the live services.
+private struct IPadE63Route: View {
+    @State private var store: SupportStore
+    @State private var access: SupportAccessStore
+
+    init(api: APIClient, workspace: WorkspaceResolver) {
+        _store = State(initialValue: SupportStore(service: LiveSupportService(api: api, workspace: workspace)))
+        _access = State(
+            initialValue: SupportAccessStore(service: LiveSupportAccessService(api: api, workspace: workspace))
+        )
+    }
+
+    var body: some View {
+        SupportView(store: store, text: .app(), access: access)
     }
 }

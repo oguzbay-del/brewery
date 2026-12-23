@@ -15,6 +15,10 @@ struct PhoneScreenScopeTests {
         #expect(PhoneScreenScope.mode(for: .e25) == .readOnly)
     }
 
+    @Test func waterProfilesAreReadOnly() {
+        #expect(!PhoneScreenScope.allows(.runTool, for: .e12))
+    }
+
     @Test func definitionsMatchTheScreenMatrixAndApiContract() {
         #expect(PhoneScreenScope.definition(for: .e12).conceptPanel == "pane-wa")
         #expect(PhoneScreenScope.definition(for: .e13).conceptPanel == "pane-mm")

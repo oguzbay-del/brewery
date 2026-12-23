@@ -41,6 +41,9 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case devices // E30
     case invitations // E41
     case account // E62
+    case support // E63
+    case deviations // E43
+    case tanks // E49
 
     var id: String { rawValue }
 
@@ -152,6 +155,19 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .account: IPadRouteInfo(
             screenKeys: "E62", section: .workspace, systemImage: "person.crop.circle", moduleID: nil,
             titleKey: "account.title", english: "Account", turkish: "Hesap"
+        ),
+        .support: IPadRouteInfo(
+            screenKeys: "E63", section: .workspace, systemImage: "questionmark.circle", moduleID: "core",
+            titleKey: "support.title", english: "Help and support", turkish: "Yardım ve destek",
+            ownsNavigation: true
+        ),
+        .deviations: IPadRouteInfo(
+            screenKeys: "E43", section: .production, systemImage: "exclamationmark.triangle", moduleID: "production",
+            titleKey: "deviation_record.title", english: "Deviation record", turkish: "Sapma kaydı"
+        ),
+        .tanks: IPadRouteInfo(
+            screenKeys: "E49", section: .production, systemImage: "cylinder", moduleID: "production",
+            titleKey: "tank_detail.title", english: "Tank detail", turkish: "Tank detayı"
         ),
     ]
 }

@@ -49,6 +49,6 @@ struct IPadRouteTests {
     @Test("Screens with their own navigation are not wrapped")
     func ownNavigation() {
         let owners = IPadRoute.allCases.filter(\.ownsNavigation)
-        #expect(owners == [.brewing, .recipeKinds, .receiving, .vesselMove])
+        #expect(owners == [.brewing, .recipeKinds, .receiving, .vesselMove, .support])
     }
 }

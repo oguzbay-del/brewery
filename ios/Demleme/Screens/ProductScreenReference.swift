@@ -53,7 +53,7 @@ struct ProductScreenReference: Equatable, Identifiable, Sendable {
             key: .e43,
             conceptPanel: "pane-dvx",
             mode: .business,
-            apiDependency: "No authorized quality-deviation read endpoint",
+            apiDependency: "GET /v1/workspaces/{workspace_id}/batches/{id}/deviations",
             availability: .blocked(.missingAuthorizedAPI),
             supportsCompactAdapter: false
         ),

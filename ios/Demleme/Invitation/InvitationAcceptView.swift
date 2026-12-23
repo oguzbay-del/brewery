@@ -11,6 +11,10 @@ struct InvitationAcceptText: Sendable {
     let role: String
     let retry: String
     let failure: @Sendable (AccountAccessFailure) -> SupportFailureText
+    let loading: String
+    let expiredTitle: String
+    let expiredMessage: String
+    let expires: String
 
     // Shared-device PIN step text. Catalog binding is tracked in #849.
     var pinLabel: String = ""
@@ -41,6 +45,7 @@ struct InvitationAcceptView: View {
         .background(DemlemeColor.bg)
         .navigationTitle(text.title)
         .accessibilityIdentifier("screen.e64")
+        .task(id: trimmedToken) { await store.loadPreview(token: trimmedToken) }
     }
 
     private var card: some View {
@@ -64,11 +69,34 @@ struct InvitationAcceptView: View {
     private var content: some View {
         if let acceptance = store.acceptance {
             acceptedContent(acceptance)
+        } else if store.isExpired {
+            Callout(tone: .warning, title: text.expiredTitle, message: text.expiredMessage)
+                .accessibilityIdentifier("invitation.expired")
         } else if let failure = store.failure {
-            failureContent(failure)
+            failureContent(failure) { _ = await store.accept(token: trimmedToken) }
+        } else if let failure = store.previewFailure {
+            failureContent(failure) { await store.loadPreview(token: trimmedToken) }
+        } else if store.isLoadingPreview {
+            ProgressView(text.loading)
+                .accessibilityIdentifier("invitation.loading")
         } else {
+            if let details = store.details {
+                previewContent(details)
+            }
             acceptButton
         }
+    }
+
+    private func previewContent(_ details: InvitationDetails) -> some View {
+        GroupBox {
+            LabeledContent(text.workspace, value: details.workspaceName)
+            LabeledContent(text.role, value: details.roleName)
+            LabeledContent(
+                text.expires,
+                value: details.expiresAt.formatted(date: .abbreviated, time: .shortened)
+            )
+        }
+        .accessibilityIdentifier("invitation.preview")
     }
 
     private func acceptedContent(_ acceptance: InvitationAcceptance) -> some View {
@@ -84,14 +112,17 @@ struct InvitationAcceptView: View {
         }
     }
 
-    private func failureContent(_ failure: AccountAccessFailure) -> some View {
+    private func failureContent(
+        _ failure: AccountAccessFailure,
+        retry: @escaping @MainActor () async -> Void
+    ) -> some View {
         let value = text.failure(failure)
         return Callout(
             tone: .error,
             title: value.title,
             message: value.message,
             action: CalloutAction(title: text.retry) {
-                Task { await store.accept(token: trimmedToken) }
+                Task { await retry() }
             }
         )
         .accessibilityIdentifier("invitation.error")
@@ -138,6 +169,15 @@ struct InvitationAcceptView: View {
 #if DEBUG
 private struct PreviewInvitationService: InvitationService {
     let shouldFail: Bool
+
+    func preview(token _: String) async throws -> InvitationDetails {
+        InvitationDetails(
+            workspaceName: "Gristora",
+            roleName: "Brewer",
+            expiresAt: Date(timeIntervalSinceNow: 86_400),
+            status: "pending"
+        )
+    }
 
     func accept(token _: String) async throws -> InvitationAcceptance {
         if shouldFail {
@@ -189,6 +229,10 @@ extension InvitationAcceptText {
         role: "Rol",
         retry: "Yeniden dene",
         failure: { _ in fatalError("Preview only.") },
+        loading: "Davet yükleniyor",
+        expiredTitle: "Bu davet geçerli değil ya da süresi doldu.",
+        expiredMessage: "Sizi davet eden kişiden yeni bir davet isteyin.",
+        expires: "Son geçerlilik",
         pinLabel: "Ortak cihaz PIN'i",
         pinHint: "Cihazı paylaşan kişiler için 4 haneli PIN girin."
     )
@@ -203,6 +247,10 @@ extension InvitationAcceptText {
         role: "Role",
         retry: "Retry",
         failure: { _ in fatalError("Preview only.") },
+        loading: "Loading the invitation",
+        expiredTitle: "This invitation is not valid or has expired.",
+        expiredMessage: "Ask the person who invited you to send a new invitation.",
+        expires: "Expires",
         pinLabel: "Shared device PIN",
         pinHint: "Enter a 4-digit PIN for people who share this device."
     )
