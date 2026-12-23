@@ -401,3 +401,124 @@ const actualsTr: ActualsText = {
 export function actualsText(): ActualsText {
   return resolveLocale() === 'tr' ? actualsTr : actualsEn;
 }
+
+/** Stage action of the selected batch (E15). */
+export interface StageActionText {
+  title: string;
+  current: (stage: string) => string;
+  next: Record<string, string>;
+  cancel: string;
+  confirmTitle: string;
+  confirmBody: string;
+  confirm: string;
+  keep: string;
+  invalid: string;
+  stale: string;
+  forbidden: string;
+  error: string;
+}
+
+const stageActionEn: StageActionText = {
+  title: 'Batch stage',
+  current: (stage) => `Current stage: ${stage}`,
+  next: {
+    planned: 'Start brew day',
+    brewing: 'Start fermentation',
+    fermenting: 'Start conditioning',
+    conditioning: 'Start packaging',
+    packaging: 'Complete batch',
+  },
+  cancel: 'Cancel batch',
+  confirmTitle: 'Cancel this batch?',
+  confirmBody: 'A cancelled batch cannot be opened again.',
+  confirm: 'Yes, cancel the batch',
+  keep: 'Keep the batch',
+  invalid: 'This stage change is not possible. The batch was loaded again.',
+  stale: 'The batch changed. It was loaded again. Try again.',
+  forbidden: 'You do not have permission to change the batch stage.',
+  error: 'The batch stage could not be changed.',
+};
+
+const stageActionTr: StageActionText = {
+  title: 'Parti aşaması',
+  current: (stage) => `Şimdiki aşama: ${stage}`,
+  next: {
+    planned: 'Demleme gününü başlat',
+    brewing: 'Fermantasyonu başlat',
+    fermenting: 'Olgunlaşmayı başlat',
+    conditioning: 'Paketlemeyi başlat',
+    packaging: 'Partiyi tamamla',
+  },
+  cancel: 'Partiyi iptal et',
+  confirmTitle: 'Bu parti iptal edilsin mi?',
+  confirmBody: 'İptal edilen parti yeniden açılamaz.',
+  confirm: 'Evet, partiyi iptal et',
+  keep: 'Partiyi tut',
+  invalid: 'Bu aşama değişikliği yapılamıyor. Parti yeniden yüklendi.',
+  stale: 'Parti değişti ve yeniden yüklendi. Tekrar deneyin.',
+  forbidden: 'Parti aşamasını değiştirme yetkiniz yok.',
+  error: 'Parti aşaması değiştirilemedi.',
+};
+
+export function stageActionText(): StageActionText {
+  return resolveLocale() === 'tr' ? stageActionTr : stageActionEn;
+}
+
+/** "Move to fermentation" sheet at the yeast step (E04). */
+export interface HandoffText {
+  open: string;
+  title: string;
+  og: string;
+  volume: string;
+  invalidOg: string;
+  invalidVolume: string;
+  save: string;
+  saving: string;
+  cancel: string;
+  moved: string;
+  readingsSaved: string;
+  readingsError: string;
+  moveError: string;
+  forbidden: string;
+  rejected: string;
+}
+
+const handoffEn: HandoffText = {
+  open: 'Move to fermentation',
+  title: 'Move to fermentation',
+  og: 'Actual original gravity (SG)',
+  volume: 'Volume into the fermenter (L)',
+  invalidOg: 'Enter the gravity as a number, for example 1.052.',
+  invalidVolume: 'Enter a volume above zero.',
+  save: 'Save',
+  saving: 'Saving.',
+  cancel: 'Cancel',
+  moved: 'The batch is now in fermentation.',
+  readingsSaved: 'The readings are saved.',
+  readingsError: 'The readings could not be saved. The batch did not move.',
+  moveError: 'The batch could not move to fermentation. Try again.',
+  forbidden: 'You do not have permission to record this batch.',
+  rejected: 'The server did not accept these values.',
+};
+
+const handoffTr: HandoffText = {
+  open: 'Fermantasyona al',
+  title: 'Fermantasyona al',
+  og: 'Gerçek başlangıç yoğunluğu (SG)',
+  volume: 'Fermentöre giren hacim (L)',
+  invalidOg: 'Yoğunluğu sayı olarak girin, örneğin 1,052.',
+  invalidVolume: 'Sıfırdan büyük bir hacim girin.',
+  save: 'Kaydet',
+  saving: 'Kaydediliyor.',
+  cancel: 'Vazgeç',
+  moved: 'Parti artık fermantasyonda.',
+  readingsSaved: 'Ölçümler kaydedildi.',
+  readingsError: 'Ölçümler kaydedilemedi. Parti taşınmadı.',
+  moveError: 'Parti fermantasyona alınamadı. Tekrar deneyin.',
+  forbidden: 'Bu partiye kayıt yapma yetkiniz yok.',
+  rejected: 'Sunucu bu değerleri kabul etmedi.',
+};
+
+export function handoffText(): HandoffText {
+  return resolveLocale() === 'tr' ? handoffTr : handoffEn;
+}
