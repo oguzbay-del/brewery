@@ -293,6 +293,32 @@ for (const locale of ['en', 'tr'] as const) {
         await expect(main.getByText('Brewhouse laptop')).toBeVisible();
         await prove(page, testInfo, `e62-${tag}`);
       });
+
+      test('E64 invitation accept', async ({ page }, testInfo) => {
+        const writes = await stubApi(page, locale);
+        await page.goto('/#/invite/invite-token');
+        const main = page.getByRole('main');
+        await expect(main.getByText('Riverside Brewing')).toBeVisible();
+        await prove(page, testInfo, `e64-${tag}`);
+        await main.getByRole('button', { name: text.accept, exact: true }).click();
+        await expect(main.getByText(text.accepted)).toBeVisible();
+        await prove(page, testInfo, `e64-accepted-${tag}`);
+        expect(writes).toEqual(['POST /v1/invitations/preview', 'POST /v1/invitations/accept']);
+      });
+
+      test('E64 invitation that was used before the accept', async ({ page }, testInfo) => {
+        await stubApi(page, locale);
+        await page.route('**/v1/invitations/accept', (route) =>
+          route.fulfill({ status: 404, json: { code: 'not_found', status: 404 } }),
+        );
+        await page.goto('/#/invite/invite-token');
+        const main = page.getByRole('main');
+        const accept = main.getByRole('button', { name: text.accept, exact: true });
+        await accept.click();
+        await expect(main.getByText(text.expired)).toBeVisible();
+        await expect(accept).toHaveCount(0);
+        await prove(page, testInfo, `e64-used-${tag}`);
+      });
     });
   }
 }

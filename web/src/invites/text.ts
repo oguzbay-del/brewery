@@ -11,6 +11,8 @@ export interface InviteText {
   signIn: string;
   expired: string;
   error: string;
+  conflict: string;
+  forbidden: string;
   previewLoading: string;
   previewError: string;
   retry: string;
@@ -39,6 +41,8 @@ const en: InviteText = {
   signIn: 'Sign in, then open the invitation link again.',
   expired: 'This invitation is expired or already used. Request a new invitation.',
   error: 'The invitation could not be accepted.',
+  conflict: 'You cannot accept this invitation.',
+  forbidden: 'You do not have permission to accept this invitation.',
   previewLoading: 'Loading the invitation…',
   previewError: 'The invitation details could not be loaded.',
   retry: 'Try again',
@@ -67,6 +71,8 @@ const tr: InviteText = {
   signIn: 'Giriş yap, sonra davet bağlantısını yeniden aç.',
   expired: 'Bu davetin süresi dolmuş veya daha önce kullanılmış. Yeni davet iste.',
   error: 'Davet kabul edilemedi.',
+  conflict: 'Bu daveti kabul edemezsin.',
+  forbidden: 'Bu daveti kabul etme yetkin yok.',
   previewLoading: 'Davet yükleniyor…',
   previewError: 'Davet ayrıntıları yüklenemedi.',
   retry: 'Tekrar dene',
