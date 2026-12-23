@@ -1850,3 +1850,27 @@ async fn scaled_summary_agrees_with_ibu_reached(pool: PgPool) {
         assert_eq!(s.body["boil_volume_l"], json!(boil), "{name}");
     }
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn draft_without_equipment_and_efficiency_takes_the_default(pool: PgPool) {
+    // #1890, K57: the wizard can skip the equipment step. The draft then takes 72 percent.
+    let w = world(&pool).await;
+    let v = draft_of(
+        &w,
+        json!({"name": "No kit", "version": {"batch_volume_l": 20.0}}),
+    )
+    .await;
+    let got = get(&w, &format!("/recipe-versions/{v}")).await;
+    assert_eq!(got.status, StatusCode::OK, "{}", got.body);
+    assert_eq!(got.body["efficiency_pct"], 72.0);
+    assert!(got.body["equipment_id"].is_null(), "{}", got.body);
+
+    // A sent efficiency stays.
+    let own = draft_of(
+        &w,
+        json!({"name": "Own", "version": {"batch_volume_l": 20.0, "efficiency_pct": 65.0}}),
+    )
+    .await;
+    let got = get(&w, &format!("/recipe-versions/{own}")).await;
+    assert_eq!(got.body["efficiency_pct"], 65.0);
+}
