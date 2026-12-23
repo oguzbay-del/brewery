@@ -14,7 +14,7 @@ struct LiveAccountSessionService: AccountSessionService {
             throw APIError.unexpected(status: 0)
         }
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .rfc3339
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         do {
             return try decoder.decode(SessionPageDTO.self, from: data).items.map(\.value)
