@@ -29,6 +29,7 @@ const APPROVALS_HASH = '#/approvals';
 import { useWorkspace } from '../../workspace/useWorkspace';
 import { createDraft, getVersionWithEtag } from './api';
 import { PublishPanel, type PublishOutcome } from './PublishPanel';
+import { StyleRanges } from './StyleRanges';
 import { e02Text, type E02Text } from './text';
 import './e02.css';
 
@@ -83,6 +84,15 @@ export function editPermission(
 ): 'allowed' | 'denied' | 'unknown' {
   if (!permissions) return 'allowed';
   return permissions.includes('recipe.edit') ? 'allowed' : 'denied';
+}
+
+/**
+ * Identity of the open version for the style ranges. Another version id or another version number
+ * is a new key: the ranges then load again.
+ */
+function versionKey(version: { id: string }): string {
+  const source = version as unknown as Record<string, unknown>;
+  return JSON.stringify([version.id, source.version_number ?? null]);
 }
 
 type DraftState =
@@ -384,21 +394,33 @@ export interface E02RouteProps {
 export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
   const translate = useTranslate();
   const text = e02Text(useLocale());
+  const readerLabels = recipeVersionReaderLabels(translate);
   const [refresh, setRefresh] = useState(0);
   const [selectedVersionId, setSelectedVersionId] = useState<string>();
+  const [selectedVersionKey, setSelectedVersionKey] = useState('none');
   return (
     <div className="e02">
       <RecipeVersionReader
         key={refresh}
         workspaceId={workspaceId}
         recipeId={recipeId}
-        labels={recipeVersionReaderLabels(translate)}
-        onVersionSelect={(version) => setSelectedVersionId(version.id)}
+        labels={readerLabels}
+        onVersionSelect={(version) => {
+          setSelectedVersionId(version.id);
+          setSelectedVersionKey(versionKey(version));
+        }}
       />
       <RecipeDetailLinks
         workspaceId={workspaceId}
         recipeId={recipeId}
         selectedVersionId={selectedVersionId}
+      />
+      <StyleRanges
+        workspaceId={workspaceId}
+        recipeId={recipeId}
+        refreshKey={`${selectedVersionKey}:${refresh}`}
+        text={text}
+        labels={readerLabels}
       />
       <DraftPanel
         workspaceId={workspaceId}
