@@ -117,19 +117,20 @@ private struct IPadE22CipLogRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
             HStack(alignment: .firstTextBaseline) {
-                Text(log.vesselID ?? IPadE22CipPackagingText.text("no_vessel"))
+                Text(log.program)
                     .font(.headline)
                 Spacer()
-                Text(statusText(log.status))
+                Text(resultText(log.result))
                     .font(.caption)
                     .foregroundStyle(DemlemeColor.label2)
             }
-            if let result = log.result {
-                Text(resultText(result))
-                    .font(.subheadline)
-            }
-            if let notes = log.notes, !notes.isEmpty {
-                Text(notes)
+            Text(targetText(log))
+                .font(.subheadline)
+            Text(periodText(log))
+                .font(.footnote)
+                .foregroundStyle(DemlemeColor.label2)
+            if let note = log.note, !note.isEmpty {
+                Text(note)
                     .font(.footnote)
                     .foregroundStyle(DemlemeColor.label2)
             }
@@ -144,10 +145,6 @@ private struct IPadE22CipLogRow: View {
         .accessibilityIdentifier("e22.cip_log.\(log.id)")
     }
 
-    private func statusText(_ status: String) -> String {
-        IPadE22CipPackagingText.text("status_\(status)", fallback: status)
-    }
-
     private func resultText(_ result: String) -> String {
         switch result {
         case "pass": IPadE22CipPackagingText.text("result_pass")
@@ -155,228 +152,22 @@ private struct IPadE22CipLogRow: View {
         default: result
         }
     }
-}
 
-private struct IPadE22CipLogCreateSheet: View {
-    let service: any IPadE22CipPackagingService
-    let onCreated: () -> Void
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var vesselID = ""
-    @State private var result = ""
-    @State private var notes = ""
-    @State private var isSaving = false
-    @State private var failureText: String?
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    TextField(IPadE22CipPackagingText.text("vessel_label"), text: $vesselID)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    TextField(IPadE22CipPackagingText.text("result_label"), text: $result)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    TextField(IPadE22CipPackagingText.text("notes_label"), text: $notes)
-                }
-                if let failureText {
-                    Section {
-                        Text(failureText).foregroundStyle(DemlemeColor.tint)
-                    }
-                }
-            }
-            .navigationTitle(IPadE22CipPackagingText.text("create_cip_title"))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(IPadE22CipPackagingText.text("cancel")) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(IPadE22CipPackagingText.text("confirm")) {
-                        Task { await save() }
-                    }
-                    .disabled(isSaving)
-                }
-            }
+    private func targetKindText(_ kind: String) -> String {
+        switch kind {
+        case "vessel": IPadE22CipPackagingText.text("target_kind_vessel")
+        case "container": IPadE22CipPackagingText.text("target_kind_container")
+        default: kind
         }
     }
 
-    private func save() async {
-        isSaving = true
-        failureText = nil
-        defer { isSaving = false }
-        do {
-            _ = try await service.createCipLog(
-                CipLogCreateRequest(
-                    vesselID: vesselID.isEmpty ? nil : vesselID,
-                    result: result.isEmpty ? nil : result,
-                    notes: notes.isEmpty ? nil : notes
-                )
-            )
-            onCreated()
-        } catch {
-            failureText = IPadE22CipPackagingText.text("error_title")
-        }
-    }
-}
-
-private struct IPadE22PackagingRunSheet: View {
-    let service: any IPadE22CipPackagingService
-
-    @Environment(\.dismiss) private var dismiss
-    @State private var mode: Mode = .lookup
-    @State private var runID = ""
-    @State private var batchID = ""
-    @State private var packagedVolume = ""
-    @State private var packageCount = ""
-    @State private var notes = ""
-    @State private var run: PackagingRun?
-    @State private var failureText: String?
-    @State private var isWorking = false
-
-    enum Mode: String, CaseIterable {
-        case lookup
-        case create
+    private func targetText(_ log: CipLog) -> String {
+        let kind = targetKindText(log.targetKind)
+        let ids = log.targetIDs.joined(separator: ", ")
+        return ids.isEmpty ? kind : "\(kind): \(ids)"
     }
 
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Picker("", selection: $mode) {
-                        Text(IPadE22CipPackagingText.text("lookup_title"))
-                            .tag(Mode.lookup)
-                        Text(IPadE22CipPackagingText.text("create_packaging_title"))
-                            .tag(Mode.create)
-                    }
-                    .pickerStyle(.segmented)
-                }
-                if mode == .lookup {
-                    lookupSection
-                } else {
-                    createSection
-                }
-            }
-            .navigationTitle(IPadE22CipPackagingText.text("action_packaging_run"))
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(IPadE22CipPackagingText.text("cancel")) { dismiss() }
-                }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var lookupSection: some View {
-        Section {
-            TextField(
-                IPadE22CipPackagingText.text("packaging_run_id_label"),
-                text: $runID
-            )
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            Button(IPadE22CipPackagingText.text("lookup_button")) {
-                Task { await lookup() }
-            }
-            .disabled(isWorking || runID.isEmpty)
-        }
-        if let run {
-            Section(IPadE22CipPackagingText.text("packaging_run_details")) {
-                LabeledContent(
-                    IPadE22CipPackagingText.text("packaging_status_label"),
-                    value: IPadE22CipPackagingText.text(
-                        "status_\(run.status)",
-                        fallback: run.status
-                    )
-                )
-                if let volume = run.packagedVolumeL {
-                    LabeledContent(
-                        IPadE22CipPackagingText.text("packaged_volume_label"),
-                        value: String(format: "%.2f", volume)
-                    )
-                }
-                if let count = run.packageCount {
-                    LabeledContent(
-                        IPadE22CipPackagingText.text("package_count_label"),
-                        value: "\(count)"
-                    )
-                }
-            }
-        }
-        if let failureText {
-            Section {
-                Text(failureText).foregroundStyle(DemlemeColor.tint)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var createSection: some View {
-        Section {
-            TextField(
-                IPadE22CipPackagingText.text("batch_id_label"),
-                text: $batchID
-            )
-            .textInputAutocapitalization(.never)
-            .autocorrectionDisabled()
-            TextField(
-                IPadE22CipPackagingText.text("packaged_volume_label"),
-                text: $packagedVolume
-            )
-            .keyboardType(.decimalPad)
-            TextField(
-                IPadE22CipPackagingText.text("package_count_label"),
-                text: $packageCount
-            )
-            .keyboardType(.numberPad)
-            TextField(
-                IPadE22CipPackagingText.text("notes_label"),
-                text: $notes
-            )
-        }
-        Section {
-            Button(IPadE22CipPackagingText.text("confirm")) {
-                Task { await create() }
-            }
-            .disabled(isWorking || batchID.isEmpty)
-        }
-        if let failureText {
-            Section {
-                Text(failureText).foregroundStyle(DemlemeColor.tint)
-            }
-        }
-    }
-
-    private func lookup() async {
-        isWorking = true
-        failureText = nil
-        run = nil
-        defer { isWorking = false }
-        do {
-            run = try await service.getPackagingRun(id: runID)
-        } catch {
-            failureText = IPadE22CipPackagingText.text("error_title")
-        }
-    }
-
-    private func create() async {
-        isWorking = true
-        failureText = nil
-        defer { isWorking = false }
-        do {
-            let created = try await service.createPackagingRun(
-                PackagingRunCreateRequest(
-                    batchID: batchID,
-                    packagedVolumeL: Double(packagedVolume),
-                    packageCount: Int(packageCount),
-                    notes: notes.isEmpty ? nil : notes
-                )
-            )
-            run = created
-            runID = created.id
-            mode = .lookup
-        } catch {
-            failureText = IPadE22CipPackagingText.text("error_title")
-        }
+    private func periodText(_ log: CipLog) -> String {
+        "\(log.startedAt) – \(log.endedAt)"
     }
 }
