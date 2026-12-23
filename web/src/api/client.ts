@@ -102,18 +102,26 @@ function notifyUnauthorized(path: string, error: ApiError): void {
 export const CSRF_HEADER = 'X-CSRF-Token';
 
 let csrfToken: string | null = null;
-/** User of the token. A write is not repeated when the session belongs to another user. */
-let csrfUserId: string | null = null;
+/** User that this page shows. A 401 keeps it; a sign-in in this tab changes it. */
+let pageUserId: string | null = null;
+/** True after the session cookie changed to another user. All writes stop until a page load. */
+let userChanged = false;
 let csrfLoad: Promise<string | null> | null = null;
 
 /** Sets the CSRF token of the current web session (`null` clears it). */
 export function setCsrfToken(token: string | null): void {
   csrfToken = token;
-  if (token === null) csrfUserId = null;
+  if (token === null) {
+    pageUserId = null;
+    userChanged = false;
+  }
 }
 
-/** Reads `session.csrf_token` and `user.id` of a `SessionInfo` or `LoginResponse` answer. */
-function keepSession(body: unknown): void {
+/**
+ * Reads `session.csrf_token` and `user.id` of a `SessionInfo` or `LoginResponse` answer.
+ * `signIn` is true for a sign-in in this tab, which is the only way to change the user.
+ */
+function keepSession(body: unknown, signIn: boolean): void {
   if (typeof body !== 'object' || body === null) return;
   const { session, user } = body as {
     session?: { csrf_token?: unknown };
@@ -121,8 +129,16 @@ function keepSession(body: unknown): void {
   };
   const token = session?.csrf_token;
   if (typeof token !== 'string' || token === '') return;
+  const userId = typeof user?.id === 'string' ? user.id : null;
+  if (signIn) userChanged = false;
+  else if (userChanged || (pageUserId !== null && userId !== null && userId !== pageUserId)) {
+    // Another tab signed in. Do not keep the token of that user.
+    userChanged = true;
+    csrfToken = null;
+    return;
+  }
   csrfToken = token;
-  csrfUserId = typeof user?.id === 'string' ? user.id : null;
+  pageUserId = userId ?? pageUserId;
 }
 
 function isUnsafe(method: string): boolean {
@@ -143,7 +159,7 @@ function loadCsrfToken(): Promise<string | null> {
   })
     .then(async (response) => (response.ok ? ((await response.json()) as unknown) : null))
     .then((body) => {
-      keepSession(body);
+      keepSession(body, false);
       return csrfToken;
     })
     .catch(() => null)
@@ -162,7 +178,19 @@ function isCsrfRejection(error: ApiError): boolean {
 /** Keeps the CSRF token from a sign-in answer or from the current session. */
 function rememberCsrf(path: string, body: unknown): void {
   const p = pathOf(path);
-  if (p.startsWith('/v1/auth/') || p === '/v1/me/session') keepSession(body);
+  if (p.startsWith('/v1/auth/')) keepSession(body, true);
+  else if (p === '/v1/me/session') keepSession(body, false);
+}
+
+/** The refusal of a write after the user changed. The request is not sent. */
+function userChangedError(): ApiError {
+  return new ApiError(403, {
+    type: '/errors/forbidden',
+    title: 'Forbidden',
+    status: 403,
+    code: 'forbidden',
+    request_id: newUuid(),
+  });
 }
 
 async function send(path: string, options: ApiRequestOptions, accept: string): Promise<Response> {
@@ -193,6 +221,7 @@ async function sendOnce(
   if (ifMatch !== undefined) headers.set('If-Match', ifMatch);
   if (idempotencyKey !== undefined) headers.set('Idempotency-Key', idempotencyKey);
   const resolvedMethod = method ?? (payload === undefined ? 'GET' : 'POST');
+  if (userChanged && isUnsafe(resolvedMethod) && needsCsrf(path)) throw userChangedError();
   // The token comes from the sign-in answer or from `GET /v1/me/session`, which the shell
   // reads at start. Bearer sessions need none.
   // The repeat replaces a token that the caller set, because the server refused it.
@@ -213,17 +242,16 @@ async function sendOnce(
     const kind = moduleErrorKind(error);
     if (kind) moduleErrorListeners.forEach((listener) => listener(kind));
     if (error.status === 401) {
-      setCsrfToken(null);
+      csrfToken = null;
       notifyUnauthorized(path, error);
     }
     // A stale token (for example after a new sign-in) is read again once; the server did not
     // run the request when it refused the token.
     if (retryCsrf && isCsrfRejection(error)) {
-      const user = csrfUserId;
       csrfToken = null;
       await loadCsrfToken();
       // Another tab can sign in as a different user. Do not send this write for that user.
-      if (user === null || user === csrfUserId) return sendOnce(path, options, accept, false);
+      if (!userChanged) return sendOnce(path, options, accept, false);
     }
     throw error;
   }

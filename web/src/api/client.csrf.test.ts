@@ -113,6 +113,61 @@ describe('CSRF token of a cookie session', () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it('refuses all later writes after another user signed in', async () => {
+    fetchMock.mockResolvedValueOnce(json(200, session('tok-a', 'user-a')));
+    await apiFetch('/v1/me/session');
+    fetchMock
+      .mockResolvedValueOnce(refused())
+      .mockResolvedValueOnce(json(200, session('tok-b', 'user-b')));
+    await expect(apiFetch('/v1/me/deletion', { body: {} })).rejects.toMatchObject({ status: 403 });
+    await expect(apiFetch('/v1/me/deletion', { body: {} })).rejects.toMatchObject({ status: 403 });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    // A read of the session does not remove the stop.
+    fetchMock.mockResolvedValueOnce(json(200, session('tok-b', 'user-b')));
+    await apiFetch('/v1/me/session');
+    await expect(apiFetch('/v1/workspaces', { body: {} })).rejects.toMatchObject({ status: 403 });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('repeats no write when two writes are refused at the same time', async () => {
+    fetchMock.mockResolvedValueOnce(json(200, session('tok-a', 'user-a')));
+    await apiFetch('/v1/me/session');
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        String(url).includes('/v1/me/session') ? json(200, session('tok-b', 'user-b')) : refused(),
+      ),
+    );
+    const results = await Promise.allSettled([
+      apiFetch('/v1/workspaces', { body: { name: 'one' } }),
+      apiFetch('/v1/workspaces', { body: { name: 'two' } }),
+    ]);
+    expect(results.map((result) => result.status)).toEqual(['rejected', 'rejected']);
+    const sent = fetchMock.mock.calls.map((call) => sentHeader(call));
+    expect(sent).not.toContain('tok-b');
+  });
+
+  it('keeps the user of the page after a 401', async () => {
+    fetchMock.mockResolvedValueOnce(json(200, session('tok-a', 'user-a')));
+    await apiFetch('/v1/me/session');
+    fetchMock.mockResolvedValueOnce(json(401, { code: 'unauthorized', request_id: 'r3' }));
+    await expect(apiFetch('/v1/workspaces')).rejects.toMatchObject({ status: 401 });
+    fetchMock
+      .mockResolvedValueOnce(refused())
+      .mockResolvedValueOnce(json(200, session('tok-b', 'user-b')));
+    await expect(apiFetch('/v1/workspaces', { body: {} })).rejects.toMatchObject({ status: 403 });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('accepts another user after a sign-in in this tab', async () => {
+    fetchMock.mockResolvedValueOnce(json(200, session('tok-a', 'user-a')));
+    await apiFetch('/v1/me/session');
+    fetchMock.mockResolvedValueOnce(json(200, session('tok-b', 'user-b')));
+    await apiFetch('/v1/auth/email/verify', { body: { token: 'x' } });
+    fetchMock.mockResolvedValueOnce(json(201, { id: 'w4' }));
+    await apiFetch('/v1/workspaces', { body: {} });
+    expect(sentHeader(fetchMock.mock.calls[2])).toBe('tok-b');
+  });
+
   it('does not repeat a write a second time', async () => {
     setCsrfToken('old');
     fetchMock

@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import {
   StateView,
   type StateViewProps,
@@ -29,9 +29,20 @@ export type E56ScreenProps = {
 } & (
   | {
       kind: 'ready';
-      active: { title: string; cards: Card[] };
+      /** Messages above the editor. */
+      notice?: ReactNode;
+      /** `empty`: the text of a list without cards. */
+      active: { title: string; cards: Card[]; empty?: string };
       available: { title: string; cards: Card[] };
-      views: { title: string; select: SelectFieldProps; name?: TextFieldProps; save?: Action };
+      views: {
+        title: string;
+        page?: SelectFieldProps;
+        select: SelectFieldProps;
+        name?: TextFieldProps;
+        save?: Action;
+        makeDefault?: Action;
+        remove?: Action;
+      };
       reset?: Action;
       done: Action;
       cardLabel: (action: 'add' | 'remove' | 'up' | 'down', card: Card) => string;
@@ -69,23 +80,32 @@ export function E56Screen(props: E56ScreenProps) {
               {props.done.label}
             </Button>
           </div>
+          {props.notice}
           <section className="e56-panel">
             <h2>{props.views.title}</h2>
+            {props.views.page && <SelectField {...props.views.page} />}
             <SelectField {...props.views.select} />
             {props.views.name && <TextField {...props.views.name} />}
-            {props.views.save && (
-              <Button
-                variant="secondary"
-                onPress={props.views.save.onPress}
-                isDisabled={props.views.save.disabled}
-              >
-                {props.views.save.label}
-              </Button>
-            )}
+            <div className="e56-actions">
+              {[props.views.save, props.views.makeDefault, props.views.remove].map(
+                (action, index) =>
+                  action && (
+                    <Button
+                      key={index}
+                      variant="secondary"
+                      onPress={action.onPress}
+                      isDisabled={action.disabled}
+                    >
+                      {action.label}
+                    </Button>
+                  ),
+              )}
+            </div>
           </section>
           <div className="e56-columns">
             <section className="e56-panel">
               <h2>{props.active.title}</h2>
+              {props.active.cards.length === 0 && props.active.empty && <p>{props.active.empty}</p>}
               <ol className="e56-cards">
                 {props.active.cards.map((card, index) => (
                   <li

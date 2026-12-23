@@ -12,6 +12,8 @@ export interface SearchLabels {
   category: string;
   all: string;
   categories: Record<SearchType, string>;
+  /** The server sends the kind of an ingredient (`hop`) as the second line. */
+  ingredientKinds: Readonly<Record<string, string>>;
   initial: string;
   loading: string;
   empty: string;
@@ -192,7 +194,11 @@ export default function SearchScreen({ workspaceId, labels, onSelect }: SearchSc
                       {item.subtitle && (
                         <>
                           {' '}
-                          <span>{item.subtitle}</span>
+                          <span>
+                            {item.type === 'ingredient'
+                              ? (labels.ingredientKinds[item.subtitle] ?? item.subtitle)
+                              : item.subtitle}
+                          </span>
                         </>
                       )}
                     </button>

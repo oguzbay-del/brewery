@@ -115,6 +115,12 @@
   list-style: none;
 }
 
+.app-shell__settings-list a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+}
+
 .app-shell > .kit-inspector-panel {
   grid-area: inspector;
   border-inline-start: 1px solid var(--sep);
@@ -185,6 +191,13 @@
 .app-shell__nav-mark {
   color: var(--label2);
   font-size: 0.875em;
+}
+
+.app-shell__nav-shortcut {
+  margin-inline-start: var(--space-2);
+  color: var(--label2);
+  font-family: inherit;
+  font-size: 0.75em;
 }
 
 .module-message,

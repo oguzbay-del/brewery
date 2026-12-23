@@ -1,0 +1,2 @@
+GET /v1/workspaces/{ws}/search?q=zeytin 404
+GET /v1/workspaces/{ws}/search?q=zeytin 404

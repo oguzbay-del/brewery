@@ -3,6 +3,7 @@ import { apiFetch } from '../../api/client';
 
 export type Batch = components['schemas']['Batch'];
 export type NewBatch = components['schemas']['NewBatch'];
+export type ShoppingResult = components['schemas']['ShoppingResult'];
 export type RecipeVersion = { id: string; number: number; status: string };
 
 function base(workspaceId: string): string {
@@ -51,5 +52,24 @@ export function createBatch(
     method: 'POST',
     body,
     idempotencyKey,
+  });
+}
+
+/**
+ * `shopping_from_recipe`: the server scales the recipe amounts to the batch volume and subtracts
+ * the stock on hand. An empty volume keeps the volume of the recipe.
+ */
+export function shoppingFromRecipe(
+  workspaceId: string,
+  recipeVersionId: string,
+  batchVolumeL: number | undefined,
+): Promise<ShoppingResult> {
+  return apiFetch(`${base(workspaceId)}/shopping-list/from-recipe`, {
+    method: 'POST',
+    body: {
+      recipe_version_id: recipeVersionId,
+      ...(batchVolumeL === undefined ? {} : { batch_volume_l: batchVolumeL }),
+    },
+    idempotencyKey: crypto.randomUUID(),
   });
 }

@@ -16,6 +16,7 @@ const labels: SearchLabels = {
   category: 'Category',
   all: 'All',
   categories: { recipe: 'Recipes', batch: 'Batches', ingredient: 'Ingredients', stock: 'Stock' },
+  ingredientKinds: { hop: 'Hops' },
   initial: 'Enter a query',
   loading: 'Loading',
   empty: 'No results',
@@ -113,6 +114,34 @@ describe('SearchScreen', () => {
     expect(onSelect).toHaveBeenCalledWith(items[1]);
     fireEvent.keyDown(second, { key: 'Escape' });
     expect(input).toHaveFocus();
+  });
+
+  it('shows the kind of an ingredient with its label', async () => {
+    api.searchWorkspace.mockResolvedValue({
+      items: [
+        {
+          id: '0192f1c0-7a3b-7000-8000-000000000005',
+          type: 'ingredient',
+          title: 'Citra',
+          subtitle: 'hop',
+          rank: 1,
+        },
+        {
+          id: '0192f1c0-7a3b-7000-8000-000000000006',
+          type: 'batch',
+          title: 'Ale',
+          subtitle: 'hop',
+          rank: 0.5,
+        },
+      ],
+    });
+    render(<SearchScreen workspaceId="ws" labels={labels} onSelect={vi.fn()} />);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Query' }), {
+      target: { value: 'citra' },
+    });
+    await finishDebounce();
+    expect(screen.getByRole('button', { name: 'Citra Hops' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ale hop' })).toBeInTheDocument();
   });
 
   it('sends category changes and shows the empty state', async () => {

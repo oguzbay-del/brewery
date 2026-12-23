@@ -302,7 +302,7 @@ pub struct VersionInput {
     pub boil_volume_l: Option<f64>,
     /// Boil time, minutes.
     pub boil_time_min: Option<f64>,
-    /// Brewhouse efficiency, percent.
+    /// Brewhouse efficiency, percent. Missing: the value of the equipment, else 72.
     pub efficiency_pct: Option<f64>,
     /// Target OG, SG.
     pub target_og_sg: Option<f64>,
@@ -581,6 +581,10 @@ async fn equipment_snapshot(tx: &mut PgConnection, id: Uuid) -> ApiResult<Value>
     Ok(row)
 }
 
+/// Brewhouse efficiency of a version without an efficiency and without equipment (#1890, K57):
+/// the BeerSmith default, also the efficiency of the worked examples in `formuller/01`.
+const DEFAULT_EFFICIENCY_PCT: f64 = 72.0;
+
 /// Header of a version with the defaults filled.
 struct Header {
     kind: String,
@@ -626,7 +630,7 @@ async fn resolve_header(
     let efficiency_pct = input
         .efficiency_pct
         .or_else(|| from_eq("efficiency_pct"))
-        .ok_or_else(|| issue("/efficiency_pct", "required"))?;
+        .unwrap_or(DEFAULT_EFFICIENCY_PCT);
     Ok(Header {
         kind,
         style_id: input.style_id,
