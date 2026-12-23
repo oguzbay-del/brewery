@@ -65,14 +65,19 @@ struct RecipeReaderView: View {
 
 /// The detail of a recipe row: the editor on the iPad, the read-only reader on the iPhone.
 /// The device split is a layout rule; the server checks every permission.
+/// `live` gives the iPad editor the recipe tools (E47, E51, E38, E18). `nil` hides the tools.
 struct RecipeDetailView: View {
     let service: any RecipeEditorService
     let recipeID: String
     let isPad: Bool
+    var live: AppLive? = nil
 
     var body: some View {
         if isPad {
-            IPadRecipeEditorView(store: RecipeEditorStore(service: service, recipeID: recipeID, allowsEditing: true))
+            IPadRecipeEditorView(
+                store: RecipeEditorStore(service: service, recipeID: recipeID, allowsEditing: true),
+                live: live
+            )
         } else {
             RecipeReaderView(store: RecipeEditorStore(service: service, recipeID: recipeID, allowsEditing: false))
         }

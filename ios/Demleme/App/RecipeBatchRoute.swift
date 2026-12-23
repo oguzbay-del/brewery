@@ -97,7 +97,8 @@ struct RecipeBatchRoute: View {
                 RecipeDetailView(
                     service: service,
                     recipeID: item.id,
-                    isPad: UIDevice.current.userInterfaceIdiom == .pad
+                    isPad: UIDevice.current.userInterfaceIdiom == .pad,
+                    live: live
                 )
             )
         }
