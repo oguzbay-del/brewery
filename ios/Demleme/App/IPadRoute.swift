@@ -40,6 +40,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case equipment // E29
     case devices // E30
     case invitations // E41
+    case connectedApps // E08
     case account // E62
     case support // E63
     case deviations // E43
@@ -151,6 +152,12 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .invitations: IPadRouteInfo(
             screenKeys: "E41", section: .workspace, systemImage: "person.badge.plus", moduleID: "team",
             titleKey: "invitation.title", english: "Invite user", turkish: "Kullanıcı davet et"
+        ),
+        .connectedApps: IPadRouteInfo(
+            screenKeys: "E08", section: .workspace, systemImage: "link", moduleID: nil,
+            titleKey: "connected_apps.title",
+            english: "Connected apps", turkish: "Bağlı uygulamalar",
+            ownsNavigation: true
         ),
         .account: IPadRouteInfo(
             screenKeys: "E62", section: .workspace, systemImage: "person.crop.circle", moduleID: nil,
