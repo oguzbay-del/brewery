@@ -16,6 +16,8 @@ struct RecipeBatchRoute: View {
     /// iPad; on the iPhone only in Home mode (plan › iPhone kapsamı: Ev'de tarif sihirbazı).
     @State private var offersTemplates = false
     @State private var showTemplates = false
+    /// The compact recipe wizard (E01), on the iPhone in Home mode.
+    @State private var showWizard = false
     @State private var refreshCount = 0
 
     private enum Phase {
@@ -47,8 +49,9 @@ struct RecipeBatchRoute: View {
                 onSelect: { _ in },
                 detail: batchSummary
             )
-            .recipeListAction(templateAction, refreshCount: refreshCount)
+            .recipeListAction(recipeActions, refreshCount: refreshCount)
             .sheet(isPresented: $showTemplates) { templateSheet }
+            .sheet(isPresented: $showWizard) { wizardSheet }
         case .noWorkspace:
             ContentUnavailableView(UiText.text("modules.empty"), systemImage: "tray")
                 .accessibilityIdentifier("recipe_batch_route.no_workspace")
@@ -101,16 +104,35 @@ struct RecipeBatchRoute: View {
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
-    private var templateAction: AnyView? {
+    /// The toolbar actions of the recipe list: "start from template", and "new recipe" on the
+    /// iPhone.
+    private var recipeActions: AnyView? {
         guard offersTemplates, live != nil else { return nil }
         return AnyView(
-            Button {
-                showTemplates = true
-            } label: {
-                Label(UiText.text("recipe_wizard.start_template"), systemImage: "doc.on.doc")
+            HStack {
+                if RecipeBatchRoute.offersWizard(isPad: isPad, offersTemplates: offersTemplates) {
+                    Button {
+                        showWizard = true
+                    } label: {
+                        Label(UiText.text("recipe_wizard.title"), systemImage: "plus")
+                    }
+                    .accessibilityIdentifier("recipe_batch_route.new_recipe")
+                }
+                Button {
+                    showTemplates = true
+                } label: {
+                    Label(UiText.text("recipe_wizard.start_template"), systemImage: "doc.on.doc")
+                }
+                .accessibilityIdentifier("recipe_batch_route.start_template")
             }
-            .accessibilityIdentifier("recipe_batch_route.start_template")
         )
+    }
+
+    @ViewBuilder
+    private var wizardSheet: some View {
+        if let live {
+            LivePhoneE01WizardView(api: live.api, workspace: live.workspace) { refreshCount += 1 }
+        }
     }
 
     @ViewBuilder
@@ -154,6 +176,11 @@ extension RecipeBatchRoute {
     /// The device split is a layout rule (plan › iPhone kapsamı); the server checks permissions.
     static func offersTemplates(isPad: Bool, mode: String?) -> Bool {
         isPad || mode == "home"
+    }
+
+    /// The compact wizard is for the iPhone. `offersTemplates` is true there only in Home mode.
+    static func offersWizard(isPad: Bool, offersTemplates: Bool) -> Bool {
+        !isPad && offersTemplates
     }
 }
 

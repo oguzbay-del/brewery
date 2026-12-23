@@ -57,6 +57,9 @@ struct PhoneMoreView: View {
                         loader: LivePhoneE22Loader(api: live.api, workspace: live.workspace)
                     )
                 }
+                link(.e49, systemImage: "cylinder") {
+                    LivePhoneE49Screen(loader: LivePhoneE49Loader(api: live.api, workspace: live.workspace))
+                }
                 link(.e25, systemImage: "allergens") {
                     PhoneLiveCompactDestination(
                         screen: .e25,
@@ -131,6 +134,7 @@ enum PhoneMoreScreen: String, CaseIterable, Sendable {
     case e33
     case e36
     case e48
+    case e49
     case e61
 }
 

@@ -77,6 +77,22 @@ struct PhoneMoreTests {
         #expect(PhoneMoreText.turkish["title_e16"] == "Araçlar")
     }
 
+    @Test("The More list has the E49 tank row")
+    func tankRowExists() {
+        #expect(PhoneMoreScreen.allCases.contains(.e49))
+        #expect(PhoneScreenScope.mode(for: .e49) != .outOfScope)
+        #expect(PhoneMoreText.title(.e49, locale: .en) == "Tank detail")
+        #expect(PhoneMoreText.title(.e49, locale: .tr) == "Tank detayı")
+    }
+
+    @Test("The recipe wizard button is on the iPhone in Home mode only")
+    func wizardButton() {
+        for (isPad, mode, expected) in [(false, "home", true), (false, "business", false), (true, "home", false)] {
+            let templates = RecipeBatchRoute.offersTemplates(isPad: isPad, mode: mode)
+            #expect(RecipeBatchRoute.offersWizard(isPad: isPad, offersTemplates: templates) == expected)
+        }
+    }
+
     @MainActor
     @Test("The E16 model sends the refractometer request to the transport")
     func e16SendsRefractometerRequest() async {
