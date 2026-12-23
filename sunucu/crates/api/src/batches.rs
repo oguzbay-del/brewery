@@ -820,7 +820,9 @@ pub async fn batch_update(
     check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
     })?;
-    if closed(&before) {
+    // The tasting happens after the batch is complete: a note alone stays writable.
+    let tasting_after_completion = note_only && before.stage == "completed";
+    if closed(&before) && !tasting_after_completion {
         return Err(conflict("/stage", "batch_closed"));
     }
     let mut merged = json!({
