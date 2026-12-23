@@ -80,6 +80,11 @@ struct IPadRouteDestination: View {
             IPadE39VesselMoveView(service: LiveIPadE39VesselMoveService(api: api, workspace: workspace))
         case .deviations, .tanks:
             recordScreen(live)
+        case .labelInfo:
+            LabelInformationScreen(
+                key: .e44,
+                service: LiveScanResolveService(api: api, workspace: workspace)
+            )
         default:
             IPadE32CalendarView(service: LiveIPadE32CalendarService(api: api, workspace: workspace))
         }
