@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The recipe tools menu of the editor toolbar: it opens the other recipe screens (E47, E51).
+/// The recipe tools menu of the editor toolbar: it opens the other recipe screens (E47, E51, E38).
 /// Each screen reads the server. The editor calculates nothing.
 struct RecipeEditorToolsMenu: View {
     let live: AppLive
@@ -11,6 +11,7 @@ struct RecipeEditorToolsMenu: View {
         Menu {
             scaleLink
             explanationLink
+            styleFitLink
         } label: {
             Label(RecipeEditorToolsText.tools, systemImage: "wrench.and.screwdriver")
         }
@@ -40,6 +41,20 @@ struct RecipeEditorToolsMenu: View {
         }
         .accessibilityIdentifier("recipe_editor.explanation")
     }
+
+    private var styleFitLink: some View {
+        NavigationLink {
+            IPadE38StyleGuideView(
+                store: IPadE38StyleGuideStore(
+                    service: LiveIPadE38StyleGuideService(api: live.api, workspace: live.workspace),
+                    recipeID: store.recipeID
+                )
+            )
+        } label: {
+            Label(RecipeEditorToolsText.styleFit, systemImage: "ruler")
+        }
+        .accessibilityIdentifier("recipe_editor.style_fit")
+    }
 }
 
 extension IPadRecipeEditorView {
@@ -55,6 +70,7 @@ enum RecipeEditorToolsText {
     static var tools: String { text("tools") }
     static var scale: String { text("scale") }
     static var explanation: String { text("explanation") }
+    static var styleFit: String { text("style_fit") }
 
     static func text(_ key: String, locale: KatalogLocale = .device) -> String {
         let table = locale == .tr ? turkish : english
@@ -65,11 +81,13 @@ enum RecipeEditorToolsText {
         "tools": "Tools",
         "scale": "Scale",
         "explanation": "How it was calculated",
+        "style_fit": "Style fit",
     ]
 
     static let turkish: [String: String] = [
         "tools": "Araçlar",
         "scale": "Ölçekle",
         "explanation": "Nasıl hesaplandı",
+        "style_fit": "Stil uyumu",
     ]
 }
