@@ -1,7 +1,8 @@
 import XCTest
 @testable import Demleme
 
-/// The recipe editor tools menu (E47) shows only with the live services and a loaded document.
+/// The recipe editor tools menu (E47) and the batch entry (E46) show only with the live services and a loaded document.
+@MainActor
 final class RecipeEditorToolsMenuTests: XCTestCase {
     func testMenuIsHiddenWithoutLive() {
         XCTAssertFalse(IPadRecipeEditorView.showsToolsMenu(hasLive: false, hasDocument: true))
@@ -17,5 +18,21 @@ final class RecipeEditorToolsMenuTests: XCTestCase {
 
     func testMenuIsShownWithLiveAndDocument() {
         XCTAssertTrue(IPadRecipeEditorView.showsToolsMenu(hasLive: true, hasDocument: true))
+    }
+
+    func testBatchStartsFromAnApprovedVersion() {
+        XCTAssertTrue(IPadRecipeEditorView.canStartBatch(status: "approved", hasLive: true))
+    }
+
+    func testBatchDoesNotStartFromADraft() {
+        XCTAssertFalse(IPadRecipeEditorView.canStartBatch(status: "draft", hasLive: true))
+    }
+
+    func testBatchDoesNotStartWithoutLive() {
+        XCTAssertFalse(IPadRecipeEditorView.canStartBatch(status: "approved", hasLive: false))
+    }
+
+    func testBatchDoesNotStartWithoutStatus() {
+        XCTAssertFalse(IPadRecipeEditorView.canStartBatch(status: nil, hasLive: true))
     }
 }

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The recipe tools menu of the editor toolbar: it opens the other recipe screens (E47, E51, E38, E18).
+/// The recipe tools menu of the editor toolbar: it opens the other recipe screens (E47, E51, E38, E18, E46).
 /// Each screen reads the server. The editor calculates nothing.
 struct RecipeEditorToolsMenu: View {
     let live: AppLive
@@ -13,6 +13,7 @@ struct RecipeEditorToolsMenu: View {
             explanationLink
             styleFitLink
             compareLink
+            startBatchLink
         } label: {
             Label(RecipeEditorToolsText.tools, systemImage: "wrench.and.screwdriver")
         }
@@ -74,12 +75,33 @@ struct RecipeEditorToolsMenu: View {
             .accessibilityIdentifier("recipe_editor.compare")
         }
     }
+
+    /// `batch_create` accepts only an approved version.
+    @ViewBuilder
+    private var startBatchLink: some View {
+        if IPadRecipeEditorView.canStartBatch(status: document.status, hasLive: true) {
+            NavigationLink {
+                BatchStartScreen(
+                    recipeVersionID: document.id,
+                    service: LiveBatchStartService(api: live.api, workspace: live.workspace)
+                )
+            } label: {
+                Label(ProductScreenCopy.title(.e46), systemImage: "play.circle")
+            }
+            .accessibilityIdentifier("recipe_editor.start_batch")
+        }
+    }
 }
 
 extension IPadRecipeEditorView {
     /// The tools menu shows only when the live services exist and the document is loaded.
     static func showsToolsMenu(hasLive: Bool, hasDocument: Bool) -> Bool {
         hasLive && hasDocument
+    }
+
+    /// The batch start entry shows only with the live services and an approved version.
+    static func canStartBatch(status: String?, hasLive: Bool) -> Bool {
+        hasLive && status == "approved"
     }
 }
 
