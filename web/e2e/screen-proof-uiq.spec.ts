@@ -342,6 +342,15 @@ for (const locale of ['en', 'tr'] as const) {
         await expect(dialog).toHaveCount(0);
         expect(writes).toEqual([]);
       });
+
+      test('E12 recipe water', async ({ page }, testInfo) => {
+        await stubApi(page, locale);
+        await page.goto(`/#/recipes/${versionId}/water`);
+        const main = page.getByRole('main');
+        await expect(main.getByRole('button', { name: text.save })).toBeVisible();
+        await expect(main.getByText(text.estimated)).toBeVisible();
+        await prove(page, testInfo, `e12-${tag}`);
+      });
     });
   }
 }
