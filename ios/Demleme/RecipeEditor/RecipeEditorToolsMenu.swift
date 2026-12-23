@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The recipe tools menu of the editor toolbar: it opens the other recipe screens (E47, E51, E38).
+/// The recipe tools menu of the editor toolbar: it opens the other recipe screens (E47, E51, E38, E18).
 /// Each screen reads the server. The editor calculates nothing.
 struct RecipeEditorToolsMenu: View {
     let live: AppLive
@@ -12,6 +12,7 @@ struct RecipeEditorToolsMenu: View {
             scaleLink
             explanationLink
             styleFitLink
+            compareLink
         } label: {
             Label(RecipeEditorToolsText.tools, systemImage: "wrench.and.screwdriver")
         }
@@ -55,6 +56,24 @@ struct RecipeEditorToolsMenu: View {
         }
         .accessibilityIdentifier("recipe_editor.style_fit")
     }
+
+    /// Compares the approved version with the saved draft. It shows only when both exist.
+    @ViewBuilder
+    private var compareLink: some View {
+        if let approved = store.approvedVersionID, let draft = store.draftVersionID, approved != draft {
+            NavigationLink {
+                IPadE18CompareView(
+                    service: LiveIPadE18CompareService(api: live.api, workspace: live.workspace),
+                    fromVersionID: approved,
+                    toVersionID: draft
+                )
+                .navigationTitle(RecipeEditorToolsText.compare)
+            } label: {
+                Label(RecipeEditorToolsText.compare, systemImage: "arrow.left.arrow.right")
+            }
+            .accessibilityIdentifier("recipe_editor.compare")
+        }
+    }
 }
 
 extension IPadRecipeEditorView {
@@ -71,6 +90,7 @@ enum RecipeEditorToolsText {
     static var scale: String { text("scale") }
     static var explanation: String { text("explanation") }
     static var styleFit: String { text("style_fit") }
+    static var compare: String { text("compare") }
 
     static func text(_ key: String, locale: KatalogLocale = .device) -> String {
         let table = locale == .tr ? turkish : english
@@ -82,6 +102,7 @@ enum RecipeEditorToolsText {
         "scale": "Scale",
         "explanation": "How it was calculated",
         "style_fit": "Style fit",
+        "compare": "Compare versions",
     ]
 
     static let turkish: [String: String] = [
@@ -89,5 +110,6 @@ enum RecipeEditorToolsText {
         "scale": "Ölçekle",
         "explanation": "Nasıl hesaplandı",
         "style_fit": "Stil uyumu",
+        "compare": "Sürümleri karşılaştır",
     ]
 }

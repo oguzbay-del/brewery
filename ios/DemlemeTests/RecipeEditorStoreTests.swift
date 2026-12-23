@@ -142,6 +142,22 @@ struct RecipeEditorStoreTests {
         #expect(store.hasChanges)
     }
 
+    @Test("Load keeps the draft and the approved version ids")
+    func keepsVersionIDs() async {
+        let service = FakeRecipeEditorService()
+        service.header = RecipeHeader(
+            id: "r1", name: "Pale", draftVersionID: "v1", approvedVersionID: "v0", isLocked: false
+        )
+        let store = await loadedStore(service)
+        #expect(store.draftVersionID == "v1")
+        #expect(store.approvedVersionID == "v0")
+        await store.publish(changeNote: nil)
+        #expect(store.draftVersionID == nil)
+        #expect(store.approvedVersionID == "v1")
+        await store.startDraft()
+        #expect(store.draftVersionID == "v2")
+    }
+
     @Test("A recipe without versions shows the empty state")
     func emptyRecipe() async {
         let service = FakeRecipeEditorService()

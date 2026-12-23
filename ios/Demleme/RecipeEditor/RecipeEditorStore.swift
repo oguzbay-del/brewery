@@ -32,6 +32,9 @@ final class RecipeEditorStore {
     private(set) var phase = Phase.loading
     private(set) var writeState = WriteState.idle
     private(set) var recipeName = ""
+    /// The version ids of the recipe record. Publish and new draft keep them current.
+    private(set) var draftVersionID: String?
+    private(set) var approvedVersionID: String?
     private(set) var document: RecipeVersionDocument?
     private(set) var figures: [RecipeFigure] = []
     private(set) var access = RecipeEditorAccess.none
@@ -82,6 +85,8 @@ final class RecipeEditorStore {
             let header = try await service.recipe(id: recipeID)
             recipeName = header.name
             isLocked = header.isLocked
+            draftVersionID = header.draftVersionID
+            approvedVersionID = header.approvedVersionID
             guard let versionID = header.draftVersionID ?? header.approvedVersionID else {
                 phase = .empty
                 return
@@ -178,6 +183,8 @@ final class RecipeEditorStore {
                 changeNote: note?.isEmpty == false ? note : nil
             )
             apply(published)
+            draftVersionID = nil
+            approvedVersionID = published.id
             writeState = .published
             await refreshFigures()
         } catch {
@@ -190,7 +197,9 @@ final class RecipeEditorStore {
         guard canStartDraft else { return }
         writeState = .saving
         do {
-            apply(try await service.startDraft(recipeID: recipeID))
+            let draft = try await service.startDraft(recipeID: recipeID)
+            apply(draft)
+            draftVersionID = draft.id
             writeState = .idle
             await refreshFigures()
         } catch {
