@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { components } from '../../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch } from '../../api/client';
 import { ApiError } from '../../api/errors';
+import { batchStepName } from '../../batches/stepNames';
 import { StateView } from '../../kit';
 import './productionBoard.css';
 
@@ -85,7 +86,7 @@ function BoardContent({ workspaceId, labels }: Omit<ProductionBoardProps, 'allow
                     <li key={JSON.stringify([batch.batch_id, batch.vessel?.id])}>
                       <strong>{batch.recipe_name}</strong>
                       {batch.vessel && <span>{batch.vessel.name}</span>}
-                      {batch.next_step && <span>{batch.next_step}</span>}
+                      {batch.next_step && <span>{batchStepName({ name: batch.next_step })}</span>}
                     </li>
                   ))}
                 </ul>

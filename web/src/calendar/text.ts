@@ -10,6 +10,12 @@ export interface CalendarText {
   to: string;
   planTitle: string;
   recipeVersion: string;
+  chooseRecipe: string;
+  recipesLoading: string;
+  recipesEmpty: string;
+  recipesError: string;
+  approvedVersion: (recipe: string) => string;
+  draftVersion: (recipe: string) => string;
   readyDate: string;
   plan: string;
   brewDate: string;
@@ -26,7 +32,13 @@ const en: CalendarText = {
   from: 'From',
   to: 'To',
   planTitle: 'Backward plan',
-  recipeVersion: 'Recipe version ID',
+  recipeVersion: 'Recipe',
+  chooseRecipe: 'Choose a recipe',
+  recipesLoading: 'Loading recipes.',
+  recipesEmpty: 'No recipes.',
+  recipesError: 'Recipes could not be loaded.',
+  approvedVersion: (recipe) => `${recipe} (approved)`,
+  draftVersion: (recipe) => `${recipe} (draft)`,
   readyDate: 'Ready date',
   plan: 'Plan',
   brewDate: 'Brew date',
@@ -36,19 +48,25 @@ const en: CalendarText = {
 
 const tr: CalendarText = {
   title: 'Takvim',
-  loading: 'Takvim yukleniyor.',
-  error: 'Takvim yuklenemedi.',
+  loading: 'Takvim yükleniyor.',
+  error: 'Takvim yüklenemedi.',
   empty: 'Takvim kaydı yok.',
   retry: 'Tekrar dene',
-  from: 'Baslangic',
-  to: 'Bitis',
+  from: 'Başlangıç',
+  to: 'Bitiş',
   planTitle: 'Geriye plan',
-  recipeVersion: 'Tarif surum kimligi',
-  readyDate: 'Hazir olma tarihi',
+  recipeVersion: 'Tarif',
+  chooseRecipe: 'Tarif seç',
+  recipesLoading: 'Tarifler yükleniyor.',
+  recipesEmpty: 'Tarif yok.',
+  recipesError: 'Tarifler yüklenemedi.',
+  approvedVersion: (recipe) => `${recipe} (onaylı)`,
+  draftVersion: (recipe) => `${recipe} (taslak)`,
+  readyDate: 'Hazır olma tarihi',
   plan: 'Planla',
   brewDate: 'Demleme tarihi',
-  fermentationDays: 'Fermentasyon gunu',
-  conditioningDays: 'Olgunlasma gunu',
+  fermentationDays: 'Fermantasyon günü',
+  conditioningDays: 'Olgunlaşma günü',
 };
 
 export function calendarText(): CalendarText {

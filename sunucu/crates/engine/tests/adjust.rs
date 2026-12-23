@@ -144,6 +144,12 @@ fn ibu_target_matches_scale_bitterness_vectors() {
             &hop_amounts(&out.recipe),
             &nums(&c.beklenen["amounts"]),
         );
+        if status == "ok" {
+            // `reached` tells the truth about the adjusted recipe (#1890).
+            let ibu = hops::recipe_ibu(&out.recipe, eq, r.boil_vol_floz).unwrap();
+            let on_target = (ibu - c.f("target")).abs() < 1e-6;
+            assert_eq!(out.reached, on_target, "{}: IBU {ibu}", label(c));
+        }
         seen += 1;
     }
     assert!(seen > 0, "no scale_bitterness vector with the recipe IBU");
@@ -196,4 +202,36 @@ fn same_og_is_unchanged_and_bad_targets_are_errors() {
     assert!(adjust_to_target(&r, AdjustTarget::Og(0.998), eq).is_err());
     assert!(adjust_to_target(&r, AdjustTarget::Ibu(f64::INFINITY), eq).is_err());
     assert!(adjust_to_target(&r, AdjustTarget::ColorSrm(f64::NAN), eq).is_err());
+}
+
+#[test]
+fn ibu_target_below_the_hopped_extract_is_not_reached() {
+    // #1890, spec 02 §6.1 step 4: `T' = max(target - E, 0)`. The hopped extract gives E IBU and
+    // does not scale, so a target below E sets the hops to zero and stays out of reach.
+    let c = ortak::load("02");
+    let mut r = c
+        .iter()
+        .filter(|c| c.fonk == "scale_bitterness")
+        .map(|c| recipe(c.v("recipe")))
+        .find(|r| hops::recipe_ibu(r, HopEquation::Tinseth, r.boil_vol_floz).is_ok_and(|x| x > 1.0))
+        .expect("a hopped vector recipe");
+    let eq = HopEquation::Tinseth;
+    r.fermentables[0].ibu_gal_per_lb = 10.0;
+    let mut no_hops = r.clone();
+    no_hops.hops.clear();
+    let extract = hops::recipe_ibu(&no_hops, eq, r.boil_vol_floz).unwrap();
+    assert!(extract > 1.0, "{extract}");
+
+    let low = adjust_to_target(&r, AdjustTarget::Ibu(extract / 2.0), eq).unwrap();
+    assert_eq!(low.status, AdjustStatus::Adjusted);
+    let ibu = hops::recipe_ibu(&low.recipe, eq, r.boil_vol_floz).unwrap();
+    assert!((ibu - extract).abs() < 1e-9, "{ibu} != {extract}");
+    assert!(
+        !low.reached,
+        "IBU {ibu} is not the target {}",
+        extract / 2.0
+    );
+
+    let high = adjust_to_target(&r, AdjustTarget::Ibu(extract + 5.0), eq).unwrap();
+    assert!(high.reached);
 }

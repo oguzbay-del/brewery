@@ -1,4 +1,5 @@
 import { apiFetch } from '../api/client';
+import { listRecipes, type Recipe } from '../recipes/list/api';
 
 export interface CalendarStep {
   id?: string;
@@ -51,4 +52,22 @@ export function createBackwardPlan(
     method: 'POST',
     body,
   });
+}
+
+/** All recipes of the workspace for the recipe choice of the backward plan. */
+export async function listPlanRecipes(
+  workspaceId: string,
+  signal?: AbortSignal,
+): Promise<Recipe[]> {
+  const items: Recipe[] = [];
+  const seen = new Set<string>();
+  let cursor: string | undefined;
+  do {
+    const page = await listRecipes(workspaceId, { limit: 200, sort: 'name', cursor }, signal);
+    items.push(...page.items);
+    cursor = page.next_cursor ?? undefined;
+    if (cursor && seen.has(cursor)) throw new Error('The API returned a repeated page cursor.');
+    if (cursor) seen.add(cursor);
+  } while (cursor);
+  return items;
 }

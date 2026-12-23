@@ -31,17 +31,17 @@ const en: SecurityText = {
 };
 
 const tr: SecurityText = {
-  title: 'Giris guvenligi',
+  title: 'Giriş güvenliği',
   sessions: 'Oturumlar',
-  identities: 'Giris kimlikleri',
-  passkeys: 'Passkeyler',
-  loading: 'Guvenlik ayarlari yukleniyor.',
-  error: 'Guvenlik ayarlari yuklenemedi.',
-  empty: 'Kayit yok.',
+  identities: 'Giriş kimlikleri',
+  passkeys: 'Geçiş anahtarları',
+  loading: 'Güvenlik ayarları yükleniyor.',
+  error: 'Güvenlik ayarları yüklenemedi.',
+  empty: 'Kayıt yok.',
   remove: 'Sil',
-  confirmRemove: 'Bu kayit silinsin mi?',
-  current: 'Gecerli oturum',
-  stepUp: 'Yakinda giris yapilmasi gerekli.',
+  confirmRemove: 'Bu kayıt silinsin mi?',
+  current: 'Geçerli oturum',
+  stepUp: 'Yakın zamanda giriş yapmanız gerekiyor.',
   retry: 'Tekrar dene',
 };
 

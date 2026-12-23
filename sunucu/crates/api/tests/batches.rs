@@ -2282,3 +2282,165 @@ async fn batchdeviation_resolve_requires_note_and_permission_and_cannot_reopen(p
 async fn deviation_patch(w: &World, path: &str, body: Value) -> support::Reply {
     call_as(w, w.admin, "PATCH", path, Some(body), &[]).await
 }
+
+/// #1890: a manual measurement uses the same limits as a device reading (`devices::formats`).
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn measurements_outside_the_physical_range_are_rejected(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let batch = start_batch(&w, &version, json!({})).await;
+    let id = batch["id"].as_str().unwrap();
+    for (kind, value, min, max) in [
+        ("sg", 99.0, 0.98, 1.2),
+        ("sg", -1.0, 0.98, 1.2),
+        ("ph", 40.0, 0.0, 14.0),
+        ("temp_c", 250.0, -10.0, 100.0),
+        ("pressure_bar", -0.5, 0.0, 10.0),
+    ] {
+        let r = post_m(&w, id, kind, value, Utc::now()).await;
+        assert_eq!(
+            r.status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{kind} {value}: {}",
+            r.body
+        );
+        assert_eq!(
+            r.body["errors"],
+            json!([{"field": "/items/0/value", "code": "out_of_range",
+                "params": {"min": min, "max": max}}])
+        );
+    }
+    // The limits are valid values.
+    for (kind, value) in [
+        ("sg", 0.98),
+        ("sg", 1.2),
+        ("ph", 0.0),
+        ("ph", 14.0),
+        ("temp_c", 100.0),
+        ("volume_l", 5000.0),
+        ("abv_pct", 5.2),
+    ] {
+        let r = post_m(&w, id, kind, value, Utc::now()).await;
+        assert_eq!(r.status, StatusCode::OK, "{kind} {value}: {}", r.body);
+    }
+}
+
+/// #1890: a new save of an actual amount keeps the note of the open deviation, and the same
+/// amount does not open a resolved deviation again.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn saving_an_actual_keeps_the_deviation_note_and_resolution(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let v = get(&w, &format!("/recipe-versions/{version}")).await.body;
+    let malt = v["fermentables"][0]["id"].as_str().unwrap();
+    let batch = start_batch(&w, &version, json!({})).await;
+    let id = batch["id"].as_str().unwrap();
+    let list = format!("/batches/{id}/deviations");
+
+    assert_eq!(put_actual(&w, id, malt, 4.95).await.status, StatusCode::OK);
+    let first = get(&w, &list).await.body["items"][0].clone();
+    let path = format!("{list}/{}", first["id"].as_str().unwrap());
+    let noted = deviation_patch(&w, &path, json!({"note": "Check the scale"})).await;
+    assert_eq!(noted.status, StatusCode::OK, "{}", noted.body);
+
+    // The same amount and a changed amount keep the open record and its note.
+    for (amount, percent, severity) in [(4.95, 10.0, "minor"), (4.77, 6.0, "info")] {
+        assert_eq!(
+            put_actual(&w, id, malt, amount).await.status,
+            StatusCode::OK
+        );
+        let items = get(&w, &list).await.body["items"].clone();
+        assert_eq!(items.as_array().unwrap().len(), 1, "{items}");
+        assert_eq!(items[0]["id"], first["id"]);
+        assert_eq!(items[0]["note"], "Check the scale");
+        assert_eq!(items[0]["opened_at"], first["opened_at"]);
+        assert!((items[0]["percent"].as_f64().unwrap() - percent).abs() < 1e-6);
+        let stored: (String, String) =
+            sqlx::query_as("SELECT severity, description FROM deviations WHERE id = $1::uuid")
+                .bind(first["id"].as_str())
+                .fetch_one(&pool)
+                .await
+                .unwrap();
+        assert_eq!(stored.0, severity);
+        assert!(
+            stored.1.contains(&format!("{percent:+.1} percent")),
+            "{}",
+            stored.1
+        );
+    }
+
+    let resolved = deviation_patch(
+        &w,
+        &path,
+        json!({"status": "resolved", "note": "Scale fixed"}),
+    )
+    .await;
+    assert_eq!(resolved.status, StatusCode::OK, "{}", resolved.body);
+    // The same amount again: the resolution stays, no new record opens.
+    assert_eq!(put_actual(&w, id, malt, 4.77).await.status, StatusCode::OK);
+    let items = get(&w, &list).await.body["items"].clone();
+    assert_eq!(items, json!([resolved.body]));
+    // Another amount with a deviation is a new record.
+    assert_eq!(put_actual(&w, id, malt, 5.4).await.status, StatusCode::OK);
+    let open = get(&w, &format!("{list}?status=open")).await.body["items"].clone();
+    assert_eq!(open.as_array().unwrap().len(), 1, "{open}");
+    assert_ne!(open[0]["id"], first["id"]);
+    assert_eq!(open[0]["note"], Value::Null);
+}
+
+/// #1890: a patch writes `updated_by`, and `note: null` clears the note (RFC 7396).
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn deviation_patch_writes_the_user_and_null_clears_the_note(pool: PgPool) {
+    let w = world(&pool).await;
+    w.auth.add(w.other, w.ws, &["recipe.view", "batch.record"]);
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let v = get(&w, &format!("/recipe-versions/{version}")).await.body;
+    let malt = v["fermentables"][0]["id"].as_str().unwrap();
+    let batch = start_batch(&w, &version, json!({})).await;
+    let id = batch["id"].as_str().unwrap();
+    assert_eq!(put_actual(&w, id, malt, 4.95).await.status, StatusCode::OK);
+    let list = format!("/batches/{id}/deviations");
+    let deviation = get(&w, &list).await.body["items"][0]["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let path = format!("{list}/{deviation}");
+    let noted = call_as(
+        &w,
+        w.other,
+        "PATCH",
+        &path,
+        Some(json!({"note": "Check"})),
+        &[],
+    )
+    .await;
+    assert_eq!(noted.status, StatusCode::OK, "{}", noted.body);
+    let updated_by: Option<Uuid> =
+        sqlx::query_scalar("SELECT updated_by FROM deviations WHERE id = $1::uuid")
+            .bind(&deviation)
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(updated_by, Some(w.other));
+
+    // A patch without the member keeps the note; `null` clears it.
+    let kept = deviation_patch(&w, &path, json!({"status": "open"})).await;
+    assert_eq!(kept.body["note"], "Check", "{}", kept.body);
+    let cleared = deviation_patch(&w, &path, json!({"note": null})).await;
+    assert_eq!(cleared.status, StatusCode::OK, "{}", cleared.body);
+    assert_eq!(cleared.body["note"], Value::Null);
+    // A resolution still needs a note, and its note is final.
+    let missing = deviation_patch(&w, &path, json!({"status": "resolved", "note": null})).await;
+    assert_eq!(missing.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(missing.body["errors"][0]["field"], "/note");
+    let done = deviation_patch(&w, &path, json!({"status": "resolved", "note": "Done"})).await;
+    assert_eq!(done.status, StatusCode::OK, "{}", done.body);
+    let erased = deviation_patch(&w, &path, json!({"note": null})).await;
+    assert_eq!(
+        erased.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        erased.body
+    );
+    assert_eq!(erased.body["errors"][0]["code"], "resolved_read_only");
+}

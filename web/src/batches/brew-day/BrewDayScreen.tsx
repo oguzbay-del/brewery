@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError, StaleVersionError } from '../../api/errors';
 import { Callout, StateView, StatusBadge } from '../../kit';
+import { batchStepName } from '../stepNames';
 import {
   getBrewDayPackage,
   listBrewDaySteps,
@@ -314,7 +315,7 @@ export function BrewDayScreen({
                 <h2 id={activeTitleId}>{labels.activeStep}</h2>
                 {focusedStep && (
                   <>
-                    <h3>{focusedStep.name}</h3>
+                    <h3>{batchStepName(focusedStep)}</h3>
                     <StatusBadge
                       tone={statusTone(focusedStep.status)}
                       label={
@@ -349,7 +350,7 @@ export function BrewDayScreen({
                       <li key={step.id} data-status={step.status}>
                         <div className="brew-day__step">
                           <div className="brew-day__step-copy">
-                            <span className="brew-day__step-name">{step.name}</span>
+                            <span className="brew-day__step-name">{batchStepName(step)}</span>
                             <StatusBadge
                               tone={statusTone(step.status)}
                               label={

@@ -51,6 +51,14 @@ function display(value: unknown): string {
   return '–';
 }
 
+/** IBU and SRM show one decimal; every other server value stays as it is. */
+function displayResult(field: (typeof resultFields)[number], value: unknown): string {
+  if ((field === 'ibu' || field === 'color_srm') && typeof value === 'number') {
+    return display(Math.round(value * 10) / 10);
+  }
+  return display(value);
+}
+
 export default function HowCalculated({
   workspaceId,
   versionId,
@@ -127,7 +135,7 @@ export default function HowCalculated({
               return (
                 <div key={field}>
                   <dt>{labels.results[field]}</dt>
-                  <dd>{display(summary[field])}</dd>
+                  <dd>{displayResult(field, summary[field])}</dd>
                 </div>
               );
             })}

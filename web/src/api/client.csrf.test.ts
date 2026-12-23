@@ -1,11 +1,31 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { components } from '../../../sozlesme/istemci/typescript/src/schema';
 import { apiFetch, CSRF_HEADER, setCsrfToken } from './client';
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+type SessionInfo = components['schemas']['SessionInfo'];
+
+/** The part of `SessionInfo` that the client reads, typed from the contract. */
+function session(token: string, user = 'u1') {
+  return {
+    session: { csrf_token: token } satisfies Partial<SessionInfo['session']>,
+    user: { id: user } satisfies Partial<SessionInfo['user']>,
+  };
+}
+
+/** The server answer for a refused token (`check_csrf` writes the name in lower case). */
+function refused(): Response {
+  return json(403, {
+    code: 'forbidden',
+    request_id: 'r1',
+    errors: [{ field: 'x-csrf-token', code: 'csrf_invalid' }],
   });
 }
 
@@ -28,7 +48,7 @@ describe('CSRF token of a cookie session', () => {
   });
 
   it('keeps the token from GET /v1/me/session and sends it on a write', async () => {
-    fetchMock.mockResolvedValueOnce(json(200, { id: 's1', csrf_token: 'tok-1' }));
+    fetchMock.mockResolvedValueOnce(json(200, session('tok-1')));
     await apiFetch('/v1/me/session');
     fetchMock.mockResolvedValueOnce(json(201, { id: 'w1' }));
     await apiFetch('/v1/workspaces', { body: { name: 'Home' } });
@@ -36,7 +56,7 @@ describe('CSRF token of a cookie session', () => {
   });
 
   it('keeps the token from a sign-in answer and sends none on the sign-in itself', async () => {
-    fetchMock.mockResolvedValueOnce(json(200, { session: { id: 's2', csrf_token: 'tok-2' } }));
+    fetchMock.mockResolvedValueOnce(json(200, session('tok-2')));
     await apiFetch('/v1/auth/email/verify', { body: { token: 'x' } });
     expect(sentHeader(fetchMock.mock.calls[0])).toBeNull();
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
@@ -54,14 +74,8 @@ describe('CSRF token of a cookie session', () => {
   it('reads the session once and repeats a write that the server refused for the token', async () => {
     setCsrfToken('old');
     fetchMock
-      .mockResolvedValueOnce(
-        json(403, {
-          code: 'forbidden',
-          request_id: 'r1',
-          errors: [{ field: CSRF_HEADER, code: 'csrf_invalid' }],
-        }),
-      )
-      .mockResolvedValueOnce(json(200, { id: 's4', csrf_token: 'new' }))
+      .mockResolvedValueOnce(refused())
+      .mockResolvedValueOnce(json(200, session('new')))
       .mockResolvedValueOnce(json(201, { id: 'w2' }));
     await expect(apiFetch('/v1/workspaces', { body: { name: 'B' } })).resolves.toEqual({
       id: 'w2',
@@ -71,16 +85,39 @@ describe('CSRF token of a cookie session', () => {
     expect(sentHeader(fetchMock.mock.calls[2])).toBe('new');
   });
 
-  it('does not repeat a write a second time', async () => {
-    const refused = () =>
-      json(403, {
-        code: 'forbidden',
-        request_id: 'r2',
-        errors: [{ field: CSRF_HEADER, code: 'csrf_invalid' }],
-      });
+  it('reads the token after a page load before the repeat of a write', async () => {
     fetchMock
       .mockResolvedValueOnce(refused())
-      .mockResolvedValueOnce(json(200, { id: 's5', csrf_token: 'tok-5' }))
+      .mockResolvedValueOnce(json(200, session('tok-4')))
+      .mockResolvedValueOnce(json(201, { id: 'w3' }));
+    await apiFetch('/v1/workspaces', { body: { name: 'D' } });
+    expect(sentHeader(fetchMock.mock.calls[2])).toBe('tok-4');
+  });
+
+  it('replaces a stale token of the caller in the repeat', async () => {
+    fetchMock
+      .mockResolvedValueOnce(refused())
+      .mockResolvedValueOnce(json(200, session('fresh')))
+      .mockResolvedValueOnce(json(200, {}));
+    await apiFetch('/v1/billing/portal', { body: {}, headers: { [CSRF_HEADER]: 'stale' } });
+    expect(sentHeader(fetchMock.mock.calls[2])).toBe('fresh');
+  });
+
+  it('does not repeat a write when another user signed in', async () => {
+    fetchMock.mockResolvedValueOnce(json(200, session('tok-a', 'user-a')));
+    await apiFetch('/v1/me/session');
+    fetchMock
+      .mockResolvedValueOnce(refused())
+      .mockResolvedValueOnce(json(200, session('tok-b', 'user-b')));
+    await expect(apiFetch('/v1/me/deletion', { body: {} })).rejects.toMatchObject({ status: 403 });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not repeat a write a second time', async () => {
+    setCsrfToken('old');
+    fetchMock
+      .mockResolvedValueOnce(refused())
+      .mockResolvedValueOnce(json(200, session('tok-5')))
       .mockResolvedValueOnce(refused());
     await expect(apiFetch('/v1/workspaces', { body: { name: 'C' } })).rejects.toMatchObject({
       status: 403,

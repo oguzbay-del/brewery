@@ -1708,3 +1708,59 @@ async fn adjust_previews_amounts_for_a_target_and_saves_nothing(pool: PgPool) {
     let after = get(&w, &format!("/recipe-versions/{v}")).await;
     assert_eq!(after.body["fermentables"][0]["amount_kg"], 4.5);
 }
+
+async fn draft_of(w: &domain::World, body: Value) -> String {
+    let r = post(w, "/recipes", body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    r.body["draft_version_id"].as_str().unwrap().to_owned()
+}
+
+async fn calculated(w: &domain::World, version: &str) -> Value {
+    let c = post(
+        w,
+        &format!("/recipe-versions/{version}/calculate"),
+        json!({}),
+    )
+    .await;
+    assert_eq!(c.status, StatusCode::OK, "{}", c.body);
+    c.body
+}
+
+fn f(v: &Value) -> f64 {
+    v.as_f64().unwrap_or_else(|| panic!("no number: {v}"))
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn scaled_summary_agrees_with_ibu_reached(pool: PgPool) {
+    // #1890: the scaling and the summary use the same boil volume of the target equipment, also
+    // when the source version sets no boil volume.
+    let w = world(&pool).await;
+    let mut body = ipa();
+    body["version"]
+        .as_object_mut()
+        .unwrap()
+        .remove("boil_volume_l");
+    let v = draft_of(&w, body).await;
+    let source = calculated(&w, &v).await;
+    for (name, boil) in [("Planned boil", None), ("Set boil", Some(50.0))] {
+        let mut eq = json!({"name": name, "batch_volume_l": 40.0, "efficiency_pct": 78.0,
+            "trub_loss_l": 2.0, "boil_off_l_per_h": 6.0, "cooling_shrinkage_pct": 4.0,
+            "boil_time_min": 60.0});
+        if let Some(b) = boil {
+            eq["boil_volume_l"] = json!(b);
+        }
+        let eq = post(&w, "/equipment", eq).await;
+        assert_eq!(eq.status, StatusCode::CREATED, "{}", eq.body);
+        let s = post(
+            &w,
+            &format!("/recipe-versions/{v}/scale"),
+            json!({"equipment_id": eq.body["id"]}),
+        )
+        .await;
+        assert_eq!(s.status, StatusCode::OK, "{}", s.body);
+        assert_eq!(s.body["ibu_reached"], true);
+        let (got, want) = (f(&s.body["summary"]["ibu"]), f(&source["ibu"]));
+        assert!((got - want).abs() < 1e-4, "{name}: {got} != {want}");
+        assert_eq!(s.body["boil_volume_l"], json!(boil), "{name}");
+    }
+}

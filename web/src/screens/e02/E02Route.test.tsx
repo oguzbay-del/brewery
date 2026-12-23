@@ -28,6 +28,7 @@ vi.mock('../../recipes/draft/api', () => ({
   newIdempotencyKey: vi.fn(() => 'key-1'),
 }));
 vi.mock('../../recipes/draft/lines/api', () => ({ searchIngredients: vi.fn() }));
+vi.mock('../../recipes/wizard/api', () => ({ listRecipeWizardOptions: vi.fn() }));
 vi.mock('./api', () => ({
   getVersionWithEtag: vi.fn(),
   createDraft: vi.fn(),
@@ -64,6 +65,7 @@ vi.mock('../../recipes/editor/RecipeVersionReader', async () => {
 
 import { calculateRecipeDraft, updateRecipeDraft } from '../../recipes/draft/api';
 import { getRecipe } from '../../recipes/editor/api';
+import { listRecipeWizardOptions, type RecipeWizardOptions } from '../../recipes/wizard/api';
 import { createDraft, getVersionWithEtag, publishVersion } from './api';
 import { E02Route, editPermission, versionInputOf } from './E02Route';
 
@@ -111,6 +113,8 @@ function renderRoute() {
 
 beforeEach(() => {
   vi.mocked(getRecipe).mockReset();
+  vi.mocked(listRecipeWizardOptions).mockReset();
+  vi.mocked(listRecipeWizardOptions).mockRejectedValue(new Error('no options'));
   vi.mocked(getVersionWithEtag).mockReset();
   vi.mocked(createDraft).mockReset();
   vi.mocked(updateRecipeDraft).mockReset();
@@ -137,7 +141,12 @@ describe('E02Route', () => {
     vi.mocked(getRecipe).mockResolvedValue(recipe('version-1'));
     vi.mocked(getVersionWithEtag).mockResolvedValue({ version: draftVersion, etag: '"3"' });
     vi.mocked(updateRecipeDraft).mockResolvedValue({ body: {}, etag: '"4"' });
-    vi.mocked(calculateRecipeDraft).mockResolvedValue({ og_sg: 1.052, ibu: 38, abv_pct: 5.4 });
+    vi.mocked(calculateRecipeDraft).mockResolvedValue({
+      og_sg: 1.052,
+      ibu: 38.127,
+      color_srm: 7.261,
+      abv_pct: 5.4,
+    });
     renderRoute();
 
     fireEvent.click(
@@ -166,8 +175,49 @@ describe('E02Route', () => {
     const result = await screen.findByRole('region', { name: text.calculationHeading });
     expect(calculateRecipeDraft).toHaveBeenCalledWith('ws-1', 'version-1', expect.anything());
     expect(result).toHaveTextContent('1.052');
-    expect(result).toHaveTextContent('38');
+    // IBU and SRM show one decimal.
+    expect(within(result).getByText('38.1')).toBeInTheDocument();
+    expect(within(result).getByText('7.3')).toBeInTheDocument();
     expect(result).toHaveTextContent('5.4');
+  });
+
+  it('offers style and equipment by name and saves the selected ID', async () => {
+    vi.mocked(getRecipe).mockResolvedValue(recipe('version-1'));
+    vi.mocked(getVersionWithEtag).mockResolvedValue({
+      version: { ...draftVersion, style_id: 'removed-style' } as RecipeVersion,
+      etag: '"3"',
+    });
+    vi.mocked(updateRecipeDraft).mockResolvedValue({ body: {}, etag: '"4"' });
+    vi.mocked(listRecipeWizardOptions).mockResolvedValue({
+      equipment: [{ id: 'eq-1', name: 'Kettle 30 L' }],
+      styleGuides: [{ id: 'g-1', name: 'BJCP' }],
+      styles: [{ id: 's-1', guide_id: 'g-1', code: '18B', name: 'American Pale Ale' }],
+    } as unknown as RecipeWizardOptions);
+    renderRoute();
+
+    const equipment = await screen.findByRole('combobox', {
+      name: translate('ui.recipe_wizard.equipment_label', 'en'),
+    });
+    const style = screen.getByRole('combobox', {
+      name: translate('ui.recipe_wizard.style_label', 'en'),
+    });
+    expect(
+      within(style).getByRole('option', { name: 'BJCP · 18B · American Pale Ale' }),
+    ).toHaveValue('s-1');
+    // A stored style that the list does not contain stays selected.
+    expect(style).toHaveValue('removed-style');
+
+    fireEvent.change(equipment, { target: { value: 'eq-1' } });
+    fireEvent.click(screen.getByRole('button', { name: draftLabels.save }));
+    await waitFor(() => expect(updateRecipeDraft).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(updateRecipeDraft).mock.calls[0]?.[2]).toEqual({ equipment_id: 'eq-1' });
+  });
+
+  it('keeps the ID fields when the names cannot be loaded', async () => {
+    vi.mocked(getRecipe).mockResolvedValue(recipe('version-1'));
+    vi.mocked(getVersionWithEtag).mockResolvedValue({ version: draftVersion, etag: '"3"' });
+    renderRoute();
+    expect(await screen.findByRole('textbox', { name: draftLabels.equipmentId })).toBeEnabled();
   });
 
   it('publishes the saved draft and then offers the batch start', async () => {
