@@ -19,8 +19,12 @@ public struct APIRequestContext: Sendable, Equatable {
 public final class APIResponseCapture: Sendable {
     private let stored = Mutex<Data?>(nil)
     private let storedETag = Mutex<String?>(nil)
+    private let storedError = Mutex<Data?>(nil)
 
     public init() {}
+
+    /// Raw body of the last error response, if any. A `422` body names the rejected fields.
+    public var errorBody: Data? { storedError.withLock { $0 } }
 
     /// Raw body of the last successful response, if any.
     public var data: Data? { stored.withLock { $0 } }
@@ -30,6 +34,10 @@ public final class APIResponseCapture: Sendable {
 
     func store(_ data: Data) {
         stored.withLock { $0 = data }
+    }
+
+    func store(errorBody: Data) {
+        storedError.withLock { $0 = errorBody }
     }
 
     func store(etag: String?) {
@@ -85,6 +93,7 @@ public struct APIHeadersMiddleware: ClientMiddleware {
         if let responseBody {
             data = (try? await Data(collecting: responseBody, upTo: Self.maxErrorBodyBytes)) ?? Data()
         }
+        APIResponseCapture.current?.store(errorBody: data)
         throw APIError.make(
             status: response.status.code,
             body: data,

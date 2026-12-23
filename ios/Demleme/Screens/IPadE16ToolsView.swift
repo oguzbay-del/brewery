@@ -46,7 +46,7 @@ struct IPadE16ToolsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Picker(UiText.text("equipment.method"), selection: $draft.tool) {
                 ForEach(IPadToolKind.allCases) { kind in
-                    Text(UiText.text(kind.titleKey)).tag(kind)
+                    Text(IPadE16Text.text("tool.\(kind.rawValue)")).tag(kind)
                 }
             }
             .pickerStyle(.menu)
@@ -60,76 +60,100 @@ struct IPadE16ToolsView: View {
 
     // MARK: - Input
 
-    @ViewBuilder private var inputs: some View {
-        switch draft.tool {
-        case .refractometerUnfermented:
-            numberField("fermentation.value_label", unitCode: "brix", text: $draft.reading)
-        case .refractometerFermenting:
-            numberField("fermentation.value_label", unitCode: "brix", text: $draft.reading)
-            numberField("how_calculated.result_og", unitCode: "sg", text: $draft.og)
-        case .carbonation:
-            numberField("equipment.batch_volume", unitCode: "l", text: $draft.volume)
-            numberField("recipe_draft.target_co2", unitCode: "vol", text: $draft.co2)
-            numberField("mash_profiles.temperature", unitCode: "c", text: $draft.temperature)
-        case .dilution:
-            numberField("equipment.batch_volume", unitCode: "l", text: $draft.volume)
-            numberField("how_calculated.result_og", unitCode: "sg", text: $draft.gravity)
-            numberField("stock_receiving.quantity", unitCode: "l", text: $draft.addedVolume)
-        case .gravityConvert:
-            numberField("fermentation.value_label", unitCode: nil, text: $draft.reading)
-            unitPickers
+    private var inputs: some View {
+        let definition = draft.tool.definition
+        return VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
+            ForEach(definition.fields, id: \.name) { field in
+                numberField(field)
+            }
+            ForEach(definition.choices, id: \.name) { choice in
+                choicePicker(choice)
+            }
+            ForEach(definition.flags, id: \.self) { flag in
+                flagToggle(flag)
+            }
         }
     }
 
-    private func numberField(
-        _ key: String,
-        unitCode: String?,
-        text: Binding<String>
-    ) -> some View {
-        let label = Self.label(key, unitCode: unitCode)
+    private func numberField(_ field: IPadToolField) -> some View {
+        let label = Self.label(field)
         return VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
             Text(label)
                 .font(.footnote)
                 .foregroundStyle(DemlemeColor.label2)
                 .fixedSize(horizontal: false, vertical: true)
-            TextField(label, text: text)
+            TextField(label, text: textBinding(field.input))
                 .keyboardType(.decimalPad)
                 .textFieldStyle(.roundedBorder)
+                .frame(minHeight: 44)
                 .accessibilityLabel(label)
+            fieldError(field.name)
         }
     }
 
-    private var unitPickers: some View {
-        HStack(alignment: .top, spacing: DemlemeMetric.space3) {
-            unitPicker("water_profiles.source", selection: $draft.fromUnit)
-            unitPicker("water_profiles.target", selection: $draft.toUnit)
-        }
+    private func textBinding(_ input: IPadToolInput) -> Binding<String> {
+        Binding(
+            get: { draft.texts[input] ?? "" },
+            set: { draft.texts[input] = $0 }
+        )
     }
 
-    private func unitPicker(_ key: String, selection: Binding<String>) -> some View {
-        let label = UiText.text(key)
+    private func choicePicker(_ choice: IPadToolChoice) -> some View {
+        let label = IPadE16Text.text("field.\(choice.name)")
+        let selection = Binding(
+            get: { draft.choices[choice.name] ?? choice.initial },
+            set: { draft.choices[choice.name] = $0 }
+        )
         return VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
             Text(label)
                 .font(.footnote)
                 .foregroundStyle(DemlemeColor.label2)
                 .fixedSize(horizontal: false, vertical: true)
             Picker(label, selection: selection) {
-                ForEach(Self.unitCodes, id: \.self) { code in
-                    Text(UiText.unitSymbol(code)).tag(code)
+                ForEach(choice.options, id: \.self) { code in
+                    Text(Self.optionLabel(code)).tag(code)
                 }
             }
             .pickerStyle(.menu)
+            .frame(minHeight: 44)
             .accessibilityLabel(label)
+            fieldError(choice.name)
         }
     }
 
-    /// The unit codes of the gravity converter. They are server values, not catalog keys.
-    private static let unitCodes = ["sg", "plato", "brix"]
+    private func flagToggle(_ name: String) -> some View {
+        let value = Binding(
+            get: { draft.flags[name] ?? false },
+            set: { draft.flags[name] = $0 }
+        )
+        return VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
+            Toggle(IPadE16Text.text("field.\(name)"), isOn: value)
+                .frame(minHeight: 44)
+            fieldError(name)
+        }
+    }
 
-    private static func label(_ key: String, unitCode: String?) -> String {
-        let text = UiText.text(key)
-        guard let unitCode else { return text }
-        return "\(text) (\(UiText.unitSymbol(unitCode)))"
+    @ViewBuilder
+    private func fieldError(_ name: String) -> some View {
+        if case .invalid(let fields) = store.phase, fields.contains(name) {
+            Text(IPadE16Text.text("field_invalid"))
+                .font(.footnote)
+                .foregroundStyle(DemlemeColor.label2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private static func label(_ field: IPadToolField) -> String {
+        var text = IPadE16Text.text("field.\(field.name)")
+        if let unitCode = field.unitCode {
+            text += " (\(UiText.unitSymbol(unitCode)))"
+        }
+        return field.isOptional ? "\(text), \(IPadE16Text.text("optional"))" : text
+    }
+
+    /// The gravity units are catalog unit symbols. The other options have screen text.
+    private static func optionLabel(_ code: String) -> String {
+        IPadE16Text.known("option.\(code)") ?? UiText.unitSymbol(code)
     }
 
     // MARK: - Run
@@ -180,6 +204,8 @@ struct IPadE16ToolsView: View {
             )
         case .result(let value):
             resultView(value)
+        case .invalid:
+            StateView(kind: .error, title: UiText.text("how_calculated.error"))
         case .permission:
             StateView(kind: .permission, title: UiText.text("how_calculated.denied"))
         case .failed:
@@ -225,58 +251,25 @@ struct IPadE16ToolsView: View {
 /// The typed input. The view keeps it as form state.
 struct IPadToolDraft: Equatable, Sendable {
     var tool: IPadToolKind = .refractometerUnfermented
-    var reading = ""
-    var og = ""
-    var volume = ""
-    var co2 = ""
-    var temperature = ""
-    var gravity = ""
-    var addedVolume = ""
-    var fromUnit = "sg"
-    var toUnit = "plato"
+    var texts: [IPadToolInput: String] = [:]
+    var choices: [String: String] = [:]
+    var flags: [String: Bool] = [:]
 
     /// Builds the request. Returns nil when a required number is not readable.
     /// This parses the typed text. It does not calculate a result.
     func request() -> IPadToolRequest? {
-        switch tool {
-        case .refractometerUnfermented:
-            guard let reading = Self.number(reading) else { return nil }
-            return IPadToolRequest(tool: tool, numbers: [.reading: reading])
-        case .refractometerFermenting:
-            guard let reading = Self.number(reading), let og = Self.number(og) else { return nil }
-            return IPadToolRequest(tool: tool, numbers: [.reading: reading, .og: og])
-        case .carbonation:
-            guard let volume = Self.number(volume),
-                  let co2 = Self.number(co2),
-                  let temperature = Self.number(temperature)
-            else { return nil }
-            return IPadToolRequest(
-                tool: tool,
-                numbers: [.volume: volume, .co2: co2, .temperature: temperature]
-            )
-        case .dilution:
-            guard let volume = Self.number(volume),
-                  let gravity = Self.number(gravity),
-                  let addedVolume = Self.number(addedVolume)
-            else { return nil }
-            return IPadToolRequest(
-                tool: tool,
-                numbers: [.volume: volume, .gravity: gravity, .addedVolume: addedVolume]
-            )
-        case .gravityConvert:
-            guard let reading = Self.number(reading) else { return nil }
-            return IPadToolRequest(
-                tool: tool,
-                numbers: [.reading: reading],
-                fromUnit: fromUnit,
-                toUnit: toUnit
-            )
+        var numbers: [IPadToolInput: Double] = [:]
+        for field in tool.definition.fields {
+            let typed = (texts[field.input] ?? "").trimmingCharacters(in: .whitespaces)
+            if typed.isEmpty, field.isOptional { continue }
+            guard let number = Self.number(typed) else { return nil }
+            numbers[field.input] = number
         }
+        return IPadToolRequest(tool: tool, numbers: numbers, choices: choices, flags: flags)
     }
 
     /// Reads the typed text as a number. It accepts a comma as the decimal mark.
     private static func number(_ text: String) -> Double? {
-        let normalised = text.replacingOccurrences(of: ",", with: ".")
-        return Double(normalised.trimmingCharacters(in: .whitespaces))
+        Double(text.replacingOccurrences(of: ",", with: "."))
     }
 }
