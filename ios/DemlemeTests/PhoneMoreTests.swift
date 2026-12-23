@@ -85,6 +85,21 @@ struct PhoneMoreTests {
         #expect(PhoneMoreText.title(.e49, locale: .tr) == "Tank detayı")
     }
 
+    @Test("The More list has the E50 lot trace row")
+    func lotTraceRowExists() {
+        #expect(PhoneMoreScreen.allCases.contains(.e50))
+        #expect(PhoneScreenScope.mode(for: .e50) != .outOfScope)
+        #expect(PhoneMoreText.title(.e50, locale: .en) == "Lot traceability")
+        #expect(PhoneMoreText.title(.e50, locale: .tr) == "Lot izlenebilirliği")
+    }
+
+    @Test("The recipe reader link to E51 is in the iPhone scope and has both texts")
+    func explanationLink() {
+        #expect(PhoneScreenScope.mode(for: .e51) != .outOfScope)
+        #expect(PhoneMoreText.text("title_e51", locale: .en) == "Calculation explanation")
+        #expect(PhoneMoreText.text("title_e51", locale: .tr) == "Hesap açıklaması")
+    }
+
     @Test("The recipe wizard button is on the iPhone in Home mode only")
     func wizardButton() {
         for (isPad, mode, expected) in [(false, "home", true), (false, "business", false), (true, "home", false)] {
