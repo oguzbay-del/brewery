@@ -152,6 +152,16 @@ struct IPadRouteTests {
         #expect(!route.title(locale: .tr).isEmpty)
     }
 
+    @Test("Settings > Data is a workspace route with no module")
+    func dataRoute() {
+        let route = IPadRoute.data
+        #expect(route.section == .workspace)
+        #expect(route.moduleID == nil)
+        #expect(!route.ownsNavigation)
+        #expect(route.title(locale: .en) == "Data")
+        #expect(route.title(locale: .tr) == "Veri")
+    }
+
     @Test("E17 ingredient library is a recipe route")
     func ingredientLibraryRoute() {
         let route = IPadRoute.ingredientLibrary

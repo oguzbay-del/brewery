@@ -131,7 +131,7 @@ struct IPadRouteDestination: View {
         }
     }
 
-    /// The delivery and record screens of the workspace section (E42, E57, E59).
+    /// The delivery and record screens of the workspace section (E42, E57, E59, Settings > Data).
     @ViewBuilder
     private func deliveryScreen(_ live: AppLive) -> some View {
         let api = live.api
@@ -141,6 +141,8 @@ struct IPadRouteDestination: View {
             NotificationRoutingScreen(service: LiveNotificationRoutingService(api: api, workspace: workspace))
         case .auditLog:
             AuditRecordScreen(service: LiveAuditLogService(api: api, workspace: workspace))
+        case .data:
+            RecentlyDeletedView(service: LiveRecentlyDeletedService(api: api, workspace: workspace))
         default:
             IPadE59Route(api: api, workspace: workspace)
         }
@@ -167,7 +169,7 @@ struct IPadRouteDestination: View {
             IPadE63Route(api: api, workspace: workspace)
         case .connectedApps:
             IPadE08Route(api: api)
-        case .notificationRouting, .packageDefinitions, .auditLog:
+        case .notificationRouting, .packageDefinitions, .auditLog, .data:
             deliveryScreen(live)
         default:
             IPadE62Route(api: api)
