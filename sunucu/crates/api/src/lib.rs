@@ -31,6 +31,7 @@ pub mod oauth;
 pub mod openapi;
 pub mod pagination;
 pub mod ratelimit;
+pub mod recipe_cost;
 pub mod recipe_org;
 pub mod recipe_templates;
 pub mod recipes;

@@ -40,6 +40,7 @@ pub const MODULES: &[Module] = &[
     crate::billing_api::MODULE,
     crate::recipe_org::MODULE,
     crate::recipes::MODULE,
+    crate::recipe_cost::MODULE,
     crate::recipe_templates::MODULE,
     crate::batches::MODULE,
     crate::dashboard_views::MODULE,

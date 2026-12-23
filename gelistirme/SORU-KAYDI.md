@@ -111,3 +111,8 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 
 - **Decision:** Home gets a box with the drafts and measurements that the connected AI agent added (task M6). Source: owner answer "Evet" in the Claude session of 2026-12-22.
 - **Details that Claude chose (reversible):** only the own agent of the user, the last 30 days, five rows, no box when there is no record.
+
+## 2026-12-23: K58, tarif litre maliyeti API'si (#1878, E02 maliyet satırı)
+
+- **Karar (otomatik kabul, tam yetki 23.12.2026):** (1) Yeni işlem `recipe_version_cost` (`POST …/recipe-versions/{id}/cost`), motorun `BreweryService.BatchCost` işlevini tarif satırlarıyla çağırır. Fiyat: stok lotlarından FIFO (kabul sırası); stokun karşılamadığı kısım son alış fiyatıyla (en yeni lotun birim maliyeti, yoksa malzeme fiyatı, kg başına) ve "tahmini" işaretli (spec 08 §1.2). Tek para birimi: satırların çoğunun para birimi; öteki satırlar `unpriced`. Su, enerji, ambalaj kapalı (08 §1.3 varsayılanı). Litre bölüneni tarifin parti hacmi. Yetki: `recipe.view` ve `cost.view`; OAuth listesine eklenmedi. (2) Genel `tools/batch-cost` aracı; lot ve fiyatları istemci toplar.
+- **Geri alınabilir:** parti hacmi yerine ambalajlanan hacim (05 §5 su planı `bottle_l`) sonra seçilebilir.

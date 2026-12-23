@@ -2627,6 +2627,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/recipe-versions/{id}/cost": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calculates the cost of a recipe version with the engine batch cost: FIFO stock lots, the last
+         *     purchase price for the part that the stock does not cover, cost per litre of the batch volume.
+         */
+        post: operations["recipe_version_cost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/recipe-versions/{id}/publish": {
         parameters: {
             query?: never;
@@ -9481,6 +9501,80 @@ export interface components {
              * @description Record version (`ETag`).
              */
             version: number;
+        };
+        /** @description Cost of one recipe version. */
+        RecipeCost: {
+            /** @description Cost per litre of the batch volume, decimal text with 3 decimals. */
+            cost_per_l?: string | null;
+            /** @description ISO 4217 currency of the money values; `null` when no line has a price. */
+            currency?: string | null;
+            /** @description Engine version; `null` when no line has a price (no engine call). */
+            engine_version?: string | null;
+            /** @description True when one or more lines use a last purchase price. */
+            estimated: boolean;
+            /** @description Sum of the line costs, decimal text with 2 decimals; `null` when no line has a price. */
+            ingredients_cost?: string | null;
+            /** @description The priced lines, in recipe order (fermentables, hops, yeasts, others). */
+            lines: components["schemas"]["RecipeCostLine"][];
+            /**
+             * @description `engine`, `redis` or `database` (where the engine result came from); `null` without an
+             *     engine call.
+             */
+            source?: string | null;
+            /** @description Total cost (ingredients only: water, energy and packaging are off), decimal text. */
+            total_cost?: string | null;
+            /** @description The lines without a cost. */
+            unpriced: components["schemas"]["RecipeCostSkipped"][];
+            /**
+             * Format: double
+             * @description Batch volume of the version, L: the divisor of `cost_per_l`.
+             */
+            volume_l: number;
+        };
+        /** @description One priced line of the recipe cost. */
+        RecipeCostLine: {
+            /** @description Cost of the line, decimal text with 2 decimals (sum of the rounded FIFO rows). */
+            cost: string;
+            /** @description True when a part uses the last purchase price instead of a stock lot. */
+            estimated: boolean;
+            /** @description `fermentable`, `hop`, `yeast` or `misc`. */
+            kind: string;
+            /**
+             * Format: uuid
+             * @description The recipe line.
+             */
+            line_id: string;
+            /**
+             * @description Quantity that neither the stock nor a last purchase price covers, decimal text (`0` when
+             *     covered). This part has no cost.
+             */
+            missing: string;
+            /** @description Name of the line. */
+            name: string;
+            /**
+             * Format: double
+             * @description Quantity of the line in `unit`.
+             */
+            quantity: number;
+            /** @description `kg`, `l` or `count`. */
+            unit: string;
+        };
+        /** @description A recipe line without a cost. */
+        RecipeCostSkipped: {
+            /** @description `fermentable`, `hop`, `yeast` or `misc`. */
+            kind: string;
+            /**
+             * Format: uuid
+             * @description The recipe line.
+             */
+            line_id: string;
+            /** @description Name of the line. */
+            name: string;
+            /**
+             * @description `no_ingredient` (no library or workspace ingredient), `no_price` (no lot cost and no
+             *     ingredient price) or `other_currency` (the price is in another currency).
+             */
+            reason: string;
         };
         /** @description Merge patch of a recipe. */
         RecipePatch: {
@@ -36752,6 +36846,139 @@ export interface operations {
             };
             /** @description Not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    recipe_version_cost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Recipe version */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cost of the version (engine `BatchCost`, spec 08 §1). Needs `recipe.view` and `cost.view`. Money values are decimal text */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "cost_per_l": "1.841",
+                     *       "currency": "USD",
+                     *       "engine_version": "0.1.1",
+                     *       "estimated": true,
+                     *       "ingredients_cost": "42.35",
+                     *       "lines": [
+                     *         {
+                     *           "cost": "9.00",
+                     *           "estimated": false,
+                     *           "kind": "fermentable",
+                     *           "line_id": "0192f1c07a3b7000800000000000000a",
+                     *           "missing": "0",
+                     *           "name": "Pale Ale malt",
+                     *           "quantity": 4.5,
+                     *           "unit": "kg"
+                     *         }
+                     *       ],
+                     *       "source": "engine",
+                     *       "total_cost": "42.35",
+                     *       "unpriced": [
+                     *         {
+                     *           "kind": "misc",
+                     *           "line_id": "0192f1c07a3b7000800000000000000b",
+                     *           "name": "Irish moss",
+                     *           "reason": "no_price"
+                     *         }
+                     *       ],
+                     *       "volume_l": 23
+                     *     }
+                     */
+                    "application/json": components["schemas"]["RecipeCost"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
