@@ -204,7 +204,7 @@ private extension LiveBrewDayService {
             // The ETag is in the response headers even when the typed body decode fails.
             guard APIError.unwrap(error) == nil, !BrewDayConnection.isOffline(error) else { throw error }
         }
-        let etag = batchResponse.etag
+        guard let etag = batchResponse.etag else { throw BrewDayServiceError.unreadableResponse }
         _ = try await capture {
             let moved = try await APIClient.withHeaders(ifMatch: etag) {
                 try await api.client.batch_transition(
