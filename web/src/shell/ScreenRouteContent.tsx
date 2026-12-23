@@ -60,6 +60,9 @@ const NotificationRoutingScreen = lazy(() =>
 const OperatorScreen = lazy(() =>
   import('../screens/web-06').then((m) => ({ default: m.OperatorScreen })),
 );
+const PackageTypesScreen = lazy(() =>
+  import('../screens/web-06').then((m) => ({ default: m.PackageTypesScreen })),
+);
 const ToolsScreen = lazy(() =>
   import('../tools/ToolsScreen').then((m) => ({ default: m.ToolsScreen })),
 );
@@ -284,6 +287,8 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <OperatorScreen workspaceId={workspaceId} />;
     case 'E57':
       return <NotificationRoutingScreen workspaceId={workspaceId} canWrite={canWrite} />;
+    case 'E59':
+      return <PackageTypesScreen workspaceId={workspaceId} canWrite={canWrite} />;
     case 'E61':
       return <NotificationInbox workspaceId={workspaceId} />;
     case 'E62':
