@@ -116,7 +116,7 @@ export default function SecurityScreen(props: SecurityScreenProps) {
   }
 
   return (
-    <main className="security" data-testid="security-screen">
+    <div className="security" data-testid="security-screen">
       <h1>{strings.title}</h1>
       {message && (
         <p role="alert">
@@ -153,6 +153,6 @@ export default function SecurityScreen(props: SecurityScreenProps) {
           </button>
         </li>
       ))}
-    </main>
+    </div>
   );
 }

@@ -283,6 +283,16 @@ for (const locale of ['en', 'tr'] as const) {
         await expect(card.getByText('KEG-0001')).toBeVisible();
         await prove(page, testInfo, `e23-${tag}`);
       });
+
+      test('E62 sign-in security', async ({ page }, testInfo) => {
+        await stubApi(page, locale);
+        await page.goto('/#/settings/security');
+        const main = page.getByRole('main').first();
+        await expect(main.getByRole('heading', { name: text.security })).toBeVisible();
+        await expect(main.getByText('Workshop tablet')).toBeVisible();
+        await expect(main.getByText('Brewhouse laptop')).toBeVisible();
+        await prove(page, testInfo, `e62-${tag}`);
+      });
     });
   }
 }
