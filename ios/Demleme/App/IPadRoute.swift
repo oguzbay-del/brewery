@@ -49,6 +49,9 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case support // E63
     case deviations // E43
     case tanks // E49
+    case notificationRouting // E57
+    case packageDefinitions // E59
+    case customIngredient // E52
 
     var id: String { rawValue }
 
@@ -196,6 +199,18 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .tanks: IPadRouteInfo(
             screenKeys: "E49", section: .production, systemImage: "cylinder", moduleID: "production",
             titleKey: "tank_detail.title", english: "Tank detail", turkish: "Tank detayı"
+        ),
+        .notificationRouting: IPadRouteInfo(
+            screenKeys: "E57", section: .workspace, systemImage: "bell.and.waves.left.and.right", moduleID: "core",
+            titleKey: nil, english: "Notification routing", turkish: "Bildirim yönlendirme"
+        ),
+        .packageDefinitions: IPadRouteInfo(
+            screenKeys: "E59", section: .workspace, systemImage: "shippingbox", moduleID: "production",
+            titleKey: nil, english: "Containers", turkish: "Kaplar"
+        ),
+        .customIngredient: IPadRouteInfo(
+            screenKeys: "E52", section: .recipes, systemImage: "leaf.circle", moduleID: "core",
+            titleKey: nil, english: "Add own ingredient", turkish: "Kendi malzemeni ekle"
         ),
     ]
 }

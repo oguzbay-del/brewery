@@ -103,4 +103,34 @@ struct IPadRouteTests {
         #expect(!route.title(locale: .en).isEmpty)
         #expect(!route.title(locale: .tr).isEmpty)
     }
+
+    @Test("E57 notification routing is a workspace route")
+    func notificationRoutingRoute() {
+        let route = IPadRoute.notificationRouting
+        #expect(route.screenKeys == "E57")
+        #expect(route.section == .workspace)
+        #expect(route.moduleID == "core")
+        #expect(route.title(locale: .en) == "Notification routing")
+        #expect(route.title(locale: .tr) == "Bildirim yönlendirme")
+    }
+
+    @Test("E59 containers is a workspace route of the production module")
+    func packageDefinitionsRoute() {
+        let route = IPadRoute.packageDefinitions
+        #expect(route.screenKeys == "E59")
+        #expect(route.section == .workspace)
+        #expect(route.moduleID == "production")
+        #expect(route.title(locale: .en) == "Containers")
+        #expect(route.title(locale: .tr) == "Kaplar")
+    }
+
+    @Test("E52 own ingredient is a recipe route")
+    func customIngredientRoute() {
+        let route = IPadRoute.customIngredient
+        #expect(route.screenKeys == "E52")
+        #expect(route.section == .recipes)
+        #expect(route.moduleID == "core")
+        #expect(route.title(locale: .en) == "Add own ingredient")
+        #expect(route.title(locale: .tr) == "Kendi malzemeni ekle")
+    }
 }
