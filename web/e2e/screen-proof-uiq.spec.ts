@@ -272,6 +272,17 @@ for (const locale of ['en', 'tr'] as const) {
         await main.getByRole('button', { name: text.edit, exact: true }).click();
         await prove(page, testInfo, `e13-edit-${tag}`);
       });
+
+      test('E23 keg code lookup', async ({ page }, testInfo) => {
+        await stubApi(page, locale);
+        await page.goto('/#/containers');
+        const main = page.getByRole('main');
+        await main.getByRole('textbox', { name: text.code }).fill('KEG-0001');
+        await main.getByRole('button', { name: text.lookup, exact: true }).click();
+        const card = main.getByRole('region', { name: text.scanned });
+        await expect(card.getByText('KEG-0001')).toBeVisible();
+        await prove(page, testInfo, `e23-${tag}`);
+      });
     });
   }
 }
