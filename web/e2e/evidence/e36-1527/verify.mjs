@@ -115,7 +115,14 @@ for (const locale of ['tr', 'en']) {
       ],
       ['batch', /B-0001/, '#/batches', 'Zeytin Parti Bir', '/batches', '3-batch'],
       ['stock', /ZEYTIN-L2411/, '#/stock/inventory', 'ZEYTIN-L2411', '/stock/lots', '4-stock'],
-      ['ingredient', /hop$/, '#/stock/inventory', 'Zeytin Pelet E36', '/ingredients', ''],
+      [
+        'ingredient',
+        /(Hops|Şerbetçiotu)$/,
+        '#/stock/inventory',
+        'Zeytin Pelet E36',
+        '/ingredients',
+        '',
+      ],
     ];
     for (const [type, label, hash, record, api, png] of targets) {
       await search(page, locale, 'zeytin');

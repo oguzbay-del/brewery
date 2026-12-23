@@ -11,6 +11,8 @@
 mod domain;
 mod support;
 
+use std::fmt::Write as _;
+
 use axum::http::StatusCode;
 use domain::{World, get, ipa, post, published_recipe, world};
 use serde_json::{Value, json};
@@ -128,7 +130,10 @@ async fn search_treats_the_turkish_i_letters_as_one_letter(pool: PgPool) {
         ("İzmir Arp", "İzmir Arpası"),
         ("ARPASI", "İzmir Arpası"),
     ] {
-        let encoded: String = query.bytes().map(|b| format!("%{b:02X}")).collect();
+        let mut encoded = String::new();
+        for b in query.bytes() {
+            write!(encoded, "%{b:02X}").unwrap();
+        }
         let r = get(&w, &format!("/search?types=ingredient&q={encoded}")).await;
         assert_eq!(r.status, StatusCode::OK, "{}", r.body);
         let titles: Vec<&str> = r.body["items"]

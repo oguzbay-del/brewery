@@ -1,62 +1,62 @@
 PASS tr-400 open search from shell | http://localhost:4317/#/search
-PASS tr-400 real results | ["Zeytin Pelet E36 / ZEYTIN-L2411","Zeytin Pale Ale","Zeytin Parti Bir / B-0001","Zeytin Pelet E36 / hop"]
+PASS tr-400 real results | ["Zeytin Pelet E36 / ZEYTIN-L2411","Zeytin Pale Ale","Zeytin Parti Bir / B-0001","Zeytin Pelet E36 / Şerbetçiotu"]
 PASS tr-400 no other-workspace record
 PASS tr-400 select recipe | #/recipes/{recipeId} GET /recipes/{recipeId} 200 record=true
 PASS tr-400 select batch | #/batches GET /batches 200 record=true
 PASS tr-400 select stock | #/stock/inventory GET /stock/lots 200 record=true
 PASS tr-400 select ingredient | #/stock/inventory GET /ingredients 200 record=true
 PASS tr-400 no-result query
-FAIL tr-400 query that matches a library ingredient | HTTP 200, UI error
+PASS tr-400 query that matches a library ingredient | HTTP 200, UI hits
 PASS tr-1280 open search from shell | http://localhost:4317/#/search
-PASS tr-1280 real results | ["Zeytin Pelet E36 / ZEYTIN-L2411","Zeytin Pale Ale","Zeytin Parti Bir / B-0001","Zeytin Pelet E36 / hop"]
+PASS tr-1280 real results | ["Zeytin Pelet E36 / ZEYTIN-L2411","Zeytin Pale Ale","Zeytin Parti Bir / B-0001","Zeytin Pelet E36 / Şerbetçiotu"]
 PASS tr-1280 no other-workspace record
 PASS tr-1280 select recipe | #/recipes/{recipeId} GET /recipes/{recipeId} 200 record=true
 PASS tr-1280 select batch | #/batches GET /batches 200 record=true
 PASS tr-1280 select stock | #/stock/inventory GET /stock/lots 200 record=true
 PASS tr-1280 select ingredient | #/stock/inventory GET /ingredients 200 record=true
 PASS tr-1280 no-result query
-FAIL tr-1280 query that matches a library ingredient | HTTP 200, UI error
+PASS tr-1280 query that matches a library ingredient | HTTP 200, UI hits
 PASS en-400 open search from shell | http://localhost:4317/#/search
-PASS en-400 real results | ["Zeytin Pelet E36 / ZEYTIN-L2411","Zeytin Pale Ale","Zeytin Parti Bir / B-0001","Zeytin Pelet E36 / hop"]
+PASS en-400 real results | ["Zeytin Pelet E36 / ZEYTIN-L2411","Zeytin Pale Ale","Zeytin Parti Bir / B-0001","Zeytin Pelet E36 / Hops"]
 PASS en-400 no other-workspace record
 PASS en-400 select recipe | #/recipes/{recipeId} GET /recipes/{recipeId} 200 record=true
 PASS en-400 select batch | #/batches GET /batches 200 record=true
 PASS en-400 select stock | #/stock/inventory GET /stock/lots 200 record=true
 PASS en-400 select ingredient | #/stock/inventory GET /ingredients 200 record=true
 PASS en-400 no-result query
-FAIL en-400 query that matches a library ingredient | HTTP 200, UI error
+PASS en-400 query that matches a library ingredient | HTTP 200, UI hits
 PASS en-1280 open search from shell | http://localhost:4317/#/search
-PASS en-1280 real results | ["Zeytin Pelet E36 / ZEYTIN-L2411","Zeytin Pale Ale","Zeytin Parti Bir / B-0001","Zeytin Pelet E36 / hop"]
+PASS en-1280 real results | ["Zeytin Pelet E36 / ZEYTIN-L2411","Zeytin Pale Ale","Zeytin Parti Bir / B-0001","Zeytin Pelet E36 / Hops"]
 PASS en-1280 no other-workspace record
 PASS en-1280 select recipe | #/recipes/{recipeId} GET /recipes/{recipeId} 200 record=true
 PASS en-1280 select batch | #/batches GET /batches 200 record=true
 PASS en-1280 select stock | #/stock/inventory GET /stock/lots 200 record=true
 PASS en-1280 select ingredient | #/stock/inventory GET /ingredients 200 record=true
 PASS en-1280 no-result query
-FAIL en-1280 query that matches a library ingredient | HTTP 200, UI error
+PASS en-1280 query that matches a library ingredient | HTTP 200, UI hits
 PASS tr-400 Turkish "Kış" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
 PASS tr-400 Turkish "kış" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
-FAIL tr-400 Turkish "KIŞ" | HTTP 200, UI empty []
-FAIL tr-400 Turkish "ılık" | HTTP 200, UI empty []
-FAIL tr-400 Turkish "ILIK" | HTTP 200, UI empty []
+PASS tr-400 Turkish "KIŞ" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
+PASS tr-400 Turkish "ılık" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
+PASS tr-400 Turkish "ILIK" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
 PASS tr-400 Turkish "Şağ" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
 PASS tr-400 Turkish "ŞAĞ" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
 PASS tr-400 Turkish "İzmir" | HTTP 200, UI hits ["İzmir Buğdayı"]
 PASS tr-400 Turkish "izmir" | HTTP 200, UI hits ["İzmir Buğdayı"]
 PASS tr-400 Turkish "IZMIR" | HTTP 200, UI hits ["İzmir Buğdayı"]
-FAIL tr-400 Turkish "İzm" | HTTP 200, UI empty []
-FAIL tr-400 Turkish "İzmir Buğ" | HTTP 200, UI empty []
-FAIL tr-400 Turkish "BUĞDAYI" | HTTP 200, UI empty []
+PASS tr-400 Turkish "İzm" | HTTP 200, UI hits ["İzmir Buğdayı"]
+PASS tr-400 Turkish "İzmir Buğ" | HTTP 200, UI hits ["İzmir Buğdayı"]
+PASS tr-400 Turkish "BUĞDAYI" | HTTP 200, UI hits ["İzmir Buğdayı"]
 PASS tr-1280 Turkish "Kış" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
 PASS tr-1280 Turkish "kış" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
-FAIL tr-1280 Turkish "KIŞ" | HTTP 200, UI empty []
-FAIL tr-1280 Turkish "ılık" | HTTP 200, UI empty []
-FAIL tr-1280 Turkish "ILIK" | HTTP 200, UI empty []
+PASS tr-1280 Turkish "KIŞ" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
+PASS tr-1280 Turkish "ılık" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
+PASS tr-1280 Turkish "ILIK" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
 PASS tr-1280 Turkish "Şağ" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
 PASS tr-1280 Turkish "ŞAĞ" | HTTP 200, UI hits ["Kış Ilık Şağ Birası"]
 PASS tr-1280 Turkish "İzmir" | HTTP 200, UI hits ["İzmir Buğdayı"]
 PASS tr-1280 Turkish "izmir" | HTTP 200, UI hits ["İzmir Buğdayı"]
 PASS tr-1280 Turkish "IZMIR" | HTTP 200, UI hits ["İzmir Buğdayı"]
-FAIL tr-1280 Turkish "İzm" | HTTP 200, UI empty []
-FAIL tr-1280 Turkish "İzmir Buğ" | HTTP 200, UI empty []
-FAIL tr-1280 Turkish "BUĞDAYI" | HTTP 200, UI empty []
+PASS tr-1280 Turkish "İzm" | HTTP 200, UI hits ["İzmir Buğdayı"]
+PASS tr-1280 Turkish "İzmir Buğ" | HTTP 200, UI hits ["İzmir Buğdayı"]
+PASS tr-1280 Turkish "BUĞDAYI" | HTTP 200, UI hits ["İzmir Buğdayı"]
