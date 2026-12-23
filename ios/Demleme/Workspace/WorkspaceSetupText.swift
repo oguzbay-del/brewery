@@ -1,7 +1,7 @@
 import Foundation
 
 /// Text of the workspace setup screen. The catalog key `workspace_setup.<key>` wins when it exists.
-/// Until the catalog has these keys, the table below gives the Turkish and English text.
+/// The table below is the fallback for a missing key.
 enum WorkspaceSetupText {
     static func text(_ key: String, locale: KatalogLocale = .device) -> String {
         let table = locale == .tr ? turkish : english

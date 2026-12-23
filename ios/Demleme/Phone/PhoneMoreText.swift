@@ -1,7 +1,7 @@
 import Foundation
 
 /// Text of the iPhone "More" list and its delivery screens. The catalog key `phone_more.<key>`
-/// wins when it exists; the table below gives the Turkish and English text until then.
+/// wins when it exists; the table below is the fallback for a missing key.
 enum PhoneMoreText {
     static func text(_ key: String, locale: KatalogLocale = .device) -> String {
         text(key, [:], locale: locale)

@@ -114,7 +114,7 @@
         },
         "ui": {
           "type": "object",
-          "patternProperties": { "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$": { "type": "string" } },
+          "patternProperties": { "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$": { "type": "string" } },
           "additionalProperties": false
         }
       }

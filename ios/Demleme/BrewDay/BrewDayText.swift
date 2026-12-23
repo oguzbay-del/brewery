@@ -1,8 +1,8 @@
 import Foundation
 
 /// Text of the brew-day screen. Catalog keys (`batches.brew_day_*`, `fermentation.*`) are used
-/// where the catalog has the text. The other texts are in the table below until the catalog has
-/// keys for them.
+/// where the catalog has the text. The other texts use `brew_day.<key>`, with the table below
+/// as the fallback for a missing key.
 enum BrewDayText {
     static var title: String { UiText.text("batches.brew_day_title") }
     static var open: String { UiText.text("batches.open_brew_day") }
@@ -87,7 +87,8 @@ enum BrewDayText {
     }
 
     static func local(_ key: String, locale: KatalogLocale = .device) -> String {
-        (locale == .tr ? turkish : english)[key] ?? key
+        let table = locale == .tr ? turkish : english
+        return UiText.text("brew_day.\(key)", locale: locale, fallback: table[key] ?? key)
     }
 
     private static let english = [
