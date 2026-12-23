@@ -1,10 +1,10 @@
 import Foundation
 
-/// The live E59 service over `package_type_list`, `package_type_create` and `container_create`.
-/// The server owns every value; the device does no calculation.
+/// The live E59 service over `package_type_list`, `package_type_create`, `container_list`,
+/// `container_create` and `container_fill`. The server owns every value; the device does no
+/// calculation.
 ///
-/// `container_fill` needs a packaging run line. `ContainerFillDraft` has no such field, so
-/// `fillContainer` sends no request.
+/// `container_fill` needs a packaging run line. A draft without one sends no request.
 struct LivePackageDefinitionsService: PackageDefinitionsServicing {
     let api: APIClient
     let workspace: WorkspaceResolver
@@ -20,6 +20,25 @@ struct LivePackageDefinitionsService: PackageDefinitionsServicing {
             let output = try await api.client.package_type_list(.init(path: .init(workspace_id: workspaceID)))
             guard case let .ok(ok) = output else { throw Self.unreadable }
             return try ok.body.json.items.compactMap(Self.definition)
+        }
+    }
+
+    /// Reads every page of `container_list`. A retired container is out of use and is not shown.
+    func containers() async throws -> [ContainerRecord] {
+        try await mapped {
+            let workspaceID = try await requireWorkspace()
+            var records: [ContainerRecord] = []
+            var cursor: String?
+            repeat {
+                let output = try await api.client.container_list(
+                    .init(path: .init(workspace_id: workspaceID), query: .init(limit: 200, cursor: cursor))
+                )
+                guard case let .ok(ok) = output else { throw Self.unreadable }
+                let page = try ok.body.json
+                records += page.items.filter { $0.status != "retired" }.map(Self.record)
+                cursor = page.next_cursor
+            } while cursor != nil
+            return records
         }
     }
 
@@ -77,19 +96,33 @@ struct LivePackageDefinitionsService: PackageDefinitionsServicing {
             guard case let .created(created) = output,
                   let container = try created.body.json.items.first?.container
             else { throw Self.unreadable }
-            return ContainerRecord(
-                id: container.id,
-                label: container.serial_number,
-                packageTypeID: container.package_type_id,
-                packageTypeName: container.package_type_name,
-                volume: Self.litres(container.volume_l),
-                fillState: container.status == "filled" ? .filled : .empty
-            )
+            return Self.record(container)
         }
     }
 
-    func fillContainer(_: ContainerFillDraft) async throws -> ContainerRecord {
-        throw PackageDefinitionsError.request(status: 422, code: "packaging_run_line_required", requestID: nil)
+    func fillContainer(_ draft: ContainerFillDraft) async throws -> ContainerRecord {
+        let line = draft.packagingRunLineID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !line.isEmpty else {
+            throw PackageDefinitionsError.request(status: 422, code: "packaging_run_line_required", requestID: nil)
+        }
+        let body = Components.Schemas.FillBody(container_ids: [draft.containerID], packaging_run_line_id: line)
+        return try await mapped {
+            let workspaceID = try await requireWorkspace()
+            let key = UUID().uuidString.lowercased()
+            let output = try await APIClient.withHeaders(idempotencyKey: key) {
+                try await api.client.container_fill(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: key),
+                        body: .json(body)
+                    )
+                )
+            }
+            guard case let .ok(ok) = output,
+                  let container = try ok.body.json.items.first
+            else { throw Self.unreadable }
+            return Self.record(container)
+        }
     }
 }
 
@@ -100,6 +133,18 @@ private extension LivePackageDefinitionsService {
 
     static func litres(_ value: Double) -> String {
         "\(UiText.number(value)) L"
+    }
+
+    /// A container that is filled, or out with a customer, holds product.
+    static func record(_ container: Components.Schemas.Container) -> ContainerRecord {
+        ContainerRecord(
+            id: container.id,
+            label: container.serial_number,
+            packageTypeID: container.package_type_id,
+            packageTypeName: container.package_type_name,
+            volume: litres(container.volume_l),
+            fillState: ["filled", "out"].contains(container.status) ? .filled : .empty
+        )
     }
 
     /// `nil` for a package kind that this app does not know.
