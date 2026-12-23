@@ -269,3 +269,135 @@ const shoppingTr: StartShoppingText = {
 export function startShoppingText(): StartShoppingText {
   return resolveLocale() === 'tr' ? shoppingTr : shoppingEn;
 }
+
+/** Actual amounts and stock deduction of a batch. */
+export interface ActualsText {
+  title: string;
+  loading: string;
+  error: string;
+  retry: string;
+  empty: string;
+  closed: string;
+  line: string;
+  planned: string;
+  actual: string;
+  deviation: string;
+  notRecorded: string;
+  inputLabel: (name: string, unit: string) => string;
+  save: string;
+  saveLabel: (name: string) => string;
+  saving: string;
+  saved: string;
+  invalidAmount: string;
+  deviationNotice: string;
+  saveForbidden: string;
+  saveConflict: string;
+  saveInvalid: string;
+  saveError: string;
+  deduct: string;
+  deducting: string;
+  deductHint: string;
+  deductForbidden: string;
+  deductConflict: string;
+  deductInvalid: string;
+  deductError: string;
+  movements: string;
+  noMovements: string;
+  skipped: string;
+  negative: string;
+  unknownIngredient: string;
+  reasons: Record<string, string>;
+  countUnit: string;
+}
+
+const actualsEn: ActualsText = {
+  title: 'Actual amounts',
+  loading: 'Loading actual amounts.',
+  error: 'Actual amounts could not be loaded.',
+  retry: 'Retry',
+  empty: 'The recipe has no ingredient lines.',
+  closed: 'The batch is closed. Actual amounts cannot be changed.',
+  line: 'Ingredient',
+  planned: 'Planned',
+  actual: 'Actual',
+  deviation: 'Deviation',
+  notRecorded: 'Not recorded',
+  inputLabel: (name, unit) => `Actual amount of ${name} (${unit})`,
+  save: 'Save',
+  saveLabel: (name) => `Save ${name}`,
+  saving: 'Saving.',
+  saved: 'Saved.',
+  invalidAmount: 'Enter a number with a decimal point and no thousands separator.',
+  deviationNotice: 'A deviation record was opened for this line.',
+  saveForbidden: 'You do not have permission to record actual amounts.',
+  saveConflict: 'The batch is closed or changed. Reload and try again.',
+  saveInvalid: 'The server did not accept the amount for this line.',
+  saveError: 'The actual amount could not be saved.',
+  deduct: 'Deduct from stock',
+  deducting: 'Deducting from stock.',
+  deductHint: 'Only saved actual amounts are deducted. A second call does not deduct them again.',
+  deductForbidden: 'You do not have permission to deduct stock.',
+  deductConflict: 'The batch is cancelled or the stock changed. Reload and try again.',
+  deductInvalid: 'The server did not accept the stock deduction for this batch.',
+  deductError: 'Stock could not be deducted.',
+  movements: 'Stock movements',
+  noMovements: 'This call moved no stock.',
+  skipped: 'Skipped lines',
+  negative: 'Stock is below zero',
+  unknownIngredient: 'Unknown ingredient',
+  reasons: {
+    no_ingredient: 'The recipe line has no library ingredient.',
+    no_lot: 'There is no stock lot.',
+    unit_mismatch: 'The unit of the stock lot is different.',
+    already_deducted: 'Already deducted.',
+  },
+  countUnit: 'pcs',
+};
+
+const actualsTr: ActualsText = {
+  title: 'Gerçek miktarlar',
+  loading: 'Gerçek miktarlar yükleniyor.',
+  error: 'Gerçek miktarlar yüklenemedi.',
+  retry: 'Tekrar dene',
+  empty: 'Reçetede malzeme satırı yok.',
+  closed: 'Parti kapalı. Gerçek miktarlar değiştirilemez.',
+  line: 'Malzeme',
+  planned: 'Planlanan',
+  actual: 'Gerçekleşen',
+  deviation: 'Sapma',
+  notRecorded: 'Kayıt yok',
+  inputLabel: (name, unit) => `${name} gerçek miktarı (${unit})`,
+  save: 'Kaydet',
+  saveLabel: (name) => `${name} miktarını kaydet`,
+  saving: 'Kaydediliyor.',
+  saved: 'Kaydedildi.',
+  invalidAmount: 'Binlik ayırıcı kullanmadan, ondalık virgülü ile bir sayı girin.',
+  deviationNotice: 'Bu satır için sapma kaydı açıldı.',
+  saveForbidden: 'Gerçek miktarları kaydetme yetkiniz yok.',
+  saveConflict: 'Parti kapalı veya değişti. Yenileyip tekrar deneyin.',
+  saveInvalid: 'Sunucu bu satır için miktarı kabul etmedi.',
+  saveError: 'Gerçek miktar kaydedilemedi.',
+  deduct: 'Stoktan düş',
+  deducting: 'Stoktan düşülüyor.',
+  deductHint: 'Yalnız kaydedilmiş gerçek miktarlar düşülür. İkinci çağrı aynı miktarı yine düşmez.',
+  deductForbidden: 'Stoktan düşme yetkiniz yok.',
+  deductConflict: 'Parti iptal edilmiş veya stok değişmiş. Yenileyip tekrar deneyin.',
+  deductInvalid: 'Sunucu bu parti için stok düşümünü kabul etmedi.',
+  deductError: 'Stoktan düşülemedi.',
+  movements: 'Stok hareketleri',
+  noMovements: 'Bu çağrıda stok hareketi yok.',
+  skipped: 'Atlanan satırlar',
+  negative: 'Stok sıfırın altında',
+  unknownIngredient: 'Bilinmeyen malzeme',
+  reasons: {
+    no_ingredient: 'Reçete satırında kütüphane malzemesi yok.',
+    no_lot: 'Stok lotu yok.',
+    unit_mismatch: 'Stok lotunun birimi farklı.',
+    already_deducted: 'Daha önce düşüldü.',
+  },
+  countUnit: 'adet',
+};
+
+export function actualsText(): ActualsText {
+  return resolveLocale() === 'tr' ? actualsTr : actualsEn;
+}

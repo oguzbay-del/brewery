@@ -4,6 +4,7 @@ import { navGateAllows } from '../shell/navigation';
 import { useNavigationProfile } from '../shell/NavigationProfile';
 import { fermentationHash, qualityHash } from '../shell/screenLinks';
 import { getBatchSummary, listBatches, type Batch, type BatchSummaryData } from './api';
+import ActualAmounts from './ActualAmounts';
 import BatchSummary from './BatchSummary';
 import BrewDayHost from './BrewDayHost';
 import { batchText } from './text';
@@ -300,6 +301,13 @@ function BatchListForWorkspace({ workspaceId, workspaceCanRecord = false }: Batc
           strings={strings}
           onClose={() => setSelected(null)}
           onOpenBrewDay={() => setSelectedView('brew-day')}
+        />
+      )}
+      {selected && (
+        <ActualAmounts
+          key={`actuals-${selected.id}`}
+          workspaceId={workspaceId}
+          batchId={selected.id}
         />
       )}
     </section>

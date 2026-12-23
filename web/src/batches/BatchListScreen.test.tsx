@@ -15,6 +15,10 @@ const brewDayApi = vi.hoisted(() => ({
 }));
 
 vi.mock('./api', () => api);
+// ActualAmounts has its own tests; here only its place in the selected batch view counts.
+vi.mock('./ActualAmounts', () => ({
+  default: ({ batchId }: { batchId: string }) => <div data-testid="actuals">{batchId}</div>,
+}));
 vi.mock('./brew-day/api', () => brewDayApi);
 vi.mock('../i18n/catalog', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../i18n/catalog')>()),
@@ -235,6 +239,7 @@ describe('BatchListScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByText('2 / 5')).toBeInTheDocument();
     expect(api.getBatchSummary).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('actuals')).toHaveTextContent('batch-1');
   });
 
   it('ignores an older summary after selecting another batch', async () => {
