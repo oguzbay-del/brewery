@@ -56,6 +56,7 @@ export type ScreenRouteId =
   | 'E53'
   | 'E54'
   | 'E55'
+  | 'E56'
   | 'E57'
   | 'E61'
   | 'E62'
@@ -112,6 +113,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E53', pattern: '/water-reports', moduleId: 'core' },
   { key: 'E54', pattern: '/calibration', moduleId: 'core' },
   { key: 'E55', pattern: '/operator', moduleId: 'production' },
+  { key: 'E56', pattern: '/today/layout', moduleId: 'core' },
   { key: 'E26', pattern: '/reports', moduleId: 'core' },
   { key: 'E39', pattern: '/vessels/moves', moduleId: 'production' },
   // After `/vessels/moves`, so that the fixed segment wins.
@@ -168,6 +170,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     entries: [
       route('/'),
       screen('E19', 'ui.nav.today', { mode: 'business' }),
+      screen('E56', 'ui.nav.layout', { mode: 'business' }),
       screen('E36', 'ui.nav.search'),
       screen('E61', 'ui.nav.inbox'),
     ],

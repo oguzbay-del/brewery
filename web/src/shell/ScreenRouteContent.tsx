@@ -28,6 +28,7 @@ const NotificationInbox = lazy(() => import('../notifications/inbox/Notification
 const E42Route = lazy(() => import('../screens/e42').then((m) => ({ default: m.E42Route })));
 const E44Route = lazy(() => import('../screens/e44').then((m) => ({ default: m.E44Route })));
 const SecurityScreen = lazy(() => import('../security/SecurityScreen'));
+const E56Route = lazy(() => import('../screens/e56').then((m) => ({ default: m.E56Route })));
 const E63Route = lazy(() => import('../screens/e63').then((m) => ({ default: m.E63Route })));
 const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E18Route })));
 const E49Route = lazy(() => import('../screens/e49').then((m) => ({ default: m.E49Route })));
@@ -173,6 +174,16 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <E51Route workspaceId={workspaceId} versionId={params.versionId} />;
     case 'E20':
       return <E20Route workspaceId={workspaceId} />;
+    case 'E56':
+      return (
+        <E56Route
+          workspaceId={workspaceId}
+          canWrite={canWrite}
+          canTax={workspace.permissions?.includes('reports.export') === true}
+          home={workspace.mode === 'home'}
+          onDone={() => go('#/')}
+        />
+      );
     case 'E49':
       if (!params.vesselId) return null;
       return <E49Route workspaceId={workspaceId} vesselId={params.vesselId} />;
