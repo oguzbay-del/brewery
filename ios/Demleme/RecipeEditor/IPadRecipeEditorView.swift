@@ -2,7 +2,7 @@ import SwiftUI
 
 /// E02 (`pane-ed`) on the iPad: the draft lines by section, the server figures in the inspector,
 /// save with `recipe_version_update` and publish with `recipe_version_publish` (T3.9).
-/// The tools menu opens the other recipe screens (E47 scaling first, then E51, E38, E18).
+/// The tools menu (`RecipeEditorToolsMenu`) opens the other recipe screens.
 struct IPadRecipeEditorView: View {
     @State private var store: RecipeEditorStore
     @State private var editing: EditTarget?
@@ -55,31 +55,14 @@ struct IPadRecipeEditorView: View {
             .accessibilityIdentifier("recipe_editor.screen")
     }
 
-    /// The recipe tools menu (E47, E51, E38, E18). It shows only with the live services and a
-    /// loaded document.
+    /// The recipe tools menu. It shows only with the live services and a loaded document.
     @ToolbarContentBuilder
     private var toolsMenu: some ToolbarContent {
         if Self.showsToolsMenu(hasLive: live != nil, hasDocument: store.document != nil),
-           let live = live,
+           let live,
            let document = store.document {
             ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    NavigationLink {
-                        RecipeScaleScreen(
-                            recipeVersionID: document.id,
-                            service: LiveRecipeScaleService(api: live.api, workspace: live.workspace)
-                        )
-                    } label: {
-                        Label(
-                            RecipeEditorToolsText.scale,
-                            systemImage: "arrow.up.left.and.arrow.down.right"
-                        )
-                    }
-                    .accessibilityIdentifier("recipe_editor.scale")
-                } label: {
-                    Label(RecipeEditorToolsText.tools, systemImage: "wrench.and.screwdriver")
-                }
-                .accessibilityIdentifier("recipe_editor.tools")
+                RecipeEditorToolsMenu(live: live, store: store, document: document)
             }
         }
     }
@@ -258,32 +241,6 @@ struct IPadRecipeEditorView: View {
                     .accessibilityIdentifier("recipe_editor.start_draft")
             }
         }
-    }
-}
-
-extension IPadRecipeEditorView {
-    /// The tools menu shows only when the live services exist and the document is loaded.
-    static func showsToolsMenu(hasLive: Bool, hasDocument: Bool) -> Bool {
-        hasLive && hasDocument
-    }
-}
-
-/// Text for the recipe editor tools menu. The catalog has no `recipe_editor.*` keys yet, so
-/// the texts have TR and EN fallbacks here (same pattern as `RecipeBatchRouteText`).
-enum RecipeEditorToolsText {
-    static var scale: String { local("scale") }
-    static var tools: String { local("tools") }
-
-    private static func local(_ key: String, locale: KatalogLocale = .device) -> String {
-        let english = [
-            "scale": "Scale",
-            "tools": "Tools",
-        ]
-        let turkish = [
-            "scale": "Ölçekle",
-            "tools": "Araçlar",
-        ]
-        return (locale == .tr ? turkish : english)[key] ?? key
     }
 }
 
