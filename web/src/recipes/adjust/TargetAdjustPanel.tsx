@@ -4,10 +4,13 @@ import {
   Button,
   Callout,
   DataTable,
+  I18nProvider,
   NumberField,
   SegmentedControl,
   type DataTableColumn,
 } from '../../kit';
+import type { Locale } from '../../i18n/catalog';
+import { useLocale } from '../../i18n/locale';
 import {
   adjustRecipeVersion,
   getVersionWithEtag,
@@ -36,18 +39,24 @@ interface Row {
 
 const TARGETS: AdjustTargetKind[] = ['og', 'ibu', 'color'];
 
+/** A specific gravity always has three decimals (tasarim-sistemi: "1.048"). */
+const SG_FORMAT = { minimumFractionDigits: 3, maximumFractionDigits: 3 };
+
 /** Display format only: the server values are not changed or sent back. */
-function formatter(digits: number): Intl.NumberFormat {
-  return new Intl.NumberFormat(undefined, { maximumFractionDigits: digits });
+function formatNumber(locale: Locale, value: number, options: Intl.NumberFormatOptions): string {
+  return new Intl.NumberFormat(locale, options).format(value);
 }
 
 function lineName(line: AdjustLine | undefined): string {
   return typeof line?.name === 'string' ? line.name : '';
 }
 
-function lineAmount(line: AdjustLine | undefined, unit: string): string {
+function lineAmount(locale: Locale, line: AdjustLine | undefined, unit: string): string {
   const amount = line?.amount_kg;
-  return typeof amount === 'number' ? `${formatter(3).format(amount)} ${unit}` : '';
+  return typeof amount === 'number'
+    ? // A non-breaking space keeps the unit with its number (tasarim-sistemi).
+      `${formatNumber(locale, amount, { maximumFractionDigits: 3 })}\u00a0${unit}`
+    : '';
 }
 
 /**
@@ -56,6 +65,7 @@ function lineAmount(line: AdjustLine | undefined, unit: string): string {
  * `recipe_version_update`. The browser does not calculate.
  */
 export function TargetAdjustPanel({ workspaceId, versionId, onSaved }: TargetAdjustPanelProps) {
+  const locale = useLocale();
   const text = targetAdjustText();
   const headingId = useId();
   const [target, setTarget] = useState<AdjustTargetKind>('og');
@@ -152,20 +162,20 @@ export function TargetAdjustPanel({ workspaceId, versionId, onSaved }: TargetAdj
       out.push({
         id: `fermentables-${index}`,
         name: lineName(line) || `${text.fermentables} ${index + 1}`,
-        current: lineAmount(base?.fermentables?.[index], text.kg),
-        proposed: lineAmount(line, text.kg),
+        current: lineAmount(locale, base?.fermentables?.[index], text.kg),
+        proposed: lineAmount(locale, line, text.kg),
       });
     });
     result.hops.forEach((line, index) => {
       out.push({
         id: `hops-${index}`,
         name: lineName(line) || `${text.hops} ${index + 1}`,
-        current: lineAmount(base?.hops?.[index], text.kg),
-        proposed: lineAmount(line, text.kg),
+        current: lineAmount(locale, base?.hops?.[index], text.kg),
+        proposed: lineAmount(locale, line, text.kg),
       });
     });
     return out;
-  }, [result, current, text]);
+  }, [result, current, locale, text]);
 
   const columns: DataTableColumn<Row>[] = [
     { id: 'name', header: text.name, isRowHeader: true, render: (row) => row.name },
@@ -178,8 +188,8 @@ export function TargetAdjustPanel({ workspaceId, versionId, onSaved }: TargetAdj
   const range =
     result && result.color_min_srm !== null && result.color_max_srm !== null
       ? text.range(
-          formatter(1).format(result.color_min_srm),
-          formatter(1).format(result.color_max_srm),
+          formatNumber(locale, result.color_min_srm, { maximumFractionDigits: 1 }),
+          formatNumber(locale, result.color_max_srm, { maximumFractionDigits: 1 }),
         )
       : null;
 
@@ -205,18 +215,24 @@ export function TargetAdjustPanel({ workspaceId, versionId, onSaved }: TargetAdj
             setValueError(undefined);
           }}
         />
-        <NumberField
-          label={text.valueLabel[target]}
-          unit={text.units[target]}
-          value={value ?? Number.NaN}
-          onChange={(next) => {
-            reset();
-            setValueError(undefined);
-            setValue(Number.isNaN(next) ? null : next);
-          }}
-          errorMessage={valueError}
-          isInvalid={Boolean(valueError)}
-        />
+        {/* The input reads and shows numbers in the application locale. */}
+        <I18nProvider locale={locale}>
+          <NumberField
+            // A new target starts with its own number format.
+            key={target}
+            formatOptions={target === 'og' ? SG_FORMAT : undefined}
+            label={text.valueLabel[target]}
+            unit={text.units[target]}
+            value={value ?? Number.NaN}
+            onChange={(next) => {
+              reset();
+              setValueError(undefined);
+              setValue(Number.isNaN(next) ? null : next);
+            }}
+            errorMessage={valueError}
+            isInvalid={Boolean(valueError)}
+          />
+        </I18nProvider>
         <div>
           <Button type="submit" isDisabled={busy !== null}>
             {busy === 'preview' ? text.previewing : text.preview}
@@ -239,25 +255,25 @@ export function TargetAdjustPanel({ workspaceId, versionId, onSaved }: TargetAdj
           {typeof summary.og_sg === 'number' && (
             <div>
               <dt>{text.summary.og_sg}</dt>
-              <dd>{formatter(3).format(summary.og_sg)}</dd>
+              <dd>{formatNumber(locale, summary.og_sg, SG_FORMAT)}</dd>
             </div>
           )}
           {typeof summary.ibu === 'number' && (
             <div>
               <dt>{text.summary.ibu}</dt>
-              <dd>{formatter(1).format(summary.ibu)}</dd>
+              <dd>{formatNumber(locale, summary.ibu, { maximumFractionDigits: 1 })}</dd>
             </div>
           )}
           {typeof summary.color_srm === 'number' && (
             <div>
               <dt>{text.summary.color_srm}</dt>
-              <dd>{formatter(1).format(summary.color_srm)}</dd>
+              <dd>{formatNumber(locale, summary.color_srm, { maximumFractionDigits: 1 })}</dd>
             </div>
           )}
           {typeof summary.abv_pct === 'number' && (
             <div>
               <dt>{text.summary.abv_pct}</dt>
-              <dd>{formatter(1).format(summary.abv_pct)}</dd>
+              <dd>{formatNumber(locale, summary.abv_pct, { maximumFractionDigits: 1 })}</dd>
             </div>
           )}
         </dl>

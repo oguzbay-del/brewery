@@ -50,3 +50,5 @@ export { ComboBox, type ComboBoxOption, type ComboBoxProps } from './ComboBox/Co
 export { DatePicker, type DatePickerProps } from './DatePicker/DatePicker';
 export { SearchField, type SearchFieldProps } from './SearchField/SearchField';
 export { FormField, type FormFieldProps } from './FormField/FormField';
+/** Sets the number and date locale of the kit fields below it. */
+export { I18nProvider } from 'react-aria-components';
