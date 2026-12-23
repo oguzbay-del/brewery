@@ -79,8 +79,7 @@ const text: Record<E02Locale, E02Text> = {
     styleRangesClose: 'Close',
     styleRangesLoading: 'Loading the style ranges…',
     styleRangesFailed: 'The style ranges could not be loaded.',
-    styleRangesNoStyle:
-      'This recipe has no style, or the style has no stored calculation. Save the draft and open the panel again.',
+    styleRangesNoStyle: 'This recipe has no style or no stored calculation.',
     styleRangesEmpty: 'The style has no limits for these values.',
     styleMetricPh: 'Mash pH',
     styleWithin: 'In range',
@@ -122,8 +121,7 @@ const text: Record<E02Locale, E02Text> = {
     styleRangesClose: 'Kapat',
     styleRangesLoading: 'Stil aralıkları yükleniyor…',
     styleRangesFailed: 'Stil aralıkları yüklenemedi.',
-    styleRangesNoStyle:
-      'Bu tarifin stili yok ya da stilin kayıtlı hesabı yok. Taslağı kaydet ve paneli yeniden aç.',
+    styleRangesNoStyle: 'Bu tarifin stili veya kayıtlı hesabı yok.',
     styleRangesEmpty: 'Stilin bu değerler için sınırı yok.',
     styleMetricPh: 'Ezme pH',
     styleWithin: 'Aralıkta',

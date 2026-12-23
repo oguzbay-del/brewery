@@ -18,6 +18,9 @@ type StyleFitMetric = StyleFit['metrics'][number];
 
 type RangeStatus = 'within' | 'below' | 'above' | 'unknown';
 
+/** Specific gravity values show three decimals, so that 1.06 and 1.060 read the same. */
+const SG_METRICS: ReadonlySet<string> = new Set(['og', 'fg']);
+
 function rangeStatus(metric: StyleFitMetric): RangeStatus {
   switch (metric.status) {
     case 'within':
@@ -27,6 +30,27 @@ function rangeStatus(metric: StyleFitMetric): RangeStatus {
     default:
       return 'unknown';
   }
+}
+
+/** The application locale. Intl never gets an empty locale. */
+function appLocale(): string {
+  return document.documentElement.lang || 'en';
+}
+
+function sgNumberFormat(): Intl.NumberFormat {
+  return new Intl.NumberFormat(appLocale(), {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+  });
+}
+
+function metricNumber(
+  metric: StyleFitMetric,
+  value: number,
+  labels: StyleRangeLabels,
+  sg: Intl.NumberFormat,
+): string {
+  return SG_METRICS.has(metric.key) ? sg.format(value) : labels.formatNumber(value);
 }
 
 function metricLabel(metric: StyleFitMetric, labels: StyleRangeLabels, text: E02Text): string {
@@ -80,15 +104,19 @@ interface StyleRangeRowProps {
 function StyleRangeRow({ metric, labels, text }: StyleRangeRowProps) {
   const status = rangeStatus(metric);
   const outOfRange = status === 'below' || status === 'above';
+  const sg = sgNumberFormat();
+  const value = metricNumber(metric, metric.value, labels, sg);
+  const min = metricNumber(metric, metric.min, labels, sg);
+  const max = metricNumber(metric, metric.max, labels, sg);
   return (
     <li className="e02__style-row" data-status={status}>
       <div className="e02__style-head">
         <span className="e02__style-name">{metricLabel(metric, labels, text)}</span>
-        <span className="e02__style-value">{labels.formatNumber(metric.value)}</span>
+        <span className="e02__style-value">{value}</span>
       </div>
       <div className="e02__style-meta">
         <span className="e02__style-range">
-          {labels.formatNumber(metric.min)}–{labels.formatNumber(metric.max)}
+          {min}–{max}
         </span>
         <span className="e02__style-status">
           {outOfRange && <OutOfRangeIcon />}
@@ -117,6 +145,11 @@ type StyleFitState =
 export interface StyleRangesProps {
   workspaceId: string;
   recipeId: string;
+  /**
+   * Changes when the open version, its version number or a saved calculation changes. The panel
+   * then requests the style fit again, so it does not keep old values after a draft save.
+   */
+  refreshKey: string;
   text: E02Text;
   labels: StyleRangeLabels;
 }
@@ -125,14 +158,14 @@ export interface StyleRangesProps {
  * Style ranges of the recipe (E02, web). The server compares the stored calculation of the recipe
  * with the ranges of the style; the client shows the values, the ranges and the status words.
  */
-export function StyleRanges({ workspaceId, recipeId, text, labels }: StyleRangesProps) {
+export function StyleRanges({ workspaceId, recipeId, refreshKey, text, labels }: StyleRangesProps) {
   const [token, setToken] = useState(0);
   const [state, setState] = useState<{ key: string; fit: StyleFitState } | null>(null);
-  const key = JSON.stringify([workspaceId, recipeId, token]);
+  const key = JSON.stringify([workspaceId, recipeId, refreshKey, token]);
 
   useEffect(() => {
     const controller = new AbortController();
-    const requestKey = JSON.stringify([workspaceId, recipeId, token]);
+    const requestKey = JSON.stringify([workspaceId, recipeId, refreshKey, token]);
     const done = (fit: StyleFitState) => {
       if (!controller.signal.aborted) setState({ key: requestKey, fit });
     };
@@ -149,7 +182,7 @@ export function StyleRanges({ workspaceId, recipeId, text, labels }: StyleRanges
       },
     );
     return () => controller.abort();
-  }, [recipeId, token, workspaceId]);
+  }, [recipeId, refreshKey, token, workspaceId]);
 
   const current: StyleFitState = state?.key === key ? state.fit : { kind: 'loading' };
 

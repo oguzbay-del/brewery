@@ -84,6 +84,15 @@ export function editPermission(
   return permissions.includes('recipe.edit') ? 'allowed' : 'denied';
 }
 
+/**
+ * Identity of the open version for the style ranges. Another version id or another version number
+ * is a new key: the ranges then load again.
+ */
+function versionKey(version: { id: string }): string {
+  const source = version as unknown as Record<string, unknown>;
+  return JSON.stringify([version.id, source.version_number ?? null]);
+}
+
 type DraftState =
   | { kind: 'loading' }
   | { kind: 'failed' }
@@ -339,6 +348,7 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
   const readerLabels = recipeVersionReaderLabels(translate);
   const [refresh, setRefresh] = useState(0);
   const [selectedVersionId, setSelectedVersionId] = useState<string>();
+  const [selectedVersionKey, setSelectedVersionKey] = useState('none');
   return (
     <div className="e02">
       <RecipeVersionReader
@@ -346,7 +356,10 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
         workspaceId={workspaceId}
         recipeId={recipeId}
         labels={readerLabels}
-        onVersionSelect={(version) => setSelectedVersionId(version.id)}
+        onVersionSelect={(version) => {
+          setSelectedVersionId(version.id);
+          setSelectedVersionKey(versionKey(version));
+        }}
       />
       <RecipeDetailLinks
         workspaceId={workspaceId}
@@ -356,6 +369,7 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
       <StyleRanges
         workspaceId={workspaceId}
         recipeId={recipeId}
+        refreshKey={`${selectedVersionKey}:${refresh}`}
         text={text}
         labels={readerLabels}
       />
