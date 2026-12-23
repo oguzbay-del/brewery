@@ -403,6 +403,92 @@ async fn calculation_gives_the_water_plan_from_the_equipment(pool: PgPool) {
     );
 }
 
+/// The default grain absorption: the constant of formuller/05 §1.2, L/kg.
+const ABS_STD: f64 = 1.001_448_534_242_319_6;
+
+/// The water plan of a new draft: 5 kg mash grain, 23 L, the equipment `eq`.
+async fn absorption_draft(w: &domain::World, eq: &Value, biab: bool) -> String {
+    let mut body = ipa();
+    let version = body["version"].as_object_mut().unwrap();
+    version.insert("batch_volume_l".into(), json!(23.0));
+    version.insert("equipment_id".into(), eq["id"].clone());
+    version.insert(
+        "fermentables".into(),
+        json!([{"name": "Pale malt", "amount_kg": 5.0, "grain_type": "grain",
+            "yield_pct": 80.0}]),
+    );
+    version.insert(
+        "mash_snapshot".into(),
+        json!({"schema_version": 1, "biab": biab, "grain_temp_c": 20.0, "steps": [
+            {"kind": "infusion", "temp_c": 66.0, "infusion_l": 15.0, "time_min": 60.0}]}),
+    );
+    draft_of(w, body).await
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn equipment_grain_absorption_sets_the_water(pool: PgPool) {
+    // #1925: the default gives the constant, another value changes the sparge and total water
+    // by the grain mass times the difference, BIAB ignores it.
+    let w = world(&pool).await;
+    let mut kettle = json!({"name": "Default", "batch_volume_l": 23.0, "efficiency_pct": 72.0});
+    let default = post(&w, "/equipment", kettle.clone()).await;
+    assert_eq!(default.status, StatusCode::CREATED, "{}", default.body);
+    assert_eq!(default.body["grain_absorption_l_per_kg"], json!(ABS_STD));
+    kettle["name"] = json!("Custom");
+    kettle["grain_absorption_l_per_kg"] = json!(1.2);
+    let custom = post(&w, "/equipment", kettle).await;
+    assert_eq!(custom.status, StatusCode::CREATED, "{}", custom.body);
+
+    let draft = absorption_draft(&w, &default.body, false).await;
+    let base = calculated(&w, &draft).await["water"].clone();
+    assert_eq!(base["absorption_l"], json!(ABS_STD * 5.0));
+    let other = absorption_draft(&w, &custom.body, false).await;
+    let changed = calculated(&w, &other).await["water"].clone();
+    for key in ["absorption_l", "sparge_l", "total_water_l"] {
+        let delta = f(&changed[key]) - f(&base[key]);
+        assert!(
+            (delta - 5.0 * (1.2 - ABS_STD)).abs() < 1e-9,
+            "{key}: {delta}"
+        );
+    }
+    assert_eq!(changed["mash_water_l"], base["mash_water_l"]);
+    let biab = absorption_draft(&w, &default.body, true).await;
+    let biab_custom = absorption_draft(&w, &custom.body, true).await;
+    assert_eq!(
+        calculated(&w, &biab).await["water"],
+        calculated(&w, &biab_custom).await["water"]
+    );
+
+    // A snapshot from before #1925: the old default 1.04 had no effect and stays without one;
+    // a value that a user set takes effect.
+    for (old, want) in [(1.04, ABS_STD), (1.2, 1.2)] {
+        sqlx::query(
+            "UPDATE recipe_versions SET equipment_snapshot = equipment_snapshot || \
+                 jsonb_build_object('schema_version', 1, 'grain_absorption_l_per_kg', $2::float8) \
+             WHERE id = $1::uuid",
+        )
+        .bind(&draft)
+        .bind(old)
+        .execute(&pool)
+        .await
+        .unwrap();
+        let water = calculated(&w, &draft).await["water"].clone();
+        assert_eq!(water["absorption_l"], json!(want * 5.0), "{old}");
+    }
+    // In a new snapshot 1.04 is a value that the user chose.
+    sqlx::query(
+        "UPDATE recipe_versions SET equipment_snapshot = equipment_snapshot || \
+             jsonb_build_object('schema_version', 2, 'grain_absorption_l_per_kg', 1.04) \
+         WHERE id = $1::uuid",
+    )
+    .bind(&draft)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let water = calculated(&w, &draft).await["water"].clone();
+    assert_eq!(water["absorption_l"], json!(1.04 * 5.0));
+}
+
 /// A recipe with the equipment and mash of the water plan test, two mash steps (66 C with
 /// 15 L, 72 C with 4 L: formuller/05 `main_mash_thickness` #1) and a source water of
 /// formuller/03 T2 and T3 (Ca 50, Mg 10, Na 15, SO4 40, Cl 30, HCO3 150, pH 7.5).

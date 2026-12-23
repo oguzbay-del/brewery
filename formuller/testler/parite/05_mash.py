@@ -162,6 +162,9 @@ def uret():
         k("grain_absorb", W_mash=w, biab=True)
         k("sparge_absorb", W_sparge=w)
         k("sparge_absorb", W_sparge=w, biab=True)
+    for biab in (False, True):              # ekipman emilimi; BIAB yok sayar
+        k("grain_absorb", W_mash=5.0, biab=biab, abs_std=1.2)
+        k("sparge_absorb", W_sparge=5.0, biab=biab, abs_std=1.2)
 
     gr = [[0, 0, 4.0], [0, 3, 0.5], [0, 1, 9.0], [0, 2, 9.0], [1, 0, 7.0], [2, 0, 1.0], [8, 0, 1.5], [8, 3, 0.25],
           [8, 4, 3.0], [-1, 0, 0.75], [4, 3, 0.2]]

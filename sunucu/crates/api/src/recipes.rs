@@ -563,6 +563,24 @@ fn with_schema(field: &str, value: Option<Value>) -> ApiResult<Option<Value>> {
     }
 }
 
+/// Schema of the equipment snapshot. From 2 on (#1925) the engine uses its
+/// `grain_absorption_l_per_kg`.
+const EQUIPMENT_SNAPSHOT_SCHEMA: i64 = 2;
+
+/// The default grain absorption before #1925. It had no effect on a calculation.
+const OLD_DEFAULT_ABSORPTION: f64 = 1.04;
+
+/// The grain absorption of an equipment snapshot for the engine; `None` means the constant of
+/// the engine. The old default in an old snapshot had no effect, so it stays without one: a
+/// published version cannot change, and a draft from it must give the same water (#1925).
+/// Migration 0280 does the same for the equipment rows.
+fn snapshot_absorption(eq: &Value) -> Option<f64> {
+    let schema = eq.get("schema_version").and_then(Value::as_i64);
+    let old = schema.is_none_or(|v| v < EQUIPMENT_SNAPSHOT_SCHEMA);
+    opt_num(eq, "grain_absorption_l_per_kg")
+        .filter(|a| !(old && (a - OLD_DEFAULT_ABSORPTION).abs() < f64::EPSILON))
+}
+
 /// Copy of an equipment row for the version (the snapshot).
 async fn equipment_snapshot(tx: &mut PgConnection, id: Uuid) -> ApiResult<Value> {
     let row: Option<Value> = sqlx::query_scalar(
@@ -575,7 +593,10 @@ async fn equipment_snapshot(tx: &mut PgConnection, id: Uuid) -> ApiResult<Value>
     .await?;
     let mut row = row.ok_or_else(|| issue("/equipment_id", "not_found"))?;
     if let Some(m) = row.as_object_mut() {
-        m.insert("schema_version".to_owned(), json!(1));
+        m.insert(
+            "schema_version".to_owned(),
+            json!(EQUIPMENT_SNAPSHOT_SCHEMA),
+        );
         m.insert("equipment_id".to_owned(), json!(id));
     }
     Ok(row)
@@ -1175,7 +1196,7 @@ fn honey_pct(v: &Value) -> Option<f64> {
 }
 
 /// The engine request of the recipe water plan (B9). The volumes come from the equipment
-/// snapshot (boil-off, trub, cooling, top-up, losses, mash tun), the steps and the grain
+/// snapshot (boil-off, trub, cooling, top-up, losses, mash tun, grain absorption), the steps and the grain
 /// temperature from the mash snapshot, and the fermentables and kind from `request`. A pre-boil
 /// volume of the version replaces the calculated one.
 fn water_request(v: &Value, request: &proto::CalculateRecipeRequest) -> proto::RecipeWaterRequest {
@@ -1206,6 +1227,7 @@ fn water_request(v: &Value, request: &proto::CalculateRecipeRequest) -> proto::R
         boil_c: None,
         fermentables: request.fermentables.clone(),
         has_boil_ingredients: has_boil_ingredients(v),
+        grain_absorption_l_per_kg: snapshot_absorption(&eq),
     }
 }
 

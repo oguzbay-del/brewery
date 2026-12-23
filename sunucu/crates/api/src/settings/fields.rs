@@ -48,6 +48,8 @@ pub struct Field {
     pub min_len: usize,
     pub max_len: usize,
     pub ex: Ex,
+    /// Description for the `OpenAPI` document, when the name does not say enough.
+    pub doc: Option<&'static str>,
 }
 
 pub const fn text(name: &'static str, ex: &'static str) -> Field {
@@ -78,6 +80,7 @@ const fn field(name: &'static str, ty: Ty, ex: Ex) -> Field {
         min_len: 0,
         max_len: 0,
         ex,
+        doc: None,
     }
 }
 
@@ -103,6 +106,11 @@ impl Field {
     }
     pub const fn le(mut self, v: f64) -> Self {
         self.max = Some(v);
+        self
+    }
+    /// Description for the `OpenAPI` document.
+    pub const fn doc(mut self, text: &'static str) -> Self {
+        self.doc = Some(text);
         self
     }
     /// Text length in characters.
@@ -198,6 +206,9 @@ impl Field {
         }
         if self.min_len > 0 {
             o.insert("minLength".to_owned(), json!(self.min_len));
+        }
+        if let Some(text) = self.doc {
+            o.insert("description".to_owned(), json!(text));
         }
         s
     }
@@ -303,7 +314,14 @@ const EQUIPMENT: &[Field] = &[
     num("mash_tun_mass_kg", 0.0).ge(0.0),
     num("mash_tun_specific_heat", 0.12).ge(0.0),
     num("mash_dead_space_l", 0.0).ge(0.0),
-    num("grain_absorption_l_per_kg", 1.04).ge(0.0),
+    // The column default: the exact constant of formuller/05 §1.2 (migration 0280, #1925).
+    num("grain_absorption_l_per_kg", 1.001_448_534_242_319_6)
+        .ge(0.0)
+        .doc(
+            "Grain absorption for the sparge and total water of a recipe, L/kg. Default: the \
+             engine constant (0.96 fl oz/oz, shown as 1.00); leave the field out to keep it. \
+             A brew in a bag mash ignores it.",
+        ),
     num("efficiency_pct", 72.0).req().ge(0.0).le(100.0),
     num("conversion_efficiency_pct", 90.0)
         .null()

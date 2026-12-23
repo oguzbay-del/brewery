@@ -6000,7 +6000,7 @@ export interface components {
          *       "deleted_at": null,
          *       "efficiency_pct": 72,
          *       "fermenter_loss_l": 0.5,
-         *       "grain_absorption_l_per_kg": 1.04,
+         *       "grain_absorption_l_per_kg": 1.0014485342423196,
          *       "hop_utilization_pct": 100,
          *       "id": "0192f1c07a3b7000800000000000000e",
          *       "is_default": true,
@@ -6043,7 +6043,10 @@ export interface components {
             efficiency_pct?: number;
             /** Format: double */
             fermenter_loss_l?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Grain absorption for the sparge and total water of a recipe, L/kg. Default: the engine constant (0.96 fl oz/oz, shown as 1.00); leave the field out to keep it. A brew in a bag mash ignores it.
+             */
             grain_absorption_l_per_kg?: number;
             /** Format: double */
             hop_utilization_pct?: number;
@@ -6095,7 +6098,10 @@ export interface components {
             efficiency_pct: number;
             /** Format: double */
             fermenter_loss_l?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Grain absorption for the sparge and total water of a recipe, L/kg. Default: the engine constant (0.96 fl oz/oz, shown as 1.00); leave the field out to keep it. A brew in a bag mash ignores it.
+             */
             grain_absorption_l_per_kg?: number;
             /** Format: double */
             hop_utilization_pct?: number;
@@ -6146,7 +6152,10 @@ export interface components {
             efficiency_pct?: number;
             /** Format: double */
             fermenter_loss_l?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Grain absorption for the sparge and total water of a recipe, L/kg. Default: the engine constant (0.96 fl oz/oz, shown as 1.00); leave the field out to keep it. A brew in a bag mash ignores it.
+             */
             grain_absorption_l_per_kg?: number;
             /** Format: double */
             hop_utilization_pct?: number;
@@ -26112,7 +26121,7 @@ export interface operations {
                      *           "deleted_at": null,
                      *           "efficiency_pct": 72,
                      *           "fermenter_loss_l": 0.5,
-                     *           "grain_absorption_l_per_kg": 1.04,
+                     *           "grain_absorption_l_per_kg": 1.0014485342423196,
                      *           "hop_utilization_pct": 100,
                      *           "id": "0192f1c07a3b7000800000000000000e",
                      *           "is_default": true,
@@ -26240,7 +26249,7 @@ export interface operations {
                  *       "cooling_shrinkage_pct": 4,
                  *       "efficiency_pct": 72,
                  *       "fermenter_loss_l": 0.5,
-                 *       "grain_absorption_l_per_kg": 1.04,
+                 *       "grain_absorption_l_per_kg": 1.0014485342423196,
                  *       "hop_utilization_pct": 100,
                  *       "is_default": true,
                  *       "lauter_efficiency_pct": 80,
@@ -26282,7 +26291,7 @@ export interface operations {
                      *       "deleted_at": null,
                      *       "efficiency_pct": 72,
                      *       "fermenter_loss_l": 0.5,
-                     *       "grain_absorption_l_per_kg": 1.04,
+                     *       "grain_absorption_l_per_kg": 1.0014485342423196,
                      *       "hop_utilization_pct": 100,
                      *       "id": "0192f1c07a3b7000800000000000000e",
                      *       "is_default": true,
@@ -26463,7 +26472,7 @@ export interface operations {
                      *       "deleted_at": null,
                      *       "efficiency_pct": 72,
                      *       "fermenter_loss_l": 0.5,
-                     *       "grain_absorption_l_per_kg": 1.04,
+                     *       "grain_absorption_l_per_kg": 1.0014485342423196,
                      *       "hop_utilization_pct": 100,
                      *       "id": "0192f1c07a3b7000800000000000000e",
                      *       "is_default": true,
@@ -26629,7 +26638,7 @@ export interface operations {
                      *       "deleted_at": null,
                      *       "efficiency_pct": 72,
                      *       "fermenter_loss_l": 0.5,
-                     *       "grain_absorption_l_per_kg": 1.04,
+                     *       "grain_absorption_l_per_kg": 1.0014485342423196,
                      *       "hop_utilization_pct": 100,
                      *       "id": "0192f1c07a3b7000800000000000000e",
                      *       "is_default": true,
@@ -26909,7 +26918,7 @@ export interface operations {
                      *       "deleted_at": null,
                      *       "efficiency_pct": 72,
                      *       "fermenter_loss_l": 0.5,
-                     *       "grain_absorption_l_per_kg": 1.04,
+                     *       "grain_absorption_l_per_kg": 1.0014485342423196,
                      *       "hop_utilization_pct": 100,
                      *       "id": "0192f1c07a3b7000800000000000000e",
                      *       "is_default": true,
@@ -27346,7 +27355,7 @@ export interface operations {
                      *       "deleted_at": null,
                      *       "efficiency_pct": 72,
                      *       "fermenter_loss_l": 0.5,
-                     *       "grain_absorption_l_per_kg": 1.04,
+                     *       "grain_absorption_l_per_kg": 1.0014485342423196,
                      *       "hop_utilization_pct": 100,
                      *       "id": "0192f1c07a3b7000800000000000000e",
                      *       "is_default": true,
