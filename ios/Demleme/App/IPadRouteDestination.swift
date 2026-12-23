@@ -246,10 +246,42 @@ private struct IPadE08Route: View {
 }
 
 /// E62 (`pane-sec`): sign-in methods, passkeys and sessions with the live account services.
+/// The E48 account deletion link of the iPad account route (`pane-ac`).
+///
+/// The link pushes the E48 screen inside the navigation stack that `IPadRouteDestination`
+/// gives the account route. There is one deletion flow only; the link adds no second flow.
+enum IPadAccountDeletionLink {
+    /// The screen key of the E48 screen.
+    static let screenKey = "E48"
+    /// The accessibility identifier of the link.
+    static let identifier = "ipad.account.deletion"
+    /// The catalog key of the link title, in the `ui` map of each locale.
+    static let catalogKey = "account.delete"
+    /// The Turkish title, used when the catalog has no text for the key.
+    static let titleTR = "Hesabı sil"
+    /// The English title, used when the catalog has no text for the key.
+    static let titleEN = "Delete account"
+    /// The SF Symbol of the link.
+    static let systemImage = "trash"
+
+    /// The link title for *locale*: the catalog text, or the fallback of that language.
+    static func title(locale: KatalogLocale = .device) -> String {
+        UiText.text(
+            "account.delete",
+            locale: locale,
+            fallback: locale == .tr ? titleTR : titleEN
+        )
+    }
+}
+
+/// E62 (`pane-sec`): sign-in methods, passkeys and sessions, with the E48 account
+/// deletion entry (`pane-ac`), through the live account services.
 private struct IPadE62Route: View {
     @State private var store: AccountAccessStore
+    private let api: APIClient
 
     init(api: APIClient) {
+        self.api = api
         _store = State(initialValue: AccountAccessStore.live(api: api))
     }
 
@@ -262,6 +294,19 @@ private struct IPadE62Route: View {
             startProvider: nil,
             startPasskey: nil
         )
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    PhoneE48CompactView(makeClient: { api })
+                } label: {
+                    Label(
+                        IPadAccountDeletionLink.title(),
+                        systemImage: IPadAccountDeletionLink.systemImage
+                    )
+                }
+                .accessibilityIdentifier(IPadAccountDeletionLink.identifier)
+            }
+        }
     }
 }
 
