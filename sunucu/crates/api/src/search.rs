@@ -63,6 +63,11 @@ pub struct SearchQuery {
     pub limit: Option<u32>,
 }
 
+/// Makes `I`, `İ` and `ı` an `i`, as the `search` columns do (migration 0277).
+fn fold_i(text: &str) -> String {
+    text.replace(['I', 'İ', 'ı'], "i")
+}
+
 /// The prefix query of the words in `text`: `ab:* & cd:*`. Empty when the text has no word.
 fn prefix_query(text: &str) -> String {
     text.split(|c: char| !c.is_alphanumeric())
@@ -128,7 +133,8 @@ pub async fn search(
                 .with_params(json!({"min": 1, "max": MAX_LIMIT})),
         ]));
     }
-    let prefix = prefix_query(text);
+    let text = fold_i(text);
+    let prefix = prefix_query(&text);
     if prefix.is_empty() {
         return Ok(Json(SearchResults { items: Vec::new() }));
     }
@@ -161,7 +167,7 @@ pub async fn search(
                AND (l.search @@ q.t OR i.search @@ q.t) \
          ) h ORDER BY rank DESC, title, id LIMIT $5",
     )
-    .bind(text)
+    .bind(&text)
     .bind(&prefix)
     .bind(ws)
     .bind(&types)

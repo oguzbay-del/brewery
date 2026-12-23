@@ -28,10 +28,14 @@ const NotificationInbox = lazy(() => import('../notifications/inbox/Notification
 const E42Route = lazy(() => import('../screens/e42').then((m) => ({ default: m.E42Route })));
 const E44Route = lazy(() => import('../screens/e44').then((m) => ({ default: m.E44Route })));
 const SecurityScreen = lazy(() => import('../security/SecurityScreen'));
+const E56Route = lazy(() => import('../screens/e56').then((m) => ({ default: m.E56Route })));
 const E63Route = lazy(() => import('../screens/e63').then((m) => ({ default: m.E63Route })));
 const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E18Route })));
+const E49Route = lazy(() => import('../screens/e49').then((m) => ({ default: m.E49Route })));
 const E50Route = lazy(() => import('../screens/e50').then((m) => ({ default: m.E50Route })));
+const E22Route = lazy(() => import('../screens/e22').then((m) => ({ default: m.E22Route })));
 const E26Route = lazy(() => import('../screens/e26').then((m) => ({ default: m.E26Route })));
+const E35Route = lazy(() => import('../settings/E35Route').then((m) => ({ default: m.E35Route })));
 const E39Route = lazy(() => import('../screens/e39').then((m) => ({ default: m.E39Route })));
 const E45Route = lazy(() => import('../screens/e45').then((m) => ({ default: m.E45Route })));
 const E51Route = lazy(() => import('../screens/e51').then((m) => ({ default: m.E51Route })));
@@ -139,8 +143,28 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           onOpenBatches={() => go(BATCHES_HASH)}
         />
       );
+    case 'E22':
+      return (
+        <E22Route
+          workspaceId={workspaceId}
+          vesselId={params.vessel}
+          canWrite={
+            canWrite &&
+            (workspace.permissions === undefined ||
+              workspace.permissions.includes('container.status'))
+          }
+        />
+      );
     case 'E26':
       return <E26Route workspaceId={workspaceId} />;
+    case 'E35':
+      return (
+        <E35Route
+          workspaceId={workspaceId}
+          mode={workspace.mode}
+          canManage={workspace.permissions?.includes('billing.manage') === true}
+        />
+      );
     case 'E39':
       return <E39Route workspaceId={workspaceId} actorId={workspace.userId ?? ''} />;
     case 'E45':
@@ -150,6 +174,19 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return <E51Route workspaceId={workspaceId} versionId={params.versionId} />;
     case 'E20':
       return <E20Route workspaceId={workspaceId} />;
+    case 'E56':
+      return (
+        <E56Route
+          workspaceId={workspaceId}
+          canWrite={canWrite}
+          canTax={workspace.permissions?.includes('reports.export') === true}
+          home={workspace.mode === 'home'}
+          onDone={() => go('#/')}
+        />
+      );
+    case 'E49':
+      if (!params.vesselId) return null;
+      return <E49Route workspaceId={workspaceId} vesselId={params.vesselId} />;
     case 'E50':
       // The key drops the search and the trace of the old workspace on a workspace change.
       return <E50Route key={workspaceId} workspaceId={workspaceId} />;

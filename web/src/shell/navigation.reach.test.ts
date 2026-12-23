@@ -38,6 +38,7 @@ const PARENT_LINKS: Partial<Record<ScreenRouteId, string>> = {
   E12: 'Recipe reader (RecipeDetailLinks).',
   E47: 'Recipe reader (RecipeDetailLinks).',
   E51: 'Recipe reader (RecipeDetailLinks).',
+  E49: 'Vessel name on the production board (E09Route).',
 };
 
 const allEntries: readonly NavEntry[] = [

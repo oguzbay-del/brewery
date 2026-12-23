@@ -98,6 +98,8 @@ const labels = {
     preview: 'Preview adjustment',
     save: 'Save to draft',
     table: 'Proposed amounts',
+    entry: '1.06',
+    shownSg: '1.060',
   },
   tr: {
     panel: 'Hedefle ayarla',
@@ -105,8 +107,35 @@ const labels = {
     preview: 'Ayarı önizle',
     save: 'Taslağa kaydet',
     table: 'Önerilen miktarlar',
+    entry: '1,06',
+    shownSg: '1,060',
   },
 } as const;
+
+/** WCAG contrast of the element text against the colors behind it. */
+function textContrast(element: Element): number {
+  const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+  const paint = (color: string) => {
+    canvas.fillStyle = color;
+    canvas.fillRect(0, 0, 1, 1);
+  };
+  const luminance = () => {
+    const [r, g, b] = [...canvas.getImageData(0, 0, 1, 1).data].map((byte) => {
+      const c = byte / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+  const chain: Element[] = [];
+  for (let node: Element | null = element; node; node = node.parentElement) chain.unshift(node);
+  paint('white');
+  for (const node of chain) paint(getComputedStyle(node).backgroundColor);
+  const background = luminance();
+  paint(getComputedStyle(element).color);
+  const foreground = luminance();
+  return (Math.max(background, foreground) + 0.05) / (Math.min(background, foreground) + 0.05);
+}
+
 for (const mode of ['home', 'business'] as const) {
   for (const locale of ['en', 'tr'] as const) {
     for (const theme of ['light', 'dark', 'contrast', 'contrast-dark'] as const) {
@@ -136,7 +165,9 @@ for (const mode of ['home', 'business'] as const) {
           const panel = page.getByRole('region', { name: labels[locale].panel });
           await expect(panel).toBeVisible();
           await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-          await panel.getByRole('textbox', { name: labels[locale].value }).fill('1.06');
+          await panel
+            .getByRole('textbox', { name: labels[locale].value })
+            .fill(labels[locale].entry);
           await panel.getByRole('button', { name: labels[locale].preview }).click();
           await expect(panel.getByRole('grid', { name: labels[locale].table })).toContainText(
             'Pale malt',
@@ -146,6 +177,19 @@ for (const mode of ['home', 'business'] as const) {
               .filter((event) => event.path === `${versionPath}/adjust`)
               .map((event) => event.body),
           ).toEqual([{ target: 'og', value: 1.06 }]);
+          await expect(panel.locator('.target-adjust__summary dd').first()).toHaveText(
+            labels[locale].shownSg,
+          );
+          const formats = page.locator('.export-action .kit-segment');
+          await expect(formats).toHaveText(['BeerXML', 'BeerJSON']);
+          await expect(formats.nth(0)).toHaveAttribute('data-selected', 'true');
+          await expect(formats.nth(1)).not.toHaveAttribute('data-selected');
+          for (const format of await formats.all()) {
+            expect(await format.evaluate(textContrast)).toBeGreaterThanOrEqual(4.5);
+          }
+          const publish = page.locator('.e02__publish button.e02__primary');
+          await expect(publish).toBeVisible();
+          expect(await publish.evaluate(textContrast)).toBeGreaterThanOrEqual(4.5);
           await testInfo.attach(`e02-${mode}-${locale}-${theme}-${viewport.name}.png`, {
             body: await page.screenshot({ fullPage: true, animations: 'disabled' }),
             contentType: 'image/png',
@@ -168,7 +212,7 @@ for (const mode of ['home', 'business'] as const) {
           expect(
             (
               await new AxeBuilder({ page })
-                .include('.target-adjust')
+                .include('#main-content')
                 .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
                 .analyze()
             ).violations,

@@ -23,10 +23,11 @@ function isSearchType(value: unknown): value is SearchType {
   return typeof value === 'string' && searchTypes.some((type) => type === value);
 }
 
+/** Library ids come from `md5()::uuid`: they have no RFC version or variant bits. */
 function isUuid(value: unknown): value is string {
   return (
     typeof value === 'string' &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
   );
 }
 
