@@ -60,6 +60,18 @@ private final class FakeRecipeEditorService: RecipeEditorService, @unchecked Sen
         return Self.document(id: versionID, status: "approved", etag: "\"9\"", lines: current?.lines ?? [:])
     }
 
+    func adjust(versionID _: String, target _: RecipeAdjustTarget, value _: Double) async throws -> RecipeAdjustment {
+        RecipeAdjustment(
+            status: "adjusted",
+            reached: true,
+            colorMinSRM: nil,
+            colorMaxSRM: nil,
+            fermentableAmounts: [],
+            hopAmounts: [],
+            figures: []
+        )
+    }
+
     func calculate(versionID _: String) async throws -> [RecipeFigure] {
         calculateCount += 1
         return figures

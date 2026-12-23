@@ -8,6 +8,7 @@ struct IPadRecipeEditorView: View {
     @State private var editing: EditTarget?
     @State private var confirmingPublish = false
     @State private var changeNote = ""
+    @State private var adjusting = false
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// The live services for the recipe tools. `nil` hides the tools menu.
     var live: AppLive?
@@ -29,6 +30,8 @@ struct IPadRecipeEditorView: View {
             .navigationTitle(store.recipeName)
             .task { await store.loadIfNeeded() }
             .toolbar { toolsMenu }
+            .toolbar { adjustButton }
+            .sheet(isPresented: $adjusting) { TargetAdjustSheet(store: store) }
             .sheet(item: $editing) { target in
                 RecipeLineEditorSheet(
                     section: target.section,
@@ -63,6 +66,21 @@ struct IPadRecipeEditorView: View {
            let document = store.document {
             ToolbarItem(placement: .topBarTrailing) {
                 RecipeEditorToolsMenu(live: live, store: store, document: document)
+            }
+        }
+    }
+
+    /// Target adjustment: only for a draft that this user can change.
+    @ToolbarContentBuilder
+    private var adjustButton: some ToolbarContent {
+        if store.canEdit {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    adjusting = true
+                } label: {
+                    Label(TargetAdjustText.text("title"), systemImage: "target")
+                }
+                .accessibilityIdentifier("recipe_editor.adjust")
             }
         }
     }

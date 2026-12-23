@@ -17,6 +17,8 @@ protocol RecipeEditorService: Sendable {
     ) async throws -> RecipeVersionDocument
     /// Publishes a draft (`recipe_version_publish`, `If-Match` and `Idempotency-Key`).
     func publish(versionID: String, etag: String, changeNote: String?) async throws -> RecipeVersionDocument
+    /// New amounts for a target (`recipe_version_adjust`). The server saves nothing.
+    func adjust(versionID: String, target: RecipeAdjustTarget, value: Double) async throws -> RecipeAdjustment
     /// Server calculation of a version (`recipe_version_calculate`).
     func calculate(versionID: String) async throws -> [RecipeFigure]
     /// Library ingredients of one kind whose name contains `query` (`ingredient_list`).
@@ -106,6 +108,20 @@ struct LiveRecipeEditorService: RecipeEditorService {
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
         return try RecipeVersionDocument.decode(response.data, etag: response.etag)
+    }
+
+    func adjust(versionID: String, target: RecipeAdjustTarget, value: Double) async throws -> RecipeAdjustment {
+        let workspaceID = try await requireWorkspace()
+        let response = try await capture {
+            let output = try await api.client.recipe_version_adjust(
+                .init(
+                    path: .init(workspace_id: workspaceID, id: versionID),
+                    body: .json(.init(target: target, value: value))
+                )
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        }
+        return try RecipeAdjustment.decode(response.data)
     }
 
     func calculate(versionID: String) async throws -> [RecipeFigure] {

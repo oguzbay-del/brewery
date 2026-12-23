@@ -25,6 +25,13 @@ final class RecipeEditorStore {
         case failed(code: String?)
     }
 
+    enum AdjustOutcome: Equatable {
+        case saved
+        /// `412`: the draft changed elsewhere. The store holds the new draft; preview again.
+        case conflict
+        case failed
+    }
+
     let recipeID: String
     /// False on the iPhone: the recipe is read only there (plan › iPhone kapsamı).
     let allowsEditing: Bool
@@ -69,6 +76,9 @@ final class RecipeEditorStore {
     var canStartDraft: Bool {
         allowsEditing && access.canEdit && !isLocked && document?.isDraft == false && !isBusy
     }
+
+    /// The target adjustment reads the saved draft, so local changes block it.
+    var canAdjust: Bool { canEdit && !hasChanges }
 
     var isBusy: Bool { writeState == .saving || writeState == .publishing }
 
@@ -204,6 +214,40 @@ final class RecipeEditorStore {
             await refreshFigures()
         } catch {
             writeState = Self.writeError(error)
+        }
+    }
+
+    // MARK: - Target adjustment
+
+    /// Asks the server for new amounts. Nothing changes. `nil` when an adjustment is not possible.
+    func previewAdjustment(target: RecipeAdjustTarget, value: Double) async throws -> RecipeAdjustment? {
+        guard let document, canAdjust else { return nil }
+        return try await service.adjust(versionID: document.id, target: target, value: value)
+    }
+
+    /// Saves the proposed amounts in the draft, then reads the draft and its `ETag` again.
+    func saveAdjustment(_ adjustment: RecipeAdjustment) async -> AdjustOutcome {
+        guard let document, canAdjust else { return .failed }
+        writeState = .saving
+        do {
+            let saved = try await service.save(
+                versionID: document.id,
+                etag: document.etag,
+                lines: adjustment.applied(to: lines)
+            )
+            apply(saved)
+            // The save answer already holds the draft. A failed read keeps it.
+            if let fresh = try? await service.version(id: saved.id) { apply(fresh) }
+            writeState = .saved
+            await refreshFigures()
+            return .saved
+        } catch {
+            guard Self.writeError(error) == .conflict else {
+                writeState = .idle
+                return .failed
+            }
+            await useServerVersion()
+            return .conflict
         }
     }
 
