@@ -1,12 +1,23 @@
 /**
  * Start batch (E46). The form sends `batch_create`
  * (`POST /v1/workspaces/{workspace_id}/batches`) and adds nothing to the request
- * body: the server calculates the batch quantities.
+ * body: the server calculates the batch quantities. With the stock module on, a second
+ * action sends `shopping_from_recipe`: the server makes the missing items.
  */
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../../api/errors';
-import { Callout, StateView } from '../../kit';
-import { createBatch, listVersions, type Batch, type NewBatch, type RecipeVersion } from './api';
+import { Button, Callout, StateView } from '../../kit';
+import { useModuleAccess } from '../../modules/ModulesProvider';
+import { startShoppingText, type StartShoppingText } from '../text';
+import {
+  createBatch,
+  listVersions,
+  shoppingFromRecipe,
+  type Batch,
+  type NewBatch,
+  type RecipeVersion,
+  type ShoppingResult,
+} from './api';
 import './start.css';
 
 export interface StartBatchLabels {
@@ -55,6 +66,12 @@ type SubmitState =
   | 'readOnly'
   | 'created';
 type Intent = { body: NewBatch; key: string };
+/** `input` is the version and volume of the request. A result for other values does not show. */
+type ShoppingState = { input: string } & (
+  | { kind: 'adding' }
+  | { kind: 'denied' | 'invalid' | 'error' }
+  | { kind: 'done'; result: ShoppingResult }
+);
 
 export default function StartBatchForm(props: StartBatchFormProps) {
   return (
@@ -80,6 +97,10 @@ function StartBatchFormInstance({
   const [submit, setSubmit] = useState<SubmitState>('idle');
   const intent = useRef<Intent | null>(null);
   const inFlight = useRef(false);
+  const shoppingLabels = startShoppingText();
+  const stockAccess = useModuleAccess('stock');
+  const [shopping, setShopping] = useState<ShoppingState | null>(null);
+  const shoppingInFlight = useRef(false);
   const mounted = useRef(false);
 
   useEffect(() => {
@@ -106,6 +127,36 @@ function StartBatchFormInstance({
     return () => controller.abort();
   }, [workspaceId, recipeId, reload]);
 
+  /** The volume of the form. `null` shows the field error. */
+  function readVolume(): { value: number | undefined } | null {
+    const value = volume === '' ? undefined : Number(volume);
+    if (value !== undefined && (!Number.isFinite(value) || value <= 0)) {
+      setInvalidVolume(true);
+      return null;
+    }
+    return { value };
+  }
+
+  const shoppingInput = JSON.stringify([selected, volume]);
+
+  async function addToShoppingList() {
+    if (!canWrite || shoppingInFlight.current) return;
+    const target = readVolume();
+    if (!target) return;
+    const input = shoppingInput;
+    shoppingInFlight.current = true;
+    setShopping({ input, kind: 'adding' });
+    try {
+      const result = await shoppingFromRecipe(workspaceId, selected, target.value);
+      if (mounted.current) setShopping({ input, kind: 'done', result });
+    } catch (error) {
+      const status = error instanceof ApiError ? error.status : null;
+      const kind = status === 403 ? 'denied' : status === 422 ? 'invalid' : 'error';
+      if (mounted.current) setShopping({ input, kind });
+    }
+    shoppingInFlight.current = false;
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (
@@ -120,11 +171,9 @@ function StartBatchFormInstance({
       !load.versions.some((version) => version.id === selected)
     )
       return;
-    const targetVolume = volume === '' ? undefined : Number(volume);
-    if (targetVolume !== undefined && (!Number.isFinite(targetVolume) || targetVolume <= 0)) {
-      setInvalidVolume(true);
-      return;
-    }
+    const target = readVolume();
+    if (!target) return;
+    const targetVolume = target.value;
     inFlight.current = true;
     setSubmit('submitting');
     let batch: Batch;
@@ -306,7 +355,78 @@ function StartBatchFormInstance({
           </button>
         </form>
       )}
+      {load.kind === 'ready' && load.versions.length > 0 && stockAccess === 'on' && (
+        <div className="start-batch__shopping">
+          <Button
+            variant="secondary"
+            isDisabled={!canWrite}
+            // Pending, not disabled: the button keeps the keyboard focus during the request.
+            isPending={shopping?.kind === 'adding'}
+            onPress={() => void addToShoppingList()}
+          >
+            {shoppingLabels.add}
+          </Button>
+          <ShoppingOutcome
+            state={shopping?.input === shoppingInput ? shopping : null}
+            labels={shoppingLabels}
+          />
+        </div>
+      )}
     </section>
+  );
+}
+
+/** One status region from "adding" to the result, so a screen reader announces the change. */
+function ShoppingOutcome({
+  state,
+  labels,
+}: {
+  state: ShoppingState | null;
+  labels: StartShoppingText;
+}) {
+  if (!state) return null;
+  if (state.kind !== 'adding' && state.kind !== 'done')
+    return <Callout tone="error" title={labels[state.kind]} />;
+  return (
+    <div role="status">
+      {state.kind === 'adding' ? (
+        <p>{labels.adding}</p>
+      ) : (
+        <ShoppingSummary result={state.result} labels={labels} />
+      )}
+    </div>
+  );
+}
+
+function ShoppingSummary({
+  result,
+  labels,
+}: {
+  result: ShoppingResult;
+  labels: StartShoppingText;
+}) {
+  const { items, covered, unlinked } = result;
+  return (
+    <>
+      <p>{labels.added(items.length)}</p>
+      <p>{labels.covered(covered.length)}</p>
+      {covered.length > 0 && (
+        <ul>
+          {covered.map((line) => (
+            <li key={`${line.ingredient_id}-${line.unit}`}>{line.ingredient_name}</li>
+          ))}
+        </ul>
+      )}
+      <p>{labels.unlinked(unlinked.length)}</p>
+      {unlinked.length > 0 && (
+        <ul>
+          {unlinked.map((name, index) => (
+            <li key={`${index}-${name}`}>{name}</li>
+          ))}
+        </ul>
+      )}
+      <a href="#/">{labels.openList}</a>
+    </>
   );
 }
 

@@ -228,3 +228,44 @@ export function batchSummaryLabels(base: BatchSummaryBaseLabels): BatchSummaryLa
 export function batchText(): BatchText {
   return resolveLocale() === 'tr' ? tr : en;
 }
+
+/** Shopping list action of the batch start screen (E46). */
+export interface StartShoppingText {
+  add: string;
+  adding: string;
+  added: (count: number) => string;
+  covered: (count: number) => string;
+  unlinked: (count: number) => string;
+  openList: string;
+  denied: string;
+  invalid: string;
+  error: string;
+}
+
+const shoppingEn: StartShoppingText = {
+  add: 'Add missing items to the shopping list',
+  adding: 'Adding to the shopping list.',
+  added: (count) => `Items added or updated: ${count}`,
+  covered: (count) => `Covered by stock: ${count}`,
+  unlinked: (count) => `Without a library ingredient: ${count}`,
+  openList: 'Open the shopping list',
+  denied: 'You do not have permission to change the shopping list.',
+  invalid: 'The server did not accept the version or the volume.',
+  error: 'The shopping list could not be updated.',
+};
+
+const shoppingTr: StartShoppingText = {
+  add: 'Eksikleri alışveriş listesine ekle',
+  adding: 'Alışveriş listesine ekleniyor.',
+  added: (count) => `Eklenen veya güncellenen kalem: ${count}`,
+  covered: (count) => `Stoktan karşılanan: ${count}`,
+  unlinked: (count) => `Kütüphane malzemesi olmayan: ${count}`,
+  openList: 'Alışveriş listesini aç',
+  denied: 'Alışveriş listesini değiştirme yetkiniz yok.',
+  invalid: 'Sunucu sürümü veya hacmi kabul etmedi.',
+  error: 'Alışveriş listesi güncellenemedi.',
+};
+
+export function startShoppingText(): StartShoppingText {
+  return resolveLocale() === 'tr' ? shoppingTr : shoppingEn;
+}
