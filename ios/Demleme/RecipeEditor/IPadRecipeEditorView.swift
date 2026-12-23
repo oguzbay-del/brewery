@@ -105,7 +105,7 @@ struct IPadRecipeEditorView: View {
             if sizeClass == .compact {
                 ScrollView {
                     VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-                        RecipeFiguresPanel(figures: store.figures)
+                        RecipeInspectorColumn(store: store, live: live)
                         editorColumn
                     }
                     .padding(DemlemeMetric.space4)
@@ -117,7 +117,7 @@ struct IPadRecipeEditorView: View {
                     }
                     Divider()
                     ScrollView {
-                        RecipeFiguresPanel(figures: store.figures).padding(DemlemeMetric.space4)
+                        RecipeInspectorColumn(store: store, live: live).padding(DemlemeMetric.space4)
                     }
                     .frame(width: 300)
                     .background(DemlemeColor.card)

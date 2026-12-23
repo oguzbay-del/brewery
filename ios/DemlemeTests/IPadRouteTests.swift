@@ -56,6 +56,13 @@ struct IPadRouteTests {
         #expect(!route.title(locale: .en).isEmpty)
     }
 
+    @Test("The batch summary links to quality and release (E21)")
+    func qualityLink() {
+        #expect(RecipeBatchRoute.qualityLinkID == "batch_summary.quality")
+        #expect(RecipeBatchRouteText.quality(locale: .tr) == "Kalite ve serbest bırakma")
+        #expect(RecipeBatchRouteText.quality(locale: .en) == "Quality and release")
+    }
+
     @Test("Screens with their own navigation are not wrapped")
     func ownNavigation() {
         let owners = IPadRoute.allCases.filter(\.ownsNavigation)

@@ -355,11 +355,20 @@ extension BrewDayStore {
             state: timer(for: step),
             now: date
         )
-        .filter { $0.dueAt.timeIntervalSince(date) > -60 }
+        .filter { $0.dueAt.timeIntervalSince(date) > -60 && timer(for: step)?.addedIDs?.contains($0.id) != true }
     }
 
     func nextAddition(at date: Date) -> BrewDayAddition? {
         additions(at: date).first
+    }
+
+    /// Confirms one addition of the running step: its card and alarm go. The step stays open.
+    func markAdded(_ addition: BrewDayAddition) async {
+        guard let step = runningStep else { return }
+        var current = timer(for: step) ?? BrewDayTimerState(stepID: step.id)
+        current.addedIDs = (current.addedIDs ?? []).union([addition.id])
+        saveTimer(current)
+        await updateReminders()
     }
 
     func pause() async {

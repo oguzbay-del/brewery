@@ -89,17 +89,40 @@ struct RecipeBatchRoute: View {
                     }
                 )
             }
-            return AnyView(
-                BrewDayEntry(live: live, batchID: item.id) {
-                    IPadE15BatchSummaryView(service: service, batchID: item.id)
-                }
-            )
+            return AnyView(padBatchSummary(live: live, batchID: item.id, service: service))
         case .recipe(let item):
             let service = LiveRecipeEditorService(api: live.api, workspace: live.workspace)
             let detail = RecipeDetailView(service: service, recipeID: item.id, isPad: isPad, live: live)
             // The split view detail column has no stack. The editor tools push in this one.
             return isPad ? AnyView(NavigationStack { detail }) : AnyView(detail)
         }
+    }
+
+    /// The split view detail column has no stack. The quality screen (E21) pushes in this one.
+    private func padBatchSummary(
+        live: AppLive, batchID: String, service: LiveIPadE15BatchSummaryService
+    ) -> some View {
+        NavigationStack {
+            BrewDayEntry(live: live, batchID: batchID) {
+                IPadE15BatchSummaryView(service: service, batchID: batchID)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) { qualityLink(live: live, batchID: batchID) }
+                    }
+            }
+        }
+    }
+
+    /// The server checks the permission, so the role does not hide the link.
+    private func qualityLink(live: AppLive, batchID: String) -> some View {
+        NavigationLink {
+            IPadE21QualityView(
+                batchID: batchID,
+                service: LiveIPadE21QualityService(api: live.api, workspace: live.workspace)
+            )
+        } label: {
+            Label(RecipeBatchRouteText.quality(), systemImage: "checkmark.seal")
+        }
+        .accessibilityIdentifier(RecipeBatchRoute.qualityLinkID)
     }
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
@@ -173,6 +196,8 @@ struct RecipeBatchRoute: View {
 }
 
 extension RecipeBatchRoute {
+    nonisolated static let qualityLinkID = "batch_summary.quality"
+
     /// The device split is a layout rule (plan › iPhone kapsamı); the server checks permissions.
     static func offersTemplates(isPad: Bool, mode: String?) -> Bool {
         isPad || mode == "home"
@@ -212,6 +237,13 @@ enum RecipeBatchRouteText {
     }
 
     static var unavailable: String { local("unavailable") }
+
+    /// Title of the E21 link in the batch summary. The catalog has no key for it yet.
+    static func quality(locale: KatalogLocale = .device) -> String {
+        let key = "batch_summary.quality"
+        let fallback = locale == .tr ? "Kalite ve serbest bırakma" : "Quality and release"
+        return UiText.text(key, locale: locale, fallback: fallback)
+    }
 
     private static let stageCodes = [
         "planned", "brewing", "fermenting", "conditioning", "packaging", "completed", "cancelled",

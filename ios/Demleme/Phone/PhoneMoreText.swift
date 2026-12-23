@@ -38,6 +38,24 @@ enum PhoneMoreText {
         )
     }
 
+    /// Texts of the device-pairing screen (E30).
+    static func pairingText(locale: KatalogLocale = .device) -> PhoneDevicePairingText {
+        PhoneDevicePairingText(
+            title: text("title_e30", locale: locale),
+            pairedTitle: text("e30_paired", locale: locale),
+            nearbyTitle: text("e30_nearby", locale: locale),
+            scanTitle: text("e30_scan", locale: locale),
+            stopScanTitle: text("e30_stop", locale: locale),
+            pairTitle: text("e30_pair", locale: locale),
+            emptyTitle: text("e30_empty", locale: locale),
+            emptyMessage: text("e30_empty_message", locale: locale),
+            retryTitle: text("retry", locale: locale),
+            errorTitle: text("e30_error", locale: locale),
+            otherTitle: text("e30_other", locale: locale),
+            cancelTitle: text("e30_cancel", locale: locale)
+        )
+    }
+
     /// The calendar list range: today and the next 60 days, as `YYYY-MM-DD` in the device time zone.
     static func calendarRequest(from start: Date, calendar: Calendar = .current) -> PhoneDeliveryRequest {
         let end = calendar.date(byAdding: .day, value: 60, to: start) ?? start
@@ -62,6 +80,17 @@ enum PhoneMoreText {
         "title_e16": "Tools",
         "title_e17": "Ingredient library",
         "title_e27": "Fermentation profiles",
+        "title_e30": "Device pairing",
+        "e30_paired": "Paired devices",
+        "e30_nearby": "Nearby devices",
+        "e30_scan": "Search for devices",
+        "e30_stop": "Stop searching",
+        "e30_pair": "Pair",
+        "e30_empty": "No devices",
+        "e30_empty_message": "No paired devices yet.",
+        "e30_error": "The request failed",
+        "e30_other": "Other",
+        "e30_cancel": "Cancel",
         "title_e32": "Calendar",
         "title_e33": "Mead, cider and seltzer",
         "title_e36": "Search",
@@ -130,6 +159,17 @@ enum PhoneMoreText {
         "title_e16": "Araçlar",
         "title_e17": "Malzeme kütüphanesi",
         "title_e27": "Fermantasyon profilleri",
+        "title_e30": "Cihaz eşleştirme",
+        "e30_paired": "Eşleşmiş cihazlar",
+        "e30_nearby": "Yakındaki cihazlar",
+        "e30_scan": "Cihaz ara",
+        "e30_stop": "Aramayı durdur",
+        "e30_pair": "Eşleştir",
+        "e30_empty": "Cihaz yok",
+        "e30_empty_message": "Henüz eşleşmiş cihaz yok.",
+        "e30_error": "İstek başarısız",
+        "e30_other": "Diğer",
+        "e30_cancel": "Vazgeç",
         "title_e32": "Takvim",
         "title_e33": "Mead, cider ve seltzer",
         "title_e36": "Arama",

@@ -100,6 +100,19 @@ struct PhoneMoreTests {
         #expect(PhoneMoreText.text("title_e51", locale: .tr) == "Hesap açıklaması")
     }
 
+    @Test("The More list has the E30 pairing row, and the policy permits device_create")
+    func pairingRowExists() {
+        #expect(PhoneMoreScreen.allCases.contains(.e30))
+        #expect(PhoneMoreText.title(.e30, locale: .tr) == "Cihaz eşleştirme")
+        #expect(PhoneDeliveryActionPolicy.permits(operation: "device_create", for: .e30))
+    }
+
+    @Test("A confirmed pairing sends the trimmed name and the kind")
+    func pairingValues() {
+        let values = PhoneDevicePairingView.pairingValues(name: " Tilt Red \n", kind: "tilt")
+        #expect(values == ["name": "Tilt Red", "kind": "tilt"])
+    }
+
     @Test("The recipe wizard button is on the iPhone in Home mode only")
     func wizardButton() {
         for (isPad, mode, expected) in [(false, "home", true), (false, "business", false), (true, "home", false)] {
