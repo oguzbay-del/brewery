@@ -77,6 +77,9 @@ jobs:
     name: iPad visual report (report mode)
     # Report mode (UIQ-12, gelistirme/uiq/README.md 7.3): the job is not a required check.
     # A difference from a baseline is an attachment in the result bundle, not a failure.
+    # Manual start only (owner decision, 2026-12-23): macOS runners are scarce and this job
+    # held the queue of the main iOS job.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-15
     timeout-minutes: 60
     continue-on-error: true
