@@ -1804,6 +1804,12 @@ public enum Katalog {
         "e29.method.all_grain": "Tam tahıl",
         "e29.method.biab": "BIAB",
         "e29.method.extract": "Ekstrakt",
+        "style_comparison.cancel": "Vazgeç",
+        "style_comparison.clear_guide": "Kılavuzu kaldır",
+        "style_comparison.status_below": "Altında",
+        "style_comparison.status_within": "Aralıkta",
+        "style_comparison.status_above": "Üstünde",
+        "style_comparison.status_unknown": "Bilinmiyor",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -3323,6 +3329,12 @@ public enum Katalog {
         "e29.method.all_grain": "All grain",
         "e29.method.biab": "BIAB",
         "e29.method.extract": "Extract",
+        "style_comparison.cancel": "Cancel",
+        "style_comparison.clear_guide": "Clear guide",
+        "style_comparison.status_below": "Below",
+        "style_comparison.status_within": "In range",
+        "style_comparison.status_above": "Above",
+        "style_comparison.status_unknown": "Unknown",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)
