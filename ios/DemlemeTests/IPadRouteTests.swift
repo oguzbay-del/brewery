@@ -93,4 +93,14 @@ struct IPadRouteTests {
         #expect(!route.title(locale: .tr).isEmpty)
         #expect(!route.title(locale: .en).isEmpty)
     }
+
+    @Test("E55 operator view is a production screen of the production module")
+    func operatorViewRoute() {
+        let route = IPadRoute.`operator`
+        #expect(route.screenKeys == "E55")
+        #expect(route.section == .production)
+        #expect(route.moduleID == "production")
+        #expect(!route.title(locale: .en).isEmpty)
+        #expect(!route.title(locale: .tr).isEmpty)
+    }
 }

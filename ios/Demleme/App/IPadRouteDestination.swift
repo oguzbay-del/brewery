@@ -71,6 +71,8 @@ struct IPadRouteDestination: View {
         switch route {
         case .today:
             IPadE19TodayView(service: LiveIPadE19TodayService(api: api, workspace: workspace))
+        case .`operator`:
+            IPadE55Route(api: api, workspace: workspace)
         case .inbox:
             IPadNotificationInboxRoute(service: LivePhoneE61Service(api: api, workspace: workspace))
         case .approvals:
@@ -199,5 +201,33 @@ private struct IPadE63Route: View {
 
     var body: some View {
         SupportView(store: store, text: .app(), access: access)
+    }
+}
+
+/// E55 (`pane-op`): reads the workspace id, then shows the live operator board.
+/// The board needs an id and makes no request of its own before that.
+private struct IPadE55Route: View {
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    @State private var workspaceID: String?
+    @State private var didResolve = false
+
+    var body: some View {
+        Group {
+            if let workspaceID {
+                LiveOperatorBoardScreen(api: api, workspaceID: workspaceID, operatorName: "")
+            } else if didResolve {
+                ContentUnavailableView(RecipeBatchRouteText.unavailable, systemImage: "icloud.slash")
+                    .accessibilityIdentifier("ipad_route.e55.unavailable")
+            } else {
+                ProgressView()
+                    .accessibilityIdentifier("ipad_route.e55.loading")
+            }
+        }
+        .task {
+            workspaceID = try? await workspace.workspaceID()
+            didResolve = true
+        }
     }
 }
