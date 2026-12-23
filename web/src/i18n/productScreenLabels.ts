@@ -769,6 +769,12 @@ export function searchLabels(translate: Translate): SearchLabels {
       ingredient: translate('ui.search.category_ingredient'),
       stock: translate('ui.search.category_stock'),
     },
+    ingredientKinds: {
+      fermentable: translate('ui.inventory.kind_fermentable'),
+      hop: translate('ui.inventory.kind_hop'),
+      yeast: translate('ui.inventory.kind_yeast'),
+      misc: translate('ui.inventory.kind_misc'),
+    },
     initial: translate('ui.search.initial'),
     loading: translate('ui.search.loading'),
     empty: translate('ui.search.empty'),
