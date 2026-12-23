@@ -1,4 +1,4 @@
-# DOĞRULANMAMIŞ TASLAK: `circleci testsuite doctor` henüz çalıştırılmadı.
+# `circleci testsuite doctor` henüz çalıştırılmadı.
 ---
 name: web unit
 discover: cd web && npx vitest list --filesOnly

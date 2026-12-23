@@ -1,5 +1,5 @@
-# DOĞRULANMAMIŞ TASLAK: circleci CLI ile doğrulanmadı, henüz hiç çalışmadı.
-# Function kullanılmadı (`circleci function list` çalıştırılamadı); cimg dil imajları kullanıldı.
+# CircleCI başlangıç hattı. İlk geçen çalışma: 3b192d4 (2026-12-23).
+# Function ve orb yok (`circleci function list` çalıştırılamadı); cimg dil imajları kullanıldı.
 # Yalnız Linux: ios/ kapsamda değil. Sözleşme, terraform, compose ve kind işleri de yok.
 version: 2.1
 
