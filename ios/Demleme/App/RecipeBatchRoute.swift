@@ -93,14 +93,9 @@ struct RecipeBatchRoute: View {
             )
         case .recipe(let item):
             let service = LiveRecipeEditorService(api: live.api, workspace: live.workspace)
-            return AnyView(
-                RecipeDetailView(
-                    service: service,
-                    recipeID: item.id,
-                    isPad: UIDevice.current.userInterfaceIdiom == .pad,
-                    live: live
-                )
-            )
+            let detail = RecipeDetailView(service: service, recipeID: item.id, isPad: isPad, live: live)
+            // The split view detail column has no stack. The editor tools push in this one.
+            return isPad ? AnyView(NavigationStack { detail }) : AnyView(detail)
         }
     }
 

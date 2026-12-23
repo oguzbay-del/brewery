@@ -132,6 +132,16 @@ struct RecipeEditorStoreTests {
         #expect(!store.hasChanges)
     }
 
+    @Test("A second appearance keeps the unsaved changes")
+    func loadIfNeededKeepsChanges() async {
+        let service = FakeRecipeEditorService()
+        let store = await loadedStore(service)
+        store.update(malt(6), in: .fermentables)
+        await store.loadIfNeeded()
+        #expect(store.lines(in: .fermentables).first?.amount == 6)
+        #expect(store.hasChanges)
+    }
+
     @Test("A recipe without versions shows the empty state")
     func emptyRecipe() async {
         let service = FakeRecipeEditorService()

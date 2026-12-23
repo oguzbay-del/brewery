@@ -70,7 +70,7 @@ struct RecipeDetailView: View {
     let service: any RecipeEditorService
     let recipeID: String
     let isPad: Bool
-    var live: AppLive? = nil
+    var live: AppLive?
 
     var body: some View {
         if isPad {

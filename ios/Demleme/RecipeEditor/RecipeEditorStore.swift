@@ -94,6 +94,12 @@ final class RecipeEditorStore {
         }
     }
 
+    /// The load of the screen. A return from a pushed tool screen keeps the unsaved changes.
+    func loadIfNeeded() async {
+        guard phase != .ready else { return }
+        await load()
+    }
+
     // MARK: - Line changes (local until saved)
 
     func add(_ line: RecipeLine, to section: RecipeLineSection) {

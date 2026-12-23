@@ -27,7 +27,7 @@ struct IPadRecipeEditorView: View {
     var body: some View {
         content
             .navigationTitle(store.recipeName)
-            .task { await store.load() }
+            .task { await store.loadIfNeeded() }
             .toolbar { toolsMenu }
             .sheet(item: $editing) { target in
                 RecipeLineEditorSheet(
