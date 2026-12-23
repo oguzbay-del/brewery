@@ -14523,7 +14523,7 @@
             ]
           },
           "efficiency_pct": {
-            "description": "Brewhouse efficiency, percent.",
+            "description": "Brewhouse efficiency, percent. Missing: the value of the equipment, else 72.",
             "format": "double",
             "type": [
               "number",

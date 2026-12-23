@@ -328,9 +328,9 @@ export function E22Screen(props: E22ScreenProps) {
                 value={temperature}
                 onChange={(value) => setTemperature(value)}
               />
-              <button type="submit" className="e22-submit" disabled={submitting}>
+              <Button type="submit" isDisabled={submitting}>
                 {text.cipSubmitAction}
-              </button>
+              </Button>
             </form>
           ) : (
             <Callout tone="info" title={text.cleanTankTitle}>
@@ -349,7 +349,7 @@ export function E22Screen(props: E22ScreenProps) {
                   <span>{run.program}</span>
                   <StatusBadge
                     tone={run.result === 'pass' ? 'success' : 'error'}
-                    label={run.result}
+                    label={run.result === 'pass' ? text.cipResultPass : text.cipResultFail}
                   />
                 </li>
               ))}

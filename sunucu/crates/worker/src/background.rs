@@ -40,6 +40,38 @@ fn export_store_from_env() -> Option<std::sync::Arc<dyn storage::ObjectStore>> {
     }
 }
 
+/// The store clients for the re-verification of a subscription.
+///
+/// TODO: no store has a production client. The App Store needs a
+/// `billing::apple_sync::SignedTransactionSource` (App Store Server API) and its key; add it here
+/// with `StoreClients::with(Source::AppStore, ..)`. The web provider (Paddle) needs a read of
+/// the subscription at its API. Until then each request ends as `failed`, with the reason.
+fn store_clients() -> billing::apple_sync::StoreClients {
+    let clients = billing::apple_sync::StoreClients::default();
+    if clients.is_empty() {
+        tracing::warn!("no store client; each subscription re-verification ends as failed");
+    }
+    clients
+}
+
+/// The consumer of `subscription.reverify_requested`. It always runs: a request must end in a
+/// final state, also when no store client is configured.
+#[must_use]
+pub fn reverify_consumer() -> (
+    consumer::ConsumerConfig,
+    std::sync::Arc<dyn consumer::Handler>,
+) {
+    (
+        consumer::ConsumerConfig::new(
+            billing::apply::REVERIFY_CONSUMER,
+            &billing::apply::reverify_filter(),
+        ),
+        std::sync::Arc::new(billing::apply::ReverifyHandler::new(std::sync::Arc::new(
+            store_clients(),
+        ))),
+    )
+}
+
 /// Runs until `stop` turns `true`.
 #[allow(clippy::too_many_lines)]
 pub async fn run(stop: watch::Receiver<bool>) {
@@ -168,6 +200,14 @@ pub async fn run(stop: watch::Receiver<bool>) {
         std::sync::Arc::new(support::panel::CorrectionHandler),
         stopped(stop.clone()),
     ));
+    let (reverify_config, reverify_handler) = reverify_consumer();
+    let reverify_task = tokio::spawn(consumer::run(
+        pool.clone(),
+        js.clone(),
+        reverify_config,
+        reverify_handler,
+        stopped(stop.clone()),
+    ));
     let support_jobs = tokio::spawn(support::sync::run_jobs(
         pool.clone(),
         issue_client.clone(),
@@ -199,6 +239,7 @@ pub async fn run(stop: watch::Receiver<bool>) {
         support_sync,
         support_hook,
         support_corrections,
+        reverify_task,
         support_jobs,
         janitor,
         maintenance_task

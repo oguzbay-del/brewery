@@ -31,9 +31,11 @@ export interface ProductionBoardProps {
   workspaceId: string;
   allowed: boolean;
   labels: ProductionBoardLabels;
+  /** The link of one vessel. Without it, the names are plain text. */
+  vesselHref?: (vesselId: string) => string;
 }
 
-function BoardContent({ workspaceId, labels }: Omit<ProductionBoardProps, 'allowed'>) {
+function BoardContent({ workspaceId, labels, vesselHref }: Omit<ProductionBoardProps, 'allowed'>) {
   const [state, setState] = useState<BoardState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -58,6 +60,15 @@ function BoardContent({ workspaceId, labels }: Omit<ProductionBoardProps, 'allow
     setState({ kind: 'loading' });
     setAttempt((previous) => previous + 1);
   }
+
+  const vesselName = (vessel: { id: string; name?: string | null }) =>
+    vesselHref ? (
+      <a className="production-board__vessel" href={vesselHref(vessel.id)}>
+        {vessel.name}
+      </a>
+    ) : (
+      vessel.name
+    );
 
   return (
     <section className="production-board">
@@ -85,7 +96,7 @@ function BoardContent({ workspaceId, labels }: Omit<ProductionBoardProps, 'allow
                   {column.batches.map((batch) => (
                     <li key={JSON.stringify([batch.batch_id, batch.vessel?.id])}>
                       <strong>{batch.recipe_name}</strong>
-                      {batch.vessel && <span>{batch.vessel.name}</span>}
+                      {batch.vessel && <span>{vesselName(batch.vessel)}</span>}
                       {batch.next_step && <span>{batchStepName({ name: batch.next_step })}</span>}
                     </li>
                   ))}
@@ -101,7 +112,7 @@ function BoardContent({ workspaceId, labels }: Omit<ProductionBoardProps, 'allow
             <ul className="production-board__list">
               {state.board.unassigned_vessels.map((vessel) => (
                 <li key={vessel.id}>
-                  <strong>{vessel.name}</strong>
+                  <strong>{vesselName(vessel)}</strong>
                 </li>
               ))}
             </ul>
@@ -112,7 +123,19 @@ function BoardContent({ workspaceId, labels }: Omit<ProductionBoardProps, 'allow
   );
 }
 
-export default function ProductionBoard({ workspaceId, allowed, labels }: ProductionBoardProps) {
+export default function ProductionBoard({
+  workspaceId,
+  allowed,
+  labels,
+  vesselHref,
+}: ProductionBoardProps) {
   if (!allowed) return <StateView kind="error" title={labels.denied} />;
-  return <BoardContent key={workspaceId} workspaceId={workspaceId} labels={labels} />;
+  return (
+    <BoardContent
+      key={workspaceId}
+      workspaceId={workspaceId}
+      labels={labels}
+      vesselHref={vesselHref}
+    />
+  );
 }

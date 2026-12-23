@@ -11193,7 +11193,7 @@ export interface components {
             change_note?: string | null;
             /**
              * Format: double
-             * @description Brewhouse efficiency, percent.
+             * @description Brewhouse efficiency, percent. Missing: the value of the equipment, else 72.
              */
             efficiency_pct?: number | null;
             /**

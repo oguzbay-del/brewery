@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { setLocale, useLocale } from '../i18n/locale';
 import { useText, useTranslate } from '../i18n/useText';
 import { Dialog } from '../kit/Dialog/Dialog';
@@ -45,12 +45,40 @@ function isCurrent(entry: NavEntry, target: NavTarget | null): boolean {
   return target.kind === 'screen' && target.key === entry.key;
 }
 
+/** The global search entry (E36). The Cmd+K or Ctrl+K shortcut opens it. */
+function isSearchEntry(entry: NavEntry): boolean {
+  return entry.kind === 'screen' && entry.key === 'E36';
+}
+
+function findSearchEntry(): NavEntry | undefined {
+  for (const group of NAV_GROUPS) {
+    for (const entry of group.entries) {
+      if (isSearchEntry(entry)) return entry;
+    }
+  }
+  return undefined;
+}
+
+function searchShortcutLabel(): string {
+  if (typeof navigator === 'undefined') return 'Ctrl+K';
+  const platform = navigator.platform || '';
+  const userAgent = navigator.userAgent || '';
+  const isMac = /Mac|iPhone|iPad|iPod/i.test(platform) || /Mac|iPhone|iPad|iPod/i.test(userAgent);
+  return isMac ? '⌘K' : 'Ctrl+K';
+}
+
+function isModalDialogOpen(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.querySelector('dialog[open], [role="dialog"], [role="alertdialog"]') !== null;
+}
+
 function NavLink({
   entry,
   label,
   access,
   current,
   readOnlyLabel,
+  shortcut,
   onNavigate,
 }: {
   entry: NavEntry;
@@ -58,12 +86,18 @@ function NavLink({
   access: NavEntryAccess;
   current: boolean;
   readOnlyLabel: string;
+  shortcut?: string;
   onNavigate?: () => void;
 }) {
   return (
     <a href={entryHash(entry)} aria-current={current ? 'page' : undefined} onClick={onNavigate}>
       {label}
       {access === 'read_only' && <span className="app-shell__nav-mark"> ({readOnlyLabel})</span>}
+      {shortcut && (
+        <kbd className="app-shell__nav-shortcut" aria-hidden="true">
+          {shortcut}
+        </kbd>
+      )}
     </a>
   );
 }
@@ -96,6 +130,20 @@ export function AppShell({ labels, children }: AppShellProps) {
   const [previousLayout, setPreviousLayout] = useState(layout);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(false);
+  const searchShortcut = searchShortcutLabel();
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return;
+      if (event.key.toLowerCase() !== 'k') return;
+      if (sidebarOpen || inspectorOpen || isModalDialogOpen()) return;
+      const searchEntry = findSearchEntry();
+      if (!searchEntry) return;
+      event.preventDefault();
+      window.location.hash = entryHash(searchEntry);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [sidebarOpen, inspectorOpen]);
   if (previousLayout !== layout) {
     setPreviousLayout(layout);
     setSidebarOpen(false);
@@ -159,6 +207,7 @@ export function AppShell({ labels, children }: AppShellProps) {
                 access={access}
                 current={isCurrent(entry, target)}
                 readOnlyLabel={labels.readOnly}
+                shortcut={isSearchEntry(entry) ? searchShortcut : undefined}
                 onNavigate={onNavigate}
               />
             ))}
