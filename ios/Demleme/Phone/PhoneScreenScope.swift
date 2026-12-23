@@ -437,7 +437,9 @@ private enum PhoneScreenDefinitions {
             "supportaccess_list"
         ])
     )
+}
 
+private extension PhoneScreenDefinitions {
     /// E64: invitation acceptance. The compact adapter `PhoneInvitationView` owns the
     /// layout. The shared invitation feature owns the token flow. The shared device
     /// PIN flow stays on iPad and web.
