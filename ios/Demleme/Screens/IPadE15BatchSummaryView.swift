@@ -138,6 +138,7 @@ struct IPadE15BatchSummaryView: View {
                         .accessibilityIdentifier("e15.steps")
                     }
                 }
+                IPadE15BatchActionsView(store: store, summary: summary)
             }
             .padding(DemlemeMetric.space4)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -206,4 +207,18 @@ private struct E15PreviewService: IPadE15BatchSummaryService {
     func saveActual(_ input: IPadE15ActualInput, batchID: String) async throws -> IPadE15BatchSummary {
         try await summary(batchID: batchID)
     }
+
+    func transition(batchID: String, toStage _: String, version _: Int) async throws -> IPadE15BatchSummary {
+        try await summary(batchID: batchID)
+    }
+
+    func deductStock(batchID _: String) async throws -> IPadE15Deduction {
+        IPadE15Deduction(movements: [], skipped: [], warnings: [])
+    }
+
+    func saveTastingNote(_: String, batchID: String, version _: Int) async throws -> IPadE15BatchSummary {
+        try await summary(batchID: batchID)
+    }
+
+    func stockModuleOn() async throws -> Bool { true }
 }

@@ -9,6 +9,7 @@ struct BrewDayLiveActivityWidget: Widget {
         ActivityConfiguration(for: BrewDayActivityAttributes.self) { context in
             BrewDayLockScreenView(attributes: context.attributes, state: context.state)
                 .activityBackgroundTint(nil)
+                .widgetURL(context.attributes.deepLinkURL)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -37,6 +38,7 @@ struct BrewDayLiveActivityWidget: Widget {
                 Image(systemName: "flame.fill")
                     .foregroundStyle(BrewDayWidgetColor.amber)
             }
+            .widgetURL(context.attributes.deepLinkURL)
         }
     }
 }

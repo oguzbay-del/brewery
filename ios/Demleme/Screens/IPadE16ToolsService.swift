@@ -2,59 +2,30 @@ import CoreFoundation
 import Foundation
 import OpenAPIRuntime
 
-/// One tool of the iPad tools screen. The server does the calculation.
-/// The client sends the input and shows the answer.
-enum IPadToolKind: String, CaseIterable, Identifiable, Sendable {
-    case refractometerUnfermented
-    case refractometerFermenting
-    case carbonation
-    case dilution
-    case gravityConvert
-
-    var id: String { rawValue }
-
-    /// Catalog key of the short name of the tool.
-    /// The catalog has no `tools.*` group yet. #849 adds the final names.
-    var titleKey: String {
-        switch self {
-        case .refractometerUnfermented: "how_calculated.result_og"
-        case .refractometerFermenting: "how_calculated.result_fg"
-        case .carbonation: "recipe_draft.target_co2"
-        case .dilution: "how_calculated.batch_volume"
-        case .gravityConvert: "fermentation.kind_sg"
-        }
-    }
-}
-
-/// A numeric input of a tool.
-/// The map from this input to the server field name stays in `LiveIPadE16ToolsService`.
-enum IPadToolInput: String, CaseIterable, Sendable {
-    case reading
-    case og
-    case volume
-    case co2
-    case temperature
-    case addedVolume
-    case gravity
-}
-
 /// The input of one tool run.
 struct IPadToolRequest: Equatable, Sendable {
     let tool: IPadToolKind
     var numbers: [IPadToolInput: Double]
-    var fromUnit: String?
-    var toUnit: String?
+    /// Choice values by server field name.
+    var choices: [String: String]
+    /// Check box values by server field name.
+    var flags: [String: Bool]
 
     init(
         tool: IPadToolKind,
         numbers: [IPadToolInput: Double] = [:],
         fromUnit: String? = nil,
-        toUnit: String? = nil
+        toUnit: String? = nil,
+        choices: [String: String] = [:],
+        flags: [String: Bool] = [:]
     ) {
+        var choices = choices
+        if let fromUnit { choices["from"] = fromUnit }
+        if let toUnit { choices["to"] = toUnit }
         self.tool = tool
         self.numbers = numbers
-        self.fromUnit = fromUnit
-        self.toUnit = toUnit
+        self.choices = choices
+        self.flags = flags
     }
 }
 
@@ -87,9 +58,20 @@ protocol IPadE16ToolsService: Sendable {
 enum IPadE16ToolsServiceError: Error, Equatable, Sendable {
     case noWorkspace
     case unreadableResponse
+    /// The server rejected these request fields (`422`).
+    case invalidFields([String])
 }
 
-/// Calls the five tool operations. The client does no calculation.
+/// The rejected fields of a problem body.
+private struct IPadE16FieldIssue: Decodable {
+    let field: String
+}
+
+private struct IPadE16Problem: Decodable {
+    let errors: [IPadE16FieldIssue]?
+}
+
+/// Calls the tool operations. The client does no calculation.
 struct LiveIPadE16ToolsService: IPadE16ToolsService {
     let api: APIClient
     let workspace: WorkspaceResolver
@@ -110,10 +92,52 @@ struct LiveIPadE16ToolsService: IPadE16ToolsService {
     }
 }
 
+extension LiveIPadE16ToolsService {
+    /// Builds the request body. The field names are server field names.
+    /// The client copies the typed numbers. It does not calculate a result.
+    static func payload(_ request: IPadToolRequest) -> OpenAPIObjectContainer {
+        let definition = request.tool.definition
+        var values: [String: (any Sendable)?] = [:]
+        for field in definition.fields {
+            if let number = request.numbers[field.input] { values[field.name] = number }
+        }
+        for choice in definition.choices {
+            values[choice.name] = request.choices[choice.name] ?? choice.initial
+        }
+        for flag in definition.flags {
+            values[flag] = request.flags[flag] ?? false
+        }
+        for (name, value) in definition.fixedText {
+            values[name] = value
+        }
+        for (name, value) in definition.fixedNumbers {
+            values[name] = value
+        }
+        var payload = OpenAPIObjectContainer()
+        payload.value = values
+        return payload
+    }
+}
+
 private extension LiveIPadE16ToolsService {
     private func send(_ request: IPadToolRequest, workspaceID: String) async throws {
         let payload = Self.payload(request)
         switch request.tool {
+        case .strikeTemp, .infusionTemp, .infusionAmount:
+            try await sendMash(request.tool, payload: payload, workspaceID: workspaceID)
+        case .carbonation, .kegPriming, .kegPressure:
+            try await sendCarbonation(request.tool, payload: payload, workspaceID: workspaceID)
+        default:
+            try await sendGravity(request.tool, payload: payload, workspaceID: workspaceID)
+        }
+    }
+
+    private func sendGravity(
+        _ tool: IPadToolKind,
+        payload: OpenAPIObjectContainer,
+        workspaceID: String
+    ) async throws {
+        switch tool {
         case .refractometerUnfermented:
             let output = try await api.client.tool_refractometer_unfermented(
                 .init(path: .init(workspace_id: workspaceID), body: .json(payload))
@@ -124,8 +148,13 @@ private extension LiveIPadE16ToolsService {
                 .init(path: .init(workspace_id: workspaceID), body: .json(payload))
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        case .carbonation:
-            let output = try await api.client.tool_carbonation(
+        case .hydrometerCorrect:
+            let output = try await api.client.tool_hydrometer_correct(
+                .init(path: .init(workspace_id: workspaceID), body: .json(payload))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        case .alcohol:
+            let output = try await api.client.tool_alcohol(
                 .init(path: .init(workspace_id: workspaceID), body: .json(payload))
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
@@ -139,45 +168,63 @@ private extension LiveIPadE16ToolsService {
                 .init(path: .init(workspace_id: workspaceID), body: .json(payload))
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        default:
+            throw IPadE16ToolsServiceError.unreadableResponse
         }
     }
 
-    /// Builds the request body. The field names are server field names.
-    /// The client copies the typed numbers. It does not calculate a result.
-    private static func payload(_ request: IPadToolRequest) -> OpenAPIObjectContainer {
-        var values: [String: (any Sendable)?] = [:]
-        switch request.tool {
-        case .refractometerUnfermented:
-            values["brix"] = request.numbers[.reading]
-        case .refractometerFermenting:
-            values["brix"] = request.numbers[.reading]
-            values["og_sg"] = request.numbers[.og]
-        case .carbonation:
-            values["volume_l"] = request.numbers[.volume]
-            values["co2_volumes"] = request.numbers[.co2]
-            values["temp_c"] = request.numbers[.temperature]
-            // Fixed choices until #849 adds the pickers. They are data for the server.
-            values["agent"] = "corn_sugar"
-            values["type"] = "bottle"
-        case .dilution:
-            values["volume_l"] = request.numbers[.volume]
-            values["sg"] = request.numbers[.gravity]
-            values["added_volume_l"] = request.numbers[.addedVolume]
-            values["added_is_wort"] = false
-        case .gravityConvert:
-            values["value"] = request.numbers[.reading]
-            values["from"] = request.fromUnit
-            values["to"] = request.toUnit
+    private func sendCarbonation(
+        _ tool: IPadToolKind,
+        payload: OpenAPIObjectContainer,
+        workspaceID: String
+    ) async throws {
+        if tool == .kegPriming {
+            let output = try await api.client.tool_keg_priming(
+                .init(path: .init(workspace_id: workspaceID), body: .json(payload))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        } else {
+            let output = try await api.client.tool_carbonation(
+                .init(path: .init(workspace_id: workspaceID), body: .json(payload))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
         }
-        var payload = OpenAPIObjectContainer()
-        payload.value = values
-        return payload
+    }
+
+    private func sendMash(
+        _ tool: IPadToolKind,
+        payload: OpenAPIObjectContainer,
+        workspaceID: String
+    ) async throws {
+        switch tool {
+        case .strikeTemp:
+            let output = try await api.client.tool_strike_temp(
+                .init(path: .init(workspace_id: workspaceID), body: .json(payload))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        case .infusionTemp:
+            let output = try await api.client.tool_infusion_temp(
+                .init(path: .init(workspace_id: workspaceID), body: .json(payload))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        default:
+            let output = try await api.client.tool_infusion_amount(
+                .init(path: .init(workspace_id: workspaceID), body: .json(payload))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        }
     }
 
     private func capture(_ operation: @escaping @Sendable () async throws -> Void) async throws -> Data {
         let response = APIResponseCapture()
-        try await APIClient.capturing(response) {
-            try await operation()
+        do {
+            try await APIClient.capturing(response) {
+                try await operation()
+            }
+        } catch {
+            let fields = Self.invalidFields(error, body: response.errorBody)
+            guard fields.isEmpty else { throw IPadE16ToolsServiceError.invalidFields(fields) }
+            throw error
         }
         guard let data = response.data else {
             throw IPadE16ToolsServiceError.unreadableResponse
@@ -185,23 +232,28 @@ private extension LiveIPadE16ToolsService {
         return data
     }
 
+    /// The field names of a `422` problem body. The server sends JSON Pointers (`/brix`).
+    private static func invalidFields(_ error: any Error, body: Data?) -> [String] {
+        guard APIError.unwrap(error)?.status == 422,
+              let body,
+              let problem = try? JSONDecoder().decode(IPadE16Problem.self, from: body)
+        else { return [] }
+        return (problem.errors ?? []).compactMap { $0.field.split(separator: "/").last.map(String.init) }
+    }
+
     // MARK: - Answer
 
     private func decode(_ tool: IPadToolKind, data: Data) throws -> IPadToolResult {
-        let scalars = try read(data)
-        var values: [IPadToolValue] = []
-        for scalar in scalars {
-            guard let label = Self.label(for: scalar.key) else { continue }
-            values.append(
-                IPadToolValue(
-                    key: scalar.key,
-                    label: label,
-                    value: scalar.text,
-                    unit: Self.unit(for: scalar.key)
-                )
-            )
+        guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw IPadE16ToolsServiceError.unreadableResponse
         }
-        let primary = values.first { $0.key == Self.primaryKey(for: tool) } ?? values.first
+        let definition = tool.definition
+        var values: [IPadToolValue] = []
+        for key in Self.orderedKeys(object.keys) where Self.shows(key, in: definition) {
+            guard let raw = object[key] else { continue }
+            values.append(contentsOf: Self.values(key: key, raw: raw))
+        }
+        let primary = values.first { $0.key == definition.primaryKey } ?? values.first
         var rows = values
         if let primary, let index = rows.firstIndex(of: primary) {
             rows.remove(at: index)
@@ -209,28 +261,41 @@ private extension LiveIPadE16ToolsService {
         return IPadToolResult(tool: tool, primary: primary, rows: rows)
     }
 
-    private struct Scalar {
-        let key: String
-        let text: String
+    private static func shows(_ key: String, in definition: IPadToolDefinition) -> Bool {
+        guard let resultKeys = definition.resultKeys else { return true }
+        return key == "engine_version" || resultKeys.contains(key)
     }
 
-    private func read(_ data: Data) throws -> [Scalar] {
-        guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
-            throw IPadE16ToolsServiceError.unreadableResponse
+    /// A field without a label is not shown. A warning list gives one value for each code.
+    private static func values(key: String, raw: Any) -> [IPadToolValue] {
+        if key == "warnings" {
+            return warningCodes(raw).map { code in
+                IPadToolValue(
+                    key: "warnings.\(code)",
+                    label: IPadE16Text.text("result.warnings"),
+                    value: IPadE16Text.known("warning.\(code)") ?? code,
+                    unit: nil
+                )
+            }
         }
-        var scalars: [Scalar] = []
-        for key in Self.orderedKeys(object.keys) {
-            guard let raw = object[key], let text = Self.text(raw) else { continue }
-            scalars.append(Scalar(key: key, text: text))
-        }
-        return scalars
+        guard let label = label(for: key), let text = text(raw) else { return [] }
+        return [IPadToolValue(key: key, label: label, value: text, unit: unit(for: key))]
     }
 
-    /// Reads a number or a text value. This reads data. It does not calculate.
+    private static func warningCodes(_ raw: Any) -> [String] {
+        guard let list = raw as? [Any] else { return [] }
+        return list.compactMap { item in
+            (item as? String) ?? ((item as? [String: Any])?["code"] as? String)
+        }
+    }
+
+    /// Reads a number, a flag or a text value. This reads data. It does not calculate.
     private static func text(_ raw: Any) -> String? {
         switch raw {
         case let number as NSNumber:
-            guard CFGetTypeID(number) != CFBooleanGetTypeID() else { return nil }
+            guard CFGetTypeID(number) != CFBooleanGetTypeID() else {
+                return IPadE16Text.text(number.boolValue ? "yes" : "no")
+            }
             return UiText.number(number.doubleValue)
         case let text as String:
             return text
@@ -239,80 +304,36 @@ private extension LiveIPadE16ToolsService {
         }
     }
 
-    /// Server field name to catalog key.
-    /// A field without a catalog label is not shown. #849 adds the missing labels.
     private static func label(for key: String) -> String? {
-        if let catalogKey = labelKeys[key] {
-            return UiText.text(catalogKey)
+        if key == "engine_version" {
+            return UiText.text("how_calculated.engine_version")
         }
-        if key.hasSuffix("_g") || key == "sugar_equiv" {
-            return UiText.text("stock_receiving.quantity")
-        }
-        if key == "keg_pressure_bar" {
-            return UiText.text("fermentation.value_label")
-        }
-        return nil
+        return IPadE16Text.known("result.\(key)")
     }
-
-    private static let labelKeys: [String: String] = [
-        "og_sg": "how_calculated.result_og",
-        "fg_sg": "how_calculated.result_fg",
-        "abv_pct": "how_calculated.result_abv",
-        "ibu": "how_calculated.result_ibu",
-        "color_srm": "how_calculated.result_color",
-        "engine_version": "how_calculated.engine_version",
-        "value": "fermentation.value_label",
-        "sg": "fermentation.kind_sg",
-        "brix": "fermentation.value_label",
-        "temp_c": "mash_profiles.temperature",
-        "volume_l": "scan.detail_volume",
-        "total_volume_l": "scan.detail_volume",
-        "co2_volumes": "recipe_draft.target_co2",
-        "residual_co2_volumes": "recipe_draft.target_co2",
-    ]
 
     /// Server field name to catalog unit symbol. The client does not convert a value.
     private static func unit(for key: String) -> String? {
-        switch key {
-        case "og_sg", "fg_sg", "sg":
-            UiText.unitSymbol("sg")
-        case "brix":
-            UiText.unitSymbol("brix")
-        case "abv_pct":
-            UiText.unitSymbol("pct")
-        case "ibu":
-            UiText.unitSymbol("ibu")
-        case "color_srm":
-            UiText.unitSymbol("srm")
-        case "temp_c":
-            UiText.unitSymbol("c")
-        case "volume_l", "total_volume_l", "added_volume_l":
-            UiText.unitSymbol("l")
-        case "keg_pressure_bar":
-            UiText.unitSymbol("bar")
-        case "co2_volumes", "residual_co2_volumes":
-            UiText.unitSymbol("vol")
-        default:
-            key.hasSuffix("_g") || key == "sugar_equiv" ? UiText.unitSymbol("g") : nil
-        }
+        unitCodes[key].map { UiText.unitSymbol($0) }
     }
 
-    /// The main number of the screen for this tool.
-    private static func primaryKey(for tool: IPadToolKind) -> String? {
-        switch tool {
-        case .refractometerUnfermented: "og_sg"
-        case .refractometerFermenting: "fg_sg"
-        case .carbonation: "priming_g"
-        case .dilution: "sg"
-        case .gravityConvert: "value"
-        }
-    }
+    private static let unitCodes: [String: String] = [
+        "og_sg": "sg", "fg_sg": "sg", "sg": "sg", "corrected_sg": "sg",
+        "abv_pct": "pct", "abw_pct": "pct", "headspace_share_pct": "pct",
+        "priming_g": "g", "corn_sugar_g": "g", "dme_g": "g", "table_sugar_g": "g",
+        "sugar_g": "g", "bottle_equivalent_g": "g",
+        "keg_pressure_bar": "bar", "serving_bar": "bar", "peak_bar": "bar",
+        "peak_total_gauge_bar": "bar", "co2_topup_bar": "bar",
+        "residual_co2_volumes": "vol", "peak_co2_vol": "vol",
+        "total_volume_l": "l", "added_l": "l",
+        "strike_c": "c", "infusion_c": "c",
+    ]
 
     /// Puts known fields first. The other fields follow in name order.
     private static let order = [
-        "og_sg", "fg_sg", "value", "sg", "total_volume_l",
-        "priming_g", "corn_sugar_g", "table_sugar_g", "dme_g", "sugar_equiv",
-        "residual_co2_volumes", "keg_pressure_bar", "engine_version",
+        "og_sg", "fg_sg", "corrected_sg", "abv_pct", "abw_pct", "value", "sg", "total_volume_l",
+        "strike_c", "infusion_c", "added_l", "above_boiling",
+        "priming_g", "sugar_g", "corn_sugar_g", "dme_g", "table_sugar_g", "bottle_equivalent_g",
+        "residual_co2_volumes", "keg_pressure_bar", "warnings", "engine_version",
     ]
 
     private static func orderedKeys(_ keys: Dictionary<String, Any>.Keys) -> [String] {
