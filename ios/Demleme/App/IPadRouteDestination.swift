@@ -90,6 +90,8 @@ struct IPadRouteDestination: View {
                 key: .e44,
                 service: LiveScanResolveService(api: api, workspace: workspace)
             )
+        case .lotTrace:
+            LotTraceabilityScreen(service: LiveLotTraceabilityService(api: api, workspace: workspace))
         default:
             IPadE32CalendarView(service: LiveIPadE32CalendarService(api: api, workspace: workspace))
         }
