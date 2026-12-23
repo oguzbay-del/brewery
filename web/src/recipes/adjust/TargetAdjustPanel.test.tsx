@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
-vi.mock('../../i18n/catalog', () => ({ resolveLocale: () => 'en' }));
+const app = vi.hoisted(() => ({ locale: 'en' }));
+vi.mock('../../i18n/catalog', () => ({ resolveLocale: () => app.locale }));
 
 const api = vi.hoisted(() => ({
   adjustRecipeVersion: vi.fn(),
@@ -52,6 +53,7 @@ async function previewOg(value: string): Promise<void> {
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
+  app.locale = 'en';
 });
 
 describe('TargetAdjustPanel', () => {
@@ -67,6 +69,26 @@ describe('TargetAdjustPanel', () => {
     expect(screen.getByText('5.123 kg')).toBeInTheDocument();
     expect(screen.getByText('0.029 kg')).toBeInTheDocument();
     expect(screen.getByText('40')).toBeInTheDocument();
+  });
+
+  it.each([
+    { locale: 'en', entry: '1.06', sg: '1.060', amounts: ['4.5 kg', '5.123 kg', '0.029 kg'] },
+    { locale: 'tr', entry: '1,06', sg: '1,060', amounts: ['4,5 kg', '5,123 kg', '0,029 kg'] },
+  ])('uses the $locale number format and three SG decimals', async (row) => {
+    app.locale = row.locale;
+    const localText = targetAdjustText();
+    api.getVersionWithEtag.mockResolvedValue(draft);
+    api.adjustRecipeVersion.mockResolvedValue(adjusted);
+    view();
+    const field = screen.getByLabelText(new RegExp(localText.valueLabel.og));
+    fireEvent.change(field, { target: { value: row.entry } });
+    fireEvent.blur(field);
+    fireEvent.click(screen.getByRole('button', { name: localText.preview }));
+
+    expect(await screen.findByText(row.sg, { selector: 'dd' })).toBeInTheDocument();
+    expect(field).toHaveValue(row.sg);
+    for (const amount of row.amounts) expect(screen.getByText(amount)).toBeInTheDocument();
+    expect(api.adjustRecipeVersion).toHaveBeenCalledWith('w', 'v', { target: 'og', value: 1.06 });
   });
 
   it('saves the proposed amounts in the draft and reloads the version', async () => {
