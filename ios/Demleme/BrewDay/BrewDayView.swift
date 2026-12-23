@@ -75,20 +75,25 @@ struct BrewDayView: View {
 
     /// iPhone: one step with large controls, then the readings and the step list.
     private var compact: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
-                BrewDayStatusNotes(store: store)
-                if showsHandoff { handoffButton }
-                BrewDayActiveStepCard(store: store, large: true)
-                BrewDayReadingsCard(store: store)
-                DisclosureGroup(BrewDayText.steps) {
-                    BrewDayStepRows(store: store)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
+                    BrewDayStatusNotes(store: store)
+                    if showsHandoff { handoffButton }
+                    BrewDayActiveStepCard(store: store, large: true) {
+                        withAnimation { proxy.scrollTo("readings", anchor: .top) }
+                    }
+                    BrewDayReadingsCard(store: store)
+                        .id("readings")
+                    DisclosureGroup(BrewDayText.steps) {
+                        BrewDayStepRows(store: store)
+                    }
+                    .padding(DemlemeMetric.space3)
+                    .background(DemlemeColor.card, in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd))
+                    .accessibilityIdentifier("brew_day.steps_disclosure")
                 }
-                .padding(DemlemeMetric.space3)
-                .background(DemlemeColor.card, in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd))
-                .accessibilityIdentifier("brew_day.steps_disclosure")
+                .padding(DemlemeMetric.space4)
             }
-            .padding(DemlemeMetric.space4)
         }
     }
 

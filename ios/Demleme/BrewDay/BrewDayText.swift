@@ -69,6 +69,8 @@ enum BrewDayText {
     static var paused: String { local("paused") }
     static var nextAddition: String { local("next_addition") }
     static var addNow: String { local("add_now") }
+    static var added: String { local("added") }
+    static var openReading: String { local("open_reading") }
 
     /// The pitch-step handoff sheet (E04). The catalog has no key for these texts yet.
     static var handoff: String { local("handoff") }
@@ -121,6 +123,8 @@ enum BrewDayText {
         "paused": "Paused",
         "next_addition": "Next addition",
         "add_now": "Add now",
+        "added": "Added",
+        "open_reading": "Add reading",
         "time_up": "{step}: the time is up.",
         "of_total": "of {total}",
         "due_in": "in {time}",
@@ -150,6 +154,8 @@ enum BrewDayText {
         "paused": "Duraklatıldı",
         "next_addition": "Sıradaki ekleme",
         "add_now": "Şimdi ekle",
+        "added": "Eklendi",
+        "open_reading": "Ölçüm gir",
         "time_up": "{step}: süre doldu.",
         "of_total": "{total} içinden",
         "due_in": "{time} sonra",
