@@ -32,6 +32,11 @@ export function vesselHash(vesselId: string): string {
   return `#/vessels/${encodeURIComponent(vesselId)}`;
 }
 
+/** The hash route of the CIP record form of a tank (E22). */
+export function vesselCipHash(vesselId: string): string {
+  return `#/production/cip?vessel=${encodeURIComponent(vesselId)}`;
+}
+
 /** The hash route of the label information of a keg (E44). */
 export function containerLabelHash(containerId: string): string {
   return `#/containers/${encodeURIComponent(containerId)}/label`;

@@ -5,6 +5,7 @@ import { ApiError } from '../../api/errors';
 import { useLocale } from '../../i18n/locale';
 import { useTranslate } from '../../i18n/useText';
 import { Button, type StatusTone } from '../../kit';
+import { vesselCipHash } from '../../shell/screenLinks';
 import { E49Screen } from './E49Screen';
 import { e49Text } from './text';
 
@@ -121,12 +122,14 @@ function E49Content({ workspaceId, vesselId }: E49RouteProps) {
           })),
         },
       ]}
-      // These actions have their own screens.
+      // Cleaning opens the CIP form (E22). The other actions have no web screen for a tank yet.
       actions={(['measure', 'transfer', 'clean', 'print'] as const).map((id) => ({
         id,
         label: text[id],
-        onPress: () => undefined,
-        disabled: true,
+        onPress: () => {
+          if (id === 'clean') window.location.hash = vesselCipHash(vesselId);
+        },
+        disabled: id !== 'clean',
       }))}
     />
   );

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
 
@@ -30,10 +30,11 @@ const vessel = {
 afterEach(() => {
   cleanup();
   apiFetch.mockReset();
+  window.location.hash = '';
 });
 
 describe('E49Route', () => {
-  it('maps the vessel and its history; the actions stay disabled', async () => {
+  it('maps the vessel and its history; only the cleaning action is active', async () => {
     apiFetch.mockImplementation((path: string) =>
       Promise.resolve(
         path.endsWith('/history')
@@ -64,7 +65,10 @@ describe('E49Route', () => {
     ]);
     const buttons = screen.getAllByRole('button');
     expect(buttons).toHaveLength(4);
-    expect(buttons.every((button) => (button as HTMLButtonElement).disabled)).toBe(true);
+    const active = buttons.filter((button) => !(button as HTMLButtonElement).disabled);
+    expect(active).toHaveLength(1);
+    fireEvent.click(active[0]!);
+    expect(window.location.hash).toBe('#/production/cip?vessel=v1');
   });
 
   it.each([
