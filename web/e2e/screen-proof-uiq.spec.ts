@@ -319,6 +319,29 @@ for (const locale of ['en', 'tr'] as const) {
         await expect(accept).toHaveCount(0);
         await prove(page, testInfo, `e64-used-${tag}`);
       });
+
+      test('E48 account deletion', async ({ page }, testInfo) => {
+        const writes = await stubApi(page, locale);
+        await page.goto('/#/settings/account-deletion');
+        const main = page.getByRole('main');
+        await expect(main.getByRole('button', { name: text.cancel })).toBeVisible();
+        await prove(page, testInfo, `e48-pending-${tag}`);
+
+        // No request: open the confirmation and keep the account.
+        await page.route('**/v1/me/deletion', (route) =>
+          route.request().method() === 'GET'
+            ? route.fulfill({ contentType: 'application/json', body: 'null' })
+            : route.abort(),
+        );
+        await page.reload();
+        await main.getByRole('button', { name: text.start }).click();
+        const dialog = page.getByRole('alertdialog').or(page.getByRole('dialog')).first();
+        await expect(dialog).toBeVisible();
+        await prove(page, testInfo, `e48-confirm-${tag}`);
+        await dialog.getByRole('button', { name: text.keep }).click();
+        await expect(dialog).toHaveCount(0);
+        expect(writes).toEqual([]);
+      });
     });
   }
 }
