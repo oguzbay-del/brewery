@@ -54,6 +54,30 @@ struct IPadRouteDestination: View {
             IPadE33RecipeKindView(service: LiveIPadE33RecipeKindService(api: api, workspace: workspace))
         case .search:
             IPadE36SearchView(service: LiveIPadE36SearchService(api: api, workspace: workspace))
+        case .importMatch:
+            IPadE14ImportMatchView(
+                service: LiveIPadE14ImportMatchService(api: api, workspace: workspace),
+                importID: nil
+            )
+        default:
+            otherRecipeScreen(live)
+        }
+    }
+
+    /// The other screens of the recipe section (E17, E27, E52).
+    @ViewBuilder
+    private func otherRecipeScreen(_ live: AppLive) -> some View {
+        let api = live.api
+        let workspace = live.workspace
+        switch route {
+        case .customIngredient:
+            IPadE52Route(api: api, workspace: workspace)
+        case .ingredientLibrary:
+            IPadE17IngredientListView(
+                editor: LiveRecipeEditorService(api: api, workspace: workspace),
+                detail: LiveIPadE17IngredientDetailService(api: api, workspace: workspace)
+            )
+            .navigationTitle(route.title())
         default:
             IPadE27FermentationProfileView(service: LiveFermentationProfileService(api: api, workspace: workspace))
         }
@@ -66,6 +90,8 @@ struct IPadRouteDestination: View {
         switch route {
         case .today:
             IPadE19TodayView(service: LiveIPadE19TodayService(api: api, workspace: workspace))
+        case .`operator`:
+            IPadE55Route(api: api, workspace: workspace)
         case .inbox:
             IPadNotificationInboxRoute(service: LivePhoneE61Service(api: api, workspace: workspace))
         case .approvals:
@@ -78,8 +104,45 @@ struct IPadRouteDestination: View {
             IPadE31ReceivingView(service: LiveIPadE31ReceivingService(api: api, workspace: workspace))
         case .vesselMove:
             IPadE39VesselMoveView(service: LiveIPadE39VesselMoveService(api: api, workspace: workspace))
+        case .deviations, .tanks, .labelInfo, .lotTrace:
+            recordScreen(live)
         default:
             IPadE32CalendarView(service: LiveIPadE32CalendarService(api: api, workspace: workspace))
+        }
+    }
+
+    /// The record screens of the production section (E43, E44, E49, E50).
+    @ViewBuilder
+    private func recordScreen(_ live: AppLive) -> some View {
+        let api = live.api
+        let workspace = live.workspace
+        switch route {
+        case .deviations:
+            QualityDeviationListView(service: LiveQualityDeviationService(api: api, workspace: workspace))
+        case .labelInfo:
+            LabelInformationScreen(
+                key: .e44,
+                service: LiveScanResolveService(api: api, workspace: workspace)
+            )
+        case .lotTrace:
+            LotTraceabilityScreen(service: LiveLotTraceabilityService(api: api, workspace: workspace))
+        default:
+            TankListView(service: LiveTankDetailService(api: api, workspace: workspace))
+        }
+    }
+
+    /// The delivery and record screens of the workspace section (E42, E57, E59).
+    @ViewBuilder
+    private func deliveryScreen(_ live: AppLive) -> some View {
+        let api = live.api
+        let workspace = live.workspace
+        switch route {
+        case .notificationRouting:
+            NotificationRoutingScreen(service: LiveNotificationRoutingService(api: api, workspace: workspace))
+        case .auditLog:
+            AuditRecordScreen(service: LiveAuditLogService(api: api, workspace: workspace))
+        default:
+            IPadE59Route(api: api, workspace: workspace)
         }
     }
 
@@ -100,9 +163,55 @@ struct IPadRouteDestination: View {
             )
         case .invitations:
             IPadE41InvitationView(service: LiveIPadE41InvitationService(api: api, workspace: workspace))
+        case .support:
+            IPadE63Route(api: api, workspace: workspace)
+        case .connectedApps:
+            IPadE08Route(api: api)
+        case .notificationRouting, .packageDefinitions, .auditLog:
+            deliveryScreen(live)
         default:
             IPadE62Route(api: api)
         }
+    }
+}
+
+/// E52 (`pane-ci`): a new workspace ingredient. The analysis fields follow the selected kind.
+private struct IPadE52Route: View {
+    @State private var store: CustomIngredientStore
+
+    init(api: APIClient, workspace: WorkspaceResolver) {
+        let draft = CustomIngredientDraft(
+            kind: .fermentable,
+            name: "",
+            manufacturer: "",
+            origin: "",
+            notes: "",
+            detail: LiveCustomIngredientService.detailFields(for: .fermentable)
+        )
+        let service = LiveCustomIngredientService(api: api, workspace: workspace)
+        _store = State(initialValue: CustomIngredientStore(draft: draft, canWrite: true, service: service))
+    }
+
+    var body: some View {
+        CustomIngredientScreen(store: store, copy: .init())
+            .onChange(of: store.draft.kind) { _, kind in
+                store.draft.detail = LiveCustomIngredientService.detailFields(for: kind)
+            }
+    }
+}
+
+/// E59 (`pane-kp`): package types and new containers. The screen does not load by itself.
+private struct IPadE59Route: View {
+    @State private var store: PackageDefinitionsStore
+
+    init(api: APIClient, workspace: WorkspaceResolver) {
+        let service = LivePackageDefinitionsService(api: api, workspace: workspace)
+        _store = State(initialValue: PackageDefinitionsStore(service: service))
+    }
+
+    var body: some View {
+        PackageDefinitionsScreen(store: store, canWrite: true)
+            .task { await store.load() }
     }
 }
 
@@ -116,6 +225,21 @@ private struct IPadE13Route: View {
 
     var body: some View {
         IPadE13MashYeastView(store: store)
+    }
+}
+
+/// E08 (`pane-st`): the caller's MCP and open API connections, with the live service.
+/// The store lives in state so a view update does not create a new store.
+private struct IPadE08Route: View {
+    @State private var store: ConnectedAppsStore
+
+    init(api: APIClient) {
+        let service = LiveConnectedAppsService(api: api)
+        _store = State(initialValue: ConnectedAppsStore(service: service))
+    }
+
+    var body: some View {
+        ConnectedAppsView(store: store)
     }
 }
 
@@ -136,5 +260,50 @@ private struct IPadE62Route: View {
             startProvider: nil,
             startPasskey: nil
         )
+    }
+}
+
+/// E63 (`pane-yd`): support requests and support access with the live services.
+private struct IPadE63Route: View {
+    @State private var store: SupportStore
+    @State private var access: SupportAccessStore
+
+    init(api: APIClient, workspace: WorkspaceResolver) {
+        _store = State(initialValue: SupportStore(service: LiveSupportService(api: api, workspace: workspace)))
+        _access = State(
+            initialValue: SupportAccessStore(service: LiveSupportAccessService(api: api, workspace: workspace))
+        )
+    }
+
+    var body: some View {
+        SupportView(store: store, text: .app(), access: access)
+    }
+}
+
+/// E55 (`pane-op`): reads the workspace id, then shows the live operator board.
+/// The board needs an id and makes no request of its own before that.
+private struct IPadE55Route: View {
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    @State private var workspaceID: String?
+    @State private var didResolve = false
+
+    var body: some View {
+        Group {
+            if let workspaceID {
+                LiveOperatorBoardScreen(api: api, workspaceID: workspaceID, operatorName: "")
+            } else if didResolve {
+                ContentUnavailableView(RecipeBatchRouteText.unavailable, systemImage: "icloud.slash")
+                    .accessibilityIdentifier("ipad_route.e55.unavailable")
+            } else {
+                ProgressView()
+                    .accessibilityIdentifier("ipad_route.e55.loading")
+            }
+        }
+        .task {
+            workspaceID = try? await workspace.workspaceID()
+            didResolve = true
+        }
     }
 }

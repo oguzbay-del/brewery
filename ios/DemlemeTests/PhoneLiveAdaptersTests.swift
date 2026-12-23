@@ -122,6 +122,20 @@ private struct FakeSummaryService: IPadE15BatchSummaryService {
     let summary: IPadE15BatchSummary
     func summary(batchID _: String) async throws -> IPadE15BatchSummary { summary }
     func saveActual(_: IPadE15ActualInput, batchID _: String) async throws -> IPadE15BatchSummary { summary }
+
+    func transition(batchID: String, toStage _: String, version _: Int) async throws -> IPadE15BatchSummary {
+        try await summary(batchID: batchID)
+    }
+
+    func deductStock(batchID _: String) async throws -> IPadE15Deduction {
+        IPadE15Deduction(movements: [], skipped: [], warnings: [])
+    }
+
+    func saveTastingNote(_: String, batchID: String, version _: Int) async throws -> IPadE15BatchSummary {
+        try await summary(batchID: batchID)
+    }
+
+    func stockModuleOn() async throws -> Bool { false }
 }
 
 struct PhoneLiveAdaptersTests {

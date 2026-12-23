@@ -60,6 +60,18 @@ private final class FakeRecipeEditorService: RecipeEditorService, @unchecked Sen
         return Self.document(id: versionID, status: "approved", etag: "\"9\"", lines: current?.lines ?? [:])
     }
 
+    func adjust(versionID _: String, target _: RecipeAdjustTarget, value _: Double) async throws -> RecipeAdjustment {
+        RecipeAdjustment(
+            status: "adjusted",
+            reached: true,
+            colorMinSRM: nil,
+            colorMaxSRM: nil,
+            fermentableAmounts: [],
+            hopAmounts: [],
+            figures: []
+        )
+    }
+
     func calculate(versionID _: String) async throws -> [RecipeFigure] {
         calculateCount += 1
         return figures
@@ -130,6 +142,32 @@ struct RecipeEditorStoreTests {
         #expect(service.calculateCount == 1)
         #expect(store.canEdit)
         #expect(!store.hasChanges)
+    }
+
+    @Test("A second appearance keeps the unsaved changes")
+    func loadIfNeededKeepsChanges() async {
+        let service = FakeRecipeEditorService()
+        let store = await loadedStore(service)
+        store.update(malt(6), in: .fermentables)
+        await store.loadIfNeeded()
+        #expect(store.lines(in: .fermentables).first?.amount == 6)
+        #expect(store.hasChanges)
+    }
+
+    @Test("Load keeps the draft and the approved version ids")
+    func keepsVersionIDs() async {
+        let service = FakeRecipeEditorService()
+        service.header = RecipeHeader(
+            id: "r1", name: "Pale", draftVersionID: "v1", approvedVersionID: "v0", isLocked: false
+        )
+        let store = await loadedStore(service)
+        #expect(store.draftVersionID == "v1")
+        #expect(store.approvedVersionID == "v0")
+        await store.publish(changeNote: nil)
+        #expect(store.draftVersionID == nil)
+        #expect(store.approvedVersionID == "v1")
+        await store.startDraft()
+        #expect(store.draftVersionID == "v2")
     }
 
     @Test("A recipe without versions shows the empty state")

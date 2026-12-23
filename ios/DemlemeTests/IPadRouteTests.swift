@@ -46,9 +46,120 @@ struct IPadRouteTests {
         }
     }
 
+    @Test("E50 lot traceability is in production with the stock module")
+    func lotTraceRoute() {
+        let route = IPadRoute.lotTrace
+        #expect(route.screenKeys == "E50")
+        #expect(route.section == .production)
+        #expect(route.moduleID == "stock")
+        #expect(!route.title(locale: .tr).isEmpty)
+        #expect(!route.title(locale: .en).isEmpty)
+    }
+
+    @Test("The batch summary links to quality and release (E21)")
+    func qualityLink() {
+        #expect(RecipeBatchRoute.qualityLinkID == "batch_summary.quality")
+        #expect(RecipeBatchRouteText.quality(locale: .tr) == "Kalite ve serbest bırakma")
+        #expect(RecipeBatchRouteText.quality(locale: .en) == "Quality and release")
+    }
+
     @Test("Screens with their own navigation are not wrapped")
     func ownNavigation() {
         let owners = IPadRoute.allCases.filter(\.ownsNavigation)
-        #expect(owners == [.brewing, .recipeKinds, .receiving, .vesselMove])
+        #expect(owners == [.brewing, .recipeKinds, .receiving, .vesselMove, .connectedApps, .support])
+    }
+
+    @Test("Connected apps (E08) is a workspace route with no module")
+    func connectedAppsRoute() {
+        let route = IPadRoute.connectedApps
+        #expect(route.screenKeys == "E08")
+        #expect(route.section == .workspace)
+        #expect(route.moduleID == nil)
+        #expect(route.systemImage == "link")
+        #expect(route.ownsNavigation)
+        #expect(!route.title(locale: .en).isEmpty)
+        #expect(!route.title(locale: .tr).isEmpty)
+    }
+
+    @Test("E44 label information route is in the production section")
+    func labelInfoRoute() {
+        let route = IPadRoute.labelInfo
+        #expect(route.section == .production)
+        #expect(route.screenKeys == "E44")
+        #expect(!route.title(locale: .tr).isEmpty)
+        #expect(!route.title(locale: .en).isEmpty)
+        #expect(route.moduleID == "production")
+    }
+
+    @Test("E14 import route is in the recipes section with a title")
+    func importMatchRoute() {
+        let route = IPadRoute.importMatch
+        #expect(route.screenKeys == "E14")
+        #expect(route.section == .recipes)
+        #expect(route.moduleID == "core")
+        #expect(!route.title(locale: .tr).isEmpty)
+        #expect(!route.title(locale: .en).isEmpty)
+    }
+
+    @Test("E55 operator view is a production screen of the production module")
+    func operatorViewRoute() {
+        let route = IPadRoute.`operator`
+        #expect(route.screenKeys == "E55")
+        #expect(route.section == .production)
+        #expect(route.moduleID == "production")
+        #expect(!route.title(locale: .en).isEmpty)
+        #expect(!route.title(locale: .tr).isEmpty)
+    }
+
+    @Test("E57 notification routing is a workspace route")
+    func notificationRoutingRoute() {
+        let route = IPadRoute.notificationRouting
+        #expect(route.screenKeys == "E57")
+        #expect(route.section == .workspace)
+        #expect(route.moduleID == "core")
+        #expect(route.title(locale: .en) == "Notification routing")
+        #expect(route.title(locale: .tr) == "Bildirim yönlendirme")
+    }
+
+    @Test("E59 containers is a workspace route of the production module")
+    func packageDefinitionsRoute() {
+        let route = IPadRoute.packageDefinitions
+        #expect(route.screenKeys == "E59")
+        #expect(route.section == .workspace)
+        #expect(route.moduleID == "production")
+        #expect(route.title(locale: .en) == "Containers")
+        #expect(route.title(locale: .tr) == "Kaplar")
+    }
+
+    @Test("E52 own ingredient is a recipe route")
+    func customIngredientRoute() {
+        let route = IPadRoute.customIngredient
+        #expect(route.screenKeys == "E52")
+        #expect(route.section == .recipes)
+        #expect(route.moduleID == "core")
+        #expect(route.title(locale: .en) == "Add own ingredient")
+        #expect(route.title(locale: .tr) == "Kendi malzemeni ekle")
+    }
+
+    @Test("E42 audit log is a workspace route of the team module")
+    func auditLogRoute() {
+        let route = IPadRoute.auditLog
+        #expect(route.screenKeys == "E42")
+        #expect(route.section == .workspace)
+        #expect(route.moduleID == "team")
+        #expect(!route.ownsNavigation)
+        #expect(!route.title(locale: .en).isEmpty)
+        #expect(!route.title(locale: .tr).isEmpty)
+    }
+
+    @Test("E17 ingredient library is a recipe route")
+    func ingredientLibraryRoute() {
+        let route = IPadRoute.ingredientLibrary
+        #expect(route.screenKeys == "E17")
+        #expect(route.section == .recipes)
+        #expect(route.moduleID == "core")
+        #expect(!route.ownsNavigation)
+        #expect(route.title(locale: .en) == "Ingredient library")
+        #expect(route.title(locale: .tr) == "Malzeme kütüphanesi")
     }
 }

@@ -1,6 +1,30 @@
 @testable import Demleme
 import Foundation
+import HTTPTypes
+import OpenAPIRuntime
 import Testing
+
+/// Answers both invitation operations with the JSON of the contract.
+private struct InvitationTransport: ClientTransport {
+    func send(
+        _: HTTPRequest,
+        body _: HTTPBody?,
+        baseURL _: URL,
+        operationID: String
+    ) async throws -> (HTTPResponse, HTTPBody?) {
+        var response = HTTPResponse(status: .ok)
+        response.headerFields[.contentType] = "application/json"
+        let preview = """
+        {"expires_at":"2026-12-30T10:00:00.5Z","role_name":"Brewer","status":"pending","workspace_name":"Brew Co"}
+        """
+        let accepted = """
+        {"member_id":"0192f1c0-7a3b-7000-8000-000000000001",\
+        "role_id":"0192f1c0-7a3b-7000-8000-000000000002","scope_id":null,"scope_kind":null,\
+        "workspace_id":"0192f1c0-7a3b-7000-8000-000000000003"}
+        """
+        return (response, HTTPBody(operationID == "invitations_preview" ? preview : accepted))
+    }
+}
 
 private actor StubInvitationService: InvitationService {
     var failure: (any Error)?
@@ -15,6 +39,24 @@ private actor StubInvitationService: InvitationService {
 
     func setFailure(_ value: (any Error)?) {
         failure = value
+    }
+
+    var status = "pending"
+    private(set) var previewCalls = 0
+
+    func setStatus(_ value: String) {
+        status = value
+    }
+
+    func preview(token _: String) async throws -> InvitationDetails {
+        previewCalls += 1
+        if let failure { throw failure }
+        return InvitationDetails(
+            workspaceName: "Brew Co",
+            roleName: "Brewer",
+            expiresAt: Date(timeIntervalSince1970: 0),
+            status: status
+        )
     }
 
     func accept(token _: String) async throws -> InvitationAcceptance {
@@ -91,5 +133,74 @@ struct InvitationStoreTests {
         #expect(store.acceptance == nil)
         #expect(store.failure != nil)
         #expect(!store.isAccepting)
+    }
+
+    @Test func previewShowsTheServerStatusNotTheDeviceClock() async {
+        let store = InvitationStore(service: StubInvitationService())
+
+        await store.loadPreview(token: " token ")
+
+        // The expiry time is in the past; the server status `pending` wins.
+        #expect(store.details?.workspaceName == "Brew Co")
+        #expect(!store.isExpired)
+        #expect(!store.isLoadingPreview)
+    }
+
+    @Test func expiredStatusSetsTheExpiredState() async {
+        let service = StubInvitationService()
+        await service.setStatus("expired")
+        let store = InvitationStore(service: service)
+
+        await store.loadPreview(token: "token")
+
+        #expect(store.isExpired)
+        #expect(store.previewFailure == nil)
+    }
+
+    @Test func unknownTokenPreviewSetsTheExpiredState() async {
+        let service = StubInvitationService()
+        await service.setFailure(APIError.problem(code: "not_found", status: 404, requestId: nil, title: nil))
+        let store = InvitationStore(service: service)
+
+        await store.loadPreview(token: "token")
+
+        #expect(store.isExpired)
+        #expect(store.details == nil)
+        #expect(store.previewFailure == nil)
+    }
+
+    @Test func previewFailureIsNotTheExpiredState() async {
+        let service = StubInvitationService()
+        await service.setFailure(APIError.unexpected(status: 500))
+        let store = InvitationStore(service: service)
+
+        await store.loadPreview(token: "token")
+
+        #expect(!store.isExpired)
+        #expect(store.previewFailure != nil)
+    }
+
+    @Test func blankTokenDoesNotReadThePreview() async {
+        let service = StubInvitationService()
+        let store = InvitationStore(service: service)
+
+        await store.loadPreview(token: "  ")
+
+        #expect(await service.previewCalls == 0)
+    }
+
+    @Test func liveServiceReadsTheContractFields() async throws {
+        let api = try APIClient(
+            serverURL: #require(URL(string: "https://api.example.test")),
+            transport: InvitationTransport()
+        )
+        let service = LiveInvitationService(api: api)
+
+        let details = try await service.preview(token: "token")
+        let accepted = try await service.accept(token: "token")
+
+        #expect(details.workspaceName == "Brew Co")
+        #expect(details.roleName == "Brewer")
+        #expect(accepted.workspaceID.uuidString.hasSuffix("000000000003"))
     }
 }

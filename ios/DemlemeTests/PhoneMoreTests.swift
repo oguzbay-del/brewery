@@ -35,12 +35,24 @@ struct PhoneMoreTests {
 
     @Test("The list opens only screens in the iPhone scope")
     func screensAreInPhoneScope() {
-        for key in [PhoneScreenKey.e13, .e17, .e48] {
+        for key in [PhoneScreenKey.e12, .e13, .e16, .e17, .e48] {
             #expect(PhoneScreenScope.mode(for: key) != .outOfScope)
         }
         for screen in [PhoneDeliveryScreen.e27, .e32, .e33] {
             #expect(screen.mode == .readOnly)
         }
+    }
+
+    @Test("The E12 detail shows the server values with catalog labels")
+    func waterProfileDetail() {
+        let profile = LivePhoneE12Loader.profile(
+            ["id": "w1", "name": "Tap", "kind": "source", "calcium_mg_l": 40, "ph": NSNull(), "notes": ""],
+            locale: .en
+        )
+        #expect(profile?.name == "Tap")
+        #expect(profile?.fields.map(\.id) == ["kind", "calcium_mg_l"])
+        #expect(profile?.fields.first?.value == "Source")
+        #expect(profile?.fields.last?.label == "Calcium (mg/L)")
     }
 
     @Test("The E17 detail shows the server values with catalog labels")
@@ -56,4 +68,109 @@ struct PhoneMoreTests {
         #expect(detail.fields.map(\.id) == ["kind", "source", "origin"])
         #expect(detail.fields.first?.value == UiText.text("inventory.kind_hop"))
     }
+
+    @Test("The More list has the E16 tools row")
+    func toolsRowExists() {
+        #expect(PhoneMoreScreen.allCases.contains(.e16))
+        #expect(!PhoneMoreText.title(.e16).isEmpty)
+        #expect(PhoneMoreText.english["title_e16"] == "Tools")
+        #expect(PhoneMoreText.turkish["title_e16"] == "Araçlar")
+    }
+
+    @Test("The More list has the E49 tank row")
+    func tankRowExists() {
+        #expect(PhoneMoreScreen.allCases.contains(.e49))
+        #expect(PhoneScreenScope.mode(for: .e49) != .outOfScope)
+        #expect(PhoneMoreText.title(.e49, locale: .en) == "Tank detail")
+        #expect(PhoneMoreText.title(.e49, locale: .tr) == "Tank detayı")
+    }
+
+    @Test("The More list has the E50 lot trace row")
+    func lotTraceRowExists() {
+        #expect(PhoneMoreScreen.allCases.contains(.e50))
+        #expect(PhoneScreenScope.mode(for: .e50) != .outOfScope)
+        #expect(PhoneMoreText.title(.e50, locale: .en) == "Lot traceability")
+        #expect(PhoneMoreText.title(.e50, locale: .tr) == "Lot izlenebilirliği")
+    }
+
+    @Test("The recipe reader link to E51 is in the iPhone scope and has both texts")
+    func explanationLink() {
+        #expect(PhoneScreenScope.mode(for: .e51) != .outOfScope)
+        #expect(PhoneMoreText.text("title_e51", locale: .en) == "Calculation explanation")
+        #expect(PhoneMoreText.text("title_e51", locale: .tr) == "Hesap açıklaması")
+    }
+
+    @Test("The More list has the E30 pairing row, and the policy permits device_create")
+    func pairingRowExists() {
+        #expect(PhoneMoreScreen.allCases.contains(.e30))
+        #expect(PhoneMoreText.title(.e30, locale: .tr) == "Cihaz eşleştirme")
+        #expect(PhoneDeliveryActionPolicy.permits(operation: "device_create", for: .e30))
+    }
+
+    @Test("A confirmed pairing sends the trimmed name and the kind")
+    func pairingValues() {
+        let values = PhoneDevicePairingView.pairingValues(name: " Tilt Red \n", kind: "tilt")
+        #expect(values == ["name": "Tilt Red", "kind": "tilt"])
+    }
+
+    @Test("The recipe wizard button is on the iPhone in Home mode only")
+    func wizardButton() {
+        for (isPad, mode, expected) in [(false, "home", true), (false, "business", false), (true, "home", false)] {
+            let templates = RecipeBatchRoute.offersTemplates(isPad: isPad, mode: mode)
+            #expect(RecipeBatchRoute.offersWizard(isPad: isPad, offersTemplates: templates) == expected)
+        }
+    }
+
+    @MainActor
+    @Test("The E16 model sends the refractometer request to the transport")
+    func e16SendsRefractometerRequest() async {
+        let transport = StubPhoneE16Transport()
+        let model = LivePhoneE16Tools(transport: transport)
+        let request = PhoneE16ToolRequest.refractometerUnfermented(brix: "12")
+
+        await model.perform(request)
+
+        #expect(transport.requests == [request])
+        #expect(model.results.map(\.value) == ["5.2"])
+        #expect(model.results.first?.id.hasPrefix("refractometer_unfermented") == true)
+    }
+
+    @MainActor
+    @Test("The E16 model shows the error text as a result row")
+    func e16ShowsErrorRow() async {
+        let transport = StubPhoneE16Transport()
+        transport.failure = StubPhoneE16Error()
+        let model = LivePhoneE16Tools(transport: transport)
+
+        await model.perform(
+            .gravityConvert(
+                reading: "1.050",
+                fromUnit: "sg",
+                toUnit: "plato"
+            )
+        )
+
+        #expect(model.results.map(\.value) == ["The server is down"])
+    }
+}
+
+@MainActor
+private final class StubPhoneE16Transport: PhoneE16ToolTransport {
+    private(set) var requests: [PhoneE16ToolRequest] = []
+    var failure: (any Error)?
+    var value = "5.2"
+
+    func send(_ request: PhoneE16ToolRequest) async throws -> [PhoneE16ToolResult] {
+        requests.append(request)
+        if let failure {
+            throw failure
+        }
+        return [
+            PhoneE16ToolResult(id: request.action.id, title: "ABV", value: value)
+        ]
+    }
+}
+
+private struct StubPhoneE16Error: LocalizedError {
+    var errorDescription: String? { "The server is down" }
 }

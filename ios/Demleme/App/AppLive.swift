@@ -30,4 +30,88 @@ extension AppLive {
             return try await PhoneSubscriptionLoader.server(workspaceID: workspaceID, client: api.client)()
         }
     }
+
+    /// E57 (`pane-nt`) on the iPhone: `notificationpreference_get` for the current workspace.
+    /// A user without a workspace gets the `noWorkspace` state of the screen.
+    var notificationPreferencesLoad: @Sendable () async throws -> PhoneNotificationPreferences {
+        let api = api
+        let workspace = workspace
+        return {
+            guard let workspaceID = try await workspace.workspaceID() else {
+                throw ProductScreenServiceError.noWorkspace
+            }
+            return try await NotificationPreferencesAPI.load(
+                workspaceID: workspaceID,
+                client: api.client
+            )
+        }
+    }
+
+    /// E57 (`pane-nt`) on the iPhone: `notificationpreference_put` for the current workspace.
+    var notificationPreferencesSave:
+        @Sendable (PhoneNotificationPreferencesBody) async throws -> Void
+    {
+        let api = api
+        let workspace = workspace
+        return { body in
+            guard let workspaceID = try await workspace.workspaceID() else {
+                throw ProductScreenServiceError.noWorkspace
+            }
+            try await NotificationPreferencesAPI.save(
+                workspaceID: workspaceID,
+                body: body,
+                client: api.client
+            )
+        }
+    }
+}
+
+/// Live calls of the E57 (`pane-nt`) notification preference screen.
+///
+/// The read decodes the captured body with a plain `JSONDecoder` because
+/// `PhoneNotificationPreferences` declares its own `CodingKeys`.
+enum NotificationPreferencesAPI {
+    /// `notificationpreference_get` for one workspace.
+    static func load(
+        workspaceID: String,
+        client: Client
+    ) async throws -> PhoneNotificationPreferences {
+        let capture = try await APIClient.capturing {
+            try await client.notificationpreference_get(
+                .init(path: .init(workspace_id: workspaceID))
+            )
+        }
+        guard case .ok = capture.output else {
+            throw NotificationPreferencesAPIError.unexpectedResponse
+        }
+        return try JSONDecoder().decode(PhoneNotificationPreferences.self, from: capture.data)
+    }
+
+    /// `notificationpreference_put` for one workspace. It carries no `If-Match` and no
+    /// `Idempotency-Key` header.
+    static func save(
+        workspaceID: String,
+        body: PhoneNotificationPreferencesBody,
+        client: Client
+    ) async throws {
+        let payload = try JSONDecoder().decode(
+            Components.Schemas.PreferencesBody.self,
+            from: try body.jsonBody()
+        )
+        let output = try await client.notificationpreference_put(
+            .init(
+                path: .init(workspace_id: workspaceID),
+                body: .json(payload)
+            )
+        )
+        guard case .ok = output else {
+            throw NotificationPreferencesAPIError.unexpectedResponse
+        }
+    }
+}
+
+/// Failures of the live notification preference calls.
+enum NotificationPreferencesAPIError: Error {
+    /// The server sent a status other than `200 OK`.
+    case unexpectedResponse
 }

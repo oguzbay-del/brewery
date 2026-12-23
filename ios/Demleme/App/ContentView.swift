@@ -14,6 +14,10 @@ struct ContentView: View {
     @State private var fieldView = false
     /// E62 sign-in state: one store for the sign-in screen and the e-mail universal link.
     @State private var signInStore: AccountAccessStore?
+    /// The screen that a `gristora` link opened (Live Activity tap).
+    @State private var deepLink: DeepLink?
+    /// True while the server reads a sign-in link, so that one link is not sent twice.
+    @State private var isVerifyingLink = false
 
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
@@ -100,6 +104,18 @@ struct ContentView: View {
             guard let url = activity.webpageURL else { return }
             openSignInLink(url)
         }
+        // The app URL scheme. SwiftUI can also send a universal link here.
+        .onOpenURL(perform: openURL)
+        .modifier(DeepLinkCover(live: live, link: $deepLink))
+    }
+
+    /// An unknown URL does nothing.
+    private func openURL(_ url: URL) {
+        guard let link = DeepLink(url: url) else {
+            openSignInLink(url)
+            return
+        }
+        if !BrewDayPresence.isOpen(link) { deepLink = link }
     }
 
     /// The sign-in store, made on first use. It needs the live API. Call it from an event
@@ -114,10 +130,13 @@ struct ContentView: View {
 
     /// Sends the token of an e-mail sign-in link to the server. Other URLs are ignored.
     private func openSignInLink(_ url: URL) {
-        guard let token = SignInLink.emailToken(from: url, domain: SignInLink.domain()),
+        guard !isVerifyingLink,
+              let token = SignInLink.emailToken(from: url, domain: SignInLink.domain()),
               let signInStore = ensureSignInStore()
         else { return }
+        isVerifyingLink = true
         Task {
+            defer { isVerifyingLink = false }
             if await signInStore.verifyOpenedLink(token: token, deviceName: UIDevice.current.name),
                !needsSignIn {
                 // Signed in again while the app was open: read the new user's state.
@@ -261,7 +280,11 @@ struct ContentView: View {
     @ViewBuilder
     private var settings: some View {
         if UIDevice.current.userInterfaceIdiom == .phone {
-            PhoneSettingsView(loadSubscription: live?.subscriptionLoad ?? PhoneSubscriptionLoader.unconfigured)
+            PhoneSettingsView(
+                loadSubscription: live?.subscriptionLoad ?? PhoneSubscriptionLoader.unconfigured,
+                loadNotificationPreferences: live?.notificationPreferencesLoad,
+                saveNotificationPreferences: live?.notificationPreferencesSave
+            )
         } else {
             ModulesSplitView(store: store, selection: $selectedModule)
                 .foregroundStyle(DemlemeColor.label)

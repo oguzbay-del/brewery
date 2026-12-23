@@ -65,11 +65,20 @@ struct BrewDayTimerPanel: View {
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(DemlemeColor.tintInk)
             }
+            .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
+            Button {
+                Task { await store.markAdded(addition) }
+            } label: {
+                Text(BrewDayText.added)
+                    .frame(minHeight: large ? DemlemeMetric.controlHeight * 1.5 : DemlemeMetric.controlHeight)
+            }
+            .buttonStyle(.gristoraSecondary)
+            .accessibilityIdentifier("brew_day.addition_added")
         }
         .padding(DemlemeMetric.space3)
         .background(DemlemeColor.tintFill, in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd))
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("brew_day.next_addition")
     }
 }

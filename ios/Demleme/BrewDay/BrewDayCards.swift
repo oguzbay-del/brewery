@@ -5,6 +5,8 @@ import SwiftUI
 struct BrewDayActiveStepCard: View {
     let store: BrewDayStore
     let large: Bool
+    /// Opens the reading entry. Only the iPhone sets it; the iPad shows the entry on the screen.
+    var onAddReading: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
@@ -16,6 +18,14 @@ struct BrewDayActiveStepCard: View {
                 times(step)
                 if step.stepStatus == .running {
                     BrewDayTimerControls(store: store, controlHeight: controlHeight)
+                }
+                if let onAddReading {
+                    Button(action: onAddReading) {
+                        Label(BrewDayText.openReading, systemImage: "square.and.pencil")
+                            .frame(maxWidth: .infinity, minHeight: controlHeight)
+                    }
+                    .buttonStyle(.gristoraSecondary)
+                    .accessibilityIdentifier("brew_day.open_reading")
                 }
                 controls(step)
                 if let next = store.nextStep {

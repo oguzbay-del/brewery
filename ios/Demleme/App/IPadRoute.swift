@@ -28,19 +28,32 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case recipeKinds // E33
     case search // E36
     case fermentationProfiles // E27
+    case importMatch // E14
     case today // E19
+    case `operator` // E55
     case inbox // E61
     case approvals // E20
     case yeast // E25
     case reports // E26
     case receiving // E31
     case vesselMove // E39
+    case lotTrace // E50
     case calendar // E32
+    case labelInfo // E44
     case alertRules // E28
     case equipment // E29
     case devices // E30
     case invitations // E41
+    case connectedApps // E08
     case account // E62
+    case support // E63
+    case deviations // E43
+    case tanks // E49
+    case notificationRouting // E57
+    case packageDefinitions // E59
+    case customIngredient // E52
+    case auditLog // E42
+    case ingredientLibrary // E17
 
     var id: String { rawValue }
 
@@ -99,9 +112,17 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
             screenKeys: "E27", section: .recipes, systemImage: "chart.line.uptrend.xyaxis", moduleID: "core",
             titleKey: nil, english: "Fermentation profiles", turkish: "Fermantasyon profilleri"
         ),
+        .importMatch: IPadRouteInfo(
+            screenKeys: "E14", section: .recipes, systemImage: "square.and.arrow.down", moduleID: "core",
+            titleKey: nil, english: "Import", turkish: "İçe aktar"
+        ),
         .today: IPadRouteInfo(
             screenKeys: "E19", section: .production, systemImage: "sun.max", moduleID: nil,
             titleKey: nil, english: "Today", turkish: "Bugün"
+        ),
+        .`operator`: IPadRouteInfo(
+            screenKeys: "E55", section: .production, systemImage: "rectangle.3.group", moduleID: "production",
+            titleKey: nil, english: "Operator view", turkish: "Operatör görünümü"
         ),
         .inbox: IPadRouteInfo(
             screenKeys: "E61", section: .production, systemImage: "bell", moduleID: nil,
@@ -129,9 +150,18 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
             screenKeys: "E39", section: .production, systemImage: "arrow.left.arrow.right", moduleID: "production",
             titleKey: "tank_movement.title", english: "Tank movement", turkish: "Tank hareketi", ownsNavigation: true
         ),
+        .lotTrace: IPadRouteInfo(
+            screenKeys: "E50", section: .production, systemImage: "point.3.connected.trianglepath.dotted",
+            moduleID: "stock", titleKey: nil,
+            english: "Lot traceability", turkish: "Lot izlenebilirlik"
+        ),
         .calendar: IPadRouteInfo(
             screenKeys: "E32", section: .production, systemImage: "calendar", moduleID: "core",
             titleKey: nil, english: "Calendar", turkish: "Takvim"
+        ),
+        .labelInfo: IPadRouteInfo(
+            screenKeys: "E44", section: .production, systemImage: "tag", moduleID: "production",
+            titleKey: nil, english: "Label information", turkish: "Etiket bilgisi"
         ),
         .alertRules: IPadRouteInfo(
             screenKeys: "E28", section: .workspace, systemImage: "bell.badge", moduleID: nil,
@@ -149,9 +179,48 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
             screenKeys: "E41", section: .workspace, systemImage: "person.badge.plus", moduleID: "team",
             titleKey: "invitation.title", english: "Invite user", turkish: "Kullanıcı davet et"
         ),
+        .connectedApps: IPadRouteInfo(
+            screenKeys: "E08", section: .workspace, systemImage: "link", moduleID: nil,
+            titleKey: "connected_apps.title",
+            english: "Connected apps", turkish: "Bağlı uygulamalar",
+            ownsNavigation: true
+        ),
         .account: IPadRouteInfo(
             screenKeys: "E62", section: .workspace, systemImage: "person.crop.circle", moduleID: nil,
             titleKey: "account.title", english: "Account", turkish: "Hesap"
+        ),
+        .support: IPadRouteInfo(
+            screenKeys: "E63", section: .workspace, systemImage: "questionmark.circle", moduleID: "core",
+            titleKey: "support.title", english: "Help and support", turkish: "Yardım ve destek",
+            ownsNavigation: true
+        ),
+        .deviations: IPadRouteInfo(
+            screenKeys: "E43", section: .production, systemImage: "exclamationmark.triangle", moduleID: "production",
+            titleKey: "deviation_record.title", english: "Deviation record", turkish: "Sapma kaydı"
+        ),
+        .tanks: IPadRouteInfo(
+            screenKeys: "E49", section: .production, systemImage: "cylinder", moduleID: "production",
+            titleKey: "tank_detail.title", english: "Tank detail", turkish: "Tank detayı"
+        ),
+        .notificationRouting: IPadRouteInfo(
+            screenKeys: "E57", section: .workspace, systemImage: "bell.and.waves.left.and.right", moduleID: "core",
+            titleKey: nil, english: "Notification routing", turkish: "Bildirim yönlendirme"
+        ),
+        .packageDefinitions: IPadRouteInfo(
+            screenKeys: "E59", section: .workspace, systemImage: "shippingbox", moduleID: "production",
+            titleKey: nil, english: "Containers", turkish: "Kaplar"
+        ),
+        .customIngredient: IPadRouteInfo(
+            screenKeys: "E52", section: .recipes, systemImage: "leaf.circle", moduleID: "core",
+            titleKey: nil, english: "Add own ingredient", turkish: "Kendi malzemeni ekle"
+        ),
+        .auditLog: IPadRouteInfo(
+            screenKeys: "E42", section: .workspace, systemImage: "list.bullet.clipboard", moduleID: "team",
+            titleKey: "audit_log.title", english: "Audit log", turkish: "Denetim kaydı"
+        ),
+        .ingredientLibrary: IPadRouteInfo(
+            screenKeys: "E17", section: .recipes, systemImage: "books.vertical", moduleID: "core",
+            titleKey: nil, english: "Ingredient library", turkish: "Malzeme kütüphanesi"
         ),
     ]
 }

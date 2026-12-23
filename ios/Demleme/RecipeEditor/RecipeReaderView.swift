@@ -4,9 +4,12 @@ import SwiftUI
 /// The figures come from the server. Editing and publishing stay on the iPad and the web.
 struct RecipeReaderView: View {
     @State private var store: RecipeEditorStore
+    /// The API of the calculation explanation (E51). `nil` hides the link.
+    private let live: AppLive?
 
-    init(store: RecipeEditorStore) {
+    init(store: RecipeEditorStore, live: AppLive? = nil) {
         _store = State(initialValue: store)
+        self.live = live
     }
 
     var body: some View {
@@ -39,6 +42,7 @@ struct RecipeReaderView: View {
                 Section {
                     RecipeVersionHeader(document: store.document)
                     RecipeFiguresPanel(figures: store.figures)
+                    explanationLink
                 }
                 ForEach(RecipeLineSection.allCases) { section in
                     let lines = store.lines(in: section)
@@ -61,20 +65,44 @@ struct RecipeReaderView: View {
             .refreshable { await store.load() }
         }
     }
+
+    @ViewBuilder
+    private var explanationLink: some View {
+        if let live, let versionID = store.document?.id {
+            NavigationLink {
+                PhoneE51Screen(
+                    loader: LivePhoneE51Loader(api: live.api, workspace: live.workspace),
+                    recipeVersionID: versionID
+                )
+            } label: {
+                Label(PhoneMoreText.text("title_e51"), systemImage: "function")
+            }
+            .accessibilityIdentifier("recipe_reader.explanation")
+        }
+    }
 }
 
 /// The detail of a recipe row: the editor on the iPad, the read-only reader on the iPhone.
 /// The device split is a layout rule; the server checks every permission.
+/// `live` gives the iPad editor the recipe tools (E47, E51, E38, E18) and the iPhone reader the
+/// calculation explanation (E51). `nil` hides them.
 struct RecipeDetailView: View {
     let service: any RecipeEditorService
     let recipeID: String
     let isPad: Bool
+    var live: AppLive?
 
     var body: some View {
         if isPad {
-            IPadRecipeEditorView(store: RecipeEditorStore(service: service, recipeID: recipeID, allowsEditing: true))
+            IPadRecipeEditorView(
+                store: RecipeEditorStore(service: service, recipeID: recipeID, allowsEditing: true),
+                live: live
+            )
         } else {
-            RecipeReaderView(store: RecipeEditorStore(service: service, recipeID: recipeID, allowsEditing: false))
+            RecipeReaderView(
+                store: RecipeEditorStore(service: service, recipeID: recipeID, allowsEditing: false),
+                live: live
+            )
         }
     }
 }

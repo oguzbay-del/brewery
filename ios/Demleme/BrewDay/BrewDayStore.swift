@@ -45,6 +45,8 @@ final class BrewDayStore {
     private let now: @Sendable () -> Date
     private let makeID: @Sendable () -> String
     private var isSending = false
+    /// True when the handoff readings are saved but the batch did not move yet.
+    private var handoffReadingsSaved = false
 
     init(
         batchID: String,
@@ -118,6 +120,27 @@ final class BrewDayStore {
     func finish(_ step: BrewDayStep) async {
         await change(step, to: .done)
         await updateReminders()
+    }
+
+    /// Saves the handoff readings and moves the batch to fermentation. A retry after a failed
+    /// transition moves the batch without saving the readings again.
+    func handoff(readings: FermentationHandoffReadings) async throws {
+        if handoffReadingsSaved {
+            do {
+                try await service.moveToFermentation(batchID: batchID)
+                handoffReadingsSaved = false
+            } catch {
+                throw FermentationHandoffTransitionError()
+            }
+            return
+        }
+        do {
+            try await service.handoff(batchID: batchID, readings: readings)
+            handoffReadingsSaved = false
+        } catch let error as FermentationHandoffTransitionError {
+            handoffReadingsSaved = true
+            throw error
+        }
     }
 
     /// Records a reading. `text` accepts a comma or a point as the decimal mark.
@@ -332,11 +355,20 @@ extension BrewDayStore {
             state: timer(for: step),
             now: date
         )
-        .filter { $0.dueAt.timeIntervalSince(date) > -60 }
+        .filter { $0.dueAt.timeIntervalSince(date) > -60 && timer(for: step)?.addedIDs?.contains($0.id) != true }
     }
 
     func nextAddition(at date: Date) -> BrewDayAddition? {
         additions(at: date).first
+    }
+
+    /// Confirms one addition of the running step: its card and alarm go. The step stays open.
+    func markAdded(_ addition: BrewDayAddition) async {
+        guard let step = runningStep else { return }
+        var current = timer(for: step) ?? BrewDayTimerState(stepID: step.id)
+        current.addedIDs = (current.addedIDs ?? []).union([addition.id])
+        saveTimer(current)
+        await updateReminders()
     }
 
     func pause() async {
