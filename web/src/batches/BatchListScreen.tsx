@@ -5,6 +5,7 @@ import { useNavigationProfile } from '../shell/NavigationProfile';
 import { fermentationHash, qualityHash } from '../shell/screenLinks';
 import { getBatchSummary, listBatches, type Batch, type BatchSummaryData } from './api';
 import ActualAmounts from './ActualAmounts';
+import BatchStageAction from './BatchStageAction';
 import BatchSummary from './BatchSummary';
 import BrewDayHost from './BrewDayHost';
 import { batchText } from './text';
@@ -37,12 +38,15 @@ export default function BatchListScreen({
 function BatchSummaryRequest({
   workspaceId,
   batchId,
+  revision,
   strings,
   onClose,
   onOpenBrewDay,
 }: {
   workspaceId: string;
   batchId: string;
+  /** The batch version of the list. A new value reads the summary again. */
+  revision?: number;
   strings: ReturnType<typeof batchText>;
   onClose: () => void;
   onOpenBrewDay: () => void;
@@ -68,7 +72,7 @@ function BatchSummaryRequest({
       },
     );
     return () => controller.abort();
-  }, [workspaceId, batchId, reload]);
+  }, [workspaceId, batchId, reload, revision]);
 
   // A layout effect moves focus before the browser paints the new summary, so focus
   // never stays on the page body between the render and a later passive effect.
@@ -181,6 +185,18 @@ function BatchListForWorkspace({ workspaceId, workspaceCanRecord = false }: Batc
     setMore('loading');
     setCursor(nextCursor);
     setReload((value) => value + 1);
+  }
+
+  function replaceBatch(updated: Batch) {
+    setSelected((current) => (current?.id === updated.id ? updated : current));
+    setState((previous) =>
+      previous.kind === 'ready'
+        ? {
+            ...previous,
+            items: previous.items.map((item) => (item.id === updated.id ? updated : item)),
+          }
+        : previous,
+    );
   }
 
   const stageLabel: Record<string, string> = {
@@ -298,14 +314,25 @@ function BatchListForWorkspace({ workspaceId, workspaceCanRecord = false }: Batc
           key={selected.id}
           workspaceId={workspaceId}
           batchId={selected.id}
+          revision={selected.version}
           strings={strings}
           onClose={() => setSelected(null)}
           onOpenBrewDay={() => setSelectedView('brew-day')}
         />
       )}
       {selected && (
+        <BatchStageAction
+          key={`stage-${selected.id}`}
+          workspaceId={workspaceId}
+          batch={selected}
+          stageName={stageLabel[selected.stage] ?? selected.stage}
+          canRecord={workspaceCanRecord}
+          onChanged={replaceBatch}
+        />
+      )}
+      {selected && (
         <ActualAmounts
-          key={`actuals-${selected.id}`}
+          key={`actuals-${selected.id}-${selected.stage}`}
           workspaceId={workspaceId}
           batchId={selected.id}
         />

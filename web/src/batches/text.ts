@@ -401,3 +401,65 @@ const actualsTr: ActualsText = {
 export function actualsText(): ActualsText {
   return resolveLocale() === 'tr' ? actualsTr : actualsEn;
 }
+
+/** Stage action of the selected batch (E15). */
+export interface StageActionText {
+  title: string;
+  current: (stage: string) => string;
+  next: Record<string, string>;
+  cancel: string;
+  confirmTitle: string;
+  confirmBody: string;
+  confirm: string;
+  keep: string;
+  invalid: string;
+  stale: string;
+  forbidden: string;
+  error: string;
+}
+
+const stageActionEn: StageActionText = {
+  title: 'Batch stage',
+  current: (stage) => `Current stage: ${stage}`,
+  next: {
+    planned: 'Start brew day',
+    brewing: 'Start fermentation',
+    fermenting: 'Start conditioning',
+    conditioning: 'Start packaging',
+    packaging: 'Complete batch',
+  },
+  cancel: 'Cancel batch',
+  confirmTitle: 'Cancel this batch?',
+  confirmBody: 'A cancelled batch cannot be opened again.',
+  confirm: 'Yes, cancel the batch',
+  keep: 'Keep the batch',
+  invalid: 'This stage change is not possible. The batch was loaded again.',
+  stale: 'The batch changed. It was loaded again. Try again.',
+  forbidden: 'You do not have permission to change the batch stage.',
+  error: 'The batch stage could not be changed.',
+};
+
+const stageActionTr: StageActionText = {
+  title: 'Parti aşaması',
+  current: (stage) => `Şimdiki aşama: ${stage}`,
+  next: {
+    planned: 'Demleme gününü başlat',
+    brewing: 'Fermantasyonu başlat',
+    fermenting: 'Olgunlaşmayı başlat',
+    conditioning: 'Paketlemeyi başlat',
+    packaging: 'Partiyi tamamla',
+  },
+  cancel: 'Partiyi iptal et',
+  confirmTitle: 'Bu parti iptal edilsin mi?',
+  confirmBody: 'İptal edilen parti yeniden açılamaz.',
+  confirm: 'Evet, partiyi iptal et',
+  keep: 'Partiyi tut',
+  invalid: 'Bu aşama değişikliği yapılamıyor. Parti yeniden yüklendi.',
+  stale: 'Parti değişti ve yeniden yüklendi. Tekrar deneyin.',
+  forbidden: 'Parti aşamasını değiştirme yetkiniz yok.',
+  error: 'Parti aşaması değiştirilemedi.',
+};
+
+export function stageActionText(): StageActionText {
+  return resolveLocale() === 'tr' ? stageActionTr : stageActionEn;
+}
