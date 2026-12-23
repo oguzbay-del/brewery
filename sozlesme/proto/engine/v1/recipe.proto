@@ -313,7 +313,8 @@ message AdjustToTargetResponse {
   repeated double hop_amounts = 3;
   // Summary of the adjusted recipe.
   RecipeSummary summary = 4;
-  // Colour only: the colour target is reached (|colour - target| < 0.049).
+  // The adjusted recipe has the target value. Colour: |colour - target| < 0.049.
+  // OG and IBU: a difference below 1e-6.
   bool reached = 5;
   // Colour only: lowest and highest reachable colour, SRM.
   optional double color_min_srm = 6;
