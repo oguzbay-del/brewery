@@ -1,6 +1,6 @@
 ## 1. Taraflar ve kabul
 
-Bu şartlar sizinle GRISTORA'yı sunan Oğuz Bayrakdar arasındadır. Adres: [ADRES]. E-posta: [E-POSTA]. Telefon: [TELEFON]. GRISTORA'yı kullanarak şartları kabul edersiniz.
+Bu şartlar sizinle GRISTORA'yı sunan Oğuz Bayrakdar arasındadır. E-posta: oguzbay@gmail.com. GRISTORA'yı kullanarak şartları kabul edersiniz.
 
 18 yaşından büyük ve bulunduğunuz ülkede yasal içki yaşında olmalısınız. Bira üretiminin size yasal olup olmadığını ve gereken izinleri kontrol etmek sizin sorumluluğunuzdur. Bir işletme adına kullanıyorsanız o işletmeyi bağlamaya yetkili olduğunuzu kabul edersiniz.
 
@@ -71,4 +71,4 @@ Türk hukuku uygulanır ve İstanbul mahkemeleri yetkilidir. Tüketiciyseniz ken
 
 ## 14. Değişiklikler ve iletişim
 
-Önemli bir değişikliği yürürlükten önce bildiririz; kabul etmiyorsanız aboneliği iptal edip hizmeti bırakabilirsiniz. Sorular ve şikayetler: [E-POSTA].
+Önemli bir değişikliği yürürlükten önce bildiririz; kabul etmiyorsanız aboneliği iptal edip hizmeti bırakabilirsiniz. Sorular ve şikayetler: oguzbay@gmail.com.

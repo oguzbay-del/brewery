@@ -1,6 +1,6 @@
 ## 1. Biz kimiz
 
-GRISTORA'yı Oğuz Bayrakdar sunar ("biz"). Adres: [ADRES]. E-posta: [E-POSTA].
+GRISTORA'yı Oğuz Bayrakdar sunar ("biz"). E-posta: oguzbay@gmail.com.
 
 Bu politika iPhone ve iPad uygulamasını, web uygulamasını ve destek hizmetini kapsar. Tanıtım sitesinin [ayrı bir bilgilendirmesi](../legal/) vardır. Bir İşletme çalışma alanında ekibe ve işletmeye ait veriler için veri sorumlusu o işletmedir; biz bu verileri onun adına işleriz.
 
@@ -55,7 +55,7 @@ Yasa gerektirdiğinde yetkili makamlarla, hizmet devredilirse devralanla paylaş
 
 ## 7. Haklarınız
 
-Verilerinize erişmeyi, düzeltmeyi, silmeyi, işlemeyi kısıtlamayı, itiraz etmeyi ve taşınabilir bir kopya istemeyi talep edebilirsiniz. Tariflerinizi, partilerinizi, ölçümlerinizi, stok, ekipman ve kendi malzemelerinizi uygulamadan dışa aktarabilirsiniz. Diğer kişisel verileriniz için [E-POSTA] adresine yazın. En geç 30 gün içinde yanıt veririz.
+Verilerinize erişmeyi, düzeltmeyi, silmeyi, işlemeyi kısıtlamayı, itiraz etmeyi ve taşınabilir bir kopya istemeyi talep edebilirsiniz. Tariflerinizi, partilerinizi, ölçümlerinizi, stok, ekipman ve kendi malzemelerinizi uygulamadan dışa aktarabilirsiniz. Diğer kişisel verileriniz için oguzbay@gmail.com adresine yazın. En geç 30 gün içinde yanıt veririz.
 
 - **Türkiye:** 6698 sayılı KVKK'nın 11. maddesindeki haklar; Kişisel Verileri Koruma Kurulu'na şikayet.
 - **İngiltere ve AB:** UK GDPR ve GDPR hakları; ICO'ya ya da ülkenizdeki veri koruma kurumuna şikayet.

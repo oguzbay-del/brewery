@@ -1,6 +1,6 @@
 ## 1. Parties and acceptance
 
-These terms are between you and Oğuz Bayrakdar, the provider of GRISTORA. Address: [ADDRESS]. Email: [EMAIL]. Phone: [PHONE]. By using GRISTORA you accept them.
+These terms are between you and Oğuz Bayrakdar, the provider of GRISTORA. Email: oguzbay@gmail.com. By using GRISTORA you accept them.
 
 You must be at least 18 and of legal drinking age where you are. You are responsible for checking that brewing is lawful for you and for holding any permit required. If you use GRISTORA for a business, you confirm that you may bind that business.
 
@@ -71,4 +71,4 @@ Turkish law applies and the courts of Istanbul have jurisdiction. If you are a c
 
 ## 14. Changes and contact
 
-We will tell you about important changes before they take effect; if you do not accept them, you can cancel your subscription and stop using the service. Questions and complaints: [EMAIL].
+We will tell you about important changes before they take effect; if you do not accept them, you can cancel your subscription and stop using the service. Questions and complaints: oguzbay@gmail.com.

@@ -1,6 +1,6 @@
 ## 1. Who we are
 
-GRISTORA is provided by Oğuz Bayrakdar ("we"). Address: [ADDRESS]. Email: [EMAIL].
+GRISTORA is provided by Oğuz Bayrakdar ("we"). Email: oguzbay@gmail.com.
 
 This policy covers the iPhone and iPad app, the web app and support. The marketing website has [its own notice](../legal/). In a Business workspace, the business is the controller of its team and business data, and we process that data on its behalf.
 
@@ -55,7 +55,7 @@ When you open a workspace you choose the US or UK region, and workspace data is 
 
 ## 7. Your rights
 
-You can ask to access, correct or delete your data, restrict or object to processing, and receive a portable copy. You can export recipes, batches, measurements, stock, equipment and your own ingredients in the app. For other personal data, write to [EMAIL]. We reply within 30 days.
+You can ask to access, correct or delete your data, restrict or object to processing, and receive a portable copy. You can export recipes, batches, measurements, stock, equipment and your own ingredients in the app. For other personal data, write to oguzbay@gmail.com. We reply within 30 days.
 
 - **Türkiye:** rights under article 11 of Law No. 6698 (KVKK); complaints to the Personal Data Protection Board.
 - **UK and EU:** rights under UK GDPR and GDPR; complaints to the ICO or your local data protection authority.
