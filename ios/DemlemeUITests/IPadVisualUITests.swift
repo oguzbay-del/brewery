@@ -197,11 +197,12 @@ final class IPadVisualUITests: XCTestCase {
 
 /// Accessibility audit.
 extension IPadVisualUITests {
-    /// Three parts that together are `.all`. Contrast is first, on the screen as it is. The last
+    /// Four parts that together are `.all`. Contrast is first, on the screen as it is. The last
     /// part is a subtraction, so that no audit type can drop out.
     @MainActor private static let auditParts: [(String, XCUIAccessibilityAuditType)] = [
         ("contrast", .contrast),
-        ("text size", [.dynamicType, .textClipped]),
+        ("dynamic type", .dynamicType),
+        ("clipped text", .textClipped),
         ("other", XCUIAccessibilityAuditType.all.subtracting([.contrast, .dynamicType, .textClipped])),
     ]
 
