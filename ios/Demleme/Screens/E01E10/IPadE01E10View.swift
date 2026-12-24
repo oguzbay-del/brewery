@@ -39,13 +39,15 @@ struct IPadE01E10View: View {
         NavigationSplitView {
             List(selection: selectedScreenBinding) {
                 ForEach(IPadScreenKey.allCases) { screen in
-                    // The selected row has a grey background: the tint text gets only 4.07:1 there.
+                    // The selected row has a grey background: the tint gets only 4.07:1 there, for the
+                    // text and for the icon. The audit reads the row as one element.
                     Label {
                         Text(screen.title)
-                            .foregroundStyle(DemlemeColor.label)
+                            .fixedSize(horizontal: false, vertical: true)
                     } icon: {
                         Image(systemName: screen.systemImage)
                     }
+                    .foregroundStyle(DemlemeColor.label)
                     .tag(screen.rawValue)
                     .accessibilityIdentifier("ipad.screen.\(screen.rawValue)")
                 }

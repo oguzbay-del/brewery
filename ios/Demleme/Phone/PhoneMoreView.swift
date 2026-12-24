@@ -188,7 +188,9 @@ struct PhoneMoreView: View {
             screen: screen,
             request: request,
             service: LivePhoneDeliveryService(api: live.api, workspace: live.workspace)
-        )
+        ) { target in
+            AnyView(SearchRecordDestination(target: target, live: live, isPad: false))
+        }
     }
 }
 
@@ -222,11 +224,19 @@ enum PhoneMoreScreen: String, CaseIterable, Sendable {
 struct PhoneDeliveryDestination: View {
     let screen: PhoneDeliveryScreen
     let request: PhoneDeliveryRequest
+    /// The screen of an E36 result.
+    private let destination: ((SearchRecordTarget) -> AnyView)?
     @State private var store: PhoneDeliveryStore
 
-    init(screen: PhoneDeliveryScreen, request: PhoneDeliveryRequest, service: any PhoneDeliveryService) {
+    init(
+        screen: PhoneDeliveryScreen,
+        request: PhoneDeliveryRequest,
+        service: any PhoneDeliveryService,
+        destination: ((SearchRecordTarget) -> AnyView)? = nil
+    ) {
         self.screen = screen
         self.request = request
+        self.destination = destination
         _store = State(initialValue: PhoneDeliveryStore(service: service))
     }
 
@@ -235,7 +245,8 @@ struct PhoneDeliveryDestination: View {
             route: PhoneDeliveryRoute(screen: screen),
             text: PhoneMoreText.deliveryText(screen),
             store: store,
-            request: request
+            request: request,
+            destination: destination
         )
     }
 }

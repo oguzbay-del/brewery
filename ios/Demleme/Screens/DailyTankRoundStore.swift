@@ -12,6 +12,8 @@ enum DailyTankRoundPhase: Equatable, Sendable {
 @Observable
 final class DailyTankRoundStore {
     private(set) var phase: DailyTankRoundPhase = .loading
+    /// The PDF page of the shown round, for the share sheet.
+    private(set) var printFile: ExportFile?
 
     @ObservationIgnored private let service: any DailyTankRoundService
     @ObservationIgnored private var generation = 0
@@ -29,11 +31,16 @@ final class DailyTankRoundStore {
         generation += 1
         let current = generation
         phase = .loading
+        discardPrintFile()
         do {
             let rows = try await service.tour(date: Self.tourDate(now))
             try Task.checkCancellation()
             guard current == generation else { return }
             phase = rows.isEmpty ? .empty : .ready(rows)
+            if !rows.isEmpty {
+                // Without the file the round is still on the screen; the share button is hidden.
+                printFile = try? TankRoundPrint.file(rows, date: Self.tourDate(now))
+            }
         } catch {
             guard current == generation, !(error is CancellationError) else { return }
             if error as? DailyTankRoundServiceError == .noWorkspace {
@@ -42,5 +49,11 @@ final class DailyTankRoundStore {
                 phase = .failed(IPadScreenFailure.from(error))
             }
         }
+    }
+
+    /// Removes the temporary PDF.
+    func discardPrintFile() {
+        printFile?.remove()
+        printFile = nil
     }
 }

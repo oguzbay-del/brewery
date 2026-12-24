@@ -77,14 +77,18 @@ struct IPadE15BatchSummaryView: View {
     @State private var store: IPadE15BatchSummaryStore
     /// `nil` hides the tank section.
     private let placement: (any TankPlacementService)?
+    /// `nil` hides "brew again", "add photo" and "make draft change".
+    private let followUp: IPadE15FollowUp?
 
     init(
         service: any IPadE15BatchSummaryService,
         batchID: String,
-        placement: (any TankPlacementService)? = nil
+        placement: (any TankPlacementService)? = nil,
+        followUp: IPadE15FollowUp? = nil
     ) {
         _store = State(initialValue: IPadE15BatchSummaryStore(service: service, batchID: batchID))
         self.placement = placement
+        self.followUp = followUp
     }
 
     var body: some View {
@@ -150,6 +154,10 @@ struct IPadE15BatchSummaryView: View {
                         .id(summary.batchID)
                 }
                 IPadE15BatchActionsView(store: store, summary: summary)
+                if let followUp {
+                    IPadE15FollowUpView(followUp: followUp, summary: summary)
+                        .id(summary.batchID)
+                }
             }
             .padding(DemlemeMetric.space4)
             .frame(maxWidth: .infinity, alignment: .leading)
