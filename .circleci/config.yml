@@ -32,13 +32,10 @@ jobs:
       - run: cd web && npm run check:css
       - run: cd web && node --test scripts/check-css.test.mjs
       - run: mkdir -p test-reports
-      - run: circleci testsuite run "web unit"
+      - run: {command: circleci testsuite doctor "web unit" --json, no_output_timeout: 30m}
       - run: cd web && npm run build
       - run: cd web && npx playwright install chromium
-      - run: circleci testsuite run "web e2e"
-      - run:
-          name: Test sonuç dosyaları yazıldı mı
-          command: ls -l test-reports/web-unit*.xml test-reports/web-e2e*.xml
+      - run: {command: circleci testsuite doctor "web e2e" --json, no_output_timeout: 30m, when: always}
       - store_test_results:
           path: test-reports
 
@@ -98,7 +95,7 @@ jobs:
       - run: cd sunucu && cargo clippy --workspace --all-targets -- -D warnings
       - run: mkdir -p test-reports
       - run:
-          command: circleci testsuite run "sunucu tests"
+          command: circleci testsuite doctor "sunucu tests" --json
           no_output_timeout: 30m
       - run: cd sunucu && cargo test --workspace --doc
       - run: cd sunucu && cargo clippy -p common --all-targets --features sentry -- -D warnings
@@ -108,9 +105,6 @@ jobs:
           paths:
             - ~/.cargo/registry
             - ~/.cargo/bin/cargo-nextest
-      - run:
-          name: Test sonuç dosyaları yazıldı mı
-          command: ls -l test-reports/sunucu*.xml
       - store_test_results:
           path: test-reports
 
@@ -125,16 +119,13 @@ jobs:
       - run: python3 -I -m unittest discover -s .claude/hooks
       - run: for f in altyapi/scripts/*.sh; do bash -n "$f" || exit 1; done
       - run: mkdir -p test-reports
-      - run: circleci testsuite run "python tests"
+      - run: circleci testsuite doctor "python tests" --json
       - run:
           name: Parite vektörleri güncel (ADR-0003)
           command: |
             python3 -I formuller/testler/parite/uret.py
             git diff --exit-code -- formuller/testler/vektorler
             test -z "$(git status --porcelain -- formuller/testler/vektorler)"
-      - run:
-          name: Test sonuç dosyaları yazıldı mı
-          command: ls -l test-reports/python*.xml
       - store_test_results:
           path: test-reports
 
