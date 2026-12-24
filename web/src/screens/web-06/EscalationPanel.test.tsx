@@ -109,9 +109,11 @@ vi.mock('../../kit', async () => {
   return { AlarmMark, Button, NumberField, SelectField };
 });
 
-vi.mock('../../api/client', () => ({
-  newUuid: () => 'uuid-1',
-}));
+// Each draft step needs its own key: the panel removes a step by its key.
+vi.mock('../../api/client', () => {
+  let counter = 0;
+  return { newUuid: () => `uuid-${++counter}` };
+});
 
 vi.mock('../../api/errors', () => {
   class StaleVersionError extends Error {}
@@ -350,6 +352,6 @@ describe('EscalationPanel', () => {
   it('hides the edit action without permission', () => {
     renderPanel({ editable: false });
     expect(screen.queryByRole('button', { name: strings.editChain })).toBeNull();
-    expect(screen.getByText(/5 min/)).toBeTruthy();
+    expect(screen.getByText('5 min → Member m1 · Push')).toBeTruthy();
   });
 });

@@ -57,9 +57,9 @@ describe('findEmptiedOffer', () => {
     vi.mocked(listCipRuns).mockResolvedValue(
       runs([
         { result: 'pass', started_at: '2026-01-01T09:00:00Z' },
-        { result: 'pass', started_at: '2026-01-01T11:00:00Z' },
-        { result: 'fail', started_at: '2026-01-01T12:00:00Z' },
         { result: 'pass', started_at: '2026-01-01T13:00:00Z' },
+        { result: 'pass', started_at: '2026-01-01T11:00:00Z' },
+        { result: 'fail', started_at: '2026-01-01T14:00:00Z' },
       ]),
     );
 

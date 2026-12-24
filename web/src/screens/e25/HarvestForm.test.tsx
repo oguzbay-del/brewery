@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ApiError } from '../../api/errors';
 import { HarvestForm } from './HarvestForm';
 import { createYeastHarvest } from './api';
@@ -72,16 +72,28 @@ function renderForm(overrides: Partial<HarvestFormProps> = {}) {
   return { onSaved: props.onSaved };
 }
 
+// The kit SelectField is a button that opens a list box, not a native select.
+const openBatchList = () =>
+  fireEvent.click(screen.getByRole('button', { name: /ui\.yeast\.batch/ }));
+
+function chooseActiveBatch() {
+  openBatchList();
+  fireEvent.click(screen.getByRole('option', { name: 'B1 · Active batch' }));
+}
+
+// The kit NumberField gives the value to its owner when it loses the focus.
+function typeAmount(value: string) {
+  const amount = screen.getByRole('textbox', { name: /ui\.yeast\.amount/ });
+  fireEvent.change(amount, { target: { value } });
+  fireEvent.blur(amount);
+}
+
 function fillValidForm() {
-  fireEvent.change(screen.getByLabelText(/ui\.yeast\.batch/), {
-    target: { value: 'active' },
-  });
+  chooseActiveBatch();
   fireEvent.change(screen.getByLabelText(/ui\.yeast\.harvested_at/), {
     target: { value: '2026-01-02T03:04' },
   });
-  fireEvent.change(screen.getByLabelText(/ui\.yeast\.amount/), {
-    target: { value: '250' },
-  });
+  typeAmount('250');
 }
 
 function apiError(issue: { code?: string; field?: string }): ApiError {
@@ -110,14 +122,10 @@ describe('HarvestForm', () => {
   it('leaves planned and cancelled batches out of the batch list', () => {
     renderForm();
 
-    const select = screen.getByLabelText(/ui\.yeast\.batch/);
-    const labels = within(select)
-      .getAllByRole('option')
-      .map((option) => option.textContent);
+    openBatchList();
+    const labels = screen.getAllByRole('option').map((option) => option.textContent);
 
-    expect(labels).toContain('B1 · Active batch');
-    expect(labels).not.toContain('P1 · Planned batch');
-    expect(labels).not.toContain('C1 · Cancelled batch');
+    expect(labels).toEqual(['B1 · Active batch']);
   });
 
   it('sends automatic yeast and parent as null', async () => {
@@ -152,9 +160,7 @@ describe('HarvestForm', () => {
   it('asks for a missing amount and does not send a request', async () => {
     renderForm();
 
-    fireEvent.change(screen.getByLabelText(/ui\.yeast\.batch/), {
-      target: { value: 'active' },
-    });
+    chooseActiveBatch();
     fireEvent.click(screen.getByRole('button', { name: 'ui.yeast.harvest' }));
 
     expect(await screen.findByText('ui.yeast.required')).toBeTruthy();
@@ -162,40 +168,30 @@ describe('HarvestForm', () => {
   });
 
   it('reuses the idempotency key on a retry and uses a new key after a change', async () => {
+    // The writes fail before the change: a success also drops the key.
     createHarvest.mockRejectedValueOnce(new Error('network'));
-    createHarvest.mockResolvedValueOnce(undefined as never);
     createHarvest.mockRejectedValueOnce(new Error('network'));
 
     renderForm();
     fillValidForm();
+    const submit = () => fireEvent.click(screen.getByRole('button', { name: 'ui.yeast.harvest' }));
+    const keyOf = (index: number) => createHarvest.mock.calls[index]?.[3]?.idempotencyKey;
 
-    fireEvent.click(screen.getByRole('button', { name: 'ui.yeast.harvest' }));
+    submit();
+    await screen.findByText('ui.yeast.save_error');
+    const firstKey = keyOf(0);
+    expect(firstKey).toEqual(expect.any(String));
+
+    submit();
+    await waitFor(() => expect(createHarvest).toHaveBeenCalledTimes(2));
+    expect(keyOf(1)).toBe(firstKey);
     await screen.findByText('ui.yeast.save_error');
 
-    const firstCall = createHarvest.mock.calls[0];
-    expect(firstCall).toBeDefined();
-    if (!firstCall) return;
-    const firstKey = firstCall[3].idempotencyKey;
-
-    fireEvent.click(screen.getByRole('button', { name: 'ui.yeast.harvest' }));
+    typeAmount('300');
+    submit();
     await screen.findByText('ui.yeast.saved');
-
-    const secondCall = createHarvest.mock.calls[1];
-    expect(secondCall).toBeDefined();
-    if (!secondCall) return;
-    expect(secondCall[3].idempotencyKey).toBe(firstKey);
-
-    fireEvent.change(screen.getByLabelText(/ui\.yeast\.amount/), {
-      target: { value: '300' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'ui.yeast.harvest' }));
-
-    await waitFor(() => expect(createHarvest).toHaveBeenCalledTimes(3));
-
-    const thirdCall = createHarvest.mock.calls[2];
-    expect(thirdCall).toBeDefined();
-    if (!thirdCall) return;
-    expect(thirdCall[3].idempotencyKey).not.toBe(firstKey);
+    expect(keyOf(2)).toEqual(expect.any(String));
+    expect(keyOf(2)).not.toBe(firstKey);
   });
 
   it.each([
