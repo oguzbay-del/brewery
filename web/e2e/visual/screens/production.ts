@@ -162,6 +162,9 @@ export const PRODUCTION_SCREENS: Screen[] = [
           temperature: 70,
         },
       ]),
+      // The packaging run form reads both lists.
+      [`GET ${WS}/batches`]: page([batch]),
+      [`GET ${WS}/package-types`]: { items: [packageType] },
     },
     heading: { en: 'CIP and packaging', tr: 'CIP ve ambalaj' },
     see: ['Caustic 2 %'],

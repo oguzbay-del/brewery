@@ -440,6 +440,7 @@ function readerLabels(base: RecipeVersionReaderLabels, text: E02Text): RecipeVer
   const format = base.formatNumber;
   return {
     ...base,
+    title: text.title,
     scaleChip: (volumeL) => (volumeL == null ? text.scale : `${text.scale} · ${format(volumeL)} L`),
     stockBadge: (amount, unit) =>
       unit ? `${text.inStock}: ${format(amount)} ${unit}` : `${text.inStock}: ${format(amount)}`,

@@ -3,7 +3,7 @@ import { ApiError, StaleVersionError } from '../../api/errors';
 import { useTranslate } from '../../i18n/useText';
 import { brewSheetHash } from '../../shell/screenLinks';
 import { batchStepName } from '../stepNames';
-import { Callout, StateView } from '../../kit';
+import { Button, Callout, StateView } from '../../kit';
 import { listPaperSteps, updatePaperStep, type PaperStep } from './api';
 import { ScanUpload, type ScanCallbacks } from './ScanUpload';
 import './paperTransfer.css';
@@ -150,9 +150,9 @@ export function PaperTransfer({
   const current = state?.key === key ? state : null;
   const ready = current?.status === 'ready' ? current : null;
   const retry = (
-    <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+    <Button variant="secondary" onPress={() => setAttempt((value) => value + 1)}>
       {labels.retry}
-    </button>
+    </Button>
   );
 
   function updateEdit(stepId: string, field: keyof Edit, value: string): void {

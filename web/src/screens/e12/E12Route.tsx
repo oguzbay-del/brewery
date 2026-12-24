@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '../../api/errors';
+import { Button } from '../../kit';
 import { E12Screen, type E12Result, type E12ScreenProps, type E12ScreenState } from './E12Screen';
 import {
   calculateWater,
@@ -59,9 +60,9 @@ function statusOf(error: unknown): number | null {
 
 function loadState(load: Load, text: E12Text, retry: () => void): E12ScreenState | undefined {
   const action = (
-    <button type="button" onClick={retry}>
+    <Button variant="secondary" onPress={retry}>
       {text.retry}
-    </button>
+    </Button>
   );
   if (load.kind === 'loading') return { kind: 'loading', title: text.loading };
   if (load.kind === 'failed') {

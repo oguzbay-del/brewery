@@ -660,14 +660,16 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
                     <tr key={container.id}>
                       {!manageDenied && (
                         <td>
-                          <input
-                            type="checkbox"
-                            aria-label={t('ui.containers.select_one', {
-                              serial: container.serial_number,
-                            })}
-                            checked={selected.has(container.id)}
-                            onChange={() => toggle(container.id)}
-                          />
+                          <label className="containers__select">
+                            <input
+                              type="checkbox"
+                              aria-label={t('ui.containers.select_one', {
+                                serial: container.serial_number,
+                              })}
+                              checked={selected.has(container.id)}
+                              onChange={() => toggle(container.id)}
+                            />
+                          </label>
                         </td>
                       )}
                       <td>

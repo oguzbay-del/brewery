@@ -94,7 +94,7 @@ export const RECIPE_SCREENS: Screen[] = [
     empty: null,
     error: {
       request: `GET ${WS}/recipes/${RECIPE_ID}`,
-      heading: null,
+      heading: { en: 'Recipe', tr: 'Tarif' },
       see: [{ en: 'Recipe could not be loaded.', tr: 'Tarif yüklenemedi.' }],
     },
   },

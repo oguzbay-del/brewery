@@ -42,6 +42,22 @@ const measurement = {
   source: 'manual',
 };
 
+const summary = {
+  batch: { id: BATCH_ID, code: batch.code },
+  plan: {},
+  actual: {},
+  steps: { done: 0, total: 1, items: [] },
+};
+
+/** A signed-in user without a workspace. */
+const noWorkspace = {
+  'GET /v1/me/session': {
+    session: { id: uid(1), client: 'web', csrf_token: 'token', created_at: AT, expires_at: AT },
+    user: { id: uid(2), display_name: 'Deniz Brewer' },
+    workspaces: [],
+  },
+};
+
 const harvest = {
   id: uid(230),
   batch_id: BATCH_ID,
@@ -60,12 +76,7 @@ export const BATCH_SCREENS: Screen[] = [
     answers: {
       [`GET ${WS}/batches`]: page([batch]),
       [`GET ${WS}/batches/${BATCH_ID}`]: batch,
-      [`GET ${WS}/batches/${BATCH_ID}/summary`]: {
-        batch: { id: BATCH_ID, code: batch.code },
-        plan: {},
-        actual: {},
-        steps: { done: 0, total: 1, items: [] },
-      },
+      [`GET ${WS}/batches/${BATCH_ID}/summary`]: summary,
       [`GET ${WS}/batches/${BATCH_ID}/actuals`]: { items: [] },
       [`GET ${WS}/recipe-versions/${VERSION_ID}`]: version,
       [`GET ${WS}/tank-tour`]: { date: '2026-11-30', items: [] },
@@ -103,6 +114,22 @@ export const BATCH_SCREENS: Screen[] = [
     error: { request: `GET ${WS}/batches/${BATCH_ID}/steps` },
   },
   {
+    key: 'E05',
+    variant: 'sheet',
+    hash: `/batches/${BATCH_ID}/brew-sheet`,
+    modes: ['home'],
+    answers: {
+      [`GET ${WS}/batches/${BATCH_ID}`]: batch,
+      [`GET ${WS}/batches/${BATCH_ID}/summary`]: summary,
+      [`GET ${WS}/recipe-versions/${VERSION_ID}`]: version,
+      ...steps,
+    },
+    heading: `${BATCH_NAME} · ${batch.code}`,
+    see: [step.name],
+    empty: null,
+    error: { request: `GET ${WS}/batches/${BATCH_ID}/summary`, heading: 'ui.brew_sheet.title' },
+  },
+  {
     key: 'E06',
     hash: `/batches/${BATCH_ID}/fermentation`,
     modes: ['home'],
@@ -123,13 +150,7 @@ export const BATCH_SCREENS: Screen[] = [
     hash: '/tools',
     modes: ['home'],
     answers: {},
-    session: {
-      'GET /v1/me/session': {
-        session: { id: uid(1), client: 'web', csrf_token: 'token', created_at: AT, expires_at: AT },
-        user: { id: uid(2), display_name: 'Deniz Brewer' },
-        workspaces: [],
-      },
-    },
+    session: noWorkspace,
     heading: { en: 'Set up your workspace', tr: 'Çalışma alanını kur' },
     see: [],
     empty: null,
@@ -138,6 +159,19 @@ export const BATCH_SCREENS: Screen[] = [
       heading: null,
       see: [{ en: 'Could not load', tr: 'Yüklenemedi' }],
     },
+  },
+  {
+    key: 'E10',
+    variant: 'home',
+    // A new user starts on Home, so Home shows the setup.
+    hash: '/',
+    modes: ['home'],
+    answers: {},
+    session: noWorkspace,
+    heading: { en: 'Set up your workspace', tr: 'Çalışma alanını kur' },
+    see: [],
+    empty: null,
+    error: null,
   },
   {
     key: 'E16',

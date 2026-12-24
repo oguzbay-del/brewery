@@ -54,11 +54,13 @@ export interface Screen {
   see: Text[];
   /** Steps from the route to the screen, for example a row that opens a detail. */
   open?: (page: Page, locale: Locale) => Promise<void>;
-  /** `null`: the screen has no empty state. */
-  empty: { answers: Answers; see: Text[]; heading?: null } | null;
-  /** The request that fails. `null`: the screen reads no data when it opens. */
-  /** `heading: null`: the error state has no screen heading; `see` then names the screen. */
-  error: { request: string; see?: Text[]; heading?: null } | null;
+  /**
+   * `null`: the screen has no empty state. `heading`: the heading of the state when it is not the
+   * heading of the ready state. `heading: null`: the state has none, so `see` names the screen.
+   */
+  empty: { answers: Answers; see: Text[]; heading?: Text | null } | null;
+  /** The request that fails, and `heading` as for `empty`. `null`: the screen reads no data. */
+  error: { request: string; see?: Text[]; heading?: Text | null } | null;
   /** Session and module overrides, for the shared states. */
   session?: Answers;
   /** The variant name when one screen has more than one ready state. */
@@ -124,10 +126,9 @@ function sessionAnswers(mode: Mode): Answers {
   };
 }
 
-/** Stubs the whole API. A request without an answer gets 404 and fails the test. */
-export async function installScreenMocks(page: Page, current: Case): Promise<Mock> {
-  const { screen, state, mode } = current;
-  const answers: Answers = {
+/** The answers of the case: session, screen, and the changes of the state. */
+export function caseAnswers({ screen, state, mode }: Case): Answers {
+  return {
     ...sessionAnswers(mode),
     ...screen.answers,
     ...screen.session,
@@ -136,11 +137,33 @@ export async function installScreenMocks(page: Page, current: Case): Promise<Moc
       ? { [screen.error.request]: new Problem(500, 'internal') }
       : {}),
   };
+}
+
+/**
+ * E60: the "back to brew day" strip reads the brewing batches on each screen. Without a brewing
+ * batch the strip stays off, so that it is not a finding of each screen.
+ */
+export function isBrewReturnRead(method: string, url: URL): boolean {
+  return (
+    method === 'GET' &&
+    url.pathname === `${WS}/batches` &&
+    url.searchParams.get('stage') === 'brewing' &&
+    url.searchParams.get('sort') === '-id'
+  );
+}
+
+/** Stubs the whole API. A request without an answer gets 404 and fails the test. */
+export async function installScreenMocks(page: Page, current: Case): Promise<Mock> {
+  const answers = caseAnswers(current);
   const mock: Mock = { requests: [], unmatched: [], violations: [] };
 
   await page.route('**/v1/**', (route) => {
     const request = route.request();
-    const path = new URL(request.url()).pathname;
+    const url = new URL(request.url());
+    const path = url.pathname;
+    if (isBrewReturnRead(request.method(), url)) {
+      return route.fulfill({ json: { items: [], next_cursor: null } });
+    }
     const key = `${request.method()} ${path}`;
     mock.requests.push(key);
     if (!(key in answers)) {
@@ -177,9 +200,10 @@ export async function expectScreen(page: Page, current: Case, locale: Locale): P
   const { screen, state } = current;
   const main = page.getByRole('main').first();
   const own = state === 'ready' ? undefined : screen[state]?.heading;
-  if (screen.heading !== null && own !== null) {
+  const heading = own === undefined ? screen.heading : own;
+  if (heading !== null) {
     await expect(
-      main.getByRole('heading', { name: textOf(screen.heading, locale), exact: true }).first(),
+      main.getByRole('heading', { name: textOf(heading, locale), exact: true }).first(),
     ).toBeVisible();
   }
   const see =

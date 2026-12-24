@@ -1,5 +1,7 @@
 .calendar {
   display: grid;
+  /* Without this track a long recipe name in the select makes the page wider than the screen. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
   padding: 1rem;
 }
@@ -15,6 +17,7 @@
 .calendar__plan form,
 .calendar__groups {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   max-width: 32rem;
 }
@@ -50,6 +53,11 @@
 
 .calendar :is(button, select, input:not([type='checkbox'], [type='radio'])) {
   min-block-size: var(--control-height);
+}
+
+.calendar :is(select, input:not([type='checkbox'], [type='radio'])) {
+  inline-size: 100%;
+  min-inline-size: 0;
 }
 
 .calendar button {

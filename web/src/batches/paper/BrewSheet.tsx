@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { useLocale, useTranslate } from '../../i18n/useText';
-import { StateView } from '../../kit';
+import { Button, StateView } from '../../kit';
 import { paperTransferHash } from '../../shell/screenLinks';
 import { loadSheet, type SheetData } from './sheetApi';
 import { sheetGravity, sheetMeasures, sheetNumber, sheetRows } from './sheetModel';
@@ -59,9 +59,9 @@ export default function BrewSheet({ workspaceId, batchId, load = loadSheet }: Br
           kind="error"
           title={t('ui.brew_sheet.error')}
           action={
-            <button type="button" onClick={() => setAttempt((value) => value + 1)}>
+            <Button variant="secondary" onPress={() => setAttempt((value) => value + 1)}>
               {t('ui.brew_sheet.retry')}
-            </button>
+            </Button>
           }
         />
       )}
