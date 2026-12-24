@@ -147,6 +147,11 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Karar (otomatik kabul, tam yetki 24.12.2026):** (1) Ekipman `efficiency_pct` ile aynı tanım: tarifteki potansiyele oran (spec 01 §4.2 `RecipeActualEfficiency`), yeni motor çağrısı `CalibrateEfficiency`. Aynı ekipmanla tamamlanan son 3 parti (K41); yayılım en çok 5 puan (doğrulanacak); üçü de profilin aynı tarafında (plan › Kalibrasyon asistanı: aynı yönde tutarlı fark); dönüşüm ve süzme verimi ayrımlı profilde öneri yok. OG ilk `sg` ölçümü, hacim `actual_volume_l` ya da son `volume_l` (parti özetiyle aynı); kaydedilen gerçek malt miktarı plandakinin yerini alır; tank birleştirmesine giren, ikame ya da tarif dışı maltlı partiler sayılmaz. (2) `equipment_calibrate` gibi kazan verimi (ekstrakt ÷ malt, spec 08 §4.2). Bu farklı bir sayıdır; profile yazılırsa tarif tahminlerini düşürür.
 - **Geri alınabilir:** sınırlar, sayılan partiler ve verim tanımı sonra değiştirilebilir; okuma hiçbir kaydı değiştirmez.
 
+## 2026-12-24: K63, ekipman profiline yalnız parti önerisi yazılır (#1971, E54)
+
+- **Karar (otomatik kabul, tam yetki 24.12.2026):** Kabul eylemi (web ve iPad) yalnız K62'nin birinci tanımından gelen öneriyi `equipment_update` ve `If-Match` ile yazar; öneri `GET .../equipment/{id}/calibration-suggestion` ile okunur (kurallar `batch_calibration_suggestion` ile aynı). Elle ölçüm (`equipment_calibrate`) "kazan verimi" adıyla bilgi olarak kalır ve profile yazılmaz: kazan verimi tarif verimi değildir, yazılırsa tarif tahminlerini (OG, ABV) düşürür. 412 gelirse öneri yeniden okunur ve gösterilir; kendiliğinden uygulanmaz.
+- **Geri alınabilir:** elle ölçüme ayrı bir profil alanı ya da dönüştürülmüş bir öneri sonradan eklenebilir.
+
 ## 2026-12-24: K34 güncellemesi, hesap silme iPhone'da da var
 
 - **Karar (Oğuz, 24.12.2026, Claude oturumu):** "K34: hesap silmeyi iPhone'a da ekle ve gelistirme/SORU-KAYDI.md'ye yaz." K34'ün "hesap silme iPhone'da yok" kısmı geçersizdir. Oturum listesi ve oturum kapatma kısmı aynı kalır.
