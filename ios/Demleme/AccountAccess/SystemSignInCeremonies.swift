@@ -100,7 +100,11 @@ extension SystemSignInCeremonies: ASAuthorizationControllerDelegate {
         let answer = Self.answer(from: authorization.credential)
         // The controller calls its delegate on the main thread.
         MainActor.assumeIsolated {
-            finish(answer.map { .success($0) } ?? .failure(.failed))
+            if let answer {
+                finish(.success(answer))
+            } else {
+                finish(.failure(.failed))
+            }
         }
     }
 
