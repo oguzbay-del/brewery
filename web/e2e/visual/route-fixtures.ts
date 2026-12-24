@@ -326,6 +326,20 @@ export async function installRouteMocks(
       return;
     }
 
+    // E60: the "back to brew day" strip reads the steps of a brewing batch. Without steps no
+    // brew day runs, so the strip stays off these screens.
+    const isBrewingSteps = fixture.batches.some(
+      (batch) => batch.stage === 'brewing' && url.pathname === `${batchBase}/${batch.id}/steps`,
+    );
+    if (isBrewingSteps && route.request().method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ items: [] }),
+      });
+      return;
+    }
+
     const summaryPrefix = `${batchBase}/${fixture.batches[0]?.id}/summary`;
     if (url.pathname === summaryPrefix && route.request().method() === 'GET') {
       state.summaryRequests += 1;
