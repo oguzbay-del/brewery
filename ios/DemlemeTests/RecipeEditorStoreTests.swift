@@ -72,9 +72,9 @@ private final class FakeRecipeEditorService: RecipeEditorService, @unchecked Sen
         )
     }
 
-    func calculate(versionID _: String) async throws -> [RecipeFigure] {
+    func calculate(versionID _: String) async throws -> RecipeCalculation {
         calculateCount += 1
-        return figures
+        return RecipeCalculation(figures: figures, fermentableShares: ["l1": 85.7])
     }
 
     func ingredients(kind _: String, query _: String) async throws -> [RecipeIngredientOption] {
@@ -142,6 +142,17 @@ struct RecipeEditorStoreTests {
         #expect(service.calculateCount == 1)
         #expect(store.canEdit)
         #expect(!store.hasChanges)
+    }
+
+    @Test("A draft shows the shares of the server until an amount changes")
+    func sharesOfADraft() async {
+        let store = await loadedStore(FakeRecipeEditorService())
+        #expect(store.share(of: malt(4.5), in: .fermentables) == 85.7)
+        #expect(store.share(of: malt(4.5), in: .hops) == nil)
+        store.update(malt(5), in: .fermentables)
+        #expect(store.share(of: malt(5), in: .fermentables) == nil)
+        await store.save()
+        #expect(store.share(of: malt(5), in: .fermentables) == 85.7)
     }
 
     @Test("A second appearance keeps the unsaved changes")

@@ -47,8 +47,6 @@ struct RecipeLine: Identifiable, Equatable, Sendable {
     var ingredientID: String?
     /// The line object as the server sent it (JSON), or an empty object for a new line.
     let raw: Data
-    /// Share of a fermentable line in the grain bill, percent. `nil` when the server sends no share.
-    var sharePct: Double? = nil
 
     /// A new line from the ingredient library. The server copies the other properties from it.
     static func new(name: String, ingredientID: String?, amount: Double?, timeMin: Double?) -> RecipeLine {
@@ -137,7 +135,6 @@ struct RecipeFigure: Identifiable, Equatable, Sendable {
 
 /// The server calculation of a version: the figures and the share of each fermentable line.
 struct RecipeCalculation: Equatable, Sendable {
-    /// The figures the editor shows, in this order. Missing keys are skipped.
     let figures: [RecipeFigure]
     /// Share of each fermentable line in the grain bill, by line id. A missing field gives no shares.
     let fermentableShares: [String: Double]
@@ -199,13 +196,7 @@ struct RecipeVersionDocument: Equatable, Sendable {
         var lines: [RecipeLineSection: [RecipeLine]] = [:]
         for section in RecipeLineSection.allCases {
             let rows = object[section.rawValue] as? [[String: Any]] ?? []
-            lines[section] = rows.compactMap { row in
-                guard var line = RecipeLine(object: row, section: section) else { return nil }
-                if section == .fermentables {
-                    line.sharePct = calculation.fermentableShares[line.id]
-                }
-                return line
-            }
+            lines[section] = rows.compactMap { RecipeLine(object: $0, section: section) }
         }
         let version = RecipeJSON.number(object["version"]).map { Int($0) }
         return RecipeVersionDocument(

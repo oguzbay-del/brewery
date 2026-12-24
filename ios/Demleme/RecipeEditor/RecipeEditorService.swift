@@ -20,26 +20,9 @@ protocol RecipeEditorService: Sendable {
     /// New amounts for a target (`recipe_version_adjust`). The server saves nothing.
     func adjust(versionID: String, target: RecipeAdjustTarget, value: Double) async throws -> RecipeAdjustment
     /// Server calculation of a version (`recipe_version_calculate`).
-    func calculate(versionID: String) async throws -> [RecipeFigure]
-    /// Server calculation with the fermentable shares (`recipe_version_calculate`).
-    func calculateSummary(versionID: String) async throws -> RecipeCalculation
+    func calculate(versionID: String) async throws -> RecipeCalculation
     /// Library ingredients of one kind whose name contains `query` (`ingredient_list`).
     func ingredients(kind: String, query: String) async throws -> [RecipeIngredientOption]
-}
-
-extension RecipeEditorService {
-    /// A service that implements only `calculate` gives no shares.
-    func calculateSummary(versionID: String) async throws -> RecipeCalculation {
-        RecipeCalculation(
-            figures: try await calculate(versionID: versionID),
-            fermentableShares: [:]
-        )
-    }
-
-    /// A service that implements only `calculateSummary` returns its figures.
-    func calculate(versionID: String) async throws -> [RecipeFigure] {
-        try await calculateSummary(versionID: versionID).figures
-    }
 }
 
 enum RecipeEditorServiceError: Error, Equatable, Sendable {
@@ -158,7 +141,7 @@ struct LiveRecipeEditorService: RecipeEditorService {
         return try RecipeAdjustment.decode(response.data)
     }
 
-    func calculateSummary(versionID: String) async throws -> RecipeCalculation {
+    func calculate(versionID: String) async throws -> RecipeCalculation {
         let workspaceID = try await requireWorkspace()
         let response = try await capture {
             let output = try await api.client.recipe_version_calculate(

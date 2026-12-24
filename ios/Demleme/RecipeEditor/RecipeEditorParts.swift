@@ -1,4 +1,3 @@
-import Foundation
 import SwiftUI
 
 /// Kind, volume, efficiency, version and status line of a recipe version. Display only.
@@ -73,11 +72,8 @@ struct RecipeFiguresPanel: View {
 struct RecipeLineRow: View {
     let section: RecipeLineSection
     let line: RecipeLine
-
-    /// The share of the fermentable in the grain bill. Other sections have no share.
-    private var sharePct: Double? {
-        section == .fermentables ? line.sharePct : nil
-    }
+    /// Share of a fermentable in the grain bill, percent. `nil` in the other sections.
+    let sharePct: Double?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: DemlemeMetric.space3) {
@@ -94,7 +90,7 @@ struct RecipeLineRow: View {
                     .font(.body.monospacedDigit())
             }
             if let sharePct {
-                Text(Self.shareText(sharePct))
+                Text(RecipeEditorText.share(sharePct))
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(DemlemeColor.label2)
             }
@@ -115,14 +111,5 @@ struct RecipeLineRow: View {
             }
             .allowsHitTesting(false)
         }
-    }
-
-    /// The share value with one decimal, in the device locale.
-    private static func shareText(_ share: Double) -> String {
-        share.formatted(
-            .number
-                .precision(.fractionLength(1))
-                .locale(Locale(identifier: KatalogLocale.device.rawValue))
-        )
     }
 }

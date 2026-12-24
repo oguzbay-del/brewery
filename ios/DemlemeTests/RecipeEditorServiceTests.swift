@@ -33,7 +33,10 @@ private final class RecipeTransport: ClientTransport, @unchecked Sendable {
         case "me_session_get":
             json = Self.session
         case "recipe_version_calculate":
-            json = #"{"og_sg":1.052,"fg_sg":1.011,"ibu":38.2,"color_srm":7.1,"abv_pct":5.4,"fermentable_shares":[{"line_id":"f1","share_pct":85.7}],"source":"engine"}"#
+            json = """
+            {"og_sg":1.052,"fg_sg":1.011,"ibu":38.2,"color_srm":7.1,"abv_pct":5.4,"source":"engine",\
+            "fermentable_shares":[{"line_id":"f1","share_pct":85.7}]}
+            """
         case "recipe_version_publish":
             response.headerFields[.eTag] = "\"3\""
             json = Self.version(status: "approved", version: 3)
@@ -55,7 +58,8 @@ private final class RecipeTransport: ClientTransport, @unchecked Sendable {
     static func version(status: String, version: Int, calcSummary: String = "null") -> String {
         """
         {"id":"0192f1c0-7a3b-7000-8000-0000000000v1","recipe_id":"r1","number":1,"status":"\(status)",\
-        "kind":"all_grain","batch_volume_l":23.0,"efficiency_pct":72.0,"version":\(version),"calc_summary":\(calcSummary),\
+        "kind":"all_grain","batch_volume_l":23.0,"efficiency_pct":72.0,"version":\(version),\
+        "calc_summary":\(calcSummary),\
         "fermentables":[{"id":"f1","name":"Pale Ale malt","amount_kg":4.5,"color_srm":3.0,"yield_pct":80.0,\
         "usage":"mash","ingredient_id":"i1"}],\
         "hops":[{"id":"h1","name":"Citra","amount_kg":0.02,"alpha_pct":12.0,"time_min":60.0,"usage":"boil"}],\
@@ -90,7 +94,6 @@ struct RecipeEditorServiceTests {
         let document = try RecipeVersionDocument.decode(data, etag: nil)
         #expect(document.fermentableShares["f1"] == 85.7)
         #expect(document.fermentableShares["f2"] == 14.3)
-        #expect(document.lines[.fermentables]?.first?.sharePct == 85.7)
     }
 
     @Test("A summary without fermentable_shares gives no shares")
@@ -98,7 +101,6 @@ struct RecipeEditorServiceTests {
         let data = Data(RecipeTransport.version(status: "draft", version: 4).utf8)
         let document = try RecipeVersionDocument.decode(data, etag: nil)
         #expect(document.fermentableShares.isEmpty)
-        #expect(document.lines[.fermentables]?.first?.sharePct == nil)
     }
 
     @Test("Save sends a merge patch with If-Match and keeps the server fields of a line")
@@ -145,16 +147,22 @@ struct RecipeEditorServiceTests {
 
     @Test("Calculate reads the server figures in the editor order")
     func calculateReadsFigures() async throws {
-        let figures = try await service(RecipeTransport()).calculate(versionID: "v1")
+        let figures = try await service(RecipeTransport()).calculate(versionID: "v1").figures
         #expect(figures.map(\.id) == ["og_sg", "fg_sg", "ibu", "color_srm", "abv_pct"])
         #expect(figures.first?.value == 1.052)
     }
 
     @Test("Calculate summary reads the fermentable shares")
     func calculateReadsShares() async throws {
-        let summary = try await service(RecipeTransport()).calculateSummary(versionID: "v1")
+        let summary = try await service(RecipeTransport()).calculate(versionID: "v1")
         #expect(summary.fermentableShares["f1"] == 85.7)
         #expect(summary.figures.map(\.id) == ["og_sg", "fg_sg", "ibu", "color_srm", "abv_pct"])
+    }
+
+    @Test("A share has one decimal and the percent sign of the locale")
+    func shareText() {
+        #expect(RecipeEditorText.share(85.7, locale: .en) == "85.7%")
+        #expect(RecipeEditorText.share(100, locale: .en) == "100.0%")
     }
 
     @Test("A figure shows the server value with its digits")
