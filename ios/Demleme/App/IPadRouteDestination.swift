@@ -51,7 +51,10 @@ struct IPadRouteDestination: View {
         case .waterMash:
             IPadE12WaterMashView(service: LiveIPadE12WaterMashService(api: api, workspace: workspace))
         case .mashYeast:
-            IPadE13Route(service: LiveIPadE13MashYeastService(api: api, workspace: workspace))
+            IPadE13Route(
+                service: LiveIPadE13MashYeastService(api: api, workspace: workspace),
+                starter: LiveIPadE13StarterService(api: api, workspace: workspace)
+            )
         case .tools:
             IPadE16ToolsView(service: LiveIPadE16ToolsService(api: api, workspace: workspace))
         case .recipeKinds:
@@ -230,16 +233,28 @@ private struct IPadE59Route: View {
     }
 }
 
-/// E13 takes its store as a plain property, so this route keeps the store in state.
+/// E13 takes its stores as plain properties, so this route keeps them in state. The starter panel
+/// is at the side of the mash profiles, or below them on a narrow screen.
 private struct IPadE13Route: View {
     @State private var store: IPadE13MashYeastStore
+    @State private var starterStore: IPadE13StarterStore
 
-    init(service: any IPadE13MashYeastService) {
+    init(service: any IPadE13MashYeastService, starter: any IPadE13StarterService) {
         _store = State(initialValue: IPadE13MashYeastStore(service: service))
+        _starterStore = State(initialValue: IPadE13StarterStore(service: starter))
     }
 
     var body: some View {
-        IPadE13MashYeastView(store: store)
+        GeometryReader { proxy in
+            let isWide = proxy.size.width >= 700
+            let layout = isWide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+            layout {
+                IPadE13MashYeastView(store: store)
+                IPadE13StarterView(store: starterStore)
+                    .frame(maxWidth: isWide ? 360 : .infinity)
+            }
+        }
+        .background(DemlemeColor.bg)
     }
 }
 
