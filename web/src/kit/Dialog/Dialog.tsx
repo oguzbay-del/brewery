@@ -41,7 +41,8 @@ export function Dialog(props: DialogProps) {
       isDismissable
       {...(trigger === undefined ? { isOpen, onOpenChange } : {})}
     >
-      <Modal className="kit-dialog-modal" data-placement={placement}>
+      {/* `data-overlay`: the hidden dismiss button is outside the dialog element (UIQ geometry). */}
+      <Modal className="kit-dialog-modal" data-placement={placement} data-overlay>
         <AriaDialog className="kit-dialog">
           <Heading slot="title" className="kit-dialog-title">
             {title}
