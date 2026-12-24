@@ -69,6 +69,7 @@ const ToolsScreen = lazy(() =>
 );
 const NewRecipeRoute = lazy(() => import('../recipes/wizard/NewRecipeRoute'));
 const AlternativeRecipeRoute = lazy(() => import('../recipes/alternative/AlternativeRecipeRoute'));
+const BrewDayRoute = lazy(() => import('../batches/BrewDayRoute'));
 const E06Route = lazy(() =>
   import('../batches/fermentation/E06Route').then((m) => ({ default: m.E06Route })),
 );
@@ -105,6 +106,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       return (
         <NewRecipeRoute
           workspaceId={workspaceId}
+          userId={workspace.userId}
           onCreated={(recipe) => go(recipeHash(recipe.id))}
           onCancel={() => go(RECIPES_HASH)}
         />
@@ -113,6 +115,16 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
       if (!params.recipeId) return null;
       return (
         <E02Route key={params.recipeId} workspaceId={workspaceId} recipeId={params.recipeId} />
+      );
+    case 'E04':
+      if (!params.batchId) return null;
+      return (
+        <BrewDayRoute
+          workspaceId={workspaceId}
+          batchId={params.batchId}
+          canRecord={workspace.permissions?.includes('batch.record') === true}
+          onBack={() => go(BATCHES_HASH)}
+        />
       );
     case 'E06':
       if (!params.batchId) return null;

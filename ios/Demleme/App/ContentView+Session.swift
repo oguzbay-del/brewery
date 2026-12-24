@@ -106,6 +106,7 @@ extension ContentView {
     private func forgetUser() {
         scanStore.signedOut()
         batchStore.signedOut()
+        brewReturn.clear()
         RetryKeys.shared.clear()
         KeychainEmailLinkRequestStore.shared.clear()
         // The alarms and the Live Activity of a brew day belong to the old user. The waiting

@@ -1,0 +1,34 @@
+.brew-return {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  min-block-size: var(--tap-min);
+  margin-block-end: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--tint-fill);
+  color: var(--tint-ink);
+  text-decoration: none;
+}
+
+.brew-return__title {
+  font-weight: var(--t-headline-weight);
+}
+
+.brew-return__time {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Narrow screen: the strip stays at the bottom of the window (plan › "Demlemeye dön"). */
+.app-shell__main > .brew-return {
+  position: sticky;
+  inset-block-end: var(--space-2);
+  margin-block: var(--space-4) 0;
+}
+
+.app-shell .brew-return:focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}

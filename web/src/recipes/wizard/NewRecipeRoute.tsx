@@ -1,14 +1,17 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { recipeWizardLabels } from '../../i18n/productScreenLabels';
 import { useTranslate } from '../../i18n/useText';
 import { Callout } from '../../kit';
 import { createRecipe, newIdempotencyKey, type Recipe } from '../draft/api';
+import { clearWizardProgress, loadWizardProgress, saveWizardProgress } from './progress';
 import { RecipeWizard, type NewRecipe } from './RecipeWizard';
 import { TemplatePicker } from './TemplatePicker';
 
 export interface NewRecipeRouteProps {
   workspaceId: string;
+  /** Owner of the half-finished draft (E60). */
+  userId?: string;
   onCreated: (recipe: Recipe) => void;
   onCancel: () => void;
 }
@@ -20,11 +23,21 @@ type CreateState = { kind: 'idle' | 'creating' } | { kind: 'failed'; status: num
  * A retry sends the same draft with the same idempotency key. The start option "template"
  * (plan › Tarif sihirbazı, T3.11) copies a built-in template on the server instead.
  */
-export default function NewRecipeRoute({ workspaceId, onCreated, onCancel }: NewRecipeRouteProps) {
+export default function NewRecipeRoute({
+  workspaceId,
+  userId,
+  onCreated,
+  onCancel,
+}: NewRecipeRouteProps) {
   const translate = useTranslate();
   const [state, setState] = useState<CreateState>({ kind: 'idle' });
   const [start, setStart] = useState<'blank' | 'template'>('blank');
   const pending = useRef<{ draft: NewRecipe; key: string } | null>(null);
+  const keep = useCallback(
+    (progress: Parameters<typeof saveWizardProgress>[2]) =>
+      saveWizardProgress(workspaceId, userId, progress),
+    [workspaceId, userId],
+  );
 
   function create(): void {
     const intent = pending.current;
@@ -33,6 +46,7 @@ export default function NewRecipeRoute({ workspaceId, onCreated, onCancel }: New
     createRecipe(workspaceId, intent.draft, intent.key).then(
       (recipe) => {
         pending.current = null;
+        clearWizardProgress(workspaceId, userId);
         onCreated(recipe);
       },
       (error: unknown) => {
@@ -72,6 +86,8 @@ export default function NewRecipeRoute({ workspaceId, onCreated, onCancel }: New
           create();
         }}
         onCancel={onCancel}
+        initial={loadWizardProgress(workspaceId, userId)}
+        onProgress={keep}
       />
       {state.kind === 'creating' && <p role="status">{translate('ui.recipe_draft.saving')}</p>}
       {state.kind === 'failed' && (

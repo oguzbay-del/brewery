@@ -10,6 +10,59 @@ struct ReportDefinition: Equatable, Identifiable, Sendable {
 struct ReportRunRequest: Sendable {
     let reportDefinitionID: String
     let format: String
+    /// Parameter values by name, as the definition lists them.
+    var parameters: [String: String] = [:]
+}
+
+/// One widget of a finished JSON run: a `metric` or a `breakdown`. The server calculates the
+/// values. A field with another type is read as missing.
+struct ReportWidget: Equatable, Identifiable, Sendable, Decodable {
+    struct Item: Equatable, Sendable, Decodable {
+        let status: String
+        let count: Int
+
+        /// The batch stage name of the catalog, else the status as the server sent it.
+        func label(locale: KatalogLocale = .device) -> String {
+            UiText.text("batches.\(status)", locale: locale, fallback: status)
+        }
+    }
+
+    let id: String
+    let kind: String
+    let title: String
+    let value: Double?
+    let unit: String?
+    let items: [Item]
+
+    enum CodingKeys: String, CodingKey {
+        case id, kind, title, value, unit, items
+    }
+
+    init(id: String, kind: String, title: String, value: Double? = nil, unit: String? = nil, items: [Item] = []) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.value = value
+        self.unit = unit
+        self.items = items
+    }
+
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(String.self, forKey: .id)
+        kind = try values.decode(String.self, forKey: .kind)
+        title = try values.decode(String.self, forKey: .title)
+        value = try? values.decode(Double.self, forKey: .value)
+        unit = try? values.decode(String.self, forKey: .unit)
+        items = (try? values.decode([Item].self, forKey: .items)) ?? []
+    }
+
+    func valueText(locale: KatalogLocale = .device) -> String {
+        guard let value else { return "" }
+        let number = UiText.number(value, locale: locale)
+        guard let unit else { return number }
+        return "\(number)\u{00A0}\(UiText.unitSymbol(unit, locale: locale))"
+    }
 }
 
 struct ReportRun: Equatable, Identifiable, Sendable {
@@ -19,6 +72,10 @@ struct ReportRun: Equatable, Identifiable, Sendable {
     let format: String
     let sizeBytes: Int64?
     let createdAt: String
+    /// Widgets of a finished JSON run.
+    var widgets: [ReportWidget] = []
+
+    var isUnfinished: Bool { status == "queued" || status == "running" }
 }
 
 struct DashboardViewItem: Equatable, Identifiable, Sendable {
@@ -80,7 +137,8 @@ struct LiveIPadE26ReportsService: IPadE26ReportsService {
         let workspaceID = try await resolvedWorkspaceID()
         let body = try newReportRunBody(
             definitionID: request.reportDefinitionID,
-            format: request.format
+            format: request.format,
+            parameters: request.parameters
         )
         let data = try await responseData {
             try await api.client.report_run_create(
@@ -201,12 +259,16 @@ struct LiveIPadE26ReportsService: IPadE26ReportsService {
 
     private func newReportRunBody(
         definitionID: String,
-        format: String
+        format: String,
+        parameters: [String: String]
     ) throws -> Components.Schemas.NewReportRun {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let values = String(data: try encoder.encode(parameters), encoding: .utf8) ?? "{}"
         let json = """
         {"definition_id": \(jsonString(definitionID)), \
         "format": \(jsonString(format)), \
-        "parameters": {}}
+        "parameters": \(values)}
         """
         guard let data = json.data(using: .utf8) else {
             throw IPadE26ReportsError.unreadableResponse
@@ -248,6 +310,7 @@ private struct ReportRunDTO: Decodable {
     let format: String
     let sizeBytes: Int64?
     let createdAt: String
+    let widgets: [ReportWidget]?
 
     var value: ReportRun {
         ReportRun(
@@ -256,7 +319,8 @@ private struct ReportRunDTO: Decodable {
             status: status,
             format: format,
             sizeBytes: sizeBytes,
-            createdAt: createdAt
+            createdAt: createdAt,
+            widgets: widgets ?? []
         )
     }
 }

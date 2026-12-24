@@ -35,6 +35,8 @@ export interface RecipeListProps {
   onSelect: (recipe: Recipe) => void;
   /** Links or buttons that the host shows under the heading. */
   actions?: ReactNode;
+  /** A card between the heading and the filters (E60 "Devam et"). */
+  banner?: ReactNode;
 }
 
 type State =
@@ -77,6 +79,7 @@ function RecipeListForWorkspace({
   tags,
   onSelect,
   actions,
+  banner,
 }: RecipeListProps) {
   const id = useId();
   const [q, setQ] = useState('');
@@ -188,6 +191,7 @@ function RecipeListForWorkspace({
     <section className="recipe-list" aria-labelledby={`${id}-title`}>
       <h1 id={`${id}-title`}>{labels.title}</h1>
       {actions != null && <div className="recipe-list__actions">{actions}</div>}
+      {banner}
       <div className="recipe-list__filters">
         <label>
           {labels.search}

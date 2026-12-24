@@ -44,6 +44,11 @@ export function containerLabelHash(containerId: string): string {
 }
 
 /** The hash route of the fermentation readings of a batch (E06). */
+/** E04: the brew day of one batch. */
+export function brewDayHash(batchId: string): string {
+  return `#/batches/${encodeURIComponent(batchId)}/brew-day`;
+}
+
 export function fermentationHash(batchId: string): string {
   return `#/batches/${encodeURIComponent(batchId)}/fermentation`;
 }
