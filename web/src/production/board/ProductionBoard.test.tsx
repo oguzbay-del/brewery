@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../api/errors';
+import { getLocale } from '../../i18n/locale';
 import ProductionBoard, { type ProductionBoardLabels } from './ProductionBoard';
 
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
@@ -20,6 +21,7 @@ const labels: ProductionBoardLabels = {
   more: 'More',
   cleaningStatus: 'Recorded cleaning status:',
   unknownStatus: 'Unknown',
+  dataStale: (time) => `Data is old · ${time}`,
   batchStages: { brewing: 'Brewing' },
   cleaningStatuses: { clean: 'Clean' },
 };
@@ -110,5 +112,26 @@ describe('ProductionBoard', () => {
     expect(await screen.findByText('No vessels')).toBeInTheDocument();
     await act(async () => resolveOld(board));
     expect(screen.queryByText('Tank C')).not.toBeInTheDocument();
+  });
+
+  it('marks only the batch whose reading the server calls old', async () => {
+    const at = '2026-11-29T08:20:00Z';
+    const rows = [
+      { ...ale, recipe_name: 'Old', last_reading_at: at, reading_stale: true },
+      { ...ale, recipe_name: 'Fresh', last_reading_at: at, reading_stale: false },
+    ];
+    apiFetch.mockResolvedValue({
+      columns: [
+        { stage: 'brewing', batches: rows.map((row, i) => ({ ...row, batch_id: `${i}` })) },
+      ],
+      unassigned_vessels: [],
+    });
+    render(<ProductionBoard workspaceId="ws" allowed labels={labels} />);
+    const time = new Intl.DateTimeFormat(getLocale(), { timeStyle: 'short' }).format(new Date(at));
+    const old = (await screen.findByText('Old')).closest('li')!;
+    expect(within(old).getByText(`Data is old · ${time}`)).toBeInTheDocument();
+    expect(old.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    const fresh = screen.getByText('Fresh').closest('li')!;
+    expect(within(fresh).queryByText(/Data is old/)).not.toBeInTheDocument();
   });
 });

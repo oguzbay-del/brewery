@@ -35,6 +35,9 @@ const ConsentScreen = lazy(() => import('../consent/ConsentScreen'));
 const DataRoute = lazy(() =>
   import('../settings/DataRoute').then((m) => ({ default: m.DataRoute })),
 );
+const UnitSettings = lazy(() =>
+  import('../settings/UnitSettings').then((m) => ({ default: m.UnitSettings })),
+);
 const E48Route = lazy(() => import('../screens/e48').then((m) => ({ default: m.E48Route })));
 const BatchRoute = lazy(() => import('../batches/BatchRoute'));
 const RecipesRoute = lazy(() => import('../recipes/RecipesRoute'));
@@ -307,6 +310,9 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
             {route === '/settings' && (
               <>
                 <ModulesList />
+                <Lazy>
+                  <UnitSettings />
+                </Lazy>
                 <SettingsList />
               </>
             )}
