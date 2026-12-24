@@ -23,6 +23,8 @@ struct ContentView: View {
     @State var invitation: InvitationLink?
     /// True while the scan screen of an App Intent request is over the present tab.
     @State private var showsScan = false
+    /// E60: the running brew day of the "back to brew day" strip.
+    @State var brewReturn = BrewReturnStore()
     /// Tells that the session ended or that another user signed in.
     let session = SessionMonitor.shared
 
@@ -167,6 +169,15 @@ struct ContentView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        // E60: above the sidebar on the iPad, above the tab bar on the iPhone (`tabContent`).
+        .tabViewSidebarHeader {
+            if isPad { brewReturnStrip }
+        }
+        .modifier(BrewReturnPolling(
+            live: live,
+            store: brewReturn,
+            isEnabled: !needsSignIn && store.access(for: AppTab.batches.moduleID) != .off
+        ))
         .tint(DemlemeColor.tint)
         .modifier(PhoneAppearanceModifier())
         .dynamicTypeSize(.xSmall ... .accessibility5)
@@ -175,9 +186,20 @@ struct ContentView: View {
         }
     }
 
+    private var brewReturnStrip: some View {
+        BrewReturnStrip(store: brewReturn) { deepLink = .brewDay(batchID: $0) }
+    }
+
+    private func tabContent(for tab: AppTab) -> some View {
+        tabRoot(for: tab)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !isPad { brewReturnStrip }
+            }
+    }
+
     /// A tab whose screen owns a `NavigationSplitView` is not wrapped in a `NavigationStack`.
     @ViewBuilder
-    private func tabContent(for tab: AppTab) -> some View {
+    private func tabRoot(for tab: AppTab) -> some View {
         if tab.ownsNavigation {
             screen(for: tab)
         } else {

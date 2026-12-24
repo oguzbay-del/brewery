@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { setOpenBrewDay } from '../brew-return/presence';
 import { resolveLocale } from '../i18n/catalog';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import { BrewDayScreen, type BrewDayScreenCallbacks } from './brew-day/BrewDayScreen';
@@ -55,6 +56,12 @@ export default function BrewDayHost({
     }),
     [],
   );
+
+  // The return strip (E60) hides while this brew day is on the screen.
+  useEffect(() => {
+    setOpenBrewDay(batchId);
+    return () => setOpenBrewDay(null);
+  }, [batchId]);
 
   useEffect(() => {
     hostRef.current?.focus();

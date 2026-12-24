@@ -2188,6 +2188,15 @@ public enum Katalog {
         "recipe_links.boil": "Kaynatma programı",
         "recipe_links.mash": "Mayşeleme",
         "inventory_links.trace": "{lot} lotunu izle",
+        "brew_return.open": "Demlemeye dön",
+        "brew_return.open_step": "Demlemeye dön · {number}/{total}",
+        "brew_return.time_left": "{time} kaldı",
+        "brew_return.time_up": "Süre doldu",
+        "resume.title": "Yarıda kalan",
+        "resume.action": "Devam et",
+        "resume.discard": "Taslağı sil",
+        "resume.recipe_wizard": "Yeni tarif · adım {number}/{total}",
+        "resume.equipment_wizard": "Ekipman sihirbazı · adım {number}/{total}",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -4091,6 +4100,15 @@ public enum Katalog {
         "recipe_links.boil": "Boil program",
         "recipe_links.mash": "Mash",
         "inventory_links.trace": "Trace lot {lot}",
+        "brew_return.open": "Back to brew day",
+        "brew_return.open_step": "Back to brew day · {number}/{total}",
+        "brew_return.time_left": "{time} left",
+        "brew_return.time_up": "Time is up",
+        "resume.title": "Unfinished",
+        "resume.action": "Continue",
+        "resume.discard": "Discard draft",
+        "resume.recipe_wizard": "New recipe · step {number}/{total}",
+        "resume.equipment_wizard": "Equipment wizard · step {number}/{total}",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)
