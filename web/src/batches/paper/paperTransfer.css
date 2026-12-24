@@ -46,3 +46,45 @@
   position: absolute;
   white-space: nowrap;
 }
+
+.paper-transfer button,
+.paper-transfer__sheet-link,
+.scan-upload__link {
+  min-block-size: var(--tap-min);
+}
+
+.paper-transfer__sheet-link,
+.scan-upload__link {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+}
+
+.scan-upload {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.scan-upload h2,
+.scan-upload p {
+  margin: 0;
+}
+
+.scan-upload__file {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.scan-upload__file input {
+  min-block-size: var(--tap-min);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.scan-upload__preview {
+  max-inline-size: 100%;
+  max-block-size: 32rem;
+  justify-self: start;
+}

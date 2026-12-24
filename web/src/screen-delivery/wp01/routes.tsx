@@ -22,6 +22,7 @@ const PaperTransfer = lazy(() =>
   import('../../batches/paper/PaperTransfer').then((m) => ({ default: m.PaperTransfer })),
 );
 const LotTraceability = lazy(() => import('../../production/traceability/LotTraceability'));
+const BrewSheet = lazy(() => import('../../batches/paper/BrewSheet'));
 const BatchDeviations = lazy(() => import('../../quality/deviations/BatchDeviations'));
 const E43Route = lazy(() => import('../../screens/e43').then((m) => ({ default: m.E43Route })));
 const BoilProgram = lazy(() =>
@@ -37,6 +38,7 @@ export type Wp01Route =
   | 'calculation'
   | 'mash'
   | 'paper-transfer'
+  | 'brew-sheet'
   | 'batch-deviations'
   | 'lot-traceability'
   | 'invitations';
@@ -56,6 +58,7 @@ const routePatterns: readonly {
   { route: 'calculation', pattern: '/recipes/:versionId/calculation', moduleId: 'core' },
   { route: 'mash', pattern: '/recipes/mash', moduleId: 'core' },
   { route: 'paper-transfer', pattern: '/batches/:batchId/paper', moduleId: 'core' },
+  { route: 'brew-sheet', pattern: '/batches/:batchId/brew-sheet', moduleId: 'core' },
   {
     route: 'batch-deviations',
     pattern: '/batches/:batchId/deviations',
@@ -156,6 +159,15 @@ export function Wp01RouteContent({ match }: { match: Wp01RouteMatch }) {
           batchId={match.params.batchId}
           canRecord={canWrite}
           labels={paperTransferLabels(translate)}
+        />
+      );
+    case 'brew-sheet':
+      if (!match.params.batchId) return null;
+      return (
+        <BrewSheet
+          key={`${workspaceId}:${match.params.batchId}`}
+          workspaceId={workspaceId}
+          batchId={match.params.batchId}
         />
       );
     case 'batch-deviations':
