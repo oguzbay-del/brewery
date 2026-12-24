@@ -16,9 +16,12 @@ enum IPadSearchText {
 struct IPadE36SearchView: View {
     @State private var store: IPadE36SearchStore
     @State private var text: String = ""
+    /// The screen of a result. `nil` (previews and tests) makes no result a button.
+    private let destination: ((SearchRecordTarget) -> AnyView)?
 
-    init(service: any IPadE36SearchService) {
+    init(service: any IPadE36SearchService, destination: ((SearchRecordTarget) -> AnyView)? = nil) {
         _store = State(initialValue: IPadE36SearchStore(service: service))
+        self.destination = destination
     }
 
     var body: some View {
@@ -81,18 +84,38 @@ struct IPadE36SearchView: View {
 
     private func resultsList(_ snapshot: IPadSearchSnapshot) -> some View {
         List(snapshot.records) { record in
-            VStack(alignment: .leading, spacing: 4) {
-                Text(record.title)
-                    .font(.headline)
-                if let summary = record.summary {
-                    Text(summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(.vertical, 4)
+            result(record)
         }
         .listStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func result(_ record: IPadSearchRecord) -> some View {
+        if let destination, let target = SearchRecordTarget(kind: record.kind, id: record.id) {
+            NavigationLink {
+                destination(target)
+            } label: {
+                resultText(record)
+            }
+            .accessibilityIdentifier("screen.e36.result.\(record.id)")
+        } else {
+            resultText(record)
+        }
+    }
+
+    private func resultText(_ record: IPadSearchRecord) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(record.title)
+                .font(.headline)
+            if let summary = record.summary {
+                Text(summary)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 4)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 
     private func placeholder(_ value: String) -> some View {

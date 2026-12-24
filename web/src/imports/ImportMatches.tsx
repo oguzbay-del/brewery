@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 
+import { ScreenTip } from '../help/ScreenTip';
 import { listIngredients, type Ingredient } from '../inventory/api';
 import type { ImportLineMatch, ImportRecipe } from './api';
 import { formatTemplate, type ImportText } from './text';
@@ -53,6 +54,7 @@ export default function ImportMatches({
       <p className="imports__muted">
         {toCheck === 0 ? strings.checkNone : formatTemplate(strings.checkCount, { count: toCheck })}
       </p>
+      {editable && <ScreenTip id="import-matches" />}
       {recipes.map((recipe) => (
         <div key={recipe.index} className="imports__section">
           {recipes.length > 1 && (

@@ -7,6 +7,8 @@ struct PhoneDeliveryView: View {
     let operation: String?
     let store: PhoneDeliveryStore
     let request: PhoneDeliveryRequest
+    /// The screen of an E36 result. `nil` makes no result a button.
+    let destination: ((SearchRecordTarget) -> AnyView)?
 
     @State private var values: [String: String]
     @State private var query: String
@@ -25,8 +27,10 @@ struct PhoneDeliveryView: View {
         fields: [PhoneDeliveryField] = [],
         operation: String? = nil,
         store: PhoneDeliveryStore,
-        request: PhoneDeliveryRequest = PhoneDeliveryRequest()
+        request: PhoneDeliveryRequest = PhoneDeliveryRequest(),
+        destination: ((SearchRecordTarget) -> AnyView)? = nil
     ) {
+        self.destination = destination
         self.route = route
         self.text = text
         self.fields = fields
@@ -184,7 +188,23 @@ extension PhoneDeliveryView {
         return Text(verbatim: text.title)
     }
 
+    /// Only an E36 result with a screen is a button.
+    @ViewBuilder
     private func rowView(_ row: PhoneDeliveryRow) -> some View {
+        if route.screen == .e36, let destination, let target = SearchRecordTarget(rowID: row.id) {
+            NavigationLink {
+                destination(target)
+            } label: {
+                rowContent(row)
+            }
+            .accessibilityIdentifier("phone.\(screenID).row.\(row.id)")
+        } else {
+            rowContent(row)
+                .accessibilityIdentifier("phone.\(screenID).row.\(row.id)")
+        }
+    }
+
+    private func rowContent(_ row: PhoneDeliveryRow) -> some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space1) {
             HStack(alignment: .firstTextBaseline, spacing: DemlemeMetric.space2) {
                 Text(row.title)
@@ -205,7 +225,6 @@ extension PhoneDeliveryView {
         }
         .padding(.vertical, DemlemeMetric.space1)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("phone.\(screenID).row.\(row.id)")
     }
 
     @ViewBuilder

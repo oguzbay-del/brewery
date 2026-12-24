@@ -83,6 +83,52 @@ struct DailyTankRoundTests {
         #expect(store.phase == .failed(.forbidden))
     }
 
+    @Test("A loaded round has a PDF file that is removed on discard")
+    func printFile() async throws {
+        let transport = TourTransport()
+        let store = makeStore(transport)
+
+        await store.load(now: Date(timeIntervalSince1970: 0))
+
+        let file = try #require(store.printFile)
+        #expect(file.url.pathExtension == "pdf")
+        #expect(try Data(contentsOf: file.url).starts(with: Data("%PDF".utf8)))
+        // The page is made from the rows of the one tour read.
+        #expect(await transport.tourPaths.count == 1)
+        store.discardPrintFile()
+        #expect(store.printFile == nil)
+        #expect(!FileManager.default.fileExists(atPath: file.url.path))
+    }
+
+    @Test("A refused or failed round has no file", arguments: [403, 500])
+    func noPrintFile(status: Int) async {
+        let store = makeStore(TourTransport(status: status))
+        await store.load()
+        #expect(store.printFile == nil)
+    }
+
+    @Test("The page has the server values", arguments: KatalogLocale.allCases)
+    func pageText(locale: KatalogLocale) throws {
+        let row = TankRoundRow(
+            vesselId: "v-1",
+            vesselName: "FV-1",
+            status: "fermenting",
+            alerts: [.init(code: "stale_measurement", severity: "warning")],
+            batchName: "Pale ale",
+            daysInVessel: 4,
+            lastMeasurement: .init(value: 1.02, unit: "SG", at: Date(timeIntervalSince1970: 0)),
+            nextTask: nil
+        )
+
+        let block = TankRoundPrint.block(row, locale: locale)
+
+        #expect(block.first?.hasPrefix("FV-1 · ") == true)
+        #expect(block.contains("Pale ale"))
+        #expect(block.contains { $0.contains(UiText.number(1.02, locale: locale) + " SG") })
+        #expect(block.last == "! " + TankRoundText.alert("stale_measurement", locale: locale))
+        #expect(UiText.text("tank_round.print", locale: locale) != "tank_round.print")
+    }
+
     @Test("The tour date uses the given time zone")
     func tourDate() throws {
         let zone = try #require(TimeZone(identifier: "UTC"))

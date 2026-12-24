@@ -15,6 +15,33 @@ struct IPadSearchRecord: Identifiable, Equatable, Sendable {
     let title: String
     let summary: String?
     let fields: [IPadSearchField]
+    /// The `type` of the hit: `recipe`, `batch`, `ingredient` or `stock`.
+    var kind: String?
+}
+
+/// The record that a search result opens. The kinds follow `searchHitHash` of the web.
+/// A kind without a screen has no target, so its result is not a button.
+enum SearchRecordTarget: Hashable, Sendable {
+    case recipe(String)
+    case batch(String)
+    /// An ingredient or a stock lot: the stock screen (E07), as on the web.
+    case inventory
+
+    init?(kind: String?, id: String) {
+        switch kind {
+        case "recipe": self = .recipe(id)
+        case "batch": self = .batch(id)
+        case "ingredient", "stock": self = .inventory
+        default: return nil
+        }
+    }
+
+    /// From the row id `<type>:<id>` of the iPhone search list.
+    init?(rowID: String) {
+        let parts = rowID.split(separator: ":", maxSplits: 1).map(String.init)
+        guard parts.count == 2 else { return nil }
+        self.init(kind: parts[0], id: parts[1])
+    }
 }
 
 struct IPadSearchSnapshot: Equatable, Sendable {
@@ -125,7 +152,7 @@ private extension IPadSearchRecord {
             guard let value = Self.scalar(raw) else { return nil }
             return IPadSearchField(label: IPadText.fieldLabel(key), value: value)
         }
-        self.init(id: id, title: title, summary: summary, fields: fields)
+        self.init(id: id, title: title, summary: summary, fields: fields, kind: Self.scalar(object["type"]))
     }
 
     private static func first(_ object: [String: Any], keys: [String]) -> String? {
