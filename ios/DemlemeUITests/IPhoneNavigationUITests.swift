@@ -159,6 +159,25 @@ extension IPhoneNavigationUITests {
         XCTAssertTrue(more.waitForExistence(timeout: 5), app.debugDescription)
     }
 
+    /// E48: the account screen of the iPhone opens the account deletion (App Store rule 5.1.1).
+    @MainActor
+    func testAccountDeletionOpensOnIPhone() throws {
+        try requirePhone()
+        let app = launchOffline()
+        let more = app.buttons["shell.phone_more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5), app.debugDescription)
+        more.tap()
+        let account = app.descendants(matching: .any).matching(identifier: "phone.more.e48").firstMatch
+        for _ in 0 ..< 6 where !account.exists || !account.isHittable { app.swipeUp() }
+        XCTAssertTrue(account.exists, app.debugDescription)
+        account.tap()
+        let deletion = app.buttons["phone.account.deletion"]
+        XCTAssertTrue(deletion.waitForExistence(timeout: 5), app.debugDescription)
+        deletion.tap()
+        XCTAssertTrue(app.navigationBars["Delete account"].waitForExistence(timeout: 5), app.debugDescription)
+        attach("iphone-e48-deletion", from: app)
+    }
+
     @MainActor
     func testBackReturnsFromAPushedScreenOnIPad() throws {
         try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "iPad only")
