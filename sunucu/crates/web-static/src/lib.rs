@@ -57,14 +57,15 @@ impl AppLinks {
         Self::new(&lookup("APPLE_TEAM_ID")?, &lookup("IOS_BUNDLE_ID")?)
     }
 
-    /// The JSON body. Only the e-mail sign-in path opens the app; every other path stays
-    /// on the web. The id has only checked characters, so no JSON escaping is necessary.
+    /// The JSON body. Only the e-mail sign-in and invitation links open the app; every other path
+    /// stays on the web. `webcredentials` lets the app use the passkeys of this domain (E62). The id has only checked characters, so no JSON escaping is necessary.
     fn body(&self) -> String {
         format!(
             concat!(
                 r#"{{"applinks":{{"details":[{{"appIDs":["{id}"],"components":["#,
-                r#"{{"/":"/auth/email","?":{{"token":"?*"}},"comment":"E-mail sign-in link (E62)"}}"#,
-                r#"]}}]}}}}"#
+                r#"{{"/":"/auth/email","?":{{"token":"?*"}},"comment":"E-mail sign-in link (E62)"}},"#,
+                r#"{{"/":"/invite","?":{{"token":"?*"}},"comment":"Invitation link (E64)"}}"#,
+                r#"]}}]}},"webcredentials":{{"apps":["{id}"]}}}}"#
             ),
             id = self.app_id
         )
@@ -470,7 +471,7 @@ mod tests {
         let text = std::str::from_utf8(&body).unwrap();
         assert_eq!(
             text,
-            r#"{"applinks":{"details":[{"appIDs":["ABCDE12345.app.demleme.Demleme"],"components":[{"/":"/auth/email","?":{"token":"?*"},"comment":"E-mail sign-in link (E62)"}]}]}}"#
+            r#"{"applinks":{"details":[{"appIDs":["ABCDE12345.app.demleme.Demleme"],"components":[{"/":"/auth/email","?":{"token":"?*"},"comment":"E-mail sign-in link (E62)"},{"/":"/invite","?":{"token":"?*"},"comment":"Invitation link (E64)"}]}]},"webcredentials":{"apps":["ABCDE12345.app.demleme.Demleme"]}}"#
         );
     }
 
