@@ -5,6 +5,9 @@ struct IPadE13Yeast: Identifiable, Equatable, Sendable {
     let id: String
     let name: String
     let manufacturer: String?
+    /// True when the library has no usable cell count (absent, or 0 or less). The user then reads
+    /// the count from the package.
+    var needsCells = false
 
     var label: String {
         guard let manufacturer, !manufacturer.isEmpty else { return name }
@@ -23,6 +26,8 @@ struct IPadE13StarterRequest: Equatable, Sendable {
     let volumeL: Double
     let ogSG: Double
     let targetCellsBillion: Double
+    /// Only for a yeast without a cell count in the library.
+    var cellsPerPackBillion: Double?
 }
 
 struct IPadE13StarterStep: Equatable, Sendable {
@@ -102,7 +107,14 @@ struct LiveIPadE13StarterService: IPadE13StarterService {
         else { throw IPadE13StarterServiceError.unreadableResponse }
         let yeasts = items.compactMap { item -> IPadE13Yeast? in
             guard let id = item["id"] as? String, let name = item["name"] as? String else { return nil }
-            return IPadE13Yeast(id: id, name: name, manufacturer: item["manufacturer"] as? String)
+            let detail = item["detail"] as? [String: Any]
+            let cells = detail?["total_cells_billion"] as? Double ?? 0
+            return IPadE13Yeast(
+                id: id,
+                name: name,
+                manufacturer: item["manufacturer"] as? String,
+                needsCells: cells <= 0
+            )
         }
         return (yeasts, page["next_cursor"] as? String)
     }
@@ -110,6 +122,7 @@ struct LiveIPadE13StarterService: IPadE13StarterService {
     func calculate(_ request: IPadE13StarterRequest) async throws -> IPadE13StarterPlan {
         let workspaceID = try await requireWorkspace()
         let body = Components.Schemas.YeastStarterRequest(
+            cells_per_pack_billion: request.cellsPerPackBillion,
             method: request.method,
             og_sg: request.ogSG,
             packaged_on: request.packagedOn,

@@ -67,6 +67,13 @@ struct IPadE13StarterView: View {
             .frame(minHeight: 44)
             .accessibilityIdentifier("e13.starter.yeast")
             field(Self.text("packs"), text: $draft.packs, id: "packs", keyboard: .numberPad)
+            if draft.needsCells {
+                field(
+                    "\(UiText.fieldLabel(.yeastCellsPerPackBillion)) (\(Self.text("billion")))",
+                    text: $draft.cellsPerPack,
+                    id: "cells_per_pack"
+                )
+            }
             DatePicker(Self.text("packaged_on"), selection: $draft.packagedOn, displayedComponents: .date)
                 .frame(minHeight: 44)
             Picker(Self.text("method"), selection: $draft.method) {
@@ -93,8 +100,8 @@ struct IPadE13StarterView: View {
         Binding(
             get: { draft.yeastID },
             set: { id in
-                draft.yeastID = id
                 chosen = yeasts.first { $0.id == id }
+                draft.choose(chosen)
             }
         )
     }
