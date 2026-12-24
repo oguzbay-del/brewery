@@ -41,7 +41,7 @@ struct BlankRecipeSheet: View {
             Button(UiText.text("recipe_wizard.create_draft")) {
                 Task { await store.create() }
             }
-            .disabled(store.isCreating || store.createdRecipeID != nil)
+            .disabled(store.isCreating || store.didCreate)
             .accessibilityIdentifier("ipad.e01.blank.create")
         }
     }

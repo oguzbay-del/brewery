@@ -169,8 +169,10 @@ final class BlankRecipeStore {
     private(set) var isCreating = false
     private(set) var problem: BlankRecipeProblem?
     private(set) var createFailed = false
-    /// The id of the new recipe.
+    /// The id of the new recipe while its editor is open.
     var createdRecipeID: String?
+    /// One form makes one recipe, also after the user goes back from the editor.
+    private(set) var didCreate = false
 
     @ObservationIgnored private let service: any BlankRecipeService
     /// The key of the last create that did not succeed. A retry of the same draft uses it again,
@@ -193,7 +195,7 @@ final class BlankRecipeStore {
     }
 
     func create() async {
-        guard !isCreating, createdRecipeID == nil else { return }
+        guard !isCreating, !didCreate else { return }
         problem = draft.problem()
         guard problem == nil else { return }
         let sent = draft
@@ -204,6 +206,7 @@ final class BlankRecipeStore {
         defer { isCreating = false }
         do {
             createdRecipeID = try await service.create(sent, idempotencyKey: key)
+            didCreate = true
             pending = nil
         } catch {
             createFailed = true
