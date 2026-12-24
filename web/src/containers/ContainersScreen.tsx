@@ -21,6 +21,7 @@ import {
   type PaperSize,
 } from './api';
 import { scanTexts } from './scanTexts';
+import { StatusForm } from './StatusForm';
 import './containers.css';
 
 const MODULE_ID = 'production';
@@ -31,7 +32,7 @@ type ScanState =
   | { status: 'not_found' }
   | { status: 'other' }
   | { status: 'error' }
-  | { status: 'found'; container: Container };
+  | { status: 'found'; container: Container; code: string; canChange: boolean };
 
 function isForbidden(error: unknown): boolean {
   return error instanceof ApiError && error.status === 403 && error.code === 'forbidden';
@@ -430,7 +431,12 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
       (resolution) => {
         if (requestGeneration !== scanGeneration.current) return;
         if (resolution.kind === 'container' && resolution.container) {
-          setScan({ status: 'found', container: resolution.container });
+          setScan({
+            status: 'found',
+            container: resolution.container,
+            code,
+            canChange: resolution.actions.includes('change_status'),
+          });
         } else {
           setScan({ status: 'other' });
         }
@@ -564,6 +570,18 @@ function ContainersForWorkspace({ workspaceId }: { workspaceId: string }) {
               </ModuleWriteButton>
             )}
             {scanPrintError && <p role="alert">{printFailed}</p>}
+            {scan?.status === 'found' && scan.canChange && (
+              <StatusForm
+                key={scanned.id}
+                workspaceId={workspaceId}
+                code={scan.code}
+                container={scanned}
+                onDone={(container) => {
+                  setScan({ ...scan, container });
+                  refresh();
+                }}
+              />
+            )}
           </section>
         )}
       </section>

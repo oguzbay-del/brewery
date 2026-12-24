@@ -1,7 +1,7 @@
 # CircleCI: GitHub Actions'ın yanında ikinci CI (sahip kararı, 2026-12-24).
-# - denetimler (kısa): main, is/** ve linux/** push'larında.
-# - web ve sunucu (uzun): yalnız linux/** dallarında. Linux ve Mac aynı kredi havuzunu kullanır;
-#   öncelik Mac'indir.
+# - Kredi iOS içindir (sahip önerisi, 2026-12-24): Linux ve Mac aynı kredi havuzunu kullanır,
+#   GitHub'daki Linux testleri ise ücretsizdir.
+# - denetimler, web ve sunucu: yalnız linux/** dallarında; GitHub Actions çalışmadığında yedek.
 # - iOS işi (macOS): yalnız mac/** dallarında. Ücretsiz planda ayda yaklaşık 150 Mac dakikası var.
 #   Kullanım kuralı: gelistirme/dongu/README.md > 6.5.
 # Function ve orb yok. Pazarlama sitesi, sözleşme, terraform, compose ve kind işleri yok.
@@ -177,10 +177,7 @@ workflows:
             branches:
               only: [/linux\/.*/]
       - sunucu: *linux-istek
-      - denetimler:
-          filters:
-            branches:
-              only: [main, /is\/.*/, /linux\/.*/]
+      - denetimler: *linux-istek
   mac:
     jobs:
       - ios:

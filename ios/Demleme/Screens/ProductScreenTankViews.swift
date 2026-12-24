@@ -1,17 +1,41 @@
 import SwiftUI
 
-/// E49 (`pane-tk`): the vessels, and the detail of one vessel. Read only.
+/// E49 (`pane-tk`): the vessels, and the detail of one vessel. The iPad also adds a vessel (E08).
 /// The view needs a `NavigationStack` around it.
 struct TankListView: View {
     let service: any TankDetailService
+    /// Adds a vessel (E08). `nil` shows the list only.
+    var creator: (any VesselCreateService)?
 
     @State private var store = ProductScreenStore<[TankSummary]>()
+    @State private var canCreate = false
+    @State private var showsForm = false
 
     var body: some View {
         content
             .navigationTitle(UiText.text("tank_detail.title"))
             .background(DemlemeColor.bg)
             .task { await load() }
+            .task { canCreate = await creator?.canCreate() ?? false }
+            .toolbar {
+                if canCreate {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            showsForm = true
+                        } label: {
+                            Label(UiText.text("e08.tank_add"), systemImage: "plus")
+                        }
+                        .accessibilityIdentifier("e08.tank.add")
+                    }
+                }
+            }
+            .sheet(isPresented: $showsForm) {
+                if let creator {
+                    IPadE08VesselCreateSheet(service: creator) {
+                        Task { await load() }
+                    }
+                }
+            }
             .accessibilityIdentifier("screen.e49")
     }
 

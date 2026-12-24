@@ -14,6 +14,11 @@ private actor KegTransport: ClientTransport {
 
     private(set) var records: [RequestRecord] = []
     private let workspaceID = "0192f1c0-7a3b-7000-8000-00000000000c"
+    private let labelStatus: Int
+
+    init(labelStatus: Int = 200) {
+        self.labelStatus = labelStatus
+    }
 
     func send(
         _ request: HTTPRequest,
@@ -43,6 +48,11 @@ private actor KegTransport: ClientTransport {
             return (json(status: .ok), HTTPBody(sessionJSON))
         }
         if path.contains("/labels") {
+            if labelStatus != 200 {
+                var response = json(status: .init(code: labelStatus))
+                response.headerFields[.contentType] = "application/problem+json"
+                return (response, HTTPBody("{\"code\":\"forbidden\",\"status\":\(labelStatus)}"))
+            }
             var response = HTTPResponse(status: .ok)
             response.headerFields[.contentType] = "application/pdf"
             return (response, HTTPBody("%PDF-1.4 test"))
@@ -263,6 +273,35 @@ struct IPadE23ContainerServiceTests {
         let targets = try #require(json["targets"] as? [[String: Any]])
         #expect(targets.first?["kind"] as? String == "container")
         #expect(targets.first?["id"] as? String == Self.containerID)
+    }
+
+    @Test @MainActor func printLabelWritesAFileForTheShareSheet() async throws {
+        let store = IPadE23ContainerStore(service: makeService(KegTransport()))
+
+        let printed = await store.printLabel(id: Self.containerID)
+
+        #expect(printed)
+        let file = try #require(store.labelFile)
+        #expect(file.url.pathExtension == "pdf")
+        #expect(try Data(contentsOf: file.url) == store.lastLabel?.pdf)
+        store.discardLabel()
+        #expect(store.labelFile == nil)
+        #expect(!FileManager.default.fileExists(atPath: file.url.path))
+    }
+
+    @Test(arguments: [403, 500]) @MainActor func refusedLabelPrintWritesNoFile(status: Int) async {
+        let store = IPadE23ContainerStore(service: makeService(KegTransport(labelStatus: status)))
+
+        let printed = await store.printLabel(id: Self.containerID)
+
+        #expect(!printed)
+        #expect(store.labelFile == nil)
+        #expect(store.access == (status == 403 ? .permissionDenied : .allowed))
+        #expect(store.actionError != nil)
+    }
+
+    @Test(arguments: KatalogLocale.allCases) func shareTextExists(locale: KatalogLocale) {
+        #expect(UiText.text("keg.detail_share", locale: locale) != "keg.detail_share")
     }
 
     @Test @MainActor func resolveKeepsUUIDAndFindsSerial() async {

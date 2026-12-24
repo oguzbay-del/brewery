@@ -32,6 +32,9 @@ struct IPadE15BatchSummary: Equatable, Sendable {
     /// Version of the batch. It is the `If-Match` value of a write.
     var version: Int?
     var tastingNote: String?
+    /// The recipe of the batch and the version that it was brewed from.
+    var recipeID: String?
+    var recipeVersionID: String?
 
     var isEmpty: Bool {
         metrics.isEmpty && steps == nil && stage == nil
@@ -251,10 +254,14 @@ struct IPadE15SummaryBatch: Decodable, Sendable {
     let stage: String?
     let version: Int?
     let tastingNote: String?
+    let recipeID: String?
+    let recipeVersionID: String?
 
     enum CodingKeys: String, CodingKey {
         case code, id, stage, version
         case tastingNote = "tasting_note"
+        case recipeID = "recipe_id"
+        case recipeVersionID = "recipe_version_id"
     }
 }
 
@@ -322,7 +329,9 @@ struct IPadE15BatchSummaryResponse: Decodable, Sendable {
             steps: stepCounts,
             stage: batch?.stage,
             version: batch?.version,
-            tastingNote: batch?.tastingNote
+            tastingNote: batch?.tastingNote,
+            recipeID: batch?.recipeID,
+            recipeVersionID: batch?.recipeVersionID
         )
     }
 }
