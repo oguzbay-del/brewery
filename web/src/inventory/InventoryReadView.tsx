@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/errors';
+import { useLocale } from '../i18n/locale';
 import { Callout, StateView } from '../kit';
 import {
   getIngredient,
@@ -173,9 +174,16 @@ function enumLabel<T extends string>(
   return match === undefined ? fallback : translations[match];
 }
 
+function useAmountFormat(): (value: number) => string {
+  const locale = useLocale();
+  const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 3 });
+  return (value) => format.format(value);
+}
+
 function TotalsView({ workspaceId, labels }: { workspaceId: string; labels: InventoryLabels }) {
   const load = useCallback((signal: AbortSignal) => getTotals(workspaceId, signal), [workspaceId]);
   const { result, retry } = useRead<Totals>(workspaceId, load);
+  const amount = useAmountFormat();
   return (
     <section aria-label={labels.inventory}>
       <h2>{labels.inventory}</h2>
@@ -187,22 +195,30 @@ function TotalsView({ workspaceId, labels }: { workspaceId: string; labels: Inve
         <>
           {result.data.warnings
             .filter((warning) => warning.kind === 'negative_stock')
-            .map((warning, index) => (
-              <Callout
-                key={`${warning.ingredient_id}-${warning.lot_id ?? ''}-${index}`}
-                tone="warning"
-                title={labels.negativeStock}
-              >
-                {warning.ingredient_name}: {warning.quantity}
-              </Callout>
-            ))}
+            .map((warning, index) => {
+              // A warning has no unit. The server makes it from the total row with this amount.
+              const total = result.data.items.find(
+                (item) =>
+                  item.ingredient_id === warning.ingredient_id &&
+                  item.quantity === warning.quantity,
+              );
+              return (
+                <Callout
+                  key={`${warning.ingredient_id}-${warning.lot_id ?? ''}-${index}`}
+                  tone="warning"
+                  title={labels.negativeStock}
+                >
+                  {warning.ingredient_name}: {amount(warning.quantity)} {total?.unit}
+                </Callout>
+              );
+            })}
           {result.data.items.length === 0 ? (
             <ResultState state="empty" labels={labels} />
           ) : (
             <ul>
               {result.data.items.map((item) => (
                 <li key={`${item.ingredient_id}-${item.unit}`}>
-                  {item.ingredient_name}: {item.quantity} {item.unit}
+                  {item.ingredient_name}: {amount(item.quantity)} {item.unit}
                 </li>
               ))}
             </ul>
@@ -254,6 +270,7 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
     [workspaceId, key],
   );
   const { result, retry } = useRead<LotPage>(key, load);
+  const amount = useAmountFormat();
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -308,7 +325,7 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
             <ul>
               {result.data.items.map((lot) => (
                 <li key={lot.id}>
-                  {lot.ingredient_name} — {lot.lot_code}: {lot.quantity} {lot.unit}
+                  {lot.ingredient_name} — {lot.lot_code}: {amount(lot.quantity)} {lot.unit}
                 </li>
               ))}
             </ul>
@@ -351,6 +368,7 @@ function IngredientDetail({
     [workspaceId, ingredientId],
   );
   const { result, retry } = useRead<Ingredient>(ingredientId, load);
+  const amount = useAmountFormat();
   return (
     <section className="inventory-detail" aria-label={labels.ingredientDetail}>
       <h3>{labels.ingredientDetail}</h3>
@@ -398,7 +416,15 @@ function IngredientDetail({
             return (
               <Fragment key={field}>
                 <dt>{label}</dt>
-                <dd>{typeof value === 'boolean' ? (value ? labels.yes : labels.no) : value}</dd>
+                <dd>
+                  {typeof value === 'boolean'
+                    ? value
+                      ? labels.yes
+                      : labels.no
+                    : typeof value === 'number'
+                      ? amount(value)
+                      : value}
+                </dd>
               </Fragment>
             );
           })}

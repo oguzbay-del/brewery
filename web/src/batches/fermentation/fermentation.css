@@ -73,7 +73,7 @@
 
 .fermentation__form {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   align-items: end;
   gap: var(--space-3);
   padding: var(--space-4);
@@ -83,7 +83,13 @@
 
 .fermentation__form > div:not(.fermentation__submit-error) {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.fermentation__form > div > :is(input, select) {
+  box-sizing: border-box;
   min-inline-size: 0;
 }
 
