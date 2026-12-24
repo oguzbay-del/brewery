@@ -2,9 +2,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createIngredient,
   createPackageType,
+  getNotificationPreferences,
+  listAlertRules,
   listBatches,
   listEquipment,
   listIngredients,
+  listMembers,
+  listPackageTypes,
+  listRoles,
   listShifts,
   proposeCalibration,
   putEscalation,
@@ -154,5 +159,127 @@ describe('WEB-06 API adapters', () => {
     expect(new Headers(request?.headers).get('If-Match')).toBe('"4"');
     expect(JSON.parse(String(request?.body))).toEqual({ escalation: [] });
     setCsrfToken(null);
+  });
+});
+describe('WEB-06 read requests', () => {
+  it('getNotificationPreferences sends GET with signal to the correct path', async () => {
+    const fetchMock = vi.fn().mockImplementation(() =>
+      json({
+        timezone: 'UTC',
+        push_enabled: true,
+        email_enabled: false,
+        daily_summary: true,
+        summary_time: '17:30',
+        quiet_start: null,
+        quiet_end: null,
+      }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const controller = new AbortController();
+
+    await getNotificationPreferences('ws', controller.signal);
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/workspaces/ws/me/notification-preferences');
+    const request = fetchMock.mock.calls[0]?.[1];
+    expect(request?.method).toBe('GET');
+    expect(request?.body).toBeUndefined();
+    expect(request?.signal).toBe(controller.signal);
+  });
+
+  it('getNotificationPreferences rejects on server error', async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new Error('500 Internal Server Error'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(getNotificationPreferences('ws')).rejects.toThrow('500 Internal Server Error');
+  });
+
+  it('listPackageTypes sends GET with signal to the correct path', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => json({ items: [] }));
+    vi.stubGlobal('fetch', fetchMock);
+    const controller = new AbortController();
+
+    await listPackageTypes('ws', controller.signal);
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/workspaces/ws/package-types');
+    const request = fetchMock.mock.calls[0]?.[1];
+    expect(request?.method).toBe('GET');
+    expect(request?.body).toBeUndefined();
+    expect(request?.signal).toBe(controller.signal);
+  });
+
+  it('listPackageTypes rejects on server error', async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new Error('403 Forbidden'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(listPackageTypes('ws')).rejects.toThrow('403 Forbidden');
+  });
+
+  it('listAlertRules sends GET with signal to the correct path', async () => {
+    const fetchMock = vi.fn().mockImplementation(() => json([]));
+    vi.stubGlobal('fetch', fetchMock);
+    const controller = new AbortController();
+
+    await listAlertRules('ws', controller.signal);
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/workspaces/ws/alert-rules');
+    const request = fetchMock.mock.calls[0]?.[1];
+    expect(request?.method).toBe('GET');
+    expect(request?.body).toBeUndefined();
+    expect(request?.signal).toBe(controller.signal);
+  });
+
+  it('listAlertRules rejects on server error', async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new Error('500 Internal Server Error'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(listAlertRules('ws')).rejects.toThrow('500 Internal Server Error');
+  });
+
+  it('listMembers sends GET with signal and unwraps items to the correct path', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() => json({ items: [{ id: 'm/1', email: 'a@b.co', role: 'admin' }] }));
+    vi.stubGlobal('fetch', fetchMock);
+    const controller = new AbortController();
+
+    const result = await listMembers('ws', controller.signal);
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/workspaces/ws/members');
+    const request = fetchMock.mock.calls[0]?.[1];
+    expect(request?.method).toBe('GET');
+    expect(request?.body).toBeUndefined();
+    expect(request?.signal).toBe(controller.signal);
+    expect(result).toEqual([{ id: 'm/1', email: 'a@b.co', role: 'admin' }]);
+  });
+
+  it('listMembers rejects on server error', async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new Error('403 Forbidden'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(listMembers('ws')).rejects.toThrow('403 Forbidden');
+  });
+
+  it('listRoles sends GET with signal and unwraps items to the correct path', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(() => json({ items: [{ id: 'r/1', name: 'brewer' }] }));
+    vi.stubGlobal('fetch', fetchMock);
+    const controller = new AbortController();
+
+    const result = await listRoles('ws', controller.signal);
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/workspaces/ws/roles');
+    const request = fetchMock.mock.calls[0]?.[1];
+    expect(request?.method).toBe('GET');
+    expect(request?.body).toBeUndefined();
+    expect(request?.signal).toBe(controller.signal);
+    expect(result).toEqual([{ id: 'r/1', name: 'brewer' }]);
+  });
+
+  it('listRoles rejects on server error', async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new Error('500 Internal Server Error'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(listRoles('ws')).rejects.toThrow('500 Internal Server Error');
   });
 });
