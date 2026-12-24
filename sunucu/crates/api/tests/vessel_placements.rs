@@ -345,3 +345,124 @@ async fn cancelled_batch_frees_each_vessel_once(pool: PgPool) {
     next_batch_after_cleaning(&w, &version, fv1).await;
     next_batch_after_cleaning(&w, &version, fv2).await;
 }
+
+/// Places the batch in the vessel `hours` ago and moves it to `packaging`.
+async fn packaging_batch(w: &World, batch_id: Uuid, vessel_id: Uuid, hours: i64) -> DateTime<Utc> {
+    let at = Utc::now() - Duration::hours(hours);
+    let path = format!("/vessels/{vessel_id}/placements");
+    let placed = post(w, &path, body(batch_id, 50.0, at)).await;
+    assert_eq!(placed.status, StatusCode::CREATED, "{}", placed.body);
+    let stages = ["brewing", "fermenting", "conditioning", "packaging"];
+    transition(w, batch_id, &stages).await;
+    at
+}
+
+/// The vessel is emptied and cleaned before the batch is completed (#1959).
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn emptied_at_ends_the_occupancy_before_the_cleaning(pool: PgPool) {
+    let (w, version, batch_id, fv1) = placement_world(&pool).await;
+    let start = packaging_batch(&w, batch_id, fv1, 3).await;
+    let emptied = start + Duration::hours(1);
+    clean(&w, fv1).await;
+
+    let path = format!("/batches/{batch_id}");
+    let etag = get(&w, &path).await.header("etag").to_owned();
+    let transitions = format!("{path}/transitions");
+    let headers = [("if-match", etag.as_str())];
+    let refused = [
+        ("completed", Utc::now() + Duration::minutes(5), "in_future"),
+        (
+            "completed",
+            start - Duration::minutes(1),
+            "before_occupancy_start",
+        ),
+        ("packaging", emptied, "not_allowed"),
+    ];
+    for (stage, at, code) in refused {
+        let sent = json!({"to_stage": stage, "emptied_at": at});
+        let r = post_with(&w, &transitions, sent, &headers).await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+        assert_eq!(r.body["errors"][0]["field"], "/emptied_at", "{}", r.body);
+        assert_eq!(r.body["errors"][0]["code"], code);
+    }
+    assert_eq!(ends(&pool, batch_id).await, [None]);
+
+    let sent = json!({"to_stage": "completed", "emptied_at": emptied});
+    let done = post_with(&w, &transitions, sent, &headers).await;
+    assert_eq!(done.status, StatusCode::OK, "{}", done.body);
+    let next = batch(&w, &version).await;
+    let placements = format!("/vessels/{fv1}/placements");
+    let placed = post(&w, &placements, body(next, 20.0, Utc::now())).await;
+    assert_eq!(placed.status, StatusCode::CREATED, "{}", placed.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn deleted_batch_frees_the_vessel(pool: PgPool) {
+    let (w, version, batch_id, fv1) = placement_world(&pool).await;
+    packaging_batch(&w, batch_id, fv1, 2).await;
+    let path = format!("/batches/{batch_id}");
+    let etag = get(&w, &path).await.header("etag").to_owned();
+    let headers = [("if-match", etag.as_str())];
+    let deleted = call_as(&w, w.admin, "DELETE", &path, None, &headers).await;
+    assert_eq!(deleted.status, StatusCode::NO_CONTENT, "{}", deleted.body);
+    let open: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM vessel_occupancies WHERE upper_inf(period)")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(open, 0);
+    next_batch_after_cleaning(&w, &version, fv1).await;
+}
+
+/// A transfer that commits while the completion waits for the vessel lock moves the batch to a
+/// vessel that is not locked: the completion is refused.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn completion_during_a_transfer_is_a_conflict(pool: PgPool) {
+    let (w, _, batch_id, fv1) = placement_world(&pool).await;
+    packaging_batch(&w, batch_id, fv1, 2).await;
+    let fv2 = vessel(&pool, w.ws, "FV2").await;
+    let path = format!("/batches/{batch_id}");
+    let etag = get(&w, &path).await.header("etag").to_owned();
+
+    // The lock and the change of an open transfer.
+    let mut moving = pool.begin().await.unwrap();
+    sqlx::query("SELECT id FROM vessels WHERE id = $1 FOR UPDATE")
+        .bind(fv1)
+        .execute(&mut *moving)
+        .await
+        .unwrap();
+    sqlx::query("UPDATE vessel_occupancies SET vessel_id = $2 WHERE batch_id = $1")
+        .bind(batch_id)
+        .bind(fv2)
+        .execute(&mut *moving)
+        .await
+        .unwrap();
+    let commit = async {
+        // Commit only when the completion waits for a lock.
+        loop {
+            let waiting: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                 WHERE datname = current_database() AND wait_event_type = 'Lock')",
+            )
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+            if waiting {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+        moving.commit().await.unwrap();
+    };
+    let transitions = format!("{path}/transitions");
+    let headers = [("if-match", etag.as_str())];
+    let completion = post_with(&w, &transitions, json!({"to_stage": "completed"}), &headers);
+    let (reply, ()) = tokio::time::timeout(std::time::Duration::from_secs(20), async {
+        tokio::join!(completion, commit)
+    })
+    .await
+    .expect("the completion waits for the transfer");
+    assert_eq!(reply.status, StatusCode::CONFLICT, "{}", reply.body);
+    assert_eq!(reply.body["errors"][0]["code"], "vessels_changed");
+    assert_eq!(ends(&pool, batch_id).await, [None]);
+}

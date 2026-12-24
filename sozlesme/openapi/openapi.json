@@ -14418,6 +14418,14 @@
         "additionalProperties": false,
         "description": "Body of a stage transition.",
         "properties": {
+          "emptied_at": {
+            "description": "When the vessels of the batch were emptied; only with `completed` or `cancelled`. Not in\nthe future and not before the start of the open occupancy. Default: now.",
+            "format": "date-time",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "to_stage": {
             "description": "The next stage, or `cancelled`.",
             "type": "string"
@@ -32522,7 +32530,7 @@
             "bearer": []
           }
         ],
-        "summary": "Deletes a batch (soft delete).",
+        "summary": "Deletes a batch (soft delete). Its open vessel occupancies end now.",
         "tags": [
           "batches"
         ],

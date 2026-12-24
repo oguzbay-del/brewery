@@ -377,6 +377,9 @@ pub struct BatchPatch {
 pub struct Transition {
     /// The next stage, or `cancelled`.
     pub to_stage: String,
+    /// When the vessels of the batch were emptied; only with `completed` or `cancelled`. Not in
+    /// the future and not before the start of the open occupancy. Default: now.
+    pub emptied_at: Option<DateTime<Utc>>,
 }
 
 /// Merge patch of a step.
@@ -878,7 +881,7 @@ pub async fn batch_update(
     ))
 }
 
-/// Deletes a batch (soft delete).
+/// Deletes a batch (soft delete). Its open vessel occupancies end now.
 #[utoipa::path(
     delete,
     path = "/v1/workspaces/{workspace_id}/batches/{id}",
@@ -899,10 +902,11 @@ pub async fn batch_delete(
 ) -> ApiResult<Response> {
     ctx.require(PLAN_PERMISSION)?;
     let mut tx = ctx.begin(&state.db).await?;
-    let before = fetch_batch(&mut tx, id, true).await?;
+    let before = lock_batch_with_vessels(&mut tx, id).await?;
     check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
     })?;
+    end_batch_occupancies(&mut tx, id, ctx.identity.user_id, None).await?;
     sqlx::query("UPDATE batches SET deleted_at = now(), updated_by = $2 WHERE id = $1")
         .bind(id)
         .bind(ctx.identity.user_id)
@@ -923,35 +927,75 @@ fn next_stage(from: &str) -> Option<&'static str> {
     })
 }
 
-/// Locks the vessels that hold the batch, in id order.
-async fn lock_batch_vessels(tx: &mut PgConnection, batch_id: Uuid) -> ApiResult<()> {
-    sqlx::query(
-        "SELECT id FROM vessels WHERE id IN (
-             SELECT vessel_id FROM vessel_occupancies
-             WHERE batch_id = $1 AND status = 'actual' AND deleted_at IS NULL
-               AND upper_inf(period))
-         ORDER BY id FOR UPDATE",
+/// The vessels of the open occupancies of a batch.
+const OPEN_VESSELS: &str = "SELECT vessel_id FROM vessel_occupancies
+     WHERE batch_id = $1 AND status = 'actual' AND deleted_at IS NULL AND upper_inf(period)";
+
+/// Locks the vessels that hold the batch in id order, then the batch: the lock order of a
+/// placement and a transfer.
+///
+/// A transfer can commit while this waits for a vessel lock, and then the batch is in a vessel
+/// that is not locked. The set is read again under the batch lock (no transfer of this batch can
+/// commit after that). A new vessel gives `409`: a lock on it now would reverse the lock order
+/// and could deadlock, so the client reads the batch again and repeats the request.
+async fn lock_batch_with_vessels(tx: &mut PgConnection, batch_id: Uuid) -> ApiResult<Batch> {
+    let locked: Vec<Uuid> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "SELECT id FROM vessels WHERE id IN ({OPEN_VESSELS}) ORDER BY id FOR UPDATE"
+    )))
+    .bind(batch_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    let batch = fetch_batch(tx, batch_id, true).await?;
+    let open: Vec<Uuid> = sqlx::query_scalar(OPEN_VESSELS)
+        .bind(batch_id)
+        .fetch_all(tx)
+        .await?;
+    if open.iter().any(|vessel| !locked.contains(vessel)) {
+        return Err(conflict("/id", "vessels_changed"));
+    }
+    Ok(batch)
+}
+
+/// Refuses an `emptied_at` before the start of an open occupancy of the batch.
+async fn check_emptied_at(
+    tx: &mut PgConnection,
+    batch_id: Uuid,
+    emptied_at: DateTime<Utc>,
+) -> ApiResult<()> {
+    let start: Option<DateTime<Utc>> = sqlx::query_scalar(
+        "SELECT max(lower(period)) FROM vessel_occupancies
+         WHERE batch_id = $1 AND status = 'actual' AND deleted_at IS NULL AND upper_inf(period)",
     )
     .bind(batch_id)
-    .execute(tx)
+    .fetch_one(tx)
     .await?;
+    if start.is_some_and(|start| emptied_at < start) {
+        return Err(issue("/emptied_at", "before_occupancy_start"));
+    }
     Ok(())
 }
 
-/// Ends the open occupancies of a closed batch at the time of the transition. As for the emptied
-/// source vessel of a transfer, the vessel record does not change: the vessel needs a cleaning
-/// that is later than this end before the next batch.
-async fn end_batch_occupancies(tx: &mut PgConnection, batch_id: Uuid, user: Uuid) -> ApiResult<()> {
-    // `GREATEST`: the range must not be empty when the start is the time of this transaction.
+/// Ends the open occupancies of a closed or deleted batch at `emptied_at` (default: now). As for
+/// the emptied source vessel of a transfer, the vessel record does not change: the vessel needs a
+/// cleaning that is later than this end before the next batch.
+async fn end_batch_occupancies(
+    tx: &mut PgConnection,
+    batch_id: Uuid,
+    user: Uuid,
+    emptied_at: Option<DateTime<Utc>>,
+) -> ApiResult<()> {
+    // `GREATEST`: the range must not be empty when the end is the start.
     sqlx::query(
         "UPDATE vessel_occupancies
          SET period = tstzrange(lower(period),
-                                GREATEST(now(), lower(period) + interval '1 microsecond'), '[)'),
+                                GREATEST(COALESCE($3, now()),
+                                         lower(period) + interval '1 microsecond'), '[)'),
              updated_by = $2
          WHERE batch_id = $1 AND status = 'actual' AND deleted_at IS NULL AND upper_inf(period)",
     )
     .bind(batch_id)
     .bind(user)
+    .bind(emptied_at)
     .execute(tx)
     .await?;
     Ok(())
@@ -984,13 +1028,21 @@ pub async fn batch_transition(
     if !STAGES.contains(&body.to_stage.as_str()) {
         return Err(issue("/to_stage", "invalid_value"));
     }
-    let mut tx = ctx.begin(&state.db).await?;
     let ends_batch = matches!(body.to_stage.as_str(), "completed" | "cancelled");
-    if ends_batch {
-        // Vessels before the batch: the lock order of a placement and a transfer.
-        lock_batch_vessels(&mut tx, id).await?;
+    if let Some(at) = body.emptied_at {
+        if !ends_batch {
+            return Err(issue("/emptied_at", "not_allowed"));
+        }
+        if at > Utc::now() {
+            return Err(issue("/emptied_at", "in_future"));
+        }
     }
-    let before = fetch_batch(&mut tx, id, true).await?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let before = if ends_batch {
+        lock_batch_with_vessels(&mut tx, id).await?
+    } else {
+        fetch_batch(&mut tx, id, true).await?
+    };
     check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
     })?;
@@ -1001,6 +1053,9 @@ pub async fn batch_transition(
             FieldIssue::new("/to_stage", "invalid_transition")
                 .with_params(json!({"from": before.stage, "to": body.to_stage})),
         ]));
+    }
+    if let Some(at) = body.emptied_at {
+        check_emptied_at(&mut tx, id, at).await?;
     }
     sqlx::query(
         "UPDATE batches SET stage = $2, \
@@ -1015,7 +1070,7 @@ pub async fn batch_transition(
     .await
     .map_err(constraint_error)?;
     if ends_batch {
-        end_batch_occupancies(&mut tx, id, ctx.identity.user_id).await?;
+        end_batch_occupancies(&mut tx, id, ctx.identity.user_id, body.emptied_at).await?;
     }
     sqlx::query(
         "INSERT INTO stage_events (id, workspace_id, batch_id, from_stage, to_stage, created_by) \
