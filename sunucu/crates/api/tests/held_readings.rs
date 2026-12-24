@@ -253,7 +253,7 @@ async fn late_placement_takes_the_held_readings_of_its_period(pool: PgPool) {
     s.send(&device, 1.050, s.at(90)).await;
     s.send(&device, 1.049, s.at(90) + Duration::seconds(20))
         .await; // same minute (K50)
-    s.send(&device, 1.040, s.at(120)).await;
+    s.send(&device, 1.040, s.at(110)).await;
     s.pump().await;
     assert_eq!(s.values(&device).await, []);
     assert_eq!(s.held().await, 4);
@@ -455,4 +455,53 @@ async fn a_reading_during_a_placement_waits_and_reaches_the_batch(pool: PgPool) 
     .expect("the reading consumer waits for the placement");
     assert_eq!(s.values(&device).await, [(batch, 1.050)]);
     assert_eq!(s.held().await, 0);
+}
+
+/// A held value of a few minutes ago is a present state: it raises the alert (#1955).
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_fresh_held_reading_raises_an_alert(pool: PgPool) {
+    let s = setup(&pool).await;
+    let batch = s.batch().await;
+    let (fv1, device) = s.vessel("FV1").await;
+    s.alert_rule().await;
+    s.send(&device, 1.050, Utc::now() - Duration::minutes(1))
+        .await;
+    s.pump().await;
+    assert_eq!(s.held().await, 1);
+    s.place(fv1, batch, s.at(0)).await;
+    s.pump().await;
+    assert_eq!(s.held().await, 0);
+    assert!(s.alerts().await > 0);
+}
+
+/// A later live event does not turn an old backfilled value into an alert (#1955).
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn an_old_value_raises_no_alert_on_a_later_event(pool: PgPool) {
+    let s = setup(&pool).await;
+    let batch = s.batch().await;
+    let (fv1, device) = s.vessel("FV1").await;
+    s.alert_rule().await;
+    let old = s.start - Duration::hours(27); // 30 hours ago
+    s.send(&device, 1.050, old).await;
+    s.pump().await;
+    s.place(fv1, batch, old - Duration::minutes(1)).await;
+    s.pump().await;
+    assert_eq!(s.values(&device).await, [(batch, 1.050)]);
+
+    let manual = async |kind: &str, value: f64| {
+        let item = json!({"id": Uuid::now_v7(), "kind": kind, "value": value,
+            "measured_at": Utc::now()});
+        let r = post(
+            &s.w,
+            &format!("/batches/{batch}/measurements"),
+            json!({"items": [item]}),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        assert_eq!(added(&s.pump().await), 1);
+    };
+    manual("ph", 4.4).await;
+    assert_eq!(s.alerts().await, 0);
+    manual("sg", 1.030).await;
+    assert!(s.alerts().await > 0);
 }

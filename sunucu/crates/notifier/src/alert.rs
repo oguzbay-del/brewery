@@ -1,6 +1,6 @@
 //! Alert rules: the condition type and the evaluation on measurement events.
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use events::consumer::{BoxFuture, Event, Handler, HandlerError};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -13,6 +13,8 @@ use crate::{
     enter_workspace,
 };
 
+/// A reading older than this is stale (K58): it raises no alert, and the tank views mark it.
+pub const STALE_READING_HOURS: i64 = 24;
 /// Topic of the event that triggers the evaluation.
 pub const MEASUREMENT_TOPIC: &str = "batch.measurement_added";
 /// `condition.schema_version` this code writes.
@@ -106,8 +108,8 @@ impl Condition {
 
 type RuleRow = (Uuid, String, Value, i16, Option<String>, Option<Uuid>);
 
-/// Evaluates the alert rules for the latest measurements of a batch. Returns the number of
-/// notifications created.
+/// Evaluates the alert rules for the latest measurements of a batch. A value older than
+/// [`STALE_READING_HOURS`] is not a present state. Returns the number of notifications created.
 ///
 /// # Errors
 /// Database errors.
@@ -139,10 +141,12 @@ pub async fn evaluate_batch(
         };
         let latest: Option<(f64, Option<Uuid>)> = sqlx::query_as(
             "SELECT value, device_id FROM measurements
-             WHERE batch_id = $1 AND kind = $2 ORDER BY measured_at DESC, created_at DESC LIMIT 1",
+             WHERE batch_id = $1 AND kind = $2 AND measured_at >= $3
+             ORDER BY measured_at DESC, created_at DESC LIMIT 1",
         )
         .bind(batch_id)
         .bind(&rule_cond.measurement)
+        .bind(now - TimeDelta::hours(STALE_READING_HOURS))
         .fetch_optional(&mut *conn)
         .await?;
         let Some((value, device_id)) = latest else {

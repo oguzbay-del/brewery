@@ -17,7 +17,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use db::outbox::{Entity, NewOutboxEvent, enqueue};
 use events::consumer::{BoxFuture, Event, Handler, HandlerError};
 use serde_json::Value;
@@ -37,6 +37,9 @@ pub const VESSEL_ENTITY: &str = "vessel";
 pub const CONSUMER_NAME: &str = "device-held-readings";
 /// Held readings that one transaction applies. A full pass queues the event again.
 pub const PASS_LIMIT: i64 = 200;
+/// When the newest written value of a batch is older than this, its event is a backfill
+/// ([`events::BACKFILL_KEY`]) and raises no alert.
+pub const BACKFILL_AFTER: TimeDelta = TimeDelta::hours(1);
 
 /// NATS subject filter of the vessel events (any workspace).
 #[must_use]
@@ -203,7 +206,8 @@ pub async fn apply_held(
     .collect();
 
     let mut total = 0;
-    let mut added: BTreeMap<Uuid, (i64, u32)> = BTreeMap::new();
+    // Batch: version, number of new values, time of the newest new value.
+    let mut added: BTreeMap<Uuid, (i64, u32, DateTime<Utc>)> = BTreeMap::new();
     for (row, batch) in &readings {
         // The row of a removed device is gone, so its measurements cannot point to it.
         if !known.contains(&batch.device_id) {
@@ -213,10 +217,12 @@ pub async fn apply_held(
         total += written;
         // A closed batch gets its history, but no event: there is no open screen to update.
         if row.batch_open && written > 0 {
-            added
-                .entry(row.batch_id)
-                .or_insert((row.batch_version, 0))
-                .1 += written;
+            let entry =
+                added
+                    .entry(row.batch_id)
+                    .or_insert((row.batch_version, 0, row.measured_at));
+            entry.1 += written;
+            entry.2 = entry.2.max(row.measured_at);
         }
     }
     let ids: Vec<Uuid> = rows.iter().map(|r| r.id).collect();
@@ -228,9 +234,10 @@ pub async fn apply_held(
     .execute(&mut *tx)
     .await
     .map_err(dberr)?;
-    for (batch_id, (version, count)) in added {
-        // Backfill: these values are old, so they must not fire an alert.
-        enqueue_added(tx, workspace_id, batch_id, version, count, true).await?;
+    for (batch_id, (version, count, newest)) in added {
+        // Old values must not fire an alert; a value of a few minutes ago must.
+        let backfill = Utc::now() - newest > BACKFILL_AFTER;
+        enqueue_added(tx, workspace_id, batch_id, version, count, backfill).await?;
     }
     if i64::try_from(rows.len()).is_ok_and(|n| n >= PASS_LIMIT) {
         enqueue_occupancy(tx, workspace_id, vessel_id)
