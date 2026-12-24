@@ -311,6 +311,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           canWrite={canWrite}
           mode={workspace.mode}
           canManage={workspace.permissions?.includes('workspace.manage') === true}
+          canRecord={workspace.permissions?.includes('batch.record') === true}
           userId={workspace.userId}
         />
       );

@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **314** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **316** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -78,6 +78,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | PUT | `/v1/workspaces/{workspace_id}/batches/{id}/actuals/{line_kind}/{line_id}` | Records the actual amount of a recipe line (create or replace). A deviation of 5 percent or more opens a deviation record (`ingredient_amount`). | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Reads the newest package of a batch. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Creates a signed brew day package for a batch. | batch.plan | required |  |
+| GET | `/v1/workspaces/{workspace_id}/batches/{id}/calibration-suggestion` | Reads the calibration suggestion for the equipment of a batch, from the last 3 completed batches of that equipment. Less data gives `can_suggest` false with a reason, not an error. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/deviations` | Lists the deviation records of a batch. Business mode only. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}` | Changes the status or the note of a deviation record. A resolved record cannot be reopened. Business mode only. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Lists the measurements of a batch in time order. | recipe.view |  |  |
@@ -93,6 +94,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | POST | `/v1/workspaces/{workspace_id}/brew-day-packages/{id}/revoke` | Revokes a package. The server then rejects measurements that name it. The call is safe to repeat. | batch.plan |  |  |
 | GET | `/v1/workspaces/{workspace_id}/calendar` | The calendar: batches with a planned brew day in a date range, and their steps. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/calendar/backward-plan` | Plans backward from the day the beer is ready: brew day, end of the fermentation and of the conditioning. The durations come from the fermentation profile of the recipe version. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/equipment/{id}/calibration-suggestion` | Reads the calibration suggestion of an equipment profile, from its last 3 completed batches. Less data gives `can_suggest` false with a reason, not an error. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/production/board` | Returns all active batches grouped by stage, with vessel, day count and next step. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/production/today` | Lists open steps for batches planned on the selected production date. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/tank-tour` | Reads the daily tank tour: for each vessel, the batch in it, its latest measurement, days in vessel and alerts. | recipe.view |  |  |
@@ -106,8 +108,8 @@ Web checkout, customer portal and billing state
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | GET | `/v1/billing` | Billing state: access, plan, seats, subscriptions and the live source. |  |  |  |
-| POST | `/v1/billing/apple/sync` | Syncs a `StoreKit` 2 transaction after a purchase or a restore. The worker applies the change. | billing.manage |  |  |
-| POST | `/v1/billing/checkout` | Starts a web checkout (Paddle). Clients on iOS use `StoreKit` instead. | billing.manage |  |  |
+| POST | `/v1/billing/apple/sync` | Syncs a `StoreKit` 2 transaction after a purchase or a restore. The worker applies the change. | billing.manage | optional |  |
+| POST | `/v1/billing/checkout` | Starts a web checkout (Paddle). Clients on iOS use `StoreKit` instead. | billing.manage | optional |  |
 | POST | `/v1/billing/portal` | Opens a Paddle customer portal session for the web subscription of the workspace. | billing.manage |  |  |
 
 ## containers
@@ -257,11 +259,11 @@ Notification inbox, preferences and alert rules
 | GET | `/v1/workspaces/{workspace_id}/alert-rules` | The alert rules of the workspace. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/alert-rules` | Creates an alert rule. An escalation chain also requires `workspace.manage` and Business mode. The worker sends each step `after_minutes` after the alert, until a notification of the alert is approved, ignored or closed. | batch.record | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Deletes an alert rule. | batch.record |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with steps also requires Business mode. | batch.record |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with steps also requires Business mode. `If-Match` is optional; a stale version gives `412` with the current rule. | batch.record |  | optional |
 | GET | `/v1/workspaces/{workspace_id}/me/notification-preferences` | The notification preferences of the caller. Defaults when nothing is saved. |  |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/me/notification-preferences` | Changes the notification preferences of the caller. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/notification-shifts` | The on-call shift windows of the workspace, oldest first. |  |  |  |
-| PUT | `/v1/workspaces/{workspace_id}/notification-shifts` | Replaces the full list of on-call shift windows. A stored shift that is not in the list is deleted. Business mode only. `If-Match` must hold the list version of `notificationshift_list` (`428` without it, `412` with the current list when another write came first). | workspace.manage | required | required |
+| PUT | `/v1/workspaces/{workspace_id}/notification-shifts` | Replaces the full list of on-call shift windows. A stored shift that is not in the list is deleted; a shift that an escalation step of a rule names cannot be deleted (`409`). Business mode only. `If-Match` must hold the list version of `notificationshift_list` (`428` without it, `412` with the current list when another write came first). | workspace.manage | required | required |
 | GET | `/v1/workspaces/{workspace_id}/notifications` | The inbox of the caller, newest first. |  |  |  |
 | POST | `/v1/workspaces/{workspace_id}/notifications/{id}/actions` | Approves, postpones or ignores a notification. |  |  |  |
 
@@ -554,8 +556,8 @@ Hata gövdesi RFC 9457 ProblemDetails biçimindedir. Zorunlu alanlar: type, titl
 | Başlık | Kullanım |
 |---|---|
 | `ETag` | Strong entity tag: the record version (yanıt başlığı) |
-| `Idempotency-Key` | Client generated key (ADR-0008 rule 6); the server returns 428 without it (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
-| `If-Match` | Version `ETag` of the batch (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
+| `Idempotency-Key` | Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
+| `If-Match` | Version `ETag` of the rule (bazı operasyonlarda zorunlu, bazılarında isteğe bağlı) |
 | `If-None-Match` | Version `ETag` the client holds (isteğe bağlı) |
 | `Last-Event-ID` | Last event id the client saw; the server replays what followed (one hour) (isteğe bağlı) |
 | `Location` | Web app address (yanıt başlığı) |

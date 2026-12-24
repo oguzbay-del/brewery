@@ -2,6 +2,7 @@
 //! (BeerSmith units) and computes the recipe summary (ADR-0005 items 2-5).
 
 use engine::adjust::{self, AdjustTarget};
+use engine::calibration::{self, Outcome};
 use engine::density::{self, ColorUnit};
 use engine::home::ScaleMode;
 use engine::hops::{self, HopEquation};
@@ -15,7 +16,8 @@ use tonic::{Request, Response, Status};
 
 use crate::convert;
 use crate::proto::{
-    self, AdjustToTargetRequest, AdjustToTargetResponse, CalculateRecipeRequest, RecipeSummary,
+    self, AdjustToTargetRequest, AdjustToTargetResponse, CalculateRecipeRequest,
+    CalibrateEfficiencyRequest, CalibrateEfficiencyResponse, CalibrationOutcome, RecipeSummary,
     ScaleRecipeRequest, ScaleRecipeResponse,
     recipe_service_server::{RecipeService, RecipeServiceServer},
 };
@@ -586,6 +588,52 @@ fn scale(r: &ScaleRecipeRequest) -> Result<ScaleRecipeResponse, Status> {
     })
 }
 
+/// Most batches of one calibration request.
+const MAX_CALIBRATION_BATCHES: usize = 20;
+
+fn calibrate(r: &CalibrateEfficiencyRequest) -> Result<CalibrateEfficiencyResponse, Status> {
+    if r.batches.len() > MAX_CALIBRATION_BATCHES {
+        return Err(bad_request(
+            "too many items",
+            "batches",
+            "too many items (max 20)",
+        ));
+    }
+    let mut measured = Vec::with_capacity(r.batches.len());
+    for batch in &r.batches {
+        let input = to_engine(require("batches.recipe", batch.recipe.as_ref())?)?;
+        input.validate().map_err(|e| from_engine(&e))?;
+        for (field, v) in [
+            ("batches.og_sg", batch.og_sg),
+            ("batches.volume_l", batch.volume_l),
+        ] {
+            if !(v.is_finite() && v > 0.0) {
+                return Err(bad_request("invalid measurement", field, "must be above 0"));
+            }
+        }
+        measured.push(finite(
+            "batch_efficiency_pct",
+            density::recipe_actual_efficiency(
+                &input,
+                batch.og_sg,
+                convert::l_to_floz(batch.volume_l),
+            ),
+        )?);
+    }
+    let current = finite("current_efficiency_pct", r.current_efficiency_pct)?;
+    let (outcome, suggested) = match calibration::suggest(current, &measured) {
+        Outcome::Suggested(v) => (CalibrationOutcome::Suggested, Some(v)),
+        Outcome::NotEnoughBatches => (CalibrationOutcome::NotEnoughBatches, None),
+        Outcome::InconsistentBatches => (CalibrationOutcome::InconsistentBatches, None),
+        Outcome::NoConsistentDifference => (CalibrationOutcome::NoConsistentDifference, None),
+    };
+    Ok(CalibrateEfficiencyResponse {
+        batch_efficiency_pct: measured,
+        suggested_efficiency_pct: suggested,
+        outcome: outcome.into(),
+    })
+}
+
 #[tonic::async_trait]
 impl RecipeService for RecipeHandler {
     async fn calculate(
@@ -607,6 +655,13 @@ impl RecipeService for RecipeHandler {
         request: Request<ScaleRecipeRequest>,
     ) -> Result<Response<ScaleRecipeResponse>, Status> {
         scale(request.get_ref()).map(Response::new)
+    }
+
+    async fn calibrate_efficiency(
+        &self,
+        request: Request<CalibrateEfficiencyRequest>,
+    ) -> Result<Response<CalibrateEfficiencyResponse>, Status> {
+        calibrate(request.get_ref()).map(Response::new)
     }
 }
 

@@ -98,6 +98,17 @@ globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise
     body = method === 'POST' ? ingredient : { items: [ingredient], next_cursor: null };
   } else if (request.pathname.endsWith('/equipment')) {
     body = { items: [equipment] };
+  } else if (request.pathname.endsWith('/calibration-suggestion')) {
+    body = {
+      equipment_id: equipment.id,
+      equipment_version: 3,
+      current_efficiency_pct: 72,
+      suggested_efficiency_pct: 68.4,
+      batches_used: 3,
+      can_suggest: true,
+      reason: null,
+      engine_version: 'visual',
+    };
   } else if (request.pathname.endsWith('/calibration-proposal')) {
     body = {
       equipment_id: equipment.id,

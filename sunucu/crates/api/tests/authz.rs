@@ -576,6 +576,69 @@ async fn missing_permission_is_403_and_foreign_workspace_records_are_404(pool: P
     assert_eq!(roles(&w, other_ws, &other_owner).await.len(), 7);
 }
 
+#[sqlx::test(migrations = "../../migrations")]
+async fn the_member_list_shows_names_of_its_own_workspace_only(pool: PgPool) {
+    let w = world(&pool).await;
+    let owner = login(&w).await;
+    let ws = workspace(&w, &owner, "business").await;
+    let roles = roles(&w, ws, &owner).await;
+    let body = json!({"role_id": role_id(&roles, "viewer")});
+    join(&w, ws, &owner, body).await;
+    let other = login(&w).await;
+    let other_ws = workspace(&w, &other, "business").await;
+
+    let base = format!("/v1/workspaces/{ws}/members");
+    let first = get_as(&w, &base, &owner).await.body["items"][0].clone();
+    let owner_id: Uuid = first["user_id"].as_str().unwrap().parse().unwrap();
+    let other_list = format!("/v1/workspaces/{other_ws}/members");
+    let other_id: Uuid = get_as(&w, &other_list, &other).await.body["items"][0]["user_id"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    // The owner has a name, the second member has none, the outsider has another name.
+    sqlx::query("UPDATE users SET display_name = ''")
+        .execute(&pool)
+        .await
+        .unwrap();
+    for (id, name) in [(owner_id, "Ada Brewer"), (other_id, "Outsider")] {
+        sqlx::query("UPDATE users SET display_name = $2 WHERE id = $1")
+            .bind(id)
+            .bind(name)
+            .execute(&pool)
+            .await
+            .unwrap();
+    }
+
+    let r = get_as(&w, &base, &owner).await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let items = r.body["items"].as_array().unwrap();
+    assert_eq!(items.len(), 2);
+    assert_eq!(items[0]["display_name"], "Ada Brewer");
+    assert_eq!(items[1]["display_name"], Value::Null);
+    assert!(items[1].as_object().unwrap().contains_key("display_name"));
+    let text = r.body.to_string();
+    assert!(!text.contains("Outsider") && !text.contains('@'), "{text}");
+
+    // The database function gives nothing for a workspace that is not the request workspace.
+    let mut tx = pool.begin().await.unwrap();
+    sqlx::query("SET LOCAL ROLE app_api")
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    sqlx::query("SELECT set_config('app.workspace_id', $1, true)")
+        .bind(ws.to_string())
+        .execute(&mut *tx)
+        .await
+        .unwrap();
+    let foreign: i64 = sqlx::query_scalar("SELECT count(*) FROM workspace_member_names($1)")
+        .bind(other_ws)
+        .fetch_one(&mut *tx)
+        .await
+        .unwrap();
+    assert_eq!(foreign, 0);
+}
+
 // --- last administrator and self protection ------------------------------------------------
 
 #[sqlx::test(migrations = "../../migrations")]

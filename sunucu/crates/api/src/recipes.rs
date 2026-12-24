@@ -995,7 +995,7 @@ async fn write_section(
 
 // --- engine request and summary -----------------------------------------------------------
 
-fn build_request(v: &Value) -> proto::CalculateRecipeRequest {
+pub(crate) fn build_request(v: &Value) -> proto::CalculateRecipeRequest {
     use proto::{
         FermentableKind as FK, FermentableUse as FU, HopForm, HopUse, MiscUse, RecipeKind,
     };

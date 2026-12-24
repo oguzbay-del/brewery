@@ -661,19 +661,20 @@ async fn store_escalation(
             ),
             EscalationTarget::Group => (
                 "group",
-                "SELECT EXISTS (SELECT 1 FROM notification_shifts WHERE workspace_id = $1
-                     AND id::text = $2 AND deleted_at IS NULL)",
+                // The row lock keeps the shift until the chain that names it is stored.
+                "SELECT true FROM notification_shifts WHERE workspace_id = $1
+                     AND id::text = $2 AND deleted_at IS NULL FOR SHARE",
             ),
         };
         // Ids are stored in the canonical form, which the worker compares.
         let target = Uuid::parse_str(&step.target_id)
             .map_or_else(|_| step.target_id.clone(), |id| id.to_string());
-        let known: bool = sqlx::query_scalar(sql)
+        let known: Option<bool> = sqlx::query_scalar(sql)
             .bind(ws)
             .bind(&target)
-            .fetch_one(&mut *tx)
+            .fetch_optional(&mut *tx)
             .await?;
-        if !known {
+        if known != Some(true) {
             let field = format!("/escalation/{i}/target_id");
             return Err(issue(&field, "reference_not_found"));
         }
@@ -819,7 +820,8 @@ pub async fn alertrule_create(
 }
 
 /// Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with
-/// steps also requires Business mode.
+/// steps also requires Business mode. `If-Match` is optional; a stale version gives `412` with the
+/// current rule.
 #[utoipa::path(
     patch,
     path = "/v1/workspaces/{workspace_id}/alert-rules/{id}",
@@ -827,7 +829,8 @@ pub async fn alertrule_create(
     operation_id = "alertrule_update",
     params(
         ("workspace_id" = Uuid, Path, description = "Workspace"),
-        ("id" = Uuid, Path, description = "Rule")
+        ("id" = Uuid, Path, description = "Rule"),
+        ("If-Match" = Option<String>, Header, description = "Version `ETag` of the rule")
     ),
     request_body = AlertRulePatch,
     responses((status = 200, description = "The rule", body = AlertRule, example = json!(rule_example())))
@@ -836,6 +839,7 @@ pub async fn alertrule_update(
     State(state): State<AppState>,
     ctx: RequestContext,
     Path((ws, id)): Path<(Uuid, Uuid)>,
+    headers: HeaderMap,
     ApiJson(patch): ApiJson<AlertRulePatch>,
 ) -> ApiResult<Json<AlertRule>> {
     ctx.require(RULE_PERMISSION)?;
@@ -855,7 +859,17 @@ pub async fn alertrule_update(
         return Err(issue("/muted_until", "must_be_in_the_future"));
     }
     let mut tx = ctx.begin(&state.db).await?;
-    let found = sqlx::query(
+    // The lock comes first, so the version that the next read sees stays until the commit.
+    sqlx::query("SELECT 1 FROM alert_rules WHERE id = $1 AND deleted_at IS NULL FOR UPDATE")
+        .bind(id)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(not_found)?;
+    let before = read_rule(&mut tx, id).await?;
+    check_if_match(Concurrency::FieldLww, &headers, before.version, || {
+        json!(before)
+    })?;
+    sqlx::query(
         "UPDATE alert_rules SET name = COALESCE($2, name), condition = COALESCE($3, condition),
              priority = COALESCE($4, priority), enabled = COALESCE($5, enabled),
              muted_until = COALESCE($6, muted_until), updated_by = $7
@@ -869,11 +883,7 @@ pub async fn alertrule_update(
     .bind(patch.muted_until)
     .bind(ctx.identity.user_id)
     .execute(&mut *tx)
-    .await?
-    .rows_affected();
-    if found == 0 {
-        return Err(not_found());
-    }
+    .await?;
     if let Some(steps) = &patch.escalation {
         store_escalation(&mut tx, &ctx, ws, id, steps).await?;
     }
@@ -1069,8 +1079,36 @@ async fn check_shift_references(
     Ok(())
 }
 
+/// Refuses the removal of a shift that an escalation step of a rule names: `409` with one
+/// `shift_in_use` issue (`params.shift_id`, `params.rule_name`) for each such shift.
+async fn refuse_used_shifts(tx: &mut PgConnection, removed: &[Uuid]) -> ApiResult<()> {
+    let targets: Vec<String> = removed.iter().map(Uuid::to_string).collect();
+    let used: Vec<(String, String)> = sqlx::query_as(
+        "SELECT DISTINCT ON (e.target_id) e.target_id, r.name FROM alert_rule_escalations e
+         JOIN alert_rules r ON r.workspace_id = e.workspace_id AND r.id = e.rule_id
+              AND r.deleted_at IS NULL
+         WHERE e.notify = 'group' AND e.target_id = ANY ($1)
+         ORDER BY e.target_id, r.name",
+    )
+    .bind(&targets)
+    .fetch_all(tx)
+    .await?;
+    if used.is_empty() {
+        return Ok(());
+    }
+    let issues = used
+        .into_iter()
+        .map(|(shift_id, rule_name)| {
+            crate::error::FieldIssue::new("/shifts", "shift_in_use")
+                .with_params(json!({"shift_id": shift_id, "rule_name": rule_name}))
+        })
+        .collect();
+    Err(ApiError::new(ErrorCode::Conflict).with_errors(issues))
+}
+
 /// Replaces the full list of on-call shift windows. A stored shift that is not in the list is
-/// deleted. Business mode only. `If-Match` must hold the list version of `notificationshift_list`
+/// deleted; a shift that an escalation step of a rule names cannot be deleted (`409`). Business
+/// mode only. `If-Match` must hold the list version of `notificationshift_list`
 /// (`428` without it, `412` with the current list when another write came first).
 #[utoipa::path(
     put,
@@ -1127,14 +1165,16 @@ pub async fn notificationshift_put(
         .iter()
         .map(|s| s.id.unwrap_or_else(Uuid::now_v7))
         .collect();
-    sqlx::query(
+    // The delete locks the rows first, so a rule that names one of them is visible below.
+    let removed: Vec<Uuid> = sqlx::query_scalar(
         "UPDATE notification_shifts SET deleted_at = now(), updated_by = $2
-         WHERE deleted_at IS NULL AND id <> ALL ($1)",
+         WHERE deleted_at IS NULL AND id <> ALL ($1) RETURNING id",
     )
     .bind(&ids)
     .bind(user)
-    .execute(&mut *tx)
+    .fetch_all(&mut *tx)
     .await?;
+    refuse_used_shifts(&mut tx, &removed).await?;
     sqlx::query("DELETE FROM notification_shift_members WHERE workspace_id = $1")
         .bind(ws)
         .execute(&mut *tx)
@@ -1288,6 +1328,21 @@ mod spec {
         Unavailable,
     ];
 
+    const RULE_UPDATE: &[ErrorCode] = &[
+        MalformedRequest,
+        Unauthenticated,
+        Forbidden,
+        NotFound,
+        Conflict,
+        VersionMismatch,
+        PayloadTooLarge,
+        UnsupportedMediaType,
+        ValidationFailed,
+        RateLimited,
+        UpgradeRequired,
+        Internal,
+        Unavailable,
+    ];
     const SHIFT_PUT: &[ErrorCode] = &[
         MalformedRequest,
         Unauthenticated,
@@ -1340,7 +1395,7 @@ mod spec {
             "alertrule_update",
             Some("batch.record"),
             Some(Concurrency::FieldLww),
-            WRITE,
+            RULE_UPDATE,
         ),
         file_op(
             "alertrule_delete",

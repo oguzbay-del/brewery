@@ -95,6 +95,7 @@ struct World {
     app: Router,
     ws: Uuid,
     user: Uuid,
+    auth: Arc<FakeAuth>,
     seen: Seen,
 }
 
@@ -104,7 +105,13 @@ async fn world(pool: PgPool, configured: bool, permissions: &[&str]) -> World {
     insert_user(&pool, user).await;
     let auth = Arc::new(FakeAuth::default());
     auth.add(user, ws, permissions);
-    let mut state = state_with(&pool, Redis::disabled(), auth, config("postgres://unused")).await;
+    let mut state = state_with(
+        &pool,
+        Redis::disabled(),
+        auth.clone(),
+        config("postgres://unused"),
+    )
+    .await;
     let (base, seen) = fake_paddle().await;
     if configured {
         state = state.with_paddle(PaddleApi::new(&base, "key", "pri_home", "pri_business"));
@@ -114,6 +121,7 @@ async fn world(pool: PgPool, configured: bool, permissions: &[&str]) -> World {
         pool,
         ws,
         user,
+        auth,
         seen,
     }
 }
@@ -124,14 +132,20 @@ async fn world_with_base(pool: PgPool, base: &str, permissions: &[&str]) -> Worl
     insert_user(&pool, user).await;
     let auth = Arc::new(FakeAuth::default());
     auth.add(user, ws, permissions);
-    let state = state_with(&pool, Redis::disabled(), auth, config("postgres://unused"))
-        .await
-        .with_paddle(PaddleApi::new(base, "key", "pri_home", "pri_business"));
+    let state = state_with(
+        &pool,
+        Redis::disabled(),
+        auth.clone(),
+        config("postgres://unused"),
+    )
+    .await
+    .with_paddle(PaddleApi::new(base, "key", "pri_home", "pri_business"));
     World {
         app: api::build(state, Router::new()),
         pool,
         ws,
         user,
+        auth,
         seen: Arc::default(),
     }
 }
@@ -211,6 +225,79 @@ async fn checkout_returns_the_provider_address(pool: PgPool) {
     assert_eq!(sent["items"][0]["price_id"], "pri_business");
     assert_eq!(sent["items"][0]["quantity"], 4);
     assert_eq!(sent["custom_data"]["workspace_id"], w.ws.to_string());
+}
+
+async fn post_keyed(w: &World, path: &str, body: &Value, key: &str) -> support::Reply {
+    let mut r = json_post(path, w.user, None, body);
+    r.headers_mut()
+        .insert("idempotency-key", key.parse().unwrap());
+    send(&w.app, r).await
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn billing_posts_replay_the_answer_of_a_key(pool: PgPool) {
+    let w = world(pool, true, &["billing.manage"]).await;
+    let body = json!({"workspace_id": w.ws, "plan": "home"});
+
+    let first = post_keyed(&w, "/v1/billing/checkout", &body, "k-checkout").await;
+    let again = post_keyed(&w, "/v1/billing/checkout", &body, "k-checkout").await;
+    assert_eq!(first.status, StatusCode::OK, "{}", first.body);
+    assert_eq!(again.status, StatusCode::OK);
+    assert_eq!(again.body, first.body);
+    assert_eq!(again.header("idempotent-replayed"), "true");
+    assert_eq!(w.seen.lock().unwrap().len(), 1, "one call to the provider");
+
+    // The same key with another request is refused, also on the other billing routes.
+    let other = json!({"workspace_id": w.ws, "plan": "business"});
+    for (path, body) in [
+        ("/v1/billing/checkout", other),
+        (
+            "/v1/billing/apple/sync",
+            json!({"workspace_id": w.ws, "signed_transaction": "a.b.c"}),
+        ),
+    ] {
+        let r = post_keyed(&w, path, &body, "k-checkout").await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{path}");
+        assert_eq!(r.body["code"], "idempotency_mismatch", "{path}");
+    }
+
+    add_subscription(&w, "web", Some("ctm_9")).await;
+    let portal = json!({"workspace_id": w.ws});
+    // The portal has no replay: each request gets a new session, also with a used key.
+    for key in ["k-portal", "k-portal", "k-checkout"] {
+        let r = post_keyed(&w, "/v1/billing/portal", &portal, key).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        assert_eq!(r.header("idempotent-replayed"), "");
+    }
+    assert_eq!(w.seen.lock().unwrap().len(), 4);
+
+    // A refused request releases its key; a client without a key continues to work.
+    let refused = post_keyed(&w, "/v1/billing/checkout", &body, "k-refused").await;
+    assert_eq!(refused.status, StatusCode::CONFLICT);
+    let keys: i64 = sqlx::query_scalar("SELECT count(*) FROM idempotency_keys WHERE key = $1")
+        .bind("k-refused")
+        .fetch_one(&w.pool)
+        .await
+        .unwrap();
+    assert_eq!(keys, 0);
+    let r = post_json(&w, "/v1/billing/portal", &portal).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(w.seen.lock().unwrap().len(), 5);
+}
+
+/// A stored answer is not given to a caller who lost `billing.manage` or the membership.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_replay_needs_the_permission_of_today(pool: PgPool) {
+    let w = world(pool, true, &["billing.manage"]).await;
+    let body = json!({"workspace_id": w.ws, "plan": "home"});
+    let first = post_keyed(&w, "/v1/billing/checkout", &body, "k-lost").await;
+    assert_eq!(first.status, StatusCode::OK, "{}", first.body);
+
+    w.auth.add(w.user, w.ws, &[]);
+    let again = post_keyed(&w, "/v1/billing/checkout", &body, "k-lost").await;
+    assert_eq!(again.status, StatusCode::FORBIDDEN, "{}", again.body);
+    assert_eq!(again.header("idempotent-replayed"), "");
+    assert_eq!(w.seen.lock().unwrap().len(), 1);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]

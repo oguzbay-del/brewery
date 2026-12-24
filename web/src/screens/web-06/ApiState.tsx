@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Callout, StateView } from '../../kit';
+import { Button, Callout, StateView } from '../../kit';
 import { web06Text } from './text';
 
 export function ApiState({
@@ -32,5 +32,44 @@ export function FormError({ children }: { children: ReactNode }) {
     <p role="alert" className="web06-error">
       {children}
     </p>
+  );
+}
+
+/** Another write came first: the draft stays until the user decides. */
+export function StaleNotice({
+  busy,
+  ready,
+  onLoad,
+  onSaveAgain,
+  onRetry,
+}: {
+  busy: boolean;
+  /** The new record was read. */
+  ready: boolean;
+  onLoad: () => void;
+  onSaveAgain: () => void;
+  onRetry: () => void;
+}) {
+  const strings = web06Text();
+  return (
+    <div>
+      <FormError>{strings.changedElsewhere}</FormError>
+      <div className="web06-actions">
+        {ready ? (
+          <>
+            <Button variant="secondary" isDisabled={busy} onPress={onLoad}>
+              {strings.loadCurrent}
+            </Button>
+            <Button variant="secondary" isDisabled={busy} onPress={onSaveAgain}>
+              {strings.saveAgain}
+            </Button>
+          </>
+        ) : (
+          <Button variant="secondary" isDisabled={busy} onPress={onRetry}>
+            {strings.retry}
+          </Button>
+        )}
+      </div>
+    </div>
   );
 }

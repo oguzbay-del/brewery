@@ -5,7 +5,7 @@ import { AlarmMark, Button, NumberField, SelectField } from '../../kit';
 import type { SelectFieldOption } from '../../kit';
 import { putEscalation } from './api';
 import type { AlertRule, EscalationStep, Member, NotificationShift, Role } from './api';
-import { FormError } from './ApiState';
+import { FormError, StaleNotice } from './ApiState';
 import { errorAt, fieldErrors, memberLabel, writeError } from './onCall';
 import type { FieldErrors, Strings } from './onCall';
 import { web06Text } from './text';
@@ -29,6 +29,8 @@ export interface EscalationPanelProps {
   roles: Role[];
   userId?: string;
   editable: boolean;
+  /** The user manages the workspace but cannot change alert rules. */
+  recordNeeded?: boolean;
   onChanged: () => void;
 }
 
@@ -73,6 +75,7 @@ export function EscalationPanel(props: EscalationPanelProps) {
     <section className="web06-panel" aria-labelledby="web06-escalation-heading">
       <h2 id="web06-escalation-heading">{strings.escalation}</h2>
       <p className="web06-hint">{strings.escalationHint}</p>
+      {props.recordNeeded && <p className="web06-hint">{strings.recordNeeded}</p>}
       {rules.length === 0 ? (
         <p>{strings.escalationRulesEmpty}</p>
       ) : (
@@ -91,6 +94,18 @@ export function EscalationPanel(props: EscalationPanelProps) {
       )}
     </section>
   );
+}
+
+function toDraft(rule: AlertRule): Draft[] {
+  return [...(rule.escalation ?? [])]
+    .sort((a, b) => a.after_minutes - b.after_minutes)
+    .map((step) => ({
+      key: newUuid(),
+      minutes: step.after_minutes,
+      notify: step.notify,
+      targetId: step.target_id,
+      channel: step.channel,
+    }));
 }
 
 function RuleChain({
@@ -112,6 +127,9 @@ function RuleChain({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The version of the rule that the open draft started from.
+  const [baseVersion, setBaseVersion] = useState(rule.version);
+  const [stale, setStale] = useState(false);
   const steps = [...(rule.escalation ?? [])].sort((a, b) => a.after_minutes - b.after_minutes);
 
   const edit = (next: Draft[] | null): void => {
@@ -120,20 +138,17 @@ function RuleChain({
     setErrors({});
     setError(null);
     setSaved(false);
+    if (!next) setStale(false);
   };
   const change = (key: string, patch: Partial<Draft>): void =>
     edit(draft?.map((step) => (step.key === key ? { ...step, ...patch } : step)) ?? null);
 
-  const open = (): void =>
-    edit(
-      steps.map((step) => ({
-        key: newUuid(),
-        minutes: step.after_minutes,
-        notify: step.notify,
-        targetId: step.target_id,
-        channel: step.channel,
-      })),
-    );
+  /** Puts the stored chain in the draft; also drops a draft that lost against another write. */
+  const open = (): void => {
+    setBaseVersion(rule.version);
+    setStale(false);
+    edit(toDraft(rule));
+  };
 
   const add = (): void => {
     if (!draft) return;
@@ -143,9 +158,10 @@ function RuleChain({
     ]);
   };
 
-  const save = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
+  const write = async (version: number): Promise<void> => {
     if (!draft || busy) return;
+    setBaseVersion(version);
+    setStale(false);
     // The server takes the steps in the order of their time.
     const ordered = byTime(draft);
     edit(ordered);
@@ -164,7 +180,7 @@ function RuleChain({
     try {
       await putEscalation(
         workspaceId,
-        rule,
+        { id: rule.id, version },
         ordered.map((step) => ({
           after_minutes: step.minutes,
           notify: step.notify,
@@ -177,8 +193,8 @@ function RuleChain({
       onChanged();
     } catch (cause) {
       if (cause instanceof StaleVersionError) {
-        edit(null);
-        setError(strings.changedElsewhere);
+        // The draft stays; the new record comes with the next read.
+        setStale(true);
         onChanged();
       } else {
         const found = fieldErrors(strings, cause);
@@ -191,6 +207,11 @@ function RuleChain({
     } finally {
       setBusy(false);
     }
+  };
+
+  const save = (event: React.FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    if (!stale) void write(baseVersion);
   };
 
   const priority = Math.min(3, Math.max(1, rule.priority)) as 1 | 2 | 3;
@@ -297,6 +318,15 @@ function RuleChain({
               </fieldset>
             );
           })}
+          {stale && (
+            <StaleNotice
+              busy={busy}
+              ready={rule.version !== baseVersion}
+              onLoad={open}
+              onSaveAgain={() => void write(rule.version)}
+              onRetry={onChanged}
+            />
+          )}
           {draft.length >= MAX_STEPS && <p className="web06-hint">{strings.stepLimit}</p>}
           <div className="web06-actions">
             <Button
@@ -306,7 +336,7 @@ function RuleChain({
             >
               {strings.addStep}
             </Button>
-            <Button type="submit" variant="primary" isDisabled={busy}>
+            <Button type="submit" variant="primary" isDisabled={busy || stale}>
               {strings.saveChain}
             </Button>
             <Button variant="secondary" isDisabled={busy} onPress={() => edit(null)}>

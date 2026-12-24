@@ -13,6 +13,8 @@ export interface NotificationRoutingScreenProps {
   mode?: 'home' | 'business';
   /** The user has `workspace.manage`. */
   canManage?: boolean;
+  /** The user has `batch.record`. */
+  canRecord?: boolean;
   userId?: string;
 }
 
@@ -21,6 +23,7 @@ export function NotificationRoutingScreen({
   canWrite = true,
   mode,
   canManage = false,
+  canRecord = false,
   userId,
 }: NotificationRoutingScreenProps) {
   const strings = web06Text();
@@ -178,6 +181,7 @@ export function NotificationRoutingScreen({
         business={mode === 'business'}
         canManage={canManage}
         canWrite={canWrite}
+        canRecord={canRecord}
         userId={userId}
         timezone={preferences?.timezone ?? 'UTC'}
       />
