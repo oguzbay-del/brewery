@@ -22,6 +22,10 @@ struct ScanView: View {
             .padding(DemlemeMetric.space4)
         }
         .task { await store.loadPermissions() }
+        // The cover of a scan request (#391) needs the camera: only one screen can use it.
+        .onChange(of: ScanLaunch.shared.isPending) { _, isPending in
+            if isPending { cameraOn = false }
+        }
     }
 
     @ViewBuilder
