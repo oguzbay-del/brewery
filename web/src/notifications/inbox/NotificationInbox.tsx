@@ -213,7 +213,7 @@ export default function NotificationInbox({
                     >
                       <strong>{resolveNotificationText(item)}</strong>
                       <span>
-                        {strings.status}: {item.status}
+                        {strings.status}: {strings.statuses[item.status] ?? item.status}
                       </span>
                       <time dateTime={item.created_at}>
                         {new Date(item.created_at).toLocaleString(resolveLocale())}
@@ -240,11 +240,11 @@ export default function NotificationInbox({
                   </div>
                   <div>
                     <dt>{strings.priority}</dt>
-                    <dd>{selected.priority}</dd>
+                    <dd>{strings.priorities[selected.priority] ?? selected.priority}</dd>
                   </div>
                   <div>
                     <dt>{strings.status}</dt>
-                    <dd>{selected.status}</dd>
+                    <dd>{strings.statuses[selected.status] ?? selected.status}</dd>
                   </div>
                 </dl>
                 {selected.batch_id && onOpenBatch && (

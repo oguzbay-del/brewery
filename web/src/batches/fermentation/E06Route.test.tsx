@@ -106,7 +106,7 @@ describe('E06Route', () => {
 
   it('shows the batch measurements in the table', async () => {
     render(<E06Route workspaceId="ws-1" batchId="batch-1" />);
-    expect(await screen.findByText('1.05')).toBeTruthy();
+    expect(await screen.findByRole('cell', { name: '1.050' })).toBeTruthy();
   });
 
   it('draws the measurement chart with the profile target above the table', async () => {
