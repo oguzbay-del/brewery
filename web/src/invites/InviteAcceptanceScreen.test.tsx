@@ -80,6 +80,36 @@ describe('InviteAcceptanceScreen', () => {
     expect(api.previewInvitation).toHaveBeenCalledTimes(2);
   });
 
+  it.each([404, 410])('hides accept when the accept answers %i', async (status) => {
+    api.acceptInvitation.mockRejectedValue(new ApiError(status, null));
+    render(<InviteAcceptanceScreen token="t" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept invitation' }));
+    expect(
+      await screen.findByText(
+        'This invitation is expired or already used. Request a new invitation.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accept invitation' })).not.toBeInTheDocument();
+  });
+
+  it('hides accept when the account may not accept (403)', async () => {
+    api.acceptInvitation.mockRejectedValue(new ApiError(403, null));
+    render(<InviteAcceptanceScreen token="t" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept invitation' }));
+    expect(
+      await screen.findByText('You do not have permission to accept this invitation.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Accept invitation' })).not.toBeInTheDocument();
+  });
+
+  it('shows a conflict (409) and keeps accept available', async () => {
+    api.acceptInvitation.mockRejectedValue(new ApiError(409, null));
+    render(<InviteAcceptanceScreen token="t" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept invitation' }));
+    expect(await screen.findByText('You cannot accept this invitation.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Accept invitation' })).toBeInTheDocument();
+  });
+
   it('accepts only the invitation token', async () => {
     api.acceptInvitation.mockResolvedValue({
       workspace_id: 'ws-1',

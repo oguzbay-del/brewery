@@ -79,13 +79,31 @@
 
 .mash-editor label {
   display: grid;
+  /* Without this track the intrinsic width of an input pushes it over the next field. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-1);
   min-inline-size: 0;
 }
 
-.mash-editor__biab {
+.mash-editor input:not([type='checkbox']),
+.mash-editor select,
+.mash-editor textarea {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.mash-editor label.mash-editor__biab {
   align-content: end;
-  grid-template-columns: auto 1fr;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-block-size: var(--tap-min);
+}
+
+.mash-editor input[type='checkbox'] {
+  inline-size: 24px;
+  block-size: 24px;
+  min-block-size: 24px;
+  padding: 0;
 }
 
 .mash-editor__wide {
