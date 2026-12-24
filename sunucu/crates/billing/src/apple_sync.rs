@@ -293,12 +293,15 @@ impl<S: SignedTransactionSource> StoreClient for AppleStoreClient<S> {
             }
             let signed = self.source.signed_transaction(&request.external_id).await?;
             let now_unix = Utc::now().timestamp();
-            Ok(parse_transaction(
-                &self.settings,
-                &signed,
-                now_unix,
-                request.workspace_id,
-            )?)
+            let update =
+                parse_transaction(&self.settings, &signed, now_unix, request.workspace_id)?;
+            // The answer chose the transaction. Only the signed id proves which subscription it is.
+            if update.external_id != request.external_id {
+                return Err(StoreError::Call(
+                    "the store gave the transaction of another subscription".to_owned(),
+                ));
+            }
+            Ok(update)
         })
     }
 }
