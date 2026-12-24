@@ -252,6 +252,13 @@ struct InvitationPinTests {
         #expect(store.pinState == state)
     }
 
+    @Test func thePinLeavesTheFieldAfterSaveAndRefusal() {
+        #expect(InvitationPinState.saved.clearsPin)
+        #expect(InvitationPinState.denied.clearsPin)
+        #expect(!InvitationPinState.failed.clearsPin)
+        #expect(!InvitationPinState.invalid.clearsPin)
+    }
+
     @Test func lostAnswerIsAFailure() async {
         let service = StubInvitationService()
         let store = await acceptedStore(service)

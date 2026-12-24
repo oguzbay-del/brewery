@@ -11,6 +11,9 @@ enum InvitationPinState: Equatable, Sendable {
     case denied
     /// No answer or a server error. The typed PIN stays for another try.
     case failed
+
+    /// True when the typed PIN must leave the field: it is saved, or this user cannot save it.
+    var clearsPin: Bool { self == .saved || self == .denied }
 }
 
 @MainActor

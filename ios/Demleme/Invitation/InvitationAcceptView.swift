@@ -157,7 +157,6 @@ struct InvitationAcceptView: View {
             }
             SecureField(text.pinLabel, text: $pin)
                 .keyboardType(.numberPad)
-                .textContentType(.newPassword)
                 .padding(DemlemeMetric.space3)
                 .frame(minHeight: 44)
                 .background(
@@ -189,7 +188,7 @@ struct InvitationAcceptView: View {
     private func savePin() {
         Task {
             await store.savePin(pin)
-            if store.pinState == .saved { pin = "" }
+            if store.pinState.clearsPin { pin = "" }
         }
     }
 }
