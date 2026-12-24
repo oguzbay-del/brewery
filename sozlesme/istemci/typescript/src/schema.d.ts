@@ -7796,10 +7796,20 @@ export interface components {
             /** @description Notes. */
             notes?: string | null;
             /**
+             * Format: uuid
+             * @description The harvest that the pitched yeast came from. Default: the most recent one.
+             */
+            parent_harvest_id?: string | null;
+            /**
              * Format: int32
              * @description Generation of the yeast that was pitched into the batch.
              */
             source_generation: number;
+            /**
+             * Format: uuid
+             * @description The yeast. Necessary when the recipe does not have exactly one linked yeast.
+             */
+            strain_id?: string | null;
             /**
              * Format: double
              * @description Viability, percent.

@@ -7561,10 +7561,26 @@
               "null"
             ]
           },
+          "parent_harvest_id": {
+            "description": "The harvest that the pitched yeast came from. Default: the most recent one.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "source_generation": {
             "description": "Generation of the yeast that was pitched into the batch.",
             "format": "int32",
             "type": "integer"
+          },
+          "strain_id": {
+            "description": "The yeast. Necessary when the recipe does not have exactly one linked yeast.",
+            "format": "uuid",
+            "type": [
+              "string",
+              "null"
+            ]
           },
           "viability_pct": {
             "description": "Viability, percent.",
