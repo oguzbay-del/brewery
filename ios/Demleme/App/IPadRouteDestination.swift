@@ -10,11 +10,14 @@ struct IPadRouteDestination: View {
 
     var body: some View {
         if let live {
-            if route.ownsNavigation {
-                screen(live)
-            } else {
-                NavigationStack { screen(live) }
+            Group {
+                if route.ownsNavigation {
+                    screen(live)
+                } else {
+                    NavigationStack { screen(live) }
+                }
             }
+            .offlineAware()
         } else {
             ContentUnavailableView(RecipeBatchRouteText.unavailable, systemImage: "icloud.slash")
                 .accessibilityIdentifier("ipad_route.unavailable")
@@ -55,16 +58,13 @@ struct IPadRouteDestination: View {
         case .search:
             IPadE36SearchView(service: LiveIPadE36SearchService(api: api, workspace: workspace))
         case .importMatch:
-            IPadE14ImportMatchView(
-                service: LiveIPadE14ImportMatchService(api: api, workspace: workspace),
-                importID: nil
-            )
+            IPadE14Route(api: api, workspace: workspace)
         default:
             otherRecipeScreen(live)
         }
     }
 
-    /// The other screens of the recipe section (E17, E27, E52).
+    /// The other screens of the recipe section (E17, E27, E52, E53).
     @ViewBuilder
     private func otherRecipeScreen(_ live: AppLive) -> some View {
         let api = live.api
@@ -72,6 +72,8 @@ struct IPadRouteDestination: View {
         switch route {
         case .customIngredient:
             IPadE52Route(api: api, workspace: workspace)
+        case .waterReport:
+            IPadE53Route(api: api, workspace: workspace)
         case .ingredientLibrary:
             IPadE17IngredientListView(
                 editor: LiveRecipeEditorService(api: api, workspace: workspace),
@@ -104,14 +106,14 @@ struct IPadRouteDestination: View {
             IPadE31ReceivingView(service: LiveIPadE31ReceivingService(api: api, workspace: workspace))
         case .vesselMove:
             IPadE39VesselMoveView(service: LiveIPadE39VesselMoveService(api: api, workspace: workspace))
-        case .deviations, .tanks, .labelInfo, .lotTrace:
+        case .deviations, .tanks, .labelInfo, .lotTrace, .cipPackaging, .todayLayout, .tankRound:
             recordScreen(live)
         default:
             IPadE32CalendarView(service: LiveIPadE32CalendarService(api: api, workspace: workspace))
         }
     }
 
-    /// The record screens of the production section (E43, E44, E49, E50).
+    /// The record screens of the production section (E22, E43–E45, E49, E50, E56).
     @ViewBuilder
     private func recordScreen(_ live: AppLive) -> some View {
         let api = live.api
@@ -124,6 +126,12 @@ struct IPadRouteDestination: View {
                 key: .e44,
                 service: LiveScanResolveService(api: api, workspace: workspace)
             )
+        case .cipPackaging:
+            IPadE22CipPackagingView(service: LiveIPadE22CipPackagingService(api: api, workspace: workspace))
+        case .todayLayout:
+            IPadE56Route(api: api, workspace: workspace)
+        case .tankRound:
+            DailyTankRoundScreen(service: LiveDailyTankRoundService(api: api, workspace: workspace))
         case .lotTrace:
             LotTraceabilityScreen(service: LiveLotTraceabilityService(api: api, workspace: workspace))
         default:
@@ -131,7 +139,7 @@ struct IPadRouteDestination: View {
         }
     }
 
-    /// The delivery and record screens of the workspace section (E35, E42, E57, E59, Settings > Data).
+    /// The delivery and record screens of the workspace section (E35, E42, E54, E57, E59, Settings > Data).
     @ViewBuilder
     private func deliveryScreen(_ live: AppLive) -> some View {
         let api = live.api
@@ -141,6 +149,8 @@ struct IPadRouteDestination: View {
             NotificationRoutingScreen(service: LiveNotificationRoutingService(api: api, workspace: workspace))
         case .auditLog:
             AuditRecordScreen(service: LiveAuditLogService(api: api, workspace: workspace))
+        case .calibration:
+            IPadE54Route(api: api, workspace: workspace)
         case .data:
             RecentlyDeletedView(service: LiveRecentlyDeletedService(api: api, workspace: workspace))
         case .subscription:
@@ -171,7 +181,7 @@ struct IPadRouteDestination: View {
             IPadE63Route(api: api, workspace: workspace)
         case .connectedApps:
             IPadE08Route(api: api)
-        case .notificationRouting, .packageDefinitions, .auditLog, .data, .subscription:
+        case .notificationRouting, .packageDefinitions, .auditLog, .data, .calibration, .subscription:
             deliveryScreen(live)
         default:
             IPadE62Route(api: api)

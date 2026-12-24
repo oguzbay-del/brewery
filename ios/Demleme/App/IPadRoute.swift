@@ -30,6 +30,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case fermentationProfiles // E27
     case importMatch // E14
     case today // E19
+    case todayLayout // E56
     case `operator` // E55
     case inbox // E61
     case approvals // E20
@@ -42,6 +43,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case labelInfo // E44
     case alertRules // E28
     case equipment // E29
+    case calibration // E54
     case devices // E30
     case invitations // E41
     case connectedApps // E08
@@ -56,6 +58,9 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case auditLog // E42
     case ingredientLibrary // E17
     case subscription // E35
+    case cipPackaging // E22
+    case tankRound // E45
+    case waterReport // E53
 
     var id: String { rawValue }
 
@@ -122,6 +127,10 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
             screenKeys: "E19", section: .production, systemImage: "sun.max", moduleID: nil,
             titleKey: nil, english: "Today", turkish: "Bugün"
         ),
+        .todayLayout: IPadRouteInfo(
+            screenKeys: "E56", section: .production, systemImage: "slider.horizontal.3", moduleID: "core",
+            titleKey: "today.layout.title", english: "Edit Today", turkish: "Bugün görünümü"
+        ),
         .`operator`: IPadRouteInfo(
             screenKeys: "E55", section: .production, systemImage: "rectangle.3.group", moduleID: "production",
             titleKey: nil, english: "Operator view", turkish: "Operatör görünümü"
@@ -172,6 +181,10 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .equipment: IPadRouteInfo(
             screenKeys: "E29", section: .workspace, systemImage: "wrench.and.screwdriver", moduleID: "core",
             titleKey: "equipment.title", english: "Equipment", turkish: "Ekipman"
+        ),
+        .calibration: IPadRouteInfo(
+            screenKeys: "E54", section: .workspace, systemImage: "scope", moduleID: "core",
+            titleKey: "calibration.title", english: "Calibration", turkish: "Kalibrasyon"
         ),
         .devices: IPadRouteInfo(
             screenKeys: "E30", section: .workspace, systemImage: "sensor", moduleID: nil,
@@ -231,6 +244,18 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .subscription: IPadRouteInfo(
             screenKeys: "E35", section: .workspace, systemImage: "creditcard", moduleID: nil,
             titleKey: "subscription.title", english: "Subscription", turkish: "Abonelik"
+        ),
+        .cipPackaging: IPadRouteInfo(
+            screenKeys: "E22", section: .production, systemImage: "bubbles.and.sparkles", moduleID: "production",
+            titleKey: "ipad_route.cip_packaging", english: "CIP and packaging", turkish: "CIP ve paketleme"
+        ),
+        .tankRound: IPadRouteInfo(
+            screenKeys: "E45", section: .production, systemImage: "checklist", moduleID: "production",
+            titleKey: "tank_round.title", english: "Daily tank round", turkish: "Günlük tank turu"
+        ),
+        .waterReport: IPadRouteInfo(
+            screenKeys: "E53", section: .recipes, systemImage: "doc.text.magnifyingglass", moduleID: "core",
+            titleKey: "water.report.title", english: "Water analysis report", turkish: "Su analizi raporu"
         ),
     ]
 }

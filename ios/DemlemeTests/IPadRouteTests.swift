@@ -208,3 +208,59 @@ struct IPadAccountDeletionLinkTests {
         #expect(en != "account.delete")
     }
 }
+
+/// Contract tests for the routes of #1952.
+struct IPadQueueRouteTests {
+    private static func check(
+        _ route: IPadRoute,
+        key: String,
+        section: IPadRouteSection,
+        moduleID: String
+    ) {
+        #expect(route.screenKeys == key)
+        #expect(route.section == section)
+        #expect(route.moduleID == moduleID)
+        #expect(!route.ownsNavigation)
+        #expect(!route.title(locale: .tr).isEmpty)
+        #expect(!route.title(locale: .en).isEmpty)
+    }
+
+    @Test("E22 CIP and packaging is a production route")
+    func cipPackagingRoute() {
+        Self.check(.cipPackaging, key: "E22", section: .production, moduleID: "production")
+    }
+
+    @Test("E53 water report is a recipe route with a blank entry form")
+    func waterReportRoute() {
+        Self.check(.waterReport, key: "E53", section: .recipes, moduleID: "core")
+        #expect(WaterReportDraft.blank.ions.map(\.id) == ["ca", "mg", "na", "so4", "cl", "hco3", "ph"])
+        #expect(WaterReportDraft.blank.ions.allSatisfy { $0.value.isEmpty })
+    }
+
+    @Test("The permission gate follows the codes and the mode of the server")
+    func permissionGate() {
+        let home = WorkspaceContext(id: "w", permissions: ["recipe.view"], mode: "home")
+        #expect(IPadRouteGate.gate(for: home) == .allowed)
+        #expect(IPadRouteGate.gate(for: home, permission: "recipe.view") == .allowed)
+        #expect(IPadRouteGate.gate(for: home, permission: IPadE53Route.writePermission) == .denied)
+        #expect(IPadRouteGate.gate(for: home, businessOnly: true) == .businessOnly)
+    }
+
+    @Test("E56 Today layout is a production route for Business mode")
+    func todayLayoutRoute() {
+        Self.check(.todayLayout, key: "E56", section: .production, moduleID: "core")
+        let business = WorkspaceContext(id: "w", permissions: [], mode: "business")
+        #expect(IPadRouteGate.gate(for: business, businessOnly: true) == .allowed)
+    }
+
+    @Test("E45 daily tank round is a production route")
+    func tankRoundRoute() {
+        Self.check(.tankRound, key: "E45", section: .production, moduleID: "production")
+    }
+
+    @Test("E54 calibration is a workspace route that needs the equipment permission")
+    func calibrationRoute() {
+        Self.check(.calibration, key: "E54", section: .workspace, moduleID: "core")
+        #expect(IPadE54Route.permission == "settings.equipment")
+    }
+}

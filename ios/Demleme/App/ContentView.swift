@@ -254,6 +254,7 @@ struct ContentView: View {
                     containers
                 case .recipes:
                     RecipeBatchRoute(live: live, kind: .recipes)
+                        .offlineAware(enabled: live != nil && isPad)
                 case .batches:
                     RecipeBatchRoute(live: live, kind: .batches)
                 }
@@ -273,6 +274,7 @@ struct ContentView: View {
             IPadE23ContainerView(
                 store: IPadE23ContainerStore(service: LiveKegService(api: live.api, workspace: live.workspace))
             )
+            .offlineAware()
         } else {
             ScrollView {
                 BatchScanView(store: batchStore, modules: store)
