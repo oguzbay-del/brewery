@@ -43,6 +43,7 @@ struct RecipeReaderView: View {
                     RecipeVersionHeader(document: store.document)
                     RecipeFiguresPanel(figures: store.figures)
                     explanationLink
+                    boilProgramLink
                 }
                 ForEach(RecipeLineSection.allCases) { section in
                     let lines = store.lines(in: section)
@@ -63,6 +64,22 @@ struct RecipeReaderView: View {
             }
             .listStyle(.insetGrouped)
             .refreshable { await store.load() }
+        }
+    }
+
+    /// E03 (`pane-tl`): the boil program of the version on the screen, read only.
+    @ViewBuilder
+    private var boilProgramLink: some View {
+        if let live, let versionID = store.document?.id {
+            NavigationLink {
+                BoilProgramView(
+                    service: LiveBoilProgramService(api: live.api, workspace: live.workspace),
+                    source: .version(versionID)
+                )
+            } label: {
+                Label(UiText.text("boil_program.title"), systemImage: "timeline.selection")
+            }
+            .accessibilityIdentifier("recipe_reader.boil_program")
         }
     }
 

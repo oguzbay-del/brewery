@@ -90,7 +90,7 @@ struct IPadE01E10View: View {
             }
         case let .ready(snapshot):
             snapshotView(snapshot)
-        case let .detail(snapshot, _, title):
+        case let .detail(snapshot, recordID, title):
             VStack(spacing: 0) {
                 HStack {
                     Button {
@@ -105,7 +105,11 @@ struct IPadE01E10View: View {
                     Spacer()
                 }
                 .padding(DemlemeMetric.space4)
-                snapshotView(snapshot, detailTitle: title)
+                if let live, IPadE01E10Features.replacedDetails.contains(selectedScreen) {
+                    IPadE01E10FeaturePane(live: live, screen: selectedScreen, recordID: recordID)
+                } else {
+                    snapshotView(snapshot, detailTitle: title)
+                }
             }
         case let .permission(failure):
             StateView(
@@ -162,7 +166,8 @@ struct IPadE01E10View: View {
                     standardSections(snapshot)
                 }
 
-                if let gap = selectedScreen.implementationGap {
+                if let gap = selectedScreen.implementationGap,
+                   live == nil || !IPadE01E10Features.handledScreens.contains(selectedScreen) {
                     Callout(
                         tone: .info,
                         title: IPadText.state("gap"),
@@ -236,7 +241,10 @@ struct IPadE01E10View: View {
             .accessibilityIdentifier("ipad.e03.timeline")
         }
     }
+}
 
+// The production board. In an extension, so that the struct body stays in the SwiftLint limit.
+extension IPadE01E10View {
     /// E09 production board: vessels and batches side by side, drawn from server data.
     @ViewBuilder
     private func productionBoard(_ snapshot: IPadScreenSnapshot) -> some View {
