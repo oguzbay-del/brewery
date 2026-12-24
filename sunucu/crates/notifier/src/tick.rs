@@ -91,7 +91,7 @@ async fn fire_reminder(conn: &mut PgConnection, ws: Uuid, id: Uuid) -> Result<()
     };
     let members = match member {
         Some(m) => vec![m],
-        None => create::recipients(conn, ws).await?,
+        None => create::recipients(conn, ws, batch_id).await?,
     };
     for m in members {
         create::create(

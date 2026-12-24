@@ -95,21 +95,44 @@ pub(crate) async fn create_linked(
     Ok(Some(id))
 }
 
-/// Active members who record brewing data. When nobody holds the permission, every active member.
+/// SQL condition on a role assignment `ra` with the workspace in `$1` and the batch in `$3`: the
+/// assignment has no scope, or its scope holds the batch (the batch, its recipe, a vessel that holds
+/// it now, or the area of that vessel). Without a batch (`$3` is null) each assignment counts.
+pub(crate) const SCOPE_HOLDS_BATCH: &str = "(ra.scope_kind IS NULL OR $3::uuid IS NULL
+    OR (ra.scope_kind = 'batch' AND ra.scope_id = $3)
+    OR (ra.scope_kind = 'recipe' AND ra.scope_id =
+        (SELECT v.recipe_id FROM batches b
+         JOIN recipe_versions v ON v.workspace_id = b.workspace_id AND v.id = b.recipe_version_id
+         WHERE b.workspace_id = $1 AND b.id = $3))
+    OR EXISTS (SELECT 1 FROM vessel_occupancies o
+        JOIN vessels ve ON ve.workspace_id = o.workspace_id AND ve.id = o.vessel_id
+        WHERE o.workspace_id = $1 AND o.batch_id = $3 AND o.status = 'actual'
+          AND o.deleted_at IS NULL AND upper_inf(o.period)
+          AND ((ra.scope_kind = 'vessel' AND ra.scope_id = ve.id)
+               OR (ra.scope_kind = 'area' AND ra.scope_id = ve.area_id))))";
+
+/// Active members who record brewing data, for `batch_id` when the caller has one. When nobody
+/// holds the permission, every active member.
 ///
 /// # Errors
 /// Database errors.
-pub async fn recipients(conn: &mut PgConnection, workspace_id: Uuid) -> Result<Vec<Uuid>> {
-    let with_permission: Vec<Uuid> = sqlx::query_scalar(
+pub async fn recipients(
+    conn: &mut PgConnection,
+    workspace_id: Uuid,
+    batch_id: Option<Uuid>,
+) -> Result<Vec<Uuid>> {
+    let with_permission: Vec<Uuid> = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
         "SELECT DISTINCT m.id
          FROM workspace_members m
          JOIN role_assignments ra ON ra.workspace_id = m.workspace_id AND ra.member_id = m.id
               AND ra.deleted_at IS NULL
          JOIN role_permissions rp ON rp.workspace_id = ra.workspace_id AND rp.role_id = ra.role_id
          WHERE m.workspace_id = $1 AND m.status = 'active' AND m.deleted_at IS NULL
-           AND rp.permission = 'batch.record'",
-    )
+           AND rp.permission = $2 AND {SCOPE_HOLDS_BATCH}"
+    )))
     .bind(workspace_id)
+    .bind("batch.record")
+    .bind(batch_id)
     .fetch_all(&mut *conn)
     .await?;
     if !with_permission.is_empty() {
