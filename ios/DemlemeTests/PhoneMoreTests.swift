@@ -138,6 +138,74 @@ struct PhoneMoreTests {
         #expect(row.subtitle == "#12 · Answered · Device")
     }
 
+    @MainActor
+    @Test("The E29 equipment row is in the list in a Home workspace only")
+    func equipmentRow() {
+        #expect(PhoneMoreScreen.allCases.contains(.e29))
+        #expect(PhoneMoreView.offersEquipmentWizard(mode: "home"))
+        #expect(!PhoneMoreView.offersEquipmentWizard(mode: "business"))
+        #expect(!PhoneMoreView.offersEquipmentWizard(mode: nil))
+        #expect(PhoneMoreText.title(.e29, locale: .en) == "Equipment wizard")
+        #expect(PhoneMoreText.title(.e29, locale: .tr) == "Ekipman sihirbazı")
+    }
+
+    @Test("A required wizard answer cannot be empty", arguments: [
+        PhoneEquipmentWizardField.method, .batchVolume, .kettleVolume,
+    ])
+    func wizardRequired(field: PhoneEquipmentWizardField) {
+        #expect(PhoneEquipmentWizardCheck.issue(field, value: "  ") == .required)
+    }
+
+    @Test("Efficiency and name can be empty")
+    func wizardOptional() {
+        #expect(PhoneEquipmentWizardCheck.issue(.efficiency, value: "") == nil)
+        #expect(PhoneEquipmentWizardCheck.issue(.name, value: "") == nil)
+    }
+
+    @Test("Volumes are over 0 and at most 10000 litres")
+    func wizardVolumeRange() {
+        for field in [PhoneEquipmentWizardField.batchVolume, .kettleVolume] {
+            #expect(PhoneEquipmentWizardCheck.issue(field, value: "20,5") == nil)
+            #expect(PhoneEquipmentWizardCheck.issue(field, value: "10000") == nil)
+            #expect(PhoneEquipmentWizardCheck.issue(field, value: "0") == .notOverZero(max: 10_000))
+            #expect(PhoneEquipmentWizardCheck.issue(field, value: "10001") == .notOverZero(max: 10_000))
+            #expect(PhoneEquipmentWizardCheck.issue(field, value: "abc") == .notANumber)
+            #expect(PhoneEquipmentWizardCheck.issue(field, value: "nan") == .notANumber)
+        }
+    }
+
+    @Test("Efficiency is from 0 to 100 and the name has at most 200 characters")
+    func wizardEfficiencyAndName() {
+        #expect(PhoneEquipmentWizardCheck.issue(.efficiency, value: "0") == nil)
+        #expect(PhoneEquipmentWizardCheck.issue(.efficiency, value: "100") == nil)
+        #expect(
+            PhoneEquipmentWizardCheck.issue(.efficiency, value: "101") == .outOfRange(min: 0, max: 100)
+        )
+        let long = String(repeating: "a", count: 201)
+        #expect(PhoneEquipmentWizardCheck.issue(.name, value: long) == .tooLong(max: 200))
+    }
+
+    @Test("The request values use a decimal point and omit empty answers")
+    func wizardRequestValues() {
+        let values = PhoneEquipmentWizardCheck.requestValues([
+            .method: "biab", .batchVolume: " 20,5 ", .kettleVolume: "30", .efficiency: "", .name: " ",
+        ])
+        #expect(values == ["method": "biab", "batch_volume_l": "20.5", "kettle_volume_l": "30.0"])
+    }
+
+    @MainActor
+    @Test("The E29 store sends equipment_wizard and reports the result")
+    func wizardStoreReportsResult() async {
+        let store = PhoneDeliveryStore(
+            service: FixturePhoneDeliveryService(
+                snapshot: PhoneDeliverySnapshot(route: PhoneDeliveryRoute(screen: .e29), rows: [])
+            )
+        )
+        let route = PhoneDeliveryRoute(screen: .e29)
+        #expect(await store.perform(route: route, operation: "equipment_wizard", values: [:]))
+        #expect(await store.perform(route: route, operation: "stock_receive", values: [:]) == false)
+    }
+
     @Test("A confirmed pairing sends the trimmed name and the kind")
     func pairingValues() {
         let values = PhoneDevicePairingView.pairingValues(name: " Tilt Red \n", kind: "tilt")

@@ -43,19 +43,23 @@ final class PhoneDeliveryStore {
         }
     }
 
+    /// Returns `true` when the server accepted the write.
+    @discardableResult
     func perform(
         route: PhoneDeliveryRoute,
         operation: String,
         values: [String: String]
-    ) async {
+    ) async -> Bool {
         guard PhoneDeliveryActionPolicy.permits(operation: operation, for: route.screen) else {
             phase = .failed(errorText(PhoneDeliveryServiceError.unsupportedAction))
-            return
+            return false
         }
         do {
             try await service.perform(route: route, operation: operation, values: values)
+            return true
         } catch {
             phase = .failed(errorText(error))
+            return false
         }
     }
 
