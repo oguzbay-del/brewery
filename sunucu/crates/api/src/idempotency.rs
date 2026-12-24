@@ -375,3 +375,100 @@ async fn handle(state: AppState, req: Request, next: Next) -> ApiResult<Response
         }
     }
 }
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
+
+    use super::{IDEMPOTENCY_KEY, parse_key, replay, request_hash};
+
+    #[test]
+    fn parse_key_missing_returns_precondition_required() {
+        let headers = HeaderMap::new();
+        let result = parse_key(&headers);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn parse_key_valid_returns_trimmed_value() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            IDEMPOTENCY_KEY,
+            HeaderValue::from_static("  abc-123  "),
+        );
+        let result = parse_key(&headers).unwrap();
+        assert_eq!(result, "abc-123");
+    }
+
+    #[test]
+    fn parse_key_empty_value_rejected() {
+        let mut headers = HeaderMap::new();
+        headers.insert(IDEMPOTENCY_KEY, HeaderValue::from_static(""));
+        let result = parse_key(&headers);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn parse_key_too_long_rejected() {
+        let mut headers = HeaderMap::new();
+        let long = "x".repeat(256);
+        headers.insert(IDEMPOTENCY_KEY, HeaderValue::from_str(&long).unwrap());
+        let result = parse_key(&headers);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn request_hash_deterministic() {
+        let method = Method::POST;
+        let uri = axum::http::Uri::from_static("/api/records?fmt=json");
+        let body = b"hello";
+        let hash1 = request_hash(&method, &uri, body);
+        let hash2 = request_hash(&method, &uri, body);
+        assert_eq!(hash1, hash2);
+    }
+
+    #[test]
+    fn request_hash_different_method_changes_hash() {
+        let uri = axum::http::Uri::from_static("/api/records");
+        let body = b"same";
+        let h1 = request_hash(&Method::POST, &uri, body);
+        let h2 = request_hash(&Method::PUT, &uri, body);
+        assert_ne!(h1, h2);
+    }
+
+    #[test]
+    fn request_hash_different_path_changes_hash() {
+        let method = Method::POST;
+        let uri1 = axum::http::Uri::from_static("/api/a");
+        let uri2 = axum::http::Uri::from_static("/api/b");
+        let body = b"same";
+        assert_ne!(request_hash(&method, &uri1, body), request_hash(&method, &uri2, body));
+    }
+
+    #[test]
+    fn request_hash_different_query_changes_hash() {
+        let method = Method::POST;
+        let uri1 = axum::http::Uri::from_static("/api?a=1");
+        let uri2 = axum::http::Uri::from_static("/api?a=2");
+        let body = b"same";
+        assert_ne!(request_hash(&method, &uri1, body), request_hash(&method, &uri2, body));
+    }
+
+    #[test]
+    fn request_hash_different_body_changes_hash() {
+        let method = Method::POST;
+        let uri = axum::http::Uri::from_static("/api");
+        assert_ne!(
+            request_hash(&method, &uri, b"aaa"),
+            request_hash(&method, &uri, b"bbb"),
+        );
+    }
+
+    #[test]
+    fn replay_invalid_stored_returns_internal_error() {
+        let garbage = b"not-valid-json";
+        let response = replay(200, garbage);
+        assert_eq!(response.status(), StatusCode::INTERNAL_SERVER_ERROR);
+    }
+}
