@@ -154,7 +154,7 @@ struct SupportView: View {
     }
 }
 
-private struct SupportRequestRow: View {
+struct SupportRequestRow: View {
     let request: SupportRequest
     let text: SupportScreenText
 
@@ -203,7 +203,7 @@ private struct SupportRequestRow: View {
     }
 }
 
-private struct SupportRequestDetailView: View {
+struct SupportRequestDetailView: View {
     let store: SupportStore
     let detail: SupportRequestDetail
     let text: SupportScreenText
@@ -330,7 +330,7 @@ private struct SupportRequestDetailView: View {
     }
 }
 
-private struct NewSupportRequestView: View {
+struct NewSupportRequestView: View {
     let store: SupportStore
     let text: SupportScreenText
 

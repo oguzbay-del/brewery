@@ -257,12 +257,21 @@ extension PhoneE01E11ScopeTests {
                     "auth_email_verify",
                     "auth_nonce_create",
                     "me_session_get",
+                    "workspaces_create",
                     "invitations_accept",
                     "equipment_list",
                     "equipment_wizard",
                     "batch_create",
                 ]
         )
+    }
+
+    /// Issue #1277: the equipment step follows the workspace setup on the iPhone in Home mode.
+    @MainActor
+    @Test func firstLaunchOffersTheEquipmentStepOnTheIPhoneInHomeMode() {
+        #expect(PhoneFirstLaunchEquipmentStep.isOffered(isPad: false, mode: "home"))
+        #expect(!PhoneFirstLaunchEquipmentStep.isOffered(isPad: false, mode: "business"))
+        #expect(!PhoneFirstLaunchEquipmentStep.isOffered(isPad: true, mode: "home"))
     }
 
     @Test func everyScreenUsesKnownGeneratedApiOperations() {

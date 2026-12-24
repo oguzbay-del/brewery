@@ -16,6 +16,8 @@ struct ContentView: View {
     @State private var signInStore: AccountAccessStore?
     /// The screen that a `gristora` link opened (Live Activity tap).
     @State private var deepLink: DeepLink?
+    /// True while the iPhone shows the equipment step of the first launch (E10).
+    @State private var showsEquipmentStep = false
     /// True while the server reads a sign-in link, so that one link is not sent twice.
     @State private var isVerifyingLink = false
 
@@ -80,10 +82,19 @@ struct ContentView: View {
                     deviceName: UIDevice.current.name,
                     onSignedIn: signedIn
                 )
+            } else if showsEquipmentStep, let live {
+                PhoneFirstLaunchEquipmentStep(
+                    service: LivePhoneDeliveryService(api: live.api, workspace: live.workspace),
+                    onDone: { showsEquipmentStep = false }
+                )
             } else if needsWorkspaceSetup, let live {
                 WorkspaceSetupView(
                     store: WorkspaceSetupStore(service: LiveWorkspaceSetupService(workspace: live.workspace)),
-                    onCreated: { _ in
+                    onCreated: { context in
+                        showsEquipmentStep = PhoneFirstLaunchEquipmentStep.isOffered(
+                            isPad: isPad,
+                            mode: context.mode
+                        )
                         Task {
                             await store.load()
                             await loadFieldView()

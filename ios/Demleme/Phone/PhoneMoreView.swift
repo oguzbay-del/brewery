@@ -4,10 +4,19 @@ import SwiftUI
 /// the ingredient library, the calendar list, search, Today and the read-only production lists,
 /// the notification inbox and the account. Each row opens a screen with its live service.
 /// Design, planning and management screens stay on the iPad and the web. Device pairing (E30) is
-/// in the list and asks for a confirmation. The equipment wizard and goods receipt (E29, E31) are
-/// not here: their forms need input checks and a confirmation step first.
+/// in the list and asks for a confirmation. The equipment wizard (E29) is in the list in a Home
+/// workspace; it checks each answer and asks for a confirmation. Goods receipt (E31) is not here:
+/// its form needs input checks and a confirmation step first.
 struct PhoneMoreView: View {
     let live: AppLive
+    /// Mode of the current workspace; `nil` until the session is read.
+    @State private var workspaceMode: String?
+
+    /// The equipment wizard is on the iPhone in Home mode only. This is a user interface
+    /// rule; the server checks the permission.
+    static func offersEquipmentWizard(mode: String?) -> Bool {
+        mode == "home"
+    }
 
     var body: some View {
         List {
@@ -34,6 +43,13 @@ struct PhoneMoreView: View {
                     delivery(.e32, request: PhoneMoreText.calendarRequest(from: Date()))
                 }
                 link(.e36, systemImage: "magnifyingglass") { delivery(.e36) }
+                if Self.offersEquipmentWizard(mode: workspaceMode) {
+                    link(.e29, systemImage: "wrench.and.screwdriver") {
+                        PhoneEquipmentWizardDestination(
+                            service: LivePhoneDeliveryService(api: live.api, workspace: live.workspace)
+                        )
+                    }
+                }
             }
             Section(PhoneMoreText.text("section_production")) {
                 link(.e19, systemImage: "sun.max") {
@@ -91,6 +107,12 @@ struct PhoneMoreView: View {
                 }
             }
             Section(PhoneMoreText.text("section_account")) {
+                link(.e63, systemImage: "questionmark.circle") {
+                    PhoneSupportDestination(
+                        service: LiveSupportService(api: live.api, workspace: live.workspace),
+                        access: LiveSupportAccessService(api: live.api, workspace: live.workspace)
+                    )
+                }
                 link(.e48, systemImage: "person.crop.circle") {
                     PhoneE48CompactView(makeClient: { live.api })
                 }
@@ -99,6 +121,7 @@ struct PhoneMoreView: View {
         .listStyle(.insetGrouped)
         .navigationTitle(PhoneMoreText.text("title"))
         .accessibilityIdentifier("phone.more.screen")
+        .task { workspaceMode = try? await live.workspace.context()?.mode }
     }
 
     private func link<Destination: View>(
@@ -138,6 +161,7 @@ enum PhoneMoreScreen: String, CaseIterable, Sendable {
     case e22
     case e25
     case e27
+    case e29
     case e30
     case e32
     case e33
@@ -146,6 +170,7 @@ enum PhoneMoreScreen: String, CaseIterable, Sendable {
     case e49
     case e50
     case e61
+    case e63
 }
 
 /// One delivery screen (E27, E32, E33, E36) with its own store. Read-only screens show no action.
