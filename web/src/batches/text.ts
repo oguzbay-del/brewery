@@ -416,6 +416,14 @@ export interface StageActionText {
   stale: string;
   forbidden: string;
   error: string;
+  emptiedTitle: string;
+  emptiedLabel: string;
+  emptiedHint: string;
+  emptiedClear: string;
+  emptiedBack: string;
+  emptiedInFuture: string;
+  emptiedBeforeStart: string;
+  emptiedRejected: string;
 }
 
 const stageActionEn: StageActionText = {
@@ -437,6 +445,15 @@ const stageActionEn: StageActionText = {
   stale: 'The batch changed. It was loaded again. Try again.',
   forbidden: 'You do not have permission to change the batch stage.',
   error: 'The batch stage could not be changed.',
+  emptiedTitle: 'Complete the batch',
+  emptiedLabel: 'Time the tank was emptied',
+  emptiedHint:
+    'This time comes from the cleaning record of the tank. You can change it or clear it. Without a time, the present time applies.',
+  emptiedClear: 'Clear the time',
+  emptiedBack: 'Go back',
+  emptiedInFuture: 'The time cannot be in the future.',
+  emptiedBeforeStart: 'The time cannot be before the batch went into the tank.',
+  emptiedRejected: 'The server did not accept this time.',
 };
 
 const stageActionTr: StageActionText = {
@@ -458,6 +475,15 @@ const stageActionTr: StageActionText = {
   stale: 'Parti değişti ve yeniden yüklendi. Tekrar deneyin.',
   forbidden: 'Parti aşamasını değiştirme yetkiniz yok.',
   error: 'Parti aşaması değiştirilemedi.',
+  emptiedTitle: 'Partiyi tamamla',
+  emptiedLabel: 'Tankın boşaltıldığı zaman',
+  emptiedHint:
+    'Bu zaman tankın temizlik kaydından gelir. Değiştirebilir veya silebilirsiniz. Boş bırakılırsa şimdiki zaman geçerli olur.',
+  emptiedClear: 'Zamanı sil',
+  emptiedBack: 'Geri dön',
+  emptiedInFuture: 'Zaman gelecekte olamaz.',
+  emptiedBeforeStart: 'Zaman, partinin tanka girdiği zamandan önce olamaz.',
+  emptiedRejected: 'Sunucu bu zamanı kabul etmedi.',
 };
 
 export function stageActionText(): StageActionText {
