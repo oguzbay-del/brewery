@@ -1819,6 +1819,20 @@ public enum Katalog {
         "phone_more.quick_batch_start": "Partiyi başlat",
         "phone_more.quick_batch_created": "Parti oluşturuldu: {code}",
         "phone_more.quick_batch_ok": "Tamam",
+        "daily.loading": "Yükleniyor",
+        "daily.error": "Veri yüklenemedi",
+        "daily.denied": "Bu içeriği görüntüleme izni yok",
+        "daily.retry": "Yeniden dene",
+        "daily.save": "Kaydet",
+        "daily.save_failed": "Kaydedilemedi",
+        "daily.stale": "Kayıt değişti. Güncel hali yüklendi.",
+        "daily.done": "Kapat",
+        "daily.recipe_blank": "Boş tarif",
+        "daily.recipe_targets": "Hedefler",
+        "recipe_wizard.efficiency_label": "Verim (%)",
+        "recipe_wizard.error_batch_volume_required": "Parti hacmini gir.",
+        "recipe_wizard.error_efficiency_required": "Verimi gir.",
+        "recipe_wizard.error_efficiency_range": "Verim 0 ile 100 arasında olmalı.",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -3353,6 +3367,20 @@ public enum Katalog {
         "phone_more.quick_batch_start": "Start batch",
         "phone_more.quick_batch_created": "Batch created: {code}",
         "phone_more.quick_batch_ok": "OK",
+        "daily.loading": "Loading",
+        "daily.error": "Could not load data",
+        "daily.denied": "You do not have permission to view this content",
+        "daily.retry": "Try again",
+        "daily.save": "Save",
+        "daily.save_failed": "Could not save",
+        "daily.stale": "The record changed. The current version is loaded.",
+        "daily.done": "Close",
+        "daily.recipe_blank": "Blank recipe",
+        "daily.recipe_targets": "Targets",
+        "recipe_wizard.efficiency_label": "Efficiency (%)",
+        "recipe_wizard.error_batch_volume_required": "Enter a batch volume.",
+        "recipe_wizard.error_efficiency_required": "Enter an efficiency.",
+        "recipe_wizard.error_efficiency_range": "Efficiency must be from 0 to 100.",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)

@@ -42,7 +42,8 @@ struct IPadRouteDestination: View {
                 templateFlow: RecipeTemplateFlow(
                     templates: LiveRecipeTemplateService(api: api, workspace: workspace),
                     editor: LiveRecipeEditorService(api: api, workspace: workspace)
-                )
+                ),
+                live: live
             )
         case .waterMash:
             IPadE12WaterMashView(service: LiveIPadE12WaterMashService(api: api, workspace: workspace))

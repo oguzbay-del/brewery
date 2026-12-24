@@ -5,13 +5,17 @@ struct IPadE01E10View: View {
     @SceneStorage("ipad.e01e10.screen") private var screenRaw = IPadScreenKey.e01.rawValue
     @SceneStorage("ipad.e01e10.inspector") private var showInspector = false
     private let templateFlow: RecipeTemplateFlow?
+    /// The live services of the pane actions. `nil` keeps the read summary (fixtures, previews).
+    private let live: AppLive?
 
     init(
         initialScreen: IPadScreenKey = .e01,
         service: any IPadE01E10Service,
-        templateFlow: RecipeTemplateFlow? = nil
+        templateFlow: RecipeTemplateFlow? = nil,
+        live: AppLive? = nil
     ) {
         self.templateFlow = templateFlow
+        self.live = live
         _store = State(initialValue: IPadE01E10Store(service: service))
         _screenRaw = SceneStorage(
             wrappedValue: initialScreen.rawValue,
@@ -44,6 +48,7 @@ struct IPadE01E10View: View {
             detail
                 .navigationTitle(selectedScreen.title)
                 .navigationBarTitleDisplayMode(.inline)
+                .modifier(BlankRecipeToolbar(live: live, isShown: selectedScreen == .e01))
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
