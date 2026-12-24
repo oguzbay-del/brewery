@@ -100,9 +100,11 @@ const BATCH_SQL: &str = "SELECT b.id, b.recipe_version_id, og.value AS og_sg, \
         AND b.merged_into_batch_id IS NULL \
         AND NOT EXISTS (SELECT 1 FROM batches m WHERE m.merged_into_batch_id = b.id) \
         AND og.value > 0 AND COALESCE(b.actual_volume_l, vol.value) > 0 \
-        AND NOT EXISTS (SELECT 1 FROM batch_ingredient_actuals a WHERE a.batch_id = b.id \
-            AND a.deleted_at IS NULL AND a.line_kind = 'fermentable' \
-            AND (a.line_id IS NULL OR a.substitute_ingredient_id IS NOT NULL)) \
+        AND NOT EXISTS (SELECT 1 FROM batch_ingredient_actuals a \
+            LEFT JOIN ingredients i ON i.id = a.substitute_ingredient_id \
+            WHERE a.batch_id = b.id AND a.deleted_at IS NULL AND CASE \
+                WHEN a.line_id IS NULL THEN i.id IS NULL OR i.kind = 'fermentable' \
+                ELSE a.line_kind = 'fermentable' AND a.substitute_ingredient_id IS NOT NULL END) \
     ORDER BY b.completed_at DESC NULLS LAST, b.id DESC LIMIT $2";
 
 /// The recipe of a batch for the engine: the version with the actual fermentable amounts.
