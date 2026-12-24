@@ -113,7 +113,11 @@ struct RecipeBatchRoute: View {
                 IPadE15BatchSummaryView(
                     service: service,
                     batchID: batchID,
-                    placement: LiveTankPlacementService(api: live.api, workspace: live.workspace)
+                    placement: LiveTankPlacementService(api: live.api, workspace: live.workspace),
+                    followUp: IPadE15FollowUp(
+                        service: LiveIPadE15FollowUpService(api: live.api, workspace: live.workspace),
+                        batchStart: LiveBatchStartService(api: live.api, workspace: live.workspace)
+                    )
                 )
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) { qualityLink(live: live, batchID: batchID) }
