@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../../kit';
 import { ApiError } from '../../api/errors';
-import { E47Screen, type E47Line, type E47Mode, type E47ScreenState } from './E47Screen';
+import {
+  E47Screen,
+  NO_EQUIPMENT,
+  type E47EquipmentMode,
+  type E47Line,
+  type E47Mode,
+  type E47ScreenState,
+} from './E47Screen';
+import { listEquipment, type Equipment } from '../../equipment/api';
 import {
   getRecipeVersion,
   scaleRecipeVersion,
@@ -61,6 +69,9 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
   const [mode, setMode] = useState<E47Mode>('factor');
   const [value, setValue] = useState<number | null>(null);
   const [valueError, setValueError] = useState<string>();
+  const [profiles, setProfiles] = useState<Equipment[]>([]);
+  const [equipmentId, setEquipmentId] = useState(NO_EQUIPMENT);
+  const [equipmentMode, setEquipmentMode] = useState<E47EquipmentMode>('target');
   const [scaled, setScaled] = useState<ScaledRecipe | null>(null);
   const [forbidden, setForbidden] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
@@ -90,6 +101,38 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
       previewRequestId.current += 1;
     };
   }, [workspaceId, versionId, attempt]);
+
+  // Without the list the screen still scales by factor or volume.
+  useEffect(() => {
+    const controller = new AbortController();
+    listEquipment(workspaceId, controller.signal)
+      .then((list) => {
+        if (!controller.signal.aborted) setProfiles(list.items);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setProfiles([]);
+      });
+    return () => controller.abort();
+  }, [workspaceId]);
+
+  const onEquipmentChange = useCallback(
+    (next: string) => {
+      invalidatePreview();
+      setEquipmentId(next);
+      setScaled(null);
+      setValueError(undefined);
+    },
+    [invalidatePreview],
+  );
+
+  const onEquipmentModeChange = useCallback(
+    (next: E47EquipmentMode) => {
+      invalidatePreview();
+      setEquipmentMode(next);
+      setScaled(null);
+    },
+    [invalidatePreview],
+  );
 
   const retry = useCallback(() => {
     setLoad({ kind: 'loading' });
@@ -129,18 +172,19 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
 
   const onPreview = useCallback(() => {
     setValueError(undefined);
-    if (value === null || !(value > 0)) {
+    const withEquipment = equipmentId !== NO_EQUIPMENT;
+    // With equipment an empty value means the batch volume of that equipment.
+    if (value === null ? !withEquipment : !(value > 0)) {
       invalidatePreview();
       setValueError(text.valueRequired);
       return;
     }
     const requestId = ++previewRequestId.current;
     setIsPreviewing(true);
-    scaleRecipeVersion(
-      workspaceId,
-      versionId,
-      mode === 'factor' ? { factor: value } : { batch_volume_l: value },
-    )
+    scaleRecipeVersion(workspaceId, versionId, {
+      ...(value === null ? {} : mode === 'factor' ? { factor: value } : { batch_volume_l: value }),
+      ...(withEquipment ? { equipment_id: equipmentId, mode: equipmentMode } : {}),
+    })
       .then((next) => {
         if (previewRequestId.current !== requestId) return;
         setScaled(next);
@@ -155,7 +199,7 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
       .finally(() => {
         if (previewRequestId.current === requestId) setIsPreviewing(false);
       });
-  }, [value, mode, workspaceId, versionId, text, invalidatePreview]);
+  }, [value, mode, equipmentId, equipmentMode, workspaceId, versionId, text, invalidatePreview]);
 
   let state: E47ScreenState | undefined;
   if (load.kind === 'loading') state = { kind: 'loading', title: text.loading };
@@ -187,6 +231,22 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
         value={value}
         onValueChange={onValueChange}
         valueError={valueError}
+        equipment={
+          profiles.length > 0
+            ? {
+                label: text.equipment,
+                noneLabel: text.noEquipment,
+                modeLabel: text.equipmentMode,
+                targetModeLabel: text.targetMode,
+                ratioModeLabel: text.ratioMode,
+                options: profiles.map((p) => ({ value: p.id, label: p.name ?? p.id })),
+                value: equipmentId,
+                onChange: onEquipmentChange,
+                mode: equipmentMode,
+                onModeChange: onEquipmentModeChange,
+              }
+            : undefined
+        }
         previewLabel={text.preview}
         onPreview={onPreview}
         isPreviewing={isPreviewing}
