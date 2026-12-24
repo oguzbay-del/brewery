@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/errors';
 import { InventoryReadView, type InventoryLabels } from './InventoryReadView';
 import * as api from './api';
+import { setLocale } from '../i18n/locale';
 
 vi.mock('./api');
 
@@ -111,10 +112,22 @@ beforeEach(() => {
 });
 
 describe('InventoryReadView', () => {
+  it('writes amounts in the number format of the locale, the warning with its unit', async () => {
+    setLocale('tr');
+    vi.mocked(api.getTotals).mockResolvedValue({
+      items: [{ ...totals.items[0]!, quantity: -1234.5, unit: 'kg' }],
+      warnings: [{ ...totals.warnings[0]!, quantity: -1234.5 }],
+    });
+    render(<InventoryReadView workspaceId="workspace-a" canRead labels={labels} />);
+    await screen.findByText('Negative stock');
+    expect(screen.getAllByText('Cascade: -1.234,5 kg')).toHaveLength(2);
+    setLocale('en');
+  });
+
   it('shows server quantities, units and warnings without prices, and loads details', async () => {
     render(<InventoryReadView workspaceId="workspace-a" canRead labels={labels} />);
     expect(await screen.findByText('Negative stock')).toBeInTheDocument();
-    expect(screen.getByText('Cascade: -2 kg')).toBeInTheDocument();
+    expect(screen.getAllByText('Cascade: -2 kg')).toHaveLength(2); // warning and total
     expect(await screen.findByText('Cascade — L1: -2 kg')).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Select ingredient: Cascade' }));
     expect(await screen.findByText('US')).toBeInTheDocument();
@@ -322,7 +335,7 @@ describe('InventoryReadView', () => {
     fireEvent.click(await within(inventory).findByRole('button', { name: 'Retry' }));
     fireEvent.click(within(lots).getByRole('button', { name: 'Retry' }));
     fireEvent.click(await within(ingredients).findByRole('button', { name: 'Retry' }));
-    expect(await within(inventory).findByText('Cascade: -2 kg')).toBeInTheDocument();
+    expect(await within(inventory).findAllByText('Cascade: -2 kg')).toHaveLength(2);
     expect(await within(lots).findByText('Cascade — L1: -2 kg')).toBeInTheDocument();
     fireEvent.click(
       await within(ingredients).findByRole('button', { name: 'Select ingredient: Cascade' }),
@@ -408,7 +421,7 @@ describe('InventoryReadView', () => {
     await waitFor(() =>
       expect(api.getTotals).toHaveBeenCalledWith('workspace-b', expect.any(AbortSignal)),
     );
-    expect(screen.queryByText('Cascade: -2 kg')).not.toBeInTheDocument();
+    expect(screen.queryAllByText('Cascade: -2 kg')).toHaveLength(0);
     view.rerender(<InventoryReadView workspaceId="workspace-b" canRead={false} labels={labels} />);
     expect(screen.getByText('Unavailable')).toBeInTheDocument();
     expect(screen.queryByText('Cascade')).not.toBeInTheDocument();
