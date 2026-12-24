@@ -43,6 +43,30 @@ struct OperatorBoardLiveServiceTests {
         #expect(board.isEmpty)
     }
 
+    @Test func staleReadingComesFromTheServerFields() async throws {
+        let transport = BoardReadTransport(json: """
+        {"columns":[{"stage":"fermenting","batches":[
+          {"batch_id":"0192f1c0-7a3b-7000-8000-0000000000a1","recipe_name":"Pale Ale","day":2,
+           "vessel":{"id":"0192f1c0-7a3b-7000-8000-000000000011","name":"FV-1"},"next_step":null,
+           "last_reading_at":"2026-01-02T08:20:00Z","reading_stale":true},
+          {"batch_id":"0192f1c0-7a3b-7000-8000-0000000000a2","recipe_name":"Stout","day":1,
+           "vessel":{"id":"0192f1c0-7a3b-7000-8000-000000000012","name":"FV-2"},"next_step":null,
+           "last_reading_at":"2026-01-02T08:20:00Z","reading_stale":false},
+          {"batch_id":"0192f1c0-7a3b-7000-8000-0000000000a3","recipe_name":"Lager","day":0,
+           "vessel":null,"next_step":null,
+           "last_reading_at":"2026-01-02T10:20:00+02:00","reading_stale":true},
+          {"batch_id":"0192f1c0-7a3b-7000-8000-0000000000a4","recipe_name":"Pils","day":0,
+           "vessel":null,"next_step":null}
+        ]}],"unassigned_vessels":[]}
+        """)
+        let board = try await makeService(transport).board()
+        let lastReading = ISO8601DateFormatter().date(from: "2026-01-02T08:20:00Z")
+
+        #expect(lastReading != nil)
+        #expect(board.tanks.map(\.staleReadingAt) == [lastReading, nil, lastReading, nil])
+        #expect(board.tanks.count == 4)
+    }
+
     @Test func permissionFailureKeepsServerRequestID() async {
         let json = #"{"code":"forbidden","status":403,"title":"Forbidden","request_id":"board-403"}"#
         let transport = BoardReadTransport(json: json, status: .forbidden)
@@ -50,6 +74,16 @@ struct OperatorBoardLiveServiceTests {
         await #expect(throws: error) {
             try await makeService(transport).board()
         }
+    }
+
+    @Test func staleTextCarriesTheReadingTime() {
+        let reading = Date(timeIntervalSince1970: 1_767_342_000)
+        let time = reading.formatted(.dateTime.hour().minute())
+
+        #expect(OperatorText.dataStale(reading, locale: .tr).contains(time))
+        #expect(OperatorText.dataStale(reading, locale: .en).contains(time))
+        #expect(OperatorText.turkish["data_stale"] == "Veri eski · {time}")
+        #expect(OperatorText.english["data_stale"] == "Data is old · {time}")
     }
 
     private func makeService(_ transport: BoardReadTransport) -> OperatorBoardLiveService {

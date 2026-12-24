@@ -45,10 +45,19 @@ private struct WireBoardBatch: Decodable {
     let vessel: WireBoard.Vessel?
     let day: Int
     let nextStep: String?
+    let lastReadingAt: String?
+    let readingStale: Bool?
 
     var rowID: String {
         if let vessel { return "batch:\(id):vessel:\(vessel.id)" }
         return "batch:\(id)"
+    }
+
+    /// The time of the last reading when the server marks the reading as old.
+    /// A missing `reading_stale` field means "not stale". The server decides.
+    var staleReadingAt: Date? {
+        guard readingStale == true, let lastReadingAt else { return nil }
+        return WireTimestamp.date(lastReadingAt)
     }
 
     enum CodingKeys: String, CodingKey {
@@ -56,6 +65,19 @@ private struct WireBoardBatch: Decodable {
         case name = "recipe_name"
         case vessel, day
         case nextStep = "next_step"
+        case lastReadingAt = "last_reading_at"
+        case readingStale = "reading_stale"
+    }
+}
+
+/// Server times are RFC 3339, with or without fractional seconds.
+private enum WireTimestamp {
+    static func date(_ text: String) -> Date? {
+        let plain = ISO8601DateFormatter()
+        if let date = plain.date(from: text) { return date }
+        let fractional = ISO8601DateFormatter()
+        fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return fractional.date(from: text)
     }
 }
 
@@ -95,7 +117,8 @@ private struct WireBoard: Decodable {
                         ),
                     ],
                     task: batch.nextStep,
-                    alertPriority: nil
+                    alertPriority: nil,
+                    staleReadingAt: batch.staleReadingAt
                 )
             }
         }
