@@ -159,6 +159,7 @@ Duplicates in the current code (to merge in UIQ-13):
 1. Report mode: the job runs and shows the result. It is not a required check.
 2. After 1 day (1 gün) of stability, the owner makes it a required check in branch protection. Sahip kararı (Oğuz, 2026-12-05): kalıcı; kaynak #804 yorumu.
 3. Do not change the current security and merge rules.
+4. iPad exception (owner decision, Oğuz, 2026-12-23): the job `ipad-visual` in `.github/workflows/ios.yml` runs only on a manual start (`workflow_dispatch`), because macOS runners are scarce. It stays in report mode and is not a required check. Before the merge of a pull request that changes iPad screens, start the workflow `ios` on its branch and read the report. The main iOS job is not changed.
 
 ## 8. Acceptance criteria for a critical screen
 
