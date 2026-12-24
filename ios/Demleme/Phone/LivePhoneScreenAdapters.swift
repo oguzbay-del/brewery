@@ -340,7 +340,7 @@ struct LivePhoneE22Loader: PhonePresentationLoading {
 
 /// E15 (`pane-bs`) on the iPhone: `batch_summary` with the server values. The tasting note opens
 /// from the batch menu (`TastingNoteView`). The calibration suggestion is a separate section
-/// (`PhoneCalibrationSection`), so this list has no action.
+/// (`CalibrationSuggestionSection`), so this list has no action.
 struct LivePhoneE15Loader: PhonePresentationLoading {
     let service: any IPadE15BatchSummaryService
     let batchID: String

@@ -26,12 +26,12 @@ private let updated = QueuedTransport.Reply(body: """
 """)
 
 @MainActor
-private func model(_ transport: QueuedTransport) -> PhoneCalibrationModel {
-    let service = LivePhoneCalibrationService(
+private func model(_ transport: QueuedTransport) -> CalibrationSuggestionModel {
+    let service = LiveCalibrationSuggestionService(
         api: transport.api,
         workspace: WorkspaceResolver(api: transport.api)
     )
-    return PhoneCalibrationModel(batchID: "batch-1", service: service)
+    return CalibrationSuggestionModel(subject: .batch("batch-1"), service: service)
 }
 
 private func writes(_ transport: QueuedTransport) async -> [QueuedTransport.Request] {
@@ -39,8 +39,8 @@ private func writes(_ transport: QueuedTransport) async -> [QueuedTransport.Requ
 }
 
 @MainActor
-@Suite("Phone calibration suggestion (E54)")
-struct PhoneCalibrationTests {
+@Suite("Calibration suggestion (E54)")
+struct CalibrationSuggestionTests {
     @Test("The values are the server values and nothing is written without a confirmation")
     func showsSuggestionAndWaits() async {
         let transport = QueuedTransport([session(), suggestion()])
@@ -49,7 +49,7 @@ struct PhoneCalibrationTests {
         await calibration.load()
         calibration.requestAcceptance()
 
-        #expect(calibration.offer == PhoneCalibrationOffer(
+        #expect(calibration.offer == CalibrationOffer(
             equipmentID: "eq-1", equipmentVersion: 3, currentPct: 72, suggestedPct: 68.4, batchesUsed: 3
         ))
         #expect(calibration.mayEdit)
@@ -164,6 +164,29 @@ struct PhoneCalibrationTests {
         #expect(calibration.notice == .notSaved)
         #expect(calibration.offer?.equipmentVersion == 3)
         #expect(calibration.mayEdit)
+    }
+
+    @Test("The iPad reads the suggestion of the equipment and accepts it the same way")
+    func equipmentSuggestion() async throws {
+        let transport = QueuedTransport([session(), suggestion(), updated, suggestion(version: 4, can: false)])
+        let service = LiveCalibrationSuggestionService(
+            api: transport.api, workspace: WorkspaceResolver(api: transport.api)
+        )
+        let calibration = CalibrationSuggestionModel(subject: .equipment("eq-1"), service: service)
+        await calibration.load()
+        let path = await transport.requests.last?.path
+        #expect(path == "/v1/workspaces/ws-1/equipment/eq-1/calibration-suggestion")
+
+        calibration.requestAcceptance()
+        let before = await writes(transport)
+        #expect(before.isEmpty)
+        await calibration.coordinator.confirm()
+
+        let sent = await writes(transport)
+        let write = try #require(sent.first)
+        #expect(write.ifMatch == "\"3\"")
+        #expect(try write.json()["efficiency_pct"] as? Double == 68.4)
+        #expect(calibration.notice == .updated)
     }
 
     @Test("A failed read offers a retry; a forbidden read shows nothing")

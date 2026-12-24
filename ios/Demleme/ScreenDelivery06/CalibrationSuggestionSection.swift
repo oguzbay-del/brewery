@@ -1,16 +1,19 @@
 import SwiftUI
 
-/// E54 (`pane-cl`) on the iPhone: the server suggestion in the batch summary, with one accept
-/// action. There is no calibration list and no editor on the iPhone.
-struct PhoneCalibrationSection: View {
-    let model: PhoneCalibrationModel
+/// E54 (`pane-cl`): the server suggestion with one accept action. The iPhone shows it in the
+/// batch summary, the iPad on the calibration screen.
+struct CalibrationSuggestionSection: View {
+    let model: CalibrationSuggestionModel
+    var idPrefix = "phone.e15"
+    /// Shown when the server has no suggestion; `nil` shows no section then.
+    var emptyText: String?
 
     var body: some View {
-        if model.isVisible {
+        if model.isVisible || (model.hasLoaded && emptyText != nil) {
             Section(UiText.text("calibration.title")) {
                 if let notice = model.notice {
                     Text(UiText.text(notice.textKey))
-                        .accessibilityIdentifier("phone.e15.calibration.notice")
+                        .accessibilityIdentifier("\(idPrefix).calibration.notice")
                 }
                 if let offer = model.offer {
                     values(offer)
@@ -20,14 +23,17 @@ struct PhoneCalibrationSection: View {
                     Button(UiText.text("search.retry")) {
                         Task { await model.load() }
                     }
-                    .accessibilityIdentifier("phone.e15.calibration.retry")
+                    .accessibilityIdentifier("\(idPrefix).calibration.retry")
+                } else if model.notice == nil, let emptyText {
+                    Text(emptyText)
+                        .foregroundStyle(DemlemeColor.label2)
                 }
             }
         }
     }
 
     @ViewBuilder
-    private func values(_ offer: PhoneCalibrationOffer) -> some View {
+    private func values(_ offer: CalibrationOffer) -> some View {
         LabeledContent(
             UiText.text("calibration.current_efficiency"),
             value: LiveCalibrationService.percent(offer.currentPct)
@@ -46,7 +52,7 @@ struct PhoneCalibrationSection: View {
                 model.requestAcceptance()
             }
             .disabled(model.coordinator.pendingActionID != nil)
-            .accessibilityIdentifier("phone.e15.action.calibration")
+            .accessibilityIdentifier("\(idPrefix).action.calibration")
         } else if model.notice != .noPermission {
             Text(UiText.text("calibration.no_permission"))
                 .foregroundStyle(DemlemeColor.label2)
@@ -55,8 +61,8 @@ struct PhoneCalibrationSection: View {
 }
 
 /// The confirmation step. The profile does not change without it.
-struct PhoneCalibrationConfirmation: ViewModifier {
-    let model: PhoneCalibrationModel?
+struct CalibrationConfirmation: ViewModifier {
+    let model: CalibrationSuggestionModel?
 
     func body(content: Content) -> some View {
         content.alert(

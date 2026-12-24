@@ -88,7 +88,7 @@ struct RecipeBatchRoute: View {
                             loader: LivePhoneE15Loader(service: service, batchID: item.id),
                             calibration: PhoneCalibrationSource(
                                 batchID: item.id,
-                                service: LivePhoneCalibrationService(api: live.api, workspace: live.workspace)
+                                service: LiveCalibrationSuggestionService(api: live.api, workspace: live.workspace)
                             )
                         )
                     }

@@ -24,7 +24,7 @@ struct PhoneE15Presentation: Equatable {
 struct PhoneE15CompactView: View {
     let presentation: PhoneE15Presentation
     let onAction: (PhoneCompactAction) -> Void
-    var calibration: PhoneCalibrationModel?
+    var calibration: CalibrationSuggestionModel?
 
     private let rootID = "phone.e15"
 
@@ -46,7 +46,7 @@ struct PhoneE15CompactView: View {
             }
 
             if let calibration {
-                PhoneCalibrationSection(model: calibration)
+                CalibrationSuggestionSection(model: calibration)
             }
 
             if !presentation.actions.isEmpty {
@@ -69,7 +69,7 @@ struct PhoneE15CompactView: View {
             }
         }
         .listStyle(.insetGrouped)
-        .modifier(PhoneCalibrationConfirmation(model: calibration))
+        .modifier(CalibrationConfirmation(model: calibration))
         .navigationTitle(presentation.title)
         .accessibilityIdentifier("\(rootID).screen")
     }
