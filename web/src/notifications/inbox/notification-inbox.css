@@ -4,6 +4,10 @@
   gap: var(--space-3);
 }
 
+.notification-inbox {
+  container-type: inline-size;
+}
+
 .notification-inbox__header p,
 .notification-inbox__list span,
 .notification-inbox__list time,
@@ -90,7 +94,8 @@
   gap: var(--space-1);
 }
 
-@media (max-width: 720px) {
+/* The width of the content column, not of the window: the sidebar takes part of the window. */
+@container (max-width: 40rem) {
   .notification-inbox__layout {
     grid-template-columns: minmax(0, 1fr);
   }

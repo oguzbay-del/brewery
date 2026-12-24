@@ -277,86 +277,88 @@ export function ConnectedAppsScreen({ labels, locale }: ConnectedAppsScreenProps
       ) : null}
 
       {!loading && !error && apps.length > 0 ? (
-        <table className="connected-apps__table">
-          <thead>
-            <tr>
-              <th scope="col">{labels.appName}</th>
-              <th scope="col">{labels.workspace}</th>
-              <th scope="col">{labels.scopes}</th>
-              <th scope="col">{labels.lastUsed}</th>
-              <th scope="col">
-                <span className="connected-apps__visually-hidden">{labels.remove}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {apps.map((app) => {
-              const fields = appFields(app);
-              const grantId = getGrantId(app);
-              const lastUsed = formatLastUsed(fields.last_used_at, locale);
-              const isConfirming = confirmingId === grantId;
-              const isRemoving = removingId === grantId;
+        <div className="connected-apps__table-frame">
+          <table className="connected-apps__table">
+            <thead>
+              <tr>
+                <th scope="col">{labels.appName}</th>
+                <th scope="col">{labels.workspace}</th>
+                <th scope="col">{labels.scopes}</th>
+                <th scope="col">{labels.lastUsed}</th>
+                <th scope="col">
+                  <span className="connected-apps__visually-hidden">{labels.remove}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {apps.map((app) => {
+                const fields = appFields(app);
+                const grantId = getGrantId(app);
+                const lastUsed = formatLastUsed(fields.last_used_at, locale);
+                const isConfirming = confirmingId === grantId;
+                const isRemoving = removingId === grantId;
 
-              return (
-                <tr key={grantId}>
-                  <td>{fields.client_name ?? ''}</td>
-                  <td>{fields.workspace_name ?? ''}</td>
-                  <td>
-                    <ul className="connected-apps__scopes">
-                      {scopeNames(fields.scopes).map((scope) => (
-                        <li key={scope}>{labels.scopeName?.(scope) ?? scope}</li>
-                      ))}
-                    </ul>
-                  </td>
-                  <td>{lastUsed ?? labels.neverUsed}</td>
-                  <td>
-                    <div className="connected-apps__actions">
-                      {isConfirming ? (
-                        <>
-                          <button
-                            className="connected-apps__button connected-apps__button--danger"
-                            type="button"
-                            disabled={isRemoving}
-                            onClick={() => {
-                              void handleConfirmRemove(grantId);
-                            }}
-                          >
-                            {isRemoving ? labels.removing : labels.confirm}
-                          </button>
+                return (
+                  <tr key={grantId}>
+                    <td>{fields.client_name ?? ''}</td>
+                    <td>{fields.workspace_name ?? ''}</td>
+                    <td>
+                      <ul className="connected-apps__scopes">
+                        {scopeNames(fields.scopes).map((scope) => (
+                          <li key={scope}>{labels.scopeName?.(scope) ?? scope}</li>
+                        ))}
+                      </ul>
+                    </td>
+                    <td>{lastUsed ?? labels.neverUsed}</td>
+                    <td>
+                      <div className="connected-apps__actions">
+                        {isConfirming ? (
+                          <>
+                            <button
+                              className="connected-apps__button connected-apps__button--danger"
+                              type="button"
+                              disabled={isRemoving}
+                              onClick={() => {
+                                void handleConfirmRemove(grantId);
+                              }}
+                            >
+                              {isRemoving ? labels.removing : labels.confirm}
+                            </button>
+                            <button
+                              className="connected-apps__button"
+                              type="button"
+                              disabled={isRemoving}
+                              ref={cancelButtonRef}
+                              onClick={() => handleCancelRemove(grantId)}
+                            >
+                              {labels.cancel}
+                            </button>
+                          </>
+                        ) : (
                           <button
                             className="connected-apps__button"
                             type="button"
-                            disabled={isRemoving}
-                            ref={cancelButtonRef}
-                            onClick={() => handleCancelRemove(grantId)}
+                            disabled={removingId !== null}
+                            ref={(element) => {
+                              if (element) {
+                                removeButtonRefs.current.set(grantId, element);
+                              } else {
+                                removeButtonRefs.current.delete(grantId);
+                              }
+                            }}
+                            onClick={() => handleStartRemove(grantId)}
                           >
-                            {labels.cancel}
+                            {labels.remove}
                           </button>
-                        </>
-                      ) : (
-                        <button
-                          className="connected-apps__button"
-                          type="button"
-                          disabled={removingId !== null}
-                          ref={(element) => {
-                            if (element) {
-                              removeButtonRefs.current.set(grantId, element);
-                            } else {
-                              removeButtonRefs.current.delete(grantId);
-                            }
-                          }}
-                          onClick={() => handleStartRemove(grantId)}
-                        >
-                          {labels.remove}
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : null}
 
       {!loading && !error && mcpUrl && labels.agent ? (

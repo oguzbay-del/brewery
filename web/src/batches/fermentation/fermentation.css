@@ -136,6 +136,7 @@
 }
 
 .fermentation-chart {
+  container-type: inline-size;
   display: grid;
   gap: var(--space-3);
   padding: var(--space-4);
@@ -173,6 +174,13 @@
 .fermentation-chart__axis text {
   fill: var(--label2);
   font-size: 11px;
+}
+
+/* The drawing scales with its column; in a narrow column 11 units are about 7 px of text. */
+@container (max-width: 36rem) {
+  .fermentation-chart__axis text {
+    font-size: 16px;
+  }
 }
 
 .fermentation-chart__band rect,
