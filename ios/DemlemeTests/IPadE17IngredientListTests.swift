@@ -62,7 +62,7 @@ private actor FakeIngredientEditor: RecipeEditorService {
         throw RecipeEditorServiceError.unreadableResponse
     }
 
-    func calculate(versionID _: String) async throws -> [RecipeFigure] {
+    func calculate(versionID _: String) async throws -> RecipeCalculation {
         throw RecipeEditorServiceError.unreadableResponse
     }
 }

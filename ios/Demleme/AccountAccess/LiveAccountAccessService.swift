@@ -92,18 +92,31 @@ struct LiveAccountAccessService: AccountAccessService {
         provider: String,
         idToken: String?,
         nonce: String?,
-        emailToken: String?
+        emailToken: String?,
+        expectedEmail: String?
     ) async throws -> AccountIdentity {
         let capture = APIResponseCapture()
+        let body = Components.Schemas.LinkIdentityRequest(
+            expected_email: expectedEmail,
+            id_token: idToken,
+            nonce: nonce,
+            provider: provider,
+            token: emailToken
+        )
+        do {
+            return try await link(body, capture: capture)
+        } catch {
+            if let refusal = EmailLinkRefusal(errorBody: capture.errorBody) { throw refusal }
+            throw error
+        }
+    }
+
+    private func link(
+        _ body: Components.Schemas.LinkIdentityRequest,
+        capture: APIResponseCapture
+    ) async throws -> AccountIdentity {
         let output = try await APIClient.capturing(capture) {
-            try await api.client.me_identities_link(
-                .init(body: .json(.init(
-                    id_token: idToken,
-                    nonce: nonce,
-                    provider: provider,
-                    token: emailToken
-                )))
-            )
+            try await api.client.me_identities_link(.init(body: .json(body)))
         }
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
         // The answer has a replacement session and the server closes the old one.

@@ -114,6 +114,9 @@ struct PhoneMoreView: View {
                         access: LiveSupportAccessService(api: live.api, workspace: live.workspace)
                     )
                 }
+                link(.e62, systemImage: "person.badge.key") {
+                    AccountLinkingScreen(api: live.api, sections: AccountLinkingScreen.phoneSections)
+                }
                 link(.e48, systemImage: "person.crop.circle") {
                     PhoneE48CompactView(makeClient: { live.api })
                 }
@@ -171,6 +174,7 @@ enum PhoneMoreScreen: String, CaseIterable, Sendable {
     case e49
     case e50
     case e61
+    case e62
     case e63
 }
 

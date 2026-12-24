@@ -95,7 +95,7 @@ struct PhoneActionCoordinatorTests {
         let suggestion = PhoneCalibrationSuggestion(
             id: "calibration-1",
             summary: "Apply the suggestion from the last 3 batches.",
-            batchCount: 3
+            canSuggest: true
         )
 
         coordinator.requestCalibrationAcceptance(
@@ -116,14 +116,14 @@ struct PhoneActionCoordinatorTests {
         #expect(gate.calls == 1)
     }
 
-    @Test("A one-batch suggestion does not show a confirmation")
-    func oneBatchSuggestionIsIgnored() {
+    @Test("A suggestion that the server does not allow does not show a confirmation")
+    func refusedSuggestionIsIgnored() {
         let coordinator = PhoneActionCoordinator()
         let gate = ActionGate()
         let suggestion = PhoneCalibrationSuggestion(
             id: "calibration-1",
             summary: "Too few batches.",
-            batchCount: 1
+            canSuggest: false
         )
 
         coordinator.requestCalibrationAcceptance(

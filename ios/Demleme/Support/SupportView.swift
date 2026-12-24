@@ -96,6 +96,9 @@ struct SupportView: View {
             }
         }
         .background(DemlemeColor.bg.ignoresSafeArea())
+        // `.contain` keeps the identifiers of the buttons and rows inside.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("screen.e63")
     }
 
     @ViewBuilder

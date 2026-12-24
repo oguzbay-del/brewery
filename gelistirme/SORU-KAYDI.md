@@ -152,6 +152,12 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Karar (otomatik kabul, tam yetki 24.12.2026):** Kabul eylemi (web ve iPad) yalnız K62'nin birinci tanımından gelen öneriyi `equipment_update` ve `If-Match` ile yazar; öneri `GET .../equipment/{id}/calibration-suggestion` ile okunur (kurallar `batch_calibration_suggestion` ile aynı). Elle ölçüm (`equipment_calibrate`) "kazan verimi" adıyla bilgi olarak kalır ve profile yazılmaz: kazan verimi tarif verimi değildir, yazılırsa tarif tahminlerini (OG, ABV) düşürür. 412 gelirse öneri yeniden okunur ve gösterilir; kendiliğinden uygulanmaz.
 - **Geri alınabilir:** elle ölçüme ayrı bir profil alanı ya da dönüştürülmüş bir öneri sonradan eklenebilir.
 
+## 2026-12-24: K64, iPhone'da giriş yöntemleri ve e-posta ekleme (#1329, #1515, E62)
+
+- **Karar (otomatik kabul, tam yetki 24.12.2026):** iPhone giriş yöntemlerini (e-posta, Apple, bağlı yöntemler, geçiş anahtarları) Daha fazla listesinde ayrı bir satırda gösterir; E48 yalnız oturumları gösterir. E-posta bağlantısı hesaba yalnız bu cihazda oturum açıkken istenen adres için eklenir: istemci adresi `expected_email` ile gönderir, sunucu belirtecin adresiyle karşılaştırır ve uyuşmazsa hiçbir şey yazmaz (422 `email_mismatch`).
+- **Geri alınabilir:** iPhone satırı kaldırılabilir; `expected_email` sözleşmede isteğe bağlıdır.
+
+
 ## 2026-12-24: K34 güncellemesi, hesap silme iPhone'da da var
 
 - **Karar (Oğuz, 24.12.2026, Claude oturumu):** "K34: hesap silmeyi iPhone'a da ekle ve gelistirme/SORU-KAYDI.md'ye yaz." K34'ün "hesap silme iPhone'da yok" kısmı geçersizdir. Oturum listesi ve oturum kapatma kısmı aynı kalır.

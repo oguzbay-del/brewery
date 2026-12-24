@@ -5,6 +5,8 @@ struct ScanView: View {
     let store: ScanStore
     let batch: BatchScanStore
     let modules: ModulesStore
+    /// False in the cover of a scan request: a second request must not stop its camera.
+    var releasesCamera = true
     @State private var cameraOn = false
     @State private var batchMode = false
 
@@ -12,7 +14,7 @@ struct ScanView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
                 if batchMode {
-                    BatchScanView(store: batch, modules: modules)
+                    BatchScanView(store: batch, modules: modules, releasesCamera: releasesCamera)
                     Button(UiText.text("scan.batch_close")) { batchMode = false }
                         .accessibilityIdentifier("scan.batch_close")
                 } else {
@@ -22,6 +24,10 @@ struct ScanView: View {
             .padding(DemlemeMetric.space4)
         }
         .task { await store.loadPermissions() }
+        // The cover of a scan request (#391) needs the camera: only one screen can use it.
+        .onChange(of: ScanLaunch.shared.isPending) { _, isPending in
+            if isPending, releasesCamera { cameraOn = false }
+        }
     }
 
     @ViewBuilder

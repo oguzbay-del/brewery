@@ -165,7 +165,7 @@ struct IPadRecipeEditorView: View {
         } else {
             VStack(spacing: 0) {
                 ForEach(lines) { line in
-                    RecipeLineRow(section: section, line: line)
+                    RecipeLineRow(section: section, line: line, sharePct: store.share(of: line, in: section))
                         .padding(.vertical, DemlemeMetric.space2)
                         .contentShape(Rectangle())
                         .onTapGesture {
