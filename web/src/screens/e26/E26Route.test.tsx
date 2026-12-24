@@ -266,14 +266,14 @@ describe('E26Route', () => {
 
   it('shows the Turkish name of each known batch status and keeps an unknown code', () => {
     const tr = e26Titles('tr');
-    expect(tr.batchStatus('planned')).toBe('Planlandı');
-    expect(tr.batchStatus('brewing')).toBe('Demleme');
-    expect(tr.batchStatus('fermenting')).toBe('Fermantasyon');
-    expect(tr.batchStatus('conditioning')).toBe('Olgunlaştırma');
-    expect(tr.batchStatus('packaging')).toBe('Paketleme');
+    expect(tr.batchStatus('planned')).toBe('Planlı');
+    expect(tr.batchStatus('brewing')).toBe('Demlemede');
+    expect(tr.batchStatus('fermenting')).toBe('Fermantasyonda');
+    expect(tr.batchStatus('conditioning')).toBe('Olgunlaşmada');
+    expect(tr.batchStatus('packaging')).toBe('Paketlemede');
     expect(tr.batchStatus('completed')).toBe('Tamamlandı');
-    expect(tr.batchStatus('cancelled')).toBe('İptal edildi');
+    expect(tr.batchStatus('cancelled')).toBe('İptal');
     expect(tr.batchStatus('mystery_status')).toBe('mystery_status');
-    expect(e26Titles('en').batchStatus('fermenting')).toBe('fermenting');
+    expect(e26Titles('en').batchStatus('fermenting')).toBe('Fermenting');
   });
 });

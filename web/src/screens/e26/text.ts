@@ -106,17 +106,25 @@ const trNames: Record<string, string> = {
   status_counts: 'Duruma göre partiler',
 };
 
-// English batch status names are the codes that the server sends.
-const enStatuses: Record<string, string> = {};
+// The same names as on the production tour (E45).
+const enStatuses: Record<string, string> = {
+  planned: 'Planned',
+  brewing: 'Brewing',
+  fermenting: 'Fermenting',
+  conditioning: 'Conditioning',
+  packaging: 'Packaging',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
 
 const trStatuses: Record<string, string> = {
-  planned: 'Planlandı',
-  brewing: 'Demleme',
-  fermenting: 'Fermantasyon',
-  conditioning: 'Olgunlaştırma',
-  packaging: 'Paketleme',
+  planned: 'Planlı',
+  brewing: 'Demlemede',
+  fermenting: 'Fermantasyonda',
+  conditioning: 'Olgunlaşmada',
+  packaging: 'Paketlemede',
   completed: 'Tamamlandı',
-  cancelled: 'İptal edildi',
+  cancelled: 'İptal',
 };
 
 export type E26Titles = {

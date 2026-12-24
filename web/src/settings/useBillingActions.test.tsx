@@ -30,16 +30,13 @@ function portalResult(): PortalResult {
 }
 
 beforeEach(() => {
-  Object.defineProperty(window.location, 'assign', {
-    configurable: true,
-    writable: true,
-    value: assign,
-  });
+  // jsdom does not allow a new `location.assign`; the hook reads only this property.
+  vi.stubGlobal('location', { assign });
 });
 
 afterEach(() => {
   cleanup();
-  Reflect.deleteProperty(window.location, 'assign');
+  vi.unstubAllGlobals();
   checkout.mockReset();
   portal.mockReset();
   problem.mockReset();
