@@ -25,6 +25,7 @@ import { listRecipeWizardOptions, type RecipeWizardOptions } from '../../recipes
 import {
   RecipeVersionReader,
   type RecipeVersionReaderLabels,
+  type NumberPrecision,
   type RecipeVersionReaderStock,
 } from '../../recipes/editor/RecipeVersionReader';
 import { RecipeDetailLinks } from '../../shell/RecipeDetailLinks';
@@ -116,10 +117,6 @@ interface CalculationValues {
   abv_pct?: unknown;
 }
 
-function oneDecimal(value: unknown): unknown {
-  return typeof value === 'number' ? Math.round(value * 10) / 10 : value;
-}
-
 function CalculationResult({
   result,
   text,
@@ -132,11 +129,11 @@ function CalculationResult({
   if (typeof result !== 'object' || result === null) return null;
   const values = result as CalculationValues;
   // IBU and SRM show one decimal, as in the target adjust panel; the server value stays unchanged.
-  const rows: [string, unknown][] = [
-    [labels.originalGravity, values.og_sg],
-    [labels.finalGravity, values.fg_sg],
-    [labels.bitterness, oneDecimal(values.ibu)],
-    [labels.color, oneDecimal(values.color_srm)],
+  const rows: [string, unknown, NumberPrecision?][] = [
+    [labels.originalGravity, values.og_sg, 'gravity'],
+    [labels.finalGravity, values.fg_sg, 'gravity'],
+    [labels.bitterness, values.ibu, 'tenth'],
+    [labels.color, values.color_srm, 'tenth'],
     [labels.alcohol, values.abv_pct],
   ];
   return (
@@ -144,11 +141,11 @@ function CalculationResult({
       <h2>{text.calculationHeading}</h2>
       <p>{text.calculationSource}</p>
       <dl>
-        {rows.map(([label, value]) =>
+        {rows.map(([label, value, precision]) =>
           typeof value === 'number' ? (
             <div key={label}>
               <dt>{label}</dt>
-              <dd>{labels.formatNumber(value)}</dd>
+              <dd>{labels.formatNumber(value, precision)}</dd>
             </div>
           ) : null,
         )}

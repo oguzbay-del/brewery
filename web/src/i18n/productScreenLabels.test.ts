@@ -60,6 +60,17 @@ describe('product screen labels', () => {
     );
   });
 
+  it.each(['tr', 'en'] as const)('formats %s calculation values with their precision', (locale) => {
+    const { formatNumber } = recipeVersionReaderLabels((key, params) =>
+      translate(key, locale, params),
+    );
+    const mark = locale === 'tr' ? ',' : '.';
+
+    expect(formatNumber(1.05, 'gravity')).toBe(`1${mark}050`);
+    expect(formatNumber(38.127456, 'tenth')).toBe(`38${mark}1`);
+    expect(formatNumber(4.125)).toBe(`4${mark}125`);
+  });
+
   it.each(['tr', 'en'] as const)('builds the %s labels of the catalog screens', (locale) => {
     const text = (key: TextKey, params: Record<string, string | number> = {}): string =>
       translate(key, locale, params);
