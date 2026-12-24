@@ -28,8 +28,9 @@ final class IPadVisualUITests: XCTestCase {
         ]
         if gallery { app.launchArguments.append("-KitGallery") }
         app.launchEnvironment["GRISTORA_UITEST_MODULES"] = "core:on,production:on"
-        app.launch()
+        // Before the launch: a rotation after it leaves system containers with the old height.
         XCUIDevice.shared.orientation = orientation
+        app.launch()
         return app
     }
 
@@ -214,8 +215,9 @@ extension IPadVisualUITests {
         } else {
             app.launchArguments.append("-IPadE01E10")
         }
-        app.launch()
+        // Before the launch: a rotation after it leaves system containers with the old height.
         XCUIDevice.shared.orientation = orientation
+        app.launch()
         return app
     }
 

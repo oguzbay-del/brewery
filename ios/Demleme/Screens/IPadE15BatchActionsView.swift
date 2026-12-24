@@ -105,20 +105,26 @@ struct IPadE15BatchActionsView: View {
                 .accessibilityIdentifier("e15.next_stage")
             }
             if IPadE15Stage.canCancel(stage) {
-                Button(E15ActionText.text("cancel_batch"), role: .destructive) { confirmsCancel = true }
-                    .frame(minHeight: 44)
-                    .disabled(store.isSaving)
-                    .accessibilityIdentifier("e15.cancel")
-                    .confirmationDialog(
-                        E15ActionText.text("cancel_confirm"),
-                        isPresented: $confirmsCancel,
-                        titleVisibility: .visible
-                    ) {
-                        Button(E15ActionText.text("cancel_batch"), role: .destructive) {
-                            Task { await store.move(to: "cancelled") }
-                        }
-                        Button(E15ActionText.text("keep_batch"), role: .cancel) {}
+                Button(role: .destructive) {
+                    confirmsCancel = true
+                } label: {
+                    // The system destructive red is below 4.5:1 on `bg`.
+                    Text(E15ActionText.text("cancel_batch"))
+                        .foregroundStyle(store.isSaving ? DemlemeColor.label2 : DemlemeColor.red)
+                }
+                .frame(minHeight: 44)
+                .disabled(store.isSaving)
+                .accessibilityIdentifier("e15.cancel")
+                .confirmationDialog(
+                    E15ActionText.text("cancel_confirm"),
+                    isPresented: $confirmsCancel,
+                    titleVisibility: .visible
+                ) {
+                    Button(E15ActionText.text("cancel_batch"), role: .destructive) {
+                        Task { await store.move(to: "cancelled") }
                     }
+                    Button(E15ActionText.text("keep_batch"), role: .cancel) {}
+                }
             }
         }
     }

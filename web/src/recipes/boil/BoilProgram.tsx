@@ -69,12 +69,12 @@ function formatMeasurement(
   maximumFractionDigits?: number,
 ): string {
   const formatted = formatNumber(value, locale, maximumFractionDigits);
-  return formatted ? `${formatted} ${unit}` : fallback;
+  return formatted ? `${formatted}\u00A0${unit}` : fallback;
 }
 
 function amount(hop: HopLine, labels: BoilProgramLabels, locale?: string): string {
   const value = formatNumber(hop.amount_kg * 1000, locale);
-  return value ? `${value} ${labels.massUnit}` : labels.noValue;
+  return value ? `${value}\u00A0${labels.massUnit}` : labels.noValue;
 }
 
 function BoilHopTable({
@@ -117,8 +117,10 @@ function BoilHopTable({
                 <td>{amount(hop, labels, locale)}</td>
                 <td>{alpha ? `${alpha}%` : labels.noValue}</td>
                 <td>{hopUsage(hop.usage, labels)}</td>
-                <td>{time ? `${time} ${labels.minuteUnit}` : labels.noValue}</td>
-                <td>{temperature ? `${temperature} ${labels.temperatureUnit}` : labels.noValue}</td>
+                <td>{time ? `${time}\u00A0${labels.minuteUnit}` : labels.noValue}</td>
+                <td>
+                  {temperature ? `${temperature}\u00A0${labels.temperatureUnit}` : labels.noValue}
+                </td>
               </tr>
             );
           })}

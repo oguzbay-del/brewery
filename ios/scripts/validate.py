@@ -284,6 +284,44 @@ def check_catalog_keys():
         errors.extend(catalog_ref_errors(scan_catalog_refs(source), catalog, str(relpath)))
 
 
+# --- App Intents texts -----------------------------------------------------
+#
+# App Intents reads its texts at build time from .strings files, not from UiText. This check
+# keeps those files equal to the text catalog.
+
+SHORTCUT_TITLES = ("shortcut.scan_title", "shortcut.scan_description")
+SHORTCUT_PHRASES = ("shortcut.phrase_scan_keg", "shortcut.phrase_open_scan")
+
+
+def read_strings(path):
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        err(f"{path.relative_to(IOS)}: {exc}")
+        return {}
+    return dict(re.findall(r'^"(.+)" = "(.*)";$', text, flags=re.MULTILINE))
+
+
+def check_shortcut_strings():
+    catalog = json.loads((IOS.parent / "sozlesme/katalog/katalog.json").read_text(encoding="utf-8"))
+
+    def phrase(locale, key):
+        return catalog["texts"][locale]["ui"].get(key, "").replace("{app}", "${applicationName}")
+
+    provider = (IOS / "Demleme/Shortcuts/ScanShortcuts.swift").read_text(encoding="utf-8")
+    for key in SHORTCUT_PHRASES:
+        if phrase("en", key).replace("${applicationName}", "\\(.applicationName)") not in provider:
+            err(f"ScanShortcuts.swift: missing the English phrase of {key}")
+    for locale in ("en", "tr"):
+        ui = catalog["texts"][locale]["ui"]
+        titles = {key: ui.get(key) for key in SHORTCUT_TITLES}
+        if read_strings(IOS / f"DemlemeIntents/{locale}.lproj/Localizable.strings") != titles:
+            err(f"DemlemeIntents/{locale}.lproj/Localizable.strings differs from the text catalog")
+        phrases = {phrase("en", key): phrase(locale, key) for key in SHORTCUT_PHRASES}
+        if read_strings(IOS / f"Demleme/Shortcuts/{locale}.lproj/AppShortcuts.strings") != phrases:
+            err(f"Demleme/Shortcuts/{locale}.lproj/AppShortcuts.strings differs from the text catalog")
+
+
 def main():
     check_project_yml()
     check_api_client()
@@ -291,6 +329,7 @@ def main():
     check_brand()
     check_generator()
     check_catalog_keys()
+    check_shortcut_strings()
     if errors:
         print("\n".join(f"ERROR: {e}" for e in errors), file=sys.stderr)
         return 1
