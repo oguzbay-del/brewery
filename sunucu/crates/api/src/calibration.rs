@@ -5,9 +5,11 @@
 //! changes nothing; the client accepts with `equipment_update` and `If-Match`.
 //!
 //! A batch counts when it is completed, is not part of a tank merge, has an all-grain or partial
-//! mash recipe, has a gravity and a volume, and has no fermentable outside its recipe. The
-//! measured OG and volume are those of the batch summary. A recorded actual fermentable amount
-//! replaces the planned one.
+//! mash recipe, has a gravity and a volume, and has no fermentable outside its recipe. A batch
+//! with a target volume other than that of the recipe version also needs an actual amount for
+//! each fermentable line, because the planned amounts are for the version volume. The measured OG
+//! and volume are those of the batch summary. A recorded actual fermentable amount replaces the
+//! planned one.
 
 use axum::{
     Json, Router,
@@ -100,6 +102,12 @@ const BATCH_SQL: &str = "SELECT b.id, b.recipe_version_id, og.value AS og_sg, \
         AND b.merged_into_batch_id IS NULL \
         AND NOT EXISTS (SELECT 1 FROM batches m WHERE m.merged_into_batch_id = b.id) \
         AND og.value > 0 AND COALESCE(b.actual_volume_l, vol.value) > 0 \
+        AND NOT (b.target_volume_l IS NOT NULL \
+            AND abs(b.target_volume_l - rv.batch_volume_l) > 0.001 \
+            AND EXISTS (SELECT 1 FROM recipe_fermentables f \
+                WHERE f.recipe_version_id = rv.id AND f.deleted_at IS NULL \
+                    AND NOT EXISTS (SELECT 1 FROM batch_ingredient_actuals a \
+                        WHERE a.batch_id = b.id AND a.line_id = f.id AND a.deleted_at IS NULL))) \
         AND NOT EXISTS (SELECT 1 FROM batch_ingredient_actuals a \
             LEFT JOIN ingredients i ON i.id = a.substitute_ingredient_id \
             WHERE a.batch_id = b.id AND a.deleted_at IS NULL AND CASE \

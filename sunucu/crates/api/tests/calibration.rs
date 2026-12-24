@@ -201,3 +201,43 @@ async fn an_off_recipe_malt_excludes_the_batch_and_a_hop_does_not(pool: PgPool) 
     brewed_with(&w, &version, &eq, "hop").await;
     assert_eq!(suggestion(&w, &last).await["batches_used"], 3);
 }
+
+/// The planned malt is for the version volume, so a scaled batch counts only with actual amounts.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_scaled_batch_needs_the_actual_malt_amounts(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let eq = equipment(&w).await;
+    brewed(&w, &version, &eq, 1.045).await;
+    let last = brewed(&w, &version, &eq, 1.046).await;
+
+    let body = json!({"recipe_version_id": version, "equipment_id": eq, "target_volume_l": 25.0});
+    let r = post(&w, "/batches", body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let scaled = r.body["id"].as_str().unwrap().to_owned();
+    measure(&w, &scaled, 1.045).await;
+    let v = get(&w, &format!("/recipe-versions/{version}")).await;
+    let lines = v.body["fermentables"].as_array().unwrap().clone();
+    let record = async |line: &Value| {
+        let path = format!(
+            "/batches/{scaled}/actuals/fermentable/{}",
+            line["id"].as_str().unwrap()
+        );
+        let body = json!({"actual_amount_kg": 5.0});
+        let r = call_as(&w, w.admin, "PUT", &path, Some(body), &[]).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    };
+    record(&lines[0]).await;
+    complete(&w, &scaled).await;
+    // One line has no actual amount.
+    assert_eq!(suggestion(&w, &last).await["batches_used"], 2);
+
+    sqlx::query("UPDATE batches SET stage = 'conditioning', completed_at = NULL WHERE id = $1")
+        .bind(Uuid::parse_str(&scaled).unwrap())
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    record(&lines[1]).await;
+    complete(&w, &scaled).await;
+    assert_eq!(suggestion(&w, &last).await["batches_used"], 3);
+}
