@@ -551,6 +551,14 @@ export function recipeVersionReaderLabels(translate: Translate): RecipeVersionRe
       new Intl.NumberFormat(translate('ui.recipe_reader.number_locale'), {
         maximumFractionDigits: 3,
       }).format(value),
+    share: translate('ui.recipe_reader.share'),
+    formatShare: (sharePct) =>
+      translate('ui.recipe_reader.share_value', {
+        value: new Intl.NumberFormat(translate('ui.recipe_reader.number_locale'), {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        }).format(sharePct),
+      }),
   };
 }
 
