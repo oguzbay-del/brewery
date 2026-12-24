@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 /// Kind, volume, efficiency, version and status line of a recipe version. Display only.
@@ -68,9 +69,15 @@ struct RecipeFiguresPanel: View {
 }
 
 /// One ingredient line: name, amount and time as the server or the user wrote them.
+/// A fermentable line also shows its share of the grain bill from the server summary.
 struct RecipeLineRow: View {
     let section: RecipeLineSection
     let line: RecipeLine
+
+    /// The share of the fermentable in the grain bill. Other sections have no share.
+    private var sharePct: Double? {
+        section == .fermentables ? line.sharePct : nil
+    }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: DemlemeMetric.space3) {
@@ -86,7 +93,36 @@ struct RecipeLineRow: View {
                 Text(section == .miscs ? UiText.number(amount) : UiText.quantity(amount, unitCode: "kg"))
                     .font(.body.monospacedDigit())
             }
+            if let sharePct {
+                Text(Self.shareText(sharePct))
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(DemlemeColor.label2)
+            }
         }
+        .background(alignment: .leading) { shareFill }
         .accessibilityElement(children: .combine)
+    }
+
+    /// A thin, low-contrast fill behind the row. The width is the share of the grain bill.
+    @ViewBuilder
+    private var shareFill: some View {
+        if let sharePct {
+            GeometryReader { proxy in
+                let fraction = min(max(sharePct / 100, 0), 1)
+                RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd)
+                    .fill(DemlemeColor.label.opacity(0.06))
+                    .frame(width: proxy.size.width * CGFloat(fraction))
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    /// The share value with one decimal, in the device locale.
+    private static func shareText(_ share: Double) -> String {
+        share.formatted(
+            .number
+                .precision(.fractionLength(1))
+                .locale(Locale(identifier: KatalogLocale.device.rawValue))
+        )
     }
 }
