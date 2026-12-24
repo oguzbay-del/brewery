@@ -189,7 +189,9 @@ struct BrewDayServiceTests {
         let service = makeService(transport)
         let readings = FermentationHandoffReadings(originalGravity: 1.05, volumeL: 20)
 
-        try await service.handoff(batchID: batchID, readings: readings)
+        let stamp = FermentationHandoffStamp(gravityID: "g-1", volumeID: "v-1", measuredAt: Date())
+
+        try await service.handoff(batchID: batchID, readings: readings, stamp: stamp)
 
         let records = await transport.records
         let measurementIndex = try #require(records.firstIndex { $0.path.hasSuffix("/measurements") })

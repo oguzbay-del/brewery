@@ -47,6 +47,8 @@ final class BrewDayStore {
     private var isSending = false
     /// True when the handoff readings are saved but the batch did not move yet.
     private var handoffReadingsSaved = false
+    @ObservationIgnored
+    private var handoffStamp = DraftIdentity<FermentationHandoffReadings, FermentationHandoffStamp>()
 
     init(
         batchID: String,
@@ -134,8 +136,12 @@ final class BrewDayStore {
             }
             return
         }
+        let stamp = handoffStamp.identity(for: readings) {
+            FermentationHandoffStamp(gravityID: makeID(), volumeID: makeID(), measuredAt: now())
+        }
         do {
-            try await service.handoff(batchID: batchID, readings: readings)
+            try await service.handoff(batchID: batchID, readings: readings, stamp: stamp)
+            handoffStamp.clear()
             handoffReadingsSaved = false
         } catch let error as FermentationHandoffTransitionError {
             handoffReadingsSaved = true

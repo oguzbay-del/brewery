@@ -96,6 +96,29 @@ struct PaperTransferTests {
         #expect(await transport.requests("batchstep_list").count == 2)
     }
 
+    @Test("A stale step keeps the unsaved rows of the other steps")
+    func staleKeepsOtherRows() async {
+        let other = Self.step.replacingOccurrences(of: "\"s1\"", with: "\"s2\"")
+        let transport = DailyTransport([
+            "batchstep_list": (200, "{\"items\":[\(Self.step),\(other)]}"),
+            "batchstep_update": (412, "{}"),
+        ])
+        let model = store(transport)
+        await model.reload()
+        guard case let .ready(steps) = model.load, let step = steps.first(where: { $0.id == "s1" }) else {
+            Issue.record("not ready")
+            return
+        }
+        model.edits["s1"]?.status = .skipped
+        model.edits["s2"]?.status = .done
+
+        await model.complete(step)
+
+        #expect(model.notice == .stale)
+        #expect(model.edits["s1"]?.status == .running)
+        #expect(model.edits["s2"]?.status == .done)
+    }
+
     @Test("A scanned page is created, uploaded and completed")
     func scan() async throws {
         let created = """

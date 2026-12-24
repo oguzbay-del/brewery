@@ -15,7 +15,7 @@ protocol BrewDayService: Sendable {
     /// Saves the handoff readings and then moves the batch to fermentation. The two calls run in
     /// order: the transition does not run when the reading save fails. When the save passes and
     /// the transition fails, the error is `FermentationHandoffTransitionError`.
-    func handoff(batchID: String, readings: FermentationHandoffReadings) async throws
+    func handoff(batchID: String, readings: FermentationHandoffReadings, stamp: FermentationHandoffStamp) async throws
     /// Moves a batch whose handoff readings are already saved. Used for a retry after a failed
     /// transition.
     func moveToFermentation(batchID: String) async throws
@@ -24,6 +24,14 @@ protocol BrewDayService: Sendable {
 enum BrewDayServiceError: Error, Equatable, Sendable {
     case noWorkspace
     case unreadableResponse
+}
+
+/// Ids and time of the two handoff readings. A retry sends the same stamp, so the server
+/// stores each reading once.
+struct FermentationHandoffStamp: Equatable, Sendable {
+    let gravityID: String
+    let volumeID: String
+    let measuredAt: Date
 }
 
 /// The handoff readings are saved, but the batch did not move to fermentation.
@@ -140,22 +148,25 @@ struct LiveBrewDayService: BrewDayService {
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
     }
 
-    func handoff(batchID: String, readings: FermentationHandoffReadings) async throws {
+    func handoff(
+        batchID: String,
+        readings: FermentationHandoffReadings,
+        stamp: FermentationHandoffStamp
+    ) async throws {
         let workspaceID = try await requireWorkspace()
-        let measuredAt = Date()
         let items = [
             Components.Schemas.NewMeasurement(
-                id: UUID().uuidString.lowercased(),
+                id: stamp.gravityID,
                 kind: BrewDayMeasurementKind.gravity.rawValue,
-                measured_at: measuredAt,
+                measured_at: stamp.measuredAt,
                 package_id: nil,
                 source: "manual",
                 value: readings.originalGravity
             ),
             Components.Schemas.NewMeasurement(
-                id: UUID().uuidString.lowercased(),
+                id: stamp.volumeID,
                 kind: BrewDayMeasurementKind.volume.rawValue,
-                measured_at: measuredAt,
+                measured_at: stamp.measuredAt,
                 package_id: nil,
                 source: "manual",
                 value: readings.volumeL

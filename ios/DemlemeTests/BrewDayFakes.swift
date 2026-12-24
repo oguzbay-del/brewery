@@ -14,6 +14,7 @@ actor FakeBrewDayService: BrewDayService {
     private(set) var stepCalls: [(change: BrewDayStepChange, version: Int?)] = []
     private(set) var sent: [[BrewDayMeasurement]] = []
     private(set) var handoffCalls: [(batchID: String, readings: FermentationHandoffReadings)] = []
+    private(set) var handoffStamps: [FermentationHandoffStamp] = []
     private(set) var moveCalls: [String] = []
 
     init(steps: [BrewDayStep], latest: BrewDayPackage? = nil, created: BrewDayPackage? = nil) {
@@ -62,7 +63,12 @@ actor FakeBrewDayService: BrewDayService {
         sent.append(measurements)
     }
 
-    func handoff(batchID: String, readings: FermentationHandoffReadings) async throws {
+    func handoff(
+        batchID: String,
+        readings: FermentationHandoffReadings,
+        stamp: FermentationHandoffStamp
+    ) async throws {
+        handoffStamps.append(stamp)
         try checkConnection()
         handoffCalls.append((batchID: batchID, readings: readings))
         if let handoffError { throw handoffError }

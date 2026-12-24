@@ -45,7 +45,15 @@ enum FermentationEntryKind: String, CaseIterable, Identifiable, Sendable {
 
 protocol FermentationReadingsService: Sendable {
     func readings(batchID: String) async throws -> FermentationReadings
-    func add(batchID: String, kind: FermentationEntryKind, value: Double, at: Date) async throws
+    /// A retry of the same reading must send the same `id`, so the server stores it once.
+    func add(batchID: String, id: String, kind: FermentationEntryKind, value: Double, at: Date) async throws
+}
+
+/// The content of one typed reading.
+struct FermentationReadingDraft: Equatable, Sendable {
+    let kind: FermentationEntryKind
+    let value: Double
+    let measuredAt: Date
 }
 
 /// `measurement_list` and `measurement_create`; the chart and its profile target are the ones of
@@ -59,6 +67,8 @@ struct LiveFermentationReadingsService: FermentationReadingsService {
         let data = try await PhoneLiveRead.capture {
             var query = Operations.measurement_list.Input.Query()
             query.limit = 200
+            // Without a sort the server gives the oldest page; the screen needs the newest readings.
+            query.sort = "-measured_at"
             let output = try await api.client.measurement_list(
                 .init(path: .init(workspace_id: workspaceID, id: batchID), query: query)
             )
@@ -71,10 +81,10 @@ struct LiveFermentationReadingsService: FermentationReadingsService {
         )
     }
 
-    func add(batchID: String, kind: FermentationEntryKind, value: Double, at: Date) async throws {
+    func add(batchID: String, id: String, kind: FermentationEntryKind, value: Double, at: Date) async throws {
         let workspaceID = try await PhoneLiveRead.workspaceID(workspace)
         let item = Components.Schemas.NewMeasurement(
-            id: UUID().uuidString.lowercased(),
+            id: id,
             kind: kind.rawValue,
             measured_at: at,
             package_id: nil,
@@ -117,6 +127,7 @@ final class FermentationReadingsStore {
     var measuredAt = Date()
 
     @ObservationIgnored private let service: any FermentationReadingsService
+    @ObservationIgnored private var readingID = DraftIdentity<FermentationReadingDraft, String>()
 
     init(service: any FermentationReadingsService, batchID: String) {
         self.service = service
@@ -141,12 +152,15 @@ final class FermentationReadingsStore {
         isSaving = true
         defer { isSaving = false }
         saveFailed = false
+        let draft = FermentationReadingDraft(kind: kind, value: value, measuredAt: measuredAt)
+        let id = readingID.identity(for: draft) { UUID().uuidString.lowercased() }
         do {
-            try await service.add(batchID: batchID, kind: kind, value: value, at: measuredAt)
+            try await service.add(batchID: batchID, id: id, kind: draft.kind, value: value, at: draft.measuredAt)
         } catch {
             saveFailed = true
             return
         }
+        readingID.clear()
         valueText = ""
         // A failed read after the save keeps the rows on the screen.
         if let readings = try? await service.readings(batchID: batchID) {

@@ -326,7 +326,7 @@ extension LivePhoneDeliveryService {
     }
 
     private func number(_ key: String, in values: [String: String]) throws -> Double {
-        guard let value = Double(try required(key, in: values)) else {
+        guard let value = DailyInput.number(try required(key, in: values)) else {
             throw PhoneDeliveryServiceError.unsupportedAction
         }
         return value
@@ -338,7 +338,7 @@ extension LivePhoneDeliveryService {
         else {
             return nil
         }
-        guard let value = Double(raw) else {
+        guard let value = DailyInput.number(raw) else {
             throw PhoneDeliveryServiceError.unsupportedAction
         }
         return value

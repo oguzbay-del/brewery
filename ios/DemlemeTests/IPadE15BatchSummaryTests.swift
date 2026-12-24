@@ -32,6 +32,9 @@ private actor BatchActionTransport: ClientTransport {
         if path.hasPrefix("/v1/me/session") {
             return (response, HTTPBody(Self.session))
         }
+        if request.method == .get, path.hasSuffix("/actuals") {
+            return (response, HTTPBody(Self.actuals))
+        }
         if request.method == .get {
             return (response, HTTPBody(Self.summary))
         }
@@ -54,8 +57,20 @@ private actor BatchActionTransport: ClientTransport {
             response.headerFields[.contentType] = "application/problem+json"
             return (response, HTTPBody(#"{"code":"conflict","status":\#(failure)}"#))
         }
+        if path.contains("/actuals/") {
+            return (response, HTTPBody(Self.actual))
+        }
         return (response, HTTPBody(path.hasSuffix("/stock-deduction") ? Self.deduction : Self.batch))
     }
+
+    private static let actual = """
+    {"id":"a-1","line_kind":"fermentable","line_id":"l-1","actual_amount_kg":4.5,"notes":"Second bag",
+    "updated_at":"2026-11-28T09:00:00Z","version":1}
+    """
+
+    private static let actuals = """
+    {"items":[\(actual)],"next_cursor":null}
+    """
 
     private static let session = """
     {"session":{"client":"ios","created_at":"2026-11-13T10:00:00Z","csrf_token":"x",
@@ -117,6 +132,19 @@ final class IPadE15BatchActionTests: XCTestCase {
         XCTAssertEqual(try Self.object(writes.first?.body), ["tasting_note": "Crisp"])
         XCTAssertEqual(summary.tastingNote, "Dry")
         XCTAssertEqual(summary.version, 3)
+    }
+
+    func testActualAmountKeepsTheStoredNote() async throws {
+        let transport = BatchActionTransport()
+        let input = IPadE15ActualInput(lineKind: "fermentable", lineID: "l-1", amountKg: 4.6)
+
+        _ = try await Self.service(transport).saveActual(input, batchID: "b-1")
+
+        let writes = await transport.writes
+        let body = try XCTUnwrap(writes.first?.body)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+        XCTAssertEqual(object["notes"] as? String, "Second bag")
+        XCTAssertEqual((object["actual_amount_kg"] as? NSNumber)?.doubleValue, 4.6)
     }
 
     func testDeductionResultIsRead() async throws {

@@ -32,12 +32,12 @@ protocol IPadE31ReceivingService: Sendable {
     func totals() async throws -> IPadScreenSection
     /// `stock_lot_get`
     func lot(_ lotID: String) async throws -> IPadScreenSection
-    /// `stock_receive`
-    func receive(_ draft: ReceivingDraft) async throws -> IPadScreenSection
+    /// `stock_receive`. A retry of the same draft must send the same key.
+    func receive(_ draft: ReceivingDraft, idempotencyKey: String) async throws -> IPadScreenSection
     /// `stock_lot_update`
     func updateLot(_ draft: LotUpdateDraft) async throws -> IPadScreenSection
-    /// `stock_move`
-    func move(_ draft: StockMoveDraft) async throws -> IPadScreenSection
+    /// `stock_move`. A retry of the same draft must send the same key.
+    func move(_ draft: StockMoveDraft, idempotencyKey: String) async throws -> IPadScreenSection
 }
 
 enum IPadE31ReceivingServiceError: Error, Equatable, Sendable {
@@ -100,7 +100,7 @@ struct LiveIPadE31ReceivingService: IPadE31ReceivingService {
         return try decodeSection(data, title: IPadE31Section.lots)
     }
 
-    func receive(_ draft: ReceivingDraft) async throws -> IPadScreenSection {
+    func receive(_ draft: ReceivingDraft, idempotencyKey: String) async throws -> IPadScreenSection {
         let workspaceID = try await requireWorkspace()
         let data = try await capture {
             let body = Components.Schemas.Receipt(
@@ -109,12 +109,11 @@ struct LiveIPadE31ReceivingService: IPadE31ReceivingService {
                 quantity: draft.quantity,
                 unit: draft.unit.isEmpty ? nil : draft.unit
             )
-            let key = UUID().uuidString
-            let output = try await APIClient.withHeaders(idempotencyKey: key) {
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
                 try await api.client.stock_receive(
                     .init(
                         path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: key),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                         body: .json(body)
                     )
                 )
@@ -149,7 +148,7 @@ struct LiveIPadE31ReceivingService: IPadE31ReceivingService {
         return try decodeSection(data, title: IPadE31Section.lots)
     }
 
-    func move(_ draft: StockMoveDraft) async throws -> IPadScreenSection {
+    func move(_ draft: StockMoveDraft, idempotencyKey: String) async throws -> IPadScreenSection {
         let workspaceID = try await requireWorkspace()
         let data = try await capture {
             let body = Components.Schemas.MoveBody(
@@ -157,12 +156,11 @@ struct LiveIPadE31ReceivingService: IPadE31ReceivingService {
                 kind: "count",
                 reason: draft.reason.isEmpty ? nil : draft.reason
             )
-            let key = UUID().uuidString
-            let output = try await APIClient.withHeaders(idempotencyKey: key) {
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
                 try await api.client.stock_move(
                     .init(
                         path: .init(workspace_id: workspaceID, id: draft.lotID),
-                        headers: .init(Idempotency_hyphen_Key: key),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
                         body: .json(body)
                     )
                 )
