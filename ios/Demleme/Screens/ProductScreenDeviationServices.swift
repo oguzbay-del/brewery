@@ -27,10 +27,14 @@ struct QualityDeviation: Identifiable, Equatable, Sendable, Decodable {
     let resolvedAt: Date?
 }
 
-/// E43 reads: `batch_list` and `batchdeviation_list`. A deviation belongs to a batch.
+/// E43: `batch_list`, `batchdeviation_list` and `batchdeviation_update`. A deviation belongs to a batch.
 protocol QualityDeviationService: Sendable {
     func batches() async throws -> [DeviationBatch]
     func deviations(batchID: String) async throws -> [QualityDeviation]
+    /// True when the member has `batch.record`. The server checks each write again.
+    func canResolve() async -> Bool
+    /// Closes an open record. A refused or unanswered write throws `TankWriteFailure`.
+    func resolve(batchID: String, deviationID: String, note: String) async throws -> QualityDeviation
 }
 
 struct LiveQualityDeviationService: QualityDeviationService {
@@ -61,11 +65,43 @@ struct LiveQualityDeviationService: QualityDeviationService {
             try await api.client.batchdeviation_list(.init(path: .init(workspace_id: workspaceID, id: batchID)))
         }
         guard case .ok = output, let data = capture.data else { throw ProductScreenServiceError.unreadableResponse }
+        return try record(Page<QualityDeviation>.self, from: data).items
+    }
+
+    func canResolve() async -> Bool {
+        let context = try? await workspace.context()
+        return context?.permissions.contains("batch.record") ?? false
+    }
+
+    func resolve(batchID: String, deviationID: String, note: String) async throws -> QualityDeviation {
+        let workspaceID = try await requireWorkspace()
+        let capture = APIResponseCapture()
+        do {
+            try await APIClient.capturing(capture) {
+                let output = try await api.client.batchdeviation_update(
+                    .init(
+                        path: .init(workspace_id: workspaceID, id: batchID, deviation_id: deviationID),
+                        body: .application_merge_hyphen_patch_plus_json(.init(note: note, status: "resolved"))
+                    )
+                )
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw TankWriteFailure.from(error, body: capture.errorBody)
+        }
+        guard let data = capture.data else { throw ProductScreenServiceError.unreadableResponse }
+        return try record(QualityDeviation.self, from: data)
+    }
+
+    /// Deviation records have snake case names and RFC 3339 times.
+    private func record<Value: Decodable>(_ type: Value.Type, from data: Data) throws -> Value {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         decoder.dateDecodingStrategy = .rfc3339
         do {
-            return try decoder.decode(Page<QualityDeviation>.self, from: data).items
+            return try decoder.decode(type, from: data)
         } catch {
             throw ProductScreenServiceError.unreadableResponse
         }

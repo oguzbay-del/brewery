@@ -192,6 +192,7 @@ private struct KegDetailSheet: View {
                 }
             }
             .task(id: kegID) { await store.loadDetail(id: kegID) }
+            .onDisappear { store.discardLabel() }
             .confirmationDialog(
                 UiText.text("keg.detail_retire_confirm"),
                 isPresented: $confirmRetire,
@@ -359,6 +360,14 @@ private struct KegDetailSheet: View {
                     .font(.footnote)
                     .foregroundStyle(DemlemeColor.green)
                     .accessibilityIdentifier("keg.detail.print.done")
+            }
+            if let file = store.labelFile {
+                ShareLink(item: file.url) {
+                    Label(UiText.text("keg.detail_share"), systemImage: "square.and.arrow.up")
+                        .frame(minHeight: 44)
+                }
+                .buttonStyle(.gristoraPrimary)
+                .accessibilityIdentifier("keg.detail.share")
             }
         }
     }
