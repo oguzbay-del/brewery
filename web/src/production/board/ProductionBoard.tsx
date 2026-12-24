@@ -5,6 +5,7 @@ import { ApiError } from '../../api/errors';
 import { batchStepName } from '../../batches/stepNames';
 import { useLocale } from '../../i18n/locale';
 import { StateView } from '../../kit';
+import { AddTankForm } from './AddTankForm';
 import './productionBoard.css';
 
 type Board = components['schemas']['ProductionBoard'];
@@ -36,6 +37,8 @@ export interface ProductionBoardProps {
   labels: ProductionBoardLabels;
   /** The link of one vessel. Without it, the names are plain text. */
   vesselHref?: (vesselId: string) => string;
+  /** Shows the form that adds a tank (permission `settings.equipment`, module writable). */
+  canAddTank?: boolean;
 }
 
 /** The "data is old" hint. The server decides when a reading is old. */
@@ -59,7 +62,12 @@ function StaleReading({ at, labels }: { at: string; labels: ProductionBoardLabel
   );
 }
 
-function BoardContent({ workspaceId, labels, vesselHref }: Omit<ProductionBoardProps, 'allowed'>) {
+function BoardContent({
+  workspaceId,
+  labels,
+  vesselHref,
+  canAddTank,
+}: Omit<ProductionBoardProps, 'allowed'>) {
   const [state, setState] = useState<BoardState>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -133,6 +141,13 @@ function BoardContent({ workspaceId, labels, vesselHref }: Omit<ProductionBoardP
           </section>
           <section>
             <h2>{labels.vessels}</h2>
+            {canAddTank && (
+              <AddTankForm
+                workspaceId={workspaceId}
+                // The board stays in place while it is read again.
+                onCreated={() => setAttempt((previous) => previous + 1)}
+              />
+            )}
             {state.board.unassigned_vessels.length === 0 && (
               <StateView kind="empty" title={labels.emptyVessels} />
             )}
@@ -155,6 +170,7 @@ export default function ProductionBoard({
   allowed,
   labels,
   vesselHref,
+  canAddTank,
 }: ProductionBoardProps) {
   if (!allowed) return <StateView kind="error" title={labels.denied} />;
   return (
@@ -163,6 +179,7 @@ export default function ProductionBoard({
       workspaceId={workspaceId}
       labels={labels}
       vesselHref={vesselHref}
+      canAddTank={canAddTank}
     />
   );
 }
