@@ -141,7 +141,10 @@ struct IPadRouteDestination: View {
         case .lotTrace:
             LotTraceabilityScreen(service: LiveLotTraceabilityService(api: api, workspace: workspace))
         default:
-            TankListView(service: LiveTankDetailService(api: api, workspace: workspace))
+            TankListView(
+                service: LiveTankDetailService(api: api, workspace: workspace),
+                creator: LiveVesselCreateService(api: api, workspace: workspace)
+            )
         }
     }
 
