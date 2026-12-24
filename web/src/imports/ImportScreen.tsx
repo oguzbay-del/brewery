@@ -29,17 +29,19 @@ function failureText(error: unknown, strings: ImportText): string {
   return errorMessage(error) || strings.error;
 }
 
-/** The apply body: empty while the user changed no line, so the server takes the whole file. */
+/**
+ * The apply body. Each line carries the record that the screen shows (or `null`), so the server
+ * links what the user saw and does not search again.
+ */
 function applyBody(preview: ImportPreviewData, choices: LineChoices): ApplyBody {
-  if (Object.keys(choices).length === 0) return {};
+  if (preview.recipes.every((recipe) => recipe.matches.length === 0)) return {};
   return {
     recipes: preview.recipes.map((recipe) => ({
       index: recipe.index,
-      ingredients: recipe.matches.flatMap((line) => {
+      ingredients: recipe.matches.map((line) => {
         const choice = choices[lineKey(recipe.index, line)];
-        return choice === undefined
-          ? []
-          : [{ section: line.section, index: line.index, ingredient_id: choice?.id ?? null }];
+        const shown = choice === undefined ? line.ingredient_id : choice?.id;
+        return { section: line.section, index: line.index, ingredient_id: shown ?? null };
       }),
     })),
   };

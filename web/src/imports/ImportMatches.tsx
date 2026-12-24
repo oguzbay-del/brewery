@@ -85,12 +85,19 @@ export default function ImportMatches({
   );
 }
 
+/** Several records can have one name: the manufacturer tells them apart. */
+function recordName(name: string, manufacturer: string | null | undefined): string {
+  return manufacturer ? `${name} · ${manufacturer}` : name;
+}
+
 function matchText(strings: ImportText, line: ImportLineMatch, choice: LineChoice | undefined) {
   if (choice) return formatTemplate(strings.matchChosen, { name: choice.name });
   if (choice === null || !line.ingredient_id) return strings.matchFile;
   const template =
     line.decision === 'matched_first_of_many' ? strings.matchFirst : strings.matchLibrary;
-  return formatTemplate(template, { name: line.ingredient_name ?? line.name });
+  return formatTemplate(template, {
+    name: recordName(line.ingredient_name ?? line.name, line.ingredient_manufacturer),
+  });
 }
 
 function Line({
@@ -206,9 +213,11 @@ function Picker({
               <button
                 type="button"
                 className="imports__button imports__button--ghost"
-                onClick={() => onChoose({ id: item.id, name: item.name })}
+                onClick={() =>
+                  onChoose({ id: item.id, name: recordName(item.name, item.manufacturer) })
+                }
               >
-                {item.manufacturer ? `${item.name} · ${item.manufacturer}` : item.name}
+                {recordName(item.name, item.manufacturer)}
               </button>
             </li>
           ))}

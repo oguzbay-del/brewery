@@ -31,6 +31,7 @@ const recipe: ImportRecipe = {
       name: 'Pilsner malt',
       ingredient_id: 'malt-1',
       ingredient_name: 'Pilsner malt',
+      ingredient_manufacturer: 'Weyermann',
       decision: 'matched',
     },
     { section: 'hops', index: 0, name: 'Mosaic Cryo', decision: 'kept_file_values' },
@@ -69,12 +70,24 @@ async function apply() {
   return imports.applyImport.mock.calls[0]?.[3] as unknown;
 }
 
+const shown = {
+  recipes: [
+    {
+      index: 0,
+      ingredients: [
+        { section: 'fermentables', index: 0, ingredient_id: 'malt-1' },
+        { section: 'hops', index: 0, ingredient_id: null },
+      ],
+    },
+  ],
+};
+
 describe('ImportScreen ingredient matching', () => {
-  it('shows the match of each line and applies without a body change', async () => {
+  it('shows the match of each line and sends the shown records', async () => {
     await upload();
-    expect(screen.getByText(/Library: Pilsner malt/)).toBeTruthy();
+    expect(screen.getByText(/Library: Pilsner malt · Weyermann/)).toBeTruthy();
     expect(screen.getByText('Ingredients to check: 1')).toBeTruthy();
-    expect(await apply()).toEqual({});
+    expect(await apply()).toEqual(shown);
   });
 
   it('sends the chosen ingredient and the unlinked line', async () => {
@@ -105,6 +118,6 @@ describe('ImportScreen ingredient matching', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use the file values' }));
     fireEvent.click(screen.getByRole('button', { name: 'Change: Pilsner malt' }));
     fireEvent.click(screen.getByRole('button', { name: 'Back to the proposed match' }));
-    expect(await apply()).toEqual({});
+    expect(await apply()).toEqual(shown);
   });
 });
