@@ -291,11 +291,13 @@ enum IPadAccountDeletionLink {
 /// deletion entry (`pane-ac`), through the live account services.
 private struct IPadE62Route: View {
     @State private var store: AccountAccessStore
+    @State private var ceremonies: SystemSignInCeremonies
     private let api: APIClient
 
     init(api: APIClient) {
         self.api = api
         _store = State(initialValue: AccountAccessStore.live(api: api))
+        _ceremonies = State(initialValue: SystemSignInCeremonies())
     }
 
     var body: some View {
@@ -304,8 +306,14 @@ private struct IPadE62Route: View {
             text: .catalog(),
             emailToken: nil,
             deviceName: nil,
-            startProvider: nil,
-            startPasskey: nil
+            startProvider: { provider in
+                Task { await store.linkProvider(provider, ceremonies: ceremonies) }
+            },
+            startPasskey: {
+                Task { await store.addPasskey(ceremonies: ceremonies, name: UIDevice.current.name) }
+            },
+            // The app has no Google sign-in (no client id, no SDK), so it offers no Google link.
+            providers: [.apple]
         )
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

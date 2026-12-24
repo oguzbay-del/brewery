@@ -255,7 +255,7 @@ struct LivePhoneE16Transport: PhoneE16ToolTransport {
         case let .refractometerUnfermented(brix):
             return try IPadToolRequest(
                 tool: .refractometerUnfermented,
-                numbers: [.brix: number(brix)],
+                numbers: [.reading: number(brix)],
                 fromUnit: nil,
                 toUnit: nil
             )
@@ -263,8 +263,8 @@ struct LivePhoneE16Transport: PhoneE16ToolTransport {
             return try IPadToolRequest(
                 tool: .refractometerFermenting,
                 numbers: [
-                    .originalGravity: number(originalGravity),
-                    .currentBrix: number(currentBrix),
+                    .og: number(originalGravity),
+                    .reading: number(currentBrix),
                 ],
                 fromUnit: nil,
                 toUnit: nil

@@ -204,3 +204,40 @@ struct InvitationStoreTests {
         #expect(accepted.workspaceID.uuidString.hasSuffix("000000000003"))
     }
 }
+
+struct InvitationLinkTests {
+    private let domain = "app.gristora.test"
+
+    @Test func readsTheTokenOfAnInviteLink() throws {
+        let url = try #require(URL(string: "https://App.Gristora.test/invite?token=abc_DEF-123"))
+
+        let link = InvitationLink(url: url, domain: domain)
+
+        #expect(link?.token == "abc_DEF-123")
+        #expect(!String(describing: link).contains("abc_DEF-123"))
+        #expect(!String(reflecting: link).contains("abc_DEF-123"))
+    }
+
+    @Test func ignoresOtherLinks() throws {
+        for raw in [
+            "http://app.gristora.test/invite?token=t",
+            "https://evil.example/invite?token=t",
+            "https://app.gristora.test/auth/email?token=t",
+            "https://app.gristora.test/invite?token=",
+            "https://app.gristora.test/invite",
+            "https://app.gristora.test/invite?token=\(String(repeating: "a", count: 257))"
+        ] {
+            let url = try #require(URL(string: raw))
+            #expect(InvitationLink(url: url, domain: domain) == nil, "\(raw)")
+        }
+    }
+
+    @Test func catalogTextHasBothLanguages() {
+        for locale in [KatalogLocale.tr, .en] {
+            let text = InvitationAcceptText.catalog(locale: locale)
+            for value in [text.title, text.accept, text.role, text.expiredTitle, text.loading] {
+                #expect(!value.isEmpty && !value.hasPrefix("invitation."))
+            }
+        }
+    }
+}

@@ -415,4 +415,30 @@ struct NotificationInboxStateTests {
         )
         #expect(!state.canMarkRead(unread))
     }
+
+    @Test func markReadButtonHasACatalogName() {
+        #expect(NotificationInboxState.markReadLabel(locale: .en) == "Mark as read")
+        #expect(NotificationInboxState.markReadLabel(locale: .tr) == "Okundu olarak işaretle")
+    }
+
+    @MainActor
+    @Test func aFailedMarkReadShowsTheErrorAndKeepsTheRowUnread() async {
+        let unread = item(id: "n-1", isUnread: true)
+        let coordinator = PhoneActionCoordinator()
+
+        await coordinator.run(
+            id: NotificationInboxState.markReadCallID(for: unread.id),
+            errorText: { _ in "failed" },
+            operation: { throw URLError(.notConnectedToInternet) }
+        )
+        let state = NotificationInboxState(
+            items: [unread],
+            errorMessage: coordinator.errorMessage,
+            pendingActionID: coordinator.pendingActionID
+        )
+
+        #expect(state.showsError)
+        #expect(state.errorMessage == "failed")
+        #expect(state.canMarkRead(unread))
+    }
 }

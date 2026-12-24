@@ -21,8 +21,8 @@ struct InvitationAcceptText: Sendable {
     var pinHint: String = ""
 }
 
-/// E64 pane-dk. Invitation metadata, signed-in authentication, shared-device PIN
-/// and deep-link routing remain with the shared app integration owner.
+/// E64 pane-dk. `InvitationCover` opens it from the `/invite` link after the sign-in.
+/// The shared-device PIN step shows only when its text is set; the app sets none yet.
 struct InvitationAcceptView: View {
     let store: InvitationStore
     let token: String
@@ -67,8 +67,8 @@ struct InvitationAcceptView: View {
 
     @ViewBuilder
     private var content: some View {
-        if let acceptance = store.acceptance {
-            acceptedContent(acceptance)
+        if store.acceptance != nil {
+            acceptedContent
         } else if store.isExpired {
             Callout(tone: .warning, title: text.expiredTitle, message: text.expiredMessage)
                 .accessibilityIdentifier("invitation.expired")
@@ -99,16 +99,16 @@ struct InvitationAcceptView: View {
         .accessibilityIdentifier("invitation.preview")
     }
 
-    private func acceptedContent(_ acceptance: InvitationAcceptance) -> some View {
+    private var acceptedContent: some View {
         VStack(spacing: DemlemeMetric.space4) {
             Callout(tone: .success, title: text.accepted)
                 .accessibilityIdentifier("invitation.accepted")
-            GroupBox {
-                LabeledContent(text.workspace, value: acceptance.workspaceID.uuidString)
-                LabeledContent(text.member, value: acceptance.memberID.uuidString)
-                LabeledContent(text.role, value: acceptance.roleID.uuidString)
+            if let details = store.details {
+                previewContent(details)
             }
-            pinStep
+            if !text.pinLabel.isEmpty {
+                pinStep
+            }
         }
     }
 
