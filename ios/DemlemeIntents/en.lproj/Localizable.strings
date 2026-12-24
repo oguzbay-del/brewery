@@ -1,0 +1,3 @@
+/* Texts of App Intents and the control. They are equal to the text catalog. */
+"shortcut.scan_title" = "Scan";
+"shortcut.scan_description" = "Opens the scan screen for a tank, lot or keg code.";
