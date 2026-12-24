@@ -124,6 +124,18 @@ struct PhoneE26ReportsView: View {
         _store = State(initialValue: PhoneE26ReportsStore(service: service))
     }
 
+    /// The server titles are English. A known id has a catalog name; another keeps the title.
+    static func title(id: String, server: String, locale: KatalogLocale = .device) -> String {
+        let keys = [
+            "production-summary": "phone_reports.name_production_summary",
+            "batch_count": "phone_reports.name_batch_count",
+            "total_volume_l": "phone_reports.name_total_volume",
+            "status_counts": "phone_reports.name_status_counts"
+        ]
+        guard let key = keys[id] else { return server }
+        return UiText.text(key, locale: locale, fallback: server)
+    }
+
     var body: some View {
         content
             .navigationTitle(UiText.text("reports.title"))
@@ -156,7 +168,7 @@ struct PhoneE26ReportsView: View {
 
     private func report(_ definition: ReportDefinition) -> some View {
         List {
-            Section(definition.title) {
+            Section(Self.title(id: definition.id, server: definition.title)) {
                 Picker(UiText.text("phone_reports.period"), selection: $period) {
                     Text(UiText.text("phone_reports.today")).tag(PhoneReportPeriod.today)
                     Text(UiText.text("phone_reports.week")).tag(PhoneReportPeriod.week)
@@ -201,12 +213,12 @@ struct PhoneE26ReportsView: View {
         if !metrics.isEmpty {
             Section {
                 ForEach(metrics) { metric in
-                    LabeledContent(metric.title, value: metric.valueText())
+                    LabeledContent(Self.title(id: metric.id, server: metric.title), value: metric.valueText())
                 }
             }
         }
         ForEach(breakdowns) { breakdown in
-            Section(breakdown.title) {
+            Section(Self.title(id: breakdown.id, server: breakdown.title)) {
                 ForEach(breakdown.items, id: \.status) { item in
                     LabeledContent(item.label(), value: String(item.count))
                 }

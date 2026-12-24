@@ -29,7 +29,7 @@ describe('readRunningBrewDay', () => {
   it('is null without a batch in the brewing stage', async () => {
     api.listBatches.mockResolvedValue({ items: [{ id: 'a', stage: 'planned' }] });
     await expect(readRunningBrewDay('w')).resolves.toBeNull();
-    expect(api.listBatches).toHaveBeenCalledWith('w', { stage: 'brewing' }, undefined);
+    expect(api.listBatches).toHaveBeenCalledWith('w', { stage: 'brewing', sort: '-id' }, undefined);
     expect(api.listBrewDaySteps).not.toHaveBeenCalled();
   });
 

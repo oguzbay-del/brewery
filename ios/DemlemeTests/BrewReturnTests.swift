@@ -63,6 +63,17 @@ struct BrewReturnTests {
         #expect(long?.clock == nil)
     }
 
+    @Test func asksForTheNewestBrewingBatches() {
+        #expect(LiveBrewReturnSource.batchFilters.stage == "brewing")
+        #expect(LiveBrewReturnSource.batchFilters.sort == "-id")
+    }
+
+    @MainActor @Test func showsTheBottomInsetWithoutASidebar() {
+        #expect(!BrewReturnInset.showsInset(.sidebar))
+        #expect(BrewReturnInset.showsInset(.topBar))
+        #expect(BrewReturnInset.showsInset(nil))
+    }
+
     @Test func isEmptyWhenNoStepIsOpen() {
         let day = BrewReturnRule.day(
             batchID: "b", steps: [step("s1", 0, "done")], dayPackage: nil, timer: nil, now: start

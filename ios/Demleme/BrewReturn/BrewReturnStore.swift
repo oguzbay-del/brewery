@@ -64,6 +64,8 @@ protocol BrewReturnSource: Sendable {
 struct LiveBrewReturnSource: BrewReturnSource {
     /// Brewing batches that one read checks for a running step.
     static let batchLimit = 3
+    /// Newest first, so that a new brew day is in the batches that are checked.
+    static let batchFilters = BatchListFilters(stage: "brewing", sort: "-id")
 
     let api: APIClient
     let workspace: WorkspaceResolver
@@ -72,7 +74,7 @@ struct LiveBrewReturnSource: BrewReturnSource {
         guard let workspaceID = try await workspace.workspaceID() else { return nil }
         let page = try await LiveRecipeBatchListService(api: api).batches(
             workspaceID: workspaceID,
-            filters: BatchListFilters(stage: "brewing"),
+            filters: Self.batchFilters,
             cursor: nil
         )
         let service = LiveBrewDayService(api: api, workspace: workspace)

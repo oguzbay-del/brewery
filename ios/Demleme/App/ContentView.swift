@@ -169,9 +169,9 @@ struct ContentView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        // E60: above the sidebar on the iPad, above the tab bar on the iPhone (`tabContent`).
+        // E60: in the sidebar header; without a sidebar at the bottom of the tab (`tabContent`).
         .tabViewSidebarHeader {
-            if isPad { brewReturnStrip }
+            if isPad { BrewReturnStrip(store: brewReturn, open: openBrewDay) }
         }
         .modifier(BrewReturnPolling(
             live: live,
@@ -186,15 +186,13 @@ struct ContentView: View {
         }
     }
 
-    private var brewReturnStrip: some View {
-        BrewReturnStrip(store: brewReturn) { deepLink = .brewDay(batchID: $0) }
+    private func openBrewDay(_ batchID: String) {
+        deepLink = .brewDay(batchID: batchID)
     }
 
     private func tabContent(for tab: AppTab) -> some View {
         tabRoot(for: tab)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if !isPad { brewReturnStrip }
-            }
+            .modifier(BrewReturnInset(store: brewReturn, open: openBrewDay))
     }
 
     /// A tab whose screen owns a `NavigationSplitView` is not wrapped in a `NavigationStack`.

@@ -61,6 +61,27 @@ struct BrewReturnStrip: View {
     }
 }
 
+/// The strip above the bottom edge of a tab: on the iPhone, and on the iPad when the sidebar
+/// is not visible (top tab bar or compact width). With a sidebar, its header shows the strip.
+struct BrewReturnInset: ViewModifier {
+    let store: BrewReturnStore
+    let open: (String) -> Void
+
+    @Environment(\.tabBarPlacement) private var placement
+
+    static func showsInset(_ placement: TabBarPlacement?) -> Bool {
+        placement != .sidebar
+    }
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            if Self.showsInset(placement) {
+                BrewReturnStrip(store: store, open: open)
+            }
+        }
+    }
+}
+
 /// Reads the running brew day while the app is in the foreground, and again after a brew day
 /// closes. It sends no request in the background.
 struct BrewReturnPolling: ViewModifier {

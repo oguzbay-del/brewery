@@ -82,6 +82,12 @@ struct PhoneE26ReportsTests {
             == ["from": "2026-12-24", "to": "2026-12-24"])
     }
 
+    @Test func namesTheKnownReportIds() {
+        #expect(PhoneE26ReportsView.title(id: "batch_count", server: "Batches", locale: .tr) == "Parti sayısı")
+        #expect(PhoneE26ReportsView.title(id: "production-summary", server: "x", locale: .tr) == "Üretim özeti")
+        #expect(PhoneE26ReportsView.title(id: "other", server: "Server title", locale: .tr) == "Server title")
+    }
+
     @Test func readsAWidgetWithAnotherFieldType() throws {
         let json = #"{"id":"a","kind":"note","title":"T","value":"x","items":[{"foo":1}]}"#
         let widget = try JSONDecoder().decode(ReportWidget.self, from: Data(json.utf8))
