@@ -146,6 +146,19 @@ class SnapshotTests(unittest.TestCase):
         with self.assertRaises(ReviewError):
             run.validate_snapshot(snapshot, HEAD, "o/r")
 
+    def test_render_names_the_output_limit_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "changed_lines.json").write_text("{}", encoding="utf-8")
+            for error, text in (("Provider output limit reached.", "Provider output limit reached."),
+                                ("secret detail", "Provider result missing or invalid.")):
+                (out / "result.json").write_text(json.dumps({"error": error}), encoding="utf-8")
+                run.main(["x", "render", "--dir", str(out), "--head", HEAD, "--provider", "deepseek",
+                          "--state", "done", "--out", str(out / "comment.md")])
+                body = (out / "comment.md").read_text(encoding="utf-8")
+                self.assertIn("ended with state failed: " + text, body)
+                self.assertNotIn("secret detail", body)
+
     def test_prepare_and_render_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
