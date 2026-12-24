@@ -337,3 +337,47 @@ pub(crate) async fn enqueue_added(
     .map_err(|e| HandlerError::Retry(e.to_string()))?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use chrono::{DateTime, NaiveDate, TimeZone, Utc};
+    use events::consumer::HandlerError;
+
+    use super::{minute_bounds, parse_payload};
+
+    fn utc(y: i32, mo: u32, d: u32, h: u32, mi: u32, s: u32, ns: u32) -> DateTime<Utc> {
+        Utc
+            .from_utc_datetime(&NaiveDate::from_ymd_opt(y, mo, d).unwrap().and_hms_nano_opt(
+                h,
+                mi,
+                s,
+                ns,
+            ).unwrap())
+    }
+
+    #[test]
+    fn minute_bounds_mid_minute_with_nanoseconds() {
+        let at = DateTime::parse_from_rfc3339("2024-06-15T10:30:45.123456789Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        let (start, end) = minute_bounds(at);
+        assert_eq!(start, utc(2024, 6, 15, 10, 30, 0, 0));
+        assert_eq!(end, utc(2024, 6, 15, 10, 31, 0, 0));
+    }
+
+    #[test]
+    fn minute_bounds_exact_second_zero() {
+        let at = DateTime::parse_from_rfc3339("2024-01-01T00:05:00Z")
+            .unwrap()
+            .with_timezone(&Utc);
+        let (start, end) = minute_bounds(at);
+        assert_eq!(start, utc(2024, 1, 1, 0, 5, 0, 0));
+        assert_eq!(end, utc(2024, 1, 1, 0, 6, 0, 0));
+    }
+
+    #[test]
+    fn parse_payload_rejects_non_reading_json() {
+        let result = parse_payload(serde_json::json!({"x": 1}));
+        assert!(matches!(result, Err(HandlerError::Permanent(_))));
+    }
+}
