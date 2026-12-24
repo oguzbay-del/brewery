@@ -60,7 +60,9 @@ struct IPadRouteDestination: View {
         case .recipeKinds:
             IPadE33RecipeKindView(service: LiveIPadE33RecipeKindService(api: api, workspace: workspace))
         case .search:
-            IPadE36SearchView(service: LiveIPadE36SearchService(api: api, workspace: workspace))
+            IPadE36SearchView(service: LiveIPadE36SearchService(api: api, workspace: workspace)) { target in
+                AnyView(SearchRecordDestination(target: target, live: live, isPad: true))
+            }
         case .importMatch:
             IPadE14Route(api: api, workspace: workspace)
         default:
