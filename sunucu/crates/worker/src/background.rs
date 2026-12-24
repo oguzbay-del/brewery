@@ -9,11 +9,15 @@ use billing::{
     Source,
     app_store_token::TokenSigner,
     apple_sync::{AppleStoreClient, AppleSyncSettings, StoreClients},
+    paddle::PaddleProvider,
 };
 use events::{consumer, relay};
 use tokio::sync::watch;
 
-use crate::app_store::{self, AppStoreSource};
+use crate::{
+    app_store::{self, AppStoreSource},
+    paddle_api::{self, PaddleApi, PaddleStoreClient},
+};
 
 /// How long handled-event markers are kept (far beyond the stream retention).
 const PROCESSED_KEEP: Duration = Duration::from_hours(7 * 24);
@@ -81,21 +85,50 @@ where
     Ok(Some(AppleStoreClient::new(settings, source)))
 }
 
-/// The store clients for the re-verification of a subscription.
+/// The Paddle client, from the Paddle settings of the API service (`PADDLE_API_KEY`,
+/// `PADDLE_API_BASE`, `PADDLE_PRICE_*`). `None` when the key or each price is missing.
 ///
-/// TODO: the web provider (Paddle) has no client. It needs a read of the subscription at its
-/// API. Until then each web request ends as `failed`, with the reason.
+/// # Errors
+/// A message without the key for a bad setting.
+fn paddle_client<F>(lookup: F) -> Result<Option<PaddleStoreClient>, String>
+where
+    F: Fn(&str) -> Option<String>,
+{
+    let key = common::config::secret_from_lookup(&lookup, "PADDLE_API_KEY", "PADDLE_API_KEY_FILE")
+        .map_err(|e| e.to_string())?;
+    let Some(key) = key else {
+        return Ok(None);
+    };
+    let Some(provider) = PaddleProvider::for_api(&lookup).map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    let base = lookup("PADDLE_API_BASE")
+        .map(|v| v.trim().to_owned())
+        .filter(|v| !v.is_empty());
+    let api = PaddleApi::new(base.as_deref().unwrap_or(paddle_api::PRODUCTION_BASE), &key)?;
+    Ok(Some(PaddleStoreClient { api, provider }))
+}
+
+/// The store clients for the re-verification of a subscription. A store without its settings has
+/// no client: its request ends as `failed`, with the reason.
 fn store_clients<F>(lookup: F) -> StoreClients
 where
     F: Fn(&str) -> Option<String>,
 {
     let mut clients = StoreClients::default();
-    match app_store_client(lookup) {
+    match app_store_client(&lookup) {
         Ok(Some(client)) => {
             clients = clients.with(Source::AppStore, std::sync::Arc::new(client));
         }
         Ok(None) => {}
         Err(e) => tracing::error!(error = %e, "App Store client setup failed"),
+    }
+    match paddle_client(&lookup) {
+        Ok(Some(client)) => {
+            clients = clients.with(Source::Web, std::sync::Arc::new(client));
+        }
+        Ok(None) => {}
+        Err(e) => tracing::error!(error = %e, "Paddle client setup failed"),
     }
     if clients.is_empty() {
         tracing::warn!("no store client; each subscription re-verification ends as failed");
@@ -348,5 +381,20 @@ mod tests {
         let error = app_store_client(lookup("")).unwrap_err();
         assert!(!error.contains(BAD_KEY), "{error}");
         assert!(store_clients(lookup("")).is_empty());
+    }
+
+    #[test]
+    fn the_paddle_client_needs_the_key_and_a_price() {
+        let all = |name: &str| match name {
+            "PADDLE_API_KEY" => Some("secret-test-key".to_owned()),
+            "PADDLE_PRICE_HOME" => Some("pri_home".to_owned()),
+            _ => None,
+        };
+        assert!(paddle_client(all).unwrap().is_some());
+        assert!(!store_clients(all).is_empty());
+        for missing in ["PADDLE_API_KEY", "PADDLE_PRICE_HOME"] {
+            let lookup = |name: &str| all(name).filter(|_| name != missing);
+            assert!(paddle_client(lookup).unwrap().is_none(), "{missing}");
+        }
     }
 }

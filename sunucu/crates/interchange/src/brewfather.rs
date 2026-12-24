@@ -259,17 +259,9 @@ pub fn parse(input: &[u8]) -> Result<Document> {
 }
 #[cfg(test)]
 mod tests {
-    #[allow(clippy::unwrap_used)]
-    use super::{
-        misc_amount,
-        n,
-        s,
-    };
-    use super::{
-        grain_type,
-        hop_use,
-        misc_use,
-    };
+    #![allow(clippy::float_cmp)]
+
+    use super::{grain_type, hop_use, misc_amount, misc_use, n, s};
     use serde_json::json;
 
     // ---- n() ----
@@ -288,8 +280,8 @@ mod tests {
 
     #[test]
     fn n_trims_whitespace_in_numeric_string() {
-        let v = json!({"amount": " 3.14 "});
-        assert_eq!(n(&v, &["amount"]), Some(3.14));
+        let v = json!({"amount": " 2.75 "});
+        assert_eq!(n(&v, &["amount"]), Some(2.75));
     }
 
     #[test]

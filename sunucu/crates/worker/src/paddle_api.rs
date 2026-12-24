@@ -5,7 +5,11 @@
 
 use std::time::Duration;
 
-use billing::apple_sync::StoreError;
+use billing::{
+    Source,
+    apple_sync::{ReverifyRequest, StoreClient, StoreError, StoreFuture, StoreResult},
+    paddle::PaddleProvider,
+};
 
 /// Base address of the production environment.
 pub const PRODUCTION_BASE: &str = "https://api.paddle.com";
@@ -113,6 +117,33 @@ impl PaddleApi {
     }
 }
 
+/// The Paddle adapter of [`StoreClient`]: it reads the subscription, then it maps the answer in
+/// the same way as a webhook. `billing::apply` compares the workspace of the answer.
+#[derive(Debug)]
+pub struct PaddleStoreClient {
+    /// Reader of the Paddle API.
+    pub api: PaddleApi,
+    /// Mapper of a subscription object.
+    pub provider: PaddleProvider,
+}
+
+impl StoreClient for PaddleStoreClient {
+    fn reverify<'a>(&'a self, request: &'a ReverifyRequest) -> StoreFuture<'a, StoreResult> {
+        Box::pin(async move {
+            if request.source != Source::Web.subscription_source() {
+                return Err(failed(format!(
+                    "the Paddle client cannot read source {:?}",
+                    request.source
+                )));
+            }
+            let data = self.api.subscription(&request.external_id).await?;
+            self.provider
+                .map_subscription(&data, chrono::Utc::now())
+                .map_err(|e| failed(format!("the Paddle subscription cannot be used: {e}")))
+        })
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
@@ -145,11 +176,9 @@ mod tests {
                 .get("paddle-version")
                 .and_then(|v| v.to_str().ok())
                 .unwrap_or_default();
-            log.lock().unwrap().push((
-                uri.path().to_owned(),
-                auth.to_owned(),
-                version.to_owned(),
-            ));
+            log.lock()
+                .unwrap()
+                .push((uri.path().to_owned(), auth.to_owned(), version.to_owned()));
             let body = body.clone();
             async move { (status, [(header::LOCATION, "/elsewhere")], body) }
         });
@@ -259,5 +288,45 @@ mod tests {
         let text = format!("{api:?}");
         assert!(!text.contains(KEY), "{text}");
         assert!(text.contains("api.paddle.com"), "{text}");
+    }
+
+    #[tokio::test]
+    async fn the_store_client_maps_the_answer() {
+        let workspace_id = uuid::Uuid::now_v7();
+        let body = serde_json::json!({"data": {
+            "id": "sub_222",
+            "status": "active",
+            "customer_id": "ctm_1",
+            "custom_data": {"workspace_id": workspace_id},
+            "items": [{"price": {"id": "pri_home"}, "quantity": 1}],
+            "current_billing_period": {"ends_at": "2027-01-31T00:00:00Z"}
+        }})
+        .to_string();
+        let (api, _) = server(StatusCode::OK, body).await;
+        let provider = |price: &'static str| {
+            PaddleProvider::for_api(|name| (name == "PADDLE_PRICE_HOME").then(|| price.to_owned()))
+                .unwrap()
+                .unwrap()
+        };
+        let mut client = PaddleStoreClient {
+            api,
+            provider: provider("pri_home"),
+        };
+        let mut request = ReverifyRequest {
+            workspace_id,
+            source: "web".to_owned(),
+            external_id: "sub_222".to_owned(),
+        };
+        let update = client.reverify(&request).await.unwrap();
+        assert_eq!(update.kind, billing::UpdateKind::Active);
+        assert_eq!(update.workspace_id, Some(workspace_id));
+        assert_eq!(update.external_id, "sub_222");
+
+        client.provider = provider("pri_other");
+        let error = client.reverify(&request).await.unwrap_err().to_string();
+        assert!(error.contains("unknown Paddle price id"), "{error}");
+        request.source = "app_store".to_owned();
+        let error = client.reverify(&request).await.unwrap_err().to_string();
+        assert!(error.contains("cannot read source"), "{error}");
     }
 }

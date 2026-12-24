@@ -194,7 +194,8 @@ pub async fn build(
 
 #[cfg(test)]
 mod tests {
-    #[allow(clippy::unwrap_used)]
+    #![allow(clippy::unwrap_used)]
+
     use super::*;
 
     fn summary() -> ProductionSummary {
@@ -274,17 +275,17 @@ mod tests {
     fn summary_csv_has_header_and_range_lines() {
         let s = summary();
         let csv_text = summary_csv(&s);
-        assert!(csv_text.starts_with("section,key,value\n"));
-        assert!(csv_text.contains("range,from,2025-01-01\n"));
-        assert!(csv_text.contains("range,to,2025-03-31\n"));
+        assert!(csv_text.starts_with("section,key,value\r\n"));
+        assert!(csv_text.contains("range,from,2025-01-01\r\n"));
+        assert!(csv_text.contains("range,to,2025-03-31\r\n"));
     }
 
     #[test]
     fn summary_csv_has_summary_and_status_lines() {
         let s = summary();
         let csv_text = summary_csv(&s);
-        assert!(csv_text.contains("summary,batch_count,42\n"));
-        assert!(csv_text.contains("status,planned,5\n"));
-        assert!(csv_text.contains("status,cancelled,2\n"));
+        assert!(csv_text.contains("summary,batch_count,42\r\n"));
+        assert!(csv_text.contains("status,planned,5\r\n"));
+        assert!(csv_text.contains("status,cancelled,2\r\n"));
     }
 }

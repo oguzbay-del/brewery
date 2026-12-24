@@ -354,38 +354,35 @@ fn check_deletions(
 }
 #[cfg(test)]
 mod tests {
+    #![allow(clippy::unwrap_used)]
+
     use super::{digest_key, hex, parse_hash};
     use chrono::NaiveDate;
 
-    #[allow(clippy::unwrap_used)]
     #[test]
     fn digest_key_formats_date_under_prefix() {
         let day = NaiveDate::from_ymd_opt(2025, 3, 15).unwrap();
         assert_eq!(digest_key(day), "audit-digests/2025-03-15.json");
     }
 
-    #[allow(clippy::unwrap_used)]
     #[test]
     fn hex_produces_lowercase_two_char_per_byte() {
         let bytes = [0xab, 0x00, 0x0f, 0xff];
         assert_eq!(hex(&bytes), "ab000fff");
     }
 
-    #[allow(clippy::unwrap_used)]
     #[test]
     fn hex_of_leading_zero_byte() {
         let bytes = [0x00, 0x01, 0x02];
         assert_eq!(hex(&bytes), "000102");
     }
 
-    #[allow(clippy::unwrap_used)]
     #[test]
     fn hex_of_empty_slice_returns_empty_string() {
         let bytes: [u8; 0] = [];
         assert_eq!(hex(&bytes), String::new());
     }
 
-    #[allow(clippy::unwrap_used)]
     #[test]
     fn parse_hash_roundtrips_with_hex() {
         let bytes = [
@@ -397,25 +394,23 @@ mod tests {
         assert_eq!(parse_hash(&text), Some(bytes));
     }
 
-    #[allow(clippy::unwrap_used)]
     #[test]
     fn parse_hash_rejects_too_short_hash() {
         assert_eq!(parse_hash("abcd"), None);
     }
 
-    #[allow(clippy::unwrap_used)]
     #[test]
     fn parse_hash_rejects_non_hex_letters() {
         let mut text = String::from("00");
-        for _ in 0..31 {
+        for _ in 0..30 {
             text.push_str("00");
         }
         text.push('g');
         text.push('0');
+        assert_eq!(text.len(), 64);
         assert_eq!(parse_hash(&text), None);
     }
 
-    #[allow(clippy::unwrap_used)]
     #[test]
     fn parse_hash_rejects_non_ascii() {
         let mut text = String::new();
@@ -423,7 +418,6 @@ mod tests {
             text.push_str("00");
         }
         text.push('\u{00e9}');
-        text.push('0');
         assert_eq!(text.len(), 64);
         assert!(!text.is_ascii());
         assert_eq!(parse_hash(&text), None);

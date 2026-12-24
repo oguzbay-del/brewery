@@ -366,11 +366,11 @@ mod tests {
     #[test]
     fn data_children_returns_items() {
         let e = element_from_xml(
-            "<Selections><Data><Recipe><Ingredients><Grain><Name>a</Name></Grain>\
-             <Grain><Name>b</Name></Grain></Ingredients></Recipe></Data></Selections>",
+            "<Selections><Data><Recipe><Ingredients><Data><Grain><Name>a</Name></Grain>\
+             <Grain><Name>b</Name></Grain></Data></Ingredients></Recipe></Data></Selections>",
         );
         let root = e.child("Data").unwrap().child("Recipe").unwrap();
-        let result = data_children(&root, "Ingredients", "Grain");
+        let result = data_children(root, "Ingredients", "Grain");
         assert_eq!(result.len(), 2);
     }
 
@@ -378,7 +378,7 @@ mod tests {
     fn data_children_missing_container() {
         let e = element_from_xml("<Selections><Data><Recipe></Recipe></Data></Selections>");
         let root = e.child("Data").unwrap().child("Recipe").unwrap();
-        let result = data_children(&root, "Ingredients", "Grain");
+        let result = data_children(root, "Ingredients", "Grain");
         assert!(result.is_empty());
     }
 }

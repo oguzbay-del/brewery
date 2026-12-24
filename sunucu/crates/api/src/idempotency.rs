@@ -377,26 +377,26 @@ async fn handle(state: AppState, req: Request, next: Next) -> ApiResult<Response
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
+    #![allow(clippy::unwrap_used)]
+
     use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
+
+    use axum::response::IntoResponse as _;
 
     use super::{IDEMPOTENCY_KEY, parse_key, replay, request_hash};
 
     #[test]
     fn parse_key_missing_returns_precondition_required() {
         let headers = HeaderMap::new();
-        let result = parse_key(&headers);
-        assert!(result.is_err());
+        let status = parse_key(&headers).unwrap_err().into_response().status();
+        assert_eq!(status, StatusCode::PRECONDITION_REQUIRED);
     }
 
     #[test]
     fn parse_key_valid_returns_trimmed_value() {
         let mut headers = HeaderMap::new();
-        headers.insert(
-            IDEMPOTENCY_KEY,
-            HeaderValue::from_static("  abc-123  "),
-        );
+        headers.insert(&IDEMPOTENCY_KEY, HeaderValue::from_static("  abc-123  "));
         let result = parse_key(&headers).unwrap();
         assert_eq!(result, "abc-123");
     }
@@ -404,7 +404,7 @@ mod tests {
     #[test]
     fn parse_key_empty_value_rejected() {
         let mut headers = HeaderMap::new();
-        headers.insert(IDEMPOTENCY_KEY, HeaderValue::from_static(""));
+        headers.insert(&IDEMPOTENCY_KEY, HeaderValue::from_static(""));
         let result = parse_key(&headers);
         assert!(result.is_err());
     }
@@ -413,7 +413,7 @@ mod tests {
     fn parse_key_too_long_rejected() {
         let mut headers = HeaderMap::new();
         let long = "x".repeat(256);
-        headers.insert(IDEMPOTENCY_KEY, HeaderValue::from_str(&long).unwrap());
+        headers.insert(&IDEMPOTENCY_KEY, HeaderValue::from_str(&long).unwrap());
         let result = parse_key(&headers);
         assert!(result.is_err());
     }
@@ -443,7 +443,10 @@ mod tests {
         let uri1 = axum::http::Uri::from_static("/api/a");
         let uri2 = axum::http::Uri::from_static("/api/b");
         let body = b"same";
-        assert_ne!(request_hash(&method, &uri1, body), request_hash(&method, &uri2, body));
+        assert_ne!(
+            request_hash(&method, &uri1, body),
+            request_hash(&method, &uri2, body)
+        );
     }
 
     #[test]
@@ -452,7 +455,10 @@ mod tests {
         let uri1 = axum::http::Uri::from_static("/api?a=1");
         let uri2 = axum::http::Uri::from_static("/api?a=2");
         let body = b"same";
-        assert_ne!(request_hash(&method, &uri1, body), request_hash(&method, &uri2, body));
+        assert_ne!(
+            request_hash(&method, &uri1, body),
+            request_hash(&method, &uri2, body)
+        );
     }
 
     #[test]

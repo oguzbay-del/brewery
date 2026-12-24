@@ -31,7 +31,8 @@ const SUBSCRIPTION_EVENTS: &[&str] = &[
 /// Paddle Billing webhook verifier and subscription mapper.
 #[derive(Clone)]
 pub struct PaddleProvider {
-    secret: Arc<[u8]>,
+    /// `None` for a provider that only maps API answers: it accepts no webhook.
+    secret: Option<Arc<[u8]>>,
     prices: Arc<HashMap<String, String>>,
     plans: Arc<HashMap<String, PlanKey>>,
     grace_days: i64,
@@ -76,7 +77,7 @@ impl PaddleProvider {
         F: Fn() -> i64 + Send + Sync + 'static,
     {
         Self {
-            secret: Arc::from(secret.as_bytes()),
+            secret: Some(Arc::from(secret.as_bytes())),
             prices: Arc::new(prices),
             plans: Arc::new(HashMap::new()),
             grace_days,
@@ -110,15 +111,7 @@ impl PaddleProvider {
             Err(error) => return Err(env_error("PADDLE_PRICE_MAP", &error.to_string())),
         };
         let prices = parse_price_map(&price_map)?;
-        let mut plans = HashMap::new();
-        for (name, plan) in [
-            ("PADDLE_PRICE_HOME", PlanKey::Home),
-            ("PADDLE_PRICE_BUSINESS", PlanKey::Business),
-        ] {
-            if let Some(price) = std::env::var(name).ok().filter(|v| !v.trim().is_empty()) {
-                plans.insert(price.trim().to_owned(), plan);
-            }
-        }
+        let plans = plans_from(|name| std::env::var(name).ok());
         if secret.is_some() && prices.is_empty() && plans.is_empty() {
             return Err(env_error(
                 "PADDLE_PRICE_MAP",
@@ -143,8 +136,37 @@ impl PaddleProvider {
             .map(|value| Self::new(&value, prices, grace_days, tolerance_secs).with_plans(plans)))
     }
 
+    /// A provider that only maps API answers ([`Self::map_subscription`]). It has no webhook
+    /// secret, thus it refuses each webhook. `None` when no price is configured.
+    ///
+    /// # Errors
+    /// Returns a configuration error for a malformed value.
+    pub fn for_api<F>(lookup: F) -> common::Result<Option<Self>>
+    where
+        F: Fn(&str) -> Option<String>,
+    {
+        let prices = parse_price_map(&lookup("PADDLE_PRICE_MAP").unwrap_or_default())?;
+        let plans = plans_from(&lookup);
+        if prices.is_empty() && plans.is_empty() {
+            return Ok(None);
+        }
+        let grace_days = match lookup("PADDLE_GRACE_DAYS") {
+            Some(value) => value
+                .trim()
+                .parse()
+                .ok()
+                .filter(|days| *days >= 0)
+                .ok_or_else(|| env_error("PADDLE_GRACE_DAYS", "must be a number from 0"))?,
+            None => DEFAULT_GRACE_DAYS,
+        };
+        let mut provider =
+            Self::new("", prices, grace_days, DEFAULT_SIGNATURE_TOLERANCE_SECS).with_plans(plans);
+        provider.secret = None;
+        Ok(Some(provider))
+    }
+
     fn verify_signature(&self, header: Option<&str>, body: &[u8]) -> bool {
-        let Some(header) = header else {
+        let (Some(secret), Some(header)) = (self.secret.as_deref(), header) else {
             return false;
         };
         let mut timestamp = None;
@@ -176,7 +198,7 @@ impl PaddleProvider {
         let mut signed = timestamp.to_string().into_bytes();
         signed.push(b':');
         signed.extend_from_slice(body);
-        let key = hmac::Key::new(hmac::HMAC_SHA256, &self.secret);
+        let key = hmac::Key::new(hmac::HMAC_SHA256, secret);
         signatures
             .iter()
             .any(|signature| hmac::verify(&key, &signed, signature).is_ok())
@@ -411,6 +433,23 @@ fn env_error(name: &'static str, reason: &str) -> common::Error {
         name,
         reason: reason.to_owned(),
     }
+}
+
+/// The plan of each price id, from `PADDLE_PRICE_HOME` and `PADDLE_PRICE_BUSINESS`.
+fn plans_from<F>(lookup: F) -> HashMap<String, PlanKey>
+where
+    F: Fn(&str) -> Option<String>,
+{
+    [
+        ("PADDLE_PRICE_HOME", PlanKey::Home),
+        ("PADDLE_PRICE_BUSINESS", PlanKey::Business),
+    ]
+    .into_iter()
+    .filter_map(|(name, plan)| {
+        let price = lookup(name)?.trim().to_owned();
+        (!price.is_empty()).then_some((price, plan))
+    })
+    .collect()
 }
 
 fn parse_env_i64(name: &'static str, default: i64) -> common::Result<i64> {
@@ -820,5 +859,44 @@ mod tests {
         assert_eq!(api.plan_key, webhook.plan_key);
         assert_eq!(api.workspace_id, webhook.workspace_id);
         assert_eq!(api.occurred_at, webhook.occurred_at);
+    }
+
+    #[test]
+    fn the_api_provider_maps_but_accepts_no_webhook() {
+        let lookup = |name: &str| match name {
+            "PADDLE_PRICE_HOME" => Some(" pri_home ".to_owned()),
+            "PADDLE_GRACE_DAYS" => Some("3".to_owned()),
+            _ => None,
+        };
+        let provider = PaddleProvider::for_api(lookup).unwrap().unwrap();
+        let update = provider
+            .map_subscription(&subscription("past_due"), at())
+            .unwrap();
+        assert_eq!(update.plan_key, Some(PlanKey::Home));
+        assert_eq!(
+            update.period_ends_at,
+            Some("2027-01-03T00:00:00Z".parse().unwrap())
+        );
+
+        // An empty secret must never verify a webhook.
+        let body = br#"{"event_type":"subscription.created"}"#;
+        let now = Utc::now().timestamp();
+        assert_eq!(
+            provider.parse_webhook(Some(&sign(body, now, b"")), body),
+            Err(ProviderError::InvalidSignature)
+        );
+    }
+
+    #[test]
+    fn the_api_provider_needs_a_price_and_good_values() {
+        assert!(PaddleProvider::for_api(|_| None).unwrap().is_none());
+        for (name, value) in [("PADDLE_GRACE_DAYS", "-1"), ("PADDLE_PRICE_MAP", "pri_1")] {
+            let lookup = |asked: &str| match asked {
+                "PADDLE_PRICE_HOME" => Some("pri_home".to_owned()),
+                _ if asked == name => Some(value.to_owned()),
+                _ => None,
+            };
+            assert!(PaddleProvider::for_api(lookup).is_err(), "{name}");
+        }
     }
 }
