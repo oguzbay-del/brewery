@@ -189,7 +189,7 @@ async fn lines_of_one_ingredient_share_the_stock(pool: PgPool) {
     let version = r.body["draft_version_id"].as_str().unwrap().to_owned();
     let c = post(&w, &format!("/recipe-versions/{version}/cost"), json!({})).await;
     assert_eq!(c.status, StatusCode::OK, "{}", c.body);
-    let got: Vec<(&str, &str, &str, bool)> = c.body["lines"]
+    let got: Vec<(&str, &str, f64, bool)> = c.body["lines"]
         .as_array()
         .unwrap()
         .iter()
@@ -197,7 +197,7 @@ async fn lines_of_one_ingredient_share_the_stock(pool: PgPool) {
             (
                 l["name"].as_str().unwrap(),
                 l["cost"].as_str().unwrap(),
-                l["missing"].as_str().unwrap(),
+                l["missing"].as_str().unwrap().parse().unwrap(),
                 l["estimated"].as_bool().unwrap(),
             )
         })
@@ -207,10 +207,10 @@ async fn lines_of_one_ingredient_share_the_stock(pool: PgPool) {
     assert_eq!(
         got,
         [
-            ("Pale malt", "9.00", "0", true),
-            ("Citra", "1.00", "0", false),
-            ("Citra", "3.00", "0", false),
-            ("Citra", "3.00", "0", true),
+            ("Pale malt", "9.00", 0.0, true),
+            ("Citra", "1.00", 0.0, false),
+            ("Citra", "3.00", 0.0, false),
+            ("Citra", "3.00", 0.0, true),
         ],
         "{}",
         c.body
