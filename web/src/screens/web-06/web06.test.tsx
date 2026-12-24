@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
   listEquipment: vi.fn(),
   proposeCalibration: vi.fn(),
   updateEquipmentEfficiency: vi.fn(),
+  getCalibrationSuggestion: vi.fn(),
   listBatches: vi.fn(),
   getNotificationPreferences: vi.fn(),
   putNotificationPreferences: vi.fn(),
@@ -23,6 +24,24 @@ import { NotificationRoutingScreen } from './NotificationRoutingScreen';
 import { OperatorScreen } from './OperatorScreen';
 import { PackageTypesScreen } from './PackageTypesScreen';
 
+const noSuggestion = {
+  equipment_id: 'eq-1',
+  equipment_version: 3,
+  current_efficiency_pct: 72,
+  suggested_efficiency_pct: null,
+  batches_used: 1,
+  can_suggest: false,
+  reason: 'not_enough_batches',
+};
+const suggestion = (version: number, pct: number) => ({
+  ...noSuggestion,
+  equipment_version: version,
+  suggested_efficiency_pct: pct,
+  batches_used: 3,
+  can_suggest: true,
+  reason: null,
+});
+
 beforeEach(() => {
   localStorage.setItem('demleme.locale', 'en');
   for (const mock of Object.values(api)) mock.mockReset();
@@ -32,6 +51,7 @@ beforeEach(() => {
     next_cursor: null,
   });
   api.listBatches.mockResolvedValue({ items: [], next_cursor: null });
+  api.getCalibrationSuggestion.mockResolvedValue(noSuggestion);
   api.getNotificationPreferences.mockResolvedValue({
     timezone: 'Europe/London',
     push_enabled: true,
@@ -101,30 +121,45 @@ describe('WEB-06 feature screens', () => {
     expect(screen.getAllByText('Local malt')).toHaveLength(1);
   });
 
-  it('requests and applies only the server calibration proposal', async () => {
+  it('shows the manual brewhouse yield and sends no equipment update', async () => {
     api.proposeCalibration.mockResolvedValue({
       current_efficiency_pct: 72,
       proposal: { efficiency_pct: 75, spread_pct: 1, based_on: 2 },
       reason: null,
       observations: [],
     });
-    api.updateEquipmentEfficiency.mockResolvedValue({
-      id: 'eq-1',
-      name: 'House',
-      efficiency_pct: 75,
-      version: 4,
-    });
     render(<CalibrationScreen workspaceId="ws-1" />);
     const inputs = await screen.findAllByRole('spinbutton');
     for (const input of inputs) {
       fireEvent.change(input, { target: { value: input === inputs[0] ? '20' : '1' } });
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Request proposal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Calculate brewhouse yield' }));
     expect(await screen.findByText('75.0%')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Apply proposal' }));
+    expect(screen.getByRole('heading', { name: 'Brewhouse yield' })).toBeInTheDocument();
+    expect(screen.getByText(/is not the recipe efficiency/)).toBeInTheDocument();
+    expect(await screen.findByText(/three completed batches/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Apply/ })).not.toBeInTheDocument();
+    expect(api.updateEquipmentEfficiency).not.toHaveBeenCalled();
+  });
+
+  it('applies the suggestion of the server with its equipment version', async () => {
+    api.getCalibrationSuggestion.mockResolvedValue(suggestion(3, 68.4));
+    api.updateEquipmentEfficiency.mockResolvedValue({
+      id: 'eq-1',
+      name: 'House',
+      efficiency_pct: 68.4,
+      version: 4,
+    });
+    render(<CalibrationScreen workspaceId="ws-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply suggestion' }));
     await waitFor(() =>
-      expect(api.updateEquipmentEfficiency).toHaveBeenCalledWith('ws-1', expect.any(Object), 75),
+      expect(api.updateEquipmentEfficiency).toHaveBeenCalledWith(
+        'ws-1',
+        expect.objectContaining({ id: 'eq-1', version: 3 }),
+        68.4,
+      ),
     );
+    expect(await screen.findByText('Saved.')).toBeInTheDocument();
   });
 
   it('renders operator batches by supported stage and uses the host callback', async () => {
@@ -206,32 +241,16 @@ describe('WEB-06 feature screens', () => {
     expect(body).not.toHaveProperty('quiet_end');
   });
 
-  it('reloads equipment after a stale calibration apply', async () => {
-    api.listEquipment
-      .mockResolvedValueOnce({
-        items: [{ id: 'eq-1', name: 'House', efficiency_pct: 72, version: 3 }],
-        next_cursor: null,
-      })
-      .mockResolvedValueOnce({
-        items: [{ id: 'eq-1', name: 'House', efficiency_pct: 72, version: 4 }],
-        next_cursor: null,
-      });
-    api.proposeCalibration.mockResolvedValue({
-      current_efficiency_pct: 72,
-      proposal: { efficiency_pct: 75, spread_pct: 1, based_on: 2 },
-      reason: null,
-      observations: [],
-    });
+  it('reads the suggestion again after a stale apply and does not apply it itself', async () => {
+    api.getCalibrationSuggestion
+      .mockResolvedValueOnce(suggestion(3, 68.4))
+      .mockResolvedValue(suggestion(4, 70));
     api.updateEquipmentEfficiency.mockRejectedValue(new ApiError(412, null));
     render(<CalibrationScreen workspaceId="ws-1" />);
-    const inputs = await screen.findAllByRole('spinbutton');
-    for (const input of inputs) {
-      fireEvent.change(input, { target: { value: input === inputs[0] ? '20' : '1' } });
-    }
-    fireEvent.click(screen.getByRole('button', { name: 'Request proposal' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Apply proposal' }));
-    await waitFor(() => expect(api.listEquipment).toHaveBeenCalledTimes(2));
-    expect(screen.queryByRole('button', { name: 'Apply proposal' })).not.toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply suggestion' }));
+    expect(await screen.findByText('70.0%')).toBeInTheDocument();
+    expect(screen.getByText(/The equipment changed/)).toBeInTheDocument();
+    expect(api.updateEquipmentEfficiency).toHaveBeenCalledTimes(1);
   });
 
   it('creates a package type from validated server fields', async () => {

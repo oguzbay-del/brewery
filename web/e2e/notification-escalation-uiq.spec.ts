@@ -49,7 +49,13 @@ for (const scenario of scenarios) {
       await page.route('**/v1/me/session', (route) =>
         route.fulfill({
           json: {
-            workspaces: [{ id: workspaceId, mode: 'business', permissions: ['workspace.manage'] }],
+            workspaces: [
+              {
+                id: workspaceId,
+                mode: 'business',
+                permissions: ['workspace.manage', 'batch.record', 'recipe.view'],
+              },
+            ],
           },
         }),
       );

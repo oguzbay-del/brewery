@@ -274,3 +274,45 @@ describe('navigation after an action', () => {
     expect(created).toHaveBeenCalled();
   });
 });
+
+describe('operator view (E55)', () => {
+  it('opens the batch list from a batch of the board', async () => {
+    mockApi((path) =>
+      path === '/v1/workspaces/w1/batches'
+        ? {
+            items: [{ id: 'b1', code: 'B-1', name: 'Porter', stage: 'fermenting' }],
+            next_cursor: null,
+          }
+        : undefined,
+    );
+    renderAt('#/operator');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open batch' }));
+    expect(window.location.hash).toBe('#/batches');
+  });
+});
+
+describe('notification inbox (E61)', () => {
+  it('opens the batch list from a notification of a batch', async () => {
+    mockApi((path) =>
+      path.startsWith('/v1/workspaces/w1/notifications')
+        ? {
+            items: [
+              {
+                id: 'n1',
+                batch_id: 'b1',
+                status: 'open',
+                priority: 1,
+                text_key: 'ui.notifications.preferences_title',
+                params: {},
+                created_at: '2026-12-01T08:00:00Z',
+              },
+            ],
+            next_cursor: null,
+          }
+        : undefined,
+    );
+    renderAt('#/notifications');
+    fireEvent.click(await screen.findByRole('button', { name: 'Open batch' }));
+    expect(window.location.hash).toBe('#/batches');
+  });
+});

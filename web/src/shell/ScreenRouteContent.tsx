@@ -302,7 +302,8 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E54':
       return <CalibrationScreen workspaceId={workspaceId} canWrite={canWrite} />;
     case 'E55':
-      return <OperatorScreen workspaceId={workspaceId} />;
+      // A batch has no route of its own, so the batch list opens (as for a search hit).
+      return <OperatorScreen workspaceId={workspaceId} onOpenBatch={() => go(BATCHES_HASH)} />;
     case 'E57':
       return (
         <NotificationRoutingScreen
@@ -310,13 +311,14 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           canWrite={canWrite}
           mode={workspace.mode}
           canManage={workspace.permissions?.includes('workspace.manage') === true}
+          canRecord={workspace.permissions?.includes('batch.record') === true}
           userId={workspace.userId}
         />
       );
     case 'E59':
       return <PackageTypesScreen workspaceId={workspaceId} canWrite={canWrite} />;
     case 'E61':
-      return <NotificationInbox workspaceId={workspaceId} />;
+      return <NotificationInbox workspaceId={workspaceId} onOpenBatch={() => go(BATCHES_HASH)} />;
     case 'E62':
       return <SecurityScreen workspaceId={workspaceId} />;
     case 'E63':

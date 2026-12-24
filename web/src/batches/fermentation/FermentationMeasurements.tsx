@@ -144,6 +144,15 @@ function mergeById(current: Measurement[], next: Measurement[]): Measurement[] {
   return orderByTime([...new Map([...current, ...next].map((item) => [item.id, item])).values()]);
 }
 
+/** A gravity keeps three decimals (1.040, not 1.04). */
+function formatValue(kind: string, value: number, locale: string | undefined): string {
+  const digits =
+    kind === 'sg'
+      ? { minimumFractionDigits: 3, maximumFractionDigits: 4 }
+      : { maximumFractionDigits: 3 };
+  return new Intl.NumberFormat(locale, digits).format(value);
+}
+
 function localDateTimeValue(): string {
   const now = new Date();
   now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
@@ -429,7 +438,9 @@ function FermentationMeasurementView({
                           </time>
                         </td>
                         <td>{isMeasurementKind(item.kind) ? labels.kinds[item.kind] : ''}</td>
-                        <td className="fermentation__value">{String(item.value)}</td>
+                        <td className="fermentation__value">
+                          {formatValue(item.kind, item.value, locale)}
+                        </td>
                         <td>
                           {isMeasurementSource(item.source) ? labels.sources[item.source] : ''}
                         </td>

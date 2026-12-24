@@ -293,6 +293,34 @@ async fn an_acknowledged_alert_stops_the_chain(base: PgPool) {
     assert_eq!(states(&base).await, [(2, None, true), (2, None, true)]);
 }
 
+/// A longer cooldown starts its window before the old chain started. The new alert still gets a
+/// chain.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_changed_cooldown_does_not_suppress_the_chain_of_a_new_alert(base: PgPool) {
+    let c = chain(&base).await;
+    let pool = worker_pool(&base).await;
+    evaluate(&pool, &c, c.start).await;
+    sqlx::query("UPDATE notifications SET status = 'dismissed'")
+        .execute(&base)
+        .await
+        .unwrap();
+    // The same window gives no second chain.
+    evaluate(&pool, &c, c.start + Duration::minutes(1)).await;
+    assert_eq!(states(&base).await.len(), 1);
+    sqlx::query(
+        "UPDATE alert_rules SET condition = condition || '{\"cooldown_min\": 1440}' WHERE id = $1",
+    )
+    .bind(c.rule)
+    .execute(&base)
+    .await
+    .unwrap();
+    assert_eq!(
+        evaluate(&pool, &c, c.start + Duration::minutes(60)).await,
+        3
+    );
+    assert_eq!(states(&base).await.len(), 2);
+}
+
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn a_home_workspace_and_a_rule_without_levels_start_no_chain(base: PgPool) {
     let c = chain(&base).await;

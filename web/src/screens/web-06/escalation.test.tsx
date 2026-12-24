@@ -55,6 +55,7 @@ function show(props: Partial<OnCallSectionProps> = {}) {
       business
       canManage
       canWrite
+      canRecord
       userId="user-1"
       timezone="Europe/London"
       {...props}
@@ -163,13 +164,122 @@ describe('E57 shifts and escalation', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('reads again after another write came first', async () => {
+  it('keeps the chain draft after another write and saves it on the new version', async () => {
+    api.putEscalation.mockRejectedValueOnce(new StaleVersionError(412, null));
+    show();
+    const form = await openChain();
+    api.listAlertRules.mockResolvedValue([{ ...rule, version: 5, escalation: [] }]);
+    fireEvent.click(within(form).getByRole('button', { name: 'Save escalation' }));
+    expect(await within(form).findByText(/Another change came first/)).toBeInTheDocument();
+    fireEvent.click(
+      await within(form).findByRole('button', { name: 'Save my draft on the new version' }),
+    );
+    await waitFor(() => expect(api.putEscalation).toHaveBeenCalledTimes(2));
+    expect(api.putEscalation.mock.calls[1]?.[1]).toEqual({ id: 'rule-1', version: 5 });
+    expect(api.putEscalation.mock.calls[1]?.[2]).toHaveLength(1);
+  });
+
+  it('loads the new chain over the draft when the user asks', async () => {
     api.putEscalation.mockRejectedValue(new StaleVersionError(412, null));
     show();
     const form = await openChain();
+    api.listAlertRules.mockResolvedValue([{ ...rule, version: 5, escalation: [] }]);
     fireEvent.click(within(form).getByRole('button', { name: 'Save escalation' }));
-    expect(await screen.findByText(/Another change came first/)).toBeInTheDocument();
+    fireEvent.click(await within(form).findByRole('button', { name: 'Load the new record' }));
+    expect(within(form).queryByRole('group', { name: 'Step 1' })).not.toBeInTheDocument();
+    expect(within(form).queryByText(/Another change came first/)).not.toBeInTheDocument();
+  });
+
+  it('sends the version of the time when the draft opened', async () => {
+    show();
+    const form = await openChain();
+    // Another panel saves, and the read after it gives a newer rule.
+    api.listAlertRules.mockResolvedValue([{ ...rule, version: 9 }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit shifts' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save shifts' }));
     await waitFor(() => expect(api.listAlertRules).toHaveBeenCalledTimes(2));
+    await screen.findByText('Saved.');
+    fireEvent.click(within(form).getByRole('button', { name: 'Save escalation' }));
+    await waitFor(() => expect(api.putEscalation).toHaveBeenCalled());
+    expect(api.putEscalation.mock.calls[0]?.[1]).toEqual({ id: 'rule-1', version: 4 });
+  });
+
+  it('keeps the shift draft after another write and saves it on the new version', async () => {
+    api.putShifts.mockRejectedValueOnce(new StaleVersionError(412, null));
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit shifts' }));
+    const name = screen.getByRole('textbox', { name: 'Shift name' });
+    fireEvent.change(name, { target: { value: 'Late' } });
+    api.listShifts.mockResolvedValue({ shifts: [shift], etag: '"7"' });
+    fireEvent.click(screen.getByRole('button', { name: 'Save shifts' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Save my draft on the new version' }),
+    );
+    await waitFor(() => expect(api.putShifts).toHaveBeenCalledTimes(2));
+    expect(api.putShifts.mock.calls[1]?.[1]).toMatchObject([{ name: 'Late' }]);
+    expect(api.putShifts.mock.calls[1]?.[2]).toBe('"7"');
+  });
+
+  it('keeps the drafts when the read after a save fails', async () => {
+    show();
+    const form = await openChain();
+    api.listAlertRules.mockRejectedValue(new ApiError(500, null));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit shifts' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save shifts' }));
+    expect(await screen.findByText(/could not be loaded again/)).toBeInTheDocument();
+    expect(form).toBeInTheDocument();
+  });
+
+  it('keeps the shifts when the alert rules are refused', async () => {
+    api.listAlertRules.mockRejectedValue(new ApiError(403, null));
+    show();
+    expect(await screen.findByText(/permission to view recipes/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit shifts' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit escalation' })).not.toBeInTheDocument();
+  });
+
+  it('offers no chain editor without the permission to record batches', async () => {
+    show({ canRecord: false });
+    expect(await screen.findByText(/permission to record batches/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit shifts' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Edit escalation' })).not.toBeInTheDocument();
+  });
+
+  it('brings back a shift that a rule uses and says why beside it', async () => {
+    api.putShifts.mockRejectedValue(
+      new ApiError(409, {
+        type: '/errors/conflict',
+        title: 'x',
+        status: 409,
+        code: 'conflict',
+        request_id: 'request',
+        errors: [
+          {
+            field: '/shifts',
+            code: 'shift_in_use',
+            params: { shift_id: shift.id, rule_name: rule.name },
+          },
+        ],
+      }),
+    );
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit shifts' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove shift' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save shifts' }));
+    const group = await screen.findByRole('group', { name: 'Shift 1' });
+    expect(within(group).getByRole('alert')).toHaveTextContent('“Fermenter too warm”');
+  });
+
+  it('shows the name of a member and keeps equal names apart', async () => {
+    const twin = { ...member, id: '00000000-0000-4000-8000-00000000bbbb', user_id: 'user-2' };
+    api.listMembers.mockResolvedValue([
+      { ...member, display_name: 'Ada' },
+      { ...twin, display_name: 'Ada' },
+    ]);
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit shifts' }));
+    expect(screen.getByRole('checkbox', { name: 'Ada ···aaaa (you)' })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Ada ···bbbb' })).toBeInTheDocument();
   });
 
   it('adds a shift and sends the full list with its version', async () => {

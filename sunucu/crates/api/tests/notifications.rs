@@ -599,6 +599,23 @@ async fn escalation_is_stored_validated_and_stopped_by_an_action(pool: PgPool) {
     let r = send(&app, change(json!({"escalation": []}))).await;
     assert_eq!(r.body["escalation"], Value::Null);
 
+    // `If-Match` with an old version changes nothing and gives the current rule.
+    let current = r.body["version"].as_i64().unwrap();
+    let matched = |version: i64| {
+        let mut request = change(json!({"escalation": [step(15, w.other)]}));
+        request
+            .headers_mut()
+            .insert("if-match", format!("\"{version}\"").parse().unwrap());
+        request
+    };
+    let r = send(&app, matched(current - 1)).await;
+    assert_eq!(r.status, StatusCode::PRECONDITION_FAILED, "{}", r.body);
+    assert_eq!(r.body["current"]["version"], current);
+    assert_eq!(r.body["current"]["escalation"], Value::Null);
+    let r = send(&app, matched(current)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["escalation"], json!([step(15, w.other)]));
+
     // The inbox actions run as `app_api`; each one stops the chain of its alert.
     for (action, stops) in [("postpone", false), ("approve", true), ("ignore", true)] {
         let escalation = Uuid::now_v7();
@@ -677,4 +694,73 @@ async fn batch_row(w: &World) -> Uuid {
     .await
     .unwrap();
     batch
+}
+
+/// A shift that a step of a live rule names stays; after the rule is deleted it can go.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_shift_of_an_escalation_step_cannot_be_removed(pool: PgPool) {
+    let w = world(pool).await;
+    let auth = Arc::new(FakeAuth::default());
+    auth.add(
+        w.user,
+        w.ws,
+        &["workspace.manage", "batch.record", "recipe.view"],
+    );
+    let state = state_with(
+        &w.pool,
+        Redis::disabled(),
+        auth,
+        config("postgres://unused"),
+    )
+    .await;
+    let app = api::build(state, axum::Router::new());
+    let shifts = format!("/v1/workspaces/{}/notification-shifts", w.ws);
+    let rules = format!("/v1/workspaces/{}/alert-rules", w.ws);
+    sqlx::query("UPDATE workspaces SET mode = 'business' WHERE id = $1")
+        .bind(w.ws)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    let (me, _) = member_ids(&w).await;
+    let night = json!({"name": "Night", "days": [1], "start": "22:00", "end": "06:00",
+        "timezone": "UTC", "member_ids": [me]});
+    let r = send(
+        &app,
+        put_shifts(&shifts, w.user, &json!({"shifts": [night]}), "\"0\""),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let shift = r.body[0]["id"].clone();
+    let etag = r.headers["etag"].to_str().unwrap().to_owned();
+    let body = json!({"name": "Too warm",
+        "condition": {"schema_version": 1, "measurement": "temp_c", "op": "gt", "value": 22.0},
+        "escalation": [{"after_minutes": 5, "notify": "group", "target_id": shift,
+            "channel": "push"}]});
+    let mut create = call("POST", &rules, w.user, Some(&body));
+    create.headers_mut().insert(
+        "idempotency-key",
+        Uuid::now_v7().to_string().parse().unwrap(),
+    );
+    let r = send(&app, create).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let rule = r.body["id"].as_str().unwrap().to_owned();
+
+    let empty = json!({"shifts": []});
+    let r = send(&app, put_shifts(&shifts, w.user, &empty, &etag)).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+    assert_eq!(r.body["errors"][0]["field"], "/shifts");
+    assert_eq!(r.body["errors"][0]["code"], "shift_in_use");
+    assert_eq!(r.body["errors"][0]["params"]["shift_id"], shift);
+    assert_eq!(r.body["errors"][0]["params"]["rule_name"], "Too warm");
+    let r = send(&app, call("GET", &shifts, w.user, None)).await;
+    assert_eq!(r.body[0]["id"], shift, "the refused write changed nothing");
+
+    let r = send(
+        &app,
+        call("DELETE", &format!("{rules}/{rule}"), w.user, None),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT);
+    let r = send(&app, put_shifts(&shifts, w.user, &empty, &etag)).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
 }

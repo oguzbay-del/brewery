@@ -15,7 +15,16 @@
 
 use std::{fmt, sync::Arc, time::Duration};
 
-use axum::{Json, Router, extract::State, http::HeaderMap, routing::get, routing::post};
+use axum::{
+    Json, Router,
+    body::Body,
+    extract::{Request, State},
+    http::HeaderMap,
+    middleware::{Next, from_fn_with_state},
+    response::Response,
+    routing::get,
+    routing::post,
+};
 use billing::{
     PlanKey, access,
     apple_sync::{self, SyncError},
@@ -29,6 +38,7 @@ use uuid::Uuid;
 
 use crate::{
     AppState, RequestContext, authenticated,
+    config::BODY_LIMIT_BYTES,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue},
     idempotent_if_keyed,
     subscription::{SubscriptionState, state_view},
@@ -292,20 +302,61 @@ pub struct AppleSyncView {
     pub status: String,
 }
 
+/// The workspace of a `POST` body; the other fields belong to the handler.
+#[derive(Deserialize)]
+struct WorkspaceOfBody {
+    workspace_id: Uuid,
+}
+
+/// Checks membership and `billing.manage` before the idempotency layer can replay a stored
+/// answer, so a caller who lost the permission gets no checkout address or sync result.
+async fn authorize_replay(
+    State(state): State<AppState>,
+    req: Request,
+    next: Next,
+) -> ApiResult<Response> {
+    if !req.headers().contains_key("idempotency-key") {
+        return Ok(next.run(req).await);
+    }
+    let ctx = req
+        .extensions()
+        .get::<RequestContext>()
+        .cloned()
+        .ok_or_else(|| ApiError::new(ErrorCode::Unauthenticated))?;
+    let (parts, body) = req.into_parts();
+    let bytes = axum::body::to_bytes(body, BODY_LIMIT_BYTES)
+        .await
+        .map_err(|_| ApiError::new(ErrorCode::PayloadTooLarge))?;
+    // A body without a workspace has no stored answer: the handler refuses it.
+    if let Ok(body) = serde_json::from_slice::<WorkspaceOfBody>(&bytes) {
+        member_context(&state, ctx, body.workspace_id)
+            .await?
+            .require(MANAGE)?;
+    }
+    Ok(next
+        .run(Request::from_parts(parts, Body::from(bytes)))
+        .await)
+}
+
 /// Routes of this module.
 pub fn routes(state: &AppState) -> Router<AppState> {
     // The key is optional: the clients of these routes do not send it yet. These routes have
-    // no workspace in the path, so a key belongs to the user (ADR-0008 rule 6).
+    // no workspace in the path, so a key belongs to the user (ADR-0008 rule 6). The portal
+    // creates no record and its session address expires, so it has no replay.
     let keyed = idempotent_if_keyed(
         state,
         Router::new()
             .route("/v1/billing/checkout", post(billing_checkout))
-            .route("/v1/billing/portal", post(billing_portal))
             .route("/v1/billing/apple/sync", post(billing_apple_sync)),
-    );
+    )
+    .route_layer(from_fn_with_state(state.clone(), authorize_replay));
     authenticated(
         state,
-        keyed.merge(Router::new().route("/v1/billing", get(billing_get))),
+        keyed.merge(
+            Router::new()
+                .route("/v1/billing", get(billing_get))
+                .route("/v1/billing/portal", post(billing_portal)),
+        ),
     )
 }
 
@@ -416,7 +467,6 @@ pub async fn billing_checkout(
     path = "/v1/billing/portal",
     tag = "billing",
     operation_id = "billing_portal",
-    params(("Idempotency-Key" = Option<String>, Header, description = "Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours")),
     request_body = PortalRequest,
     responses((
         status = 200,
@@ -570,8 +620,6 @@ mod spec {
                 Forbidden,
                 NotFound,
                 Conflict,
-                IdempotencyInProgress,
-                IdempotencyMismatch,
                 UnsupportedMediaType,
                 UpgradeRequired,
                 RateLimited,

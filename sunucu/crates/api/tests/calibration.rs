@@ -38,12 +38,16 @@ async fn complete(w: &World, id: &str) {
 /// A completed batch with an OG and 20 L in the fermenter.
 async fn brewed(w: &World, version: &str, equipment: &str, og: f64) -> String {
     let id = batch(w, version, Some(equipment)).await;
+    measure(w, &id, og).await;
+    complete(w, &id).await;
+    id
+}
+
+async fn measure(w: &World, id: &str, og: f64) {
     let item = |kind: &str, value: f64| json!({"id": Uuid::now_v7(), "kind": kind, "value": value, "measured_at": Utc::now()});
     let body = json!({"items": [item("sg", og), item("volume_l", 20.0)]});
     let r = post(w, &format!("/batches/{id}/measurements"), body).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
-    complete(w, &id).await;
-    id
 }
 
 async fn suggestion(w: &World, batch: &str) -> Value {
@@ -165,4 +169,96 @@ async fn no_equipment_and_split_efficiency_give_a_reason(pool: PgPool) {
     )
     .await;
     assert_eq!(unknown.status, StatusCode::NOT_FOUND);
+}
+
+/// A batch with an OG, 20 L in the fermenter and one ingredient that is not in the recipe.
+async fn brewed_with(w: &World, version: &str, equipment: &str, kind: &str) {
+    let detail = match kind {
+        "fermentable" => json!({"grain_type": "grain", "yield_pct": 78.0, "color_srm": 3.0}),
+        _ => json!({"alpha_pct": 5.0}),
+    };
+    let body = json!({"kind": kind, "name": format!("Extra {kind}"), "detail": detail});
+    let r = post(w, "/ingredients", body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let extra = json!({"substitute_ingredient_id": r.body["id"], "actual_amount_kg": 0.2});
+    let id = batch(w, version, Some(equipment)).await;
+    let r = post(w, &format!("/batches/{id}/actuals"), extra).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    measure(w, &id, 1.045).await;
+    complete(w, &id).await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn an_off_recipe_malt_excludes_the_batch_and_a_hop_does_not(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let eq = equipment(&w).await;
+    brewed(&w, &version, &eq, 1.045).await;
+    let last = brewed(&w, &version, &eq, 1.046).await;
+
+    brewed_with(&w, &version, &eq, "fermentable").await;
+    assert_eq!(suggestion(&w, &last).await["batches_used"], 2);
+    brewed_with(&w, &version, &eq, "hop").await;
+    assert_eq!(suggestion(&w, &last).await["batches_used"], 3);
+}
+
+/// The planned malt is for the version volume, so a scaled batch counts only with actual amounts.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_scaled_batch_needs_the_actual_malt_amounts(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let eq = equipment(&w).await;
+    brewed(&w, &version, &eq, 1.045).await;
+    let last = brewed(&w, &version, &eq, 1.046).await;
+
+    let body = json!({"recipe_version_id": version, "equipment_id": eq, "target_volume_l": 25.0});
+    let r = post(&w, "/batches", body).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let scaled = r.body["id"].as_str().unwrap().to_owned();
+    measure(&w, &scaled, 1.045).await;
+    let v = get(&w, &format!("/recipe-versions/{version}")).await;
+    let lines = v.body["fermentables"].as_array().unwrap().clone();
+    let record = async |line: &Value| {
+        let path = format!(
+            "/batches/{scaled}/actuals/fermentable/{}",
+            line["id"].as_str().unwrap()
+        );
+        let body = json!({"actual_amount_kg": 5.0});
+        let r = call_as(&w, w.admin, "PUT", &path, Some(body), &[]).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    };
+    record(&lines[0]).await;
+    complete(&w, &scaled).await;
+    // One line has no actual amount.
+    assert_eq!(suggestion(&w, &last).await["batches_used"], 2);
+
+    sqlx::query("UPDATE batches SET stage = 'conditioning', completed_at = NULL WHERE id = $1")
+        .bind(Uuid::parse_str(&scaled).unwrap())
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    record(&lines[1]).await;
+    complete(&w, &scaled).await;
+    assert_eq!(suggestion(&w, &last).await["batches_used"], 3);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn the_equipment_gives_the_suggestion_only_in_its_workspace(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let eq = equipment(&w).await;
+    for og in [1.045, 1.046, 1.044] {
+        brewed(&w, &version, &eq, og).await;
+    }
+    let path = format!("/equipment/{eq}/calibration-suggestion");
+    let r = get(&w, &path).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["equipment_id"], json!(eq));
+    assert_eq!(r.body["batches_used"], 3);
+    assert_eq!(r.body["can_suggest"], true, "{}", r.body);
+
+    // A member of another workspace does not see the profile there.
+    let other = world(&pool).await;
+    let hidden = get(&other, &path).await;
+    assert_eq!(hidden.status, StatusCode::NOT_FOUND, "{}", hidden.body);
 }

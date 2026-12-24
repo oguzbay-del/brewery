@@ -1,13 +1,16 @@
-//! Calibration suggestion of a batch (#1965, E54 on the iPhone; plan, calibration assistant).
+//! Calibration suggestion of an equipment profile, read by equipment (#1971) or by one of its
+//! batches (#1965) (plan, calibration assistant).
 //!
-//! The server takes the last completed batches of the equipment of the batch and sends them to
+//! The server takes the last completed batches of the equipment and sends them to
 //! the engine (`RecipeService.CalibrateEfficiency`). The API does not calculate. The read
 //! changes nothing; the client accepts with `equipment_update` and `If-Match`.
 //!
 //! A batch counts when it is completed, is not part of a tank merge, has an all-grain or partial
-//! mash recipe, has a gravity and a volume, and has no fermentable outside its recipe. The
-//! measured OG and volume are those of the batch summary. A recorded actual fermentable amount
-//! replaces the planned one.
+//! mash recipe, has a gravity and a volume, and has no fermentable outside its recipe. A batch
+//! with a target volume other than that of the recipe version also needs an actual amount for
+//! each fermentable line, because the planned amounts are for the version volume. The measured OG
+//! and volume are those of the batch summary. A recorded actual fermentable amount replaces the
+//! planned one.
 
 use axum::{
     Json, Router,
@@ -33,10 +36,10 @@ use crate::{
 /// Batches of one suggestion (owner decision K41).
 const BATCHES: i64 = 3;
 
-/// The calibration suggestion of the equipment of one batch.
+/// The calibration suggestion of an equipment profile.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct CalibrationSuggestion {
-    /// Equipment of the batch; `null` when the batch has none.
+    /// Equipment; `null` when the batch of the request has none.
     pub equipment_id: Option<Uuid>,
     /// Version of the equipment, for `If-Match` of `equipment_update`.
     pub equipment_version: Option<i64>,
@@ -100,9 +103,17 @@ const BATCH_SQL: &str = "SELECT b.id, b.recipe_version_id, og.value AS og_sg, \
         AND b.merged_into_batch_id IS NULL \
         AND NOT EXISTS (SELECT 1 FROM batches m WHERE m.merged_into_batch_id = b.id) \
         AND og.value > 0 AND COALESCE(b.actual_volume_l, vol.value) > 0 \
-        AND NOT EXISTS (SELECT 1 FROM batch_ingredient_actuals a WHERE a.batch_id = b.id \
-            AND a.deleted_at IS NULL AND a.line_kind = 'fermentable' \
-            AND (a.line_id IS NULL OR a.substitute_ingredient_id IS NOT NULL)) \
+        AND NOT (b.target_volume_l IS NOT NULL \
+            AND abs(b.target_volume_l - rv.batch_volume_l) > 0.001 \
+            AND EXISTS (SELECT 1 FROM recipe_fermentables f \
+                WHERE f.recipe_version_id = rv.id AND f.deleted_at IS NULL \
+                    AND NOT EXISTS (SELECT 1 FROM batch_ingredient_actuals a \
+                        WHERE a.batch_id = b.id AND a.line_id = f.id AND a.deleted_at IS NULL))) \
+        AND NOT EXISTS (SELECT 1 FROM batch_ingredient_actuals a \
+            LEFT JOIN ingredients i ON i.id = a.substitute_ingredient_id \
+            WHERE a.batch_id = b.id AND a.deleted_at IS NULL AND CASE \
+                WHEN a.line_id IS NULL THEN i.id IS NULL OR i.kind = 'fermentable' \
+                ELSE a.line_kind = 'fermentable' AND a.substitute_ingredient_id IS NOT NULL END) \
     ORDER BY b.completed_at DESC NULLS LAST, b.id DESC LIMIT $2";
 
 /// The recipe of a batch for the engine: the version with the actual fermentable amounts.
@@ -175,6 +186,53 @@ pub async fn batch_calibration_suggestion(
             .fetch_optional(&mut *tx)
             .await?
             .ok_or_else(|| ApiError::new(ErrorCode::NotFound))?;
+    suggest(&state, &ctx, ws, tx, equipment_id).await.map(Json)
+}
+
+/// Reads the calibration suggestion of an equipment profile, from its last 3 completed batches.
+/// Less data gives `can_suggest` false with a reason, not an error.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/equipment/{id}/calibration-suggestion",
+    tag = "batches",
+    operation_id = "equipment_calibration_suggestion",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Equipment")
+    ),
+    responses((status = 200, description = "The suggestion", body = CalibrationSuggestion,
+        example = json!({"equipment_id": "0192f1c07a3b7000800000000000000d",
+            "equipment_version": 3, "current_efficiency_pct": 72.0,
+            "suggested_efficiency_pct": 68.4, "batches_used": 3, "can_suggest": true,
+            "reason": null, "engine_version": "0.1.0"})))
+)]
+pub async fn equipment_calibration_suggestion(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<CalibrationSuggestion>> {
+    ctx.require(READ_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let found: Uuid = sqlx::query_scalar(
+        "SELECT id FROM equipment WHERE id = $1 AND workspace_id = $2 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .bind(ws)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| ApiError::new(ErrorCode::NotFound))?;
+    suggest(&state, &ctx, ws, tx, Some(found)).await.map(Json)
+}
+
+/// The suggestion of an equipment profile; `None` and a deleted profile give `no_equipment`.
+async fn suggest(
+    state: &AppState,
+    ctx: &RequestContext,
+    ws: Uuid,
+    mut tx: sqlx::Transaction<'static, sqlx::Postgres>,
+    equipment_id: Option<Uuid>,
+) -> ApiResult<CalibrationSuggestion> {
     let equipment: Option<EquipmentRow> = sqlx::query_as(
         "SELECT id, version, efficiency_pct, \
              conversion_efficiency_pct IS NOT NULL AND lauter_efficiency_pct IS NOT NULL AS split \
@@ -184,7 +242,7 @@ pub async fn batch_calibration_suggestion(
     .fetch_optional(&mut *tx)
     .await?;
     let Some(equipment) = equipment else {
-        return Ok(Json(CalibrationSuggestion::none("no_equipment")));
+        return Ok(CalibrationSuggestion::none("no_equipment"));
     };
     let mut answer = CalibrationSuggestion {
         equipment_id: Some(equipment.id),
@@ -194,7 +252,7 @@ pub async fn batch_calibration_suggestion(
     };
     // The recipe calculation ignores `efficiency_pct` of a split profile.
     if equipment.split {
-        return Ok(Json(answer));
+        return Ok(answer);
     }
     let rows: Vec<BatchRow> = sqlx::query_as(BATCH_SQL)
         .bind(equipment.id)
@@ -235,16 +293,21 @@ pub async fn batch_calibration_suggestion(
         answer.engine_version = Some(done.engine_version);
     }
     tx.commit().await?;
-    Ok(Json(answer))
+    Ok(answer)
 }
 
 fn routes(state: &AppState) -> Router<AppState> {
     crate::authenticated(
         state,
-        Router::new().route(
-            "/v1/workspaces/{ws}/batches/{id}/calibration-suggestion",
-            get(batch_calibration_suggestion),
-        ),
+        Router::new()
+            .route(
+                "/v1/workspaces/{ws}/batches/{id}/calibration-suggestion",
+                get(batch_calibration_suggestion),
+            )
+            .route(
+                "/v1/workspaces/{ws}/equipment/{id}/calibration-suggestion",
+                get(equipment_calibration_suggestion),
+            ),
     )
 }
 
@@ -270,16 +333,24 @@ mod spec {
         Unavailable,
     ];
 
-    pub(super) const OPERATIONS: &[OperationSpec] = &[file_op(
-        "batch_calibration_suggestion",
-        Some(super::READ_PERMISSION),
-        None,
-        CALC,
-    )];
+    pub(super) const OPERATIONS: &[OperationSpec] = &[
+        file_op(
+            "batch_calibration_suggestion",
+            Some(super::READ_PERMISSION),
+            None,
+            CALC,
+        ),
+        file_op(
+            "equipment_calibration_suggestion",
+            Some(super::READ_PERMISSION),
+            None,
+            CALC,
+        ),
+    ];
 }
 
 #[derive(utoipa::OpenApi)]
-#[openapi(paths(batch_calibration_suggestion))]
+#[openapi(paths(batch_calibration_suggestion, equipment_calibration_suggestion))]
 struct ModuleDoc;
 
 /// The registry entry of this module (`crate::modules`).

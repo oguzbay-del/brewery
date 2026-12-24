@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react';
 import { newUuid } from '../../api/client';
-import { StaleVersionError } from '../../api/errors';
+import { ApiError, StaleVersionError } from '../../api/errors';
 import { resolveLocale } from '../../i18n/catalog';
 import { Button, Checkbox, TextField } from '../../kit';
 import { putShifts } from './api';
 import type { Member, NotificationShiftInput, Role, ShiftList } from './api';
-import { FormError } from './ApiState';
+import { FormError, StaleNotice } from './ApiState';
 import { errorAt, fieldErrors, memberLabel, writeError } from './onCall';
 import type { FieldErrors } from './onCall';
 import { web06Text } from './text';
@@ -34,6 +34,22 @@ export interface ShiftsPanelProps {
   onChanged: () => void;
 }
 
+const toDraft = (list: ShiftList): Draft[] =>
+  list.shifts.map((shift) => ({ ...shift, key: shift.id }));
+
+/** Shift id and rule name of each `shift_in_use` issue of a refused write. */
+function shiftsInUse(cause: unknown): Map<string, string> {
+  if (!(cause instanceof ApiError)) return new Map();
+  return new Map(
+    cause.errors
+      .filter((issue) => issue.code === 'shift_in_use')
+      .map((issue) => {
+        const params = issue.params as { shift_id?: string; rule_name?: string } | undefined;
+        return [params?.shift_id ?? '', params?.rule_name ?? ''];
+      }),
+  );
+}
+
 export function ShiftsPanel({
   workspaceId,
   list,
@@ -51,6 +67,8 @@ export function ShiftsPanel({
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [stale, setStale] = useState(false);
+  const [inUse, setInUse] = useState(new Map<string, string>());
   const attempt = useRef<{ body: string; key: string } | null>(null);
   const active = members.filter((member) => member.status === 'active');
 
@@ -60,13 +78,20 @@ export function ShiftsPanel({
     setErrors({});
     setError(null);
     setSaved(false);
+    if (!next) {
+      setStale(false);
+      setInUse(new Map());
+    }
   };
   const change = (key: string, patch: Partial<Draft>): void =>
     edit(draft?.map((shift) => (shift.key === key ? { ...shift, ...patch } : shift)) ?? null);
 
+  /** Puts the stored list in the draft; also drops a draft that lost against another write. */
   const open = (): void => {
     setEtag(list.etag);
-    edit(list.shifts.map((shift) => ({ ...shift, key: shift.id })));
+    setStale(false);
+    setInUse(new Map());
+    edit(toDraft(list));
   };
 
   const add = (): void => {
@@ -85,9 +110,23 @@ export function ShiftsPanel({
     ]);
   };
 
-  const save = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
-    event.preventDefault();
+  /** Brings a removed shift back to its place, so its message shows beside it. */
+  const restore = (used: Map<string, string>, from: Draft[]): void => {
+    const next = [...from];
+    list.shifts.forEach((shift, i) => {
+      if (used.has(shift.id) && !next.some((other) => other.id === shift.id)) {
+        next.splice(Math.min(i, next.length), 0, { ...shift, key: shift.id });
+      }
+    });
+    setDraft(next);
+    setInUse(used);
+  };
+
+  const write = async (version: string): Promise<void> => {
     if (!draft || busy) return;
+    setEtag(version);
+    setStale(false);
+    setInUse(new Map());
     const body: NotificationShiftInput[] = draft.map((shift) => ({
       ...(shift.id ? { id: shift.id } : {}),
       name: shift.name,
@@ -97,20 +136,25 @@ export function ShiftsPanel({
       timezone: shift.timezone,
       member_ids: shift.member_ids,
     }));
-    const text = `${etag} ${JSON.stringify(body)}`;
+    const text = `${version} ${JSON.stringify(body)}`;
     // A retry of the same write keeps its key.
     if (attempt.current?.body !== text) attempt.current = { body: text, key: newUuid() };
     setBusy(true);
     setError(null);
     try {
-      await putShifts(workspaceId, body, etag, attempt.current.key);
+      await putShifts(workspaceId, body, version, attempt.current.key);
       edit(null);
       setSaved(true);
       onChanged();
     } catch (cause) {
+      const used = shiftsInUse(cause);
       if (cause instanceof StaleVersionError) {
-        edit(null);
-        setError(strings.changedElsewhere);
+        // The draft stays; the new list comes with the next read.
+        setStale(true);
+        onChanged();
+      } else if (used.size > 0) {
+        setErrors({});
+        restore(used, draft);
         onChanged();
       } else {
         const found = fieldErrors(strings, cause);
@@ -123,6 +167,11 @@ export function ShiftsPanel({
     } finally {
       setBusy(false);
     }
+  };
+
+  const save = (event: React.FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
+    if (!stale) void write(etag);
   };
 
   const label = (id: string): string => {
@@ -172,6 +221,7 @@ export function ShiftsPanel({
               index={i}
               shift={shift}
               errors={errors}
+              inUse={inUse.get(shift.id ?? '')}
               busy={busy}
               // A stored member that is not in the list stays visible, so it can be removed.
               memberOptions={[
@@ -182,6 +232,15 @@ export function ShiftsPanel({
               onRemove={() => edit(draft.filter((other) => other.key !== shift.key))}
             />
           ))}
+          {stale && (
+            <StaleNotice
+              busy={busy}
+              ready={list.etag !== etag}
+              onLoad={open}
+              onSaveAgain={() => void write(list.etag)}
+              onRetry={onChanged}
+            />
+          )}
           <div className="web06-actions">
             <Button
               variant="secondary"
@@ -190,7 +249,7 @@ export function ShiftsPanel({
             >
               {strings.addShift}
             </Button>
-            <Button type="submit" variant="primary" isDisabled={busy}>
+            <Button type="submit" variant="primary" isDisabled={busy || stale}>
               {strings.saveShifts}
             </Button>
             <Button variant="secondary" isDisabled={busy} onPress={() => edit(null)}>
@@ -209,6 +268,7 @@ function ShiftFields({
   index,
   shift,
   errors,
+  inUse,
   busy,
   memberOptions,
   onChange,
@@ -217,6 +277,8 @@ function ShiftFields({
   index: number;
   shift: Draft;
   errors: FieldErrors;
+  /** Name of the alert rule whose escalation still uses this shift. */
+  inUse?: string;
   busy: boolean;
   memberOptions: { id: string; label: string }[];
   onChange: (patch: Partial<Draft>) => void;
@@ -240,6 +302,9 @@ function ShiftFields({
         {strings.shift} {index + 1}
       </legend>
       {message('id')}
+      {inUse !== undefined && (
+        <FormError>{strings.shiftInUse.replace('{rule}', () => inUse)}</FormError>
+      )}
       <div className="web06-fields">
         <TextField
           label={strings.shiftName}
