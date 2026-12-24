@@ -4,6 +4,7 @@ import SwiftUI
 enum BatchDailyLink: String, Identifiable, CaseIterable, Sendable {
     case paper
     case fermentation
+    case tasting
 
     var id: String { rawValue }
 
@@ -11,6 +12,7 @@ enum BatchDailyLink: String, Identifiable, CaseIterable, Sendable {
         switch self {
         case .paper: UiText.text("paper_transfer.title")
         case .fermentation: UiText.text("fermentation.title")
+        case .tasting: UiText.text("daily.tasting_title")
         }
     }
 
@@ -18,6 +20,7 @@ enum BatchDailyLink: String, Identifiable, CaseIterable, Sendable {
         switch self {
         case .paper: "doc.text.viewfinder"
         case .fermentation: "chart.xyaxis.line"
+        case .tasting: "text.bubble"
         }
     }
 }
@@ -30,8 +33,15 @@ struct BatchDailyLinks: ViewModifier {
 
     @State private var selected: BatchDailyLink?
 
-    static func links(isPad _: Bool) -> [BatchDailyLink] {
-        [.paper, .fermentation]
+    init(live: AppLive?, batchID: String, isPad: Bool) {
+        self.live = live
+        self.batchID = batchID
+        self.isPad = isPad
+    }
+
+    /// The iPad summary (E15) has the tasting note on its own screen.
+    static func links(isPad: Bool) -> [BatchDailyLink] {
+        isPad ? [.paper, .fermentation] : [.paper, .fermentation, .tasting]
     }
 
     func body(content: Content) -> some View {
@@ -71,6 +81,8 @@ struct BatchDailyLinks: ViewModifier {
             PaperTransferView(live: live, batchID: batchID, allowsTransfer: isPad)
         case .fermentation:
             FermentationReadingsView(live: live, batchID: batchID, allowsEntry: isPad)
+        case .tasting:
+            TastingNoteView(live: live, batchID: batchID)
         }
     }
 }

@@ -2,6 +2,7 @@
 import Foundation
 import Testing
 
+@MainActor
 struct BoilProgramTests {
     private static let version = """
     {"boil_time_min":60,"boil_volume_l":29,"calc_summary":{"ibu":38.2},"hops":[

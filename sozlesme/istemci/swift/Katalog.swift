@@ -1848,6 +1848,9 @@ public enum Katalog {
         "daily.stock_counted": "Sayılan miktar",
         "daily.stock_reason": "Sebep",
         "daily.stock_confirm": "Stok kaydı yazılsın mı?",
+        "daily.tasting_title": "Tadım notu",
+        "daily.tasting_saved": "Tadım notu kaydedildi.",
+        "daily.tasting_limit": "En fazla {count} karakter.",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -3411,6 +3414,9 @@ public enum Katalog {
         "daily.stock_counted": "Counted quantity",
         "daily.stock_reason": "Reason",
         "daily.stock_confirm": "Write the stock record?",
+        "daily.tasting_title": "Tasting note",
+        "daily.tasting_saved": "The tasting note was saved.",
+        "daily.tasting_limit": "Not more than {count} characters.",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)

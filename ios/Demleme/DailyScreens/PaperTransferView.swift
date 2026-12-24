@@ -149,6 +149,10 @@ struct PaperBatchPickerView: View {
 
     @State private var load: DailyLoad<[PaperBatch]> = .loading
 
+    init(live: AppLive) {
+        self.live = live
+    }
+
     struct PaperBatch: Identifiable, Equatable, Sendable {
         let id: String
         let title: String

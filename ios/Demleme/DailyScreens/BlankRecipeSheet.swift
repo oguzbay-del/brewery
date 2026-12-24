@@ -119,6 +119,11 @@ struct BlankRecipeToolbar: ViewModifier {
 
     @State private var isPresented = false
 
+    init(live: AppLive?, isShown: Bool) {
+        self.live = live
+        self.isShown = isShown
+    }
+
     func body(content: Content) -> some View {
         content
             .toolbar {

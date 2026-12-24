@@ -106,6 +106,11 @@ struct BoilProgramView: View {
 
     @State private var load: DailyLoad<BoilProgram> = .loading
 
+    init(service: LiveBoilProgramService, source: BoilProgramSource) {
+        self.service = service
+        self.source = source
+    }
+
     var body: some View {
         DailyLoadView(load: load, retry: { Task { await reload() } }, content: { list($0) })
             .navigationTitle(UiText.text("boil_program.title"))

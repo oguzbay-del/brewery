@@ -7,6 +7,10 @@ struct PhoneDailyScreensSection: View {
 
     @State private var showsBoard = false
 
+    init(live: AppLive) {
+        self.live = live
+    }
+
     var body: some View {
         Section {
             NavigationLink {
