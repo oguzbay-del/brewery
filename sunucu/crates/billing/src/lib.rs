@@ -10,6 +10,7 @@
 //! - [`provider::WebPaymentProvider`] is the interface for a web payment provider (decision O6).
 
 pub mod access;
+pub mod app_store_token;
 pub mod apple_sync;
 pub mod apply;
 pub mod jws;
