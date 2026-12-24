@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, Callout, DataTable, StateView, StatusBadge, TextField } from '../../kit';
 import type { DataTableColumn, StatusTone } from '../../kit';
 import { PageHeader } from '../../kit/PageHeader/PageHeader';
@@ -9,11 +9,13 @@ export interface YeastCultureRow {
   name: string;
   strain: string;
   generation: number;
-  maxGeneration: number;
+  /** Absent: the yeast has no generation limit. */
+  maxGeneration?: number;
   harvestedAt: string;
   viabilityLabel: string;
-  statusLabel: string;
-  statusTone: StatusTone;
+  amountLabel?: string;
+  statusLabel?: string;
+  statusTone?: StatusTone;
 }
 
 export interface E25Text {
@@ -26,6 +28,7 @@ export interface E25Text {
   columnHarvestedAt: string;
   columnViability: string;
   columnStatus: string;
+  columnAmount?: string;
   harvestAction: string;
   harvestNoteLabel: string;
   harvestNoteDescription: string;
@@ -59,6 +62,13 @@ export interface E25ScreenProps {
   state?: E25State;
   rows?: YeastCultureRow[];
   canHarvest?: boolean;
+  /**
+   * A harvest form of the caller. With it the table has no row action and the screen has no
+   * note form of its own.
+   */
+  form?: ReactNode;
+  /** Content below the table, for example the lineage of the harvests. */
+  lineage?: ReactNode;
   onHarvest?: (cultureId: string, note: string) => void;
   /**
    * Records one harvest.
@@ -74,6 +84,8 @@ export function E25Screen({
   state = 'ready',
   rows = [],
   canHarvest = true,
+  form,
+  lineage,
   onHarvest,
   createHarvest,
   onRetry,
@@ -127,7 +139,8 @@ export function E25Screen({
   const knownIds = new Set(rows.map((row) => row.id));
   const visibleRows = [...createdRows.filter((row) => !knownIds.has(row.id)), ...rows];
   const selected = visibleRows.find((row) => row.id === selectedId) ?? null;
-  const atLimit = selected !== null && selected.generation >= selected.maxGeneration;
+  const atLimit =
+    selected?.maxGeneration !== undefined && selected.generation >= selected.maxGeneration;
 
   const submitHarvest = async () => {
     if (selected === null || atLimit || !canHarvest || isSubmitting) {
@@ -164,7 +177,10 @@ export function E25Screen({
       id: 'generation',
       header: text.columnGeneration,
       numeric: true,
-      render: (row) => `${row.generation} / ${row.maxGeneration}`,
+      render: (row) =>
+        row.maxGeneration === undefined
+          ? String(row.generation)
+          : `${row.generation} / ${row.maxGeneration}`,
     },
     { id: 'harvestedAt', header: text.columnHarvestedAt, render: (row) => row.harvestedAt },
     {
@@ -173,12 +189,27 @@ export function E25Screen({
       numeric: true,
       render: (row) => row.viabilityLabel,
     },
-    {
+  ];
+  if (text.columnAmount !== undefined) {
+    columns.push({
+      id: 'amount',
+      header: text.columnAmount,
+      numeric: true,
+      render: (row) => row.amountLabel,
+    });
+  }
+  if (rows.some((row) => row.statusLabel !== undefined)) {
+    columns.push({
       id: 'status',
       header: text.columnStatus,
-      render: (row) => <StatusBadge tone={row.statusTone} label={row.statusLabel} />,
-    },
-    {
+      render: (row) =>
+        row.statusLabel !== undefined && (
+          <StatusBadge tone={row.statusTone ?? 'neutral'} label={row.statusLabel} />
+        ),
+    });
+  }
+  if (form === undefined) {
+    columns.push({
       id: 'action',
       header: text.harvestAction,
       render: (row) => (
@@ -192,8 +223,8 @@ export function E25Screen({
           {text.harvestAction}
         </Button>
       ),
-    },
-  ];
+    });
+  }
 
   return (
     <div className="e25-screen">
@@ -206,6 +237,8 @@ export function E25Screen({
           <StateView kind="empty" title={text.emptyTitle} description={text.emptyDescription} />
         }
       />
+      {form}
+      {lineage}
       {selected && (
         <form
           className="e25-harvest"

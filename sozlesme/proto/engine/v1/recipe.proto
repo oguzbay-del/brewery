@@ -248,6 +248,9 @@ message RecipeSummary {
   // The formula of each main result (og, fg, abv, ibu, color) with its input values (owner
   // decision K39).
   repeated ResultFormula formulas = 13;
+  // Share of each fermentable in the grain bill by weight, percent, in request order (spec 07
+  // §9, engine `home::grist_share_pct`). All 0 when the total weight is 0.
+  repeated double fermentable_share_pct = 14;
 }
 
 // The formula in `formuller/` that produced one result, with its input values (owner decision

@@ -1,0 +1,15 @@
+.tank-placement,
+.tank-placement__form {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.tank-placement__form > * {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.tank-placement p {
+  margin: 0;
+}

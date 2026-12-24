@@ -140,11 +140,13 @@ function E39RouteContent({ workspaceId, scope }: { workspaceId: string; scope: s
         unresolved.delete(scope);
         setIntent(undefined);
         const info = error.problem?.title?.trim();
-        const fields = error.errors
-          .map((field) => text.fieldErrors[field.code] ?? field.code)
-          .filter(Boolean)
-          .join(', ');
-        setNotice([info, fields].filter(Boolean).join(' · ') || text.requestError);
+        const known = error.errors.map((field) => text.fieldErrors[field.code]).filter(Boolean);
+        const fields = error.errors.map((field) => field.code).join(', ');
+        // A known field code gets a sentence in the interface language. The server title is
+        // English, so it shows only when no code is known.
+        setNotice(
+          known.join(' ') || [info, fields].filter(Boolean).join(' · ') || text.requestError,
+        );
       } else {
         setNotice(text.uncertain);
       }
@@ -168,7 +170,6 @@ function E39RouteContent({ workspaceId, scope }: { workspaceId: string; scope: s
     const [target] = request.destinationIds;
     const volume = Number(request.volumeLiters.replace(',', '.'));
     if (
-      request.mode === 'merge' ||
       request.sourceIds.length !== 1 ||
       request.destinationIds.length !== 1 ||
       !source ||

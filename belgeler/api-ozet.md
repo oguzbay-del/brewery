@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **313** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **314** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -68,7 +68,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | GET | `/v1/workspaces/{workspace_id}/batches` | Lists the batches of the workspace. | recipe.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/batches` | Starts a batch from an approved recipe version and writes its steps. | batch.plan | required |  |
+| POST | `/v1/workspaces/{workspace_id}/batches` | Starts a batch from an approved or released recipe version and writes its steps. | batch.plan | required |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{batch_id}/yeast-harvests` | Records a yeast harvest of a batch. The generation is the source generation plus one. | recipe.edit |  |  |
 | DELETE | `/v1/workspaces/{workspace_id}/batches/{id}` | Deletes a batch (soft delete). | batch.plan |  | required |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}` | Reads a batch. | recipe.view |  |  |
@@ -78,8 +78,8 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | PUT | `/v1/workspaces/{workspace_id}/batches/{id}/actuals/{line_kind}/{line_id}` | Records the actual amount of a recipe line (create or replace). A deviation of 5 percent or more opens a deviation record (`ingredient_amount`). | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Reads the newest package of a batch. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Creates a signed brew day package for a batch. | batch.plan | required |  |
-| GET | `/v1/workspaces/{workspace_id}/batches/{id}/deviations` | Lists the deviation records of a batch. | recipe.view |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}` | Changes the status or the note of a deviation record. A resolved record cannot be reopened. | batch.record |  |  |
+| GET | `/v1/workspaces/{workspace_id}/batches/{id}/deviations` | Lists the deviation records of a batch. Business mode only. | recipe.view |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}` | Changes the status or the note of a deviation record. A resolved record cannot be reopened. Business mode only. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Lists the measurements of a batch in time order. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Sends measurements. An item with a known `id` is not stored again, so the client can repeat the request after a lost answer. An item that names a package is checked against the package. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/quality` | Reads the quality specification, laboratory results and release state of a batch. | recipe.view |  |  |
@@ -315,6 +315,7 @@ Recipes, versions, folders, tags, favorites and the edit session
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculate` | Calculates a version with the engine. A published version returns its stored summary; a draft is calculated now (its `calc_summary`, written when it is saved, is for lists). | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/calculation-explanation` | Explains how the calculated values of a recipe version were derived. A published version returns the stored explanation; a draft is recalculated, as in `recipe_version_calculate`. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/compare/{other_id}` | Compares two versions (of the same recipe or of two recipes): header fields, lines by name, and the calculation summaries. | recipe.view |  |  |
+| POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/cost` | Calculates the cost of a recipe version with the engine batch cost: FIFO stock lots, the last purchase price for the part that the stock does not cover, cost per litre of the batch volume. | cost.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/publish` | Publishes a draft: refreshes the equipment snapshot, calculates, stores the summary and makes the version immutable. Home mode needs `recipe.edit`; Business mode needs `recipe.approve`. TODO: the review steps of Business mode (submit, review, reject) come in stage 6. | recipe.edit | required | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/reject` | Rejects a version in review with a reason (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |
 | POST | `/v1/workspaces/{workspace_id}/recipe-versions/{id}/release` | Releases an approved version (Business mode). TODO: state machine and storage (contract only). An invalid transition gives 409. | recipe.approve |  | required |

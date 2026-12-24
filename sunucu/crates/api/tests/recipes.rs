@@ -1874,3 +1874,36 @@ async fn draft_without_equipment_and_efficiency_takes_the_default(pool: PgPool) 
     let got = get(&w, &format!("/recipe-versions/{own}")).await;
     assert_eq!(got.body["efficiency_pct"], 65.0);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn calculation_gives_the_share_of_each_fermentable(pool: PgPool) {
+    // #1878: the engine gives the weight share of each fermentable line (spec 07 §9); the client
+    // only shows it.
+    let w = world(&pool).await;
+    let v = draft_of(&w, ipa()).await;
+    let lines = get(&w, &format!("/recipe-versions/{v}")).await.body["fermentables"].clone();
+    let body = calculated(&w, &v).await;
+    let shares = body["fermentable_shares"].as_array().unwrap();
+    assert_eq!(shares.len(), 2, "{body}");
+    assert_eq!(shares[0]["line_id"], lines[0]["id"]);
+    assert_eq!(shares[1]["line_id"], lines[1]["id"]);
+    // Pale 4.5 kg and Crystal 0.4 kg of 4.9 kg.
+    assert!((f(&shares[0]["share_pct"]) - 4.5 / 4.9 * 100.0).abs() < 1e-9);
+    assert!((f(&shares[1]["share_pct"]) - 0.4 / 4.9 * 100.0).abs() < 1e-9);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn new_draft_summary_names_its_own_lines(pool: PgPool) {
+    let w = world(&pool).await;
+    let (recipe, _) = domain::published_recipe(&w, ipa()).await;
+    let r = post(&w, &format!("/recipes/{recipe}/versions"), json!({})).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let lines = r.body["fermentables"].as_array().unwrap();
+    let shares = r.body["calc_summary"]["fermentable_shares"]
+        .as_array()
+        .unwrap();
+    assert_eq!(shares.len(), lines.len(), "{}", r.body);
+    for (share, line) in shares.iter().zip(lines) {
+        assert_eq!(share["line_id"], line["id"], "{}", r.body);
+    }
+}

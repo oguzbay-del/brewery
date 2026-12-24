@@ -200,3 +200,28 @@
   inline-size: 1em;
   block-size: 1em;
 }
+
+.e02__cost {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.e02__cost p {
+  margin: 0;
+}
+
+.e02__cost-line {
+  font-variant-numeric: tabular-nums;
+}
+
+.e02__cost-mark,
+.e02__cost-note {
+  color: var(--label2);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+}
+
+.e02__cost-mark {
+  margin-inline-start: var(--space-2);
+}

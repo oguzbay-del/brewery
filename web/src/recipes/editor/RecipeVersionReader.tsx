@@ -63,6 +63,9 @@ export interface RecipeVersionReaderLabels {
   scaleChip?: (volumeL: number | null) => string;
   /** Stock badge text for one ingredient. The badge is hidden without it. */
   stockBadge?: (amount: number, unit: string | null) => string;
+  /** Label of the grain bill share. The share is hidden without it and `formatShare`. */
+  share?: string;
+  formatShare?: (sharePct: number) => string;
 }
 
 export interface RecipeVersionReaderStock {
@@ -370,6 +373,11 @@ export function RecipeVersionReader({
     return labels.stockBadge(amount, stock.unitByIngredientId?.[ingredientId] ?? null);
   };
 
+  // The server calculates the shares. A line without a share shows no value and no fill.
+  const shares = new Map(
+    (summary?.fermentable_shares ?? []).map((item) => [item.line_id, item.share_pct]),
+  );
+
   return (
     <section className="recipe-version-reader" data-state="ready">
       <header className="recipe-version-reader__header">
@@ -486,27 +494,38 @@ export function RecipeVersionReader({
           <>
             {version.fermentables.length > 0 && (
               <IngredientSection title={labels.fermentables}>
-                {version.fermentables.map((item, index) => (
-                  <li key={item.id ?? `${index}-${item.name ?? 'fermentable'}`}>
-                    <strong>{item.name ?? labels.unnamedIngredient}</strong>
-                    <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
-                    <dl>
-                      <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
-                      <DetailRow
-                        label={labels.usage}
-                        value={item.usage ? labels.ingredientUsageLabel(item.usage) : null}
-                      />
-                      <DetailRow
-                        label={labels.yieldPercent}
-                        value={item.yield_pct == null ? null : format(item.yield_pct)}
-                      />
-                      <DetailRow
-                        label={labels.colorSrm}
-                        value={item.color_srm == null ? null : format(item.color_srm)}
-                      />
-                    </dl>
-                  </li>
-                ))}
+                {version.fermentables.map((item, index) => {
+                  const share = item.id == null ? undefined : shares.get(item.id);
+                  return (
+                    <li key={item.id ?? `${index}-${item.name ?? 'fermentable'}`}>
+                      <strong>{item.name ?? labels.unnamedIngredient}</strong>
+                      <StockBadge text={stockBadgeText(ingredientIdOf(item))} />
+                      <dl>
+                        <DetailRow label={labels.amountKg} value={format(item.amount_kg)} />
+                        {labels.share && labels.formatShare && share != null && (
+                          <DetailRow label={labels.share} value={labels.formatShare(share)} />
+                        )}
+                        <DetailRow
+                          label={labels.usage}
+                          value={item.usage ? labels.ingredientUsageLabel(item.usage) : null}
+                        />
+                        <DetailRow
+                          label={labels.yieldPercent}
+                          value={item.yield_pct == null ? null : format(item.yield_pct)}
+                        />
+                        <DetailRow
+                          label={labels.colorSrm}
+                          value={item.color_srm == null ? null : format(item.color_srm)}
+                        />
+                      </dl>
+                      {labels.formatShare && share != null && (
+                        <span className="recipe-version-reader__share" aria-hidden="true">
+                          <span style={{ inlineSize: `${share}%` }} />
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
               </IngredientSection>
             )}
             {version.hops.length > 0 && (

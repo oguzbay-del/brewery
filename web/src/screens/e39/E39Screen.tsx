@@ -130,10 +130,11 @@ export function E39Screen({
   }
 
   const options = vessels.map((v) => ({ value: v.id, label: v.label }));
-  const sources = mode === 'merge' ? [source, source2] : [source];
+  // The server merges one source tank into one target tank.
+  const needsSecondSource = mode === 'merge' && !liveTwoVesselContract;
+  const sources = needsSecondSource ? [source, source2] : [source];
   const needsSecondDestination = mode === 'split' && !liveTwoVesselContract;
   const dests = needsSecondDestination ? [dest, dest2] : [dest];
-  const modes = liveTwoVesselContract ? MODES.filter((value) => value !== 'merge') : MODES;
   const picked = [...sources, ...dests].filter((x): x is string => !!x);
   const duplicate = new Set(picked).size !== picked.length;
   const volumeValid =
@@ -175,7 +176,7 @@ export function E39Screen({
           value={mode}
           onChange={(v) => setMode(v as E39Mode)}
           isDisabled={locked || submitting}
-          options={modes.map((m) => ({ value: m, label: text.modeOptions[m] }))}
+          options={MODES.map((m) => ({ value: m, label: text.modeOptions[m] }))}
         />
         <div className="e39-row">
           <SelectField
@@ -186,7 +187,7 @@ export function E39Screen({
             options={options}
             isDisabled={locked || submitting}
           />
-          {mode === 'merge' && (
+          {needsSecondSource && (
             <SelectField
               label={text.secondSourceLabel}
               placeholder={text.placeholder}

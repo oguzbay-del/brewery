@@ -8,7 +8,8 @@ import {
   type YeastHarvestPage,
 } from './api';
 
-vi.mock('../../api/client', () => ({
+vi.mock('../../api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../api/client')>()),
   apiFetch: vi.fn(),
 }));
 
@@ -144,7 +145,8 @@ describe('createYeastHarvest', () => {
     expect(mockedApiFetch).toHaveBeenCalledTimes(1);
     expect(mockedApiFetch).toHaveBeenCalledWith(path, {
       method: 'POST',
-      body: JSON.stringify(harvestBody),
+      body: harvestBody,
+      idempotencyKey: expect.any(String) as unknown,
       signal: undefined,
     });
     expect(result).toBe(created);
@@ -160,7 +162,8 @@ describe('createYeastHarvest', () => {
       '/v1/workspaces/ws%201%2F2/batches/batch%201%2F2/yeast-harvests',
       {
         method: 'POST',
-        body: JSON.stringify(harvestBody),
+        body: harvestBody,
+        idempotencyKey: expect.any(String) as unknown,
         signal: undefined,
       },
     );
@@ -179,7 +182,8 @@ describe('createYeastHarvest', () => {
       '/v1/workspaces/ws-1/batches/batch-1/yeast-harvests',
       {
         method: 'POST',
-        body: JSON.stringify(harvestBody),
+        body: harvestBody,
+        idempotencyKey: expect.any(String) as unknown,
         signal: controller.signal,
       },
     );

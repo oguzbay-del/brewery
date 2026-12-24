@@ -1,5 +1,5 @@
 import type { components, operations } from '../../../../sozlesme/istemci/typescript/src/schema';
-import { apiFetch } from '../../api/client';
+import { apiFetch, newUuid } from '../../api/client';
 
 export type YeastHarvest = components['schemas']['YeastHarvest'];
 export type YeastHarvestPage = components['schemas']['Page_YeastHarvest'];
@@ -19,6 +19,8 @@ export type YeastHarvestListOptions = Omit<YeastHarvestListQuery, 'workspace' | 
 
 export interface CreateYeastHarvestOptions {
   signal?: AbortSignal;
+  /** The same key for each retry of one harvest. The default is a new key. */
+  idempotencyKey?: string;
 }
 
 /**
@@ -60,7 +62,8 @@ export function createYeastHarvest(
   const path = `/v1/workspaces/${encodeURIComponent(workspaceId)}/batches/${encodeURIComponent(batchId)}/yeast-harvests`;
   return apiFetch(path, {
     method: 'POST',
-    body: JSON.stringify(body),
+    body,
+    idempotencyKey: options.idempotencyKey ?? newUuid(),
     signal: options.signal,
   });
 }

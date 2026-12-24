@@ -266,8 +266,9 @@ async fn check_cards(
     Ok(cards)
 }
 
-/// Only Business mode edits the layout (owner decision 2026-12-06, #994).
-async fn require_business(tx: &mut PgConnection, ws: Uuid) -> ApiResult<()> {
+/// Refuses a workspace that is not in Business mode. The layout editor (owner decision
+/// 2026-12-06, #994) and the deviation records (#1001) use it.
+pub(crate) async fn require_business(tx: &mut PgConnection, ws: Uuid) -> ApiResult<()> {
     let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
         .bind(ws)
         .fetch_optional(tx)
