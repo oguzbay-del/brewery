@@ -40,6 +40,8 @@ actor DailyTransport: ClientTransport {
             ? (200, Self.session)
             : (500, "{}")
         let answer = answers[operationID] ?? fallback
+        // Status 0: no answer arrives (no connection).
+        if answer.status == 0 { throw URLError(.notConnectedToInternet) }
         var response = HTTPResponse(status: .init(code: answer.status))
         response.headerFields[.contentType] = "application/json"
         return (response, HTTPBody(answer.json))

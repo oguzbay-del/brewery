@@ -10,7 +10,7 @@ struct DemlemeApp: App {
     init() {
         let services = DemlemeApp.makeServices()
         _store = State(initialValue: ModulesStore(service: services.modules))
-        _scanStore = State(initialValue: ScanStore(service: services.scan))
+        _scanStore = State(initialValue: ScanStore(service: services.scan, live: services.live))
         _batchStore = State(initialValue: BatchScanStore(service: services.scan))
         live = services.live
     }

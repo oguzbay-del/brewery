@@ -38,9 +38,19 @@ struct StockShopping: Equatable, Sendable {
 }
 
 /// The input of one stock write. The user confirms it before the send.
-enum StockWrite: Equatable, Sendable {
+enum StockWrite: Hashable, Sendable {
     case receive(ingredientID: String, unit: String, quantity: Double, lotCode: String)
     case count(lotID: String, quantity: Double, reason: String)
+    /// An amount that leaves the lot (`stock_move` with `kind: "consume"`).
+    case consume(lotID: String, quantity: Double, reason: String)
+}
+
+/// The answer of the user when a write equals one that got no clear answer.
+enum StockRepeat: Sendable {
+    /// The same write again, with the same key: the server records it one time only.
+    case retry
+    /// A separate movement, with a new key.
+    case newMovement
 }
 
 protocol StockShoppingService: Sendable {
@@ -117,6 +127,9 @@ struct LiveStockShoppingService: StockShoppingService {
         case let .count(lotID, quantity, reason):
             let draft = StockMoveDraft(lotID: lotID, countedQuantity: quantity, reason: reason)
             _ = try await receiving.move(draft, idempotencyKey: idempotencyKey)
+        case let .consume(lotID, quantity, reason):
+            let draft = StockMoveDraft(lotID: lotID, countedQuantity: quantity, reason: reason, isConsumption: true)
+            _ = try await receiving.move(draft, idempotencyKey: idempotencyKey)
         }
     }
 
@@ -172,6 +185,8 @@ final class StockShoppingStore {
 
     @ObservationIgnored private let service: any StockShoppingService
     @ObservationIgnored private var writeKey = DraftIdentity<StockWrite, String>()
+    /// The keys of the writes without a clear answer. A new form does not drop them.
+    @ObservationIgnored private var unanswered: [StockWrite: String] = [:]
 
     init(service: any StockShoppingService) {
         self.service = service
@@ -208,35 +223,55 @@ final class StockShoppingStore {
         failureMessage = nil
     }
 
+    /// True when an equal write got no clear answer: the screen asks the user before it sends.
+    func isUnanswered(_ write: StockWrite) -> Bool {
+        unanswered[write] != nil
+    }
+
+    /// Forgets the writes of the user that signed out.
+    func forgetWrites() {
+        unanswered = [:]
+        startDraft()
+    }
+
     /// Returns `true` when the server accepted the write.
     @discardableResult
-    func send(_ write: StockWrite) async -> Bool {
+    func send(_ write: StockWrite, repeating: StockRepeat? = nil) async -> Bool {
         guard !isSaving else { return false }
         isSaving = true
         defer { isSaving = false }
         failureMessage = nil
-        let key = writeKey.identity(for: write) { UUID().uuidString.lowercased() }
+        if repeating == .newMovement {
+            unanswered[write] = nil
+            writeKey.clear()
+        }
+        let kept = repeating == .retry ? unanswered[write] : nil
+        let key = kept ?? writeKey.identity(for: write) { UUID().uuidString.lowercased() }
         do {
             try await service.write(write, idempotencyKey: key)
-            writeKey.clear()
-            await refresh()
-            return true
+        } catch where APIError.isAlreadySaved(error) {
+            // Saved on the server: the lists show the result.
         } catch {
-            if APIError.isAlreadySaved(error) {
+            if APIError.isFinalRefusal(error) {
                 writeKey.clear()
-                await refresh()
-                return true
+                unanswered[write] = nil
+            } else {
+                unanswered[write] = key
             }
-            if APIError.isFinalRefusal(error) { writeKey.clear() }
             await fail(error)
             return false
         }
+        writeKey.clear()
+        unanswered[write] = nil
+        await refresh()
+        return true
     }
 
     private func fail(_ error: any Error) async {
         switch APIError.unwrap(error)?.status {
-        case 403: failureMessage = UiText.text("daily.denied")
-        case 412: failureMessage = UiText.text("daily.stale")
+        case 401, 403: failureMessage = UiText.text("daily.denied")
+        case 409, 412: failureMessage = UiText.text("daily.stale")
+        case nil where BrewDayConnection.isOffline(error): failureMessage = UiText.text("daily.no_answer")
         default: failureMessage = UiText.text("daily.save_failed")
         }
         await refresh()

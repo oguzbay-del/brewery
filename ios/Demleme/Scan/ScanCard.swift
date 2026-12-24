@@ -37,6 +37,8 @@ struct ScanCard: Sendable, Equatable {
     let label: String
     let details: [ScanDetail]
     let actions: [ScanAction]
+    /// Unit of a lot (`kg`, `l` or `count`); empty for the other kinds.
+    var unit = ""
 }
 
 /// Fields of `ScanResolution` the card needs. The response is read through these types
@@ -82,6 +84,7 @@ extension ScanCard {
         id = dto.id
         label = dto.label
         actions = dto.actions.compactMap(ScanAction.init(rawValue:))
+        unit = dto.lot?.unit ?? ""
         details = Self.details(dto, locale: locale)
     }
 
