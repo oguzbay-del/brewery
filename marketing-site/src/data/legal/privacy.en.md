@@ -33,7 +33,7 @@ We use the camera only to scan codes and paper sheets, and Bluetooth only to fin
 - **Paddle:** the seller for web subscriptions; it handles payment data under its own policy.
 - **GitHub (US):** support request text. Your name, email, workspace name and attachments are not sent. What you write is sent as written, so do not include personal information.
 - **Sentry:** web and server error reports, without name, email, IP address or content.
-- **[EMAIL PROVIDER]:** sign-in and notification emails.
+- **Email delivery provider:** sign-in and notification emails.
 
 We may also share data with authorities where the law requires it, and with a successor if the service is transferred.
 

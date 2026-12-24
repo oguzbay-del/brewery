@@ -33,7 +33,7 @@ Kamerayı yalnız kod ve kağıt taramak, Bluetooth'u yalnız sensör bulmak iç
 - **Paddle:** web aboneliklerinde satıcıdır; ödeme bilgisini kendi politikasına göre işler.
 - **GitHub (ABD):** destek talebi metni. Adınız, e-postanız, çalışma alanı adınız ve ekleriniz gönderilmez. Yazdığınız metin olduğu gibi gider, bu yüzden içine kişisel bilgi yazmayın.
 - **Sentry:** web ve sunucu hata raporları. Ad, e-posta, IP adresi ve içerik gönderilmez.
-- **[E-POSTA SAĞLAYICISI]:** giriş ve bildirim e-postaları.
+- **E-posta gönderim hizmeti:** giriş ve bildirim e-postaları.
 
 Yasa gerektirdiğinde yetkili makamlarla, hizmet devredilirse devralanla paylaşabiliriz.
 
