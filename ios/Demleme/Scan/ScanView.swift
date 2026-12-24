@@ -39,6 +39,7 @@ struct ScanView: View {
                 card: card,
                 store: store,
                 writesBlocked: modules.access(for: "production").blocksWrites,
+                stockBlocked: modules.access(for: "stock").blocksWrites,
                 onModuleError: modules.noteWriteError
             )
             Button(UiText.text("scan.title")) { reset() }
@@ -122,6 +123,7 @@ struct ScanCardView: View {
     let card: ScanCard
     let store: ScanStore
     let writesBlocked: Bool
+    var stockBlocked = false
     let onModuleError: @MainActor (any Error) -> Void
     @State private var askStatus = false
     @State private var askRetire = false
@@ -146,7 +148,7 @@ struct ScanCardView: View {
             }
             Divider()
             Text(UiText.text("scan.actions_title")).font(.headline)
-            if offered.isEmpty {
+            if offered.isEmpty, store.shortActions(for: card.kind).isEmpty {
                 Text(UiText.text("scan.no_actions"))
                     .font(.footnote)
                     .foregroundStyle(DemlemeColor.label2)
@@ -158,6 +160,7 @@ struct ScanCardView: View {
                     .disabled(writesBlocked || store.actionState == .running)
                     .accessibilityIdentifier("scan.action." + action.rawValue)
             }
+            ScanShortActionsView(card: card, store: store, productionBlocked: writesBlocked, stockBlocked: stockBlocked)
             if writesBlocked, !offered.isEmpty {
                 Text(UiText.text("modules.read_only_reason", ["module": UiText.moduleName("production")]))
                     .font(.caption)

@@ -3,6 +3,7 @@ import type { components } from '../../../../sozlesme/istemci/typescript/src/sch
 import { StateView } from '../../kit';
 import { listRecipeWizardOptions, type RecipeWizardOptions } from './api';
 import './recipeWizard.css';
+import { WIZARD_STEPS, type WizardProgress, type WizardStep, type WizardTargets } from './progress';
 
 const RECIPE_KINDS = [
   'all_grain',
@@ -17,9 +18,9 @@ const RECIPE_KINDS = [
 export type RecipeKind = (typeof RECIPE_KINDS)[number];
 export type NewRecipe = components['schemas']['NewRecipe'];
 
-type Step = 'kind' | 'equipment' | 'style' | 'targets' | 'review';
+type Step = WizardStep;
 
-const STEPS: Step[] = ['kind', 'equipment', 'style', 'targets', 'review'];
+const STEPS: readonly Step[] = WIZARD_STEPS;
 
 export interface RecipeWizardLabels {
   title: string;
@@ -74,15 +75,13 @@ export interface RecipeWizardProps {
   labels: RecipeWizardLabels;
   onDraft: (draft: NewRecipe) => void;
   onCancel: () => void;
+  /** A half-finished wizard to continue (E60). */
+  initial?: WizardProgress | null;
+  /** The values after each change, so that the host can keep a draft. */
+  onProgress?: (progress: WizardProgress) => void;
 }
 
-interface Targets {
-  batchVolume: string;
-  efficiency: string;
-  originalGravity: string;
-  bitterness: string;
-  color: string;
-}
+type Targets = WizardTargets;
 
 type LoadState =
   | { workspaceId: string; kind: 'loading' }
@@ -129,28 +128,43 @@ export function RecipeWizard(props: RecipeWizardProps) {
   return <RecipeWizardSession key={JSON.stringify([workspaceId, resetKey])} {...props} />;
 }
 
-function RecipeWizardSession({ workspaceId, labels, onDraft, onCancel }: RecipeWizardProps) {
+function RecipeWizardSession({
+  workspaceId,
+  labels,
+  onDraft,
+  onCancel,
+  initial,
+  onProgress,
+}: RecipeWizardProps) {
   const titleId = useId();
   const errorId = useId();
   const { batchVolumeLabel, bitternessLabel, colorLabel } = labels;
   const [retry, setRetry] = useState(0);
   const [loadState, setLoadState] = useState<LoadState>({ workspaceId, kind: 'loading' });
-  const [step, setStep] = useState<Step>('kind');
-  const [kind, setKind] = useState<RecipeKind | ''>('');
-  const [equipmentId, setEquipmentId] = useState('');
-  const [styleGuideId, setStyleGuideId] = useState('');
-  const [styleId, setStyleId] = useState('');
-  const [name, setName] = useState('');
-  const [targets, setTargets] = useState<Targets>({
-    batchVolume: '',
-    efficiency: '',
-    originalGravity: '',
-    bitterness: '',
-    color: '',
-  });
+  const [step, setStep] = useState<Step>(initial?.step ?? 'kind');
+  const [kind, setKind] = useState<RecipeKind | ''>(
+    RECIPE_KINDS.find((item) => item === initial?.kind) ?? '',
+  );
+  const [equipmentId, setEquipmentId] = useState(initial?.equipmentId ?? '');
+  const [styleGuideId, setStyleGuideId] = useState(initial?.styleGuideId ?? '');
+  const [styleId, setStyleId] = useState(initial?.styleId ?? '');
+  const [name, setName] = useState(initial?.name ?? '');
+  const [targets, setTargets] = useState<Targets>(
+    initial?.targets ?? {
+      batchVolume: '',
+      efficiency: '',
+      originalGravity: '',
+      bitterness: '',
+      color: '',
+    },
+  );
   const [error, setError] = useState('');
   const [draftHandedOff, setDraftHandedOff] = useState(false);
   const draftHandoffStarted = useRef(false);
+
+  useEffect(() => {
+    onProgress?.({ step, kind, equipmentId, styleGuideId, styleId, name, targets });
+  }, [onProgress, step, kind, equipmentId, styleGuideId, styleId, name, targets]);
 
   useEffect(() => {
     const controller = new AbortController();

@@ -33,6 +33,8 @@ export interface ShellLabels {
 interface AppShellProps {
   labels: ShellLabels;
   children: ReactNode;
+  /** E60: the "back to brew day" strip: above the sidebar, or under the content when narrow. */
+  returnStrip?: ReactNode;
 }
 
 function entryHash(entry: NavEntry): string {
@@ -102,7 +104,7 @@ function NavLink({
   );
 }
 
-export function AppShell({ labels, children }: AppShellProps) {
+export function AppShell({ labels, children, returnStrip }: AppShellProps) {
   const { theme, setTheme } = useTheme();
   const layout = useShellLayout();
   const currentRoute = useHashRoute();
@@ -284,10 +286,14 @@ export function AppShell({ labels, children }: AppShellProps) {
           {navigation}
         </Dialog>
       ) : (
-        <div className="app-shell__sidebar">{navigation}</div>
+        <div className="app-shell__sidebar">
+          {returnStrip}
+          {navigation}
+        </div>
       )}
       <main className="app-shell__main" id="main-content" tabIndex={-1}>
         {children}
+        {compact && returnStrip}
       </main>
       <InspectorPanel
         title={inspector}

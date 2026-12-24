@@ -37,6 +37,7 @@
 .recipe-list__filters .recipe-list__favorite {
   display: flex;
   align-items: center;
+  min-block-size: var(--tap-min);
 }
 
 .recipe-list__items {

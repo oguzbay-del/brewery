@@ -45,14 +45,28 @@ final class ScanStore {
     private(set) var lastCode: String?
 
     @ObservationIgnored private let service: any ScanService
+    /// The live API objects for the short actions of a card. `nil`: no short actions.
+    @ObservationIgnored let live: AppLive?
+    /// The stock writes of a lot card. All scan screens share it, so a write without an
+    /// answer is not sent a second time without a question.
+    @ObservationIgnored let stock: StockShoppingStore?
 
-    init(service: any ScanService) {
+    init(service: any ScanService, live: AppLive? = nil, stock: StockShoppingStore? = nil) {
         self.service = service
+        self.live = live
+        if let stock {
+            self.stock = stock
+        } else if let live {
+            let writes = LiveStockShoppingService(api: live.api, workspace: live.workspace)
+            self.stock = StockShoppingStore(service: writes, register: .shared)
+        } else {
+            self.stock = nil
+        }
     }
 
     /// An empty scan screen with the same server. This store keeps its code and card.
     func fresh() -> ScanStore {
-        ScanStore(service: service)
+        ScanStore(service: service, live: live, stock: stock)
     }
 
     /// Resolves a code from the camera or from the text field. An empty code is ignored.
@@ -75,6 +89,20 @@ final class ScanStore {
         }
     }
 
+    /// Reads the card again after a short action wrote data. A failed read keeps the card.
+    func refreshCard() async {
+        guard let code = lastCode, let card = try? await service.resolve(code: code) else { return }
+        phase = .card(card)
+        actionState = .done
+    }
+
+    /// The short actions of a card that the permissions of the session allow. The server
+    /// checks each operation again.
+    func shortActions(for kind: ScanKind) -> [ScanShortAction] {
+        guard live != nil else { return [] }
+        return ScanShortAction.offered(kind: kind, permissions: permissions)
+    }
+
     /// Back to the entry state, for the next scan.
     func reset() {
         phase = .idle
@@ -87,6 +115,7 @@ final class ScanStore {
     func signedOut() {
         reset()
         permissions = []
+        stock?.forgetWrites()
     }
 
     /// Loads the caller's permissions. On failure the set stays empty, so write actions stay

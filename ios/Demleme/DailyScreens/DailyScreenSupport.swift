@@ -102,6 +102,19 @@ enum LoadFailureText {
     }
 }
 
+/// The catalog key of a write that the server did not accept or did not answer.
+enum ShortWriteFailure {
+    static func textKey(_ error: any Error) -> String {
+        if APIError.unwrap(error)?.code == APIError.containerInUseCode { return "cip.container_in_use" }
+        return switch APIError.unwrap(error)?.status {
+        case 401, 403: "daily.denied"
+        case 409, 412: "daily.stale"
+        case nil where BrewDayConnection.isOffline(error): "daily.no_answer"
+        default: "daily.save_failed"
+        }
+    }
+}
+
 /// Keeps the identity of a write (an idempotency key or record ids) while the draft is the same,
 /// so that a retry after a lost answer does not write the data a second time.
 struct DraftIdentity<Draft: Equatable & Sendable, Identity: Sendable>: Sendable {

@@ -39,6 +39,8 @@ struct BatchListFilters: Equatable, Sendable {
     var query = ""
     var stage: String?
     var recipeID: String?
+    /// `id` or `-id` (newest first); `nil` uses the server order.
+    var sort: String?
 }
 
 protocol RecipeBatchListService: Sendable {
@@ -84,6 +86,7 @@ struct LiveRecipeBatchListService: RecipeBatchListService {
         query.q = filters.query.isEmpty ? nil : filters.query
         query.stage = filters.stage
         query.recipe_id = filters.recipeID
+        query.sort = filters.sort
         query.cursor = cursor
         let requestQuery = query
         let output = try await api.client.batch_list(

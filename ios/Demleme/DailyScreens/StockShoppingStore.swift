@@ -38,15 +38,27 @@ struct StockShopping: Equatable, Sendable {
 }
 
 /// The input of one stock write. The user confirms it before the send.
-enum StockWrite: Equatable, Sendable {
-    case receive(ingredientID: String, unit: String, quantity: Double, lotCode: String)
+enum StockWrite: Hashable, Sendable {
+    case receive(ingredientID: String, unit: String, quantity: Double, lotCode: String, expiresOn: String? = nil)
     case count(lotID: String, quantity: Double, reason: String)
+    /// An amount that leaves the lot (`stock_move` with `kind: "consume"`).
+    case consume(lotID: String, quantity: Double, reason: String)
+}
+
+/// The answer of the user when a write equals one that got no clear answer.
+enum StockRepeat: Sendable {
+    /// The same write again, with the same key: the server records it one time only.
+    case retry
+    /// A separate movement, with a new key.
+    case newMovement
 }
 
 protocol StockShoppingService: Sendable {
     func load() async throws -> StockShopping
     func setChecked(_ checked: Bool, item: ShoppingRow) async throws -> ShoppingRow
     func write(_ write: StockWrite, idempotencyKey: String) async throws
+    /// All lots with this lot code.
+    func lots(code: String) async throws -> [StockLotRow]
 }
 
 /// `shopping_list`, `shopping_update`, `stock_totals` and `stock_lot_list`. A receipt and a count
@@ -111,13 +123,47 @@ struct LiveStockShoppingService: StockShoppingService {
     func write(_ write: StockWrite, idempotencyKey: String) async throws {
         let receiving = LiveIPadE31ReceivingService(api: api, workspace: workspace)
         switch write {
-        case let .receive(ingredientID, unit, quantity, lotCode):
-            let draft = ReceivingDraft(ingredientID: ingredientID, quantity: quantity, lotCode: lotCode, unit: unit)
+        case let .receive(ingredientID, unit, quantity, lotCode, expiresOn):
+            let draft = ReceivingDraft(
+                ingredientID: ingredientID,
+                quantity: quantity,
+                lotCode: lotCode,
+                unit: unit,
+                expiresOn: expiresOn
+            )
             _ = try await receiving.receive(draft, idempotencyKey: idempotencyKey)
         case let .count(lotID, quantity, reason):
             let draft = StockMoveDraft(lotID: lotID, countedQuantity: quantity, reason: reason)
             _ = try await receiving.move(draft, idempotencyKey: idempotencyKey)
+        case let .consume(lotID, quantity, reason):
+            let draft = StockMoveDraft(lotID: lotID, countedQuantity: quantity, reason: reason, isConsumption: true)
+            _ = try await receiving.move(draft, idempotencyKey: idempotencyKey)
         }
+    }
+
+    /// `q` of `stock_lot_list` also matches names and suppliers, so only an equal lot code counts.
+    func lots(code: String) async throws -> [StockLotRow] {
+        let workspaceID = try await PhoneLiveRead.workspaceID(workspace)
+        var found: [StockLotRow] = []
+        var cursor: String?
+        repeat {
+            let current = cursor
+            let data = try await PhoneLiveRead.capture {
+                var query = Operations.stock_lot_list.Input.Query()
+                query.q = code
+                query.limit = 200
+                query.cursor = current
+                let output = try await api.client.stock_lot_list(
+                    .init(path: .init(workspace_id: workspaceID), query: query)
+                )
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+            found += try PhoneLiveRead.items(data).compactMap(Self.lotRow)
+                .filter { $0.lotCode.caseInsensitiveCompare(code) == .orderedSame }
+            let next = try PhoneLiveRead.object(data)["next_cursor"] as? String
+            cursor = next == current ? nil : next
+        } while cursor != nil
+        return found
     }
 
     static func shoppingRow(_ item: [String: Any]) -> ShoppingRow? {
@@ -172,9 +218,12 @@ final class StockShoppingStore {
 
     @ObservationIgnored private let service: any StockShoppingService
     @ObservationIgnored private var writeKey = DraftIdentity<StockWrite, String>()
+    /// The writes without a clear answer. A new form does not drop them.
+    @ObservationIgnored private let register: UnansweredWrites
 
-    init(service: any StockShoppingService) {
+    init(service: any StockShoppingService, register: UnansweredWrites? = nil) {
         self.service = service
+        self.register = register ?? UnansweredWrites()
     }
 
     func reload() async {
@@ -208,37 +257,64 @@ final class StockShoppingStore {
         failureMessage = nil
     }
 
+    /// True when an equal write got no clear answer: the screen asks the user before it sends.
+    func isUnanswered(_ write: StockWrite) -> Bool {
+        register.stock[write] != nil
+    }
+
+    /// Forgets the writes of the user that signed out.
+    func forgetWrites() {
+        register.clear()
+        startDraft()
+    }
+
     /// Returns `true` when the server accepted the write.
     @discardableResult
-    func send(_ write: StockWrite) async -> Bool {
+    func send(_ write: StockWrite, repeating: StockRepeat? = nil) async -> Bool {
         guard !isSaving else { return false }
         isSaving = true
         defer { isSaving = false }
         failureMessage = nil
-        let key = writeKey.identity(for: write) { UUID().uuidString.lowercased() }
+        if repeating == .newMovement {
+            register.stock[write] = nil
+            writeKey.clear()
+        }
+        let kept = repeating == .retry ? register.stock[write] : nil
+        let key = kept ?? writeKey.identity(for: write) { UUID().uuidString.lowercased() }
         do {
             try await service.write(write, idempotencyKey: key)
-            writeKey.clear()
-            await refresh()
-            return true
+        } catch where APIError.isAlreadySaved(error) {
+            // Saved on the server: the lists show the result.
         } catch {
-            if APIError.isAlreadySaved(error) {
+            if APIError.isFinalRefusal(error) {
                 writeKey.clear()
-                await refresh()
-                return true
+                register.stock[write] = nil
+            } else {
+                register.stock[write] = key
             }
-            if APIError.isFinalRefusal(error) { writeKey.clear() }
             await fail(error)
             return false
+        }
+        writeKey.clear()
+        register.stock[write] = nil
+        await refresh()
+        return true
+    }
+
+    /// The lots that a barcode names; `nil` when the read failed (`failureMessage`).
+    func lots(barcode: String) async -> [StockLotRow]? {
+        failureMessage = nil
+        guard let code = SupplierBarcode.read(barcode).lotCode else { return [] }
+        do {
+            return try await service.lots(code: code)
+        } catch {
+            failureMessage = LoadFailureText.message(error)
+            return nil
         }
     }
 
     private func fail(_ error: any Error) async {
-        switch APIError.unwrap(error)?.status {
-        case 403: failureMessage = UiText.text("daily.denied")
-        case 412: failureMessage = UiText.text("daily.stale")
-        default: failureMessage = UiText.text("daily.save_failed")
-        }
+        failureMessage = UiText.text(ShortWriteFailure.textKey(error))
         await refresh()
     }
 

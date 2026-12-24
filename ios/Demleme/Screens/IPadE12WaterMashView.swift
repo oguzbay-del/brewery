@@ -2,6 +2,8 @@ import SwiftUI
 
 struct IPadE12WaterMashView: View {
     @State private var store: IPadE12WaterMashStore
+    /// Kept here, so a reload of the lists does not lose the typed values.
+    @State private var draft = IPadE12WaterDraft()
 
     @MainActor
     init(service: any IPadE12WaterMashService) {
@@ -49,6 +51,9 @@ struct IPadE12WaterMashView: View {
     private func loadedContent(_ snapshot: IPadE12WaterMashSnapshot) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
+                if !snapshot.waterProfiles.isEmpty {
+                    IPadE12WaterToolView(store: store, profiles: snapshot.waterProfiles, draft: $draft)
+                }
                 waterSection(snapshot)
                 mashSection(snapshot)
             }
@@ -93,7 +98,9 @@ struct IPadE12WaterMashView: View {
             title: profile.name,
             value: displayNumber(profile.phValue),
             unit: "pH",
-            footnote: footnote(profile.ions + profile.salts)
+            footnote: footnote(profile.ions.map { value in
+                IPadE12ProfileValue(id: UiText.text("water_profiles.\(value.id)"), value: value.value)
+            })
         )
         .accessibilityIdentifier("e12.water.\(profile.id)")
     }

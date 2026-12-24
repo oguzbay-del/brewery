@@ -47,7 +47,14 @@ function base(workspaceId: string): string {
 
 export function listBatches(
   workspaceId: string,
-  query: { stage?: string; q?: string; recipeId?: string; cursor?: string | null } = {},
+  query: {
+    stage?: string;
+    q?: string;
+    recipeId?: string;
+    cursor?: string | null;
+    /** `id` or `-id` (newest first). */
+    sort?: 'id' | '-id';
+  } = {},
   signal?: AbortSignal,
 ): Promise<BatchPage> {
   const params = new URLSearchParams();
@@ -55,6 +62,7 @@ export function listBatches(
   if (query.q) params.set('q', query.q);
   if (query.recipeId) params.set('recipe_id', query.recipeId);
   if (query.cursor) params.set('cursor', query.cursor);
+  if (query.sort) params.set('sort', query.sort);
   const suffix = params.size > 0 ? `?${params.toString()}` : '';
   return apiFetch(`${base(workspaceId)}/batches${suffix}`, { signal });
 }

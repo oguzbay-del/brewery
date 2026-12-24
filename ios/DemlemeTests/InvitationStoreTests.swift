@@ -64,6 +64,13 @@ private actor StubInvitationService: InvitationService {
         if let failure { throw failure }
         return result
     }
+
+    private(set) var pins: [String] = []
+
+    func setPin(_ pin: String, workspaceID _: UUID) async throws {
+        if let failure { throw failure }
+        pins.append(pin)
+    }
 }
 
 @MainActor
@@ -202,6 +209,77 @@ struct InvitationStoreTests {
         #expect(details.workspaceName == "Brew Co")
         #expect(details.roleName == "Brewer")
         #expect(accepted.workspaceID.uuidString.hasSuffix("000000000003"))
+    }
+}
+
+@MainActor
+struct InvitationPinTests {
+    private func acceptedStore(_ service: StubInvitationService) async -> InvitationStore {
+        let store = InvitationStore(service: service)
+        _ = await store.accept(token: "token")
+        return store
+    }
+
+    @Test(arguments: ["", "12345", "1234567", "12345a", "١٢٣٤٥٦"])
+    func wrongPinIsNotSent(pin: String) async {
+        let service = StubInvitationService()
+        let store = await acceptedStore(service)
+
+        await store.savePin(pin)
+
+        #expect(store.pinState == .invalid)
+        #expect(await service.pins.isEmpty)
+    }
+
+    @Test func sixDigitsAreSaved() async {
+        let service = StubInvitationService()
+        let store = await acceptedStore(service)
+
+        await store.savePin("123456")
+
+        #expect(store.pinState == .saved)
+        #expect(await service.pins == ["123456"])
+    }
+
+    @Test(arguments: [(403, InvitationPinState.denied), (500, .failed), (412, .failed)])
+    func pinFailureSetsTheState(status: Int, state: InvitationPinState) async {
+        let service = StubInvitationService()
+        let store = await acceptedStore(service)
+        await service.setFailure(APIError.unexpected(status: status))
+
+        await store.savePin("123456")
+
+        #expect(store.pinState == state)
+    }
+
+    @Test func thePinLeavesTheFieldAfterSaveAndRefusal() {
+        #expect(InvitationPinState.saved.clearsPin)
+        #expect(InvitationPinState.denied.clearsPin)
+        #expect(!InvitationPinState.failed.clearsPin)
+        #expect(!InvitationPinState.invalid.clearsPin)
+    }
+
+    @Test func lostAnswerIsAFailure() async {
+        let service = StubInvitationService()
+        let store = await acceptedStore(service)
+        await service.setFailure(URLError(.timedOut))
+
+        await store.savePin("123456")
+
+        #expect(store.pinState == .failed)
+    }
+
+    @Test func pinSetSendsThePathAndTheBody() async throws {
+        let transport = QueuedTransport([.init(status: 204, body: "")])
+        let service = LiveInvitationService(api: transport.api)
+        let workspaceID = try #require(UUID(uuidString: "0192f1c0-7a3b-7000-8000-000000000003"))
+
+        try await service.setPin("123456", workspaceID: workspaceID)
+
+        let sent = try #require(await transport.requests.last)
+        #expect(sent.method == "PUT")
+        #expect(sent.path == "/v1/workspaces/0192f1c0-7a3b-7000-8000-000000000003/me/pin")
+        #expect(try sent.json()["pin"] as? String == "123456")
     }
 }
 

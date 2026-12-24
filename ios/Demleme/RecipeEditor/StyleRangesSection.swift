@@ -112,7 +112,7 @@ struct StyleRangesSection: View {
 }
 
 /// One metric: value, minimum, maximum and the server status as a word and an icon.
-private struct StyleRangeRow: View {
+struct StyleRangeRow: View {
     let metric: IPadStyleFitMetric
 
     var body: some View {

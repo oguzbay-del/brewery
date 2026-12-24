@@ -299,10 +299,10 @@ struct LivePhoneE25Loader: PhonePresentationLoading {
     }
 }
 
-// MARK: - E22 CIP records (read only)
+// MARK: - E22 CIP records
 
-/// E22 (`pane-cip`) on the iPhone: `cip_log_list` as a read-only list. A new CIP record needs a
-/// form with input checks; it is not on the iPhone yet. The packaging record is not in iPhone scope.
+/// E22 (`pane-cip`) on the iPhone: the list of `cip_log_list`. `PhoneCipScreen` adds the record
+/// form (`cip_log_create`). The packaging record is not in iPhone scope.
 struct LivePhoneE22Loader: PhonePresentationLoading {
     let api: APIClient
     let workspace: WorkspaceResolver

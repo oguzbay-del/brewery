@@ -23,7 +23,16 @@ enum DeepLink: Hashable, Identifiable, Sendable {
 /// The brew day that is open now. A link to the same batch must not open it a second time.
 @MainActor
 enum BrewDayPresence {
-    static var batchID: String?
+    static var batchID: String? {
+        didSet {
+            if oldValue != nil, batchID == nil {
+                NotificationCenter.default.post(name: didClose, object: nil)
+            }
+        }
+    }
+
+    /// Posted when a brew day closes, so that the "back to brew day" strip reads again.
+    static let didClose = Notification.Name("gristora.brew_day.closed")
 
     static func isOpen(_ link: DeepLink) -> Bool {
         switch link {

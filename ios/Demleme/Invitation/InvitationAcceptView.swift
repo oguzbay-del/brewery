@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import UIKit
 
 struct InvitationAcceptText: Sendable {
     let title: String
@@ -16,13 +17,18 @@ struct InvitationAcceptText: Sendable {
     let expiredMessage: String
     let expires: String
 
-    // Shared-device PIN step text. Catalog binding is tracked in #849.
+    // Shared-device PIN step. An empty label hides the step.
     var pinLabel: String = ""
     var pinHint: String = ""
+    var pinSave: String = ""
+    var pinInvalid: String = ""
+    var pinSaved: String = ""
+    var pinDenied: String = ""
+    var pinError: String = ""
 }
 
 /// E64 pane-dk. `InvitationCover` opens it from the `/invite` link after the sign-in.
-/// The shared-device PIN step shows only when its text is set; the app sets none yet.
+/// The shared-device PIN step shows after the accept when its text is set (iPad only).
 struct InvitationAcceptView: View {
     let store: InvitationStore
     let token: String
@@ -137,32 +143,53 @@ struct InvitationAcceptView: View {
         .accessibilityIdentifier("invitation.accept")
     }
 
-    // Shared-device PIN step. This field is view state only: the view must not
-    // call shareddevices_switch or shareddevices_pinset.
+    /// The shared-device PIN step. The typed PIN stays in this view until the server saves it.
     private var pinStep: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
-            if !text.pinLabel.isEmpty {
-                Text(text.pinLabel)
-                    .font(.headline)
-                    .foregroundStyle(DemlemeColor.label)
+            Text(text.pinLabel)
+                .font(.headline)
+                .foregroundStyle(DemlemeColor.label)
+            if !text.pinHint.isEmpty {
+                Text(text.pinHint)
+                    .font(.footnote)
+                    .foregroundStyle(DemlemeColor.label2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             SecureField(text.pinLabel, text: $pin)
-                .textContentType(.password)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
+                .keyboardType(.numberPad)
                 .padding(DemlemeMetric.space3)
+                .frame(minHeight: 44)
                 .background(
                     DemlemeColor.fill,
                     in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd, style: .continuous)
                 )
                 .accessibilityIdentifier("invitation.pin")
-            if !text.pinHint.isEmpty {
-                Text(text.pinHint)
-                    .font(.footnote)
-                    .foregroundStyle(DemlemeColor.label2)
-            }
+            pinNotice
+            Button(text.pinSave, action: savePin)
+                .buttonStyle(.gristoraSecondary)
+                .disabled(store.pinState == .saving || pin.isEmpty)
+                .accessibilityIdentifier("invitation.pin_save")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var pinNotice: some View {
+        switch store.pinState {
+        case .idle: EmptyView()
+        case .saving: ProgressView()
+        case .saved: Callout(tone: .success, title: text.pinSaved)
+        case .invalid: Callout(tone: .error, title: text.pinInvalid)
+        case .denied: Callout(tone: .error, title: text.pinDenied)
+        case .failed: Callout(tone: .error, title: text.pinError)
+        }
+    }
+
+    private func savePin() {
+        Task {
+            await store.savePin(pin)
+            if store.pinState.clearsPin { pin = "" }
+        }
     }
 }
 
@@ -191,6 +218,8 @@ private struct PreviewInvitationService: InvitationService {
             scopeID: nil
         )
     }
+
+    func setPin(_: String, workspaceID _: UUID) async throws {}
 }
 
 private struct InvitationPreview: View {
@@ -234,7 +263,8 @@ extension InvitationAcceptText {
         expiredMessage: "Sizi davet eden kişiden yeni bir davet isteyin.",
         expires: "Son geçerlilik",
         pinLabel: "Ortak cihaz PIN'i",
-        pinHint: "Cihazı paylaşan kişiler için 4 haneli PIN girin."
+        pinHint: "Ortak cihazda bu hesaba geçmek için altı haneli bir PIN belirle.",
+        pinSave: "PIN kodunu kaydet"
     )
 
     static let previewEN = InvitationAcceptText(
@@ -252,7 +282,8 @@ extension InvitationAcceptText {
         expiredMessage: "Ask the person who invited you to send a new invitation.",
         expires: "Expires",
         pinLabel: "Shared device PIN",
-        pinHint: "Enter a 4-digit PIN for people who share this device."
+        pinHint: "Set a six-digit PIN to switch to this account on a shared device.",
+        pinSave: "Save PIN"
     )
 }
 

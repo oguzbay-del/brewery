@@ -254,3 +254,89 @@ pub async fn layer(State(state): State<AppState>, mut req: Request, next: Next) 
     }
     response
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+
+    use axum::{
+        body::Body,
+        extract::ConnectInfo,
+        http::{HeaderMap, HeaderValue, Request},
+    };
+
+    use super::{client_ip, client_ip_of};
+
+    #[test]
+    fn no_proxy_hops_ignores_xff_and_uses_peer() {
+        let mut headers = HeaderMap::new();
+        headers.insert("x-forwarded-for", HeaderValue::from_static("203.0.113.50"));
+        let peer = Some(SocketAddr::new(
+            IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1)),
+            12345,
+        ));
+        let result = client_ip_of(&headers, peer, 0);
+        assert_eq!(result, "10.0.0.1");
+    }
+
+    #[test]
+    fn one_hop_takes_last_address() {
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "x-forwarded-for",
+            HeaderValue::from_static("198.51.100.7, 203.0.113.50"),
+        );
+        let peer = Some(SocketAddr::new(
+            IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1)),
+            12345,
+        ));
+        let result = client_ip_of(&headers, peer, 1);
+        assert_eq!(result, "203.0.113.50");
+    }
+
+    #[test]
+    fn more_hops_than_addresses() {
+        let mut headers = HeaderMap::new();
+        headers.insert("x-forwarded-for", HeaderValue::from_static("203.0.113.50"));
+        let peer = Some(SocketAddr::new(
+            IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1)),
+            12345,
+        ));
+        let result = client_ip_of(&headers, peer, 3);
+        assert_eq!(result, "10.0.0.1");
+    }
+
+    /// The proxy writes this entry, so it is a limit key as it is: no address parse.
+    #[test]
+    fn one_hop_keeps_the_proxy_entry_as_text() {
+        let mut headers = HeaderMap::new();
+        headers.insert("x-forwarded-for", HeaderValue::from_static("not-an-ip"));
+        let peer = Some(SocketAddr::new(
+            IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1)),
+            12345,
+        ));
+        let result = client_ip_of(&headers, peer, 1);
+        assert_eq!(result, "not-an-ip");
+    }
+
+    #[test]
+    fn no_header_and_no_peer_returns_unknown() {
+        let headers = HeaderMap::new();
+        let result = client_ip_of(&headers, None, 0);
+        assert_eq!(result, "unknown");
+    }
+
+    #[test]
+    fn client_ip_reads_header_and_peer_of_request() {
+        let peer = SocketAddr::new(IpAddr::V4(Ipv4Addr::new(10, 0, 0, 1)), 12345);
+        let mut request = Request::builder()
+            .header("x-forwarded-for", "198.51.100.7, 203.0.113.50")
+            .body(Body::empty())
+            .unwrap();
+        request.extensions_mut().insert(ConnectInfo(peer));
+        assert_eq!(client_ip(&request, 1), "203.0.113.50");
+        assert_eq!(client_ip(&request, 0), "10.0.0.1");
+    }
+}

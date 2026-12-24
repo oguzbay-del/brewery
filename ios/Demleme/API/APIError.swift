@@ -46,10 +46,12 @@ private struct ProblemBody: Decodable {
         case requestId = "request_id"
     }
 
-    /// The problem code. A `409 conflict` for a write that the server already committed has
-    /// its own reason in the field issue; the app branches on that reason.
+    /// The problem code. A `409 conflict` for a write that the server already committed, or
+    /// for a CIP of a container in use, has its own reason in the field issue; the app branches
+    /// on that reason.
     var reason: String {
-        errors?.contains { $0.code == APIError.alreadySavedCode } == true ? APIError.alreadySavedCode : code
+        let reasons = [APIError.alreadySavedCode, APIError.containerInUseCode]
+        return reasons.first { reason in errors?.contains { $0.code == reason } == true } ?? code
     }
 }
 
@@ -75,6 +77,9 @@ extension APIError {
 extension APIError {
     /// The server did the work of this `Idempotency-Key`, but the first answer is lost.
     static let alreadySavedCode = "work_already_committed"
+
+    /// `cip_log_create`: a filled, out or retired container cannot be cleaned.
+    static let containerInUseCode = "container_in_use"
 
     /// True when the failed write is saved on the server.
     static func isAlreadySaved(_ error: any Error) -> Bool {
