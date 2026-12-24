@@ -364,6 +364,9 @@ function E63RouteBody({
         status: statusBadge(request.status, text),
         onPress: () => {
           setReply('');
+          // A pending passkey step belongs to the request that asked for it.
+          setStepUpFor(null);
+          setAlert(null);
           setThread({ id: request.id, kind: 'loading' });
         },
       })),

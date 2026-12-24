@@ -157,7 +157,19 @@ private struct SupportRequestAccessView: View {
     @State private var ceremonies = SystemSignInCeremonies()
 
     var body: some View {
-        if store.canGrant {
+        if case .failed(.forbidden) = store.phase {
+            EmptyView()
+        } else if case .failed = store.phase {
+            // An open grant must not disappear when the history read fails.
+            Callout(
+                tone: .error,
+                title: SupportAccessText.text(.failed),
+                action: CalloutAction(title: SupportAccessText.text(.retry)) {
+                    Task { await store.load() }
+                }
+            )
+            .accessibilityIdentifier("support.detail.access.failed")
+        } else if store.canGrant {
             VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
                 // The note goes when the grant ends.
                 TimelineView(.periodic(from: .now, by: 30)) { context in

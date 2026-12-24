@@ -114,6 +114,11 @@ fi
 } > "$UYGULANAN/dagitim.env"
 echo "   kovalar=${S3_KOVA}, ${S3_OZET_KOVA} s3-ucu=${S3_UC:-kapalı}"
 
+# Flux test ortamında depodaki overlay'i yeniden uygular ve buradaki kova değerlerini geri alır.
+if [ "$OVERLAY" = test ]; then
+  echo "UYARI: Flux 'demleme-test' açıksa önce 'flux suspend kustomization demleme-test' çalıştırın; yoksa S3 değerleri geri alınır." >&2
+fi
+
 echo "-- Yer tutucu denetimi"
 "$GECICI/k8s/imaj-yer-tutucu-denetle.sh" "$GECICI/k8s/overlays/$OVERLAY"
 [ "$UYGULANAN" = "$GECICI/k8s/overlays/$OVERLAY" ] || "$GECICI/k8s/imaj-yer-tutucu-denetle.sh" "$UYGULANAN"

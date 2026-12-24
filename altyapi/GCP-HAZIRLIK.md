@@ -2,7 +2,7 @@
 
 Durum: taslak, ürün sahibinin onayını bekler (22.12.2026; dev engelleri giderildi, › 6 ve › 7). Bu belge para harcayan hiçbir adımı başlatmaz; ücretli her adım sahibin onayıyla yapılır. Gerçek proje kimliği, hizmet hesabı e-postası ve sır değeri bu depoya yazılmaz (`terraform/README.md`); aşağıda `<PROJE>`, `<PROJE_NO>`, `<AJAN_SA>`, `<DAGITIM_SA>` yer tutucudur.
 
-Tasarım: GKE (dev Autopilot; test ve canlı Standard + Istio ambient), Cloud SQL (PostgreSQL 16, özel IP), Memorystore Redis, Artifact Registry, Cloud Storage, Secret Manager ve KMS Terraform ile (`terraform/envs/<env>`); NATS ve uygulama Kubernetes içinde (`k8s/`); önde Cloudflare. Istio ambient test ve canlı overlay'lerinde kalır; **dev overlay'i Istio'suz** çalışır (› 6.2). Bölge `us-east4` ya da `europe-west2`. İlk hedef en ucuz ortam: Terraform `dev` (ZONAL SQL, BASIC Redis 1 GB).
+Tasarım: GKE (dev Autopilot; test ve canlı Standard + Istio ambient), Cloud SQL (PostgreSQL 17, özel IP; göç 0277 sürüm 17 ister), Memorystore Redis, Artifact Registry, Cloud Storage, Secret Manager ve KMS Terraform ile (`terraform/envs/<env>`); NATS ve uygulama Kubernetes içinde (`k8s/`); önde Cloudflare. Istio ambient test ve canlı overlay'lerinde kalır; **dev overlay'i Istio'suz** çalışır (› 6.2). Bölge `us-east4` ya da `europe-west2`. İlk hedef en ucuz ortam: Terraform `dev` (ZONAL SQL, BASIC Redis 1 GB).
 
 ## 1. Dağıtım sırası
 
