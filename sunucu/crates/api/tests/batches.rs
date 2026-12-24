@@ -1871,6 +1871,53 @@ async fn batch_tasting_note_permissions_limit_and_clear(pool: PgPool) {
     assert!(s.body["actual_end_at"].is_string());
 }
 
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batch_tasting_note_on_a_closed_batch(pool: PgPool) {
+    let _key_guard = PACKAGE_KEY_TEST_LOCK.lock().await;
+    key();
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+
+    let done = start_batch(&w, &version, json!({})).await;
+    let done_id = done["id"].as_str().unwrap();
+    set_stage(&pool, done_id.parse().unwrap(), "completed", 0).await;
+    let path = format!("/batches/{done_id}");
+    let tag = get(&w, &path).await.header("etag").to_owned();
+
+    // Any other field stays closed, alone or with the note.
+    for body in [
+        json!({"name": "Nope"}),
+        json!({"name": "Nope", "tasting_note": "x"}),
+        json!({}),
+    ] {
+        let r = patch(&w, &path, body, &tag).await;
+        assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+    }
+
+    let r = patch(&w, &path, json!({"tasting_note": "Pine, dry"}), &tag).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["tasting_note"], "Pine, dry");
+    assert_eq!(r.body["stage"], "completed");
+    assert_eq!(r.body["name"], done["name"]);
+
+    // The old ETag is stale after the write.
+    let stale = patch(&w, &path, json!({"tasting_note": "x"}), &tag).await;
+    assert_eq!(
+        stale.status,
+        StatusCode::PRECONDITION_FAILED,
+        "{}",
+        stale.body
+    );
+
+    let cancelled = start_batch(&w, &version, json!({})).await;
+    let cancelled_id = cancelled["id"].as_str().unwrap();
+    set_stage(&pool, cancelled_id.parse().unwrap(), "cancelled", 0).await;
+    let path = format!("/batches/{cancelled_id}");
+    let tag = get(&w, &path).await.header("etag").to_owned();
+    let r = patch(&w, &path, json!({"tasting_note": "x"}), &tag).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+}
+
 // --- production board (E09, #1601) ----------------------------------------------------------
 
 async fn business(w: &World) {

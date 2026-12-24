@@ -175,14 +175,15 @@ pub async fn finish_job(
 
 /// Clears the payload of external events that nobody processed and that arrived before
 /// `cutoff` (decision 11: 30 days). Returns the number of rows cleared; a second run clears
-/// nothing more.
+/// nothing more. A held device reading (#1924) is such an event: it stops being held.
 pub async fn clear_stale_external_payloads(
     pool: &PgPool,
     cutoff: DateTime<Utc>,
     now: DateTime<Utc>,
 ) -> Result<u64> {
     let done = sqlx::query(
-        "UPDATE external_events SET payload = '{}'::jsonb, payload_cleared_at = $2
+        "UPDATE external_events SET payload = '{}'::jsonb, payload_cleared_at = $2,
+                held_workspace_id = NULL, held_vessel_id = NULL, held_measured_at = NULL
          WHERE processed_at IS NULL AND payload_cleared_at IS NULL AND received_at < $1",
     )
     .bind(cutoff)

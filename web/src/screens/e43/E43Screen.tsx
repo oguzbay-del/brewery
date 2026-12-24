@@ -15,6 +15,8 @@ export interface DeviationRecord {
   /** Status label, already localized. */
   statusLabel: string;
   statusTone: StatusTone;
+  /** Resolution note of the record. */
+  note?: string;
   /** Date, already formatted. */
   date: string;
   /** The server lets the caller change the status of this record (for example an open deviation). */
@@ -59,10 +61,56 @@ export interface E43ScreenProps {
   busy?: boolean;
   /** Message shown in an error callout above the table, already localized. */
   submitError?: string;
+  /** The record that the note belongs to. A new value empties the note and moves focus to it. */
+  noteFor?: string;
   onRetry?: () => void;
-  onSubmitNote?: (note: string) => void;
+  /** Without it, the note form is hidden. Return false to keep the text after a failure. */
+  onSubmitNote?: (note: string) => void | Promise<boolean>;
   /** Asks the server for a status change of one record. */
   onResolveDeviation?: (record: DeviationRecord) => void;
+}
+
+function NoteForm({
+  text,
+  busy,
+  autoFocus,
+  onSubmitNote,
+}: {
+  text: E43Text;
+  busy: boolean;
+  autoFocus: boolean;
+  onSubmitNote: (note: string) => void | Promise<boolean>;
+}) {
+  const [note, setNote] = useState('');
+  const [touched, setTouched] = useState(false);
+  const invalid = touched && note.trim() === '';
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
+    event.preventDefault();
+    setTouched(true);
+    if (busy || note.trim() === '') return;
+    if ((await onSubmitNote(note.trim())) === false) return;
+    setNote('');
+    setTouched(false);
+  };
+
+  return (
+    <form className="e43-form" onSubmit={(event) => void submit(event)} noValidate>
+      <TextField
+        label={text.noteLabel}
+        description={text.noteDescription}
+        errorMessage={invalid ? text.noteErrorMessage : undefined}
+        isInvalid={invalid}
+        value={note}
+        onChange={setNote}
+        isDisabled={busy}
+        autoFocus={autoFocus}
+      />
+      <Button type="submit" isDisabled={busy}>
+        {text.saveAction}
+      </Button>
+    </form>
+  );
 }
 
 export function E43Screen({
@@ -73,18 +121,26 @@ export function E43Screen({
   canWrite = true,
   busy = false,
   submitError,
+  noteFor,
   onRetry,
   onSubmitNote,
   onResolveDeviation,
 }: E43ScreenProps) {
-  const [note, setNote] = useState('');
-  const [touched, setTouched] = useState(false);
-  const invalid = touched && note.trim() === '';
   const showResolveAction =
     canWrite && text.resolveAction !== undefined && onResolveDeviation !== undefined;
 
   const columns: DataTableColumn<DeviationRecord>[] = [
-    { id: 'title', header: text.columnTitle, isRowHeader: true, render: (row) => row.title },
+    {
+      id: 'title',
+      header: text.columnTitle,
+      isRowHeader: true,
+      render: (row) => (
+        <>
+          {row.title}
+          {row.note ? <p className="e43-note">{row.note}</p> : null}
+        </>
+      ),
+    },
     { id: 'source', header: text.columnSource, render: (row) => row.source },
     {
       id: 'magnitude',
@@ -108,15 +164,6 @@ export function E43Screen({
     },
     { id: 'date', header: text.columnDate, numeric: true, render: (row) => row.date },
   ];
-
-  const submit = (event: React.FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    setTouched(true);
-    if (busy || note.trim() === '') return;
-    onSubmitNote?.(note.trim());
-    setNote('');
-    setTouched(false);
-  };
 
   let body;
   if (state === 'loading') {
@@ -148,29 +195,24 @@ export function E43Screen({
     body = (
       <>
         {submitError ? <Callout tone="error" title={submitError} /> : null}
-        <DataTable
-          aria-label={text.tableLabel}
-          columns={columns}
-          rows={records}
-          emptyState={
-            <StateView kind="empty" title={text.emptyTitle} description={text.emptyDescription} />
-          }
-        />
-        {canWrite ? (
-          <form className="e43-form" onSubmit={submit} noValidate>
-            <TextField
-              label={text.noteLabel}
-              description={text.noteDescription}
-              errorMessage={invalid ? text.noteErrorMessage : undefined}
-              isInvalid={invalid}
-              value={note}
-              onChange={setNote}
-              isDisabled={busy}
-            />
-            <Button type="submit" isDisabled={busy}>
-              {text.saveAction}
-            </Button>
-          </form>
+        <div data-scroll-region>
+          <DataTable
+            aria-label={text.tableLabel}
+            columns={columns}
+            rows={records}
+            emptyState={
+              <StateView kind="empty" title={text.emptyTitle} description={text.emptyDescription} />
+            }
+          />
+        </div>
+        {canWrite && onSubmitNote ? (
+          <NoteForm
+            key={noteFor ?? ''}
+            text={text}
+            busy={busy}
+            autoFocus={noteFor !== undefined}
+            onSubmitNote={onSubmitNote}
+          />
         ) : null}
       </>
     );

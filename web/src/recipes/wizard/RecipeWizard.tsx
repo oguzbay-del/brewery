@@ -32,6 +32,7 @@ export interface RecipeWizardLabels {
   kindOptions: Record<RecipeKind, string>;
   equipmentLabel: string;
   noEquipment: string;
+  addEquipment: string;
   styleGuideLabel: string;
   styleLabel: string;
   batchVolumeLabel: string;
@@ -304,7 +305,12 @@ function RecipeWizardSession({ workspaceId, labels, onDraft, onCancel }: RecipeW
         <div className="recipe-wizard__field">
           <label htmlFor={`${titleId}-equipment`}>{labels.equipmentLabel}</label>
           {options.equipment.length === 0 ? (
-            <p>{labels.noEquipment}</p>
+            <>
+              <p>{labels.noEquipment}</p>
+              <a className="recipe-wizard__link" href="#/settings/equipment">
+                {labels.addEquipment}
+              </a>
+            </>
           ) : (
             <select
               id={`${titleId}-equipment`}

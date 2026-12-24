@@ -168,6 +168,62 @@ export function deleteTag(
   });
 }
 
+export type RecipePatch = components['schemas']['RecipePatch'];
+
+function recipePath(workspaceId: string, recipeId: string): string {
+  return `${workspacePath(workspaceId)}/recipes/${encodeURIComponent(recipeId)}`;
+}
+
+/** `recipe_update`: merge patch with the record version in `If-Match`. */
+export function updateRecipe(
+  workspaceId: string,
+  recipeId: string,
+  patch: RecipePatch,
+  version: number,
+): Promise<Recipe> {
+  return apiFetch(recipePath(workspaceId, recipeId), {
+    method: 'PATCH',
+    body: patch,
+    contentType: 'application/merge-patch+json',
+    ifMatch: `"${version}"`,
+  });
+}
+
+/** `recipe_delete`: soft delete with the record version in `If-Match`. */
+export function deleteRecipe(
+  workspaceId: string,
+  recipeId: string,
+  version: number,
+): Promise<void> {
+  return apiFetch(recipePath(workspaceId, recipeId), {
+    method: 'DELETE',
+    ifMatch: `"${version}"`,
+  });
+}
+
+/** `recipetag_put` and `recipetag_delete`. */
+export function setRecipeTag(
+  workspaceId: string,
+  recipeId: string,
+  tagId: string,
+  on: boolean,
+): Promise<void> {
+  return apiFetch(`${recipePath(workspaceId, recipeId)}/tags/${encodeURIComponent(tagId)}`, {
+    method: on ? 'PUT' : 'DELETE',
+  });
+}
+
+/** `recipefavorite_put` and `recipefavorite_delete`. */
+export function setRecipeFavorite(
+  workspaceId: string,
+  recipeId: string,
+  on: boolean,
+): Promise<void> {
+  return apiFetch(`${recipePath(workspaceId, recipeId)}/favorite`, {
+    method: on ? 'PUT' : 'DELETE',
+  });
+}
+
 export function search(
   workspaceId: string,
   query: SearchQuery,

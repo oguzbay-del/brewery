@@ -120,7 +120,7 @@ it('shows loading and lists existing mash profiles', async () => {
   await act(async () => request.resolve({ items: [profile], next_cursor: null }));
   fireEvent.click(screen.getByRole('button', { name: 'Single infusion' }));
   expect(screen.getByRole('heading', { name: 'Single infusion' })).toBeInTheDocument();
-  expect(screen.getByText('Infusion · 66 · 60')).toBeInTheDocument();
+  expect(screen.getByText(/^Infusion · 66\s?°C · 60\s?(min|dk\.)$/)).toBeInTheDocument();
 });
 
 it('creates a profile from explicit form values without calculating data', async () => {

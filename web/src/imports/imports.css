@@ -99,6 +99,12 @@
   grid-column: 1 / -1;
 }
 
+.imports__select,
+.imports__file,
+.imports__button {
+  min-block-size: var(--control-height);
+}
+
 .imports__button {
   padding: 0.5rem 1rem;
   border: 1px solid var(--imports-background);

@@ -19,6 +19,8 @@ interface Props {
   batchId?: string;
   /** The batch version for `If-Match`. The batch record in the summary is the default. */
   version?: number;
+  /** Gets the new batch version after a saved note, for the next `If-Match`. */
+  onVersionChanged?: (version: number) => void;
 }
 
 function numberValue(value: unknown): string {
@@ -65,6 +67,7 @@ interface TastingNoteEditorProps {
   note: string;
   version: number | null;
   labels: BatchTastingNoteLabels;
+  onVersionChanged?: (version: number) => void;
 }
 
 function TastingNoteEditor({
@@ -73,6 +76,7 @@ function TastingNoteEditor({
   note,
   version,
   labels,
+  onVersionChanged,
 }: TastingNoteEditorProps) {
   const [savedNote, setSavedNote] = useState(note);
   const [draft, setDraft] = useState(note);
@@ -98,6 +102,7 @@ function TastingNoteEditor({
       setDraft(nextNote);
       if (typeof response.version === 'number' && Number.isFinite(response.version)) {
         setCurrentVersion(response.version);
+        onVersionChanged?.(response.version);
       }
       setSaved(true);
     } catch (cause) {
@@ -148,6 +153,7 @@ export default function BatchSummary({
   workspaceId,
   batchId,
   version,
+  onVersionChanged,
 }: Props) {
   const labels = batchSummaryLabels(strings);
   const steps = toBatchStepActuals(summary);
@@ -206,6 +212,7 @@ export default function BatchSummary({
         note={noteText}
         version={noteVersion}
         labels={labels}
+        onVersionChanged={onVersionChanged}
       />
     </aside>
   );

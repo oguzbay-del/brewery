@@ -48,6 +48,8 @@ export interface BrewDayScreenProps {
   labels: BrewDayLabels;
   locale?: string;
   callbacks?: BrewDayScreenCallbacks;
+  /** Extra content under the active step, for an action that belongs to that step. */
+  stepExtra?: (step: BrewDayStep) => ReactNode;
 }
 
 type ReadyPage = {
@@ -129,6 +131,7 @@ export function BrewDayScreen({
   labels,
   locale,
   callbacks,
+  stepExtra,
 }: BrewDayScreenProps) {
   const listSteps = callbacks?.listSteps ?? listBrewDaySteps;
   const getPackage = callbacks?.getPackage ?? getBrewDayPackage;
@@ -339,6 +342,7 @@ export function BrewDayScreen({
                         {focusedAction === 'start' ? labels.start : labels.finish}
                       </button>
                     )}
+                    {canWrite && stepExtra?.(focusedStep)}
                   </>
                 )}
               </section>

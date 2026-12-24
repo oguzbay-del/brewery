@@ -3,6 +3,8 @@ import { resolveLocale } from '../i18n/catalog';
 import { useModuleAccess } from '../modules/ModulesProvider';
 import { BrewDayScreen, type BrewDayScreenCallbacks } from './brew-day/BrewDayScreen';
 import { getBrewDayPackage, listBrewDaySteps, updateBrewDayStep } from './brew-day/api';
+import type { Batch } from './api';
+import FermentationHandoffSheet from './FermentationHandoffSheet';
 import { batchText } from './text';
 
 interface BrewDayHostProps {
@@ -11,6 +13,9 @@ interface BrewDayHostProps {
   batchName: string;
   workspaceCanRecord: boolean;
   onBack: () => void;
+  /** Stage of the batch. The yeast step offers the move to fermentation with it. */
+  batchStage?: string;
+  onBatchChanged?: (batch: Batch) => void;
 }
 
 export default function BrewDayHost({
@@ -19,6 +24,8 @@ export default function BrewDayHost({
   batchName,
   workspaceCanRecord,
   onBack,
+  batchStage,
+  onBatchChanged,
 }: BrewDayHostProps) {
   const strings = batchText();
   const moduleAccess = useModuleAccess('core');
@@ -76,6 +83,16 @@ export default function BrewDayHost({
         labels={strings.brewDay}
         locale={resolveLocale()}
         callbacks={callbacks}
+        stepExtra={(step) =>
+          batchStage !== undefined && (step.kind === 'pitch' || step.kind === 'ferment') ? (
+            <FermentationHandoffSheet
+              workspaceId={workspaceId}
+              batchId={batchId}
+              stage={batchStage}
+              onMoved={(batch) => onBatchChanged?.(batch)}
+            />
+          ) : null
+        }
       />
     </section>
   );

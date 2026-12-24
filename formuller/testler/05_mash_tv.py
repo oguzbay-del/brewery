@@ -135,11 +135,11 @@ def grain_vol(W):                       # §1.1
 def mash_vol(Vsu, W):                   # §1.1 MashVol
     return Vsu + GRAIN_VOL*W
 
-def grain_absorb(W_mash, biab=False):   # §1.2
-    return (ABS_BIAB if biab else ABS_STD)*W_mash
+def grain_absorb(W_mash, biab=False, abs_std=ABS_STD):   # §1.2 (abs_std = ekipman emilimi, L/kg)
+    return (ABS_BIAB if biab else abs_std)*W_mash
 
-def sparge_absorb(W_sparge, biab=False):    # §1.3 (W_sparge = toplam sparge tahılı)
-    return (ABS_BIAB if biab else ABS_STD)*W_sparge
+def sparge_absorb(W_sparge, biab=False, abs_std=ABS_STD):    # §1.3 (W_sparge = toplam sparge tahılı)
+    return (ABS_BIAB if biab else abs_std)*W_sparge
 
 def _kod(ad, deger, gecerli):
     """Karar (T1.16): listede olmayan kod ValueError."""
