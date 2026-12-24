@@ -5,13 +5,17 @@ struct IPadE01E10View: View {
     @SceneStorage("ipad.e01e10.screen") private var screenRaw = IPadScreenKey.e01.rawValue
     @SceneStorage("ipad.e01e10.inspector") private var showInspector = false
     private let templateFlow: RecipeTemplateFlow?
+    /// The live services of the pane actions. `nil` keeps the read summary (fixtures, previews).
+    private let live: AppLive?
 
     init(
         initialScreen: IPadScreenKey = .e01,
         service: any IPadE01E10Service,
-        templateFlow: RecipeTemplateFlow? = nil
+        templateFlow: RecipeTemplateFlow? = nil,
+        live: AppLive? = nil
     ) {
         self.templateFlow = templateFlow
+        self.live = live
         _store = State(initialValue: IPadE01E10Store(service: service))
         _screenRaw = SceneStorage(
             wrappedValue: initialScreen.rawValue,
@@ -44,6 +48,7 @@ struct IPadE01E10View: View {
             detail
                 .navigationTitle(selectedScreen.title)
                 .navigationBarTitleDisplayMode(.inline)
+                .modifier(BlankRecipeToolbar(live: live, isShown: selectedScreen == .e01))
                 .toolbar {
                     ToolbarItem(placement: .primaryAction) {
                         Button {
@@ -63,6 +68,8 @@ struct IPadE01E10View: View {
                         )
                 }
                 .task(id: selectedScreen) {
+                    // A working view loads its own data.
+                    guard live == nil || !IPadE01E10Features.replacedOverviews.contains(selectedScreen) else { return }
                     await store.load(selectedScreen)
                 }
         }
@@ -71,6 +78,15 @@ struct IPadE01E10View: View {
 
     @ViewBuilder
     private var detail: some View {
+        if let live, IPadE01E10Features.replacedOverviews.contains(selectedScreen) {
+            IPadE01E10FeaturePane(live: live, screen: selectedScreen)
+        } else {
+            recordDetail
+        }
+    }
+
+    @ViewBuilder
+    private var recordDetail: some View {
         switch store.phase {
         case .idle, .loading:
             StateView(kind: .loading, title: IPadText.state("loading"))
@@ -85,7 +101,7 @@ struct IPadE01E10View: View {
             }
         case let .ready(snapshot):
             snapshotView(snapshot)
-        case let .detail(snapshot, _, title):
+        case let .detail(snapshot, recordID, title):
             VStack(spacing: 0) {
                 HStack {
                     Button {
@@ -100,7 +116,11 @@ struct IPadE01E10View: View {
                     Spacer()
                 }
                 .padding(DemlemeMetric.space4)
-                snapshotView(snapshot, detailTitle: title)
+                if let live, IPadE01E10Features.replacedDetails.contains(selectedScreen) {
+                    IPadE01E10FeaturePane(live: live, screen: selectedScreen, recordID: recordID)
+                } else {
+                    snapshotView(snapshot, detailTitle: title)
+                }
             }
         case let .permission(failure):
             StateView(
@@ -157,7 +177,8 @@ struct IPadE01E10View: View {
                     standardSections(snapshot)
                 }
 
-                if let gap = selectedScreen.implementationGap {
+                if let gap = selectedScreen.implementationGap,
+                   live == nil || !IPadE01E10Features.handledScreens.contains(selectedScreen) {
                     Callout(
                         tone: .info,
                         title: IPadText.state("gap"),
@@ -231,7 +252,10 @@ struct IPadE01E10View: View {
             .accessibilityIdentifier("ipad.e03.timeline")
         }
     }
+}
 
+// The production board. In an extension, so that the struct body stays in the SwiftLint limit.
+extension IPadE01E10View {
     /// E09 production board: vessels and batches side by side, drawn from server data.
     @ViewBuilder
     private func productionBoard(_ snapshot: IPadScreenSnapshot) -> some View {

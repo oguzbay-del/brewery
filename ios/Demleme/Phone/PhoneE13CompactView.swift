@@ -66,11 +66,8 @@ struct PhoneE13CompactView: View {
                 .accessibilityIdentifier("\(rootID).loading")
         case .failed(let message):
             VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
-                Text("Could not load the mash profiles.")
-                    .font(.headline)
                 Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(DemlemeColor.label2)
+                    .font(.headline)
             }
             .accessibilityIdentifier("\(rootID).error")
         case .loaded:
@@ -165,7 +162,7 @@ struct PhoneE13CompactView: View {
             }
             state = .loaded
         } catch {
-            state = .failed(error.localizedDescription)
+            state = .failed(LoadFailureText.message(error, errorKey: "mash_profiles.error"))
         }
     }
 
@@ -177,7 +174,7 @@ struct PhoneE13CompactView: View {
             state = .loaded
         } catch {
             steps = []
-            state = .failed(error.localizedDescription)
+            state = .failed(LoadFailureText.message(error, errorKey: "mash_profiles.error"))
         }
     }
 }

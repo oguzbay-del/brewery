@@ -1,7 +1,7 @@
 import Foundation
 
 /// Text of the iPhone "More" list and its delivery screens. The catalog key `phone_more.<key>`
-/// wins when it exists; the table below gives the Turkish and English text until then.
+/// wins when it exists; the table below is the fallback for a missing key.
 enum PhoneMoreText {
     static func text(_ key: String, locale: KatalogLocale = .device) -> String {
         text(key, [:], locale: locale)
@@ -38,6 +38,24 @@ enum PhoneMoreText {
         )
     }
 
+    /// Texts of the device-pairing screen (E30).
+    static func pairingText(locale: KatalogLocale = .device) -> PhoneDevicePairingText {
+        PhoneDevicePairingText(
+            title: text("title_e30", locale: locale),
+            pairedTitle: text("e30_paired", locale: locale),
+            nearbyTitle: text("e30_nearby", locale: locale),
+            scanTitle: text("e30_scan", locale: locale),
+            stopScanTitle: text("e30_stop", locale: locale),
+            pairTitle: text("e30_pair", locale: locale),
+            emptyTitle: text("e30_empty", locale: locale),
+            emptyMessage: text("e30_empty_message", locale: locale),
+            retryTitle: text("retry", locale: locale),
+            errorTitle: text("e30_error", locale: locale),
+            otherTitle: text("e30_other", locale: locale),
+            cancelTitle: text("e30_cancel", locale: locale)
+        )
+    }
+
     /// The calendar list range: today and the next 60 days, as `YYYY-MM-DD` in the device time zone.
     static func calendarRequest(from start: Date, calendar: Calendar = .current) -> PhoneDeliveryRequest {
         let end = calendar.date(byAdding: .day, value: 60, to: start) ?? start
@@ -57,13 +75,30 @@ enum PhoneMoreText {
         "section_recipe": "Recipe and library",
         "section_plan": "Calendar and search",
         "section_account": "Account",
+        "title_e12": "Water profiles",
         "title_e13": "Mash and yeast",
+        "title_e16": "Tools",
         "title_e17": "Ingredient library",
         "title_e27": "Fermentation profiles",
+        "title_e29": "Equipment wizard",
+        "title_e30": "Device pairing",
+        "e30_paired": "Paired devices",
+        "e30_nearby": "Nearby devices",
+        "e30_scan": "Search for devices",
+        "e30_stop": "Stop searching",
+        "e30_pair": "Pair",
+        "e30_empty": "No devices",
+        "e30_empty_message": "No paired devices yet.",
+        "e30_error": "The request failed",
+        "e30_other": "Other",
+        "e30_cancel": "Cancel",
         "title_e32": "Calendar",
         "title_e33": "Mead, cider and seltzer",
         "title_e36": "Search",
         "title_e48": "Account",
+        "title_e49": "Tank detail",
+        "title_e50": "Lot traceability",
+        "title_e51": "Calculation explanation",
         "section_production": "Today and production",
         "section_inbox": "Notifications and help",
         "title_e15": "Batch summary",
@@ -72,6 +107,7 @@ enum PhoneMoreText {
         "title_e22": "CIP records",
         "title_e25": "Yeast",
         "title_e61": "Notifications",
+        "title_e63": "Help and support",
         "empty_e19": "Nothing is due today",
         "empty_e20": "No recipe waits for approval",
         "empty_e22": "No CIP records",
@@ -113,6 +149,14 @@ enum PhoneMoreText {
         "empty_message": "Nothing to show yet.",
         "error": "The list could not be loaded.",
         "retry": "Try again",
+        "quick_batch_title": "Quick batch",
+        "quick_batch_recipe": "Approved recipe",
+        "quick_batch_empty": "No approved recipe. Publish a recipe on iPad or the web.",
+        "quick_batch_submitting": "Creating the batch",
+        "quick_batch_error": "The batch was not created. Try again.",
+        "quick_batch_start": "Start batch",
+        "quick_batch_created": "Batch created: {code}",
+        "quick_batch_ok": "OK",
     ]
 
     static let turkish: [String: String] = [
@@ -120,13 +164,30 @@ enum PhoneMoreText {
         "section_recipe": "Tarif ve kütüphane",
         "section_plan": "Takvim ve arama",
         "section_account": "Hesap",
+        "title_e12": "Su profilleri",
         "title_e13": "Mash ve maya",
+        "title_e16": "Araçlar",
         "title_e17": "Malzeme kütüphanesi",
         "title_e27": "Fermantasyon profilleri",
+        "title_e29": "Ekipman sihirbazı",
+        "title_e30": "Cihaz eşleştirme",
+        "e30_paired": "Eşleşmiş cihazlar",
+        "e30_nearby": "Yakındaki cihazlar",
+        "e30_scan": "Cihaz ara",
+        "e30_stop": "Aramayı durdur",
+        "e30_pair": "Eşleştir",
+        "e30_empty": "Cihaz yok",
+        "e30_empty_message": "Henüz eşleşmiş cihaz yok.",
+        "e30_error": "İstek başarısız",
+        "e30_other": "Diğer",
+        "e30_cancel": "Vazgeç",
         "title_e32": "Takvim",
         "title_e33": "Mead, cider ve seltzer",
         "title_e36": "Arama",
         "title_e48": "Hesap",
+        "title_e49": "Tank detayı",
+        "title_e50": "Lot izlenebilirliği",
+        "title_e51": "Hesap açıklaması",
         "section_production": "Bugün ve üretim",
         "section_inbox": "Bildirimler ve yardım",
         "title_e15": "Parti özeti",
@@ -135,6 +196,7 @@ enum PhoneMoreText {
         "title_e22": "CIP kayıtları",
         "title_e25": "Maya",
         "title_e61": "Bildirimler",
+        "title_e63": "Yardım ve destek",
         "empty_e19": "Bugün yapılacak iş yok",
         "empty_e20": "Onay bekleyen tarif yok",
         "empty_e22": "CIP kaydı yok",
@@ -176,5 +238,13 @@ enum PhoneMoreText {
         "empty_message": "Henüz gösterilecek bir şey yok.",
         "error": "Liste yüklenemedi.",
         "retry": "Tekrar dene",
+        "quick_batch_title": "Hızlı parti",
+        "quick_batch_recipe": "Onaylı tarif",
+        "quick_batch_empty": "Onaylı tarif yok. Tarifi iPad veya web'de yayınla.",
+        "quick_batch_submitting": "Parti oluşturuluyor",
+        "quick_batch_error": "Parti oluşturulamadı. Tekrar dene.",
+        "quick_batch_start": "Partiyi başlat",
+        "quick_batch_created": "Parti oluşturuldu: {code}",
+        "quick_batch_ok": "Tamam",
     ]
 }

@@ -65,6 +65,8 @@ private final class StubReceivingService: IPadE31ReceivingService, @unchecked Se
     private(set) var receiveCalls: [ReceivingDraft] = []
     private(set) var updateCalls: [LotUpdateDraft] = []
     private(set) var moveCalls: [StockMoveDraft] = []
+    private(set) var receiveKeys: [String] = []
+    private(set) var moveKeys: [String] = []
 
     func lots() async throws -> IPadScreenSection {
         lotsCalls += 1
@@ -81,8 +83,9 @@ private final class StubReceivingService: IPadE31ReceivingService, @unchecked Se
         return try lotResult.get()
     }
 
-    func receive(_ draft: ReceivingDraft) async throws -> IPadScreenSection {
+    func receive(_ draft: ReceivingDraft, idempotencyKey: String) async throws -> IPadScreenSection {
         receiveCalls.append(draft)
+        receiveKeys.append(idempotencyKey)
         return try receiveResult.get()
     }
 
@@ -91,8 +94,9 @@ private final class StubReceivingService: IPadE31ReceivingService, @unchecked Se
         return try updateResult.get()
     }
 
-    func move(_ draft: StockMoveDraft) async throws -> IPadScreenSection {
+    func move(_ draft: StockMoveDraft, idempotencyKey: String) async throws -> IPadScreenSection {
         moveCalls.append(draft)
+        moveKeys.append(idempotencyKey)
         return try moveResult.get()
     }
 }
@@ -192,6 +196,27 @@ final class IPadE31ReceivingStoreTests: XCTestCase {
         XCTAssertEqual(service.lotsCalls, 2)
         XCTAssertNotNil(readySnapshot(store))
         XCTAssertFalse(store.isSubmitting)
+    }
+
+    func testRetryOfTheSameDraftSendsTheSameKey() async {
+        let service = StubReceivingService()
+        let store = IPadE31ReceivingStore(service: service)
+        service.receiveResult = .failure(IPadE31ReceivingServiceError.unreadableResponse)
+        service.moveResult = .failure(IPadE31ReceivingServiceError.unreadableResponse)
+        let receipt = ReceivingDraft(ingredientID: "g-1", quantity: 5, lotCode: "LOT-2", unit: "kg")
+        let count = StockMoveDraft(lotID: "lot-1", countedQuantity: 18, reason: "month-end")
+
+        let first = await store.receive(receipt)
+        await store.receive(receipt)
+        await store.receive(ReceivingDraft(ingredientID: "g-1", quantity: 6, lotCode: "LOT-2", unit: "kg"))
+        await store.move(count)
+        await store.move(count)
+
+        XCTAssertFalse(first)
+        XCTAssertNotNil(store.writeFailureMessage)
+        XCTAssertEqual(service.receiveKeys[0], service.receiveKeys[1])
+        XCTAssertNotEqual(service.receiveKeys[1], service.receiveKeys[2])
+        XCTAssertEqual(service.moveKeys[0], service.moveKeys[1])
     }
 
     func testStockReceiveFailureShowsTheFailurePhase() async {

@@ -78,6 +78,12 @@ final class ScanStore {
         manualCode = ""
     }
 
+    /// Forgets the scan and the permissions of the user that signed out.
+    func signedOut() {
+        reset()
+        permissions = []
+    }
+
     /// Loads the caller's permissions. On failure the set stays empty, so write actions stay
     /// hidden; the server checks every action again.
     func loadPermissions() async {

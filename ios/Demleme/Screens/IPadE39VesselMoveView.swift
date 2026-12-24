@@ -223,8 +223,7 @@ struct IPadE39VesselMoveView: View {
     }
 
     private var amountL: Double? {
-        let normalized = amountText.replacingOccurrences(of: ",", with: ".")
-        return Double(normalized)
+        DailyInput.amount(amountText)
     }
 
     private func submit() {

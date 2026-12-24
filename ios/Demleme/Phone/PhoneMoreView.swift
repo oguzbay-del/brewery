@@ -3,20 +3,37 @@ import SwiftUI
 /// The iPhone screens that are not tabs (plan › iPhone kapsamı): read-only recipe sub-screens,
 /// the ingredient library, the calendar list, search, Today and the read-only production lists,
 /// the notification inbox and the account. Each row opens a screen with its live service.
-/// Design, planning and management screens stay on the iPad and the web. The equipment wizard,
-/// device pairing and goods receipt (E29, E30, E31) are not here: their forms need input checks
-/// and a confirmation step first.
+/// Design, planning and management screens stay on the iPad and the web. Device pairing (E30) is
+/// in the list and asks for a confirmation. The equipment wizard (E29) is in the list in a Home
+/// workspace; it checks each answer and asks for a confirmation. Goods receipt (E31) is not here:
+/// its form needs input checks and a confirmation step first.
 struct PhoneMoreView: View {
     let live: AppLive
+    /// Mode of the current workspace; `nil` until the session is read.
+    @State private var workspaceMode: String?
+
+    /// The equipment wizard is on the iPhone in Home mode only. This is a user interface
+    /// rule; the server checks the permission.
+    static func offersEquipmentWizard(mode: String?) -> Bool {
+        mode == "home"
+    }
 
     var body: some View {
         List {
             Section(PhoneMoreText.text("section_recipe")) {
+                link(.e12, systemImage: "drop") {
+                    PhoneE12CompactView(loader: LivePhoneE12Loader(api: live.api, workspace: live.workspace))
+                }
                 link(.e13, systemImage: "thermometer.medium") {
                     PhoneE13CompactView(provider: LivePhoneE13Provider(client: live.api))
                 }
+                link(.e16, systemImage: "function") {
+                    PhoneE16ToolsView(api: live.api, workspace: live.workspace)
+                }
                 link(.e17, systemImage: "leaf") {
-                    PhoneE17CompactView(loader: LivePhoneE17Loader(api: live.api, workspace: live.workspace))
+                    PhoneE17CompactView(
+                        loader: LivePhoneE17Loader(api: live.api, workspace: live.workspace)
+                    )
                 }
                 link(.e27, systemImage: "chart.xyaxis.line") { delivery(.e27) }
                 link(.e33, systemImage: "wineglass") { delivery(.e33) }
@@ -26,7 +43,15 @@ struct PhoneMoreView: View {
                     delivery(.e32, request: PhoneMoreText.calendarRequest(from: Date()))
                 }
                 link(.e36, systemImage: "magnifyingglass") { delivery(.e36) }
+                if Self.offersEquipmentWizard(mode: workspaceMode) {
+                    link(.e29, systemImage: "wrench.and.screwdriver") {
+                        PhoneEquipmentWizardDestination(
+                            service: LivePhoneDeliveryService(api: live.api, workspace: live.workspace)
+                        )
+                    }
+                }
             }
+            PhoneDailyScreensSection(live: live)
             Section(PhoneMoreText.text("section_production")) {
                 link(.e19, systemImage: "sun.max") {
                     let loader = LivePhoneE19Loader(api: live.api, workspace: live.workspace)
@@ -36,7 +61,10 @@ struct PhoneMoreView: View {
                     PhoneLiveCompactDestination(
                         screen: .e20,
                         loader: LivePhoneE20Loader(
-                            service: LiveIPadE20ApprovalService(api: live.api, workspace: live.workspace)
+                            service: LiveIPadE20ApprovalService(
+                                api: live.api,
+                                workspace: live.workspace
+                            )
                         )
                     )
                 }
@@ -46,11 +74,25 @@ struct PhoneMoreView: View {
                         loader: LivePhoneE22Loader(api: live.api, workspace: live.workspace)
                     )
                 }
+                link(.e49, systemImage: "cylinder") {
+                    LivePhoneE49Screen(loader: LivePhoneE49Loader(api: live.api, workspace: live.workspace))
+                }
+                link(.e50, systemImage: "point.3.connected.trianglepath.dotted") {
+                    PhoneE50Screen(loader: LivePhoneE50Loader(api: live.api, workspace: live.workspace))
+                }
+                link(.e30, systemImage: "sensor") {
+                    PhoneDevicePairingDestination(
+                        service: LivePhoneDeliveryService(api: live.api, workspace: live.workspace)
+                    )
+                }
                 link(.e25, systemImage: "allergens") {
                     PhoneLiveCompactDestination(
                         screen: .e25,
                         loader: LivePhoneE25Loader(
-                            service: LiveYeastHarvestService(api: live.api, workspace: live.workspace)
+                            service: LiveYeastHarvestService(
+                                api: live.api,
+                                workspace: live.workspace
+                            )
                         )
                     )
                 }
@@ -58,11 +100,20 @@ struct PhoneMoreView: View {
             Section(PhoneMoreText.text("section_inbox")) {
                 link(.e61, systemImage: "bell") {
                     PhoneLiveNotificationsDestination(
-                        service: LivePhoneE61Service(api: live.api, workspace: live.workspace)
+                        service: LivePhoneE61Service(
+                            api: live.api,
+                            workspace: live.workspace
+                        )
                     )
                 }
             }
             Section(PhoneMoreText.text("section_account")) {
+                link(.e63, systemImage: "questionmark.circle") {
+                    PhoneSupportDestination(
+                        service: LiveSupportService(api: live.api, workspace: live.workspace),
+                        access: LiveSupportAccessService(api: live.api, workspace: live.workspace)
+                    )
+                }
                 link(.e48, systemImage: "person.crop.circle") {
                     PhoneE48CompactView(makeClient: { live.api })
                 }
@@ -71,6 +122,7 @@ struct PhoneMoreView: View {
         .listStyle(.insetGrouped)
         .navigationTitle(PhoneMoreText.text("title"))
         .accessibilityIdentifier("phone.more.screen")
+        .task { workspaceMode = try? await live.workspace.context()?.mode }
     }
 
     private func link<Destination: View>(
@@ -100,19 +152,26 @@ struct PhoneMoreView: View {
 
 /// The screen keys of the iPhone "More" list and of the live compact screens (E15 opens from a batch).
 enum PhoneMoreScreen: String, CaseIterable, Sendable {
+    case e12
     case e13
     case e15
+    case e16
     case e17
     case e19
     case e20
     case e22
     case e25
     case e27
+    case e29
+    case e30
     case e32
     case e33
     case e36
     case e48
+    case e49
+    case e50
     case e61
+    case e63
 }
 
 /// One delivery screen (E27, E32, E33, E36) with its own store. Read-only screens show no action.
@@ -133,6 +192,23 @@ struct PhoneDeliveryDestination: View {
             text: PhoneMoreText.deliveryText(screen),
             store: store,
             request: request
+        )
+    }
+}
+
+/// E30 with its own store. Pairing sends `device_create` only after a confirmation.
+struct PhoneDevicePairingDestination: View {
+    @State private var store: PhoneDeliveryStore
+
+    init(service: any PhoneDeliveryService) {
+        _store = State(initialValue: PhoneDeliveryStore(service: service))
+    }
+
+    var body: some View {
+        PhoneDevicePairingView(
+            route: PhoneDeliveryRoute(screen: .e30),
+            text: PhoneMoreText.pairingText(),
+            store: store
         )
     }
 }

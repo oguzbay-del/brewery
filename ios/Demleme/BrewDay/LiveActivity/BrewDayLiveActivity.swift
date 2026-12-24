@@ -12,14 +12,23 @@ struct BrewDayActivitySnapshot: Equatable, Sendable {
 /// brews on one day show two activities with the batch name (plan › Fermantasyon, Ev modu).
 protocol BrewDayActivityShowing: Sendable {
     func show(_ snapshot: BrewDayActivitySnapshot?, batchID: String) async
+    /// Ends the activities of every batch. Call it when the session ends.
+    func endAll() async
 }
 
 /// Shows nothing (previews, tests).
 struct NoBrewDayActivity: BrewDayActivityShowing {
     func show(_: BrewDayActivitySnapshot?, batchID _: String) async {}
+    func endAll() async {}
 }
 
 struct LiveBrewDayActivity: BrewDayActivityShowing {
+    func endAll() async {
+        for activity in Activity<BrewDayActivityAttributes>.activities {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+    }
+
     func show(_ snapshot: BrewDayActivitySnapshot?, batchID: String) async {
         let current = Activity<BrewDayActivityAttributes>.activities.filter { $0.attributes.batchID == batchID }
         guard let snapshot else {

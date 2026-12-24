@@ -16,6 +16,7 @@ private actor BrewDayTransport: ClientTransport {
 
     private(set) var records: [Record] = []
     private let workspaceID = "0192f1c0-7a3b-7000-8000-00000000000a"
+    private let batchID = "0192f1c0-7a3b-7000-8000-00000000000c"
 
     func send(
         _ request: HTTPRequest,
@@ -36,10 +37,16 @@ private actor BrewDayTransport: ClientTransport {
             )
         )
         if path.hasPrefix("/v1/me/session") { return json(.ok, sessionJSON) }
+        if request.method == .get, path.hasSuffix("/batches/\(batchID)") {
+            var (response, body) = json(.ok, "{}")
+            response.headerFields[HTTPField.Name("ETag")!] = "\"7\""
+            return (response, body)
+        }
         if path.hasSuffix("/brew-day-package"), request.method == .get {
             return json(.notFound, #"{"code":"not_found","status":404}"#)
         }
         if path.hasSuffix("/brew-day-package") { return json(.created, packageJSON) }
+        if path.hasSuffix("/transition") { return json(.ok, "{}") }
         if path.contains("/steps/") { return json(.ok, stepJSON) }
         if path.hasSuffix("/steps") { return json(.ok, #"{"items":[\#(stepJSON)],"next_cursor":null}"#) }
         return json(.ok, #"{"created":1,"duplicates":0,"items":[]}"#)
@@ -175,6 +182,32 @@ struct BrewDayServiceTests {
         #expect((item["value"] as? NSNumber)?.doubleValue == 28.4)
         #expect(item["package_id"] as? String == "0192f1c0-7a3b-7000-8000-0000000000p1")
         #expect(item["source"] as? String == "manual")
+    }
+
+    @Test func handoffSavesReadingsThenMovesWithIfMatch() async throws {
+        let transport = BrewDayTransport()
+        let service = makeService(transport)
+        let readings = FermentationHandoffReadings(originalGravity: 1.05, volumeL: 20)
+
+        let stamp = FermentationHandoffStamp(gravityID: "g-1", volumeID: "v-1", measuredAt: Date())
+
+        try await service.handoff(batchID: batchID, readings: readings, stamp: stamp)
+
+        let records = await transport.records
+        let measurementIndex = try #require(records.firstIndex { $0.path.hasSuffix("/measurements") })
+        let getIndex = try #require(
+            records.firstIndex { $0.method == "GET" && $0.path.hasSuffix("/batches/\(batchID)") }
+        )
+        let transitionIndex = try #require(records.firstIndex { $0.path.hasSuffix("/transitions") })
+        #expect(measurementIndex < getIndex)
+        #expect(getIndex < transitionIndex)
+        let transition = records[transitionIndex]
+        #expect(transition.method == "POST")
+        #expect(transition.ifMatch == "\"7\"")
+        let json = try #require(
+            JSONSerialization.jsonObject(with: Data(transition.body.utf8)) as? [String: Any]
+        )
+        #expect(json["to_stage"] as? String == "fermenting")
     }
 
     @Test func connectionErrorsAreOffline() {

@@ -6,9 +6,12 @@ struct PhoneCompactScreen: View {
     let onAction: (PhoneCompactAction) -> Void
     var e17Loader: PhoneE17IngredientLoading?
     var onCompleteTodayTask: ((PhoneCompactAction) async throws -> Void)?
+    var e12Loader: (any PhoneE12WaterLoading)?
 
     var body: some View {
-        if presentation.screen == .e13 {
+        if presentation.screen == .e12, let e12Loader {
+            PhoneE12CompactView(loader: e12Loader)
+        } else if presentation.screen == .e13 {
             PhoneE13CompactView()
         } else if presentation.screen == .e17, let e17Loader {
             PhoneE17CompactView(loader: e17Loader)

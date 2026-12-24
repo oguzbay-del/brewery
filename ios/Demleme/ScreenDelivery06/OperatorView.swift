@@ -1,3 +1,4 @@
+import Foundation
 import SwiftUI
 
 struct OperatorAlert: Identifiable, Sendable, Equatable {
@@ -17,6 +18,28 @@ struct OperatorTank: Identifiable, Sendable, Equatable {
     let values: [DeliveryLabelValue]
     let task: String?
     let alertPriority: Int?
+    /// The time of the last reading when the server marks it as old. The server decides.
+    let staleReadingAt: Date?
+
+    init(
+        id: String,
+        vessel: String,
+        batch: String,
+        stage: String,
+        values: [DeliveryLabelValue],
+        task: String?,
+        alertPriority: Int? = nil,
+        staleReadingAt: Date? = nil
+    ) {
+        self.id = id
+        self.vessel = vessel
+        self.batch = batch
+        self.stage = stage
+        self.values = values
+        self.task = task
+        self.alertPriority = alertPriority
+        self.staleReadingAt = staleReadingAt
+    }
 }
 
 struct OperatorScreenModel: Sendable, Equatable {
@@ -259,6 +282,16 @@ private struct OperatorTankCard: View {
                         accessibilityText: "\(priorityLabel) \(AlarmMark.clamped(priority))"
                     )
                 }
+            }
+            if let readingAt = tank.staleReadingAt {
+                Label {
+                    Text(OperatorText.dataStale(readingAt))
+                } icon: {
+                    Image(systemName: "timer")
+                }
+                .font(.caption)
+                .foregroundStyle(DemlemeColor.label2)
+                .accessibilityIdentifier("e55.tank.\(tank.id).stale")
             }
             if !tank.values.isEmpty {
                 DeliveryFieldGrid(fields: tank.values)

@@ -7,6 +7,7 @@ struct ProductScreenDependencies {
     let calculationExplanation: any RecipeCalculationExplanationService
     let scanResolve: (any ScanResolveService)?
     var lotTraceability: (any LotTraceabilityService)?
+    var deviations: (any QualityDeviationService)?
 
     init(
         recipeVersionID: String,
@@ -14,7 +15,8 @@ struct ProductScreenDependencies {
         recipeScale: any RecipeScaleService,
         calculationExplanation: any RecipeCalculationExplanationService,
         scanResolve: (any ScanResolveService)? = nil,
-        lotTraceability: (any LotTraceabilityService)? = nil
+        lotTraceability: (any LotTraceabilityService)? = nil,
+        deviations: (any QualityDeviationService)? = nil
     ) {
         self.recipeVersionID = recipeVersionID
         self.batchStart = batchStart
@@ -22,6 +24,7 @@ struct ProductScreenDependencies {
         self.calculationExplanation = calculationExplanation
         self.scanResolve = scanResolve
         self.lotTraceability = lotTraceability
+        self.deviations = deviations
     }
 }
 
@@ -79,7 +82,7 @@ struct IPadProductScreensView: View {
         } else if key == .e50, let service = dependencies.lotTraceability {
             LotTraceabilityScreen(service: service)
         } else if key.rawValue.lowercased() == "e43" {
-            QualityDeviationScreen(reference: reference)
+            QualityDeviationScreen(reference: reference, service: dependencies.deviations)
         } else if key == .e42 {
             AuditRecordScreen()
         } else if key == .e48 {
@@ -160,8 +163,7 @@ struct BatchStartScreen: View {
     }
 
     private var parsedTargetVolume: Double? {
-        guard let value = Double(targetVolume), value > 0 else { return nil }
-        return value
+        DailyInput.positiveNumber(targetVolume)
     }
 
     private var request: BatchStartRequest {
@@ -230,8 +232,7 @@ struct RecipeScaleScreen: View {
     }
 
     private var parsedTargetVolume: Double? {
-        guard let value = Double(targetVolume), value > 0 else { return nil }
-        return value
+        DailyInput.positiveNumber(targetVolume)
     }
 
     private func preview() async {
@@ -395,33 +396,26 @@ struct ProductScreenBlockedView: View {
     }
 }
 
-/// E43 quality deviation view. The record lifecycle endpoint is missing, so this
-/// screen shows the unavailable state only. It has no create, update or close action.
+/// E43 quality deviation view. Without a bound service it shows the unavailable state.
+/// It has no create, update or close action.
 struct QualityDeviationScreen: View {
     let reference: ProductScreenReference
-
-    @State private var store = ProductScreenStore<String>()
+    var service: (any QualityDeviationService)?
 
     var body: some View {
-        content
-            .navigationTitle(ProductScreenCopy.title(reference.key))
-            .background(DemlemeColor.bg)
-            .onAppear { store.markUnavailable() }
-            .accessibilityIdentifier("screen.e43")
-    }
-
-    @ViewBuilder
-    private var content: some View {
-        switch store.phase {
-        case .unavailable:
+        if let service {
+            NavigationStack {
+                QualityDeviationListView(service: service)
+            }
+        } else {
             ContentUnavailableView(
                 ProductScreenCopy.blockedTitle(),
                 systemImage: "lock.shield"
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        default:
-            ProgressView(ProductScreenCopy.loading())
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .navigationTitle(ProductScreenCopy.title(reference.key))
+            .background(DemlemeColor.bg)
+            .accessibilityIdentifier("screen.e43")
         }
     }
 }

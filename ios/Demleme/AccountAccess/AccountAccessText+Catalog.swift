@@ -27,7 +27,9 @@ extension AccountAccessText {
             sessionsTitle: text("sessions_title"),
             noSessions: text("sessions_empty"),
             signOut: text("sign_out"),
-            currentSession: text("session_current")
+            currentSession: text("session_current"),
+            ceremonyFailed: text("error_ceremony"),
+            signInAgain: text("error_step_up")
         )
     }
 

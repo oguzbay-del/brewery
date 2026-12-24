@@ -35,6 +35,7 @@ enum PhoneScreenKey: String, CaseIterable, Sendable {
     case e61 = "E61"
     case e62 = "E62"
     case e63 = "E63"
+    case e64 = "E64"
 }
 
 enum PhoneScreenMode: Sendable, Equatable {
@@ -121,7 +122,7 @@ private enum PhoneScreenDefinitions {
     private static let all: [PhoneScreenDefinition] = [
         e12, e13, e15, e16, e17, e19, e20, e22, e24, e25, e38, e44, e45, e51, e39, e40, e41, e42, e43, e52, e53,
         e55, e56,
-        e58, e59, e46, e47, e48, e49, e50, e57, e61, e62, e63
+        e58, e59, e46, e47, e48, e49, e50, e57, e61, e62, e63, e64
     ]
 
     static let e12 = PhoneScreenDefinition(
@@ -435,6 +436,18 @@ private enum PhoneScreenDefinitions {
             "supportgrant_revoke",
             "supportaccess_list"
         ])
+    )
+}
+
+private extension PhoneScreenDefinitions {
+    /// E64: invitation acceptance. The compact adapter `PhoneInvitationView` owns the
+    /// layout. The shared invitation feature owns the token flow. The shared device
+    /// PIN flow stays on iPad and web.
+    static let e64 = PhoneScreenDefinition(
+        screen: .e64,
+        conceptPanel: "pane-dk",
+        mode: .full,
+        apiDependency: .documented(["invitations_preview", "invitations_accept"])
     )
 }
 

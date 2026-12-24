@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OpenAPIRuntime
 
 protocol PhoneDeliveryService: Sendable {
     func load(
@@ -43,25 +44,33 @@ final class PhoneDeliveryStore {
         }
     }
 
+    /// Returns `true` when the server accepted the write.
+    @discardableResult
     func perform(
         route: PhoneDeliveryRoute,
         operation: String,
         values: [String: String]
-    ) async {
+    ) async -> Bool {
         guard PhoneDeliveryActionPolicy.permits(operation: operation, for: route.screen) else {
             phase = .failed(errorText(PhoneDeliveryServiceError.unsupportedAction))
-            return
+            return false
         }
         do {
             try await service.perform(route: route, operation: operation, values: values)
+            return true
         } catch {
             phase = .failed(errorText(error))
+            return false
         }
     }
 
     func errorText(_ error: any Error) -> String {
         if let apiError = APIError.unwrap(error) {
             return apiError.code ?? "unexpected"
+        }
+        // The full description of a `ClientError` holds the request headers, with the bearer token.
+        if let clientError = error as? ClientError {
+            return clientError.underlyingError.localizedDescription
         }
         return String(describing: error)
     }
