@@ -14,6 +14,7 @@ struct IPadE21QualityView: View {
             .navigationTitle(qualityText("e21.quality.title"))
             .accessibilityIdentifier("e21.quality")
             .task { await store.load() }
+        .newRetryDraft("batchquality_release")
     }
 
     @ViewBuilder

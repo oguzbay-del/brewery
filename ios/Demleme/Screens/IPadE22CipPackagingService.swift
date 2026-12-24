@@ -88,10 +88,12 @@ protocol IPadE22CipPackagingService: Sendable {
 struct LiveIPadE22CipPackagingService: IPadE22CipPackagingService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
     }
 
     func listCipLogs() async throws -> [CipLog] {
@@ -114,34 +116,37 @@ struct LiveIPadE22CipPackagingService: IPadE22CipPackagingService {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw ProductScreenServiceError.noWorkspace
         }
-        let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.cip_log_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(
-                            .init(
-                                chemical: request.chemical,
-                                concentration: request.concentration,
-                                ended_at: request.endedAt,
-                                note: request.note,
-                                program: request.program,
-                                result: request.result,
-                                started_at: request.startedAt,
-                                target_ids: request.targetIDs,
-                                target_kind: request.targetKind,
-                                temperature: request.temperature
-                            )
+        let body = Components.Schemas.CipRunBody(
+            chemical: request.chemical,
+            concentration: request.concentration,
+            ended_at: request.endedAt,
+            note: request.note,
+            program: request.program,
+            result: request.result,
+            started_at: request.startedAt,
+            target_ids: request.targetIDs,
+            target_kind: request.targetKind,
+            temperature: request.temperature
+        )
+        let signature = try RetryKeys.Signature(operation: "cip_log_create", workspaceID: workspaceID, body: body)
+        let api = api
+        let data: Data = try await retryKeys.perform(signature) { idempotencyKey in
+            let capture = APIResponseCapture()
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await APIClient.capturing(capture) {
+                    try await api.client.cip_log_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                            body: .json(body)
                         )
                     )
-                )
+                }
             }
-        }
-        guard case .created = output, let data = capture.data else {
-            throw ProductScreenServiceError.unreadableResponse
+            guard case .created = output, let data = capture.data else {
+                throw ProductScreenServiceError.unreadableResponse
+            }
+            return data
         }
         return try decode(CipRunDTO.self, from: data).model
     }
@@ -150,27 +155,34 @@ struct LiveIPadE22CipPackagingService: IPadE22CipPackagingService {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw ProductScreenServiceError.noWorkspace
         }
-        let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.packagingrun_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(
-                            .init(
-                                batch_id: request.batchID,
-                                package_type_id: request.packageTypeID,
-                                planned_volume: request.plannedVolume
-                            )
+        let body = Components.Schemas.PackagingRunBody(
+            batch_id: request.batchID,
+            package_type_id: request.packageTypeID,
+            planned_volume: request.plannedVolume
+        )
+        let signature = try RetryKeys.Signature(
+            operation: "packagingrun_create",
+            workspaceID: workspaceID,
+            body: body
+        )
+        let api = api
+        let data: Data = try await retryKeys.perform(signature) { idempotencyKey in
+            let capture = APIResponseCapture()
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await APIClient.capturing(capture) {
+                    try await api.client.packagingrun_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                            body: .json(body)
                         )
                     )
-                )
+                }
             }
-        }
-        guard case .created = output, let data = capture.data else {
-            throw ProductScreenServiceError.unreadableResponse
+            guard case .created = output, let data = capture.data else {
+                throw ProductScreenServiceError.unreadableResponse
+            }
+            return data
         }
         return try decode(PackagingRunDTO.self, from: data).model
     }

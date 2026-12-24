@@ -8,10 +8,17 @@ final class LiveTodayLayoutService: TodayLayoutService {
     private let api: APIClient
     private let workspace: WorkspaceResolver
     private let locale: KatalogLocale
+    private let retryKeys: RetryKeys
     /// The views of the last answers. They hold the id, the version and the card options.
     private var views: [Components.Schemas.DashboardView] = []
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil, locale: KatalogLocale = .device) {
+    init(
+        api: APIClient,
+        workspace: WorkspaceResolver? = nil,
+        locale: KatalogLocale = .device,
+        retryKeys: RetryKeys = .shared
+    ) {
+        self.retryKeys = retryKeys
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
         self.locale = locale
@@ -28,7 +35,6 @@ final class LiveTodayLayoutService: TodayLayoutService {
 
     func create(_ model: TodayLayoutScreenModel) async throws -> TodayLayoutScreenModel {
         let workspaceID = try await requireWorkspace()
-        let key = UUID().uuidString
         let body = try Components.Schemas.NewDashboardView(
             cards: cards(of: model, keeping: []),
             name: trimmedName(model) ?? text("today.layout.default_name", tr: "Bugün", en: "Today"),
@@ -36,17 +42,24 @@ final class LiveTodayLayoutService: TodayLayoutService {
             scope: .user
         )
         let client = api.client
-        let output = try await APIClient.withHeaders(idempotencyKey: key) {
-            try await client.dashboardview_create(
-                .init(
-                    path: .init(workspace_id: workspaceID),
-                    headers: .init(Idempotency_hyphen_Key: key),
-                    body: .json(body)
+        let signature = try RetryKeys.Signature(
+            operation: "dashboardview_create",
+            workspaceID: workspaceID,
+            body: body
+        )
+        let view: Components.Schemas.DashboardView = try await retryKeys.perform(signature) { key in
+            let output = try await APIClient.withHeaders(idempotencyKey: key) {
+                try await client.dashboardview_create(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: key),
+                        body: .json(body)
+                    )
                 )
-            )
+            }
+            guard case let .created(created) = output else { throw TodayLayoutStoreError.unavailable }
+            return try created.body.json
         }
-        guard case let .created(created) = output else { throw TodayLayoutStoreError.unavailable }
-        let view = try created.body.json
         views.append(view)
         return screenModel(selected: view)
     }

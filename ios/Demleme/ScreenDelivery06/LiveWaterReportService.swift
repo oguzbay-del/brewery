@@ -29,28 +29,40 @@ actor LiveWaterReportService: WaterReportServing {
 
     private let api: APIClient
     private let workspace: any WaterReportWorkspaceProvider
+    private let retryKeys: RetryKeys
     private var etags: [String: String] = [:]
 
-    init(api: APIClient, workspace: (any WaterReportWorkspaceProvider)? = nil) {
+    init(
+        api: APIClient,
+        workspace: (any WaterReportWorkspaceProvider)? = nil,
+        retryKeys: RetryKeys = .shared
+    ) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
     }
 
     func create(_ input: WaterProfileInput) async throws -> WaterProfileSnapshot {
         let workspaceID = try await resolvedWorkspaceID()
-        let idempotencyKey = UUID().uuidString.lowercased()
         let body: Components.Schemas.WaterProfileCreate = try makeBody(input)
+        let signature = try RetryKeys.Signature(
+            operation: "water_profiles_create",
+            workspaceID: workspaceID,
+            body: body
+        )
         let capture = APIResponseCapture()
         let api = self.api
-        _ = try await APIClient.capturing(capture) {
-            try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-                try await api.client.water_profiles_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(body)
+        try await retryKeys.perform(signature) { idempotencyKey in
+            _ = try await APIClient.capturing(capture) {
+                try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                    try await api.client.water_profiles_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                            body: .json(body)
+                        )
                     )
-                )
+                }
             }
         }
         let snapshot = try snapshot(from: capture, input: input)

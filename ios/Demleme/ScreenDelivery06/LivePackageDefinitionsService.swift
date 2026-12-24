@@ -8,10 +8,12 @@ import Foundation
 struct LivePackageDefinitionsService: PackageDefinitionsServicing {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
     }
 
     func packageTypes() async throws -> [PackageDefinition] {
@@ -56,20 +58,26 @@ struct LivePackageDefinitionsService: PackageDefinitionsServicing {
         )
         return try await mapped {
             let workspaceID = try await requireWorkspace()
-            let key = UUID().uuidString.lowercased()
-            let output = try await APIClient.withHeaders(idempotencyKey: key) {
-                try await api.client.package_type_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: key),
-                        body: .json(body)
+            let signature = try RetryKeys.Signature(
+                operation: "package_type_create",
+                workspaceID: workspaceID,
+                body: body
+            )
+            return try await retryKeys.perform(signature) { key in
+                let output = try await APIClient.withHeaders(idempotencyKey: key) {
+                    try await api.client.package_type_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: key),
+                            body: .json(body)
+                        )
                     )
-                )
+                }
+                guard case let .created(created) = output,
+                      let definition = try Self.definition(created.body.json)
+                else { throw Self.unreadable }
+                return definition
             }
-            guard case let .created(created) = output,
-                  let definition = try Self.definition(created.body.json)
-            else { throw Self.unreadable }
-            return definition
         }
     }
 
@@ -81,20 +89,26 @@ struct LivePackageDefinitionsService: PackageDefinitionsServicing {
         )
         return try await mapped {
             let workspaceID = try await requireWorkspace()
-            let key = UUID().uuidString.lowercased()
-            let output = try await APIClient.withHeaders(idempotencyKey: key) {
-                try await api.client.container_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: key),
-                        body: .json(body)
+            let signature = try RetryKeys.Signature(
+                operation: "container_create",
+                workspaceID: workspaceID,
+                body: body
+            )
+            return try await retryKeys.perform(signature) { key in
+                let output = try await APIClient.withHeaders(idempotencyKey: key) {
+                    try await api.client.container_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: key),
+                            body: .json(body)
+                        )
                     )
-                )
+                }
+                guard case let .created(created) = output,
+                      let container = try created.body.json.items.first?.container
+                else { throw Self.unreadable }
+                return Self.record(container)
             }
-            guard case let .created(created) = output,
-                  let container = try created.body.json.items.first?.container
-            else { throw Self.unreadable }
-            return Self.record(container)
         }
     }
 
@@ -106,20 +120,26 @@ struct LivePackageDefinitionsService: PackageDefinitionsServicing {
         let body = Components.Schemas.FillBody(container_ids: [draft.containerID], packaging_run_line_id: line)
         return try await mapped {
             let workspaceID = try await requireWorkspace()
-            let key = UUID().uuidString.lowercased()
-            let output = try await APIClient.withHeaders(idempotencyKey: key) {
-                try await api.client.container_fill(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: key),
-                        body: .json(body)
+            let signature = try RetryKeys.Signature(
+                operation: "container_fill",
+                workspaceID: workspaceID,
+                body: body
+            )
+            return try await retryKeys.perform(signature) { key in
+                let output = try await APIClient.withHeaders(idempotencyKey: key) {
+                    try await api.client.container_fill(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: key),
+                            body: .json(body)
+                        )
                     )
-                )
+                }
+                guard case let .ok(ok) = output,
+                      let container = try ok.body.json.items.first
+                else { throw Self.unreadable }
+                return Self.record(container)
             }
-            guard case let .ok(ok) = output,
-                  let container = try ok.body.json.items.first
-            else { throw Self.unreadable }
-            return Self.record(container)
         }
     }
 }

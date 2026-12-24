@@ -64,6 +64,7 @@ struct PhoneLiveQuickBatchDestination: View {
             ) {
                 Button(PhoneMoreText.text("quick_batch_ok")) { dismiss() }
             }
+        .newRetryDraft("batch_create")
     }
 
     @ViewBuilder

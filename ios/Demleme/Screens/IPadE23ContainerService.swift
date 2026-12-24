@@ -64,10 +64,12 @@ protocol KegService: Sendable {
 struct LiveKegService: KegService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
     }
 
     func list(query: String?) async throws -> [KegContainer] {
@@ -86,32 +88,34 @@ struct LiveKegService: KegService {
 
     func create(_ request: KegCreateRequest) async throws -> [KegContainer] {
         let workspaceID = try await workspaceID()
-        let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.container_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(
-                            .init(
-                                count: request.count.map { Int32(clamping: $0) },
-                                package_type_id: request.packageTypeID,
-                                prefix: request.prefix,
-                                serial_numbers: request.serialNumbers.isEmpty
-                                    ? nil : request.serialNumbers
-                            )
+        let body = Components.Schemas.CreateContainers(
+            count: request.count.map { Int32(clamping: $0) },
+            package_type_id: request.packageTypeID,
+            prefix: request.prefix,
+            serial_numbers: request.serialNumbers.isEmpty ? nil : request.serialNumbers
+        )
+        let signature = try RetryKeys.Signature(operation: "container_create", workspaceID: workspaceID, body: body)
+        let api = api
+        let data: Data = try await retryKeys.perform(signature) { idempotencyKey in
+            let capture = APIResponseCapture()
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await APIClient.capturing(capture) {
+                    try await api.client.container_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                            body: .json(body)
                         )
                     )
-                )
+                }
             }
-        }
-        guard case .created = output else {
-            throw KegServiceError.unreadableResponse
+            guard case .created = output, let data = capture.data else {
+                throw KegServiceError.unreadableResponse
+            }
+            return data
         }
         // The scan token of each new container is shown only once; labels carry new scan codes.
-        return try decode(KegCreatedDTO.self, from: capture).items.map(\.container.result)
+        return try decode(KegCreatedDTO.self, from: data).items.map(\.container.result)
     }
 
     func get(id: String) async throws -> KegDetail {
@@ -130,29 +134,32 @@ struct LiveKegService: KegService {
 
     func fill(_ request: KegFillRequest) async throws -> [KegContainer] {
         let workspaceID = try await workspaceID()
-        let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.container_fill(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(
-                            .init(
-                                container_ids: request.containerIDs,
-                                lot_id: request.lotID,
-                                packaging_run_line_id: request.packagingRunLineID
-                            )
+        let body = Components.Schemas.FillBody(
+            container_ids: request.containerIDs,
+            lot_id: request.lotID,
+            packaging_run_line_id: request.packagingRunLineID
+        )
+        let signature = try RetryKeys.Signature(operation: "container_fill", workspaceID: workspaceID, body: body)
+        let api = api
+        let data: Data = try await retryKeys.perform(signature) { idempotencyKey in
+            let capture = APIResponseCapture()
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await APIClient.capturing(capture) {
+                    try await api.client.container_fill(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                            body: .json(body)
                         )
                     )
-                )
+                }
             }
+            guard case .ok = output, let data = capture.data else {
+                throw KegServiceError.unreadableResponse
+            }
+            return data
         }
-        guard case .ok = output else {
-            throw KegServiceError.unreadableResponse
-        }
-        return try decode(KegListDTO.self, from: capture).items.map(\.result)
+        return try decode(KegListDTO.self, from: data).items.map(\.result)
     }
 
     func retire(id: String, note: String?) async throws -> KegContainer {
@@ -205,6 +212,10 @@ struct LiveKegService: KegService {
         guard let data = capture.data else {
             throw KegServiceError.unreadableResponse
         }
+        return try decode(type, from: data)
+    }
+
+    private func decode<T: Decodable>(_ type: T.Type, from data: Data) throws -> T {
         let decoder = JSONDecoder()
         decoder.keyDecodingStrategy = .convertFromSnakeCase
         do {

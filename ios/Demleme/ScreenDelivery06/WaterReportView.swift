@@ -120,6 +120,7 @@ private struct WaterReportStoreForm: View {
             save: { store.requestSave() },
             status: store.state
         )
+        .newRetryDraft("water_profiles_create")
     }
 }
 

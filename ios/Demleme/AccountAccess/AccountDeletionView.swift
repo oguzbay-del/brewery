@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// E48 (`pane-ac`) on the iPad: account deletion. The iPhone has no link to this screen
-/// (owner decision K34, 15.12.2026).
+/// E48 (`pane-ac`): account deletion on the iPad and on the iPhone
+/// (owner decision of 24.12.2026; it replaces the deletion part of K34).
 struct AccountDeletionView: View {
     @State private var store: AccountDeletionStore
     @State private var ceremonies = SystemSignInCeremonies()

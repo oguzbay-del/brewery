@@ -216,6 +216,8 @@ struct RecipeIngredientOption: Identifiable, Equatable, Sendable {
 struct RecipeEditorAccess: Equatable, Sendable {
     let canEdit: Bool
     let canPublish: Bool
+    /// `cost.view`: the cost line shows.
+    var canViewCost = false
 
     static let none = RecipeEditorAccess(canEdit: false, canPublish: false)
 
@@ -226,7 +228,8 @@ struct RecipeEditorAccess: Equatable, Sendable {
         let publishPermission = context.mode == "business" ? "recipe.approve" : "recipe.edit"
         return RecipeEditorAccess(
             canEdit: context.permissions.contains("recipe.edit"),
-            canPublish: context.permissions.contains(publishPermission)
+            canPublish: context.permissions.contains(publishPermission),
+            canViewCost: context.permissions.contains("cost.view")
         )
     }
 }

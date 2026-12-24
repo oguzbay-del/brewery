@@ -48,6 +48,7 @@ struct IPadE22PackagingRunSheet: View {
                 }
             }
         }
+        .newRetryDraft("packagingrun_create")
     }
 
     @ViewBuilder

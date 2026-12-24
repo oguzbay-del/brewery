@@ -84,6 +84,7 @@ struct SupportAccessView: View {
         }
         .task { await store.load() }
         .accessibilityIdentifier("support.access.sheet")
+        .newRetryDraft("supportgrant_create")
     }
 
     @ViewBuilder

@@ -268,6 +268,7 @@ struct IPadE28AlertRuleEditor: View {
                 }
             }
         }
+        .newRetryDraft("alertrule_create")
     }
 
     private var measurementChoices: [String] {
