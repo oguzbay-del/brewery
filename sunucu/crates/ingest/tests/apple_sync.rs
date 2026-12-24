@@ -9,7 +9,10 @@ use std::collections::HashMap;
 
 use billing::{
     PlanKey, UpdateKind,
-    apple_sync::{AppleSyncSettings, SyncError, parse_transaction},
+    apple_sync::{
+        AppleStoreClient, AppleSyncSettings, ReverifyRequest, SignedTransactionSource, StoreClient,
+        StoreError, StoreFuture, SyncError, parse_transaction,
+    },
     jws::JwsVerifier,
 };
 use chrono::Utc;
@@ -107,4 +110,35 @@ fn unknown_product_gives_no_plan_when_the_list_is_open() {
     tx["productId"] = json!("new.product");
     let update = parse_transaction(&s, &pki.sign(&tx), Utc::now().timestamp(), ws).unwrap();
     assert_eq!(update.plan_key, None);
+}
+
+/// Gives one signed transaction for each id, as a wrong store answer can do.
+struct FixedSource(String);
+
+impl SignedTransactionSource for FixedSource {
+    fn signed_transaction<'a>(
+        &'a self,
+        _external_id: &'a str,
+    ) -> StoreFuture<'a, Result<String, StoreError>> {
+        Box::pin(async { Ok(self.0.clone()) })
+    }
+}
+
+#[tokio::test]
+async fn reverify_accepts_only_the_asked_subscription() {
+    let (pki, ws) = (Pki::new(true), Uuid::now_v7());
+    let source = FixedSource(pki.sign(&transaction(ws, 30)));
+    let client = AppleStoreClient::new(settings(&pki), source);
+    let request = |external_id: &str| ReverifyRequest {
+        workspace_id: ws,
+        source: "app_store".to_owned(),
+        external_id: external_id.to_owned(),
+    };
+    let update = client.reverify(&request("1000000000001")).await.unwrap();
+    assert_eq!(update.kind, UpdateKind::Active);
+    let error = client
+        .reverify(&request("1000000000002"))
+        .await
+        .unwrap_err();
+    assert!(matches!(error, StoreError::Call(_)), "{error}");
 }
