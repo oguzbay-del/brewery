@@ -34,6 +34,7 @@ const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E
 const E49Route = lazy(() => import('../screens/e49').then((m) => ({ default: m.E49Route })));
 const E50Route = lazy(() => import('../screens/e50').then((m) => ({ default: m.E50Route })));
 const E22Route = lazy(() => import('../screens/e22').then((m) => ({ default: m.E22Route })));
+const E25Route = lazy(() => import('../screens/e25').then((m) => ({ default: m.E25Route })));
 const E26Route = lazy(() => import('../screens/e26').then((m) => ({ default: m.E26Route })));
 const E35Route = lazy(() => import('../settings/E35Route').then((m) => ({ default: m.E35Route })));
 const E39Route = lazy(() => import('../screens/e39').then((m) => ({ default: m.E39Route })));
@@ -141,6 +142,15 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           workspaceId={workspaceId}
           locale={locale}
           onOpenBatches={() => go(BATCHES_HASH)}
+        />
+      );
+    case 'E25':
+      return (
+        <E25Route
+          workspaceId={workspaceId}
+          batchId={params.batch}
+          mode={workspace.mode}
+          canWrite={canWrite && (workspace.permissions?.includes('recipe.edit') ?? true)}
         />
       );
     case 'E22':

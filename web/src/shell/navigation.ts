@@ -31,6 +31,7 @@ export type ScreenRouteId =
   | 'E20'
   | 'E21'
   | 'E22'
+  | 'E25'
   | 'E26'
   | 'E35'
   | 'E39'
@@ -120,6 +121,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E49', pattern: '/vessels/:vesselId', moduleId: 'production' },
   { key: 'E45', pattern: '/production/tank-tour', moduleId: 'production' },
   { key: 'E22', pattern: '/production/cip', moduleId: 'production' },
+  { key: 'E25', pattern: '/yeast', moduleId: 'core' },
   { key: 'E57', pattern: '/settings/notifications', moduleId: 'core' },
   { key: 'E61', pattern: '/notifications', moduleId: null },
   { key: 'E62', pattern: '/settings/security', moduleId: null },
@@ -202,6 +204,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       screen('E39', 'ui.nav.tank_moves'),
       screen('E45', 'ui.nav.tank_tour'),
       screen('E22', 'ui.nav.cip', { mode: 'business' }),
+      screen('E25', 'ui.nav.yeast', { mode: 'business' }),
       screen('E26', 'ui.nav.reports', { mode: 'business', permission: 'reports.export' }),
     ],
   },
