@@ -82,24 +82,15 @@ struct PhoneNotificationsView: View {
             }
 
             if !item.actions.isEmpty {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: DemlemeMetric.space2) {
-                        actionButtons(item)
-                    }
-                    VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
-                        actionButtons(item)
+                VStack(spacing: DemlemeMetric.space2) {
+                    ForEach(item.actions) { action in
+                        actionButton(item: item, action: action)
                     }
                 }
             }
         }
         .padding(.vertical, DemlemeMetric.space1)
         .accessibilityIdentifier("phone.notification.\(item.id)")
-    }
-
-    private func actionButtons(_ item: PhoneNotificationItem) -> some View {
-        ForEach(item.actions) { action in
-            actionButton(item: item, action: action)
-        }
     }
 
     private func actionButton(
@@ -117,14 +108,21 @@ struct PhoneNotificationsView: View {
                 }
             }
         } label: {
-            if coordinator.pendingActionID == actionID {
-                ProgressView()
-                    .controlSize(.small)
-            } else if let image = action.systemImage {
-                Label(action.title, systemImage: image)
-            } else {
-                Text(action.title)
+            // The full width of the row: the text has room to grow and wrap (Dynamic Type).
+            HStack(spacing: DemlemeMetric.space2) {
+                if coordinator.pendingActionID == actionID {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    if let image = action.systemImage {
+                        Image(systemName: image)
+                            .accessibilityHidden(true)
+                    }
+                    Text(action.title)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .frame(maxWidth: .infinity)
         }
         .buttonStyle(.gristoraSecondary)
         .disabled(coordinator.pendingActionID != nil)

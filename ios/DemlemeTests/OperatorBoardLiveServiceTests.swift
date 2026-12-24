@@ -11,11 +11,13 @@ struct OperatorBoardLiveServiceTests {
         let transport = BoardReadTransport(json: """
         {"columns":[{"stage":"fermenting","batches":[
           {"batch_id":"0192f1c0-7a3b-7000-8000-000000000001","recipe_name":"Pale Ale",
-           "day":0,"vessel":{"id":"0192f1c0-7a3b-7000-8000-000000000011","name":"FV-1"},"next_step":"Dry hop"},
+           "day":0,"vessel":{"id":"0192f1c0-7a3b-7000-8000-000000000011","name":"FV-1"},"next_step":"Dry hop",
+           "reading_stale":false},
           {"batch_id":"0192f1c0-7a3b-7000-8000-000000000001","recipe_name":"Pale Ale",
-           "day":0,"vessel":{"id":"0192f1c0-7a3b-7000-8000-000000000013","name":"FV-3"},"next_step":"Dry hop"},
+           "day":0,"vessel":{"id":"0192f1c0-7a3b-7000-8000-000000000013","name":"FV-3"},"next_step":"Dry hop",
+           "reading_stale":false},
           {"batch_id":"0192f1c0-7a3b-7000-8000-000000000002","recipe_name":"Stout",
-           "day":3,"vessel":null,"next_step":null}
+           "day":3,"vessel":null,"next_step":null,"reading_stale":false}
         ]}],"unassigned_vessels":[{"id":"0192f1c0-7a3b-7000-8000-000000000012","name":"FV-2"}]}
         """)
         let service = makeService(transport)
@@ -56,7 +58,7 @@ struct OperatorBoardLiveServiceTests {
            "vessel":null,"next_step":null,
            "last_reading_at":"2026-01-02T10:20:00+02:00","reading_stale":true},
           {"batch_id":"0192f1c0-7a3b-7000-8000-0000000000a4","recipe_name":"Pils","day":0,
-           "vessel":null,"next_step":null}
+           "vessel":null,"next_step":null,"reading_stale":false}
         ]}],"unassigned_vessels":[]}
         """)
         let board = try await makeService(transport).board()

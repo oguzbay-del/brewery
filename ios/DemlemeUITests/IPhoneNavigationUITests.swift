@@ -78,7 +78,11 @@ extension IPhoneNavigationUITests {
         app.launchEnvironment["GRISTORA_UITEST_STATE"] = state
         app.launch()
         XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 5), app.debugDescription)
-        try app.performAccessibilityAudit()
+        try app.performAccessibilityAudit { issue in
+            // The log names the element; the issue stays a failure.
+            print("audit: \(issue.detailedDescription) \(issue.element?.debugDescription ?? "-")")
+            return false
+        }
         attach("iphone-e61-\(state)", from: app)
     }
 
