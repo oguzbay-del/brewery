@@ -1,0 +1,6 @@
+# CircleCI için nextest profili (.circleci/test-suites.yml > "sunucu tests").
+[profile.ci]
+fail-fast = false
+
+[profile.ci.junit]
+path = "junit.xml"
