@@ -10,11 +10,14 @@ struct IPadRouteDestination: View {
 
     var body: some View {
         if let live {
-            if route.ownsNavigation {
-                screen(live)
-            } else {
-                NavigationStack { screen(live) }
+            Group {
+                if route.ownsNavigation {
+                    screen(live)
+                } else {
+                    NavigationStack { screen(live) }
+                }
             }
+            .offlineAware()
         } else {
             ContentUnavailableView(RecipeBatchRouteText.unavailable, systemImage: "icloud.slash")
                 .accessibilityIdentifier("ipad_route.unavailable")

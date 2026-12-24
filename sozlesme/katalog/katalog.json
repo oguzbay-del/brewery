@@ -2749,7 +2749,9 @@
         "import.no_workspace": "Önce bir çalışma alanı seçin.",
         "import.unavailable": "Sunucu kullanılamıyor.",
         "import.request": "Sunucu isteği reddetti.",
-        "common.cancel": "Vazgeç"
+        "common.cancel": "Vazgeç",
+        "offline.title": "Bağlantı yok",
+        "offline.message": "Sunucuya ulaşılamıyor. Bağlantı gelince ekran açılır."
       }
     },
     "en": {
@@ -4576,7 +4578,9 @@
         "import.no_workspace": "Select a workspace first.",
         "import.unavailable": "The server is not available.",
         "import.request": "The server rejected the request.",
-        "common.cancel": "Cancel"
+        "common.cancel": "Cancel",
+        "offline.title": "No connection",
+        "offline.message": "The server cannot be reached. The screen opens when the connection is back."
       }
     }
   }

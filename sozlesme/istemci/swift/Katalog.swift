@@ -1925,6 +1925,8 @@ public enum Katalog {
         "import.unavailable": "Sunucu kullanılamıyor.",
         "import.request": "Sunucu isteği reddetti.",
         "common.cancel": "Vazgeç",
+        "offline.title": "Bağlantı yok",
+        "offline.message": "Sunucuya ulaşılamıyor. Bağlantı gelince ekran açılır.",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -3565,6 +3567,8 @@ public enum Katalog {
         "import.unavailable": "The server is not available.",
         "import.request": "The server rejected the request.",
         "common.cancel": "Cancel",
+        "offline.title": "No connection",
+        "offline.message": "The server cannot be reached. The screen opens when the connection is back.",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)
