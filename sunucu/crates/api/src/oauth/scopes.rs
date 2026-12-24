@@ -297,4 +297,48 @@ mod tests {
         );
         assert_eq!(operation_for(&Method::GET, "/nothing"), None);
     }
+
+    #[test]
+    fn every_default_scope_is_advertised_and_no_scope_is_listed_twice() {
+        let adv = advertised();
+        let def = default_scopes();
+        for scope in &def {
+            assert!(
+                adv.contains(scope),
+                "default scope {scope} is not advertised"
+            );
+        }
+        let mut sorted = adv.clone();
+        sorted.sort();
+        let before = sorted.len();
+        sorted.dedup();
+        assert_eq!(sorted.len(), before, "advertised() has duplicates");
+        let mut sorted_def = def.clone();
+        sorted_def.sort();
+        let before = sorted_def.len();
+        sorted_def.dedup();
+        assert_eq!(sorted_def.len(), before, "default_scopes() has duplicates");
+    }
+
+    #[test]
+    fn usable_by_returns_allowed_scopes_when_all_permissions_present() {
+        let result = usable_by(&set(&["recipe.view", "batch.record", "stock.move"]));
+        assert!(result.contains(&"recipes:read"));
+        assert!(result.contains(&"batches:read"));
+        assert!(result.contains(&"stock:read"));
+        assert!(result.contains(&"calc"));
+        assert!(result.contains(&"recipes:draft"));
+        assert!(result.contains(&"measurements:write"));
+        assert!(result.contains(&"shopping:write"));
+    }
+
+    #[test]
+    fn usable_by_refuses_scopes_when_permission_missing() {
+        let result = usable_by(&set(&["recipe.view"]));
+        assert!(result.contains(&"recipes:read"));
+        assert!(!result.contains(&"recipes:draft"));
+        assert!(!result.contains(&"measurements:write"));
+        assert!(!result.contains(&"shopping:write"));
+        assert!(!result.contains(&"stock:read"));
+    }
 }
