@@ -1,6 +1,7 @@
-//! Calibration suggestion of a batch (#1965, E54 on the iPhone; plan, calibration assistant).
+//! Calibration suggestion of an equipment profile, read by equipment (#1971) or by one of its
+//! batches (#1965) (plan, calibration assistant).
 //!
-//! The server takes the last completed batches of the equipment of the batch and sends them to
+//! The server takes the last completed batches of the equipment and sends them to
 //! the engine (`RecipeService.CalibrateEfficiency`). The API does not calculate. The read
 //! changes nothing; the client accepts with `equipment_update` and `If-Match`.
 //!
@@ -35,10 +36,10 @@ use crate::{
 /// Batches of one suggestion (owner decision K41).
 const BATCHES: i64 = 3;
 
-/// The calibration suggestion of the equipment of one batch.
+/// The calibration suggestion of an equipment profile.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct CalibrationSuggestion {
-    /// Equipment of the batch; `null` when the batch has none.
+    /// Equipment; `null` when the batch of the request has none.
     pub equipment_id: Option<Uuid>,
     /// Version of the equipment, for `If-Match` of `equipment_update`.
     pub equipment_version: Option<i64>,
@@ -185,6 +186,53 @@ pub async fn batch_calibration_suggestion(
             .fetch_optional(&mut *tx)
             .await?
             .ok_or_else(|| ApiError::new(ErrorCode::NotFound))?;
+    suggest(&state, &ctx, ws, tx, equipment_id).await.map(Json)
+}
+
+/// Reads the calibration suggestion of an equipment profile, from its last 3 completed batches.
+/// Less data gives `can_suggest` false with a reason, not an error.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/equipment/{id}/calibration-suggestion",
+    tag = "batches",
+    operation_id = "equipment_calibration_suggestion",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Equipment")
+    ),
+    responses((status = 200, description = "The suggestion", body = CalibrationSuggestion,
+        example = json!({"equipment_id": "0192f1c07a3b7000800000000000000d",
+            "equipment_version": 3, "current_efficiency_pct": 72.0,
+            "suggested_efficiency_pct": 68.4, "batches_used": 3, "can_suggest": true,
+            "reason": null, "engine_version": "0.1.0"})))
+)]
+pub async fn equipment_calibration_suggestion(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+) -> ApiResult<Json<CalibrationSuggestion>> {
+    ctx.require(READ_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let found: Uuid = sqlx::query_scalar(
+        "SELECT id FROM equipment WHERE id = $1 AND workspace_id = $2 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .bind(ws)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(|| ApiError::new(ErrorCode::NotFound))?;
+    suggest(&state, &ctx, ws, tx, Some(found)).await.map(Json)
+}
+
+/// The suggestion of an equipment profile; `None` and a deleted profile give `no_equipment`.
+async fn suggest(
+    state: &AppState,
+    ctx: &RequestContext,
+    ws: Uuid,
+    mut tx: sqlx::Transaction<'static, sqlx::Postgres>,
+    equipment_id: Option<Uuid>,
+) -> ApiResult<CalibrationSuggestion> {
     let equipment: Option<EquipmentRow> = sqlx::query_as(
         "SELECT id, version, efficiency_pct, \
              conversion_efficiency_pct IS NOT NULL AND lauter_efficiency_pct IS NOT NULL AS split \
@@ -194,7 +242,7 @@ pub async fn batch_calibration_suggestion(
     .fetch_optional(&mut *tx)
     .await?;
     let Some(equipment) = equipment else {
-        return Ok(Json(CalibrationSuggestion::none("no_equipment")));
+        return Ok(CalibrationSuggestion::none("no_equipment"));
     };
     let mut answer = CalibrationSuggestion {
         equipment_id: Some(equipment.id),
@@ -204,7 +252,7 @@ pub async fn batch_calibration_suggestion(
     };
     // The recipe calculation ignores `efficiency_pct` of a split profile.
     if equipment.split {
-        return Ok(Json(answer));
+        return Ok(answer);
     }
     let rows: Vec<BatchRow> = sqlx::query_as(BATCH_SQL)
         .bind(equipment.id)
@@ -245,16 +293,21 @@ pub async fn batch_calibration_suggestion(
         answer.engine_version = Some(done.engine_version);
     }
     tx.commit().await?;
-    Ok(Json(answer))
+    Ok(answer)
 }
 
 fn routes(state: &AppState) -> Router<AppState> {
     crate::authenticated(
         state,
-        Router::new().route(
-            "/v1/workspaces/{ws}/batches/{id}/calibration-suggestion",
-            get(batch_calibration_suggestion),
-        ),
+        Router::new()
+            .route(
+                "/v1/workspaces/{ws}/batches/{id}/calibration-suggestion",
+                get(batch_calibration_suggestion),
+            )
+            .route(
+                "/v1/workspaces/{ws}/equipment/{id}/calibration-suggestion",
+                get(equipment_calibration_suggestion),
+            ),
     )
 }
 
@@ -280,16 +333,24 @@ mod spec {
         Unavailable,
     ];
 
-    pub(super) const OPERATIONS: &[OperationSpec] = &[file_op(
-        "batch_calibration_suggestion",
-        Some(super::READ_PERMISSION),
-        None,
-        CALC,
-    )];
+    pub(super) const OPERATIONS: &[OperationSpec] = &[
+        file_op(
+            "batch_calibration_suggestion",
+            Some(super::READ_PERMISSION),
+            None,
+            CALC,
+        ),
+        file_op(
+            "equipment_calibration_suggestion",
+            Some(super::READ_PERMISSION),
+            None,
+            CALC,
+        ),
+    ];
 }
 
 #[derive(utoipa::OpenApi)]
-#[openapi(paths(batch_calibration_suggestion))]
+#[openapi(paths(batch_calibration_suggestion, equipment_calibration_suggestion))]
 struct ModuleDoc;
 
 /// The registry entry of this module (`crate::modules`).

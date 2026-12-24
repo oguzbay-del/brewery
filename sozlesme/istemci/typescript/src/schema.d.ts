@@ -1749,6 +1749,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/equipment/{id}/calibration-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reads the calibration suggestion of an equipment profile, from its last 3 completed batches.
+         *     Less data gives `can_suggest` false with a reason, not an error.
+         */
+        get: operations["equipment_calibration_suggestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/equipment/{id}/history": {
         parameters: {
             query?: never;
@@ -5320,7 +5340,7 @@ export interface components {
             /** @enum {string|null} */
             reason: "too_few_observations" | "inconsistent_observations" | null;
         };
-        /** @description The calibration suggestion of the equipment of one batch. */
+        /** @description The calibration suggestion of an equipment profile. */
         CalibrationSuggestion: {
             /**
              * Format: int64
@@ -5338,7 +5358,7 @@ export interface components {
             engine_version?: string | null;
             /**
              * Format: uuid
-             * @description Equipment of the batch; `null` when the batch has none.
+             * @description Equipment; `null` when the batch of the request has none.
              */
             equipment_id?: string | null;
             /**
@@ -27592,6 +27612,119 @@ export interface operations {
             };
             /** @description Unsupported media type */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    equipment_calibration_suggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Equipment */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestion */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batches_used": 3,
+                     *       "can_suggest": true,
+                     *       "current_efficiency_pct": 72,
+                     *       "engine_version": "0.1.0",
+                     *       "equipment_id": "0192f1c07a3b7000800000000000000d",
+                     *       "equipment_version": 3,
+                     *       "reason": null,
+                     *       "suggested_efficiency_pct": 68.4
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CalibrationSuggestion"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

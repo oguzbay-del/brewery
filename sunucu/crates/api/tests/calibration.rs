@@ -241,3 +241,24 @@ async fn a_scaled_batch_needs_the_actual_malt_amounts(pool: PgPool) {
     complete(&w, &scaled).await;
     assert_eq!(suggestion(&w, &last).await["batches_used"], 3);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn the_equipment_gives_the_suggestion_only_in_its_workspace(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let eq = equipment(&w).await;
+    for og in [1.045, 1.046, 1.044] {
+        brewed(&w, &version, &eq, og).await;
+    }
+    let path = format!("/equipment/{eq}/calibration-suggestion");
+    let r = get(&w, &path).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    assert_eq!(r.body["equipment_id"], json!(eq));
+    assert_eq!(r.body["batches_used"], 3);
+    assert_eq!(r.body["can_suggest"], true, "{}", r.body);
+
+    // A member of another workspace does not see the profile there.
+    let other = world(&pool).await;
+    let hidden = get(&other, &path).await;
+    assert_eq!(hidden.status, StatusCode::NOT_FOUND, "{}", hidden.body);
+}

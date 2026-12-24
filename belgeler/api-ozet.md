@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **315** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **316** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -94,6 +94,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | POST | `/v1/workspaces/{workspace_id}/brew-day-packages/{id}/revoke` | Revokes a package. The server then rejects measurements that name it. The call is safe to repeat. | batch.plan |  |  |
 | GET | `/v1/workspaces/{workspace_id}/calendar` | The calendar: batches with a planned brew day in a date range, and their steps. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/calendar/backward-plan` | Plans backward from the day the beer is ready: brew day, end of the fermentation and of the conditioning. The durations come from the fermentation profile of the recipe version. | recipe.view |  |  |
+| GET | `/v1/workspaces/{workspace_id}/equipment/{id}/calibration-suggestion` | Reads the calibration suggestion of an equipment profile, from its last 3 completed batches. Less data gives `can_suggest` false with a reason, not an error. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/production/board` | Returns all active batches grouped by stage, with vessel, day count and next step. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/production/today` | Lists open steps for batches planned on the selected production date. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/tank-tour` | Reads the daily tank tour: for each vessel, the batch in it, its latest measurement, days in vessel and alerts. | recipe.view |  |  |
