@@ -112,8 +112,8 @@ describe('E06Route', () => {
   it('draws the measurement chart with the profile target above the table', async () => {
     render(<E06Route workspaceId="ws-1" batchId="batch-1" />);
     expect(await screen.findByTestId('gravity-line')).toBeTruthy();
-    expect(mocks.loadTargetSegments).toHaveBeenCalledWith('ws-1', 'batch-1', expect.anything());
     await vi.waitFor(() => {
+      expect(mocks.loadTargetSegments).toHaveBeenCalledWith('ws-1', 'batch-1', expect.anything());
       expect(screen.getByTestId('target-band').querySelectorAll('rect')).toHaveLength(1);
     });
   });
