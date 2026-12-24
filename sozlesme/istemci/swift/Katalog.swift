@@ -1867,6 +1867,17 @@ public enum Katalog {
         "today.card.low_stock.detail": "Eşiğin altındakiler",
         "today.card.tax_period": "Vergi dönemi",
         "today.card.tax_period.detail": "Açık dönem",
+        "tank_round.title": "Günlük tank turu",
+        "tank_round.loading": "Tank turu yükleniyor",
+        "tank_round.empty": "Turda tank yok",
+        "tank_round.failed": "Tank turu yüklenemedi",
+        "tank_round.days": "Tanktaki gün",
+        "tank_round.last_measurement": "Son ölçüm",
+        "tank_round.next_task": "Sıradaki görev",
+        "tank_round.status_empty": "Boş",
+        "tank_round.alert.stale_measurement": "Ölçüm eski",
+        "tank_round.alert.temperature_out_of_range": "Sıcaklık sınır dışında",
+        "tank_round.alert.overdue_task": "Görev gecikti",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -3449,6 +3460,17 @@ public enum Katalog {
         "today.card.low_stock.detail": "Below threshold",
         "today.card.tax_period": "Tax period",
         "today.card.tax_period.detail": "Open period",
+        "tank_round.title": "Daily tank round",
+        "tank_round.loading": "Loading the tank round",
+        "tank_round.empty": "No vessel in the round",
+        "tank_round.failed": "The tank round did not load",
+        "tank_round.days": "Days in vessel",
+        "tank_round.last_measurement": "Last measurement",
+        "tank_round.next_task": "Next task",
+        "tank_round.status_empty": "Empty",
+        "tank_round.alert.stale_measurement": "The measurement is old",
+        "tank_round.alert.temperature_out_of_range": "Temperature out of range",
+        "tank_round.alert.overdue_task": "A task is late",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)

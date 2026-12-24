@@ -57,6 +57,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case auditLog // E42
     case ingredientLibrary // E17
     case cipPackaging // E22
+    case tankRound // E45
     case waterReport // E53
 
     var id: String { rawValue }
@@ -237,6 +238,10 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .cipPackaging: IPadRouteInfo(
             screenKeys: "E22", section: .production, systemImage: "bubbles.and.sparkles", moduleID: "production",
             titleKey: "ipad_route.cip_packaging", english: "CIP and packaging", turkish: "CIP ve paketleme"
+        ),
+        .tankRound: IPadRouteInfo(
+            screenKeys: "E45", section: .production, systemImage: "checklist", moduleID: "production",
+            titleKey: "tank_round.title", english: "Daily tank round", turkish: "Günlük tank turu"
         ),
         .waterReport: IPadRouteInfo(
             screenKeys: "E53", section: .recipes, systemImage: "doc.text.magnifyingglass", moduleID: "core",

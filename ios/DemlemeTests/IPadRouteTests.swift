@@ -252,4 +252,9 @@ struct IPadQueueRouteTests {
         let business = WorkspaceContext(id: "w", permissions: [], mode: "business")
         #expect(IPadRouteGate.gate(for: business, businessOnly: true) == .allowed)
     }
+
+    @Test("E45 daily tank round is a production route")
+    func tankRoundRoute() {
+        Self.check(.tankRound, key: "E45", section: .production, moduleID: "production")
+    }
 }
