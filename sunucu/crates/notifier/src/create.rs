@@ -35,6 +35,17 @@ pub struct NewNotification {
 /// # Errors
 /// Database errors.
 pub async fn create(conn: &mut PgConnection, n: &NewNotification) -> Result<Option<Uuid>> {
+    create_linked(conn, n, None, None).await
+}
+
+/// [`create`] for a notification of an alert with an escalation chain. `channel` limits the
+/// delivery to `push` or `email`.
+pub(crate) async fn create_linked(
+    conn: &mut PgConnection,
+    n: &NewNotification,
+    alert_escalation_id: Option<Uuid>,
+    channel: Option<&str>,
+) -> Result<Option<Uuid>> {
     let mut params = n.params.clone();
     if let Value::Object(map) = &mut params {
         map.entry("schema_version").or_insert(json!(1));
@@ -45,8 +56,8 @@ pub async fn create(conn: &mut PgConnection, n: &NewNotification) -> Result<Opti
     let inserted: Option<(Uuid, i64)> = sqlx::query_as(
         "INSERT INTO notifications
              (id, workspace_id, recipient_member_id, priority, kind, text_key, params,
-              batch_id, batch_step_id, dedupe_key)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+              batch_id, batch_step_id, dedupe_key, alert_escalation_id, channel)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          ON CONFLICT (workspace_id, dedupe_key) WHERE dedupe_key IS NOT NULL DO NOTHING
          RETURNING id, version",
     )
@@ -60,6 +71,8 @@ pub async fn create(conn: &mut PgConnection, n: &NewNotification) -> Result<Opti
     .bind(n.batch_id)
     .bind(n.batch_step_id)
     .bind(&n.dedupe_key)
+    .bind(alert_escalation_id)
+    .bind(channel)
     .fetch_optional(&mut *conn)
     .await?;
     let Some((id, version)) = inserted else {

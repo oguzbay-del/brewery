@@ -879,7 +879,11 @@ export interface paths {
         /** The alert rules of the workspace. */
         get: operations["alertrule_list"];
         put?: never;
-        /** Creates an alert rule. An escalation chain also requires `workspace.manage`. */
+        /**
+         * Creates an alert rule. An escalation chain also requires `workspace.manage` and Business mode.
+         *     The worker sends each step `after_minutes` after the alert, until a notification of the alert
+         *     is approved, ignored or closed.
+         */
         post: operations["alertrule_create"];
         delete?: never;
         options?: never;
@@ -901,7 +905,10 @@ export interface paths {
         delete: operations["alertrule_delete"];
         options?: never;
         head?: never;
-        /** Changes an alert rule. An escalation chain also requires `workspace.manage`. */
+        /**
+         * Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with
+         *     steps also requires Business mode.
+         */
         patch: operations["alertrule_update"];
         trace?: never;
     };
@@ -4541,7 +4548,7 @@ export interface components {
             condition: Record<string, never>;
             /** @description On. */
             enabled: boolean;
-            /** @description Escalation chain, at most 3 steps (contract only; not stored yet). */
+            /** @description Escalation chain, in the order of the levels; empty (`null`) without a chain. */
             escalation?: components["schemas"]["EscalationStep"][] | null;
             /**
              * Format: uuid
@@ -4579,7 +4586,10 @@ export interface components {
             condition?: Record<string, never> | null;
             /** @description On or off. */
             enabled?: boolean | null;
-            /** @description Escalation chain, at most 3 steps. Replaces the stored chain. */
+            /**
+             * @description Escalation chain, at most 5 steps. Replaces the stored chain; an empty list removes it.
+             *     A chain that already runs for an alert does not change.
+             */
             escalation?: components["schemas"]["EscalationStep"][] | null;
             /**
              * Format: date-time
@@ -6286,7 +6296,8 @@ export interface components {
         EscalationStep: {
             /**
              * Format: int32
-             * @description Minutes after the alert starts, when the step runs.
+             * @description Minutes after the alert starts, when the step runs: 1 to 1440, larger than in the step
+             *     before.
              */
             after_minutes: number;
             /** @description Channel. */
@@ -7390,7 +7401,7 @@ export interface components {
         NewAlertRule: {
             /** @description Condition. */
             condition: Record<string, never>;
-            /** @description Escalation chain, at most 3 steps. */
+            /** @description Escalation chain, at most 5 steps. Business mode only. */
             escalation?: components["schemas"]["EscalationStep"][] | null;
             /** @description Name, 1..=200 characters. */
             name: string;

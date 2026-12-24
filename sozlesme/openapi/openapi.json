@@ -356,11 +356,11 @@
             "type": "boolean"
           },
           "escalation": {
-            "description": "Escalation chain, at most 3 steps (contract only; not stored yet).",
+            "description": "Escalation chain, in the order of the levels; empty (`null`) without a chain.",
             "items": {
               "$ref": "#/components/schemas/EscalationStep"
             },
-            "maxItems": 3,
+            "maxItems": 5,
             "type": [
               "array",
               "null"
@@ -437,11 +437,11 @@
             ]
           },
           "escalation": {
-            "description": "Escalation chain, at most 3 steps. Replaces the stored chain.",
+            "description": "Escalation chain, at most 5 steps. Replaces the stored chain; an empty list removes it.\nA chain that already runs for an alert does not change.",
             "items": {
               "$ref": "#/components/schemas/EscalationStep"
             },
-            "maxItems": 3,
+            "maxItems": 5,
             "type": [
               "array",
               "null"
@@ -4314,8 +4314,10 @@
         "description": "One step of the escalation chain of an alert rule.",
         "properties": {
           "after_minutes": {
-            "description": "Minutes after the alert starts, when the step runs.",
+            "description": "Minutes after the alert starts, when the step runs: 1 to 1440, larger than in the step\nbefore.",
             "format": "int32",
+            "maximum": 1440,
+            "minimum": 1,
             "type": "integer"
           },
           "channel": {
@@ -6680,11 +6682,11 @@
             "type": "object"
           },
           "escalation": {
-            "description": "Escalation chain, at most 3 steps.",
+            "description": "Escalation chain, at most 5 steps. Business mode only.",
             "items": {
               "$ref": "#/components/schemas/EscalationStep"
             },
-            "maxItems": 3,
+            "maxItems": 5,
             "type": [
               "array",
               "null"
@@ -28115,7 +28117,7 @@
             "bearer": []
           }
         ],
-        "summary": "Creates an alert rule. An escalation chain also requires `workspace.manage`.",
+        "summary": "Creates an alert rule. An escalation chain also requires `workspace.manage` and Business mode.\nThe worker sends each step `after_minutes` after the alert, until a notification of the alert\nis approved, ignored or closed.",
         "tags": [
           "notifications"
         ],
@@ -28838,7 +28840,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changes an alert rule. An escalation chain also requires `workspace.manage`.",
+        "summary": "Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with\nsteps also requires Business mode.",
         "tags": [
           "notifications"
         ],

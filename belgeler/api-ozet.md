@@ -255,9 +255,9 @@ Notification inbox, preferences and alert rules
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | GET | `/v1/workspaces/{workspace_id}/alert-rules` | The alert rules of the workspace. | recipe.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/alert-rules` | Creates an alert rule. An escalation chain also requires `workspace.manage`. | batch.record | required |  |
+| POST | `/v1/workspaces/{workspace_id}/alert-rules` | Creates an alert rule. An escalation chain also requires `workspace.manage` and Business mode. The worker sends each step `after_minutes` after the alert, until a notification of the alert is approved, ignored or closed. | batch.record | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Deletes an alert rule. | batch.record |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Changes an alert rule. An escalation chain also requires `workspace.manage`. | batch.record |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with steps also requires Business mode. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/me/notification-preferences` | The notification preferences of the caller. Defaults when nothing is saved. |  |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/me/notification-preferences` | Changes the notification preferences of the caller. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/notification-shifts` | The on-call shift windows of the workspace, oldest first. |  |  |  |

@@ -1,5 +1,5 @@
-//! The periodic work of the worker: deferred deliveries, snoozed notifications, reminders and the
-//! daily summary. `notify_due_work` lists the due rows across workspaces; each row runs in its
+//! The periodic work of the worker: deferred deliveries, snoozed notifications, reminders, the
+//! daily summary and the escalation chains of alerts. `notify_due_work` lists the due rows across workspaces; each row runs in its
 //! own transaction in the context of its workspace.
 
 use std::time::Duration;
@@ -14,7 +14,7 @@ use crate::{
     Result,
     create::{self, NewNotification},
     deliver::{Deliverer, deliver_one},
-    enter_workspace,
+    enter_workspace, escalation,
 };
 
 /// How often the worker asks for due work.
@@ -67,6 +67,7 @@ async fn run_item(
             .await?;
             deliver_one(&mut tx, d, ws, id, now).await?;
         }
+        "escalate" => escalation::run_level(&mut tx, ws, id, now).await?,
         "reminder" => fire_reminder(&mut tx, ws, id).await?,
         "summary" => send_summary(&mut tx, d, id, now).await?,
         _ => {}

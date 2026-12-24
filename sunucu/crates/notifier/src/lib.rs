@@ -6,7 +6,8 @@
 //!   the alert rules of the workspace and creates notifications.
 //! - [`deliver::DeliveryHandler`] is the worker consumer of `notification.created`.
 //!   [`tick::run_due`] delivers what quiet hours deferred, wakes snoozed notifications, fires
-//!   reminders and sends the daily summary.
+//!   reminders and sends the daily summary. It also sends the due levels of the [`escalation`]
+//!   chains.
 //!
 //! Priority 1 is critical: it ignores quiet hours and goes out as a time-sensitive push.
 //! Priority 2 is normal. Priority 3 is low: with the daily summary on, it only appears in the
@@ -16,6 +17,7 @@ pub mod alert;
 pub mod apns;
 pub mod create;
 pub mod deliver;
+pub mod escalation;
 pub mod smtp;
 pub mod tick;
 

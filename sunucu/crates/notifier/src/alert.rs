@@ -9,8 +9,8 @@ use uuid::Uuid;
 
 use crate::{
     Result, create,
-    create::{NewNotification, create as create_notification},
-    enter_workspace,
+    create::{NewNotification, create_linked},
+    enter_workspace, escalation,
 };
 
 /// Topic of the event that triggers the evaluation.
@@ -155,6 +155,15 @@ pub async fn evaluate_batch(
             continue;
         }
         let window = rule_cond.window(now);
+        let params = json!({
+            "rule_name": name,
+            "measurement": rule_cond.measurement,
+            "op": rule_cond.op,
+            "threshold": rule_cond.value,
+            "value": value,
+        });
+        let chain = escalation::open(conn, workspace_id, rule_id, batch_id).await?;
+        let mut alerted = 0;
         for member in &members {
             let n = NewNotification {
                 workspace_id,
@@ -162,21 +171,23 @@ pub async fn evaluate_batch(
                 priority,
                 kind: "alert.threshold".to_owned(),
                 text_key: "notification.alert.threshold".to_owned(),
-                params: json!({
-                    "rule_name": name,
-                    "measurement": rule_cond.measurement,
-                    "op": rule_cond.op,
-                    "threshold": rule_cond.value,
-                    "value": value,
-                }),
+                params: params.clone(),
                 batch_id: Some(batch_id),
                 batch_step_id: None,
                 dedupe_key: Some(format!("alert:{rule_id}:{window}:{member}")),
             };
-            if create_notification(conn, &n).await?.is_some() {
-                created += 1;
+            let linked = chain.as_ref().map(|c| c.id);
+            if create_linked(conn, &n, linked, None).await?.is_some() {
+                alerted += 1;
             }
         }
+        if let Some(chain) = chain
+            && alerted > 0
+        {
+            let ids = (workspace_id, rule_id, batch_id);
+            escalation::start(conn, chain, ids, priority, &params, now).await?;
+        }
+        created += alerted;
     }
     Ok(created)
 }
