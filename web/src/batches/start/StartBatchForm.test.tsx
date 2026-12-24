@@ -179,6 +179,20 @@ describe('StartBatchForm', () => {
     );
   });
 
+  it('offers a released version', async () => {
+    api.listVersions.mockResolvedValue([draft, { id: 'released', number: 3, status: 'released' }]);
+    api.createBatch.mockResolvedValue({ id: 'batch' });
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Create' }));
+    await waitFor(() =>
+      expect(api.createBatch).toHaveBeenCalledWith(
+        'workspace',
+        { recipe_version_id: 'released' },
+        expect.any(String),
+      ),
+    );
+  });
+
   it('does not allow a draft or an empty approved list to be submitted', async () => {
     api.listVersions.mockResolvedValue([draft]);
     show();

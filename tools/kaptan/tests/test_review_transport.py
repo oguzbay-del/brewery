@@ -54,7 +54,7 @@ class TransportTests(unittest.TestCase):
 
     def test_fixed_provider_and_single_request(self):
         for actor, endpoint, model in [
-            ("kaptan", "https://kaptan.isnet.net.tr/api/v1/inference/v1/chat/completions",
+            ("kaptan", "https://kaptanprod.isnet.net.tr/api/v1/inference/v1/chat/completions",
              "Qwen/Qwen4-35B-A3B-FP8"),
             ("deepseek", "https://api.deepseek.com/chat/completions", "deepseek-flash"),
         ]:

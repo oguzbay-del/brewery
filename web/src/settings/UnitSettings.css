@@ -1,0 +1,16 @@
+.unit-settings {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.unit-settings > h2,
+.unit-settings > p {
+  margin: 0;
+}
+
+.unit-settings__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--space-3);
+}

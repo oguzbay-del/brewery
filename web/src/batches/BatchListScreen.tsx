@@ -7,6 +7,7 @@ import { getBatchSummary, listBatches, type Batch, type BatchSummaryData } from 
 import ActualAmounts from './ActualAmounts';
 import BatchStageAction from './BatchStageAction';
 import BatchSummary from './BatchSummary';
+import TankPlacement from './TankPlacement';
 import BrewDayHost from './BrewDayHost';
 import { batchText } from './text';
 import './batches.css';
@@ -43,6 +44,8 @@ function BatchSummaryRequest({
   workspaceId,
   batchId,
   revision,
+  stage,
+  canRecord,
   strings,
   onClose,
   onOpenBrewDay,
@@ -52,6 +55,8 @@ function BatchSummaryRequest({
   batchId: string;
   /** The batch version of the list. A new value reads the summary again. */
   revision?: number;
+  stage: Batch['stage'];
+  canRecord: boolean;
   strings: ReturnType<typeof batchText>;
   onClose: () => void;
   onOpenBrewDay: () => void;
@@ -98,6 +103,12 @@ function BatchSummaryRequest({
           workspaceId={workspaceId}
           batchId={batchId}
           onVersionChanged={onVersionChanged}
+        />
+        <TankPlacement
+          workspaceId={workspaceId}
+          batchId={batchId}
+          stage={stage}
+          canRecord={canRecord}
         />
         <ExportAction workspaceId={workspaceId} scope="batch" scopeId={batchId} />
         <button className="batches__open-brew-day" type="button" onClick={onOpenBrewDay}>
@@ -336,6 +347,8 @@ function BatchListForWorkspace({
           workspaceId={workspaceId}
           batchId={selected.id}
           revision={selected.version}
+          stage={selected.stage}
+          canRecord={workspaceCanRecord}
           strings={strings}
           onClose={() => setSelected(null)}
           onOpenBrewDay={() => setSelectedView('brew-day')}

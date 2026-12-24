@@ -18,6 +18,7 @@
 
 #![allow(clippy::too_many_lines)]
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use axum::{
@@ -1695,11 +1696,27 @@ fn summary_json(s: &proto::RecipeSummary, engine_version: &str, v: &Value, plans
         // (#1886); the simple ratio only when the plan failed.
         "est_cells_ml": plans.yeast.as_ref().map_or_else(|| est_cells_ml(v), |y| y.pitched_m_per_ml),
         "honey_pct": honey_pct(v),
+        "fermentable_shares": fermentable_shares(s, v),
         "water": plans.water.as_ref().map(water_json),
         "water_profile": plans.water_profile.clone(),
         "yeast": plans.yeast.as_ref().map(yeast_json),
         "carbonation": plans.carbonation.as_ref().map(|(r, c)| carbonation_json(r, c)),
     })
+}
+
+/// The share of each fermentable line in the grain bill by weight (#1878): the engine values
+/// (`fermentable_share_pct`, spec 07 §9) with the line ids of the version, in line order. Empty
+/// when the engine sent no value for each line.
+fn fermentable_shares(s: &proto::RecipeSummary, v: &Value) -> Vec<Value> {
+    let fermentables = lines(v, "fermentables");
+    if s.fermentable_share_pct.len() != fermentables.len() {
+        return Vec::new();
+    }
+    fermentables
+        .iter()
+        .zip(&s.fermentable_share_pct)
+        .map(|(l, share)| json!({"line_id": l.get("id"), "share_pct": share}))
+        .collect()
 }
 
 /// The engine request of a version with its water plan (B9). The plan runs first: its pre-boil
@@ -1900,6 +1917,48 @@ pub(crate) async fn store_draft_summary(
     .await
     .map_err(constraint_error)?;
     Ok(summary)
+}
+
+/// The copied summary of a new draft names the lines of the source version. This writes the ids
+/// of the copied lines (same section and position) into it.
+async fn copy_summary_line_ids(tx: &mut PgConnection, source: Uuid, draft: Uuid) -> ApiResult<()> {
+    let summary: Option<Value> =
+        sqlx::query_scalar("SELECT calc_summary FROM recipe_versions WHERE id = $1")
+            .bind(draft)
+            .fetch_one(&mut *tx)
+            .await?;
+    let Some(mut summary) = summary else {
+        return Ok(());
+    };
+    let Some(shares) = summary
+        .get_mut("fermentable_shares")
+        .and_then(Value::as_array_mut)
+    else {
+        return Ok(());
+    };
+    let ids: HashMap<String, String> = sqlx::query_as(
+        "SELECT s.id::text, d.id::text FROM recipe_fermentables s \
+         JOIN recipe_fermentables d ON d.position = s.position AND d.recipe_version_id = $2 \
+         WHERE s.recipe_version_id = $1",
+    )
+    .bind(source)
+    .bind(draft)
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .collect();
+    for share in shares {
+        if let Some(id) = share["line_id"].as_str().and_then(|id| ids.get(id)) {
+            share["line_id"] = json!(id);
+        }
+    }
+    sqlx::query("UPDATE recipe_versions SET calc_summary = $2 WHERE id = $1")
+        .bind(draft)
+        .bind(&summary)
+        .execute(&mut *tx)
+        .await
+        .map_err(constraint_error)?;
+    Ok(())
 }
 
 /// The header fields of `h` as the version JSON names them (for a calculation before the
@@ -2457,6 +2516,7 @@ pub async fn recipe_version_create(
         .await
         .map_err(constraint_error)?;
     }
+    copy_summary_line_ids(&mut tx, source, new_id).await?;
     sqlx::query("UPDATE recipes SET draft_version_id = $2, updated_by = $3 WHERE id = $1")
         .bind(id)
         .bind(new_id)
@@ -2689,10 +2749,13 @@ fn stored_summary(v: &Value) -> Option<&Value> {
         the mash pH: `in_mash_ph`), `ignored` (`acid_malt` additions, acids without a \
         concentration, acid malt grains without an `acid_pct`: reason `no_acid_pct`), `mash_water_l`, `sparge_l`, `mash_thickness_l_per_kg` (engine main mash \
         thickness), `target_ph`, `ph_model`); `null` without a source water or a water plan. \
-        `mash_ph` is `null` for kinds without a mash", body = Object,
+        `mash_ph` is `null` for kinds without a mash. `fermentable_shares` is the share of \
+        each fermentable line in the grain bill by weight (`line_id`, `share_pct`), in line \
+        order; a stored summary from before #1878 does not have it", body = Object,
         example = json!({"schema_version": 1, "engine_version": "0.1.0", "og_sg": 1.060,
             "fg_sg": 1.012, "abv_pct": 6.3, "ibu": 40.0, "color_srm": 8.0, "est_cells_ml": 0.0,
-            "honey_pct": null, "source": "engine"})))
+            "honey_pct": null, "fermentable_shares": [{"line_id":
+            "0192f1c07a3b7000800000000000000a", "share_pct": 85.71}], "source": "engine"})))
 )]
 pub async fn recipe_version_calculate(
     State(state): State<AppState>,
@@ -3355,7 +3418,7 @@ fn line_key(section: &str, l: &Value) -> String {
 }
 
 fn keyed<'a>(section: &str, rows: &'a [Value]) -> Vec<(String, &'a Value)> {
-    let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut seen: HashMap<String, usize> = HashMap::new();
     rows.iter()
         .map(|l| {
             let base = line_key(section, l);

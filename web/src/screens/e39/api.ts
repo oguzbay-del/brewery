@@ -18,7 +18,7 @@ export function listVessels(
   });
 }
 
-/** Records a vessel transfer, split or merge into an empty vessel. */
+/** Records a vessel transfer, split or merge. */
 export function createVesselTransfer(
   workspaceId: string,
   vesselId: string,

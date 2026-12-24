@@ -1002,6 +1002,18 @@ pub fn hop_absorption(form: AbsorptionHopForm) -> f64 {
     }
 }
 
+/// Share of each fermentable in the grain bill by weight, percent (§9): `w_i / Σw · 100`, in
+/// the order of `weights_kg`. Every share is 0 when the total weight is 0 or less. The share is
+/// `pay = A / TOT_GRAINS` of spec 01 §8.3: every fermentable line counts.
+#[must_use]
+pub fn grist_share_pct(weights_kg: &[f64]) -> Vec<f64> {
+    let total: f64 = weights_kg.iter().sum();
+    if total <= 0.0 {
+        return vec![0.0; weights_kg.len()];
+    }
+    weights_kg.iter().map(|w| w / total * 100.0).collect()
+}
+
 /// Kettle volume lost to hops in litres (§6.2): `Σ grams·absorption`.
 #[must_use]
 pub fn kettle_hop_loss(g_by_form: &[(AbsorptionHopForm, f64)]) -> f64 {

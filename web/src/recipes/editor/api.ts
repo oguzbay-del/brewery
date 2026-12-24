@@ -43,6 +43,8 @@ export interface RecipeCalculationSummary {
   carbohydrates_g_per_100ml?: number;
   est_cells_ml?: number;
   honey_pct?: number;
+  /** Share of each fermentable line in the grain bill. Old stored summaries do not have it. */
+  fermentable_shares?: { line_id: string; share_pct: number }[];
 }
 
 type VersionInput = components['schemas']['VersionInput'];

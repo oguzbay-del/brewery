@@ -42,3 +42,20 @@
   align-items: center;
   min-height: var(--tap-min);
 }
+
+.production-board__stale {
+  align-items: center;
+  color: var(--label2);
+  display: flex;
+  font-variant-numeric: tabular-nums;
+  gap: var(--space-2);
+}
+
+.production-board__stale svg {
+  block-size: 1em;
+  fill: none;
+  flex: none;
+  inline-size: 1em;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}

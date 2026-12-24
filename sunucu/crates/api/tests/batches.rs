@@ -130,6 +130,227 @@ async fn yeast_harvest_list_pages_lineage_and_checks_workspace_permission(pool: 
     );
 }
 
+async fn harvest_version(w: &World, strains: &[Uuid]) -> String {
+    for id in strains {
+        sqlx::query(
+            "INSERT INTO ingredient_yeasts (id, form, min_attenuation_pct, max_attenuation_pct) \
+             VALUES ($1, 'dry', 73, 80) ON CONFLICT (id) DO NOTHING",
+        )
+        .bind(id)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    }
+    let mut body = ipa();
+    let line = body["version"]["yeasts"][0].clone();
+    body["version"]["yeasts"] = strains
+        .iter()
+        .map(|id| {
+            let mut linked = line.clone();
+            linked["ingredient_id"] = json!(id);
+            linked
+        })
+        .collect();
+    published_recipe(w, body).await.1
+}
+
+async fn harvest_batch(w: &World, version: &str, stage: &str) -> String {
+    let batch = start_batch(w, version, json!({})).await;
+    let id = batch["id"].as_str().unwrap().to_owned();
+    sqlx::query("UPDATE batches SET stage = $2 WHERE id = $1")
+        .bind(Uuid::parse_str(&id).unwrap())
+        .bind(stage)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    id
+}
+
+fn harvest_body(at: &str, source_generation: i32) -> Value {
+    json!({"harvested_at": at, "amount_ml": 250.0, "source_generation": source_generation})
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn yeast_harvest_create_records_generation_and_parent(pool: PgPool) {
+    let w = world(&pool).await;
+    let strain = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO ingredients (id, kind, name, source) VALUES ($1, 'yeast', 'US-05', 'library')",
+    )
+    .bind(strain)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let version = harvest_version(&w, &[strain]).await;
+    let batch = harvest_batch(&w, &version, "fermenting").await;
+    let path = format!("/batches/{batch}/yeast-harvests");
+
+    let home = post(&w, &path, harvest_body("2026-12-01T10:00:00Z", 0)).await;
+    assert_eq!(home.status, StatusCode::FORBIDDEN, "{}", home.body);
+    assert_eq!(home.body["errors"][0]["code"], "business_only");
+    business(&w).await;
+
+    let first = post(&w, &path, harvest_body("2026-12-01T10:00:00Z", 0)).await;
+    assert_eq!(first.status, StatusCode::CREATED, "{}", first.body);
+    assert_eq!(first.body["batch_id"], json!(batch));
+    assert_eq!(first.body["generation"], 1);
+    assert_eq!(first.body["parent_harvest_id"], Value::Null);
+    assert_eq!(first.body["strain_id"], json!(strain));
+    assert_eq!(first.body["amount_ml"], 250.0);
+    assert_eq!(first.body["viability_pct"], Value::Null);
+
+    let mut body = harvest_body("2026-12-02T10:00:00Z", 1);
+    body["viability_pct"] = json!(92.0);
+    body["notes"] = json!("Second harvest");
+    let second = post(&w, &path, body).await;
+    assert_eq!(second.status, StatusCode::CREATED, "{}", second.body);
+    assert_eq!(second.body["generation"], 2);
+    assert_eq!(second.body["parent_harvest_id"], first.body["id"]);
+    assert_eq!(second.body["viability_pct"], 92.0);
+    assert_eq!(second.body["notes"], "Second harvest");
+    let list = get(&w, "/yeast-harvests").await;
+    assert_eq!(list.body["items"][0], second.body, "{}", list.body);
+    assert_eq!(list.body["items"][1], first.body, "{}", list.body);
+    let events: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM outbox WHERE topic = 'batch.yeast_harvested'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    assert_eq!(events, 2);
+    let lots: Vec<(Uuid, Uuid, String, f64)> = sqlx::query_as(
+        "SELECT id, ingredient_id, unit, quantity FROM stock_lots WHERE workspace_id = $1 ORDER BY id",
+    )
+    .bind(w.ws)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(lots.len(), 2);
+    assert_eq!(json!(lots[1].0), second.body["id"]);
+    assert_eq!(lots[1].1, strain);
+    assert_eq!(lots[1].2, "l");
+    assert_eq!(lots[1].3, 0.25);
+
+    let mut body = harvest_body("2026-12-04T10:00:00Z", 1);
+    body["parent_harvest_id"] = first.body["id"].clone();
+    body["strain_id"] = json!(strain);
+    let named = post(&w, &path, body.clone()).await;
+    assert_eq!(named.status, StatusCode::CREATED, "{}", named.body);
+    assert_eq!(named.body["parent_harvest_id"], first.body["id"]);
+    // A parent of the wrong generation is not accepted.
+    body["parent_harvest_id"] = second.body["id"].clone();
+    let wrong = post(&w, &path, body.clone()).await;
+    assert_eq!(
+        wrong.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        wrong.body
+    );
+    assert_eq!(wrong.body["errors"][0]["field"], "/parent_harvest_id");
+    body["strain_id"] = json!(Uuid::now_v7());
+    let other_yeast = post(&w, &path, body).await;
+    assert_eq!(other_yeast.body["errors"][0]["code"], "not_in_recipe");
+
+    for (field, value) in [
+        ("amount_ml", json!(0.0)),
+        ("viability_pct", json!(100.5)),
+        ("source_generation", json!(-1)),
+    ] {
+        let mut body = harvest_body("2026-12-03T10:00:00Z", 0);
+        body[field] = value;
+        let r = post(&w, &path, body).await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+        assert_eq!(r.body["errors"][0]["field"], format!("/{field}"));
+    }
+
+    w.auth.add(w.other, w.ws, &["recipe.view", "batch.record"]);
+    let key = Uuid::now_v7().to_string();
+    let forbidden = call_as(
+        &w,
+        w.other,
+        "POST",
+        &path,
+        Some(harvest_body("2026-12-03T10:00:00Z", 0)),
+        &[("idempotency-key", &key)],
+    )
+    .await;
+    assert_eq!(
+        forbidden.status,
+        StatusCode::FORBIDDEN,
+        "{}",
+        forbidden.body
+    );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn yeast_harvest_create_checks_stage_and_strain(pool: PgPool) {
+    let w = world(&pool).await;
+    let strains = [Uuid::now_v7(), Uuid::now_v7()];
+    sqlx::query(
+        "INSERT INTO ingredients (id, kind, name, source) VALUES \
+           ($1, 'yeast', 'US-05', 'library'), ($2, 'yeast', 'S-04', 'library')",
+    )
+    .bind(strains[0])
+    .bind(strains[1])
+    .execute(&pool)
+    .await
+    .unwrap();
+    business(&w).await;
+    let one = harvest_version(&w, &strains[..1]).await;
+    let none = harvest_version(&w, &[]).await;
+    let two = harvest_version(&w, &strains).await;
+    let free_text = published_recipe(&w, ipa()).await.1;
+
+    for (version, stage, code) in [
+        (&one, "planned", "invalid_state"),
+        (&one, "cancelled", "invalid_state"),
+        (&none, "fermenting", "yeast_ambiguous"),
+        (&two, "fermenting", "yeast_ambiguous"),
+        (&free_text, "fermenting", "yeast_ambiguous"),
+    ] {
+        let batch = harvest_batch(&w, version, stage).await;
+        let path = format!("/batches/{batch}/yeast-harvests");
+        let r = post(&w, &path, harvest_body("2026-12-01T10:00:00Z", 0)).await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+        assert_eq!(r.body["errors"][0]["field"], "/batch_id");
+        assert_eq!(r.body["errors"][0]["code"], code, "{}", r.body);
+    }
+    for (version, strain) in [
+        (&none, strains[0]),
+        (&two, strains[1]),
+        (&free_text, strains[0]),
+    ] {
+        let batch = harvest_batch(&w, version, "completed").await;
+        let mut body = harvest_body("2026-12-01T10:00:00Z", 0);
+        body["strain_id"] = json!(strain);
+        let r = post(&w, &format!("/batches/{batch}/yeast-harvests"), body).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        assert_eq!(r.body["strain_id"], json!(strain));
+    }
+    let batch = harvest_batch(&w, &one, "fermenting").await;
+    for (at, code) in [
+        ("2999-12-01T10:00:00Z", "in_future"),
+        ("1970-01-01T00:00:00Z", "too_old"),
+    ] {
+        let r = post(
+            &w,
+            &format!("/batches/{batch}/yeast-harvests"),
+            harvest_body(at, 0),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+        assert_eq!(r.body["errors"][0]["field"], "/harvested_at");
+        assert_eq!(r.body["errors"][0]["code"], code, "{}", r.body);
+    }
+    let batch = harvest_batch(&w, &none, "fermenting").await;
+    let mut body = harvest_body("2026-12-01T10:00:00Z", 0);
+    body["strain_id"] = json!(Uuid::now_v7());
+    let r = post(&w, &format!("/batches/{batch}/yeast-harvests"), body).await;
+    assert_eq!(r.body["errors"][0]["field"], "/strain_id", "{}", r.body);
+    let missing = format!("/batches/{}/yeast-harvests", Uuid::now_v7());
+    let r = post(&w, &missing, harvest_body("2026-12-01T10:00:00Z", 0)).await;
+    assert_eq!(r.status, StatusCode::NOT_FOUND, "{}", r.body);
+}
+
 fn key() {
     api::brew_day::set_signing_key(b"test-signing-key-of-the-brew-day-package", "k-test");
 }
@@ -801,6 +1022,7 @@ async fn put_actual(w: &World, id: &str, line: &str, amount: f64) -> support::Re
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn batchdeviation_list_reads_open_and_legacy_resolved_records(pool: PgPool) {
     let w = world(&pool).await;
+    business(&w).await;
     let (_, version) = published_recipe(&w, ipa()).await;
     let version_body = get(&w, &format!("/recipe-versions/{version}")).await.body;
     let malt = version_body["fermentables"][0]["id"].as_str().unwrap();
@@ -881,6 +1103,55 @@ async fn batchdeviation_list_reads_open_and_legacy_resolved_records(pool: PgPool
         "{}",
         forbidden.body
     );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batchdeviation_endpoints_are_business_only(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let version_body = get(&w, &format!("/recipe-versions/{version}")).await.body;
+    let malt = version_body["fermentables"][0]["id"].as_str().unwrap();
+    let batch = start_batch(&w, &version, json!({})).await;
+    let id = batch["id"].as_str().unwrap();
+    assert_eq!(put_actual(&w, id, malt, 4.95).await.status, StatusCode::OK);
+    let deviation: Uuid = sqlx::query_scalar("SELECT id FROM deviations WHERE workspace_id = $1")
+        .bind(w.ws)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let list_path = format!("/batches/{id}/deviations");
+    let path = format!("{list_path}/{deviation}");
+    let resolution = json!({"status": "resolved", "note": "Verified"});
+
+    let list = get(&w, &list_path).await;
+    let patched = deviation_patch(&w, &path, resolution.clone()).await;
+    for denied in [list, patched] {
+        assert_eq!(denied.status, StatusCode::FORBIDDEN, "{}", denied.body);
+        assert_eq!(denied.body["errors"][0]["code"], "business_only");
+    }
+    let stored: String = sqlx::query_scalar("SELECT status FROM deviations WHERE id = $1")
+        .bind(deviation)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, "open");
+
+    business(&w).await;
+    let list = get(&w, &list_path).await;
+    assert_eq!(list.status, StatusCode::OK, "{}", list.body);
+    assert_eq!(list.body["items"][0]["status"], "open");
+    let patched = deviation_patch(&w, &path, resolution).await;
+    assert_eq!(patched.status, StatusCode::OK, "{}", patched.body);
+    assert_eq!(patched.body["status"], "resolved");
+}
+
+#[test]
+fn batchdeviation_status_schema_has_the_two_states() {
+    let document: Value = serde_json::from_str(&api::openapi_json().unwrap()).unwrap();
+    let schemas = &document["components"]["schemas"];
+    let status = &schemas["BatchDeviation"]["properties"]["status"];
+    let name = status["$ref"].as_str().unwrap().rsplit('/').next().unwrap();
+    assert_eq!(schemas[name]["enum"], json!(["open", "resolved"]));
 }
 
 // --- quality and release (E21, #1607, #1608) ------------------------------------------------
@@ -1302,6 +1573,53 @@ async fn batch_starts_only_from_an_approved_version(pool: PgPool) {
     assert_eq!(cal.status, StatusCode::OK, "{}", cal.body);
     assert_eq!(cal.body["items"].as_array().unwrap().len(), 2);
     assert_eq!(cal.body["items"][0]["steps"].as_array().unwrap().len(), 6);
+}
+
+async fn review_step(w: &World, version: &str, op: &str, body: Value) {
+    let etag = get(w, &format!("/recipe-versions/{version}"))
+        .await
+        .header("etag")
+        .to_owned();
+    let path = format!("/recipe-versions/{version}/{op}");
+    let reply = post_with(w, &path, body, &[("if-match", &etag)]).await;
+    assert_eq!(reply.status, StatusCode::OK, "{op}: {}", reply.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batch_starts_from_a_released_version_of_its_workspace_only(pool: PgPool) {
+    let w = world(&pool).await;
+    business(&w).await;
+    let (_, released) = published_recipe(&w, ipa()).await;
+    review_step(&w, &released, "release", json!({})).await;
+    let batch = start_batch(&w, &released, json!({})).await;
+    assert_eq!(batch["stage"], "planned");
+
+    let draft = post(&w, "/recipes", ipa()).await;
+    let rejected = draft.body["draft_version_id"].as_str().unwrap();
+    let denied = post(&w, "/batches", json!({"recipe_version_id": rejected})).await;
+    assert_eq!(denied.status, StatusCode::CONFLICT, "{}", denied.body);
+    assert_eq!(denied.body["errors"][0]["code"], "version_not_approved");
+    review_step(&w, rejected, "submit-review", json!({})).await;
+    review_step(&w, rejected, "reject", json!({"reason": "Too bitter"})).await;
+    let denied = post(&w, "/batches", json!({"recipe_version_id": rejected})).await;
+    assert_eq!(denied.status, StatusCode::CONFLICT, "{}", denied.body);
+    assert_eq!(denied.body["errors"][0]["code"], "version_not_approved");
+
+    let other = world(&pool).await;
+    business(&other).await;
+    let foreign = post(&other, "/batches", json!({"recipe_version_id": released})).await;
+    assert_eq!(
+        foreign.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        foreign.body
+    );
+    assert_eq!(foreign.body["errors"][0]["code"], "not_found");
+    let batches: i64 = sqlx::query_scalar("SELECT count(*) FROM batches")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(batches, 1);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
@@ -2036,6 +2354,11 @@ async fn production_board_groups_by_stage_and_splits_vessels(pool: PgPool) {
     } else {
         step_name
     };
+    // The last measurement is 30 hours old: the board marks it as stale (24-hour rule).
+    let old_reading = (Utc::now() - chrono::Duration::hours(30)).to_rfc3339();
+    let last_reading = (Utc::now() - chrono::Duration::hours(26)).to_rfc3339();
+    tour_measure(&pool, w.ws, fermenting, "temp_c", 19.5, &old_reading).await;
+    tour_measure(&pool, w.ws, fermenting, "sg", 1.020, &last_reading).await;
 
     let r = get(&w, "/production/board").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
@@ -2051,6 +2374,8 @@ async fn production_board_groups_by_stage_and_splits_vessels(pool: PgPool) {
     assert_eq!(planned_rows[0]["vessel"], Value::Null);
     assert_eq!(planned_rows[0]["recipe_name"], "House IPA");
     assert_eq!(planned_rows[0]["day"], 0);
+    assert_eq!(planned_rows[0]["last_reading_at"], Value::Null);
+    assert_eq!(planned_rows[0]["reading_stale"], false);
     let split = columns[1]["batches"].as_array().unwrap();
     assert_eq!(split.len(), 2, "{}", r.body);
     assert_eq!(split[0]["batch_id"], json!(fermenting));
@@ -2059,6 +2384,18 @@ async fn production_board_groups_by_stage_and_splits_vessels(pool: PgPool) {
     assert_eq!(split[1]["vessel"], json!({"id": fv2, "name": "FV-2"}));
     assert_eq!(split[0]["day"], 3);
     assert_eq!(split[0]["next_step"], json!(expected_step));
+    let at = split[0]["last_reading_at"]
+        .as_str()
+        .map(|s| s.parse::<chrono::DateTime<Utc>>().unwrap())
+        .unwrap();
+    let expected_at = last_reading.parse::<chrono::DateTime<Utc>>().unwrap();
+    assert!(
+        (at - expected_at).num_milliseconds().abs() < 1,
+        "{}",
+        r.body
+    );
+    assert_eq!(split[0]["reading_stale"], true);
+    assert_eq!(split[1]["reading_stale"], true);
     assert_eq!(
         split[0]["due_at"]
             .as_str()
@@ -2077,10 +2414,14 @@ async fn production_board_groups_by_stage_and_splits_vessels(pool: PgPool) {
         .execute(&pool)
         .await
         .unwrap();
+    // A new measurement makes the data fresh again.
+    let fresh = (Utc::now() - chrono::Duration::hours(1)).to_rfc3339();
+    tour_measure(&pool, w.ws, fermenting, "temp_c", 19.0, &fresh).await;
     let r = get(&w, "/production/board?status=fermenting").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     let rows = r.body["columns"][0]["batches"].as_array().unwrap();
     assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["reading_stale"], false, "{}", r.body);
     assert_eq!(rows[0]["next_step"], Value::Null);
     assert_eq!(rows[0]["due_at"], Value::Null);
 
@@ -2192,6 +2533,7 @@ async fn production_board_is_business_only_and_needs_recipe_view(pool: PgPool) {
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn batchdeviation_resolve_requires_note_and_permission_and_cannot_reopen(pool: PgPool) {
     let w = world(&pool).await;
+    business(&w).await;
     let (_, version) = published_recipe(&w, ipa()).await;
     let version_body = get(&w, &format!("/recipe-versions/{version}")).await.body;
     let malt = version_body["fermentables"][0]["id"].as_str().unwrap();
@@ -2307,6 +2649,7 @@ async fn batchdeviation_resolve_requires_note_and_permission_and_cannot_reopen(p
         StatusCode::NOT_FOUND
     );
     let foreign = world(&pool).await;
+    business(&foreign).await;
     assert_eq!(
         deviation_patch(&foreign, &path, json!({"note": "Wrong tenant"}))
             .await
@@ -2377,6 +2720,7 @@ async fn measurements_outside_the_physical_range_are_rejected(pool: PgPool) {
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn saving_an_actual_keeps_the_deviation_note_and_resolution(pool: PgPool) {
     let w = world(&pool).await;
+    business(&w).await;
     let (_, version) = published_recipe(&w, ipa()).await;
     let v = get(&w, &format!("/recipe-versions/{version}")).await.body;
     let malt = v["fermentables"][0]["id"].as_str().unwrap();
@@ -2439,6 +2783,7 @@ async fn saving_an_actual_keeps_the_deviation_note_and_resolution(pool: PgPool) 
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn deviation_patch_writes_the_user_and_null_clears_the_note(pool: PgPool) {
     let w = world(&pool).await;
+    business(&w).await;
     w.auth.add(w.other, w.ws, &["recipe.view", "batch.record"]);
     let (_, version) = published_recipe(&w, ipa()).await;
     let v = get(&w, &format!("/recipe-versions/{version}")).await.body;

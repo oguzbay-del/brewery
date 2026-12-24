@@ -74,7 +74,7 @@ describe('E39Route', () => {
     expect(await screen.findByRole('button', { name: text.submit })).toBeDisabled();
   });
 
-  it('offers single-destination split but not merge, and renders the 422 server detail', async () => {
+  it('offers single-destination split and renders the 422 server detail', async () => {
     list.mockResolvedValue(page);
     move.mockRejectedValueOnce(
       new ApiError(422, {
@@ -88,7 +88,6 @@ describe('E39Route', () => {
     render(<E39Route actorId="operator" workspaceId="w" />);
     await screen.findByRole('button', { name: text.submit });
     fireEvent.click(screen.getByRole('button', { name: new RegExp(text.modeLabel) }));
-    expect(screen.queryByRole('option', { name: text.modeOptions.merge })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('option', { name: text.modeOptions.split }));
     expect(screen.queryByText(text.secondDestinationLabel)).not.toBeInTheDocument();
     await fill();
@@ -202,6 +201,47 @@ describe('E39Route', () => {
     expect(move).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('textbox', { name: text.volumeLabel })).toBeEnabled();
     expect(screen.getByRole('button', { name: text.submit })).toBeDisabled();
+  });
+
+  it('merges one source tank into an occupied destination tank', async () => {
+    list.mockResolvedValue(page);
+    move.mockResolvedValueOnce(result);
+    render(<E39Route actorId="operator" workspaceId="w" />);
+    await screen.findByRole('button', { name: text.submit });
+    choose(text.modeLabel, text.modeOptions.merge);
+    expect(screen.queryByText(text.secondSourceLabel)).not.toBeInTheDocument();
+    fillReady();
+    fireEvent.click(screen.getByRole('button', { name: text.submit }));
+    expect(await screen.findByText(text.successTitle)).toBeVisible();
+    expect(move.mock.calls[0]?.slice(1, 3)).toEqual([
+      'a',
+      expect.objectContaining({ kind: 'merge', target_vessel_id: 'b', volume_l: 5.5 }),
+    ]);
+  });
+
+  it.each([
+    'recipe_version_mismatch',
+    'target_occupancy_unavailable',
+    'target_capacity_exceeded',
+    'batch_closed',
+  ])('shows the merge refusal %s in clear text, without the English title', async (code) => {
+    list.mockResolvedValue(page);
+    move.mockRejectedValueOnce(
+      new ApiError(409, {
+        type: '/errors/conflict',
+        title: 'Server title',
+        status: 409,
+        code: 'conflict',
+        errors: [{ field: '/target_vessel_id', code }],
+      }),
+    );
+    render(<E39Route actorId="operator" workspaceId="w" />);
+    await screen.findByRole('button', { name: text.submit });
+    choose(text.modeLabel, text.modeOptions.merge);
+    fillReady();
+    fireEvent.click(screen.getByRole('button', { name: text.submit }));
+    expect(await screen.findByText(text.fieldErrors[code]!)).toBeVisible();
+    expect(screen.queryByText(/Server title/)).not.toBeInTheDocument();
   });
 
   it('shows list error and retries into the empty state', async () => {

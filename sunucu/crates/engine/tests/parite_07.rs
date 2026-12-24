@@ -313,6 +313,10 @@ fn parite_07() {
                 let u = home::caco3_to(c.f("x"));
                 c.check(&json!({"dH": u.dh, "fH": u.fh, "mEq/L": u.meq_per_l}));
             }
+            "grist_share" => {
+                let out = home::grist_share_pct(&floats(c.v("weights_kg")));
+                c.check(&json!(out));
+            }
             "kettle_hop_loss" => c.check_f(home::kettle_hop_loss(&hop_losses(c.v("g_by_form")))),
             "dryhop_loss" => c.check_f(home::dryhop_loss(&hop_losses(c.v("g_by_form")))),
             "fruit" => {
