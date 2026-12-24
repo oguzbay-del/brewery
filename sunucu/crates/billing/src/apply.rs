@@ -519,51 +519,15 @@ async fn claim(
     }
 }
 
-/// Applies one update: upserts the subscription and its entitlement and writes the
-/// `subscription.changed` event. Returns `false` when the update is older than the stored state,
-/// or when another live subscription exists (a support request is opened).
-///
-/// # Errors
-/// [`HandlerError::Permanent`] for an update that cannot apply (no workspace, unknown
-/// workspace); [`HandlerError::Retry`] for a transient database error.
-pub async fn apply(
+/// Writes the subscription row. `None`: the update is older than the stored state.
+async fn upsert(
     tx: &mut PgConnection,
+    workspace_id: Uuid,
     update: &SubscriptionUpdate,
-) -> Result<bool, HandlerError> {
-    let workspace_id = update.workspace_id.ok_or_else(|| {
-        HandlerError::Permanent("notification has no workspace (appAccountToken)".to_owned())
-    })?;
-    let until = update
-        .entitlement_until()
-        .ok_or_else(|| HandlerError::Permanent("update has no period end".to_owned()))?;
-    db::set_actor_kind(tx, db::ActorKind::System)
-        .await
-        .map_err(|e| HandlerError::Retry(e.to_string()))?;
-    db::set_workspace_id(tx, workspace_id)
-        .await
-        .map_err(|e| HandlerError::Retry(e.to_string()))?;
-    let exists: Option<i32> = sqlx::query_scalar("SELECT 1 FROM workspaces WHERE id = $1")
-        .bind(workspace_id)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(dberr)?;
-    if exists.is_none() {
-        return Err(HandlerError::Permanent(format!(
-            "workspace {workspace_id} not found"
-        )));
-    }
-
-    if is_live(update) && has_other_live_subscription(tx, workspace_id, update).await? {
-        open_conflict_item(tx, workspace_id, update, Conflict::DoubleSource).await?;
-        return Ok(false);
-    }
-    if !claim(tx, workspace_id, update).await? {
-        return Ok(false);
-    }
-
+) -> Result<Option<(Uuid, i64)>, HandlerError> {
     let plan = update.plan_key.map(PlanKey::as_str);
     let seats = update.seats.map(|n| i32::try_from(n).unwrap_or(i32::MAX));
-    let upserted: Option<(Uuid, i64)> = sqlx::query_as(
+    sqlx::query_as(
         "INSERT INTO subscriptions
              (id, workspace_id, source, external_id, product_key, status, period_ends_at,
               last_verified_at, plan_key, seats, paddle_customer_id)
@@ -606,7 +570,52 @@ pub async fn apply(
     .bind(&update.customer_id)
     .fetch_optional(&mut *tx)
     .await
-    .map_err(dberr)?;
+    .map_err(dberr)
+}
+
+/// Applies one update: upserts the subscription and its entitlement and writes the
+/// `subscription.changed` event. Returns `false` when the update is older than the stored state,
+/// or when another live subscription exists (a support request is opened).
+///
+/// # Errors
+/// [`HandlerError::Permanent`] for an update that cannot apply (no workspace, unknown
+/// workspace); [`HandlerError::Retry`] for a transient database error.
+pub async fn apply(
+    tx: &mut PgConnection,
+    update: &SubscriptionUpdate,
+) -> Result<bool, HandlerError> {
+    let workspace_id = update.workspace_id.ok_or_else(|| {
+        HandlerError::Permanent("notification has no workspace (appAccountToken)".to_owned())
+    })?;
+    let until = update
+        .entitlement_until()
+        .ok_or_else(|| HandlerError::Permanent("update has no period end".to_owned()))?;
+    db::set_actor_kind(tx, db::ActorKind::System)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    db::set_workspace_id(tx, workspace_id)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    let exists: Option<i32> = sqlx::query_scalar("SELECT 1 FROM workspaces WHERE id = $1")
+        .bind(workspace_id)
+        .fetch_optional(&mut *tx)
+        .await
+        .map_err(dberr)?;
+    if exists.is_none() {
+        return Err(HandlerError::Permanent(format!(
+            "workspace {workspace_id} not found"
+        )));
+    }
+
+    if is_live(update) && has_other_live_subscription(tx, workspace_id, update).await? {
+        open_conflict_item(tx, workspace_id, update, Conflict::DoubleSource).await?;
+        return Ok(false);
+    }
+    if !claim(tx, workspace_id, update).await? {
+        return Ok(false);
+    }
+
+    let upserted = upsert(tx, workspace_id, update).await?;
     let Some((subscription_id, version)) = upserted else {
         tracing::info!(
             external_id = %update.external_id,
