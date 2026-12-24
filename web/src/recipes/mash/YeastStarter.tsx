@@ -19,6 +19,8 @@ export interface YeastStarterLabels {
   yeastsError: string;
   loadingYeasts: string;
   packs: string;
+  cellsPerPack: string;
+  cellsPerPackHint: string;
   packagedOn: string;
   method: string;
   methods: Record<StarterMethod, string>;
@@ -90,6 +92,7 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
   const [volume, setVolume] = useState('');
   const [og, setOg] = useState('');
   const [target, setTarget] = useState('');
+  const [cellsPerPack, setCellsPerPack] = useState('');
   const [result, setResult] = useState<Result>({ kind: 'idle' });
   /** Number of input changes. A response counts only when its revision is current. */
   const revision = useRef(0);
@@ -122,6 +125,13 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
     );
   }
 
+  const selected =
+    yeasts.kind === 'ready' ? yeasts.items.find((item) => item.id === yeastId) : undefined;
+  /** The library has no cell count for this yeast: the user reads it from the package. */
+  const needsCells =
+    selected !== undefined &&
+    typeof (selected.detail as Record<string, unknown>).total_cells_billion !== 'number';
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (result.kind === 'pending' || yeastId === '') return;
@@ -133,6 +143,7 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
       volume_l: numberOrNull(volume),
       og_sg: numberOrNull(og),
       target_cells_billion: numberOrNull(target),
+      ...(needsCells ? { cells_per_pack_billion: numberOrNull(cellsPerPack) } : {}),
     };
     const requestRevision = revision.current;
     setResult({ kind: 'pending' });
@@ -176,6 +187,8 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                   onChange={(event) => {
                     invalidatePlan();
                     setYeastId(event.target.value);
+                    // The count belongs to the package of one yeast.
+                    setCellsPerPack('');
                   }}
                 >
                   <option value="">{labels.yeastPlaceholder}</option>
@@ -200,6 +213,23 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                   }}
                 />
               </label>
+              {needsCells && (
+                <label>
+                  {labels.cellsPerPack}
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    required
+                    value={cellsPerPack}
+                    aria-describedby={`${id}-cells-hint`}
+                    onChange={(event) => {
+                      invalidatePlan();
+                      setCellsPerPack(event.target.value);
+                    }}
+                  />
+                </label>
+              )}
               <label>
                 {labels.packagedOn}
                 <input
@@ -270,6 +300,7 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                 />
               </label>
             </div>
+            {needsCells && <p id={`${id}-cells-hint`}>{labels.cellsPerPackHint}</p>}
             <div className="mash-editor__actions">
               <button type="submit" disabled={yeastId === ''}>
                 {result.kind === 'pending' ? labels.calculating : labels.calculate}

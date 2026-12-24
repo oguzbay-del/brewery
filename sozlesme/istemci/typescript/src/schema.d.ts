@@ -12150,6 +12150,12 @@ export interface components {
          */
         YeastStarterRequest: {
             /**
+             * Format: double
+             * @description Cells in one pack, billions, as the user reads them from the package. It replaces the
+             *     value of the yeast. Required when the yeast has no value (`yeast_cells_missing`).
+             */
+            cells_per_pack_billion?: number | null;
+            /**
              * Format: int32
              * @description Most steps in the plan.
              */

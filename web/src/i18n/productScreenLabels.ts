@@ -139,6 +139,8 @@ export function mashScreenLabels(translate: Translate): MashScreenLabels {
       yeastsError: translate('ui.mash_profiles.starter_yeasts_error'),
       loadingYeasts: translate('ui.mash_profiles.starter_loading_yeasts'),
       packs: translate('ui.mash_profiles.starter_packs'),
+      cellsPerPack: translate('ui.mash_profiles.starter_cells_per_pack'),
+      cellsPerPackHint: translate('ui.mash_profiles.starter_cells_per_pack_hint'),
       packagedOn: translate('ui.mash_profiles.starter_packaged_on'),
       method: translate('ui.mash_profiles.starter_method'),
       volume: translate('ui.mash_profiles.starter_volume'),

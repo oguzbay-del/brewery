@@ -16316,6 +16316,14 @@
         "additionalProperties": false,
         "description": "Request of `yeast_starter_calculate`. Give `yeast_id` or `yeast_line_id`, and\n`target_cells_billion` or `recipe_version_id`.",
         "properties": {
+          "cells_per_pack_billion": {
+            "description": "Cells in one pack, billions, as the user reads them from the package. It replaces the\nvalue of the yeast. Required when the yeast has no value (`yeast_cells_missing`).",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "max_steps": {
             "description": "Most steps in the plan.",
             "format": "int32",

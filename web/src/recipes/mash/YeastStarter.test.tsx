@@ -8,7 +8,13 @@ vi.mock('./starterApi', () => api);
 import { YeastStarter } from './YeastStarter';
 import { starterLabels } from './starterLabels.fixture';
 
-const yeast = { id: 'y-1', name: 'US-05', manufacturer: 'Fermentis', kind: 'yeast' };
+const yeast = {
+  id: 'y-1',
+  name: 'US-05',
+  manufacturer: 'Fermentis',
+  kind: 'yeast',
+  detail: { total_cells_billion: 200 },
+};
 const plan = {
   viability_pct: 78,
   required_cells_billion: 200,
@@ -23,6 +29,10 @@ function renderStarter() {
 
 async function fillForm() {
   fireEvent.change(await screen.findByLabelText('Yeast'), { target: { value: 'y-1' } });
+  await fillFormWithoutYeast();
+}
+
+async function fillFormWithoutYeast() {
   fireEvent.change(screen.getByLabelText('Wort volume (L)'), { target: { value: '20' } });
   fireEvent.change(screen.getByLabelText('Original gravity (SG)'), { target: { value: '1.05' } });
   fireEvent.click(screen.getByRole('button', { name: 'Calculate starter' }));
@@ -55,6 +65,25 @@ describe('YeastStarter', () => {
     expect(screen.getAllByText('150 g')).toHaveLength(2);
     expect(screen.getByText('1.5 L')).toBeInTheDocument();
     expect(screen.getByText('Target not reached')).toBeInTheDocument();
+  });
+
+  it('asks for the cells per pack when the yeast has no value and sends them', async () => {
+    api.listYeasts.mockResolvedValue({
+      items: [{ ...yeast, detail: { total_cells_billion: null } }],
+      next_cursor: null,
+    });
+    api.calculateYeastStarter.mockResolvedValue(plan);
+    renderStarter();
+    fireEvent.change(await screen.findByLabelText('Yeast'), { target: { value: 'y-1' } });
+    fireEvent.change(screen.getByLabelText('Cells per pack (billion)'), {
+      target: { value: '100' },
+    });
+    expect(screen.getByText('Read the number from the package.')).toBeInTheDocument();
+    await fillFormWithoutYeast();
+    await waitFor(() => expect(api.calculateYeastStarter).toHaveBeenCalled());
+    expect(api.calculateYeastStarter.mock.calls[0]?.[1]).toMatchObject({
+      cells_per_pack_billion: 100,
+    });
   });
 
   it('shows the validation answer of the server', async () => {
