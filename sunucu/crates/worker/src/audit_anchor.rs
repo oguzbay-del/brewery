@@ -352,3 +352,74 @@ fn check_deletions(
         );
     }
 }
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::{digest_key, hex, parse_hash};
+    use chrono::NaiveDate;
+
+    #[test]
+    fn digest_key_formats_date_under_prefix() {
+        let day = NaiveDate::from_ymd_opt(2025, 3, 15).unwrap();
+        assert_eq!(digest_key(day), "audit-digests/2025-03-15.json");
+    }
+
+    #[test]
+    fn hex_produces_lowercase_two_char_per_byte() {
+        let bytes = [0xab, 0x00, 0x0f, 0xff];
+        assert_eq!(hex(&bytes), "ab000fff");
+    }
+
+    #[test]
+    fn hex_of_leading_zero_byte() {
+        let bytes = [0x00, 0x01, 0x02];
+        assert_eq!(hex(&bytes), "000102");
+    }
+
+    #[test]
+    fn hex_of_empty_slice_returns_empty_string() {
+        let bytes: [u8; 0] = [];
+        assert_eq!(hex(&bytes), String::new());
+    }
+
+    #[test]
+    fn parse_hash_roundtrips_with_hex() {
+        let bytes = [
+            0xde, 0xad, 0xbe, 0xef, 0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef, 0xfe, 0xdc,
+            0xba, 0x98, 0x76, 0x54, 0x32, 0x10, 0xf0, 0xe1, 0xd2, 0xc3, 0xb4, 0xa5, 0x96, 0x87,
+            0x78, 0x69, 0x5a, 0x4b,
+        ];
+        let text = hex(&bytes);
+        assert_eq!(parse_hash(&text), Some(bytes));
+    }
+
+    #[test]
+    fn parse_hash_rejects_too_short_hash() {
+        assert_eq!(parse_hash("abcd"), None);
+    }
+
+    #[test]
+    fn parse_hash_rejects_non_hex_letters() {
+        let mut text = String::from("00");
+        for _ in 0..30 {
+            text.push_str("00");
+        }
+        text.push('g');
+        text.push('0');
+        assert_eq!(text.len(), 64);
+        assert_eq!(parse_hash(&text), None);
+    }
+
+    #[test]
+    fn parse_hash_rejects_non_ascii() {
+        let mut text = String::new();
+        for _ in 0..31 {
+            text.push_str("00");
+        }
+        text.push('\u{00e9}');
+        assert_eq!(text.len(), 64);
+        assert!(!text.is_ascii());
+        assert_eq!(parse_hash(&text), None);
+    }
+}

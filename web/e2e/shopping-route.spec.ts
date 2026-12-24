@@ -99,13 +99,23 @@ for (const { theme, preference, colorScheme, locale, width } of [
       },
       { preference, locale },
     );
-    await page.route(shoppingPath, (route) => route.fulfill({ json: shoppingPage }));
+    // A next cursor shows the pager.
+    await page.route(`${shoppingPath}*`, (route) =>
+      route.fulfill({ json: { ...shoppingPage, next_cursor: 'next' } }),
+    );
     await page.goto('/#/stock');
     const region = page.getByRole('region', {
       name: locale === 'tr' ? 'Alışveriş listesi' : 'Shopping list',
     });
     await expect(region.getByText(/Pilsner: 2 kg/)).toBeVisible();
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    const pager = region.getByRole('button', {
+      name: locale === 'tr' ? /^(Önceki|Sonraki)/ : /^(Previous|Next)/,
+    });
+    await expect(pager).toHaveCount(2);
+    for (const button of await pager.all()) {
+      expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    }
     const geometry = await page.evaluate(() => ({
       scroll: document.documentElement.scrollWidth,
       viewport: document.documentElement.clientWidth,

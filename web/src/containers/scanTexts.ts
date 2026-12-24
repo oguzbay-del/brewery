@@ -20,7 +20,7 @@ export interface ScanTexts {
 const SCAN_TEXTS: Record<'en' | 'tr', ScanTexts> = {
   en: {
     title: 'Scan a code',
-    codeLabel: 'Serial number or QR code',
+    codeLabel: 'Text of the QR code',
     submit: 'Look up',
     loading: 'Looking up the code',
     empty: 'Enter a code.',
@@ -32,7 +32,7 @@ const SCAN_TEXTS: Record<'en' | 'tr', ScanTexts> = {
   },
   tr: {
     title: 'Kod okut',
-    codeLabel: 'Seri numarası veya QR kod',
+    codeLabel: 'QR kodun metni',
     submit: 'Bul',
     loading: 'Kod aranıyor',
     empty: 'Bir kod girin.',

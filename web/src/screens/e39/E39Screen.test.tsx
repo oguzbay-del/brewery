@@ -13,6 +13,8 @@ const text: E39Text = {
   secondDestinationLabel: 'T-dest2',
   volumeLabel: 'T-volume',
   volumeError: 'T-volume-error',
+  lossLabel: 'T-loss',
+  lossError: 'T-loss-error',
   noteLabel: 'T-note',
   placeholder: 'T-pick',
   submit: 'T-submit',
@@ -38,6 +40,20 @@ const vessels = [
 
 function setup(props: Partial<E39ScreenProps> = {}) {
   return render(<E39Screen text={text} status="ready" vessels={vessels} apiAvailable {...props} />);
+}
+
+function choose(label: string, option: string) {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(label) }));
+  fireEvent.click(screen.getByRole('option', { name: option }));
+}
+
+function fillForm(volume: string, loss: string) {
+  choose('T-source', 'V-a');
+  choose('T-dest', 'V-b');
+  fireEvent.change(screen.getByRole('textbox', { name: 'T-volume' }), {
+    target: { value: volume },
+  });
+  fireEvent.change(screen.getByRole('textbox', { name: 'T-loss' }), { target: { value: loss } });
 }
 
 afterEach(cleanup);
@@ -87,5 +103,38 @@ describe('E39Screen', () => {
     setup({ succeeded: true, submitting: true });
     expect(screen.getByText('T-success')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'T-submitting' })).toBeTruthy();
+  });
+
+  it('renders the optional loss field and sends its text', () => {
+    const onSubmit = vi.fn();
+    setup({ onSubmit });
+    expect(screen.getAllByText('T-loss').length).toBeGreaterThan(0);
+    fillForm('5', '1,5');
+    fireEvent.click(screen.getByRole('button', { name: 'T-submit' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ volumeLiters: '5', lossLiters: '1,5' });
+  });
+
+  it('blocks a loss larger than the volume and shows the loss error', () => {
+    const onSubmit = vi.fn();
+    setup({ onSubmit });
+    fillForm('5', '6');
+    const button = screen.getByRole('button', { name: 'T-submit' });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.submit(button.closest('form') as HTMLFormElement);
+    expect(screen.getByText('T-loss-error')).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('accepts an empty loss', () => {
+    const onSubmit = vi.fn();
+    setup({ onSubmit });
+    fillForm('5', '');
+    expect((screen.getByRole('button', { name: 'T-submit' }) as HTMLButtonElement).disabled).toBe(
+      false,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'T-submit' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({ lossLiters: '' });
   });
 });
