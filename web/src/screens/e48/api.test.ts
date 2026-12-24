@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cancelAccountDeletion, getAccountDeletion, requestAccountDeletion } from './api';
+import {
+  cancelAccountDeletion,
+  getAccountDeletion,
+  requestAccountDeletion,
+  runStepUp,
+} from './api';
 
 const view = { status: 'pending' } as never;
 
@@ -99,5 +104,61 @@ describe('requestAccountDeletion', () => {
     await requestAccountDeletion();
 
     expect(keyOf(fetchMock.mock.calls[0] ?? [])).not.toBe(keyOf(fetchMock.mock.calls[1] ?? []));
+  });
+});
+function stepUpOkResponse() {
+  const ceremony = { challenge_id: 'ch-1', options: { publicKey: {} } };
+  return new Response(JSON.stringify(ceremony), {
+    status: 200,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+describe('runStepUp', () => {
+  it('sends POST to start and finish with the correct body and headers', async () => {
+    const finishResponse = new Response(null, { status: 204 });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(stepUpOkResponse())
+      .mockResolvedValueOnce(finishResponse);
+    vi.stubGlobal('fetch', fetchMock);
+
+    const mockCredential = {
+      toJSON: () => ({ id: 'cred-1', rawId: 'raw-1', type: 'public-key' }),
+    };
+    vi.stubGlobal('PublicKeyCredential', {
+      parseRequestOptionsFromJSON: vi.fn().mockReturnValue({}),
+    });
+    Object.defineProperty(navigator, 'credentials', {
+      value: { get: vi.fn().mockResolvedValue(mockCredential) },
+      configurable: true,
+    });
+
+    await runStepUp();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    const startCall = fetchMock.mock.calls[0] ?? [];
+    expect(urlOf(startCall)).toContain('/v1/me/step-up/start');
+    expect(methodOf(startCall)).toBe('POST');
+
+    const finishCall = fetchMock.mock.calls[1] ?? [];
+    expect(urlOf(finishCall)).toContain('/v1/me/step-up/finish');
+    expect(methodOf(finishCall)).toBe('POST');
+    const init = finishCall[1] as RequestInit;
+    const headers = new Headers(init.headers);
+    expect(headers.get('Content-Type')).toBe('application/json');
+    expect(JSON.parse(init.body as string)).toEqual({
+      challenge_id: 'ch-1',
+      credential: { id: 'cred-1', rawId: 'raw-1', type: 'public-key' },
+    });
+  });
+
+  it('rejects when the start call fails', async () => {
+    const fetchMock = vi.fn().mockRejectedValueOnce(new Error('server error'));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(runStepUp()).rejects.toThrow('server error');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

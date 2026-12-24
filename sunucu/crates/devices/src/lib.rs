@@ -101,4 +101,12 @@ mod tests {
         assert_eq!(key_hash(&a).len(), 32);
         assert_ne!(key_hash(&a), key_hash(&b));
     }
+
+    #[test]
+    fn reading_filter_has_expected_shape() {
+        let filter = reading_filter();
+        assert!(filter.starts_with(&format!("{}.*.", events::SUBJECT_PREFIX)));
+        assert!(filter.contains(ENTITY));
+        assert!(filter.ends_with('>'));
+    }
 }
