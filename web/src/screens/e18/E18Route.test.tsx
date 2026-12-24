@@ -23,7 +23,11 @@ describe('E18Route', () => {
       a: brief(1),
       b: brief(2),
       fields: [{ field: 'name', a: 'Old', b: 'New' }],
-      summary: [{ field: 'og_sg', a: 1.05, b: 1.055 }],
+      summary: [
+        { field: 'og_sg', a: 1.05, b: 1.055 },
+        { field: 'ibu', a: 38.127456, b: 40 },
+        { field: 'color_srm', a: 7.2549, b: null },
+      ],
       lines: {
         fermentables: {
           added: [{ name: 'Munich' }],
@@ -35,6 +39,10 @@ describe('E18Route', () => {
     render(ui);
     expect(await screen.findByText('New')).toBeInTheDocument();
     expect(screen.getByText('Original gravity')).toBeInTheDocument();
+    // Gravity has three decimals, IBU and colour one (#1890).
+    expect(screen.getByText('1.050')).toBeInTheDocument();
+    expect(screen.getByText('38.1')).toBeInTheDocument();
+    expect(screen.getByText('7.3')).toBeInTheDocument();
     expect(screen.getByText('fermentables/Munich')).toBeInTheDocument();
     expect(screen.getByText('Pale#1/amount')).toBeInTheDocument();
     expect(

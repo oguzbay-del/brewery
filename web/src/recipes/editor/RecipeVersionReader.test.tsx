@@ -201,6 +201,21 @@ describe('RecipeVersionReader', () => {
     expect(api.getRecipeVersion).toHaveBeenCalledWith('ws-1', 'version-2', expect.any(AbortSignal));
   });
 
+  it('asks for gravity precision for OG and one decimal for IBU', async () => {
+    const formatNumber = vi.fn(labels.formatNumber);
+    render(
+      <RecipeVersionReader
+        workspaceId="ws-1"
+        recipeId="recipe-1"
+        labels={{ ...labels, formatNumber }}
+      />,
+    );
+
+    expect(await screen.findByText(recipe.name)).toBeInTheDocument();
+    await waitFor(() => expect(formatNumber).toHaveBeenCalledWith(38, 'tenth'));
+    expect(formatNumber).toHaveBeenCalledWith(1.052, 'gravity');
+  });
+
   it('localizes enum values and uses safe fallbacks', async () => {
     api.getRecipeVersion.mockResolvedValue(
       version({

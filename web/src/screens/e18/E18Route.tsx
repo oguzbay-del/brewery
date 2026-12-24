@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../../api/errors';
+import { useTranslate } from '../../i18n/useText';
 import { E18Screen, type E18DiffRow, type E18ScreenState } from './E18Screen';
 import { compareRecipeVersions, type CompareFieldDiff, type RecipeCompare } from './api';
 import { e18Text, type E18Text } from './text';
@@ -20,6 +21,26 @@ function show(value: unknown, text: E18Text): string {
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
+/** Display precision of the calculation summary: gravity has three decimals, IBU and colour one. */
+const SUMMARY_PRECISION: Partial<Record<string, Intl.NumberFormatOptions>> = {
+  og_sg: { minimumFractionDigits: 3, maximumFractionDigits: 3 },
+  fg_sg: { minimumFractionDigits: 3, maximumFractionDigits: 3 },
+  ibu: { maximumFractionDigits: 1 },
+  color_srm: { maximumFractionDigits: 1 },
+};
+
+function summaryRows(diffs: CompareFieldDiff[], text: E18Text, numberLocale: string): E18DiffRow[] {
+  return diffs.flatMap((diff) => {
+    const options = SUMMARY_PRECISION[diff.field];
+    const format = (value: unknown) =>
+      options && typeof value === 'number'
+        ? new Intl.NumberFormat(numberLocale, options).format(value)
+        : value;
+    const shown = { field: diff.field, a: format(diff.a), b: format(diff.b) };
+    return fieldRows('summary', [shown], text, (field) => text.summary[field] ?? field);
+  });
+}
+
 function fieldRows(
   prefix: string,
   diffs: CompareFieldDiff[],
@@ -35,10 +56,10 @@ function fieldRows(
   }));
 }
 
-export function mapRows(data: RecipeCompare, text: E18Text): E18DiffRow[] {
+export function mapRows(data: RecipeCompare, text: E18Text, numberLocale: string): E18DiffRow[] {
   const rows = [
     ...fieldRows('field', data.fields ?? [], text, (field) => field),
-    ...fieldRows('summary', data.summary ?? [], text, (field) => text.summary[field] ?? field),
+    ...summaryRows(data.summary ?? [], text, numberLocale),
   ];
   for (const [section, diff] of Object.entries(data.lines ?? {})) {
     for (const line of diff.added) {
@@ -86,6 +107,7 @@ export function E18Route(props: E18RouteProps) {
 
 function E18RouteContent({ workspaceId, versionId, otherVersionId }: E18RouteProps) {
   const text = e18Text();
+  const numberLocale = useTranslate()('ui.recipe_reader.number_locale');
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -108,7 +130,10 @@ function E18RouteContent({ workspaceId, versionId, otherVersionId }: E18RoutePro
     setAttempt((n) => n + 1);
   }, []);
 
-  const rows = useMemo(() => (load.kind === 'ready' ? mapRows(load.data, text) : []), [load, text]);
+  const rows = useMemo(
+    () => (load.kind === 'ready' ? mapRows(load.data, text, numberLocale) : []),
+    [load, text, numberLocale],
+  );
 
   let state: E18ScreenState | undefined;
   if (load.kind === 'loading') state = { kind: 'loading', title: text.loading };
