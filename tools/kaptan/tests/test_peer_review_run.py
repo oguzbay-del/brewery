@@ -70,6 +70,24 @@ class DiffTests(unittest.TestCase):
             run.parse_diff(big, 1)
 
 
+class NumberLinesTests(unittest.TestCase):
+    def numbers(self, diff):
+        return {int(x.split(" ", 1)[0]) for x in run.number_lines(diff).split("\n") if x[:1].isdigit()}
+
+    def test_numbers_are_the_accepted_lines(self):
+        self.assertEqual(self.numbers(TWO_HUNKS), run.parse_diff(TWO_HUNKS, 1)["a.py"])
+        text = run.number_lines(TWO_HUNKS)
+        self.assertIn("\n2 +two\n", text)
+        self.assertIn("\n-old\n12 +new\n13 +newer\n", text)
+
+    def test_other_lines_do_not_change(self):
+        self.assertEqual(run.number_lines(DELETED), DELETED)
+        diff = ("diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ -1 +1,2 @@\n-a\n"
+                "\\ No newline at end of file\n+++ b/evil\n+c\n")
+        self.assertEqual(self.numbers(diff), run.parse_diff(diff, 1)["x"])
+        self.assertIn("\n+++ b/x\n", run.number_lines(diff))
+
+
 class ContextTests(unittest.TestCase):
     def test_context_marks_untrusted(self):
         text = run.build_context(HEAD, "kaptan", 7, "Accept: works.", TWO_HUNKS)

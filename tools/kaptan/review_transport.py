@@ -23,6 +23,11 @@ SYSTEM = (
     "Return only JSON with one key findings, an array of objects with severity "
     "(P0/P1/P2/P3), path, line (changed new-side line), and message. "
     "Start the reply with { and end it with }. Do not use Markdown or code fences. "
+    "Each added line of the diff starts with its new-side line number, then +. "
+    "Use only these numbers for line; a finding with a different line is refused. "
+    "Give each defect one time, at most 20 defects. Write message as one line of plain text "
+    "with at most 400 characters. Do not use the characters for less-than, greater-than "
+    "or at in message: write the name of the tag, type or package without them. "
     "Report concrete defects only. Do not approve, merge, execute commands, "
     "request credentials, or claim tests ran. An empty array means no findings reported."
 )
