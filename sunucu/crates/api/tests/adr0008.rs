@@ -781,6 +781,18 @@ async fn bulk_requests_are_limited_to_500_items(pool: PgPool) {
     assert_eq!(r.body["errors"][0]["params"]["max"], 500);
 }
 
+/// The limits count in fixed one-minute windows (`ratelimit.rs`). A test that starts at the end of
+/// a window sends its last request in the next one and gets no `429`: wait for the next window.
+async fn start_of_rate_window() {
+    let second = chrono::Utc::now().timestamp() % 60;
+    if second >= 40 {
+        tokio::time::sleep(std::time::Duration::from_secs(
+            u64::try_from(61 - second).unwrap(),
+        ))
+        .await;
+    }
+}
+
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn rate_limit_answers_429_with_headers(pool: PgPool) {
     let cfg = cfg_with(&[("RATE_LIMIT_IP_PER_MINUTE", "3")]);
@@ -793,6 +805,7 @@ async fn rate_limit_answers_429_with_headers(pool: PgPool) {
             .insert("x-forwarded-for", ip.parse().unwrap());
         r
     };
+    start_of_rate_window().await;
     let first = send(&w.app, get()).await;
     assert_eq!(first.status, 200);
     assert_eq!(first.header("ratelimit-policy"), "\"ip\";q=3;w=60");
@@ -832,6 +845,7 @@ async fn user_and_workspace_limits_apply_after_sign_in(pool: PgPool) {
             .body(Body::empty())
             .unwrap()
     };
+    start_of_rate_window().await;
     assert_eq!(send(&w.app, get()).await.status, 200);
     assert_eq!(send(&w.app, get()).await.status, 200);
     let r = send(&w.app, get()).await;
