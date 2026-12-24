@@ -1,4 +1,6 @@
-# `circleci testsuite doctor` henüz çalıştırılmadı.
+# Test birimi (atom) adı, JUnit dosyasındaki sınıf adıyla aynı olmalıdır; yoksa sonuç eşleşmez.
+# Denetim: `circleci testsuite doctor "<ad>"`. Ücretli seçenekler (test-impact-analysis, dynamic-test-splitting,
+# max-auto-rerun) kapalı kalır: ücretsiz planda ayda 1.000 birim var, web testleri tek koşuda 300'ü geçer.
 ---
 name: web unit
 discover: cd web && npx vitest list --filesOnly
@@ -7,14 +9,14 @@ outputs:
   junit: test-reports/web-unit.xml
 ---
 name: web e2e
-discover: cd web && find e2e -name '*.spec.ts' ! -name '*-report.spec.ts' ! -name '*-screenshots.spec.ts' | sort
-run: out=$(realpath -m "<< outputs.junit >>"); cd web && PLAYWRIGHT_JUNIT_OUTPUT_NAME="$out" npx playwright test --reporter=list,junit --trace off << test.atoms >>
+discover: cd web/e2e && find . -name '*.spec.ts' ! -name '*-report.spec.ts' ! -name '*-screenshots.spec.ts' -printf '%P\n' | sort
+run: out=$(realpath -m "<< outputs.junit >>"); cd web && PLAYWRIGHT_JUNIT_OUTPUT_NAME="$out" npx playwright test --reporter=list,junit --trace off $(printf -- '/%s ' << test.atoms >>)
 outputs:
   junit: test-reports/web-e2e.xml
 ---
 name: sunucu tests
-discover: set -o pipefail; cd sunucu && cargo metadata --no-deps --format-version 1 | jq -r '.packages[].name' | sort
-run: out=$(realpath -m "<< outputs.junit >>"); mkdir -p "$(dirname "$out")"; cd sunucu && { status=0; cargo nextest run --config-file ../.circleci/nextest.toml --profile ci --test-threads 1 $(printf -- '-p %s ' << test.atoms >>) || status=$?; cp target/nextest/ci/junit.xml "$out"; exit $status; }
+discover: set -o pipefail; cd sunucu && cargo nextest list --workspace --message-format json | jq -r '."rust-suites"[] | select(.testcases | length > 0) | ."binary-id"' | sort
+run: out=$(realpath -m "<< outputs.junit >>"); mkdir -p "$(dirname "$out")"; cd sunucu && { status=0; cargo nextest run --config-file ../.circleci/nextest.toml --profile ci --test-threads 1 --workspace -E "$(printf 'binary_id(=%s) + ' << test.atoms >>)none()" || status=$?; cp target/nextest/ci/junit.xml "$out"; exit $status; }
 outputs:
   junit: test-reports/sunucu.xml
 ---
