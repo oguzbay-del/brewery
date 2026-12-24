@@ -19,7 +19,7 @@ use chrono::{DateTime, Duration, Utc};
 use db::{AuditEvent, NewAuditEntry};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
-use sqlx::FromRow;
+use sqlx::{FromRow, PgConnection};
 use utoipa::ToSchema;
 use uuid::Uuid;
 
@@ -29,6 +29,7 @@ use crate::{
     error::{ApiError, ApiQuery, ApiResult, ErrorCode, FieldIssue},
     library::{issue, not_found, sqlstate, workspace},
     pagination::{Cursor, ListParams, Page, SortSpec},
+    recipe_org::conflict,
 };
 
 /// Days a deleted record can be restored.
@@ -209,6 +210,74 @@ pub async fn trash_list(
     Ok(Json(page))
 }
 
+/// The occupancies that the deletion of batch `$1` ended: they end at the deletion time, or one
+/// microsecond after their start when they started at or after it (`end_batch_occupancies`).
+const ENDED_BY_DELETE: &str = "vessel_occupancies o
+     JOIN batches b ON b.workspace_id = o.workspace_id AND b.id = o.batch_id
+     WHERE b.id = $1 AND b.deleted_at IS NOT NULL AND o.status = 'actual' AND o.deleted_at IS NULL
+       AND (upper(o.period) = b.deleted_at
+            OR (lower(o.period) >= b.deleted_at
+                AND upper(o.period) = lower(o.period) + interval '1 microsecond'))";
+
+/// Locks the vessels that the deletion of the batch emptied, in id order.
+async fn lock_ended_vessels(tx: &mut PgConnection, batch_id: Uuid) -> ApiResult<Vec<Uuid>> {
+    Ok(sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+        "SELECT id FROM vessels
+         WHERE id IN (SELECT o.vessel_id FROM {ENDED_BY_DELETE}) ORDER BY id FOR UPDATE"
+    )))
+    .bind(batch_id)
+    .fetch_all(tx)
+    .await?)
+}
+
+/// Gives a restored batch its vessels back: opens again the occupancies that the deletion ended.
+/// A vessel with an open or a later occupancy stays with that one, and a vessel that was cleaned
+/// after the end stays empty. As after a placement, the
+/// worker then gets the event that gives held device readings to the batch.
+async fn reopen_occupancies(
+    tx: &mut PgConnection,
+    ws: Uuid,
+    batch_id: Uuid,
+    locked: &[Uuid],
+    user: Uuid,
+) -> ApiResult<()> {
+    let ended: Vec<(Uuid, Uuid)> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
+        "SELECT o.id, o.vessel_id FROM {ENDED_BY_DELETE}"
+    )))
+    .bind(batch_id)
+    .fetch_all(&mut *tx)
+    .await?;
+    // The deletion committed after the vessel locks: a lock now would reverse the lock order.
+    if ended.iter().any(|(_, vessel)| !locked.contains(vessel)) {
+        return Err(conflict("/id", "vessels_changed"));
+    }
+    for (occupancy, vessel) in ended {
+        let reopened = sqlx::query(
+            "UPDATE vessel_occupancies o
+             SET period = tstzrange(lower(o.period), NULL, '[)'), updated_by = $2
+             WHERE o.id = $1
+               AND EXISTS (SELECT 1 FROM vessels v
+                           WHERE v.id = o.vessel_id AND v.deleted_at IS NULL
+                             AND (v.cleaned_at IS NULL OR v.cleaned_at <= upper(o.period)))
+               AND NOT EXISTS (
+                   SELECT 1 FROM vessel_occupancies x
+                   WHERE x.vessel_id = o.vessel_id AND x.id <> o.id AND x.status = 'actual'
+                     AND x.deleted_at IS NULL
+                     AND x.period && tstzrange(upper(o.period), NULL, '[)'))",
+        )
+        .bind(occupancy)
+        .bind(user)
+        .execute(&mut *tx)
+        .await?;
+        if reopened.rows_affected() > 0 {
+            devices::held::enqueue_occupancy(tx, ws, vessel).await?;
+        }
+    }
+    Ok(())
+}
+
+// A batch also gets the vessels back that the deletion emptied, when they are still free. This is
+// a `//` comment: the doc comment below is part of the contract.
 /// Restores a deleted record within 30 days of its deletion.
 #[utoipa::path(
     post,
@@ -235,6 +304,11 @@ pub async fn trash_restore(
     let kind = Kind::parse(&kind).ok_or_else(not_found)?;
     ctx.require(kind.permission())?;
     let mut tx = ctx.begin(&state.db).await?;
+    // Vessels before the batch: the lock order of a placement and a transfer.
+    let locked = match kind {
+        Kind::Batch => lock_ended_vessels(&mut tx, id).await?,
+        _ => Vec::new(),
+    };
     // Not deleted, of another workspace, or already gone for good: not found.
     let (name, deleted_at): (String, DateTime<Utc>) = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT name, deleted_at FROM {} WHERE id = $1 AND deleted_at IS NOT NULL{} FOR UPDATE",
@@ -249,6 +323,10 @@ pub async fn trash_restore(
     if until <= Utc::now() {
         return Err(ApiError::new(ErrorCode::Conflict)
             .with_errors(vec![FieldIssue::new("/id", "restore_window_expired")]));
+    }
+    // Before the update: the reopen needs the deletion time of the record.
+    if kind == Kind::Batch {
+        reopen_occupancies(&mut tx, ws, id, &locked, ctx.identity.user_id).await?;
     }
     let version: i64 = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
         "UPDATE {} SET deleted_at = NULL, updated_by = $2 WHERE id = $1 RETURNING version",

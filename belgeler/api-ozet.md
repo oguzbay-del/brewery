@@ -70,7 +70,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | GET | `/v1/workspaces/{workspace_id}/batches` | Lists the batches of the workspace. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches` | Starts a batch from an approved or released recipe version and writes its steps. | batch.plan | required |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{batch_id}/yeast-harvests` | Records a yeast harvest of a batch. The generation is the source generation plus one. | recipe.edit |  |  |
-| DELETE | `/v1/workspaces/{workspace_id}/batches/{id}` | Deletes a batch (soft delete). | batch.plan |  | required |
+| DELETE | `/v1/workspaces/{workspace_id}/batches/{id}` | Deletes a batch (soft delete). Its open vessel occupancies end now. | batch.plan |  | required |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}` | Reads a batch. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/batches/{id}` | Changes the name, plan, volume or tasting note of a batch. A closed batch answers `409`. | batch.plan, batch.record |  | required |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/actuals` | Lists the actual amounts of a batch with plan and deviation. | recipe.view |  |  |

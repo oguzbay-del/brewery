@@ -36,6 +36,9 @@ pub const RETENTION: Duration = Duration::from_hours(1);
 pub const DLQ_RETENTION: Duration = Duration::from_hours(30 * 24);
 /// Header carrying the outbox event id (`JetStream` de-duplication key).
 pub const MSG_ID_HEADER: &str = "Nats-Msg-Id";
+/// Key in the event `data`: `true` when the event tells about old records that are written late.
+/// Consumers that react to the present (alerts) skip the event; live updates keep it.
+pub const BACKFILL_KEY: &str = "backfill";
 
 /// Errors of this crate.
 #[derive(Debug, thiserror::Error)]
