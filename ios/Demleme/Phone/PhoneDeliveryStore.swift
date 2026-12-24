@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OpenAPIRuntime
 
 protocol PhoneDeliveryService: Sendable {
     func load(
@@ -62,6 +63,10 @@ final class PhoneDeliveryStore {
     func errorText(_ error: any Error) -> String {
         if let apiError = APIError.unwrap(error) {
             return apiError.code ?? "unexpected"
+        }
+        // The full description of a `ClientError` holds the request headers, with the bearer token.
+        if let clientError = error as? ClientError {
+            return clientError.underlyingError.localizedDescription
         }
         return String(describing: error)
     }

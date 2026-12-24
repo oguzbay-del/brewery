@@ -5,6 +5,12 @@ import Foundation
 /// of `verifyEmailLink` and `signInWithApple` in the Keychain).
 struct LiveAccountAccessService: AccountAccessService {
     let api: APIClient
+    let tokenStore: any SessionTokenStore
+
+    init(api: APIClient, tokenStore: any SessionTokenStore = KeychainSessionTokenStore.shared) {
+        self.api = api
+        self.tokenStore = tokenStore
+    }
 
     func startEmailLink(email: String) async throws -> EmailLinkResult {
         let capture = APIResponseCapture()
@@ -30,7 +36,9 @@ struct LiveAccountAccessService: AccountAccessService {
             )
         }
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        return try decode(LoginResponseDTO.self, from: capture).value
+        let result = try decode(LoginResponseDTO.self, from: capture).value
+        tokenStore.save(result.session.token)
+        return result
     }
 
     func createSignInNonce() async throws -> String {
@@ -62,7 +70,9 @@ struct LiveAccountAccessService: AccountAccessService {
             )
         }
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        return try decode(LoginResponseDTO.self, from: capture).value
+        let result = try decode(LoginResponseDTO.self, from: capture).value
+        tokenStore.save(result.session.token)
+        return result
     }
 
     func listIdentities() async throws -> [AccountIdentity] {
