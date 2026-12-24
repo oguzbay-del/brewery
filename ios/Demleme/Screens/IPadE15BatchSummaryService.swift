@@ -89,12 +89,10 @@ enum IPadE15BatchSummaryServiceError: Error, Equatable, Sendable {
 struct LiveIPadE15BatchSummaryService: IPadE15BatchSummaryService {
     let api: APIClient
     let workspace: WorkspaceResolver
-    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
-        self.retryKeys = retryKeys
     }
 
     func summary(batchID: String) async throws -> IPadE15BatchSummary {
@@ -152,30 +150,24 @@ struct LiveIPadE15BatchSummaryService: IPadE15BatchSummaryService {
 
     func deductStock(batchID: String) async throws -> IPadE15Deduction {
         let workspaceID = try await requireWorkspace()
-        let signature = RetryKeys.Signature(
-            operation: "stock_deduct",
-            workspaceID: workspaceID,
-            values: ["batch_id": batchID]
-        )
-        let api = api
-        let deduction: IPadE15Deduction = try await retryKeys.perform(signature) { key in
-            let output = try await APIClient.withHeaders(idempotencyKey: key) {
-                try await api.client.stock_deduct(
-                    .init(
-                        path: .init(workspace_id: workspaceID, id: batchID),
-                        headers: .init(Idempotency_hyphen_Key: key)
-                    )
+        // A new key for each call: the server deducts only what the earlier calls did not deduct.
+        // A kept key would give the old answer after the user recorded more actual amounts.
+        let key = UUID().uuidString.lowercased()
+        let output = try await APIClient.withHeaders(idempotencyKey: key) {
+            try await api.client.stock_deduct(
+                .init(
+                    path: .init(workspace_id: workspaceID, id: batchID),
+                    headers: .init(Idempotency_hyphen_Key: key)
                 )
-            }
-            guard case let .ok(ok) = output else { throw APIError.unexpected(status: 0) }
-            let result = try ok.body.json
-            return IPadE15Deduction(
-                movements: result.movements.map { .init(id: $0.id, lotID: $0.lot_id, quantity: $0.quantity) },
-                skipped: result.skipped.map { .init(reason: $0.reason, amount: $0.amount) },
-                warnings: result.warnings.map { .init(ingredientName: $0.ingredient_name, quantity: $0.quantity) }
             )
         }
-        return deduction
+        guard case let .ok(ok) = output else { throw APIError.unexpected(status: 0) }
+        let result = try ok.body.json
+        return IPadE15Deduction(
+            movements: result.movements.map { .init(id: $0.id, lotID: $0.lot_id, quantity: $0.quantity) },
+            skipped: result.skipped.map { .init(reason: $0.reason, amount: $0.amount) },
+            warnings: result.warnings.map { .init(ingredientName: $0.ingredient_name, quantity: $0.quantity) }
+        )
     }
 
     func saveTastingNote(_ note: String, batchID: String, version: Int) async throws -> IPadE15BatchSummary {

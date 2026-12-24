@@ -163,6 +163,24 @@ struct TankMergeTests {
         #expect(sent.first?.body == sent.last?.body)
     }
 
+    @Test @MainActor func aDifferentRefusedMergeKeepsTheKeyOfTheUnansweredOne() async throws {
+        let transport = makeTransport()
+        let store = IPadE39VesselMoveStore(service: makeService(transport))
+        await store.load()
+        await transport.answer("vessels_transfer", status: 500, json: "{}")
+        await store.transfer(from: vesselID, to: targetID, amountL: 10, kind: .merge)
+        await transport.answer("vessels_transfer", status: 409, json: refusal("recipe_version_mismatch"))
+        await store.transfer(from: vesselID, to: targetID, amountL: 12, kind: .merge)
+        await transport.answer("vessels_transfer", status: 201, json: transferred)
+        await store.transfer(from: vesselID, to: targetID, amountL: 10, kind: .merge)
+
+        let sent = await transport.requests("vessels_transfer")
+        try #require(sent.count == 3)
+        #expect(sent[0].headers[keyHeader] == sent[2].headers[keyHeader])
+        #expect(sent[0].body == sent[2].body)
+        #expect(sent[1].headers[keyHeader] != sent[0].headers[keyHeader])
+    }
+
     @Test @MainActor func aRefusedMergeKeepsTheFormAndReadsTheTanksAgain() async {
         let transport = makeTransport()
         await transport.answer("vessels_transfer", status: 409, json: refusal("recipe_version_mismatch"))

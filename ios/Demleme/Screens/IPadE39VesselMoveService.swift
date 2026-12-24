@@ -31,7 +31,7 @@ enum IPadE39VesselMoveKind: String, CaseIterable, Sendable {
     case merge
 }
 
-struct IPadE39VesselMoveRequest: Equatable, Sendable {
+struct IPadE39VesselMoveRequest: Hashable, Sendable {
     let fromVesselID: String
     let toVesselID: String
     let amountL: Double

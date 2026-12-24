@@ -93,7 +93,6 @@ struct IPadE15BatchActionsView: View {
                 tastingNote
             }
         }
-        .newRetryDraft("stock_deduct")
     }
 
     private func stageActions(_ stage: String) -> some View {

@@ -31,6 +31,19 @@ private let grant = """
 "ends_at":"2026-12-25T08:00:00Z","revoked_at":null,"request_id":null,"emergency":false,"version":1}
 """
 
+private let invitation = """
+{"id":"inv-2","role_id":"role-1","scope_kind":null,"scope_id":null,"email_sent":true,\
+"created_at":"2026-12-24T08:00:00Z","expires_at":"2026-12-31T08:00:00Z"}
+"""
+
+private let heldQuality = """
+{"batch_id":"b-1","limits":[],"results":[],"release_state":"held","release":null}
+"""
+
+private let release = """
+{"decision":"released","decided_by":"user-1","decided_at":"2026-12-24T08:00:00Z","reason":null}
+"""
+
 /// The keys and bodies of the writes, without the session request.
 private func writes(of transport: QueuedTransport) async -> (keys: [String], bodies: [String]) {
     let requests = await transport.requests.filter { $0.method == "POST" }
@@ -133,6 +146,41 @@ struct RetryKeysServiceTests {
         try await service.createGrant(hours: 24, requestID: nil)
 
         try await expectOneRecord(transport)
+    }
+
+    @Test func invitationAfterARevokeIsANewOne() async throws {
+        let created = QueuedTransport.Reply(status: 201, body: invitation)
+        let transport = QueuedTransport([
+            QueuedTransport.session(), lost, QueuedTransport.Reply(status: 204, body: ""), created,
+        ])
+        let service = LiveIPadE41InvitationService(api: transport.api, retryKeys: RetryKeys())
+
+        await #expect(throws: (any Error).self) {
+            _ = try await service.create(email: "a@example.com", roleID: "role-1")
+        }
+        try await service.revoke(id: "inv-1")
+        _ = try await service.create(email: "a@example.com", roleID: "role-1")
+
+        let creates = await transport.requests.filter { $0.method == "POST" && $0.path.hasSuffix("/invitations") }
+        try #require(creates.count == 2)
+        #expect(creates[0].body == creates[1].body)
+        #expect(creates[0].idempotencyKey != creates[1].idempotencyKey)
+    }
+
+    @Test func releaseAfterAHoldIsANewDecision() async throws {
+        let released = QueuedTransport.Reply(status: 201, body: release)
+        let transport = QueuedTransport([
+            QueuedTransport.session(), lost, QueuedTransport.Reply(body: heldQuality), released,
+        ])
+        let service = LiveIPadE21QualityService(api: transport.api, retryKeys: RetryKeys())
+
+        await #expect(throws: (any Error).self) { try await service.release(batchID: "b-1") }
+        _ = try await service.load(batchID: "b-1")
+        try await service.release(batchID: "b-1")
+
+        let sent = await writes(of: transport)
+        try #require(sent.keys.count == 2)
+        #expect(sent.keys[0] != sent.keys[1])
     }
 
     @Test func committedWriteWithoutAnswerKeepsTheKey() async throws {

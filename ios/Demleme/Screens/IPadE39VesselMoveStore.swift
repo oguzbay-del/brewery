@@ -22,8 +22,9 @@ final class IPadE39VesselMoveStore {
     @ObservationIgnored private let service: any IPadE39VesselMoveService
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private let now: () -> Date
-    /// A movement without a clear answer. A retry sends the same time.
-    @ObservationIgnored private var unsent: (request: IPadE39VesselMoveRequest, occurredAt: Date)?
+    /// The times of the movements without a clear answer. A retry sends the same time, also when
+    /// the user tried a different movement in between.
+    @ObservationIgnored private var unanswered: [IPadE39VesselMoveRequest: Date] = [:]
 
     init(service: any IPadE39VesselMoveService, now: @escaping () -> Date = { Date() }) {
         self.service = service
@@ -91,16 +92,16 @@ final class IPadE39VesselMoveStore {
         notice = nil
 
         let request = IPadE39VesselMoveRequest(fromVesselID: fromID, toVesselID: toID, amountL: amountL, kind: kind)
-        let occurredAt = unsent.flatMap { $0.request == request ? $0.occurredAt : nil } ?? now()
-        unsent = (request, occurredAt)
+        let occurredAt = unanswered[request] ?? now()
+        unanswered[request] = occurredAt
 
         do {
             let updated = try await service.transfer(request, occurredAt: occurredAt)
-            unsent = nil
+            unanswered[request] = nil
             guard current == generation else { return }
             phase = .success(updated.vessels.isEmpty ? currentSnapshot : updated)
         } catch let failure as TankWriteFailure {
-            if failure.isFinal { unsent = nil }
+            if failure.isFinal { unanswered[request] = nil }
             guard current == generation else { return }
             await show(failure, over: currentSnapshot, generation: current)
         } catch {

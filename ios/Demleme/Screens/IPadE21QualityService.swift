@@ -84,7 +84,10 @@ struct LiveIPadE21QualityService: IPadE21QualityService {
         guard case .ok = output, let data = capture.data else {
             throw ProductScreenServiceError.unreadableResponse
         }
-        return try decodeQuality(QualityOverviewDTO.self, from: data).result
+        let overview = try decodeQuality(QualityOverviewDTO.self, from: data).result
+        // The server has no release now, so the next release is a new decision (for example after a hold).
+        if overview.releaseState != "released" { retryKeys.forget(operation: "batchquality_release") }
+        return overview
     }
 
     func saveResults(batchID: String, results: [QualityResultInput]) async throws {
