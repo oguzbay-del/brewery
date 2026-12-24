@@ -64,7 +64,7 @@ final class PhoneE26ReportsStore {
         do {
             let definitions = try await service.definitions()
             let usable = definitions.first { $0.kind == "dashboard" && $0.formats.contains("json") }
-            phase = usable.map { .ready($0) } ?? .empty
+            phase = usable.map { Phase.ready($0) } ?? .empty
         } catch {
             phase = Self.isDenied(error) ? .denied : .failed
         }
