@@ -17,6 +17,7 @@ import {
   type LotQuery,
   type Totals,
 } from './api';
+import { HopProfile } from './HopProfile';
 import { IngredientUsage } from './IngredientUsage';
 import './inventory.css';
 
@@ -450,7 +451,14 @@ function IngredientDetail({
         </dl>
       )}
       {result?.status === 'ready' && (
-        <IngredientUsage workspaceId={workspaceId} ingredientId={ingredientId} />
+        <>
+          {result.data.kind === 'hop' && <HopProfile detail={result.data.detail} />}
+          <IngredientUsage
+            workspaceId={workspaceId}
+            ingredientId={ingredientId}
+            kind={result.data.kind}
+          />
+        </>
       )}
     </section>
   );

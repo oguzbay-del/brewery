@@ -13,7 +13,7 @@ use std::collections::HashSet;
 
 use serde::Deserialize;
 use serde_json::{Map, Value};
-use sqlx::PgPool;
+use sqlx::{PgConnection, PgPool};
 
 use crate::{Error, Result};
 
@@ -74,6 +74,9 @@ pub struct LibraryIngredient {
     pub notes: Option<String>,
     /// Columns of the kind table (`ingredient_fermentables`, ...), in their units.
     pub detail: Map<String, Value>,
+    /// Hops that the source names as substitutes (`ref` of other rows), in the source order.
+    #[serde(default)]
+    pub substitutes: Vec<String>,
 }
 
 impl LibraryIngredient {
@@ -105,6 +108,144 @@ impl LibraryCounts {
     }
 }
 
+/// Aroma codes of a hop, sorted. The text catalog has the name of each code in Turkish and English
+/// (`ui.hop_aroma.<code>`); the converter maps the words of the source to these codes.
+pub const HOP_AROMAS: &[&str] = &[
+    "aniseed",
+    "apple",
+    "apple_blossom",
+    "apricot",
+    "artichoke",
+    "banana",
+    "barrique",
+    "basil",
+    "bergamot",
+    "berry",
+    "berry_jam",
+    "black_currant",
+    "black_pepper",
+    "black_tea",
+    "blackberry",
+    "blueberry",
+    "bubblegum",
+    "butter",
+    "candied_fruit",
+    "caramel",
+    "carnation",
+    "cedar",
+    "celeriac",
+    "chamomile",
+    "cherry",
+    "chilli",
+    "chocolate",
+    "cinnamon",
+    "citrus",
+    "clove",
+    "coconut",
+    "coffee",
+    "cognac",
+    "coriander",
+    "cranberry",
+    "cream",
+    "cucumber",
+    "currant",
+    "curry",
+    "dank",
+    "dark_fruits",
+    "dill",
+    "dried_fruit",
+    "earthy",
+    "elderflower",
+    "eucalyptus",
+    "fennel",
+    "floral",
+    "fruity",
+    "garlic",
+    "geranium",
+    "ginger",
+    "gingerbread",
+    "gooseberry",
+    "grape",
+    "grapefruit",
+    "grassy",
+    "green_fruit",
+    "green_pepper",
+    "green_tea",
+    "guava",
+    "hay",
+    "herbal",
+    "honey",
+    "honeydew_melon",
+    "ice_wine",
+    "incense",
+    "juniper",
+    "kiwi",
+    "lavender",
+    "leather",
+    "leek",
+    "lemon",
+    "lemon_balm",
+    "lemongrass",
+    "lilac",
+    "lily_of_the_valley",
+    "lime",
+    "liquorice",
+    "lovage",
+    "lychee",
+    "mango",
+    "marjoram",
+    "mate_tea",
+    "melon",
+    "menthol",
+    "mint",
+    "mojito",
+    "myrrh",
+    "nettle",
+    "nutmeg",
+    "onion",
+    "orange",
+    "oregano",
+    "passion_fruit",
+    "peach",
+    "pear",
+    "pepper",
+    "pine",
+    "pineapple",
+    "plum",
+    "pungent",
+    "quince",
+    "raspberry",
+    "red_berries",
+    "red_currant",
+    "resinous",
+    "ripe_fruit",
+    "rose",
+    "rosemary",
+    "sage",
+    "spicy",
+    "stone_fruit",
+    "strawberry",
+    "sweet",
+    "tangerine",
+    "tarragon",
+    "tea",
+    "thyme",
+    "tobacco",
+    "toffee",
+    "tomato_leaves",
+    "tonka_bean",
+    "tropical_fruit",
+    "vanilla",
+    "watermelon",
+    "white_wine",
+    "white_wine_grapes",
+    "wild_garlic",
+    "woodruff",
+    "woody",
+    "yoghurt",
+    "yuzu",
+];
+
 /// Columns of each kind table that the file may set, with the required ones.
 const DETAIL_COLUMNS: [(&str, &[&str], &[&str]); 4] = [
     (
@@ -121,7 +262,24 @@ const DETAIL_COLUMNS: [(&str, &[&str], &[&str]); 4] = [
         ],
         &["grain_type", "yield_pct", "color_srm"],
     ),
-    ("hop", &["form", "alpha_pct", "beta_pct"], &["alpha_pct"]),
+    (
+        "hop",
+        &[
+            "form",
+            "alpha_pct",
+            "alpha_min_pct",
+            "alpha_max_pct",
+            "beta_pct",
+            "total_oil_min_ml_per_100g",
+            "total_oil_max_ml_per_100g",
+            "myrcene_pct",
+            "humulene_pct",
+            "caryophyllene_pct",
+            "farnesene_pct",
+            "aroma",
+        ],
+        &["alpha_pct"],
+    ),
     (
         "yeast",
         &[
@@ -225,6 +383,50 @@ pub fn validate(data: &LibraryData) -> Result<()> {
         if row.kind == "hop" && row.detail.get("alpha_pct").and_then(Value::as_f64) == Some(0.0) {
             return Err(invalid(format!("{at}: zero alpha")));
         }
+        validate_aroma(row)?;
+    }
+    validate_substitutes(data)
+}
+
+/// The aroma list has known codes and no repeats, and is left out when it is empty.
+fn validate_aroma(row: &LibraryIngredient) -> Result<()> {
+    let at = &row.reference;
+    let Some(aroma) = row.detail.get("aroma") else {
+        return Ok(());
+    };
+    let codes = aroma.as_array().filter(|a| !a.is_empty());
+    let mut seen = HashSet::new();
+    for code in codes.ok_or_else(|| invalid(format!("{at}: aroma is not a filled list")))? {
+        let known = code
+            .as_str()
+            .is_some_and(|c| HOP_AROMAS.binary_search(&c).is_ok());
+        if !known || !seen.insert(code.as_str()) {
+            return Err(invalid(format!("{at}: aroma {code}")));
+        }
+    }
+    Ok(())
+}
+
+/// A substitute is another hop of the file, named once.
+fn validate_substitutes(data: &LibraryData) -> Result<()> {
+    let hops: HashSet<&str> = data
+        .ingredients
+        .iter()
+        .filter(|r| r.kind == "hop")
+        .map(|r| r.reference.as_str())
+        .collect();
+    for row in &data.ingredients {
+        let at = &row.reference;
+        let mut seen = HashSet::new();
+        for other in &row.substitutes {
+            if !hops.contains(at.as_str())
+                || !hops.contains(other.as_str())
+                || other == at
+                || !seen.insert(other)
+            {
+                return Err(invalid(format!("{at}: substitute {other}")));
+            }
+        }
     }
     Ok(())
 }
@@ -260,6 +462,84 @@ fn detail_rows(data: &LibraryData, kind: &str) -> Value {
 }
 
 const ID: &str = "md5('library:' || r.ref)::uuid";
+
+/// Columns of `ingredient_hops` that the seed writes after `form`, with their types.
+const HOP_COLUMNS: [(&str, &str); 11] = [
+    ("alpha_pct", "float8"),
+    ("alpha_min_pct", "float8"),
+    ("alpha_max_pct", "float8"),
+    ("beta_pct", "float8"),
+    ("total_oil_min_ml_per_100g", "float8"),
+    ("total_oil_max_ml_per_100g", "float8"),
+    ("myrcene_pct", "float8"),
+    ("humulene_pct", "float8"),
+    ("caryophyllene_pct", "float8"),
+    ("farnesene_pct", "float8"),
+    ("aroma", "text[]"),
+];
+
+/// Writes the hop details and the substitutes. A change in an existing hop also touches its
+/// `ingredients` row: the record version (`ETag`) and `updated_since` come from that row.
+async fn seed_hops(tx: &mut PgConnection, data: &LibraryData) -> Result<()> {
+    let each = |f: &dyn Fn(&str, &str) -> String| {
+        HOP_COLUMNS
+            .iter()
+            .map(|(name, kind)| f(name, kind))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let names = each(&|n, _| n.to_owned());
+    let source = each(&|n, _| format!("r.{n}"));
+    let typed = each(&|n, t| format!("{n} {t}"));
+    let old = each(&|n, _| format!("h.{n}"));
+    let new = each(&|n, _| format!("EXCLUDED.{n}"));
+    let set = each(&|n, _| format!("{n} = EXCLUDED.{n}"));
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "WITH written AS ( \
+             INSERT INTO ingredient_hops AS h (id, workspace_id, form, {names}) \
+             SELECT {ID}, NULL, COALESCE(r.form, 'pellet'), {source} \
+             FROM jsonb_to_recordset($1) AS r(ref text, form text, {typed}) \
+             ON CONFLICT (id) DO UPDATE SET form = EXCLUDED.form, {set} \
+             WHERE h.workspace_id IS NULL \
+               AND (h.form, {old}) IS DISTINCT FROM (EXCLUDED.form, {new}) \
+             RETURNING h.id, h.version) \
+         UPDATE ingredients i SET updated_at = now() FROM written w \
+         WHERE i.id = w.id AND w.version > 1"
+    )))
+    .bind(detail_rows(data, "hop"))
+    .execute(&mut *tx)
+    .await?;
+
+    let pairs: Value = data
+        .ingredients
+        .iter()
+        .flat_map(|r| {
+            r.substitutes.iter().zip(1_i32..).map(|(other, position)| {
+                serde_json::json!({"ref": r.reference, "other": other, "position": position})
+            })
+        })
+        .collect();
+    // The table holds only the pairs of the current file.
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "DELETE FROM ingredient_substitutes s WHERE NOT EXISTS ( \
+             SELECT 1 FROM jsonb_to_recordset($1) AS r(ref text, other text) \
+             WHERE s.ingredient_id = {ID} \
+               AND s.substitute_id = md5('library:' || r.other)::uuid)"
+    )))
+    .bind(&pairs)
+    .execute(&mut *tx)
+    .await?;
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "INSERT INTO ingredient_substitutes (ingredient_id, substitute_id, position) \
+         SELECT {ID}, md5('library:' || r.other)::uuid, r.position \
+         FROM jsonb_to_recordset($1) AS r(ref text, other text, position integer) \
+         ON CONFLICT (ingredient_id, substitute_id) DO UPDATE SET position = EXCLUDED.position"
+    )))
+    .bind(&pairs)
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
+}
 
 /// Writes the library rows as shared rows. Safe to repeat: a row that did not change is not
 /// touched (its `version` stays).
@@ -338,19 +618,7 @@ pub async fn seed_library(pool: &PgPool) -> Result<LibraryCounts> {
     .execute(&mut *tx)
     .await?;
 
-    sqlx::query(sqlx::AssertSqlSafe(format!(
-        "INSERT INTO ingredient_hops (id, workspace_id, form, alpha_pct, beta_pct) \
-         SELECT {ID}, NULL, COALESCE(r.form, 'pellet'), r.alpha_pct, r.beta_pct \
-         FROM jsonb_to_recordset($1) AS r(ref text, form text, alpha_pct float8, beta_pct float8) \
-         ON CONFLICT (id) DO UPDATE SET form = EXCLUDED.form, alpha_pct = EXCLUDED.alpha_pct, \
-             beta_pct = EXCLUDED.beta_pct \
-         WHERE ingredient_hops.workspace_id IS NULL \
-           AND (ingredient_hops.form, ingredient_hops.alpha_pct, ingredient_hops.beta_pct) \
-               IS DISTINCT FROM (EXCLUDED.form, EXCLUDED.alpha_pct, EXCLUDED.beta_pct)"
-    )))
-    .bind(detail_rows(&data, "hop"))
-    .execute(&mut *tx)
-    .await?;
+    seed_hops(&mut tx, &data).await?;
 
     sqlx::query(sqlx::AssertSqlSafe(format!(
         "INSERT INTO ingredient_yeasts (id, workspace_id, form, min_attenuation_pct, \
@@ -498,6 +766,40 @@ mod tests {
         assert_eq!(por.name, "Pride of Ringwood");
         assert_eq!(por.data_license, "MIT");
         assert!((num(por, "alpha_pct") - 8.8).abs() < 1e-9);
+        // data/hops/varieties/citra.yaml: alpha 11-14.3 %, total oil up to 2.8 mL/100g, myrcene
+        // 28.6-66 %. HopDatabase hops.json "Citra" gives the aroma words.
+        let citra = row(&d, "open-brewing-data:hops/varieties/citra");
+        assert!((num(citra, "alpha_min_pct") - 11.0).abs() < 1e-9);
+        assert!((num(citra, "alpha_max_pct") - 14.3).abs() < 1e-9);
+        assert!((num(citra, "total_oil_max_ml_per_100g") - 2.8).abs() < 1e-9);
+        assert!(!citra.detail.contains_key("total_oil_min_ml_per_100g"));
+        assert!((num(citra, "myrcene_pct") - 47.3).abs() < 1e-9);
+        assert_eq!(
+            citra.detail["aroma"],
+            serde_json::json!([
+                "blackberry",
+                "citrus",
+                "gooseberry",
+                "grapefruit",
+                "mango",
+                "pineapple",
+                "stone_fruit",
+                "tropical_fruit",
+                "woody"
+            ])
+        );
+        assert!(citra.source().ends_with("HopDatabase:Citra (aroma)"));
+        assert!(citra.substitutes.is_empty());
+        // data/hops/varieties/fuggle-us.yaml: substitutes willamette, newport; no aroma source.
+        let fuggle = row(&d, "open-brewing-data:hops/varieties/fuggle-us");
+        assert_eq!(
+            fuggle.substitutes,
+            [
+                "open-brewing-data:hops/varieties/willamette",
+                "open-brewing-data:hops/varieties/newport"
+            ]
+        );
+        assert!(!fuggle.detail.contains_key("aroma"));
         // Beta from HopDatabase where open-brewing-data gives none; alpha stays from the base.
         let bg = row(&d, "open-brewing-data:hops/varieties/brewers-gold");
         assert!(bg.source().contains("HopDatabase:"));
@@ -525,6 +827,39 @@ mod tests {
                 .collect();
             assert!(seen.insert(key), "hop {} twice", r.name);
         }
+    }
+
+    #[test]
+    fn every_aroma_code_has_a_text_in_both_languages() {
+        assert!(HOP_AROMAS.is_sorted());
+        let catalog: Value = serde_json::from_str(common::catalog::RAW).unwrap();
+        for code in HOP_AROMAS {
+            for locale in ["tr", "en"] {
+                let text = &catalog["texts"][locale]["ui"][format!("hop_aroma.{code}")];
+                assert!(
+                    text.as_str().is_some_and(|t| !t.is_empty()),
+                    "{locale} {code}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn validation_refuses_an_unknown_aroma_and_an_unknown_substitute() {
+        let hop = |d: &LibraryData| d.ingredients.iter().position(|r| r.kind == "hop").unwrap();
+        let mut d = data();
+        let i = hop(&d);
+        d.ingredients[i]
+            .detail
+            .insert("aroma".into(), serde_json::json!(["nice"]));
+        assert!(validate(&d).is_err());
+
+        let mut d = data();
+        let i = hop(&d);
+        d.ingredients[i].substitutes = vec!["open-brewing-data:hops/varieties/none".into()];
+        assert!(validate(&d).is_err());
+        d.ingredients[i].substitutes = vec![d.ingredients[i].reference.clone()];
+        assert!(validate(&d).is_err());
     }
 
     #[test]
@@ -576,6 +911,7 @@ mod tests {
             origin: None,
             notes: None,
             detail: d.ingredients[0].detail.clone(),
+            substitutes: Vec::new(),
         };
         d.ingredients.push(copy);
         assert!(validate(&d).is_err());

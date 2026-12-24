@@ -2052,6 +2052,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/ingredients/{id}/substitutes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lists the hops that the data source of the library names as substitutes of an ingredient. A
+         *     workspace ingredient has none.
+         */
+        get: operations["ingredient_substitutes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/invitations": {
         parameters: {
             query?: never;
@@ -6783,14 +6803,39 @@ export interface components {
         HopDetail: {
             /**
              * Format: double
+             * @description Highest alpha acid of the variety, percent.
+             */
+            alpha_max_pct?: number | null;
+            /**
+             * Format: double
+             * @description Lowest alpha acid of the variety, percent.
+             */
+            alpha_min_pct?: number | null;
+            /**
+             * Format: double
              * @description Alpha acid, percent.
              */
             alpha_pct: number;
+            /**
+             * @description Aroma codes (up to 40), for example `grapefruit`. The text catalog names them
+             *     (`ui.hop_aroma.<code>`).
+             */
+            aroma?: string[] | null;
             /**
              * Format: double
              * @description Beta acid, percent.
              */
             beta_pct?: number | null;
+            /**
+             * Format: double
+             * @description Caryophyllene, percent of the total oil.
+             */
+            caryophyllene_pct?: number | null;
+            /**
+             * Format: double
+             * @description Farnesene, percent of the total oil.
+             */
+            farnesene_pct?: number | null;
             /** @description `pellet` (default), `plug`, `leaf`, `co2_extract`, `isomerized_extract`. */
             form?: string | null;
             /**
@@ -6798,6 +6843,26 @@ export interface components {
              * @description Hop storage index, percent.
              */
             hsi_pct?: number | null;
+            /**
+             * Format: double
+             * @description Humulene, percent of the total oil.
+             */
+            humulene_pct?: number | null;
+            /**
+             * Format: double
+             * @description Myrcene, percent of the total oil.
+             */
+            myrcene_pct?: number | null;
+            /**
+             * Format: double
+             * @description Highest total oil, mL per 100 g.
+             */
+            total_oil_max_ml_per_100g?: number | null;
+            /**
+             * Format: double
+             * @description Lowest total oil, mL per 100 g.
+             */
+            total_oil_min_ml_per_100g?: number | null;
         };
         /** @description A hop line. */
         HopLine: {
@@ -7031,6 +7096,23 @@ export interface components {
             unit: string;
             /** @description Use of the line: the `usage` of the line; `primary` or `secondary` for a yeast. */
             usage: string;
+        };
+        /** @description A hop that the data source of the library names as a substitute. */
+        IngredientSubstitute: {
+            /**
+             * Format: uuid
+             * @description Ingredient that can take the place.
+             */
+            ingredient_id: string;
+            /** @description Its name. */
+            name: string;
+            /** @description Its origin (country or region). */
+            origin?: string | null;
+        };
+        /** @description The substitutes of an ingredient, in the order of the data source. */
+        IngredientSubstitutes: {
+            /** @description Empty when the data source names none. */
+            items: components["schemas"]["IngredientSubstitute"][];
         };
         /** @description Result of accepting. */
         InvitationAccepted: {
@@ -31364,6 +31446,109 @@ export interface operations {
             };
             /** @description Validation failed */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ingredient_substitutes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Ingredient of the shared library or of the workspace */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The substitutes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "ingredient_id": "0192f1c07a3b7000800000000000000b",
+                     *           "name": "Willamette",
+                     *           "origin": "US"
+                     *         }
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["IngredientSubstitutes"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

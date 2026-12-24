@@ -73,6 +73,8 @@ const OWNER_SEED: &[&str] = &[
     "package_types",
     // Built-in recipe templates (no `workspace_id`): read by everyone, written by the seed.
     "recipe_templates",
+    // Substitutes of library hops (no `workspace_id`): read by everyone, written by the seed.
+    "ingredient_substitutes",
 ];
 
 fn names(rows: Vec<(String,)>) -> Vec<String> {

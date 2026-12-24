@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **317** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **318** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -212,6 +212,7 @@ Ingredient library, style guides, styles and mappings between guides
 | DELETE | `/v1/workspaces/{workspace_id}/ingredients/{id}` | Deletes an ingredient of the workspace (soft delete). A shared library ingredient answers `403`. | recipe.edit |  | required |
 | GET | `/v1/workspaces/{workspace_id}/ingredients/{id}` | Reads one ingredient with its detail. |  |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/ingredients/{id}` | Changes an ingredient of the workspace. A shared library ingredient answers `403`. | recipe.edit |  | required |
+| GET | `/v1/workspaces/{workspace_id}/ingredients/{id}/substitutes` | Lists the hops that the data source of the library names as substitutes of an ingredient. A workspace ingredient has none. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/style-guides` | Lists the style guides. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/style-guides/{id}` | Reads one style guide. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/style-guides/{id}/styles` | Lists the styles of one guide. |  |  |  |

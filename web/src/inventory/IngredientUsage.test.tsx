@@ -20,8 +20,8 @@ const recipe = (id: string, name: string): api.IngredientRecipe => ({
   ],
 });
 
-function show() {
-  render(<IngredientUsage workspaceId="ws" ingredientId="ingredient-1" />);
+function show(kind = 'misc') {
+  render(<IngredientUsage workspaceId="ws" ingredientId="ingredient-1" kind={kind} />);
 }
 
 beforeEach(() => {
@@ -45,6 +45,12 @@ beforeEach(() => {
     items: [recipe('r1', 'Pale ale')],
     next_cursor: null,
   });
+  vi.mocked(api.listIngredientSubstitutes).mockResolvedValue({
+    items: [
+      { ingredient_id: 'ingredient-1', name: 'Willamette', origin: 'US' },
+      { ingredient_id: 'ingredient-2', name: 'Newport', origin: null },
+    ],
+  });
 });
 
 describe('IngredientUsage', () => {
@@ -56,6 +62,43 @@ describe('IngredientUsage', () => {
       '#/recipes/r1',
     );
     expect(screen.getByText('Dry hop 0.06 kg, Primary fermentation 2 pack')).toBeInTheDocument();
+  });
+
+  it('shows the substitutes of a hop with their stock', async () => {
+    show('hop');
+    expect(await screen.findByText('Willamette')).toBeInTheDocument();
+    expect(await screen.findByText('2.4 kg in stock')).toBeInTheDocument();
+    expect(screen.getByText('Newport').parentElement).toHaveTextContent('not in stock');
+    expect(api.getTotals).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the substitutes without a stock text when the totals fail', async () => {
+    vi.mocked(api.getTotals).mockRejectedValue(new ApiError(500, null));
+    show('hop');
+    expect(await screen.findByText('Willamette')).toBeInTheDocument();
+    expect(await screen.findByText('The stock could not be loaded.')).toBeInTheDocument();
+    expect(screen.queryByText('not in stock')).not.toBeInTheDocument();
+  });
+
+  it('says so when the source names no substitute, in Turkish too', async () => {
+    setLocale('tr');
+    vi.mocked(api.listIngredientSubstitutes).mockResolvedValue({ items: [] });
+    show('hop');
+    expect(await screen.findByText('Kaynak bu hop için ikame vermiyor.')).toBeInTheDocument();
+  });
+
+  it('tries the substitutes again after an error', async () => {
+    vi.mocked(api.listIngredientSubstitutes).mockRejectedValueOnce(new ApiError(500, null));
+    show('hop');
+    expect(await screen.findByText('The substitutes could not be loaded.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByText('Willamette')).toBeInTheDocument();
+  });
+
+  it('does not ask for substitutes of another kind', async () => {
+    show('yeast');
+    expect(await screen.findByText('2.4 kg')).toBeInTheDocument();
+    expect(api.listIngredientSubstitutes).not.toHaveBeenCalled();
   });
 
   it('reads the next page on request and keeps the first one', async () => {

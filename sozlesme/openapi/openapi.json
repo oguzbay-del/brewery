@@ -5165,13 +5165,55 @@
         "additionalProperties": false,
         "description": "Detail of a hop.",
         "properties": {
+          "alpha_max_pct": {
+            "description": "Highest alpha acid of the variety, percent.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "alpha_min_pct": {
+            "description": "Lowest alpha acid of the variety, percent.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
           "alpha_pct": {
             "description": "Alpha acid, percent.",
             "format": "double",
             "type": "number"
           },
+          "aroma": {
+            "description": "Aroma codes (up to 40), for example `grapefruit`. The text catalog names them\n(`ui.hop_aroma.<code>`).",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "beta_pct": {
             "description": "Beta acid, percent.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "caryophyllene_pct": {
+            "description": "Caryophyllene, percent of the total oil.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "farnesene_pct": {
+            "description": "Farnesene, percent of the total oil.",
             "format": "double",
             "type": [
               "number",
@@ -5187,6 +5229,38 @@
           },
           "hsi_pct": {
             "description": "Hop storage index, percent.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "humulene_pct": {
+            "description": "Humulene, percent of the total oil.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "myrcene_pct": {
+            "description": "Myrcene, percent of the total oil.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "total_oil_max_ml_per_100g": {
+            "description": "Highest total oil, mL per 100 g.",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "total_oil_min_ml_per_100g": {
+            "description": "Lowest total oil, mL per 100 g.",
             "format": "double",
             "type": [
               "number",
@@ -5735,6 +5809,48 @@
           "usage",
           "amount",
           "unit"
+        ],
+        "type": "object"
+      },
+      "IngredientSubstitute": {
+        "description": "A hop that the data source of the library names as a substitute.",
+        "properties": {
+          "ingredient_id": {
+            "description": "Ingredient that can take the place.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Its name.",
+            "type": "string"
+          },
+          "origin": {
+            "description": "Its origin (country or region).",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "ingredient_id",
+          "name"
+        ],
+        "type": "object"
+      },
+      "IngredientSubstitutes": {
+        "description": "The substitutes of an ingredient, in the order of the data source.",
+        "properties": {
+          "items": {
+            "description": "Empty when the data source names none.",
+            "items": {
+              "$ref": "#/components/schemas/IngredientSubstitute"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -61002,6 +61118,241 @@
         "x-concurrency": "none",
         "x-module": "core",
         "x-permission": "recipe.view"
+      }
+    },
+    "/v1/workspaces/{workspace_id}/ingredients/{id}/substitutes": {
+      "get": {
+        "operationId": "ingredient_substitutes",
+        "parameters": [
+          {
+            "description": "Workspace",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Ingredient of the shared library or of the workspace",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "example": {
+                  "items": [
+                    {
+                      "ingredient_id": "0192f1c07a3b7000800000000000000b",
+                      "name": "Willamette",
+                      "origin": "US"
+                    }
+                  ]
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/IngredientSubstitutes"
+                }
+              }
+            },
+            "description": "The substitutes"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "malformed_request": {
+                    "summary": "Malformed request",
+                    "value": {
+                      "code": "malformed_request",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 400,
+                      "title": "Malformed request",
+                      "type": "/errors/malformed_request"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Malformed request"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unauthenticated": {
+                    "summary": "Unauthenticated",
+                    "value": {
+                      "code": "unauthenticated",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 401,
+                      "title": "Unauthenticated",
+                      "type": "/errors/unauthenticated"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Unauthenticated"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "not_found": {
+                    "summary": "Not found",
+                    "value": {
+                      "code": "not_found",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 404,
+                      "title": "Not found",
+                      "type": "/errors/not_found"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Not found"
+          },
+          "426": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "upgrade_required": {
+                    "summary": "Upgrade required",
+                    "value": {
+                      "code": "upgrade_required",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 426,
+                      "title": "Upgrade required",
+                      "type": "/errors/upgrade_required"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Upgrade required"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "rate_limited": {
+                    "summary": "Rate limited",
+                    "value": {
+                      "code": "rate_limited",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 429,
+                      "title": "Rate limited",
+                      "type": "/errors/rate_limited"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Rate limited",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "internal": {
+                    "summary": "Internal error",
+                    "value": {
+                      "code": "internal",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 500,
+                      "title": "Internal error",
+                      "type": "/errors/internal"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Internal error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "examples": {
+                  "unavailable": {
+                    "summary": "Service unavailable",
+                    "value": {
+                      "code": "unavailable",
+                      "request_id": "0192f1c07a3b7000800000000000000a",
+                      "status": 503,
+                      "title": "Service unavailable",
+                      "type": "/errors/unavailable"
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            },
+            "description": "Service unavailable",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying",
+                "schema": {
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Lists the hops that the data source of the library names as substitutes of an ingredient. A\nworkspace ingredient has none.",
+        "tags": [
+          "library"
+        ],
+        "x-concurrency": "none",
+        "x-module": "core",
+        "x-permission": "none"
       }
     },
     "/v1/workspaces/{workspace_id}/invitations": {
