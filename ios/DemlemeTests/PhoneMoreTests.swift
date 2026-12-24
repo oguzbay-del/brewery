@@ -107,6 +107,17 @@ struct PhoneMoreTests {
         #expect(PhoneDeliveryActionPolicy.permits(operation: "device_create", for: .e30))
     }
 
+    @MainActor
+    @Test("The E62 row shows the sign-in methods and passkeys; E48 keeps the sessions")
+    func signInMethodsRow() {
+        #expect(PhoneMoreScreen.allCases.contains(.e62))
+        #expect(PhoneScreenScope.mode(for: .e62) == .full)
+        #expect(PhoneMoreText.title(.e62, locale: .en) == "Sign-in methods")
+        #expect(PhoneMoreText.title(.e62, locale: .tr) == "Giriş yöntemleri")
+        #expect(AccountLinkingScreen.phoneSections == [.email, .providers, .methods, .passkeys])
+        #expect(AccountLinkingScreen.phoneSections.isDisjoint(with: PhoneE48CompactView.sections))
+    }
+
     @Test("The More list has the E63 support row")
     func supportRowExists() {
         #expect(PhoneMoreScreen.allCases.contains(.e63))

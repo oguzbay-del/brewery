@@ -37,7 +37,7 @@ enum AccountAccessSection: CaseIterable, Sendable {
     var needsMethods: Bool { self == .methods || self == .passkeys }
 }
 
-/// E62 pane-gi. The caller supplies the provider and passkey actions (`IPadE62Route`);
+/// E62 pane-gi. The caller supplies the provider and passkey actions (`AccountLinkingScreen`);
 /// the account service keeps the token.
 struct AccountAccessView: View {
     let store: AccountAccessStore
