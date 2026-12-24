@@ -57,11 +57,19 @@ const texts = {
 } as const;
 
 for (const locale of ['tr', 'en'] as const) {
-  for (const width of [400, 1280]) {
-    test(`E60 return strip and resume card (${locale}, ${width}px)`, async ({ page }, info) => {
+  for (const { width, theme } of [
+    { width: 320, theme: 'light' },
+    { width: 400, theme: 'light' },
+    { width: 820, theme: 'high-contrast' },
+    { width: 1280, theme: 'light' },
+    { width: 1280, theme: 'dark' },
+  ]) {
+    const name = `${locale}, ${width}px, ${theme}`;
+    test(`E60 return strip and resume card (${name})`, async ({ page }, info) => {
       const text = texts[locale];
       await page.setViewportSize({ width, height: 900 });
       await stubApi(page, locale, answers);
+      await page.addInitScript((value) => localStorage.setItem('demleme.theme', value), theme);
       await page.addInitScript((key) => {
         localStorage.setItem(
           key,
@@ -92,7 +100,7 @@ for (const locale of ['tr', 'en'] as const) {
         '#/recipes/new',
       );
       expect((await strip.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
-      await prove(page, info, `e60-${locale}-${width}`);
+      await prove(page, info, `e60-${locale}-${width}-${theme}`);
 
       await strip.click();
       await expect(page).toHaveURL(/#\/batches\/b1\/brew-day$/);

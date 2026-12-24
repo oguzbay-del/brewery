@@ -307,6 +307,25 @@ export async function installRouteMocks(
       return;
     }
 
+    // E60: the strip reads the brewing batches (newest first) on each screen. This request is not
+    // the list of E11, so it does not count and is not held.
+    if (
+      url.pathname === batchBase &&
+      route.request().method() === 'GET' &&
+      url.searchParams.get('stage') === 'brewing' &&
+      url.searchParams.get('sort') === '-id'
+    ) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          items: fixture.batches.filter((batch) => batch.stage === 'brewing'),
+          next_cursor: null,
+        }),
+      });
+      return;
+    }
+
     if (url.pathname === batchBase && route.request().method() === 'GET') {
       state.batchListRequests += 1;
       if (scenario === 'list-loading') await holdResponse(state);
@@ -335,7 +354,7 @@ export async function installRouteMocks(
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({ items: [] }),
+        body: JSON.stringify({ items: [], next_cursor: null }),
       });
       return;
     }
