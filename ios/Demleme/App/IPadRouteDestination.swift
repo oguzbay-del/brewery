@@ -64,7 +64,7 @@ struct IPadRouteDestination: View {
         }
     }
 
-    /// The other screens of the recipe section (E17, E27, E52).
+    /// The other screens of the recipe section (E17, E27, E52, E53).
     @ViewBuilder
     private func otherRecipeScreen(_ live: AppLive) -> some View {
         let api = live.api
@@ -72,6 +72,8 @@ struct IPadRouteDestination: View {
         switch route {
         case .customIngredient:
             IPadE52Route(api: api, workspace: workspace)
+        case .waterReport:
+            IPadE53Route(api: api, workspace: workspace)
         case .ingredientLibrary:
             IPadE17IngredientListView(
                 editor: LiveRecipeEditorService(api: api, workspace: workspace),

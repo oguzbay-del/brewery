@@ -229,4 +229,20 @@ struct IPadQueueRouteTests {
     func cipPackagingRoute() {
         Self.check(.cipPackaging, key: "E22", section: .production, moduleID: "production")
     }
+
+    @Test("E53 water report is a recipe route with a blank entry form")
+    func waterReportRoute() {
+        Self.check(.waterReport, key: "E53", section: .recipes, moduleID: "core")
+        #expect(WaterReportDraft.blank.ions.map(\.id) == ["ca", "mg", "na", "so4", "cl", "hco3", "ph"])
+        #expect(WaterReportDraft.blank.ions.allSatisfy { $0.value.isEmpty })
+    }
+
+    @Test("The permission gate follows the codes and the mode of the server")
+    func permissionGate() {
+        let home = WorkspaceContext(id: "w", permissions: ["recipe.view"], mode: "home")
+        #expect(IPadRouteGate.gate(for: home) == .allowed)
+        #expect(IPadRouteGate.gate(for: home, permission: "recipe.view") == .allowed)
+        #expect(IPadRouteGate.gate(for: home, permission: IPadE53Route.writePermission) == .denied)
+        #expect(IPadRouteGate.gate(for: home, businessOnly: true) == .businessOnly)
+    }
 }

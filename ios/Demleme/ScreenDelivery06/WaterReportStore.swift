@@ -23,7 +23,9 @@ struct WaterProfileInput: Sendable, Equatable {
         guard !name.isEmpty else { return nil }
         var ions: [WaterIonInput] = []
         for field in draft.ions {
+            // A Turkish keyboard writes a decimal comma.
             let text = field.value.trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: ",", with: ".")
             if text.isEmpty { continue }
             guard let amount = Double(text), amount.isFinite else { return nil }
             ions.append(WaterIonInput(ion: field.id, amount: amount))
