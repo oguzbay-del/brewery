@@ -74,15 +74,16 @@ enum NotificationPreferencesAPI {
         workspaceID: String,
         client: Client
     ) async throws -> PhoneNotificationPreferences {
-        let capture = try await APIClient.capturing {
+        let capture = APIResponseCapture()
+        let output = try await APIClient.capturing(capture) {
             try await client.notificationpreference_get(
                 .init(path: .init(workspace_id: workspaceID))
             )
         }
-        guard case .ok = capture.output else {
+        guard case .ok = output, let data = capture.data else {
             throw NotificationPreferencesAPIError.unexpectedResponse
         }
-        return try JSONDecoder().decode(PhoneNotificationPreferences.self, from: capture.data)
+        return try JSONDecoder().decode(PhoneNotificationPreferences.self, from: data)
     }
 
     /// `notificationpreference_put` for one workspace. It carries no `If-Match` and no
