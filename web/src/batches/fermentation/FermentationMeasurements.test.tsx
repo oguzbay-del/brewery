@@ -97,6 +97,26 @@ beforeEach(() => {
 afterEach(() => cleanup());
 
 describe('FermentationMeasurements', () => {
+  it('writes table values in the number format of the locale', async () => {
+    api.listMeasurements.mockImplementation((_workspaceId, _batchId, query) =>
+      Promise.resolve({
+        items: query.kind === 'sg' ? [reading('one', '2026-11-29T12:00:00Z')] : [],
+        next_cursor: null,
+      }),
+    );
+    render(
+      <FermentationMeasurements
+        workspaceId="workspace-1"
+        batchId="batch-1"
+        moduleAccess="on"
+        hostWritePermission="granted"
+        labels={labels}
+        locale="tr-TR"
+      />,
+    );
+    expect(await screen.findByRole('cell', { name: '1,012' })).toBeInTheDocument();
+  });
+
   it('shows loading and empty states', async () => {
     api.listMeasurements.mockImplementation(() => new Promise(() => {}));
     const loading = renderScreen();

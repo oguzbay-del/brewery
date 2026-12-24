@@ -68,7 +68,7 @@ const answers = {
       {
         id: 'n1',
         status: 'open',
-        priority: 'high',
+        priority: 1,
         text_key: 'ui.notifications.preferences_error_title',
         params: {},
         batch_id: 'b1',
@@ -93,6 +93,7 @@ const copy = {
     loadMore: 'Load more',
     save: 'Save',
     ignore: 'Ignore',
+    critical: 'Critical',
   },
   tr: {
     create: 'Oluştur',
@@ -107,6 +108,7 @@ const copy = {
     loadMore: 'Daha fazla yükle',
     save: 'Kaydet',
     ignore: 'Yok say',
+    critical: 'Kritik',
   },
 } as const;
 
@@ -185,6 +187,7 @@ for (const locale of ['en', 'tr'] as const) {
         await page.goto('/#/notifications');
         const main = page.getByRole('main');
         await expect(main.getByRole('button', { name: text.ignore })).toBeVisible();
+        await expect(main.getByRole('definition').nth(1)).toHaveText(text.critical);
         await prove(page, testInfo, `e61-${tag}`);
       });
     });

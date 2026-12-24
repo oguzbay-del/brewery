@@ -309,7 +309,7 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E59':
       return <PackageTypesScreen workspaceId={workspaceId} canWrite={canWrite} />;
     case 'E61':
-      return <NotificationInbox workspaceId={workspaceId} />;
+      return <NotificationInbox workspaceId={workspaceId} onOpenBatch={() => go(BATCHES_HASH)} />;
     case 'E62':
       return <SecurityScreen workspaceId={workspaceId} />;
     case 'E63':

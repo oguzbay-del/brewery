@@ -37,7 +37,10 @@ const answers = {
     fermentation_snapshot: { steps: [{ name: 'Primary', temp_c: 19, days: 7 }] },
   },
   [`GET ${ws}/stock/totals`]: {
-    items: [{ ingredient_id: 'i1', ingredient_name: ingredient.name, unit: 'kg', quantity: 42.5 }],
+    items: [
+      { ingredient_id: 'i1', ingredient_name: ingredient.name, unit: 'kg', quantity: 42.5 },
+      { ingredient_id: 'i2', ingredient_name: 'Citra', unit: 'kg', quantity: -0.2 },
+    ],
     warnings: [
       { kind: 'negative_stock', ingredient_id: 'i2', ingredient_name: 'Citra', quantity: -0.2 },
     ],
@@ -60,8 +63,8 @@ const answers = {
 };
 
 const copy = {
-  en: { value: '1.048', record: 'Citra' },
-  tr: { value: '1.048', record: 'Citra' },
+  en: { value: '1.048', warning: 'Citra: -0.2 kg' },
+  tr: { value: '1,048', warning: 'Citra: -0,2 kg' },
 } as const;
 
 for (const locale of ['en', 'tr'] as const) {
@@ -84,7 +87,8 @@ for (const locale of ['en', 'tr'] as const) {
       test('E07 inventory and ingredient detail', async ({ page }, testInfo) => {
         await page.goto('/#/stock/inventory');
         const main = page.getByRole('main');
-        await expect(main.getByText(copy[locale].record).first()).toBeVisible();
+        // The warning and the total row show the same amount with its unit.
+        await expect(main.getByText(copy[locale].warning)).toHaveCount(2);
         const open = main.getByRole('button', { name: new RegExp(ingredient.name) });
         await open.click();
         await expect(main.getByRole('definition').first()).toBeVisible();

@@ -62,6 +62,14 @@ afterEach(() => {
 });
 
 describe('NotificationInbox', () => {
+  it('shows labels for the status and the priority of the API', async () => {
+    render(<NotificationInbox workspaceId="w1" />);
+    expect(await screen.findByText('Status: Open')).toBeInTheDocument();
+    expect(screen.getByText('Normal')).toBeInTheDocument();
+    expect(screen.queryByText('open')).not.toBeInTheDocument();
+    expect(screen.queryByText('2')).not.toBeInTheDocument();
+  });
+
   it('shows loading and ignores a response for the old workspace', async () => {
     let resolveOld: (value: unknown) => void = () => undefined;
     api.listNotifications.mockImplementation((workspaceId: string) => {
@@ -174,7 +182,7 @@ describe('NotificationInbox', () => {
     expect(confirm).toHaveBeenCalledWith('Approve this notification?');
     await waitFor(() => expect(screen.getByText('No current notifications.')).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'History' }));
-    await waitFor(() => expect(screen.getByText('acknowledged')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Acknowledged')).toBeInTheDocument());
   });
 
   it('does not send an unconfirmed destructive action', async () => {
@@ -265,6 +273,6 @@ describe('NotificationInbox', () => {
     await waitFor(() =>
       expect(screen.queryByText('Updating notification.')).not.toBeInTheDocument(),
     );
-    expect(screen.getByText('open')).toBeInTheDocument();
+    expect(screen.getByText('Open')).toBeInTheDocument();
   });
 });
