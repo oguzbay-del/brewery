@@ -23,6 +23,8 @@ struct ContentView: View {
     @State var invitation: InvitationLink?
     /// True while the scan screen of an App Intent request is over the present tab.
     @State private var showsScan = false
+    /// E60: the running brew day of the "back to brew day" strip.
+    @State var brewReturn = BrewReturnStore()
     /// Tells that the session ended or that another user signed in.
     let session = SessionMonitor.shared
 
@@ -96,10 +98,7 @@ struct ContentView: View {
                 WorkspaceSetupView(
                     store: WorkspaceSetupStore(service: LiveWorkspaceSetupService(workspace: live.workspace)),
                     onCreated: { context in
-                        showsEquipmentStep = PhoneFirstLaunchEquipmentStep.isOffered(
-                            isPad: isPad,
-                            mode: context.mode
-                        )
+                        showsEquipmentStep = PhoneFirstLaunchEquipmentStep.isOffered(mode: context.mode)
                         Task { await reload() }
                     }
                 )
@@ -167,6 +166,15 @@ struct ContentView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        // E60: in the sidebar header; without a sidebar at the bottom of the tab (`tabContent`).
+        .tabViewSidebarHeader {
+            if isPad { BrewReturnStrip(store: brewReturn, open: openBrewDay) }
+        }
+        .modifier(BrewReturnPolling(
+            live: live,
+            store: brewReturn,
+            isEnabled: !needsSignIn && store.access(for: AppTab.batches.moduleID) != .off
+        ))
         .tint(DemlemeColor.tint)
         .modifier(PhoneAppearanceModifier())
         .dynamicTypeSize(.xSmall ... .accessibility5)
@@ -175,9 +183,18 @@ struct ContentView: View {
         }
     }
 
+    private func openBrewDay(_ batchID: String) {
+        deepLink = .brewDay(batchID: batchID)
+    }
+
+    private func tabContent(for tab: AppTab) -> some View {
+        tabRoot(for: tab)
+            .modifier(BrewReturnInset(store: brewReturn, open: openBrewDay))
+    }
+
     /// A tab whose screen owns a `NavigationSplitView` is not wrapped in a `NavigationStack`.
     @ViewBuilder
-    private func tabContent(for tab: AppTab) -> some View {
+    private func tabRoot(for tab: AppTab) -> some View {
         if tab.ownsNavigation {
             screen(for: tab)
         } else {
@@ -280,7 +297,7 @@ extension ContentView {
     private var settings: some View {
         if UIDevice.current.userInterfaceIdiom == .phone {
             PhoneSettingsView(
-                loadSubscription: live?.subscriptionLoad ?? PhoneSubscriptionLoader.unconfigured,
+                subscription: live?.makeSubscriptionStore(),
                 loadNotificationPreferences: live?.notificationPreferencesLoad,
                 saveNotificationPreferences: live?.notificationPreferencesSave
             )

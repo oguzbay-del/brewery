@@ -44,6 +44,7 @@ struct RecipeReaderView: View {
                     RecipeFiguresPanel(figures: store.figures)
                     explanationLink
                     boilProgramLink
+                    styleGuideLink
                 }
                 ForEach(RecipeLineSection.allCases) { section in
                     let lines = store.lines(in: section)
@@ -84,6 +85,23 @@ struct RecipeReaderView: View {
                 Label(UiText.text("boil_program.title"), systemImage: "timeline.selection")
             }
             .accessibilityIdentifier("recipe_reader.boil_program")
+        }
+    }
+
+    /// E38 (`pane-sg`): the style comparison of the recipe, read only.
+    @ViewBuilder
+    private var styleGuideLink: some View {
+        if let live, let document = store.document {
+            NavigationLink {
+                PhoneE38StyleGuideView(
+                    service: LiveIPadE38StyleGuideService(api: live.api, workspace: live.workspace),
+                    recipeID: store.recipeID,
+                    document: document
+                )
+            } label: {
+                Label(UiText.text("style_comparison.title"), systemImage: "ruler")
+            }
+            .accessibilityIdentifier("recipe_reader.style_guide")
         }
     }
 

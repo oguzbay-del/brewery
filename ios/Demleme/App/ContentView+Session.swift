@@ -82,6 +82,8 @@ extension ContentView {
             forgetUser()
             session.sessionStarted()
             await reload()
+            // A purchase that could not be sent without a session goes now.
+            await live?.subscriptionSync.sessionStarted()
         }
     }
 
@@ -106,6 +108,7 @@ extension ContentView {
     private func forgetUser() {
         scanStore.signedOut()
         batchStore.signedOut()
+        brewReturn.clear()
         RetryKeys.shared.clear()
         KeychainEmailLinkRequestStore.shared.clear()
         // The alarms and the Live Activity of a brew day belong to the old user. The waiting

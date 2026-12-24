@@ -316,15 +316,6 @@ private enum PhoneScreenDefinitions {
         apiDependency: .missing("iPhone scope excluded; iPad and web only")
     )
 
-    /// Style guide comparison stays on iPad and web. The iPhone scope table lists it
-    /// under "Yok (iPad ve web)", so this key has no iPhone screen and no iPhone API.
-    static let e38 = PhoneScreenDefinition(
-        screen: .e38,
-        conceptPanel: "pane-sg",
-        mode: .outOfScope,
-        apiDependency: .existingOwner("iPad and web only (style_fit_get)")
-    )
-
     static let e46 = PhoneScreenDefinition(
         screen: .e46,
         conceptPanel: "pane-pb",
@@ -443,6 +434,17 @@ private enum PhoneScreenDefinitions {
 }
 
 private extension PhoneScreenDefinitions {
+    /// E38: the iPhone scope table of the plan lists the style guide under read only.
+    /// The recipe reader opens `PhoneE38StyleGuideView` (#1980).
+    static let e38 = PhoneScreenDefinition(
+        screen: .e38,
+        conceptPanel: "pane-sg",
+        mode: .readOnly,
+        apiDependency: .documented([
+            "style_guide_list", "style_guide_get", "style_guide_styles", "style_fit_get"
+        ])
+    )
+
     /// E64: invitation acceptance. The compact adapter `PhoneInvitationView` owns the
     /// layout. The shared invitation feature owns the token flow. The shared device
     /// PIN flow stays on iPad and web.

@@ -322,6 +322,12 @@ struct PhoneNotificationPreferencesEditor: View {
             } else if errorMessage == nil {
                 ProgressView()
                     .accessibilityIdentifier("phone.notifications.preferences.loading")
+            } else {
+                Button(UiText.text("ipad_route.retry")) {
+                    Task { await loadOnce() }
+                }
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("phone.notifications.preferences.retry")
             }
         } header: {
             Text(text.title)

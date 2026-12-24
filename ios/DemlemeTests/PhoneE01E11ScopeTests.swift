@@ -266,12 +266,12 @@ extension PhoneE01E11ScopeTests {
         )
     }
 
-    /// Issue #1277: the equipment step follows the workspace setup on the iPhone in Home mode.
+    /// Issue #1277 (iPhone) and #1978 (iPad): the equipment step follows the workspace setup in
+    /// Home mode.
     @MainActor
-    @Test func firstLaunchOffersTheEquipmentStepOnTheIPhoneInHomeMode() {
-        #expect(PhoneFirstLaunchEquipmentStep.isOffered(isPad: false, mode: "home"))
-        #expect(!PhoneFirstLaunchEquipmentStep.isOffered(isPad: false, mode: "business"))
-        #expect(!PhoneFirstLaunchEquipmentStep.isOffered(isPad: true, mode: "home"))
+    @Test func firstLaunchOffersTheEquipmentStepInHomeMode() {
+        #expect(PhoneFirstLaunchEquipmentStep.isOffered(mode: "home"))
+        #expect(!PhoneFirstLaunchEquipmentStep.isOffered(mode: "business"))
     }
 
     @Test func everyScreenUsesKnownGeneratedApiOperations() {
