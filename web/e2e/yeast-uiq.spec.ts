@@ -88,9 +88,11 @@ for (const scenario of scenarios) {
       await expect(screen.getByText(scenario.saved)).toBeVisible();
       expect(bodies).toMatchObject([{ amount_ml: 300, source_generation: 0 }]);
 
-      // The kit keeps a hidden native select for form autofill (as in screen-routes-uiq).
+      // The kit keeps a hidden native select for form autofill (as in screen-routes-uiq) and
+      // a 1 px live region that announces the typed number to screen readers.
       await page.addStyleTag({
-        content: '[data-testid="hidden-select-container"] { display: none !important; }',
+        content:
+          '[data-testid="hidden-select-container"], [data-live-announcer] { display: none !important; }',
       });
       // The click scrolled to the form; the geometry check reads the page from its top.
       await page.evaluate(() => window.scrollTo(0, 0));
