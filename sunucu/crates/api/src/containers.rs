@@ -335,6 +335,15 @@ pub struct ScanStatusBody {
     pub note: Option<String>,
 }
 
+/// A status change of one container, chosen by id (no scan).
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct ContainerStatusBody {
+    /// New status: `clean`, `out`, `dirty`, `maintenance` or `retired`. Use fill for `filled`.
+    pub status: String,
+    /// Note (up to 2000 characters). It is kept as `out_note` for `out`.
+    pub note: Option<String>,
+}
+
 /// A status change from many scans.
 #[derive(Debug, Deserialize, ToSchema)]
 pub struct BatchStatusBody {
@@ -1232,6 +1241,51 @@ pub async fn scan_status(
     Ok(concurrency::record_response(StatusCode::OK, c.version, &c))
 }
 
+/// Changes the status of one container from its detail page, without a scan. The same rules as
+/// a scan apply: the same status is a no-op, and a retired container does not change.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/containers/{id}/status",
+    tag = "containers",
+    operation_id = "container_status",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Container")
+    ),
+    request_body = ContainerStatusBody,
+    responses((status = 200, description = "The container after the change", body = Container,
+        example = json!(container_example())))
+)]
+pub async fn container_status(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+    ApiJson(body): ApiJson<ContainerStatusBody>,
+) -> ApiResult<Response> {
+    ctx.require(STATUS_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let status = parse_status(&body.status, "/status")?;
+    ensure_not_fill(status)?;
+    if status == ContainerStatus::Retired {
+        ctx.require(MANAGE_PERMISSION)?;
+    }
+    check_note(body.note.as_deref())?;
+    let mut tx = ctx.begin(&state.db).await?;
+    let result = apply_status(
+        &mut tx,
+        &ctx,
+        ws,
+        id,
+        status,
+        body.note.as_deref(),
+        None,
+    )
+    .await?;
+    tx.commit().await?;
+    let c = result.into_container();
+    Ok(concurrency::record_response(StatusCode::OK, c.version, &c))
+}
+
 /// Changes the status of many containers from many scans. Each code has its own result. A bad
 /// code does not stop the others.
 #[utoipa::path(
@@ -2108,7 +2162,11 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             .route(&format!("{WS}/containers/fill"), post(container_fill))
             .route(&format!("{WS}/package-types"), post(package_type_create))
             .route(&format!("{WS}/cip-runs"), post(cip_log_create))
-            .route(&format!("{WS}/packaging-runs"), post(packagingrun_create)),
+            .route(&format!("{WS}/packaging-runs"), post(packagingrun_create))
+            .route(
+                &format!("{WS}/packaging-runs/{{id}}/lines"),
+                post(packagingrun_line_create),
+            ),
     );
     let others = Router::new()
         .route(&format!("{WS}/containers"), get(container_list))
@@ -2117,6 +2175,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
         .route(
             &format!("{WS}/containers/{{id}}/retire"),
             post(container_retire),
+        )
+        .route(
+            &format!("{WS}/containers/{{id}}/status"),
+            post(container_status),
         )
         .route(&format!("{WS}/scan/resolve"), post(scan_resolve))
         .route(&format!("{WS}/scan/status"), post(scan_status))
@@ -2212,6 +2274,29 @@ pub struct PackagingRunBody {
     pub batch_id: Uuid,
     pub package_type_id: Uuid,
     pub planned_volume: f64,
+}
+
+/// Body of `packagingrun_line_create`.
+#[derive(Debug, Clone, Serialize, Deserialize, ToSchema)]
+pub struct PackagingRunLineBody {
+    /// Number of filled packages (1 to 10000).
+    pub quantity: i32,
+    /// Product lot code (1 to 100 characters). Default: the batch code.
+    pub lot_code: Option<String>,
+    /// Total volume of the line, L. Default: quantity times the package volume.
+    pub volume_l: Option<f64>,
+}
+
+/// One line of a packaging run. `container_fill` takes its `id`.
+#[derive(Debug, Clone, Serialize, Deserialize, FromRow, ToSchema)]
+pub struct PackagingRunLine {
+    pub id: Uuid,
+    pub run_id: Uuid,
+    pub batch_id: Uuid,
+    pub package_type_id: Uuid,
+    pub quantity: i32,
+    pub volume_l: f64,
+    pub lot_code: String,
 }
 
 const CIP_RUN_SQL: &str = "SELECT id, target_kind, target_ids, program, chemical, concentration, \
@@ -2641,6 +2726,114 @@ pub async fn packagingrun_create(
     ))
 }
 
+/// The plan of a run and the values that a new line takes from it.
+#[derive(FromRow)]
+struct RunPlanRow {
+    batch_id: Option<Uuid>,
+    package_type_id: Option<Uuid>,
+    package_volume_l: Option<f64>,
+    batch_code: Option<String>,
+}
+
+/// Adds a line to a packaging run. The batch and the package type come from the run.
+#[utoipa::path(
+    post,
+    path = "/v1/workspaces/{workspace_id}/packaging-runs/{id}/lines",
+    tag = "containers",
+    operation_id = "packagingrun_line_create",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Packaging run"),
+        ("Idempotency-Key" = String, Header, description = "Client generated key (ADR-0008 rule 6)")
+    ),
+    request_body = PackagingRunLineBody,
+    responses((status = 201, description = "The packaging run line", body = PackagingRunLine,
+        example = json!({"id": "0192f1c07a3b7000800000000000000f",
+            "run_id": "0192f1c07a3b7000800000000000000b",
+            "batch_id": "0192f1c07a3b7000800000000000000a",
+            "package_type_id": "0192f1c07a3b7000800000000000000d", "quantity": 4,
+            "volume_l": 120.0, "lot_code": "B-2026-014"})))
+)]
+pub async fn packagingrun_line_create(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+    ApiJson(body): ApiJson<PackagingRunLineBody>,
+) -> ApiResult<Response> {
+    ctx.require(STATUS_PERMISSION)?;
+    let ws = workspace(&ctx)?;
+    let user = ctx.identity.user_id;
+    let mut issues = Vec::new();
+    if !(1..=10_000).contains(&body.quantity) {
+        issues.push(FieldIssue::new("/quantity", "out_of_range"));
+    }
+    if body.volume_l.is_some_and(|v| !v.is_finite() || v <= 0.0) {
+        issues.push(FieldIssue::new("/volume_l", "invalid_value"));
+    }
+    let lot_code = body.lot_code.as_deref().map(str::trim);
+    if lot_code.is_some_and(|c| c.is_empty() || c.chars().count() > 100) {
+        issues.push(FieldIssue::new("/lot_code", "invalid_length"));
+    }
+    if !issues.is_empty() {
+        return Err(ApiError::validation(issues));
+    }
+    let mut tx = ctx.begin(&state.db).await?;
+    let plan: RunPlanRow = sqlx::query_as(
+        "SELECT r.batch_id, r.package_type_id, p.volume_l AS package_volume_l, \
+             b.code AS batch_code \
+         FROM packaging_runs r \
+         LEFT JOIN package_types p ON p.id = r.package_type_id \
+         LEFT JOIN batches b ON b.id = r.batch_id AND b.deleted_at IS NULL \
+         WHERE r.id = $1 AND r.deleted_at IS NULL FOR UPDATE OF r",
+    )
+    .bind(id)
+    .fetch_optional(&mut *tx)
+    .await?
+    .ok_or_else(not_found)?;
+    let (Some(batch_id), Some(package_type_id), Some(package_volume_l), Some(batch_code)) = (
+        plan.batch_id,
+        plan.package_type_id,
+        plan.package_volume_l,
+        plan.batch_code,
+    ) else {
+        return Err(conflict("/id", "run_without_plan"));
+    };
+    let line = PackagingRunLine {
+        id: Uuid::now_v7(),
+        run_id: id,
+        batch_id,
+        package_type_id,
+        quantity: body.quantity,
+        volume_l: body
+            .volume_l
+            .unwrap_or_else(|| f64::from(body.quantity) * package_volume_l),
+        lot_code: lot_code.map_or(batch_code, str::to_owned),
+    };
+    sqlx::query(
+        "INSERT INTO packaging_run_lines (id, workspace_id, run_id, batch_id, package_type_id, \
+             quantity, volume_l, lot_code, created_by, updated_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)",
+    )
+    .bind(line.id)
+    .bind(ws)
+    .bind(line.run_id)
+    .bind(line.batch_id)
+    .bind(line.package_type_id)
+    .bind(line.quantity)
+    .bind(line.volume_l)
+    .bind(&line.lot_code)
+    .bind(user)
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    tx.commit().await?;
+    Ok(created_response(
+        &format!("/v1/workspaces/{ws}/packaging-runs/{id}"),
+        1,
+        &line,
+    ))
+}
+
 // --- registry entry ----------------------------------------------------------------------
 
 mod spec {
@@ -2723,6 +2916,12 @@ mod spec {
             WRITE,
         ),
         file_op(
+            "container_status",
+            Some("container.status"),
+            Some(Concurrency::Append),
+            WRITE,
+        ),
+        file_op(
             "scan_status_batch",
             Some("container.status"),
             Some(Concurrency::Append),
@@ -2762,6 +2961,12 @@ mod spec {
             Some(Concurrency::Append),
             CREATE,
         ),
+        file_op(
+            "packagingrun_line_create",
+            Some("container.status"),
+            Some(Concurrency::Append),
+            CREATE,
+        ),
     ];
 }
 
@@ -2775,6 +2980,7 @@ mod spec {
         container_create,
         container_retire,
         scan_status,
+        container_status,
         scan_status_batch,
         container_fill,
         recall_containers,
@@ -2784,7 +2990,8 @@ mod spec {
         cip_log_create,
         cip_log_list,
         packagingrun_get,
-        packagingrun_create
+        packagingrun_create,
+        packagingrun_line_create
     ),
     components(schemas(
         Container,
@@ -2807,6 +3014,7 @@ mod spec {
         CreateContainers,
         ScanBody,
         ScanStatusBody,
+        ContainerStatusBody,
         BatchStatusBody,
         RetireBody,
         FillBody,
@@ -2820,7 +3028,9 @@ mod spec {
         CipRunBody,
         CipRunList,
         PackagingRun,
-        PackagingRunBody
+        PackagingRunBody,
+        PackagingRunLineBody,
+        PackagingRunLine
     )),
     tags((name = "containers", description = "Containers, scan codes, status changes, fills, recall and labels"))
 )]
