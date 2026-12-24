@@ -1,5 +1,7 @@
 # CircleCI: GitHub Actions'ın yanında ikinci CI (sahip kararı, 2026-12-24).
-# - Linux işleri (web, sunucu, denetimler): main ve is/** push'larında.
+# - denetimler (kısa): main, is/** ve linux/** push'larında.
+# - web ve sunucu (uzun): yalnız linux/** dallarında. Linux ve Mac aynı kredi havuzunu kullanır;
+#   öncelik Mac'indir.
 # - iOS işi (macOS): yalnız mac/** dallarında. Ücretsiz planda ayda yaklaşık 150 Mac dakikası var.
 #   Kullanım kuralı: gelistirme/dongu/README.md > 6.5.
 # Function ve orb yok. Pazarlama sitesi, sözleşme, terraform, compose ve kind işleri yok.
@@ -88,8 +90,8 @@ jobs:
             done
       - restore_cache:
           keys:
-            - rust-v1-{{ checksum "sunucu/Cargo.lock" }}
-            - rust-v1-
+            # target/ saklanmaz: depolama sınırını (2 GB) aşıyordu ve Mac kredisinden yiyordu.
+            - rust-v2-{{ checksum "sunucu/Cargo.lock" }}
       - run: cd sunucu && (rustup show active-toolchain || rustup toolchain install)
       - run: command -v cargo-nextest || cargo install cargo-nextest --locked
       - run: cd sunucu && cargo fmt --all -- --check
@@ -102,11 +104,10 @@ jobs:
       - run: cd sunucu && cargo clippy -p common --all-targets --features sentry -- -D warnings
       - run: cd sunucu && cargo test -p common --features sentry
       - save_cache:
-          key: rust-v1-{{ checksum "sunucu/Cargo.lock" }}
+          key: rust-v2-{{ checksum "sunucu/Cargo.lock" }}
           paths:
             - ~/.cargo/registry
             - ~/.cargo/bin/cargo-nextest
-            - sunucu/target
       - run:
           name: Test sonuç dosyaları yazıldı mı
           command: ls -l test-reports/sunucu*.xml
@@ -170,12 +171,15 @@ jobs:
 workflows:
   linux:
     jobs:
-      - web: &linux-filtre
+      - web: &linux-istek
           filters:
             branches:
-              only: [main, /is\/.*/]
-      - sunucu: *linux-filtre
-      - denetimler: *linux-filtre
+              only: [/linux\/.*/]
+      - sunucu: *linux-istek
+      - denetimler:
+          filters:
+            branches:
+              only: [main, /is\/.*/, /linux\/.*/]
   mac:
     jobs:
       - ios:
