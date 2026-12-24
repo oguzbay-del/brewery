@@ -290,3 +290,52 @@ pub fn scrub(mut event: Event<'static>) -> Option<Event<'static>> {
     }
     Some(event)
 }
+#[cfg(test)]
+mod tests {
+    use super::{FILTERED, is_secret_field, is_secret_header, mask_emails};
+
+    #[allow(clippy::unwrap_used)]
+    #[test]
+    fn mask_emails_single_address() {
+        let result = mask_emails("user@example.com logged in");
+        assert_eq!(result, format!("{FILTERED} logged in"));
+    }
+
+    #[allow(clippy::unwrap_used)]
+    #[test]
+    fn mask_emails_two_addresses() {
+        let result = mask_emails("a@alpha.example.com and b@beta.example.com done");
+        assert_eq!(result, format!("{FILTERED} and {FILTERED} done"));
+    }
+
+    #[allow(clippy::unwrap_used)]
+    #[test]
+    fn mask_emails_at_without_address() {
+        let result = mask_emails("hello @ world");
+        assert_eq!(result, "hello @ world");
+    }
+
+    #[allow(clippy::unwrap_used)]
+    #[test]
+    fn is_secret_header_upper_case() {
+        assert!(is_secret_header("AUTHORIZATION"));
+    }
+
+    #[allow(clippy::unwrap_used)]
+    #[test]
+    fn is_secret_header_not_secret() {
+        assert!(!is_secret_header("content-type"));
+    }
+
+    #[allow(clippy::unwrap_used)]
+    #[test]
+    fn is_secret_field_secret() {
+        assert!(is_secret_field("password"));
+    }
+
+    #[allow(clippy::unwrap_used)]
+    #[test]
+    fn is_secret_field_normal() {
+        assert!(!is_secret_field("username"));
+    }
+}
