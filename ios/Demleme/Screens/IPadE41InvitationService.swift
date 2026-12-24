@@ -4,6 +4,97 @@ import Foundation
 protocol IPadE41InvitationService: Sendable {
     func overview() async throws -> IPadE41InvitationSnapshot
     func create(email: String, roleID: String) async throws -> IPadE41CreatedInvitation
+    func revoke(id: String) async throws
+}
+
+struct IPadE41Role: Identifiable, Equatable, Sendable {
+    let id: String
+    let name: String
+}
+
+struct IPadE41Invitation: Identifiable, Equatable, Sendable {
+    let id: String
+    let roleID: String
+    let roleName: String?
+    let scopeKind: String?
+    let expiresAt: String?
+
+    init(
+        id: String,
+        roleID: String,
+        roleName: String? = nil,
+        scopeKind: String? = nil,
+        expiresAt: String? = nil
+    ) {
+        self.id = id
+        self.roleID = roleID
+        self.roleName = roleName
+        self.scopeKind = scopeKind
+        self.expiresAt = expiresAt
+    }
+}
+
+struct IPadE41InvitationSnapshot: Equatable, Sendable {
+    let roles: [IPadE41Role]
+    let invitations: [IPadE41Invitation]
+
+    var isEmpty: Bool {
+        roles.isEmpty && invitations.isEmpty
+    }
+}
+
+struct IPadE41CreatedInvitation: Equatable, Sendable {
+    let invitation: IPadE41Invitation
+    let emailSent: Bool
+}
+
+enum IPadE41InvitationServiceError: Error, Equatable, Sendable {
+    case noWorkspace
+    case unreadableResponse
+}
+
+struct LiveIPadE41InvitationService: IPadE41InvitationService {
+    let api: APIClient
+    let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
+
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
+        self.api = api
+        self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
+    }
+
+    func overview() async throws -> IPadE41InvitationSnapshot {
+        let workspaceID = try await requireWorkspace()
+        async let rolesData = loadRoles(workspaceID: workspaceID)
+        async let invitationsData = loadInvitations(workspaceID: workspaceID)
+        let roles = try decodeRoles(try await rolesData)
+        let invitations = try decodeInvitations(try await invitationsData, roles: roles)
+        return IPadE41InvitationSnapshot(roles: roles, invitations: invitations)
+    }
+
+    func create(email: String, roleID: String) async throws -> IPadE41CreatedInvitation {
+        let workspaceID = try await requireWorkspace()
+        let body = Components.Schemas.NewInvitation(email: email, role_id: roleID)
+        let signature = try RetryKeys.Signature(operation: "invitations_create", workspaceID: workspaceID, body: body)
+        let data: Data = try await retryKeys.perform(signature) { key in
+            try await capture {
+                // The API requires an idempotency key on this operation.
+                let output = try await APIClient.withHeaders(idempotencyKey: key) {
+                    try await api.client.invitations_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: key),
+                            body: .json(body)
+                        )
+                    )
+                }
+                guard case .created = output else { throw APIError.unexpected(status: 0) }
+            }
+        }
+        return try decodeCreated(data)
+    }
+
     func revoke(id: String) async throws {
         let workspaceID = try await requireWorkspace()
         // The answer has no body, so it does not go through `capture`.
