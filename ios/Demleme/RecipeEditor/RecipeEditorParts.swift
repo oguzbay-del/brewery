@@ -78,7 +78,7 @@ struct RecipeLineRow: View {
                 .foregroundStyle(DemlemeColor.label)
                 .frame(maxWidth: .infinity, alignment: .leading)
             if section.hasTime, let time = line.timeMin {
-                Text("\(UiText.number(time)) \(UiText.unitSymbol("min"))")
+                Text("\(UiText.number(time))\u{00A0}\(UiText.unitSymbol("min"))")
                     .font(.subheadline)
                     .foregroundStyle(DemlemeColor.label2)
             }

@@ -77,16 +77,16 @@ function lineQuantity(
   labels: RecipeScalingLabels,
 ): string {
   if (section === 'yeasts' && line.use_packages !== false && typeof line.packs === 'number') {
-    return `${line.packs} ${labels.packUnit}`;
+    return `${line.packs}\u00A0${labels.packUnit}`;
   }
   if (typeof line.amount_kg === 'number') {
     const isExtract = section === 'hops' && line.form === 'co2_extract';
-    return `${line.amount_kg} ${isExtract || (section === 'hops' && line.form === 'isomerized_extract') ? labels.literUnit : labels.kilogramUnit}`;
+    return `${line.amount_kg}\u00A0${isExtract || (section === 'hops' && line.form === 'isomerized_extract') ? labels.literUnit : labels.kilogramUnit}`;
   }
   if (typeof line.amount === 'number') {
-    return `${line.amount} ${line.is_liquid === true ? labels.literUnit : labels.kilogramUnit}`;
+    return `${line.amount}\u00A0${line.is_liquid === true ? labels.literUnit : labels.kilogramUnit}`;
   }
-  if (typeof line.packs === 'number') return `${line.packs} ${labels.packUnit}`;
+  if (typeof line.packs === 'number') return `${line.packs}\u00A0${labels.packUnit}`;
   return '';
 }
 
@@ -369,7 +369,9 @@ function RecipeScalingSheetForVersion({
             <p>
               <span>{labels.sourceVolume}</span>
               <output>
-                {source.batch_volume_l} {labels.volumeUnit}
+                {source.batch_volume_l}
+                {'\u00A0'}
+                {labels.volumeUnit}
               </output>
             </p>
             <div className="recipe-scaling__field">
@@ -456,7 +458,9 @@ function RecipeScalingSheetForVersion({
             <section className="recipe-scaling__results" aria-live="polite">
               <h3>{labels.ingredients}</h3>
               <p>
-                {currentPreview.batch_volume_l} {labels.volumeUnit}
+                {currentPreview.batch_volume_l}
+                {'\u00A0'}
+                {labels.volumeUnit}
               </p>
               {noIngredients && <StateView kind="empty" title={labels.empty} />}
               {!noIngredients &&
