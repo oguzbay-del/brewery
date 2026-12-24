@@ -231,7 +231,8 @@ async fn lock_ended_vessels(tx: &mut PgConnection, batch_id: Uuid) -> ApiResult<
 }
 
 /// Gives a restored batch its vessels back: opens again the occupancies that the deletion ended.
-/// A vessel with an open or a later occupancy stays with that one. As after a placement, the
+/// A vessel with an open or a later occupancy stays with that one, and a vessel that was cleaned
+/// after the end stays empty. As after a placement, the
 /// worker then gets the event that gives held device readings to the batch.
 async fn reopen_occupancies(
     tx: &mut PgConnection,
@@ -256,7 +257,8 @@ async fn reopen_occupancies(
              SET period = tstzrange(lower(o.period), NULL, '[)'), updated_by = $2
              WHERE o.id = $1
                AND EXISTS (SELECT 1 FROM vessels v
-                           WHERE v.id = o.vessel_id AND v.deleted_at IS NULL)
+                           WHERE v.id = o.vessel_id AND v.deleted_at IS NULL
+                             AND (v.cleaned_at IS NULL OR v.cleaned_at <= upper(o.period)))
                AND NOT EXISTS (
                    SELECT 1 FROM vessel_occupancies x
                    WHERE x.vessel_id = o.vessel_id AND x.id <> o.id AND x.status = 'actual'

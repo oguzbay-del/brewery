@@ -545,3 +545,68 @@ async fn delete_with_an_old_etag_keeps_the_vessel(pool: PgPool) {
     assert_eq!(status, StatusCode::PRECONDITION_FAILED);
     assert_eq!(open_occupancies(&pool).await, [(batch_id, fv1)]);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn restore_leaves_a_cleaned_vessel_empty(pool: PgPool) {
+    let (w, _, batch_id, fv1) = placement_world(&pool).await;
+    packaging_batch(&w, batch_id, fv1, 2).await;
+    delete_and_check(&w, batch_id).await;
+    clean(&w, fv1).await;
+    restore(&w, batch_id).await;
+    assert_eq!(open_occupancies(&pool).await, []);
+}
+
+/// An occupancy that the deletion ended appears while the restore waits for a vessel lock. Its
+/// vessel is not locked, so the restore is refused and nothing changes.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn restore_refuses_a_vessel_set_that_changed(pool: PgPool) {
+    let (w, _, batch_id, fv1) = placement_world(&pool).await;
+    packaging_batch(&w, batch_id, fv1, 2).await;
+    delete_and_check(&w, batch_id).await;
+    let fv2 = vessel(&pool, w.ws, "FV2").await;
+
+    let mut other = pool.begin().await.unwrap();
+    sqlx::query("SELECT id FROM vessels WHERE id = $1 FOR UPDATE")
+        .bind(fv1)
+        .execute(&mut *other)
+        .await
+        .unwrap();
+    sqlx::query(
+        "INSERT INTO vessel_occupancies
+             (id, workspace_id, batch_id, vessel_id, status, period, volume_l)
+         SELECT $1, workspace_id, batch_id, $2, status, period, volume_l
+         FROM vessel_occupancies WHERE batch_id = $3",
+    )
+    .bind(Uuid::now_v7())
+    .bind(fv2)
+    .bind(batch_id)
+    .execute(&mut *other)
+    .await
+    .unwrap();
+    let commit = async {
+        // Commit only when the restore waits for the lock: the order does not depend on time.
+        loop {
+            let waiting: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                 WHERE datname = current_database() AND wait_event_type = 'Lock')",
+            )
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+            if waiting {
+                break;
+            }
+            tokio::task::yield_now().await;
+        }
+        other.commit().await.unwrap();
+    };
+    let path = format!("/trash/batch/{batch_id}/restore");
+    let (reply, ()) = tokio::time::timeout(std::time::Duration::from_secs(20), async {
+        tokio::join!(post(&w, &path, json!({})), commit)
+    })
+    .await
+    .expect("the restore waits for the vessel lock");
+    assert_eq!(reply.status, StatusCode::CONFLICT, "{}", reply.body);
+    assert_eq!(reply.body["errors"][0]["code"], "vessels_changed");
+    assert_eq!(open_occupancies(&pool).await, []);
+}
