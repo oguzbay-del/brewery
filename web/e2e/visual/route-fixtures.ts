@@ -345,6 +345,16 @@ export async function installRouteMocks(
       return;
     }
 
+    // The batch summary reads the tanks of today for a batch without a tank.
+    if (url.pathname === `/v1/workspaces/${fixture.workspaceId}/tank-tour`) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ date: url.searchParams.get('date'), items: [] }),
+      });
+      return;
+    }
+
     // The batch summary also reads the batch record (stage panel and tasting note).
     const batch = fixture.batches.find((item) => url.pathname === `${batchBase}/${item.id}`);
     if (batch && route.request().method() === 'GET') {
