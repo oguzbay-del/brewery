@@ -11,6 +11,14 @@ enum IPadE39VesselMovePhase: Equatable, Sendable {
     case failed(IPadScreenFailure)
 }
 
+/// The answer of the user when a movement equals one that got no clear answer.
+enum IPadE39VesselRepeat: Sendable {
+    /// The same movement again, with the same time: the server records it one time only.
+    case retry
+    /// A separate movement, with a new time.
+    case newMovement
+}
+
 @MainActor
 @Observable
 final class IPadE39VesselMoveStore {
@@ -18,6 +26,8 @@ final class IPadE39VesselMoveStore {
     /// The last refused or unanswered movement. The form stays open.
     private(set) var notice: TankWriteFailure?
     private(set) var canRecord = true
+    /// A movement that waits for `IPadE39VesselRepeat`. Nothing is sent before the answer.
+    private(set) var repeatQuestion: IPadE39VesselMoveRequest?
 
     @ObservationIgnored private let service: any IPadE39VesselMoveService
     @ObservationIgnored private var generation = 0
@@ -61,6 +71,7 @@ final class IPadE39VesselMoveStore {
         let current = generation
         phase = .loading
         notice = nil
+        repeatQuestion = nil
         do {
             canRecord = await service.canRecord()
             let snapshot = try await service.load()
@@ -81,17 +92,23 @@ final class IPadE39VesselMoveStore {
         from fromID: String,
         to toID: String,
         amountL: Double,
-        kind: IPadE39VesselMoveKind = .transfer
+        kind: IPadE39VesselMoveKind = .transfer,
+        repeating: IPadE39VesselRepeat? = nil
     ) async {
         guard canRecord, fromID != toID, amountL > 0 else { return }
         guard case let .ready(currentSnapshot) = phase else { return }
+
+        let request = IPadE39VesselMoveRequest(fromVesselID: fromID, toVesselID: toID, amountL: amountL, kind: kind)
+        // The tank list cannot show that an earlier movement is recorded: only the user knows.
+        repeatQuestion = unanswered[request] != nil && repeating == nil ? request : nil
+        guard repeatQuestion == nil else { return }
+        if repeating == .newMovement { unanswered[request] = nil }
 
         generation += 1
         let current = generation
         phase = .submitting(currentSnapshot)
         notice = nil
 
-        let request = IPadE39VesselMoveRequest(fromVesselID: fromID, toVesselID: toID, amountL: amountL, kind: kind)
         let occurredAt = unanswered[request] ?? now()
         unanswered[request] = occurredAt
 
@@ -108,6 +125,11 @@ final class IPadE39VesselMoveStore {
             guard current == generation else { return }
             apply(error)
         }
+    }
+
+    /// The user closed the question. The kept time stays.
+    func cancelRepeat() {
+        repeatQuestion = nil
     }
 
     func dismissSuccess() {

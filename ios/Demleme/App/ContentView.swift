@@ -21,8 +21,8 @@ struct ContentView: View {
     @State var showsEquipmentStep = false
     /// E64: the invitation of a `/invite` universal link.
     @State var invitation: InvitationLink?
-    /// Counts the App Intent requests for the scan screen. A new value gives a new Home stack.
-    @State private var scanOpens = 0
+    /// True while the scan screen of an App Intent request is over the present tab.
+    @State private var showsScan = false
     /// Tells that the session ended or that another user signed in.
     let session = SessionMonitor.shared
 
@@ -61,6 +61,16 @@ struct ContentView: View {
     /// True when the signed-in user has no workspace yet (T3.7). Fixtures and previews never show it.
     private var needsWorkspaceSetup: Bool {
         live != nil && store.phase == .noWorkspace
+    }
+
+    /// What a waiting scan request must know. The modules state tells if there is a session.
+    private var scanGate: ScanGate {
+        ScanGate(
+            isPending: ScanLaunch.shared.isPending,
+            isShellReady: store.phase != .idle && store.phase != .loading
+                && !needsSignIn && !needsWorkspaceSetup && !showsEquipmentStep,
+            isModuleOff: store.access(for: "production") == .off
+        )
     }
 
     var body: some View {
@@ -113,8 +123,15 @@ struct ContentView: View {
         }
         // The app URL scheme. SwiftUI can also send a universal link here.
         .onOpenURL(perform: openURL)
-        // App Intents (#391). `initial` takes a request that started the app.
-        .onChange(of: ScanLaunch.shared.isPending, initial: true) { openRequestedScan() }
+        // App Intents (#391).
+        .modifier(ScanCover(
+            gate: scanGate,
+            isShown: $showsScan,
+            yields: needsSignIn || deepLink != nil || invitation != nil,
+            store: scanStore,
+            batch: batchStore,
+            modules: store
+        ))
         .modifier(DeepLinkCover(live: live, link: $deepLink))
         .modifier(InvitationCover(api: live?.api, link: $invitation, isSignedOut: needsSignIn) {
             Task { await reload() }
@@ -164,19 +181,7 @@ struct ContentView: View {
                 screen(for: tab)
                     .navigationTitle(UiText.text(tab.titleKey))
             }
-            // A scan request goes back to the scan screen from a pushed screen of Home.
-            .id(tab == .home ? scanOpens : 0)
         }
-    }
-
-    /// Selects the scan screen on Home. This changes the selected tab only, so the sign-in
-    /// gate stays in front when there is no session.
-    private func openRequestedScan() {
-        guard ScanLaunch.shared.take() else { return }
-        deepLink = nil
-        scanStore.reset()
-        tabRaw = AppTab.home.rawValue
-        scanOpens += 1
     }
 
     /// Home: the app name and the scan screen. Scanning reads data only, so a read-only
