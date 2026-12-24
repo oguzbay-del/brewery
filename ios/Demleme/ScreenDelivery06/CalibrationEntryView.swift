@@ -1,7 +1,8 @@
 import SwiftUI
 
-/// E54 (`pane-cl`): the user selects a profile and types measured brews. The server
-/// proposes an efficiency; `CalibrationScreen` shows it and applies it on request.
+/// E54 (`pane-cl`): the user selects a profile. The server suggestion for it is the only value
+/// that the user can accept. Measured brews give the brewhouse yield as information;
+/// `CalibrationScreen` shows it and writes nothing.
 struct CalibrationEntryView: View {
     private struct ProposalRequest: Identifiable {
         let id = UUID()
@@ -14,6 +15,7 @@ struct CalibrationEntryView: View {
 
     @State private var store: CalibrationEntryStore
     @State private var request: ProposalRequest?
+    @State private var suggestion: CalibrationSuggestionModel?
 
     init(api: APIClient, workspace: WorkspaceResolver) {
         self.api = api
@@ -27,6 +29,16 @@ struct CalibrationEntryView: View {
             .navigationTitle(UiText.text("calibration.title"))
             .accessibilityIdentifier("screen.e54.entry")
             .task { await store.reload() }
+            .task(id: store.selectedID) { await loadSuggestion() }
+            .refreshable {
+                await store.reload()
+                await suggestion?.load()
+            }
+            // The picker shows the efficiency of the profile: read it again after an accept.
+            .onChange(of: suggestion?.notice) { _, notice in
+                if notice == .updated { Task { await store.reload() } }
+            }
+            .modifier(CalibrationConfirmation(model: suggestion))
             .sheet(
                 item: $request,
                 onDismiss: { Task { await store.reload() } },
@@ -64,6 +76,15 @@ struct CalibrationEntryView: View {
                 }
                 .accessibilityIdentifier("e54.equipment")
             }
+            if let suggestion {
+                CalibrationSuggestionSection(
+                    model: suggestion, idPrefix: "e54", emptyText: UiText.text("calibration.empty")
+                )
+            }
+            Section(UiText.text("calibration.brewhouse_yield")) {
+                Text(UiText.text("calibration.brewhouse_note"))
+                    .foregroundStyle(DemlemeColor.label2)
+            }
             ForEach($store.rows) { $row in
                 Section(UiText.text("calibration.brew")) {
                     field("calibration.wort_volume", text: $row.volume)
@@ -76,7 +97,7 @@ struct CalibrationEntryView: View {
                 Button(UiText.text("calibration.add_brew")) { store.addRow() }
                     .disabled(store.rows.count >= CalibrationEntryStore.maxRows)
                     .accessibilityIdentifier("e54.add_brew")
-                Button(UiText.text("calibration.propose"), action: propose)
+                Button(UiText.text("calibration.brewhouse_propose"), action: propose)
                     .buttonStyle(.gristoraPrimary)
                     .disabled(store.observations == nil || store.selectedID.isEmpty)
                     .accessibilityIdentifier("e54.propose")
@@ -95,6 +116,21 @@ struct CalibrationEntryView: View {
         request = ProposalRequest(equipmentID: store.selectedID, observations: observations)
     }
 
+    private func loadSuggestion() async {
+        let equipmentID = store.selectedID
+        guard !equipmentID.isEmpty else {
+            suggestion = nil
+            return
+        }
+        if suggestion?.subject != CalibrationSubject.equipment(equipmentID) {
+            suggestion = CalibrationSuggestionModel(
+                subject: .equipment(equipmentID),
+                service: LiveCalibrationSuggestionService(api: api, workspace: workspace)
+            )
+        }
+        await suggestion?.load()
+    }
+
     private func proposalSheet(_ request: ProposalRequest) -> some View {
         NavigationStack {
             CalibrationScreen(
@@ -102,6 +138,12 @@ struct CalibrationEntryView: View {
                     equipmentID: request.equipmentID,
                     service: LiveCalibrationService(
                         api: api, workspace: workspace, observations: request.observations
+                    )
+                ),
+                copy: .init(
+                    rule: DeliveryText(
+                        key: "calibration.brewhouse_note",
+                        fallback: "This is not the recipe efficiency. It does not change the equipment profile."
                     )
                 )
             )

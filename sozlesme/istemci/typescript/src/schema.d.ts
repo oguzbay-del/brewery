@@ -7039,6 +7039,12 @@ export interface components {
         };
         /** @description Body of `POST /v1/me/identities`. */
         LinkIdentityRequest: {
+            /**
+             * @description E-mail: the address that the user asked the link for. When the address of the token is a
+             *     different one, the request fails (`422`, `/expected_email` `email_mismatch`) and nothing
+             *     is linked. The token is used up.
+             */
+            expected_email?: string | null;
             /** @description Apple and Google: the fresh ID token. */
             id_token?: string | null;
             /** @description Apple and Google: the raw nonce from `POST /v1/auth/nonce`. */

@@ -72,7 +72,7 @@ struct OperatorView: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     struct Copy: Sendable {
-        let title = DeliveryText(key: "operator.title", fallback: "Operator view")
+        var title = DeliveryText(key: "operator.title", fallback: "Operator view")
         let alerts = DeliveryText(key: "operator.alerts", fallback: "Alerts")
         let acknowledge = DeliveryText(key: "operator.acknowledge", fallback: "Acknowledge")
         let acknowledged = DeliveryText(key: "operator.acknowledged", fallback: "Acknowledged")
@@ -81,6 +81,13 @@ struct OperatorView: View {
         let loading = DeliveryText(key: "operator.loading", fallback: "Loading")
         let empty = DeliveryText(key: "operator.empty", fallback: "No production board")
         let failure = DeliveryText(key: "operator.failure", fallback: "Could not load the production board")
+
+        /// E09 (`pane-pr`) shows the same board with its own title.
+        static var productionBoard: Copy {
+            var copy = Copy()
+            copy.title = DeliveryText(key: "production_board.title", fallback: "Production board")
+            return copy
+        }
     }
 
     init(
@@ -234,24 +241,27 @@ struct LiveOperatorBoardScreen: View {
     let api: APIClient
     let workspaceID: String
     let operatorName: String
+    var copy = OperatorView.Copy()
 
     var body: some View {
-        WorkspaceBoard(api: api, workspaceID: workspaceID, operatorName: operatorName)
+        WorkspaceBoard(api: api, workspaceID: workspaceID, operatorName: operatorName, copy: copy)
             .id(workspaceID)
     }
 
     private struct WorkspaceBoard: View {
         @State private var store: OperatorStore
+        private let copy: OperatorView.Copy
 
         @MainActor
-        init(api: APIClient, workspaceID: String, operatorName: String) {
+        init(api: APIClient, workspaceID: String, operatorName: String, copy: OperatorView.Copy) {
+            self.copy = copy
             _store = State(initialValue: OperatorStore(
                 service: OperatorBoardLiveService(api: api, workspaceID: workspaceID, operatorName: operatorName)
             ))
         }
 
         var body: some View {
-            OperatorScreen(store: store, liveRefresh: true)
+            OperatorScreen(store: store, copy: copy, liveRefresh: true)
         }
     }
 }

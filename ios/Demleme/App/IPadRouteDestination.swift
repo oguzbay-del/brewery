@@ -290,47 +290,23 @@ enum IPadAccountDeletionLink {
 /// E62 (`pane-sec`): sign-in methods, passkeys and sessions, with the E48 account
 /// deletion entry (`pane-ac`), through the live account services.
 private struct IPadE62Route: View {
-    @State private var store: AccountAccessStore
-    @State private var ceremonies: SystemSignInCeremonies
-    private let api: APIClient
-
-    init(api: APIClient) {
-        self.api = api
-        _store = State(initialValue: AccountAccessStore.live(api: api))
-        _ceremonies = State(initialValue: SystemSignInCeremonies())
-    }
+    let api: APIClient
 
     var body: some View {
-        AccountAccessView(
-            store: store,
-            text: .catalog(),
-            emailToken: nil,
-            deviceName: nil,
-            startProvider: { provider in
-                Task { await store.linkProvider(provider, ceremonies: ceremonies) }
-            },
-            startPasskey: {
-                Task { await store.addPasskey(ceremonies: ceremonies, name: UIDevice.current.name) }
-            },
-            removePasskey: { passkey in
-                Task { await store.removePasskey(passkey, ceremonies: ceremonies) }
-            },
-            // The app has no Google sign-in (no client id, no SDK), so it offers no Google link.
-            providers: [.apple]
-        )
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    AccountDeletionView(store: .live(api: api))
-                } label: {
-                    Label(
-                        IPadAccountDeletionLink.title(),
-                        systemImage: IPadAccountDeletionLink.systemImage
-                    )
+        AccountLinkingScreen(api: api)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        AccountDeletionView(store: .live(api: api))
+                    } label: {
+                        Label(
+                            IPadAccountDeletionLink.title(),
+                            systemImage: IPadAccountDeletionLink.systemImage
+                        )
+                    }
+                    .accessibilityIdentifier(IPadAccountDeletionLink.identifier)
                 }
-                .accessibilityIdentifier(IPadAccountDeletionLink.identifier)
             }
-        }
     }
 }
 
@@ -357,6 +333,8 @@ private struct IPadE63Route: View {
 struct IPadE55Route: View {
     let api: APIClient
     let workspace: WorkspaceResolver
+    /// E09 sets the production board copy. E55 keeps the operator view copy.
+    var copy = OperatorView.Copy()
 
     @State private var workspaceID: String?
     @State private var didResolve = false
@@ -364,7 +342,7 @@ struct IPadE55Route: View {
     var body: some View {
         Group {
             if let workspaceID {
-                LiveOperatorBoardScreen(api: api, workspaceID: workspaceID, operatorName: "")
+                LiveOperatorBoardScreen(api: api, workspaceID: workspaceID, operatorName: "", copy: copy)
             } else if didResolve {
                 ContentUnavailableView(RecipeBatchRouteText.unavailable, systemImage: "icloud.slash")
                     .accessibilityIdentifier("ipad_route.e55.unavailable")

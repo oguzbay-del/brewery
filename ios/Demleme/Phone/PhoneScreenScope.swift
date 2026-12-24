@@ -140,13 +140,13 @@ private enum PhoneScreenDefinitions {
     )
 
     /// E15 batch summary. It owns the E54 calibration suggestion (`pane-cl`) accept
-    /// action. The user confirms before the host calls `equipment_calibrate`.
+    /// action. The user confirms before the host calls `equipment_update`.
     static let e15 = PhoneScreenDefinition(
         screen: .e15,
         conceptPanel: "pane-bs",
         mode: .shortActions,
         apiDependency: .partial(
-            operations: ["batch_summary", "equipment_calibrate"],
+            operations: ["batch_summary", "batch_calibration_suggestion", "equipment_update"],
             missing: ["tasting note write"]
         )
     )
@@ -400,9 +400,9 @@ private enum PhoneScreenDefinitions {
         apiDependency: .documented(["notification_list", "notification_action"])
     )
 
-    /// E62: sign-in and account linking. The compact adapter `PhoneSignInView` owns
-    /// the layout. The host owns the real Store and the auth flow. Google sign-in
-    /// uses the system browser session. This entry lists the server operations only.
+    /// E62: sign-in and account linking. The app shows `SignInGateView` before a session and
+    /// `AccountLinkingScreen` in the More list after it. This entry lists the server
+    /// operations only.
     static let e62 = PhoneScreenDefinition(
         screen: .e62,
         conceptPanel: "pane-gi",

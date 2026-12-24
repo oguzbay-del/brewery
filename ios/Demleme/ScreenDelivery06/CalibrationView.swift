@@ -7,6 +7,8 @@ struct CalibrationMetric: Identifiable, Sendable, Equatable {
     let observations: [String]
     let status: DeliveryText
     let included: Bool
+    /// Label of `currentValue`; `nil` when the value is the profile value.
+    var valueTitle: DeliveryText?
 }
 
 struct CalibrationSuggestion: Identifiable, Sendable, Equatable {
@@ -41,7 +43,7 @@ struct CalibrationView: View {
         let loading = DeliveryText(key: "calibration.loading", fallback: "Loading the profile")
         let empty = DeliveryText(key: "calibration.empty", fallback: "No calibration suggestion")
         let failure = DeliveryText(key: "calibration.failed", fallback: "The profile did not load")
-        let rule = DeliveryText(
+        var rule = DeliveryText(
             key: "calibration.approval_rule",
             fallback: "Only the server can apply a suggestion. The equipment profile changes after approval."
         )
@@ -55,7 +57,9 @@ struct CalibrationView: View {
                         .font(.title2.bold())
                         .fixedSize(horizontal: false, vertical: true)
                     metricSection
-                    suggestionSection
+                    if !model.suggestions.isEmpty {
+                        suggestionSection
+                    }
                     Callout(tone: .info, title: copy.rule.localized())
                 }
             }
@@ -76,7 +80,7 @@ struct CalibrationView: View {
                             .font(.caption.weight(.semibold))
                             .foregroundStyle(metric.included ? DemlemeColor.label2 : DemlemeColor.yellow)
                     }
-                    LabeledContent(copy.current.localized(), value: metric.currentValue)
+                    LabeledContent((metric.valueTitle ?? copy.current).localized(), value: metric.currentValue)
                     DeliveryObservationStrip(values: metric.observations, included: metric.included)
                 }
                 .padding(DemlemeMetric.space3)

@@ -50,7 +50,11 @@ struct RecipeReaderView: View {
                     if !lines.isEmpty {
                         Section(RecipeEditorText.catalog(section.titleKey)) {
                             ForEach(lines) { line in
-                                RecipeLineRow(section: section, line: line)
+                                RecipeLineRow(
+                                    section: section,
+                                    line: line,
+                                    sharePct: store.share(of: line, in: section)
+                                )
                             }
                         }
                     }

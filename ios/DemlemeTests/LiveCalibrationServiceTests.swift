@@ -38,9 +38,6 @@ private actor CalibrationTransport: ClientTransport {
                 ifMatch: request.headerFields[HTTPField.Name("If-Match")!]
             )
         )
-        if request.method == .patch {
-            return (response, HTTPBody(Self.equipment(efficiency: 74, version: 4)))
-        }
         return (response, HTTPBody(Self.answer))
     }
 
@@ -71,8 +68,8 @@ struct LiveCalibrationServiceTests {
         wortVolumeL: 20, wortExtractP: 12.5, maltKg: 4.5, measuredHot: false
     )
 
-    @Test("The proposal comes from the server and apply writes it with If-Match")
-    func proposeAndApply() async throws {
+    @Test("The brewhouse yield is information: it never changes the profile")
+    func manualMeasurementWritesNothing() async throws {
         let transport = CalibrationTransport()
         let api = APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
         let service = LiveCalibrationService(
@@ -80,17 +77,20 @@ struct LiveCalibrationServiceTests {
         )
         let id = "0192f1c0-7a3b-7000-8000-00000000000e"
         let snapshot = try await service.snapshot(equipmentID: id)
-        let suggestion = try #require(snapshot.suggestions.first)
-        #expect(suggestion.suggestedValue == LiveCalibrationService.percent(74))
+        #expect(snapshot.suggestions.isEmpty)
+        #expect(snapshot.metrics.first?.id == "brewhouse_yield")
+        #expect(snapshot.metrics.first?.currentValue == LiveCalibrationService.percent(74))
         #expect(snapshot.metrics.first?.observations.count == 1)
-        let applied = try await service.apply(suggestion: suggestion, equipmentID: id)
-        #expect(applied.suggestions.isEmpty)
-        #expect(applied.metrics.first?.currentValue == LiveCalibrationService.percent(74))
+        let forged = CalibrationSuggestion(
+            id: "efficiency", title: DeliveryText(key: "calibration.efficiency", fallback: "Efficiency"),
+            summary: "", currentValue: "72 %", suggestedValue: "74 %", effects: []
+        )
+        await #expect(throws: CalibrationServiceError.self) {
+            _ = try await service.apply(suggestion: forged, equipmentID: id)
+        }
         let writes = await transport.writes
-        #expect(writes.map(\.method) == ["POST", "PATCH"])
+        #expect(writes.map(\.method) == ["POST"])
         #expect(writes.first?.body.contains("\"wort_volume_l\"") == true)
-        #expect(writes.last?.body.contains("\"efficiency_pct\"") == true)
-        #expect(writes.last?.ifMatch == "\"3\"")
     }
 
     @Test("A form row needs three numbers above zero; a decimal comma is accepted")

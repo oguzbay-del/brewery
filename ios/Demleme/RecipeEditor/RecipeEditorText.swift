@@ -13,6 +13,13 @@ enum RecipeEditorText {
         return UiText.text("recipe_editor.\(key)", locale: locale, fallback: table[key] ?? key)
     }
 
+    /// The share with one decimal and the percent sign, in the form of the locale.
+    static func share(_ share: Double, locale: KatalogLocale = .device) -> String {
+        (share / 100).formatted(
+            .percent.precision(.fractionLength(1)).locale(Locale(identifier: locale.rawValue))
+        )
+    }
+
     /// The line name, or the catalog text for a line without a name.
     static func lineName(_ line: RecipeLine) -> String {
         line.name.isEmpty ? catalog("recipe_reader.unnamed_ingredient") : line.name

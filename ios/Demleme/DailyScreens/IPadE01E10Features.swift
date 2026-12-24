@@ -22,7 +22,7 @@ struct IPadE01E10FeaturePane: View {
         } else if screen == .e07 {
             NavigationStack { StockShoppingView(live: live) }
         } else if screen == .e09 {
-            IPadE55Route(api: live.api, workspace: live.workspace)
+            IPadE55Route(api: live.api, workspace: live.workspace, copy: .productionBoard)
         } else if screen == .e03, let recordID {
             BoilProgramView(
                 service: LiveBoilProgramService(api: live.api, workspace: live.workspace),

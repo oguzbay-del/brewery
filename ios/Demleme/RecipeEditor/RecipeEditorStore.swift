@@ -44,6 +44,8 @@ final class RecipeEditorStore {
     private(set) var approvedVersionID: String?
     private(set) var document: RecipeVersionDocument?
     private(set) var figures: [RecipeFigure] = []
+    /// Share of each fermentable line in the grain bill, by line id. From the server calculation.
+    private var shares: [String: Double] = [:]
     private(set) var access = RecipeEditorAccess.none
     private(set) var isLocked = false
     /// The draft lines with the local changes. Equal to the document lines when nothing changed.
@@ -83,6 +85,12 @@ final class RecipeEditorStore {
     var isBusy: Bool { writeState == .saving || writeState == .publishing }
 
     func lines(in section: RecipeLineSection) -> [RecipeLine] { lines[section] ?? [] }
+
+    /// The share of a line in the grain bill, percent. `nil` while local changes are not saved: the
+    /// server calculated the shares for the saved amounts.
+    func share(of line: RecipeLine, in section: RecipeLineSection) -> Double? {
+        section == .fermentables && !hasChanges ? shares[line.id] : nil
+    }
 
     // MARK: - Loading
 
@@ -266,6 +274,7 @@ final class RecipeEditorStore {
         document = version
         lines = version.lines
         figures = version.storedFigures
+        shares = version.fermentableShares
     }
 
     /// A published version shows its stored summary. A draft asks the server to calculate.
@@ -274,9 +283,12 @@ final class RecipeEditorStore {
         guard let document else { return }
         if !document.isDraft, !document.storedFigures.isEmpty {
             figures = document.storedFigures
+            shares = document.fermentableShares
             return
         }
-        figures = (try? await service.calculate(versionID: document.id)) ?? []
+        let calculation = try? await service.calculate(versionID: document.id)
+        figures = calculation?.figures ?? []
+        shares = calculation?.fermentableShares ?? [:]
     }
 
     private static func writeError(_ error: any Error) -> WriteState {
