@@ -7,7 +7,7 @@ mod support;
 
 use axum::http::StatusCode;
 use chrono::{DateTime, Duration, Utc};
-use domain::{World, call_as, ipa, post, published_recipe, world};
+use domain::{World, call_as, get, ipa, post, post_with, published_recipe, world};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -51,6 +51,10 @@ async fn placement_world(pool: &PgPool) -> (World, Value, Uuid, Uuid) {
     .execute(pool)
     .await
     .unwrap();
+    // The cleaning run of the closed batch tests needs `container.status`.
+    let mut admin = domain::ALL.to_vec();
+    admin.push("container.status");
+    w.auth.add(w.admin, w.ws, &admin);
     w.auth.add(w.other, w.ws, &["recipe.view"]);
     let (_, version) = published_recipe(&w, ipa()).await;
     let version = json!(version);
@@ -241,4 +245,103 @@ async fn placement_does_not_cross_workspaces(pool: PgPool) {
         assert_eq!(reply.status, StatusCode::NOT_FOUND, "{}", reply.body);
     }
     assert_eq!(occupancies(&pool).await, 0);
+}
+
+/// Moves the batch through `stages`, one transition for each.
+async fn transition(w: &World, batch_id: Uuid, stages: &[&str]) {
+    let path = format!("/batches/{batch_id}");
+    for stage in stages {
+        let etag = get(w, &path).await.header("etag").to_owned();
+        let reply = post_with(
+            w,
+            &format!("{path}/transitions"),
+            json!({"to_stage": stage}),
+            &[("if-match", &etag)],
+        )
+        .await;
+        assert_eq!(reply.status, StatusCode::OK, "{stage}: {}", reply.body);
+    }
+}
+
+async fn clean(w: &World, vessel_id: Uuid) {
+    let now = Utc::now();
+    let run = post(
+        w,
+        "/cip-runs",
+        json!({"target_kind": "vessel", "target_ids": [vessel_id], "program": "caustic-rinse",
+            "started_at": now, "ended_at": now, "result": "pass"}),
+    )
+    .await;
+    assert_eq!(run.status, StatusCode::CREATED, "{}", run.body);
+}
+
+/// For each occupancy of the batch: whether it ends at the close time of the batch.
+async fn ends(pool: &PgPool, batch_id: Uuid) -> Vec<Option<bool>> {
+    sqlx::query_scalar(
+        "SELECT upper(o.period) = b.completed_at
+         FROM vessel_occupancies o JOIN batches b ON b.id = o.batch_id
+         WHERE o.batch_id = $1 ORDER BY lower(o.period), o.vessel_id",
+    )
+    .bind(batch_id)
+    .fetch_all(pool)
+    .await
+    .unwrap()
+}
+
+/// The next batch gets the vessel after a cleaning, and not before it.
+async fn next_batch_after_cleaning(w: &World, version: &Value, vessel_id: Uuid) {
+    let next = batch(w, version).await;
+    let path = format!("/vessels/{vessel_id}/placements");
+    let dirty = post(w, &path, body(next, 20.0, Utc::now())).await;
+    assert_eq!(dirty.status, StatusCode::CONFLICT, "{}", dirty.body);
+    assert_eq!(dirty.body["errors"][0]["code"], "vessel_not_clean");
+    clean(w, vessel_id).await;
+    let placed = post(w, &path, body(next, 20.0, Utc::now())).await;
+    assert_eq!(placed.status, StatusCode::CREATED, "{}", placed.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn completed_batch_frees_the_vessel(pool: PgPool) {
+    let (w, version, batch_id, fv1) = placement_world(&pool).await;
+    let at = Utc::now() - Duration::hours(2);
+    let path = format!("/vessels/{fv1}/placements");
+    let placed = post(&w, &path, body(batch_id, 50.0, at)).await;
+    assert_eq!(placed.status, StatusCode::CREATED, "{}", placed.body);
+
+    let stages = ["brewing", "fermenting", "conditioning", "packaging"];
+    transition(&w, batch_id, &stages).await;
+    assert_eq!(ends(&pool, batch_id).await, [None]);
+    transition(&w, batch_id, &["completed"]).await;
+    assert_eq!(ends(&pool, batch_id).await, [Some(true)]);
+
+    next_batch_after_cleaning(&w, &version, fv1).await;
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn cancelled_batch_frees_each_vessel_once(pool: PgPool) {
+    let (w, version, batch_id, fv1) = placement_world(&pool).await;
+    let fv2 = vessel(&pool, w.ws, "FV2").await;
+    let at = Utc::now() - Duration::hours(3);
+    let path = format!("/vessels/{fv1}/placements");
+    let placed = post(&w, &path, body(batch_id, 50.0, at)).await;
+    assert_eq!(placed.status, StatusCode::CREATED, "{}", placed.body);
+    // The split ends one occupancy and opens two.
+    let split = post(
+        &w,
+        &format!("/vessels/{fv1}/transfers"),
+        json!({"target_vessel_id": fv2, "volume_l": 20, "kind": "split",
+            "occurred_at": at + Duration::hours(1)}),
+    )
+    .await;
+    assert_eq!(split.status, StatusCode::CREATED, "{}", split.body);
+
+    transition(&w, batch_id, &["cancelled"]).await;
+    // The occupancy that the transfer ended keeps its end.
+    assert_eq!(
+        ends(&pool, batch_id).await,
+        [Some(false), Some(true), Some(true)]
+    );
+
+    next_batch_after_cleaning(&w, &version, fv1).await;
+    next_batch_after_cleaning(&w, &version, fv2).await;
 }

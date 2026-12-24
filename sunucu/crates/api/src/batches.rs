@@ -1,7 +1,7 @@
 //! Batches (T2.22, ADR-0007 section 3 "Parti ve demleme günü").
 //!
-//! A batch starts from an `approved` recipe version (also in Home mode; the database trigger
-//! `batches_check_version` enforces it). The server writes the steps of the brew day from the
+//! A batch starts from an `approved` or `released` recipe version (also in Home mode). The
+//! database trigger `batches_check_version` also refuses a version that is not published. The server writes the steps of the brew day from the
 //! recipe. The client records the actual amounts, the step times and the measurements. A
 //! measurement carries a client UUID: the same measurement sent two times gives one record.
 //! A measurement may name a brew day package (`brew_day.rs`); the server then checks the package.
@@ -38,6 +38,7 @@ use crate::{
     },
     concurrency::{self, Concurrency, check_if_match},
     context::RequestContext,
+    dashboard_views::require_business,
     error::{ApiError, ApiJson, ApiQuery, ApiResult, ErrorCode, FieldIssue, MergePatch},
     library::{created_response, id_cursor, issue, merge, not_found, paging, workspace},
     notifications,
@@ -333,7 +334,7 @@ pub struct NewMeasurements {
 #[derive(Debug, Default, Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
 pub struct NewBatch {
-    /// An `approved` version.
+    /// An `approved` or `released` version.
     pub recipe_version_id: Uuid,
     /// Name.
     pub name: Option<String>,
@@ -600,7 +601,7 @@ pub async fn batch_list(
     )))
 }
 
-/// Starts a batch from an approved recipe version and writes its steps.
+/// Starts a batch from an approved or released recipe version and writes its steps.
 #[utoipa::path(
     post,
     path = "/v1/workspaces/{workspace_id}/batches",
@@ -646,7 +647,7 @@ pub async fn batch_create(
     .await?;
     let (status, engine_version, version_equipment) =
         status.ok_or_else(|| issue("/recipe_version_id", "not_found"))?;
-    if status != "approved" {
+    if !matches!(status.as_str(), "approved" | "released") {
         return Err(conflict("/recipe_version_id", "version_not_approved"));
     }
     let v = version_json(&mut tx, new.recipe_version_id).await?;
@@ -922,6 +923,40 @@ fn next_stage(from: &str) -> Option<&'static str> {
     })
 }
 
+/// Locks the vessels that hold the batch, in id order.
+async fn lock_batch_vessels(tx: &mut PgConnection, batch_id: Uuid) -> ApiResult<()> {
+    sqlx::query(
+        "SELECT id FROM vessels WHERE id IN (
+             SELECT vessel_id FROM vessel_occupancies
+             WHERE batch_id = $1 AND status = 'actual' AND deleted_at IS NULL
+               AND upper_inf(period))
+         ORDER BY id FOR UPDATE",
+    )
+    .bind(batch_id)
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
+/// Ends the open occupancies of a closed batch at the time of the transition. As for the emptied
+/// source vessel of a transfer, the vessel record does not change: the vessel needs a cleaning
+/// that is later than this end before the next batch.
+async fn end_batch_occupancies(tx: &mut PgConnection, batch_id: Uuid, user: Uuid) -> ApiResult<()> {
+    // `GREATEST`: the range must not be empty when the start is the time of this transaction.
+    sqlx::query(
+        "UPDATE vessel_occupancies
+         SET period = tstzrange(lower(period),
+                                GREATEST(now(), lower(period) + interval '1 microsecond'), '[)'),
+             updated_by = $2
+         WHERE batch_id = $1 AND status = 'actual' AND deleted_at IS NULL AND upper_inf(period)",
+    )
+    .bind(batch_id)
+    .bind(user)
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
 /// Moves a batch to its next stage, or cancels it. Other moves answer `409`.
 #[utoipa::path(
     post,
@@ -950,6 +985,11 @@ pub async fn batch_transition(
         return Err(issue("/to_stage", "invalid_value"));
     }
     let mut tx = ctx.begin(&state.db).await?;
+    let ends_batch = matches!(body.to_stage.as_str(), "completed" | "cancelled");
+    if ends_batch {
+        // Vessels before the batch: the lock order of a placement and a transfer.
+        lock_batch_vessels(&mut tx, id).await?;
+    }
     let before = fetch_batch(&mut tx, id, true).await?;
     check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
@@ -974,6 +1014,9 @@ pub async fn batch_transition(
     .execute(&mut *tx)
     .await
     .map_err(constraint_error)?;
+    if ends_batch {
+        end_batch_occupancies(&mut tx, id, ctx.identity.user_id).await?;
+    }
     sqlx::query(
         "INSERT INTO stage_events (id, workspace_id, batch_id, from_stage, to_stage, created_by) \
          VALUES ($1, $2, $3, $4, $5, $6)",
@@ -2343,7 +2386,7 @@ pub struct BatchDeviation {
     /// Deviation, percent.
     pub percent: Option<f64>,
     /// `open` or `resolved`.
-    pub status: String,
+    pub status: DeviationStatus,
     /// Note.
     pub note: Option<String>,
     /// Opened at.
@@ -2368,10 +2411,14 @@ pub struct DeviationFilter {
     status: Option<DeviationStatus>,
 }
 
-#[derive(Debug, Deserialize)]
+/// State of a deviation record.
+#[derive(Debug, Clone, Copy, Deserialize, Serialize, ToSchema, sqlx::Type)]
 #[serde(rename_all = "snake_case")]
-enum DeviationStatus {
+#[sqlx(type_name = "text", rename_all = "snake_case")]
+pub enum DeviationStatus {
+    /// Not resolved.
     Open,
+    /// Resolved. It cannot be reopened.
     Resolved,
 }
 
@@ -2820,7 +2867,7 @@ pub async fn production_board_get(
     }))
 }
 
-/// Lists the deviation records of a batch.
+/// Lists the deviation records of a batch. Business mode only.
 #[utoipa::path(
     get,
     path = "/v1/workspaces/{workspace_id}/batches/{id}/deviations",
@@ -2850,6 +2897,7 @@ pub async fn batchdeviation_list(
         DeviationStatus::Resolved => "closed",
     });
     let mut tx = ctx.begin(&state.db).await?;
+    require_business(&mut tx, ws).await?;
     fetch_batch(&mut tx, id, false).await?;
     // An open ingredient deviation and its actual amount change in the same transaction.
     // A closed record has no snapshot of the quantity at the time of the deviation.
@@ -2881,6 +2929,7 @@ pub async fn batchdeviation_list(
 }
 
 /// Changes the status or the note of a deviation record. A resolved record cannot be reopened.
+/// Business mode only.
 #[utoipa::path(
     patch,
     path = "/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}",
@@ -2915,6 +2964,7 @@ pub async fn batchdeviation_update(
         return Err(issue("/status", "invalid_value"));
     }
     let mut tx = ctx.begin(&state.db).await?;
+    require_business(&mut tx, ws).await?;
     fetch_batch(&mut tx, id, false).await?;
     let (status, stored_note): (String, Option<String>) = sqlx::query_as(
         "SELECT status, closure_note FROM deviations WHERE workspace_id = $1 AND batch_id = $2 \

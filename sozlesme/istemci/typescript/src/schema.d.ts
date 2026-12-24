@@ -1002,7 +1002,7 @@ export interface paths {
         /** Lists the batches of the workspace. */
         get: operations["batch_list"];
         put?: never;
-        /** Starts a batch from an approved recipe version and writes its steps. */
+        /** Starts a batch from an approved or released recipe version and writes its steps. */
         post: operations["batch_create"];
         delete?: never;
         options?: never;
@@ -1112,7 +1112,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Lists the deviation records of a batch. */
+        /** Lists the deviation records of a batch. Business mode only. */
         get: operations["batchdeviation_list"];
         put?: never;
         post?: never;
@@ -1135,7 +1135,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Changes the status or the note of a deviation record. A resolved record cannot be reopened. */
+        /**
+         * Changes the status or the note of a deviation record. A resolved record cannot be reopened.
+         *     Business mode only.
+         */
         patch: operations["batchdeviation_update"];
         trace?: never;
     };
@@ -4964,7 +4967,7 @@ export interface components {
              */
             resolved_by?: string | null;
             /** @description `open` or `resolved`. */
-            status: string;
+            status: components["schemas"]["DeviationStatus"];
         };
         /** @description The deviation records of a batch. */
         BatchDeviationList: {
@@ -5907,6 +5910,11 @@ export interface components {
             /** @description `negative_stock` for each lot below zero. */
             warnings: components["schemas"]["StockWarning"][];
         };
+        /**
+         * @description State of a deviation record.
+         * @enum {string}
+         */
+        DeviationStatus: "open" | "resolved";
         /** @description A device. The key digest never leaves the server. */
         Device: {
             /**
@@ -7458,7 +7466,7 @@ export interface components {
             ready_date?: string | null;
             /**
              * Format: uuid
-             * @description An `approved` version.
+             * @description An `approved` or `released` version.
              */
             recipe_version_id: string;
             /**
