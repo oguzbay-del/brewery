@@ -4725,6 +4725,19 @@ export interface components {
             /** @description The recipes to create (default: all). */
             recipes?: components["schemas"]["ApplyRecipe"][] | null;
         };
+        /** @description The choice of the user for one ingredient line. */
+        ApplyIngredient: {
+            /** @description Position of the line in its section. */
+            index: number;
+            /**
+             * Format: uuid
+             * @description Ingredient of the shared library or of the workspace, of the kind of the section. The line
+             *     takes its name; amounts and figures stay as in the file. `null` or absent: no link.
+             */
+            ingredient_id?: string | null;
+            /** @description `fermentables`, `hops`, `yeasts` or `miscs`. */
+            section: string;
+        };
         /** @description What to create from one recipe of the file. */
         ApplyRecipe: {
             /** @description Create the equipment of the file when no match exists (default true). */
@@ -4736,6 +4749,8 @@ export interface components {
             equipment_id?: string | null;
             /** @description Index in the file (from the preview). */
             index: number;
+            /** @description The library ingredient of single lines; the other lines keep the match of the preview. */
+            ingredients?: components["schemas"]["ApplyIngredient"][] | null;
             /** @description Name for the new recipe (default: the name in the file). */
             name?: string | null;
         };
@@ -6850,6 +6865,8 @@ export interface components {
             kind: string;
             /** @description Number of fermentable, hop, yeast and misc lines. */
             lines: number[];
+            /** @description The ingredient lines of the recipe, with the library ingredient that the apply takes. */
+            matches: components["schemas"]["ImportLineMatch"][];
             /** @description Name. */
             name: string;
             /** @description What the file states. */
@@ -6858,6 +6875,25 @@ export interface components {
             style?: string | null;
             /** @description Things the parser changed or could not map. */
             warnings: string[];
+        };
+        /** @description One ingredient line of a file and its match in the library. */
+        ImportLineMatch: {
+            /** @description `matched`, `matched_first_of_many` or `kept_file_values`. */
+            decision: string;
+            /** @description Position of the line in its section; use it with `section` in the apply body. */
+            index: number;
+            /**
+             * Format: uuid
+             * @description Library ingredient that the apply takes when the body names none; `null` when the library
+             *     has no ingredient with this name.
+             */
+            ingredient_id?: string | null;
+            /** @description Name of that ingredient. */
+            ingredient_name?: string | null;
+            /** @description Name in the file. */
+            name: string;
+            /** @description `fermentables`, `hops`, `yeasts` or `miscs`. */
+            section: string;
         };
         /** @description An uploaded import file. */
         ImportPreview: {
@@ -30022,6 +30058,16 @@ export interface operations {
                      *             1,
                      *             1
                      *           ],
+                     *           "matches": [
+                     *             {
+                     *               "decision": "matched",
+                     *               "index": 0,
+                     *               "ingredient_id": "0192f1c0-7a3b-7000-8000-000000000004",
+                     *               "ingredient_name": "Cascade",
+                     *               "name": "Cascade",
+                     *               "section": "hops"
+                     *             }
+                     *           ],
                      *           "name": "Pale Ale",
                      *           "source": {
                      *             "abv_pct": 5.4,
@@ -30195,6 +30241,16 @@ export interface operations {
                      *             2,
                      *             1,
                      *             1
+                     *           ],
+                     *           "matches": [
+                     *             {
+                     *               "decision": "matched",
+                     *               "index": 0,
+                     *               "ingredient_id": "0192f1c0-7a3b-7000-8000-000000000004",
+                     *               "ingredient_name": "Cascade",
+                     *               "name": "Cascade",
+                     *               "section": "hops"
+                     *             }
                      *           ],
                      *           "name": "Pale Ale",
                      *           "source": {

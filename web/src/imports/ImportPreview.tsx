@@ -1,8 +1,12 @@
 import type { ImportPreview as ImportPreviewData } from './api';
+import ImportMatches, { type LineChoice, type LineChoices } from './ImportMatches';
 import type { ImportText } from './text';
 import { formatTemplate } from './text';
 
 export interface ImportPreviewProps {
+  workspaceId: string;
+  choices: LineChoices;
+  onChoose: (key: string, choice: LineChoice | undefined) => void;
   preview: ImportPreviewData;
   strings: ImportText;
   /** True while the apply request is in flight. */
@@ -15,6 +19,9 @@ export interface ImportPreviewProps {
 }
 
 export default function ImportPreview({
+  workspaceId,
+  choices,
+  onChoose,
   preview,
   strings,
   busy,
@@ -58,6 +65,17 @@ export default function ImportPreview({
           </ul>
         )}
       </div>
+
+      {preview.recipes.some((recipe) => recipe.matches.length > 0) && (
+        <ImportMatches
+          workspaceId={workspaceId}
+          recipes={preview.recipes}
+          choices={choices}
+          strings={strings}
+          editable={!busy && !applied && canWrite}
+          onChoose={onChoose}
+        />
+      )}
 
       <div className="imports__section">
         <h3 className="imports__section-title">
