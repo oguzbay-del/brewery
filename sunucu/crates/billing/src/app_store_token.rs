@@ -4,8 +4,8 @@
 
 use std::fmt;
 
-use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine as _;
+use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use ring::rand::SystemRandom;
 use ring::signature::{ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair};
 
@@ -35,7 +35,12 @@ impl TokenSigner {
     ///
     /// # Errors
     /// A fixed message when the PEM is not a valid P-256 PKCS#8 private key.
-    pub fn from_pem(pem: &str, key_id: &str, issuer_id: &str, bundle_id: &str) -> Result<Self, String> {
+    pub fn from_pem(
+        pem: &str,
+        key_id: &str,
+        issuer_id: &str,
+        bundle_id: &str,
+    ) -> Result<Self, String> {
         let normalized = pem.replace("\\n", "\n");
         let mut encoded = String::with_capacity(normalized.len());
         for line in normalized.lines() {
@@ -49,8 +54,7 @@ impl TokenSigner {
         let pkcs8 = STANDARD
             .decode(encoded.as_bytes())
             .map_err(|_| "invalid App Store key PEM: base64 decode failed".to_owned())?;
-        let rng = SystemRandom::new()
-            .map_err(|_| "failed to initialize random number generator".to_owned())?;
+        let rng = SystemRandom::new();
         let key = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &pkcs8, &rng)
             .map_err(|_| "invalid App Store key PEM: P-256 PKCS#8 key rejected".to_owned())?;
 
@@ -86,8 +90,7 @@ impl TokenSigner {
             URL_SAFE_NO_PAD.encode(header.to_string().as_bytes()),
             URL_SAFE_NO_PAD.encode(claims.to_string().as_bytes()),
         );
-        let rng = SystemRandom::new()
-            .map_err(|_| "failed to initialize random number generator".to_owned())?;
+        let rng = SystemRandom::new();
         let signature = self
             .key
             .sign(&rng, signing_input.as_bytes())
@@ -102,18 +105,19 @@ impl TokenSigner {
 mod tests {
     #![allow(clippy::unwrap_used)]
 
-    use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
     use base64::Engine as _;
+    use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
     use ring::rand::SystemRandom;
     use ring::signature::{
-        ECDSA_P256_SHA256_FIXED, ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, UnparsedPublicKey,
+        ECDSA_P256_SHA256_FIXED, ECDSA_P256_SHA256_FIXED_SIGNING, EcdsaKeyPair, KeyPair as _,
+        UnparsedPublicKey,
     };
     use serde_json::Value;
 
     use super::TokenSigner;
 
     fn test_pem() -> (String, Vec<u8>) {
-        let rng = SystemRandom::new().unwrap();
+        let rng = SystemRandom::new();
         let pkcs8 = EcdsaKeyPair::generate_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, &rng).unwrap();
         let key = EcdsaKeyPair::from_pkcs8(&ECDSA_P256_SHA256_FIXED_SIGNING, pkcs8.as_ref(), &rng)
             .unwrap();
