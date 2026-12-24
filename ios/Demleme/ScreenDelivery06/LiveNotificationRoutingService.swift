@@ -79,7 +79,7 @@ struct LiveNotificationRoutingService: NotificationRoutingService {
                 start: range.start,
                 end: range.end,
                 timezone: current.timezone,
-                member_ids: current.member_ids
+                memberIDs: current.memberIDs
             )
             guard changed != current else { return }
             guard let etag = stored.etag else { throw NotificationRoutingServiceError.request(requestID: nil) }
@@ -96,7 +96,12 @@ private struct StoredShift: Codable, Equatable, Sendable {
     let start: String
     let end: String
     let timezone: String
-    let member_ids: [String]
+    let memberIDs: [String]
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, days, start, end, timezone
+        case memberIDs = "member_ids"
+    }
 }
 
 private extension LiveNotificationRoutingService {
@@ -135,7 +140,7 @@ private extension LiveNotificationRoutingService {
                 days: item.days,
                 end: item.end,
                 id: item.id,
-                member_ids: item.member_ids,
+                member_ids: item.memberIDs,
                 name: item.name,
                 start: item.start,
                 timezone: item.timezone
@@ -155,7 +160,7 @@ private extension LiveNotificationRoutingService {
     }
 
     func shift(_ stored: StoredShift) -> NotificationShift {
-        let count = String(stored.member_ids.count)
+        let count = String(stored.memberIDs.count)
         return NotificationShift(
             id: stored.id,
             name: stored.name,

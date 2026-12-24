@@ -1,5 +1,5 @@
-import XCTest
 @testable import Demleme
+import XCTest
 
 /// The recipe editor tools menu (E47) and the batch entry (E46) show only with the live services and a loaded document.
 @MainActor

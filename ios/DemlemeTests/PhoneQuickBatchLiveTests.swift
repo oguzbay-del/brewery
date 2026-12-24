@@ -1,5 +1,5 @@
-import XCTest
 @testable import Demleme
+import XCTest
 
 /// The live adapter of the iPhone quick batch form (E46).
 @MainActor

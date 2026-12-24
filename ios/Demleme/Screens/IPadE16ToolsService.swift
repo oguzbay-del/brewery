@@ -153,6 +153,17 @@ private extension LiveIPadE16ToolsService {
                 .init(path: .init(workspace_id: workspaceID), body: .json(payload))
             )
             guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        default:
+            try await sendStrength(tool, payload: payload, workspaceID: workspaceID)
+        }
+    }
+
+    private func sendStrength(
+        _ tool: IPadToolKind,
+        payload: OpenAPIObjectContainer,
+        workspaceID: String
+    ) async throws {
+        switch tool {
         case .alcohol:
             let output = try await api.client.tool_alcohol(
                 .init(path: .init(workspace_id: workspaceID), body: .json(payload))

@@ -417,26 +417,22 @@ private struct StubTransport: ClientTransport {
     func send(
         _ request: HTTPRequest,
         body: HTTPBody?,
-        baseURL: URL,
-        operationID: String
-    ) async throws -> HTTPResponse {
+        baseURL _: URL,
+        operationID _: String
+    ) async throws -> (HTTPResponse, HTTPBody?) {
         var payload = ""
         if let body {
-            let bytes = try await body.collect(upTo: 1_000_000)
-            payload = String(decoding: bytes, as: UTF8.self)
+            payload = try await String(collecting: body, upTo: 1_000_000)
         }
         await recorder.append(
             RequestRecorder.RecordedRequest(
                 method: request.method.rawValue,
-                path: request.path,
+                path: request.path ?? "",
                 body: payload
             )
         )
         let answer = reply(request)
-        return HTTPResponse(
-            status: answer.status,
-            headerFields: [HTTPField(name: .contentType, value: "application/json")],
-            body: HTTPBody(string: answer.json)
-        )
+        let response = HTTPResponse(status: answer.status, headerFields: [.contentType: "application/json"])
+        return (response, HTTPBody(answer.json))
     }
 }

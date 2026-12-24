@@ -113,18 +113,18 @@ actor LiveWaterReportService: WaterReportServing {
     }
 
     private func ionValues(from dto: WaterProfileDTO) -> [WaterIonValue] {
-        let fields: [(id: String, amount: Double?, unit: String)] = [
-            ("ca", dto.calciumMgL, "mg/L"),
-            ("mg", dto.magnesiumMgL, "mg/L"),
-            ("na", dto.sodiumMgL, "mg/L"),
-            ("so4", dto.sulfateMgL, "mg/L"),
-            ("cl", dto.chlorideMgL, "mg/L"),
-            ("hco3", dto.bicarbonateMgL, "mg/L"),
-            ("ph", dto.ph, ""),
+        let fields: [(id: String, amount: Double?)] = [
+            ("ca", dto.calciumMgL),
+            ("mg", dto.magnesiumMgL),
+            ("na", dto.sodiumMgL),
+            ("so4", dto.sulfateMgL),
+            ("cl", dto.chlorideMgL),
+            ("hco3", dto.bicarbonateMgL),
+            ("ph", dto.ph),
         ]
         return fields.compactMap { field in
             guard let amount = field.amount else { return nil }
-            return WaterIonValue(id: field.id, amount: amount, unit: field.unit)
+            return WaterIonValue(id: field.id, amount: amount, unit: field.id == "ph" ? "" : "mg/L")
         }
     }
 

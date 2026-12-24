@@ -74,7 +74,7 @@ private actor StubTransport: ClientTransport {
         for try await part in body {
             bytes.append(contentsOf: part)
         }
-        return String(decoding: bytes, as: UTF8.self)
+        return String(bytes: bytes, encoding: .utf8) ?? ""
     }
 
     private static func response(body: String, etag: String?) -> (HTTPResponse, HTTPBody?) {

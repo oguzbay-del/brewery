@@ -72,27 +72,32 @@ actor LiveCustomIngredientService: CustomIngredientService {
 
     /// The analysis fields of a new ingredient of `kind`. The server requires some of them.
     static func detailFields(for kind: IngredientKind) -> [DeliveryEditableField] {
-        let keys: [(key: String, fallback: String, value: String)] = switch kind {
+        switch kind {
         case .fermentable:
-            [("grain_type", "Grain type", "grain"), ("yield_pct", "Yield (%)", ""), ("color_srm", "Color (SRM)", "")]
+            [
+                detailField("grain_type", "Grain type", value: "grain"),
+                detailField("yield_pct", "Yield (%)"),
+                detailField("color_srm", "Color (SRM)"),
+            ]
         case .hop:
-            [("alpha_pct", "Alpha acid (%)", ""), ("form", "Form", "pellet")]
+            [detailField("alpha_pct", "Alpha acid (%)"), detailField("form", "Form", value: "pellet")]
         case .yeast:
             [
-                ("form", "Form", "dry"),
-                ("min_attenuation_pct", "Minimum attenuation (%)", ""),
-                ("max_attenuation_pct", "Maximum attenuation (%)", ""),
+                detailField("form", "Form", value: "dry"),
+                detailField("min_attenuation_pct", "Minimum attenuation (%)"),
+                detailField("max_attenuation_pct", "Maximum attenuation (%)"),
             ]
         case .misc:
             []
         }
-        return keys.map { item in
-            DeliveryEditableField(
-                id: item.key,
-                label: DeliveryText(key: "inventory.detail_\(item.key)", fallback: item.fallback),
-                value: item.value
-            )
-        }
+    }
+
+    private static func detailField(_ key: String, _ fallback: String, value: String = "") -> DeliveryEditableField {
+        DeliveryEditableField(
+            id: key,
+            label: DeliveryText(key: "inventory.detail_\(key)", fallback: fallback),
+            value: value
+        )
     }
 
     private static var unreadable: CustomIngredientServiceError {

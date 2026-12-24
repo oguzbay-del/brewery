@@ -71,44 +71,44 @@ enum RecentlyDeletedDecoding {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .rfc3339
         do {
-            let page = try decoder.decode(PageDTO.self, from: data)
+            let page = try decoder.decode(RecentlyDeletedPageDTO.self, from: data)
             return RecentlyDeletedPage(items: page.items.map(\.result), nextCursor: page.nextCursor)
         } catch {
             throw ProductScreenServiceError.unreadableResponse
         }
     }
+}
 
-    private struct PageDTO: Decodable {
-        let items: [ItemDTO]
-        let nextCursor: String?
+private struct RecentlyDeletedPageDTO: Decodable {
+    let items: [RecentlyDeletedItemDTO]
+    let nextCursor: String?
 
-        private enum CodingKeys: String, CodingKey {
-            case items
-            case nextCursor = "next_cursor"
-        }
+    enum CodingKeys: String, CodingKey {
+        case items
+        case nextCursor = "next_cursor"
+    }
+}
+
+private struct RecentlyDeletedItemDTO: Decodable {
+    let id: String
+    let kind: String
+    let name: String
+    let deletedAt: Date
+    let restorableUntil: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id, kind, name
+        case deletedAt = "deleted_at"
+        case restorableUntil = "restorable_until"
     }
 
-    private struct ItemDTO: Decodable {
-        let id: String
-        let kind: String
-        let name: String
-        let deletedAt: Date
-        let restorableUntil: Date
-
-        private enum CodingKeys: String, CodingKey {
-            case id, kind, name
-            case deletedAt = "deleted_at"
-            case restorableUntil = "restorable_until"
-        }
-
-        var result: RecentlyDeletedItem {
-            RecentlyDeletedItem(
-                id: id,
-                kind: kind,
-                name: name,
-                deletedAt: deletedAt,
-                restorableUntil: restorableUntil
-            )
-        }
+    var result: RecentlyDeletedItem {
+        RecentlyDeletedItem(
+            id: id,
+            kind: kind,
+            name: name,
+            deletedAt: deletedAt,
+            restorableUntil: restorableUntil
+        )
     }
 }

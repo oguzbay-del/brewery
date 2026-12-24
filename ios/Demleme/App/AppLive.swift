@@ -48,9 +48,7 @@ extension AppLive {
     }
 
     /// E57 (`pane-nt`) on the iPhone: `notificationpreference_put` for the current workspace.
-    var notificationPreferencesSave:
-        @Sendable (PhoneNotificationPreferencesBody) async throws -> Void
-    {
+    var notificationPreferencesSave: @Sendable (PhoneNotificationPreferencesBody) async throws -> Void {
         let api = api
         let workspace = workspace
         return { body in
