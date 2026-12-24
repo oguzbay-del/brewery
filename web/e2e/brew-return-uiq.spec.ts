@@ -100,6 +100,14 @@ for (const locale of ['tr', 'en'] as const) {
         '#/recipes/new',
       );
       expect((await strip.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
+      // On a narrow screen the page scrolls below the strip. At the focus, a control is above it.
+      const favorite = page.getByRole('checkbox').first();
+      await favorite.focus();
+      const box = (await favorite.boundingBox())!;
+      const place = (await strip.boundingBox())!;
+      expect(box.y + box.height <= place.y || box.y >= place.y + place.height).toBe(true);
+      // At the end of the page the strip is at its own place and must cover nothing.
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await prove(page, info, `e60-${locale}-${width}-${theme}`);
 
       await strip.click();

@@ -28,6 +28,11 @@
   margin-block: var(--space-4) 0;
 }
 
+/* A control that gets the keyboard focus scrolls to a place above the strip. */
+:root:has(.app-shell__main > .brew-return) {
+  scroll-padding-block-end: calc(var(--tap-min) * 2 + var(--space-4));
+}
+
 .app-shell .brew-return:focus-visible {
   outline: var(--focus-ring-width) solid var(--blue);
   outline-offset: var(--focus-ring-offset);
