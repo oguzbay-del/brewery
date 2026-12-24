@@ -679,8 +679,7 @@ async fn upsert(
                                            subscriptions.paddle_customer_id),
              status = EXCLUDED.status,
              period_ends_at = EXCLUDED.period_ends_at,
-             last_verified_at = GREATEST(subscriptions.last_verified_at,
-                                         EXCLUDED.last_verified_at),
+             last_verified_at = EXCLUDED.last_verified_at,
              -- The transaction that gives the access; an end keeps it.
              store_transaction_id = CASE WHEN EXCLUDED.status IN ('active', 'grace')
                  THEN EXCLUDED.store_transaction_id

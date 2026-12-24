@@ -1382,6 +1382,10 @@ async fn a_late_upgrade_applies_after_the_refund_of_the_old_plan(base: PgPool) {
     let live = "SELECT count(*) FROM subscriptions
                 WHERE workspace_id = $1 AND status = 'active' AND store_transaction_id = 't2'";
     assert_eq!(scalar(&base, live, ws).await, 1);
+    // Later events of the late purchase apply, also when they are older than the old refund.
+    let refund = bought(store_update(ws, UpdateKind::Refunded, 1_500, 15), 1);
+    assert!(apply_as_worker(&worker, &of_transaction(refund, "t2")).await);
+    assert_eq!(scalar(&base, ACTIVE, ws).await, 0);
 }
 
 /// A synced transaction past its period does not end a grace period; a store notification does.
