@@ -5,17 +5,31 @@ enum SupportAccessText: String {
     case title, grantSection, hours, onlyRequest, grant, grantsSection, noGrants, revoke
     case active, expired, revoked, emergency, endsAt, actionsSection, noActions
     case loading, retry, close, forbidden, failed, stepUp, explain
+    case open, until, giveToRequest, giveToRequestHint
 
     static func text(_ key: SupportAccessText, locale: KatalogLocale = .device) -> String {
         let table = locale == .tr ? turkish : english
         return table[key] ?? key.rawValue
     }
 
+    static func failure(_ failure: SupportGrantFailure, locale: KatalogLocale = .device) -> String {
+        switch failure {
+        case .stepUpRequired: text(.stepUp, locale: locale)
+        case .other(.forbidden): text(.forbidden, locale: locale)
+        case .other: text(.failed, locale: locale)
+        }
+    }
+
+    static func until(_ date: Date, locale: KatalogLocale = .device) -> String {
+        let time = date.formatted(date: .abbreviated, time: .shortened)
+        return text(.until, locale: locale).replacingOccurrences(of: "{time}", with: time)
+    }
+
     static let english: [SupportAccessText: String] = [
         .title: "Support access",
         .grantSection: "Give access",
         .hours: "Hours",
-        .onlyRequest: "Only for this request",
+        .onlyRequest: "Link to this request",
         .grant: "Give access",
         .grantsSection: "Access grants",
         .noGrants: "No access was given.",
@@ -32,15 +46,19 @@ enum SupportAccessText: String {
         .close: "Close",
         .forbidden: "Only a user with the support permission can see and give access.",
         .failed: "The request did not complete.",
-        .stepUp: "Verify your identity again, then try again.",
+        .stepUp: "Confirm with your passkey. If you have no passkey, sign in again. Then try again.",
         .explain: "The support team can see your content only while a grant is active.",
+        .open: "Support access is open",
+        .until: "Until {time}",
+        .giveToRequest: "Support can see my data",
+        .giveToRequestHint: "72 hours; then it closes by itself. The support team cannot change your data.",
     ]
 
     static let turkish: [SupportAccessText: String] = [
         .title: "Destek erişimi",
         .grantSection: "Erişim ver",
         .hours: "Saat",
-        .onlyRequest: "Yalnız bu talep için",
+        .onlyRequest: "Bu talebe bağla",
         .grant: "Erişim ver",
         .grantsSection: "Erişim izinleri",
         .noGrants: "Erişim verilmedi.",
@@ -57,8 +75,12 @@ enum SupportAccessText: String {
         .close: "Kapat",
         .forbidden: "Erişimi yalnız destek yetkisi olan kullanıcı görür ve verir.",
         .failed: "İstek tamamlanamadı.",
-        .stepUp: "Kimliğini yeniden doğrula, sonra tekrar dene.",
+        .stepUp: "Geçiş anahtarınla onayla. Geçiş anahtarın yoksa yeniden giriş yap. Sonra tekrar dene.",
         .explain: "Destek ekibi içeriğini yalnız etkin bir izin varken görür.",
+        .open: "Destek erişimi açık",
+        .until: "{time} tarihine kadar",
+        .giveToRequest: "Destek verilerimi görebilir",
+        .giveToRequestHint: "72 saat; sonra kendiliğinden kapanır. Destek ekibi verini değiştiremez.",
     ]
 }
 
@@ -71,6 +93,7 @@ struct SupportAccessView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var hours = 72
     @State private var onlyRequest = true
+    @State private var ceremonies = SystemSignInCeremonies()
 
     var body: some View {
         NavigationStack {
@@ -126,15 +149,18 @@ struct SupportAccessView: View {
             }
             Button(SupportAccessText.text(.grant)) {
                 let requestID = onlyRequest ? request?.id : nil
-                Task { await store.grant(hours: hours, requestID: requestID) }
+                Task {
+                    await store.grant(
+                        hours: hours,
+                        requestID: requestID,
+                        passkeyCheck: { try await ceremonies.assertPasskey($0) }
+                    )
+                }
             }
             .disabled(store.isSaving)
             .accessibilityIdentifier("support.access.grant")
             if let failure = store.actionFailure {
-                Callout(
-                    tone: .error,
-                    title: SupportAccessText.text(failure == .stepUpRequired ? .stepUp : .failed)
-                )
+                Callout(tone: .error, title: SupportAccessText.failure(failure))
                 .accessibilityIdentifier("support.access.action_error")
             }
         } header: {
@@ -151,7 +177,10 @@ struct SupportAccessView: View {
                     .accessibilityIdentifier("support.access.empty")
             }
             ForEach(grants) { grant in
-                grantRow(grant, state: grant.state(at: Date()))
+                // The state changes to "Expired" while the sheet is open.
+                TimelineView(.periodic(from: .now, by: 30)) { context in
+                    grantRow(grant, state: grant.state(at: context.date))
+                }
             }
         }
     }

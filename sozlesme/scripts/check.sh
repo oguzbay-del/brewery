@@ -7,7 +7,8 @@ cd "$ROOT"
 
 bash sozlesme/scripts/gen.sh
 
-PATHS=(sozlesme/openapi sozlesme/istemci/typescript/src sozlesme/istemci/swift sunucu/crates/common/src/catalog)
+PATHS=(sozlesme/openapi sozlesme/istemci/typescript/src sozlesme/istemci/swift sunucu/crates/common/src/catalog
+  ios/Demleme/Support/HelpArticlesData.swift)
 # Untracked files count as changes too (intent-to-add makes them visible to git diff).
 git add -N -- "${PATHS[@]}" 2>/dev/null || true
 

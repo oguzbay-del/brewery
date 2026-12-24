@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { resolveLocale } from '../../i18n/catalog';
 import { Button, type StatusBadgeProps } from '../../kit';
+import { runStepUp } from '../e48/api';
 import { E63Screen, type E63ScreenProps } from './E63Screen';
 import {
   addSupportMessage,
@@ -18,6 +19,7 @@ import {
   revokeSupportGrant,
   type Grant,
 } from './grantsApi';
+import { helpArticles, searchHelp } from './helpSearch';
 import { e63Text, type E63RouteText } from './text';
 
 export interface E63RouteProps {
@@ -56,6 +58,17 @@ function failureText(error: unknown, text: E63RouteText): { title: string; detai
   const status = statusOf(error);
   if (status === 403 || status === 409 || status === 429) return text.failure[`${status}`];
   return text.failure.other;
+}
+
+function isStepUp(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'step_up_required';
+}
+
+/** The open grant that ends last. Any open grant lets support read the whole workspace. */
+function openGrant(grants: readonly Grant[], now: number): Grant | undefined {
+  return grants
+    .filter((grant) => !grant.revoked_at && Date.parse(grant.ends_at) > now)
+    .sort((a, b) => Date.parse(b.ends_at) - Date.parse(a.ends_at))[0];
 }
 
 function statusBadge(status: string, text: E63RouteText): StatusBadgeProps {
@@ -100,13 +113,17 @@ function E63RouteBody({
   // `null`: the caller has no `support.grant` permission or the history did not load.
   const [grants, setGrants] = useState<Grant[] | null>(null);
   const [grantsAttempt, setGrantsAttempt] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const [query, setQuery] = useState('');
+  const [articleId, setArticleId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [thread, setThread] = useState<Thread | null>(null);
   const [threadAttempt, setThreadAttempt] = useState(0);
   const [reply, setReply] = useState('');
   const [busy, setBusy] = useState(false);
   const [alert, setAlert] = useState<{ title: string; detail: string } | null>(null);
+  // The request whose grant waits for the passkey check.
+  const [stepUpFor, setStepUpFor] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -125,7 +142,9 @@ function E63RouteBody({
     let active = true;
     listSupportAccessHistory(workspaceId).then(
       (history) => {
-        if (active) setGrants(history.grants);
+        if (!active) return;
+        setNow(Date.now());
+        setGrants(history.grants);
       },
       () => {
         if (active) setGrants(null);
@@ -135,6 +154,15 @@ function E63RouteBody({
       active = false;
     };
   }, [workspaceId, grantsAttempt]);
+
+  // The access note goes when the grant ends.
+  const activeGrant = grants ? openGrant(grants, now) : undefined;
+  const hasGrant = activeGrant !== undefined;
+  useEffect(() => {
+    if (!hasGrant) return;
+    const timer = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(timer);
+  }, [hasGrant]);
 
   const threadId = thread?.id ?? null;
   useEffect(() => {
@@ -162,6 +190,7 @@ function E63RouteBody({
     async (action: () => Promise<void>) => {
       setBusy(true);
       setAlert(null);
+      setStepUpFor(null);
       try {
         await action();
       } catch (error) {
@@ -171,6 +200,38 @@ function E63RouteBody({
       }
     },
     [text],
+  );
+
+  /** Gives access for one request. The passkey sheet needs a press, so it is a second step. */
+  const giveAccess = useCallback(
+    async (requestId: string) => {
+      try {
+        // The server sets the time limit when `hours` is absent (72 hours).
+        await createSupportGrant(workspaceId, { request_id: requestId }, newKey());
+        setGrantsAttempt((n) => n + 1);
+      } catch (error) {
+        if (!isStepUp(error)) throw error;
+        setStepUpFor(requestId);
+        setAlert({ title: text.stepUp.title, detail: text.stepUp.detail });
+      }
+    },
+    [workspaceId, newKey, text],
+  );
+
+  const verifyAndGiveAccess = useCallback(
+    (requestId: string) => {
+      void run(async () => {
+        try {
+          await runStepUp();
+        } catch {
+          setStepUpFor(requestId);
+          setAlert({ title: text.stepUp.failed, detail: text.stepUp.detail });
+          return;
+        }
+        await giveAccess(requestId);
+      });
+    },
+    [run, giveAccess, text],
   );
 
   const submitDraft = useCallback(() => {
@@ -186,13 +247,9 @@ function E63RouteBody({
       setDraft(null);
       setThread({ id: created.request.id, kind: 'ready', detail: created });
       reloadList();
-      if (draft.access) {
-        // The server sets the time limit when `hours` is absent (72 hours).
-        await createSupportGrant(workspaceId, { request_id: created.request.id }, newKey());
-        setGrantsAttempt((n) => n + 1);
-      }
+      if (draft.access) await giveAccess(created.request.id);
     });
-  }, [draft, run, workspaceId, newKey, reloadList]);
+  }, [draft, run, workspaceId, newKey, reloadList, giveAccess]);
 
   const sendReply = useCallback(() => {
     if (!threadId || reply.trim() === '') return;
@@ -260,26 +317,43 @@ function E63RouteBody({
   }
 
   const canGrant = grants !== null;
-  const activeGrant =
-    thread && grants
-      ? grants.find((grant) => grant.request_id === thread.id && !grant.revoked_at)
-      : undefined;
+  const articles = searchHelp(query, helpArticles(locale));
 
   const props: ReadyProps = {
     title: text.title,
     description: text.description,
     kind: 'ready',
-    alert: alert ?? undefined,
+    alert: alert
+      ? {
+          ...alert,
+          action: stepUpFor
+            ? {
+                label: text.stepUp.action,
+                onPress: () => verifyAndGiveAccess(stepUpFor),
+                disabled: busy,
+              }
+            : undefined,
+        }
+      : undefined,
     help: {
       title: text.helpTitle,
       search: {
         label: text.helpSearch,
         clearLabel: text.helpClear,
-        description: text.helpUnavailable,
         value: query,
         onChange: setQuery,
       },
-      articles: [],
+      searchStatus:
+        articles.length === 0
+          ? { kind: 'empty', title: text.helpNone, description: text.helpNoneDetail }
+          : undefined,
+      articles: articles.map((article) => ({
+        id: article.id,
+        label: article.title,
+        body: article.body,
+        isOpen: article.id === articleId,
+        onPress: () => setArticleId(article.id === articleId ? null : article.id),
+      })),
     },
     requests: {
       title: text.requestsTitle,
@@ -343,7 +417,9 @@ function E63RouteBody({
       events: messages.map((message) => ({
         id: message.id,
         author: message.author === 'customer' ? text.you : text.support,
-        time: time.format(new Date(message.created_at)),
+        time:
+          time.format(new Date(message.created_at)) +
+          (message.edited_at && !message.retracted ? ` · ${text.edited}` : ''),
         text: message.retracted ? text.retracted : message.body,
       })),
       access: activeGrant
@@ -355,6 +431,7 @@ function E63RouteBody({
             ),
           }
         : undefined,
+      closedNotice: closed ? { title: text.closedTitle, detail: text.closedDetail } : undefined,
       // A closed request takes no message. The server checks it too.
       reply: closed
         ? undefined
@@ -371,6 +448,14 @@ function E63RouteBody({
       resolve:
         request.status === 'open' || request.status === 'answered'
           ? { label: text.resolve, onPress: resolve, disabled: busy }
+          : undefined,
+      giveAccess:
+        canGrant && !activeGrant && !closed
+          ? {
+              label: text.giveAccess,
+              onPress: () => void run(() => giveAccess(request.id)),
+              disabled: busy,
+            }
           : undefined,
       revokeAccess: activeGrant
         ? { label: text.revokeAccess, onPress: () => revoke(activeGrant.id), disabled: busy }
