@@ -16,7 +16,7 @@ import sys
 import urllib.error
 import urllib.request
 
-ENDPOINT = "https://kaptan.isnet.net.tr/api/v1/inference/v1/chat/completions"
+ENDPOINT = "https://kaptanprod.isnet.net.tr/api/v1/inference/v1/chat/completions"
 MODEL = "Qwen/Qwen4-35B-A3B-FP8"
 MAX_INPUT = 131072
 MAX_RESPONSE = 1048576

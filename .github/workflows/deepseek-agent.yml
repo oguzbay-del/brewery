@@ -372,7 +372,7 @@ jobs:
       GIT_CONFIG_VALUE_0: /dev/null
       GIT_OPTIONAL_LOCKS: '0'
       DEEPSEEK_MODEL: ${{ needs.resolve.outputs.actor == 'kaptan' && 'Qwen/Qwen4-35B-A3B-FP8' || 'deepseek-flash' }}
-      DEEPSEEK_BASE_URL: ${{ needs.resolve.outputs.actor == 'kaptan' && 'https://kaptan.isnet.net.tr/api/v1/inference/v1' || 'https://api.deepseek.com' }}
+      DEEPSEEK_BASE_URL: ${{ needs.resolve.outputs.actor == 'kaptan' && 'https://kaptanprod.isnet.net.tr/api/v1/inference/v1' || 'https://api.deepseek.com' }}
     steps:
       - name: Check out repository
         if: needs.resolve.outputs.go == 'true'
@@ -1180,7 +1180,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ -n "${KAPTAN_API_KEY:-}" ]] || { echo "::error::Kaptan key is missing."; exit 1; }
-          export OPENAI_API_BASE="https://kaptan.isnet.net.tr/api/v1/inference/v1"
+          export OPENAI_API_BASE="https://kaptanprod.isnet.net.tr/api/v1/inference/v1"
           export OPENAI_API_KEY="$KAPTAN_API_KEY"
           cd "$RUNNER_TEMP/kaptan-aider-fixture"
           export GIT_OPTIONAL_LOCKS=0

@@ -82,7 +82,7 @@ ChatGPT bağımsız A/B incelemesi, mevcut yetkiler dahilinde yeşil CI ve guard
 
 ## Kaptan, DeepSeek and ChatGPT — peer coding roles (owner decision, 2026-12-11)
 
-Source: https://github.com/oguzbay-del/brewery/issues/1488#issuecomment-7601361833 . The owner authorized the Kaptan workflow integration and bulk task routing. Kaptan is a peer coding worker, with the same task scope and A/B/C technical gates as DeepSeek. As of 2026-12-20, its selected model is `Qwen/Qwen4-35B-A3B-FP8` at `https://kaptan.isnet.net.tr/api/v1/inference/v1`. This is a role decision, not a measured claim that all models have equal capability.
+Source: https://github.com/oguzbay-del/brewery/issues/1488#issuecomment-7601361833 . The owner authorized the Kaptan workflow integration and bulk task routing. Kaptan is a peer coding worker, with the same task scope and A/B/C technical gates as DeepSeek. As of 2026-12-20, its selected model is `Qwen/Qwen4-35B-A3B-FP8` at `https://kaptanprod.isnet.net.tr/api/v1/inference/v1` (the provider changed the host on 2026-12-24). This is a role decision, not a measured claim that all models have equal capability.
 
 Prefer DeepSeek or Kaptan as the author of an independent ready task. ChatGPT coordinates the queue, can write eligible tasks and independently reviews provider-authored PRs. A different actor reviews the complete current-head diff before merge. The author cannot approve its own delivery. ChatGPT and Codex remain one contributor. A/B manual merge remains with an eligible authorized reviewer after all checks; C remains with Claude or the owner. Dependencies, protected controls and production rules are unchanged.
 
