@@ -182,6 +182,32 @@ impl PaddleProvider {
             .any(|signature| hmac::verify(&key, &signed, signature).is_ok())
     }
 
+    /// Maps one subscription object from a Paddle API answer (`GET /subscriptions/{id}`).
+    ///
+    /// `data` is the subscription object, not a webhook envelope. `now` is the occurrence time
+    /// of the update. The notification id has the form `reverify:<id>:<timestamp>`.
+    ///
+    /// # Errors
+    /// Returns [`ProviderError::Malformed`] when `data` is not an object, when a required field
+    /// is missing, or when the status or the price id is not supported.
+    pub fn map_subscription(
+        &self,
+        data: &Value,
+        now: DateTime<Utc>,
+    ) -> Result<SubscriptionUpdate, ProviderError> {
+        let data = data
+            .as_object()
+            .ok_or_else(|| malformed("missing subscription data"))?;
+        let id = data
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| malformed("missing subscription id"))?;
+        let notification_id = format!("reverify:{id}:{}", now.timestamp());
+        let workspace_id = subscription_workspace_id(data);
+        self.map_subscription_object(data, now, &notification_id, workspace_id)
+    }
+
     fn map_event(&self, envelope: &Value) -> Result<Option<SubscriptionUpdate>, ProviderError> {
         let event_type = required_str(envelope, "event_type")?;
         if !SUBSCRIPTION_EVENTS.contains(&event_type) {
@@ -203,6 +229,19 @@ impl PaddleProvider {
             })
             .ok_or_else(|| malformed("missing event_id and notification_id"))?;
         let occurred_at = parse_datetime(required_str(envelope, "occurred_at")?, "occurred_at")?;
+        let workspace_id = subscription_workspace_id(data);
+        self.map_subscription_object(data, occurred_at, delivery_id, workspace_id)
+            .map(Some)
+    }
+
+    /// Maps a subscription object to a subscription update.
+    fn map_subscription_object(
+        &self,
+        data: &serde_json::Map<String, Value>,
+        occurred_at: DateTime<Utc>,
+        notification_id: &str,
+        workspace_id: Option<Uuid>,
+    ) -> Result<SubscriptionUpdate, ProviderError> {
         let external_id = data
             .get("id")
             .and_then(Value::as_str)
@@ -229,15 +268,11 @@ impl PaddleProvider {
             .ok_or_else(|| malformed("unknown Paddle price id"))?;
         let seats = item_seats(data);
 
-        let workspace_id = envelope
-            .pointer("/data/custom_data/workspace_id")
-            .and_then(Value::as_str)
-            .and_then(|value| Uuid::parse_str(value).ok());
-
         let (kind, period_ends_at) = match status {
             "active" | "trialing" => {
-                let period = envelope
-                    .pointer("/data/current_billing_period/ends_at")
+                let period = data
+                    .get("current_billing_period")
+                    .and_then(|billing| billing.get("ends_at"))
                     .and_then(Value::as_str)
                     .ok_or_else(|| malformed("active subscription has no billing period end"))?;
                 (
@@ -246,8 +281,9 @@ impl PaddleProvider {
                 )
             }
             "past_due" => {
-                let period = envelope
-                    .pointer("/data/current_billing_period/ends_at")
+                let period = data
+                    .get("current_billing_period")
+                    .and_then(|billing| billing.get("ends_at"))
                     .and_then(Value::as_str)
                     .ok_or_else(|| malformed("past-due subscription has no billing period end"))?;
                 let end = parse_datetime(period, "current_billing_period.ends_at")?
@@ -267,11 +303,11 @@ impl PaddleProvider {
             _ => return Err(malformed("unsupported subscription status")),
         };
 
-        Ok(Some(SubscriptionUpdate {
+        Ok(SubscriptionUpdate {
             schema_version: UPDATE_SCHEMA_VERSION,
             source: Source::Web,
             // The project decision uses event_id as the stable deduplication key.
-            notification_id: delivery_id.to_owned(),
+            notification_id: notification_id.to_owned(),
             kind,
             workspace_id,
             external_id: external_id.to_owned(),
@@ -281,7 +317,7 @@ impl PaddleProvider {
             seats,
             customer_id: customer_id(data),
             occurred_at,
-        }))
+        })
     }
 }
 
@@ -316,6 +352,14 @@ fn customer_id(data: &serde_json::Map<String, Value>) -> Option<String> {
         .and_then(Value::as_str)
         .filter(|id| !id.is_empty())
         .map(str::to_owned)
+}
+
+/// Workspace id from `custom_data.workspace_id` of a subscription object.
+fn subscription_workspace_id(data: &serde_json::Map<String, Value>) -> Option<Uuid> {
+    data.get("custom_data")
+        .and_then(|custom| custom.get("workspace_id"))
+        .and_then(Value::as_str)
+        .and_then(|value| Uuid::parse_str(value).ok())
 }
 
 fn required_str<'a>(value: &'a Value, key: &str) -> Result<&'a str, ProviderError> {
@@ -443,6 +487,23 @@ mod tests {
             }
         }))
         .unwrap_or_default()
+    }
+
+    fn subscription(status: &str) -> Value {
+        serde_json::json!({
+            "id": "sub_test",
+            "customer_id": "ctm_1",
+            "status": status,
+            "custom_data": {"workspace_id": WORKSPACE},
+            "items": [{"price": {"id": "pri_home"}, "quantity": 3}],
+            "current_billing_period": {"ends_at": "2026-12-31T00:00:00Z"},
+            "paused_at": "2026-12-20T00:00:00Z",
+            "canceled_at": "2026-12-21T00:00:00Z"
+        })
+    }
+
+    fn at() -> DateTime<Utc> {
+        "2026-12-15T12:00:00Z".parse().unwrap()
     }
 
     fn sign(body: &[u8], timestamp: i64, secret: &[u8]) -> String {
@@ -649,5 +710,115 @@ mod tests {
         assert_eq!(update.seats, Some(7));
         assert_eq!(update.customer_id.as_deref(), Some("ctm_1"));
         assert_eq!(update.product_key, "business");
+    }
+
+    #[test]
+    fn maps_api_subscription_active() {
+        let provider = provider();
+        let now = at();
+        let update = provider
+            .map_subscription(&subscription("active"), now)
+            .unwrap();
+        assert_eq!(update.kind, UpdateKind::Active);
+        assert_eq!(
+            update.notification_id,
+            format!("reverify:sub_test:{}", now.timestamp())
+        );
+        assert_eq!(update.occurred_at, now);
+        assert_eq!(update.workspace_id, Uuid::parse_str(WORKSPACE).ok());
+        assert_eq!(update.external_id, "sub_test");
+        assert_eq!(update.product_key, "home_pro");
+        assert_eq!(update.seats, Some(3));
+        assert_eq!(update.customer_id.as_deref(), Some("ctm_1"));
+        assert_eq!(
+            update.period_ends_at,
+            Some("2026-12-31T00:00:00Z".parse().unwrap())
+        );
+    }
+
+    #[test]
+    fn maps_api_subscription_past_due_with_grace_days() {
+        let provider = provider();
+        let update = provider
+            .map_subscription(&subscription("past_due"), at())
+            .unwrap();
+        assert_eq!(update.kind, UpdateKind::Grace);
+        assert_eq!(
+            update.period_ends_at,
+            Some("2027-01-16T00:00:00Z".parse().unwrap())
+        );
+    }
+
+    #[test]
+    fn maps_api_subscription_canceled_with_and_without_canceled_at() {
+        let provider = provider();
+        let canceled = subscription("canceled");
+        let with_time = provider.map_subscription(&canceled, at()).unwrap();
+        assert_eq!(with_time.kind, UpdateKind::Expired);
+        assert_eq!(
+            with_time.period_ends_at,
+            Some("2026-12-21T00:00:00Z".parse().unwrap())
+        );
+        let mut without_time = subscription("canceled");
+        without_time.as_object_mut().unwrap().remove("canceled_at");
+        let update = provider.map_subscription(&without_time, at()).unwrap();
+        assert_eq!(update.kind, UpdateKind::Expired);
+        assert_eq!(update.period_ends_at, Some(at()));
+    }
+
+    #[test]
+    fn rejects_api_subscription_with_unknown_price() {
+        let provider = provider();
+        let mut data = subscription("active");
+        data["items"][0]["price"]["id"] = Value::String("pri_unknown".to_owned());
+        assert!(matches!(
+            provider.map_subscription(&data, at()),
+            Err(ProviderError::Malformed(_))
+        ));
+    }
+
+    #[test]
+    fn rejects_api_subscription_with_unsupported_status() {
+        let provider = provider();
+        assert!(matches!(
+            provider.map_subscription(&subscription("incomplete"), at()),
+            Err(ProviderError::Malformed(_))
+        ));
+    }
+
+    #[test]
+    fn rejects_api_subscription_data_that_is_not_an_object() {
+        let provider = provider();
+        assert!(matches!(
+            provider.map_subscription(&Value::Null, at()),
+            Err(ProviderError::Malformed(_))
+        ));
+    }
+
+    #[test]
+    fn api_subscription_and_webhook_map_the_same_fields() {
+        let provider = provider();
+        let data = subscription("active");
+        let envelope = serde_json::json!({
+            "event_id": "evt_stable",
+            "event_type": "subscription.activated",
+            "occurred_at": "2026-12-15T12:00:00Z",
+            "data": data.clone()
+        });
+        let body = serde_json::to_vec(&envelope).unwrap_or_default();
+        let webhook = provider
+            .parse_webhook(Some(&sign(&body, NOW, b"test-secret")), &body)
+            .ok()
+            .flatten()
+            .unwrap();
+        let api = provider.map_subscription(&data, at()).unwrap();
+        assert_eq!(api.kind, webhook.kind);
+        assert_eq!(api.product_key, webhook.product_key);
+        assert_eq!(api.period_ends_at, webhook.period_ends_at);
+        assert_eq!(api.seats, webhook.seats);
+        assert_eq!(api.customer_id, webhook.customer_id);
+        assert_eq!(api.plan_key, webhook.plan_key);
+        assert_eq!(api.workspace_id, webhook.workspace_id);
+        assert_eq!(api.occurred_at, webhook.occurred_at);
     }
 }
