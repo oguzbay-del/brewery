@@ -4109,8 +4109,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Records a transfer, split or merge without loss.
-         * @description `transfer` and `split` need an empty and clean target vessel. `merge` needs a target vessel
+         * Records a transfer, split or merge, with an optional loss.
+         * @description `volume_l + loss_l` must not be more than the source vessel holds. `loss_l` must not be more
+         *     than `volume_l`. A gain cannot be recorded.
+         *     `transfer` and `split` need an empty and clean target vessel. `merge` needs a target vessel
          *     that holds a batch of the same recipe version. The target batch stays. The source batch closes
          *     as `completed` with `merged_into_batch_id` when no vessel holds a volume of it.
          */
@@ -7771,6 +7773,12 @@ export interface components {
             batch_id?: string | null;
             /** @description Kind of the transfer. */
             kind: components["schemas"]["VesselTransferKind"];
+            /**
+             * Format: double
+             * @description Volume lost in the transfer, in litres (0 to `volume_l`; 0 when absent). The source vessel
+             *     goes down by `volume_l + loss_l`; the target vessel goes up by `volume_l`.
+             */
+            loss_l?: number;
             /** @description Free-text note. */
             note?: string | null;
             /**
@@ -11496,6 +11504,11 @@ export interface components {
         };
         /** @description Result of a vessel transfer. */
         VesselTransfer: {
+            /**
+             * Format: double
+             * @description Volume lost in the transfer, in litres.
+             */
+            loss_l: number;
             /** @description Source vessel after the transfer. */
             source: components["schemas"]["VesselTransferSource"];
             /** @description Target vessel after the transfer. */
@@ -52186,8 +52199,9 @@ export interface operations {
                 content: {
                     /**
                      * @example {
+                     *       "loss_l": 0.5,
                      *       "source": {
-                     *         "remaining_volume_l": 5,
+                     *         "remaining_volume_l": 4.5,
                      *         "vessel_id": "0192f1c07a3b7000800000000000000a"
                      *       },
                      *       "target": {

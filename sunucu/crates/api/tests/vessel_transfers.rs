@@ -519,3 +519,99 @@ async fn a_merge_target_is_in_use_until_the_workspace_goes(pool: PgPool) {
         .unwrap();
     assert_eq!(left, 0);
 }
+
+/// The source vessel goes down by `volume_l + loss_l`, the target goes up by `volume_l` only.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn loss_leaves_the_source_and_does_not_reach_the_target(pool: PgPool) {
+    let m = merge_world(&pool).await;
+    let fv3 = vessel(&pool, m.w.ws, "FV3").await;
+    let path = format!("/vessels/{}/transfers", m.fv1);
+    let at = m.occupied_at + Duration::hours(1);
+    let body = |target: Uuid, kind: &str, volume: f64, loss: f64, at| {
+        json!({"target_vessel_id": target, "volume_l": volume, "loss_l": loss, "kind": kind,
+            "occurred_at": at})
+    };
+
+    let negative = post(&m.w, &path, body(fv3, "transfer", 10.0, -0.1, at)).await;
+    assert_eq!(negative.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(negative.body["errors"][0]["field"], "/loss_l");
+    assert_eq!(negative.body["errors"][0]["code"], "out_of_range");
+    let over_volume = post(&m.w, &path, body(fv3, "transfer", 1.0, 1.5, at)).await;
+    assert_eq!(over_volume.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(over_volume.body["errors"][0]["field"], "/loss_l");
+    assert_eq!(over_volume.body["errors"][0]["code"], "out_of_range");
+    let too_much = post(&m.w, &path, body(fv3, "transfer", 49.0, 1.5, at)).await;
+    assert_eq!(too_much.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(too_much.body["errors"][0]["field"], "/loss_l");
+    assert_eq!(too_much.body["errors"][0]["code"], "source_volume_exceeded");
+
+    // Split: 50 - 10 - 2 = 38 stay, 10 arrive.
+    let split = post(&m.w, &path, body(fv3, "split", 10.0, 2.0, at)).await;
+    assert_eq!(split.status, StatusCode::CREATED, "{}", split.body);
+    assert_eq!(split.body["loss_l"], 2.0);
+    assert_eq!(split.body["source"]["remaining_volume_l"], 38.0);
+    assert_eq!(split.body["target"]["volume_l"], 10.0);
+
+    // A split that loses the rest keeps nothing in the source.
+    let later = at + Duration::minutes(10);
+    let fv4 = vessel(&pool, m.w.ws, "FV4").await;
+    let empties = post(&m.w, &path, body(fv4, "split", 30.0, 8.0, later)).await;
+    assert_eq!(empties.status, StatusCode::UNPROCESSABLE_ENTITY);
+    assert_eq!(
+        empties.body["errors"][0]["code"],
+        "split_needs_remaining_volume"
+    );
+
+    // Merge: 30 L move and 8 L are lost. 50 + 30 arrive, the source is empty.
+    let merged = post(&m.w, &path, body(m.fv2, "merge", 30.0, 8.0, later)).await;
+    assert_eq!(merged.status, StatusCode::CREATED, "{}", merged.body);
+    assert_eq!(merged.body["loss_l"], 8.0);
+    assert_eq!(merged.body["source"]["remaining_volume_l"], 0.0);
+    assert_eq!(merged.body["target"]["volume_l"], 80.0);
+    assert_eq!(open_volume(&pool, &m, m.fv1).await, None);
+    assert_eq!(open_volume(&pool, &m, m.fv2).await, Some(80.0));
+
+    // Transfer of the 10 L in FV3 with a rounding-sensitive sum, then the default loss.
+    let fv3_path = format!("/vessels/{fv3}/transfers");
+    let fv5 = vessel(&pool, m.w.ws, "FV5").await;
+    let moved = post(
+        &m.w,
+        &fv3_path,
+        body(fv5, "transfer", 9.7, 0.3, later + Duration::minutes(10)),
+    )
+    .await;
+    assert_eq!(moved.status, StatusCode::CREATED, "{}", moved.body);
+    assert_eq!(moved.body["source"]["remaining_volume_l"], 0.0);
+    assert_eq!(moved.body["target"]["volume_l"], 9.7);
+    let fv6 = vessel(&pool, m.w.ws, "FV6").await;
+    let plain = post(
+        &m.w,
+        &format!("/vessels/{fv5}/transfers"),
+        json!({"target_vessel_id": fv6, "volume_l": 9.7, "kind": "transfer",
+            "occurred_at": later + Duration::minutes(20)}),
+    )
+    .await;
+    assert_eq!(plain.status, StatusCode::CREATED, "{}", plain.body);
+    assert_eq!(plain.body["loss_l"], 0.0);
+
+    let losses: Vec<(f64, f64)> = sqlx::query_as(
+        "SELECT volume_l, loss_l FROM transfers WHERE workspace_id = $1 ORDER BY occurred_at",
+    )
+    .bind(m.w.ws)
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(losses, [(10.0, 2.0), (30.0, 8.0), (9.7, 0.3), (9.7, 0.0)]);
+}
+
+async fn open_volume(pool: &PgPool, m: &MergeWorld, vessel: Uuid) -> Option<f64> {
+    sqlx::query_scalar(
+        "SELECT volume_l FROM vessel_occupancies
+         WHERE workspace_id = $1 AND vessel_id = $2 AND upper_inf(period)",
+    )
+    .bind(m.w.ws)
+    .bind(vessel)
+    .fetch_optional(pool)
+    .await
+    .unwrap()
+}

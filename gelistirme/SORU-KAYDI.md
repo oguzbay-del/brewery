@@ -131,3 +131,8 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 
 - **Karar (otomatik kabul, tam yetki 23.12.2026):** (1) Yeni işlem `recipe_version_cost` (`POST …/recipe-versions/{id}/cost`), motorun `BreweryService.BatchCost` işlevini tarif satırlarıyla çağırır. Fiyat: stok lotlarından FIFO (kabul sırası); stokun karşılamadığı kısım son alış fiyatıyla (en yeni lotun birim maliyeti, yoksa malzeme fiyatı, kg başına) ve "tahmini" işaretli (spec 08 §1.2). Tek para birimi: satırların çoğunun para birimi; öteki satırlar `unpriced`. Su, enerji, ambalaj kapalı (08 §1.3 varsayılanı). Litre bölüneni tarifin parti hacmi. Yetki: `recipe.view` ve `cost.view`; OAuth listesine eklenmedi. (2) Genel `tools/batch-cost` aracı; lot ve fiyatları istemci toplar.
 - **Geri alınabilir:** parti hacmi yerine ambalajlanan hacim (05 §5 su planı `bottle_l`) sonra seçilebilir.
+
+## 2026-12-24: K60, tank transferinde kayıp (#1155, E39)
+
+- **Karar (otomatik kabul, tam yetki 24.12.2026):** (1) `vessels_transfer` isteğe bağlı `loss_l` alır (sayı, 0 veya büyük, varsayılan 0); `transfer`, `split` ve `merge` için geçerlidir ve aynı `transfers` satırına yazılır. Kaynak tank `volume_l + loss_l` kadar azalır, hedef tank `volume_l` kadar artar; toplam kaynaktaki hacmi aşamaz (`/loss_l`, `source_volume_exceeded`). Kazanç kaydı yok. `transfers.loss_l` sütunu 0014'ten beri vardı, göç gerekmedi; tablonun `loss_l <= volume_l` sınırı (ADR-0007 notu, `business.rs` testi) korundu, API bunu `422 /loss_l out_of_range` ile döndürür. (2) Kayıp için ayrı `disposal` satırı.
+- **Geri alınabilir:** kayıp nedeni alanı, ayrı kayıp satırı ve kazanç kaydı sonra eklenebilir; `loss_l <= volume_l` sınırı bir göçle kaldırılabilir.
