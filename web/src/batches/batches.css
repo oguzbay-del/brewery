@@ -167,3 +167,29 @@
   color: var(--label);
   font: inherit;
 }
+.batches__actions {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+.batches__actions h3,
+.batches__actions p {
+  margin: 0;
+}
+.batches__action {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap-min);
+}
+.batches__photo {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.batches__photo input {
+  min-block-size: var(--tap-min);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
