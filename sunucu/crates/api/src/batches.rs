@@ -2220,6 +2220,10 @@ pub struct NewYeastHarvest {
     pub viability_pct: Option<f64>,
     /// Notes.
     pub notes: Option<String>,
+    /// The yeast. Necessary when the recipe does not have exactly one linked yeast.
+    pub strain_id: Option<Uuid>,
+    /// The harvest that the pitched yeast came from. Default: the most recent one.
+    pub parent_harvest_id: Option<Uuid>,
 }
 
 /// Filter of the yeast harvest list.
@@ -2368,10 +2372,6 @@ fn present<'de, D: serde::Deserializer<'de>>(de: D) -> Result<Option<Option<Stri
     Option::<String>::deserialize(de).map(Some)
 }
 
-fn contract_only() -> ApiError {
-    ApiError::unavailable(60)
-}
-
 /// Records a yeast harvest of a batch. The generation is the source generation plus one.
 #[utoipa::path(
     post,
@@ -2389,16 +2389,194 @@ fn contract_only() -> ApiError {
             "parent_harvest_id": null, "strain_id": null, "amount_ml": 250.0,
             "viability_pct": 92.0, "harvested_at": "2026-11-28T12:00:00Z", "notes": null})))
 )]
-// Contract only, see #999.
-#[allow(clippy::needless_pass_by_value)]
-pub fn yeast_harvest_create(
-    State(_state): State<AppState>,
+pub async fn yeast_harvest_create(
+    State(state): State<AppState>,
     ctx: RequestContext,
-    Path((_ws, _batch)): Path<(Uuid, Uuid)>,
-    ApiJson(_body): ApiJson<NewYeastHarvest>,
+    Path((_ws, batch_id)): Path<(Uuid, Uuid)>,
+    ApiJson(body): ApiJson<NewYeastHarvest>,
 ) -> ApiResult<Response> {
     ctx.require(YEAST_HARVEST_WRITE_PERMISSION)?;
-    Err(contract_only())
+    let ws = workspace(&ctx)?;
+    if !body.amount_ml.is_finite() || body.amount_ml <= 0.0 {
+        return Err(issue("/amount_ml", "out_of_range"));
+    }
+    if body
+        .viability_pct
+        .is_some_and(|v| !(0.0..=100.0).contains(&v))
+    {
+        return Err(issue("/viability_pct", "out_of_range"));
+    }
+    let generation = body
+        .source_generation
+        .checked_add(1)
+        .filter(|_| body.source_generation >= 0)
+        .ok_or_else(|| issue("/source_generation", "out_of_range"))?;
+    let mut tx = ctx.begin(&state.db).await?;
+    // Yeast harvests are for Business workspaces only (owner decision, 06.12.2026).
+    let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
+        .bind(ws)
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(not_found)?;
+    if mode != "business" {
+        return Err(ApiError::new(ErrorCode::Forbidden)
+            .with_errors(vec![FieldIssue::new("/", "business_only")]));
+    }
+    // The lock keeps a stage transition away until the harvest is stored.
+    let batch = fetch_batch(&mut tx, batch_id, true).await?;
+    if matches!(batch.stage.as_str(), "planned" | "cancelled") {
+        return Err(issue("/batch_id", "invalid_state"));
+    }
+    let strain = harvest_strain(&mut tx, batch.recipe_version_id, body.strain_id).await?;
+    let parent = harvest_parent(&mut tx, ws, strain, &body).await?;
+    let id = Uuid::now_v7();
+    let harvest: YeastHarvest = sqlx::query_as(
+        "INSERT INTO yeast_generations (id, workspace_id, yeast_ingredient_id, generation, \
+             parent_id, source_batch_id, harvested_at, slurry_ml, viability_pct, notes, \
+             created_by, updated_by) \
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $11) \
+         RETURNING id, source_batch_id AS batch_id, generation, parent_id AS parent_harvest_id, \
+             yeast_ingredient_id AS strain_id, slurry_ml AS amount_ml, viability_pct, \
+             harvested_at, notes",
+    )
+    .bind(id)
+    .bind(ws)
+    .bind(strain)
+    .bind(generation)
+    .bind(parent)
+    .bind(batch_id)
+    .bind(body.harvested_at)
+    .bind(body.amount_ml)
+    .bind(body.viability_pct)
+    .bind(&body.notes)
+    .bind(ctx.identity.user_id)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    receive_harvest_lot(&mut tx, ws, ctx.identity.user_id, &batch, &harvest).await?;
+    batch_event(
+        &mut tx,
+        ws,
+        "batch.yeast_harvested",
+        batch_id,
+        batch.version,
+        Some(json!({"harvest_id": harvest.id})),
+    )
+    .await?;
+    tx.commit().await?;
+    Ok((StatusCode::CREATED, Json(harvest)).into_response())
+}
+
+/// The yeast strain of a harvest. The only linked yeast line of the recipe version gives it. In
+/// each other case the request must name the yeast (owner decision, 12.12.2026).
+async fn harvest_strain(
+    tx: &mut PgConnection,
+    version: Uuid,
+    named: Option<Uuid>,
+) -> ApiResult<Uuid> {
+    let lines: Vec<Option<Uuid>> = sqlx::query_scalar(
+        "SELECT ingredient_id FROM recipe_yeasts \
+         WHERE recipe_version_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(version)
+    .fetch_all(&mut *tx)
+    .await?;
+    if let [Some(strain)] = lines[..] {
+        return match named {
+            Some(other) if other != strain => Err(issue("/strain_id", "not_in_recipe")),
+            _ => Ok(strain),
+        };
+    }
+    let named = named.ok_or_else(|| issue("/batch_id", "yeast_ambiguous"))?;
+    // With linked lines only, the named yeast must be one of them.
+    if !lines.is_empty() && lines.iter().all(Option::is_some) && !lines.contains(&Some(named)) {
+        return Err(issue("/strain_id", "not_in_recipe"));
+    }
+    let is_yeast: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM ingredients \
+         WHERE id = $1 AND kind = 'yeast' AND deleted_at IS NULL)",
+    )
+    .bind(named)
+    .fetch_one(tx)
+    .await?;
+    if is_yeast {
+        Ok(named)
+    } else {
+        Err(issue("/strain_id", "not_found"))
+    }
+}
+
+/// The parent of a new harvest: the named harvest, or else the most recent earlier one. The
+/// database accepts a parent only of the same yeast and from exactly one generation earlier.
+async fn harvest_parent(
+    tx: &mut PgConnection,
+    ws: Uuid,
+    strain: Uuid,
+    body: &NewYeastHarvest,
+) -> ApiResult<Option<Uuid>> {
+    let parent: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM yeast_generations \
+         WHERE workspace_id = $1 AND yeast_ingredient_id = $2 AND generation = $3 \
+           AND (($5::uuid IS NULL AND harvested_at < $4) OR id = $5) \
+           AND slurry_ml IS NOT NULL AND deleted_at IS NULL \
+           AND (source_batch_id IS NOT NULL OR source_batch_snapshot ->> 'id' IS NOT NULL) \
+         ORDER BY harvested_at DESC, id DESC LIMIT 1",
+    )
+    .bind(ws)
+    .bind(strain)
+    .bind(body.source_generation)
+    .bind(body.harvested_at)
+    .bind(body.parent_harvest_id)
+    .fetch_optional(tx)
+    .await?;
+    if body.parent_harvest_id.is_some() && parent.is_none() {
+        return Err(issue("/parent_harvest_id", "not_found"));
+    }
+    Ok(parent)
+}
+
+/// Each harvest is a new stock lot in litres (owner decision, 06.12.2026). The lot has the
+/// identifier of the harvest, so no other column is necessary to connect them.
+async fn receive_harvest_lot(
+    tx: &mut PgConnection,
+    ws: Uuid,
+    user: Uuid,
+    batch: &Batch,
+    harvest: &YeastHarvest,
+) -> ApiResult<()> {
+    let id = harvest.id.simple().to_string();
+    // The end of a UUID v7 is random: it keeps two lot codes of one batch apart.
+    let code = format!("{}-G{}-{}", batch.code, harvest.generation, &id[20..]);
+    sqlx::query(
+        "INSERT INTO stock_lots (id, workspace_id, ingredient_id, lot_code, received_on, unit, \
+             created_by, updated_by) \
+         VALUES ($1, $2, $3, $4, $5, 'l', $6, $6)",
+    )
+    .bind(harvest.id)
+    .bind(ws)
+    .bind(harvest.strain_id)
+    .bind(code)
+    .bind(harvest.harvested_at.date_naive())
+    .bind(user)
+    .execute(&mut *tx)
+    .await
+    .map_err(constraint_error)?;
+    sqlx::query(
+        "INSERT INTO stock_movements (id, workspace_id, lot_id, kind, quantity, batch_id, \
+             occurred_at, created_by) \
+         VALUES ($1, $2, $3, 'receive', $4, $5, $6, $7)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(ws)
+    .bind(harvest.id)
+    .bind(harvest.amount_ml / 1000.0)
+    .bind(batch.id)
+    .bind(harvest.harvested_at)
+    .bind(user)
+    .execute(tx)
+    .await
+    .map_err(constraint_error)?;
+    Ok(())
 }
 
 /// Lists yeast harvests with their lineage.
@@ -2785,6 +2963,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
             .route(
                 &format!("{WS}/batches/{{id}}/quality/release"),
                 post(batchquality_release),
+            )
+            .route(
+                &format!("{WS}/batches/{{id}}/yeast-harvests"),
+                post(yeast_harvest_create),
             ),
     );
     let others = Router::new()
