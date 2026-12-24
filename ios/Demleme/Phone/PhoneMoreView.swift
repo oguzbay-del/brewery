@@ -69,10 +69,7 @@ struct PhoneMoreView: View {
                     )
                 }
                 link(.e22, systemImage: "drop.triangle") {
-                    PhoneLiveCompactDestination(
-                        screen: .e22,
-                        loader: LivePhoneE22Loader(api: live.api, workspace: live.workspace)
-                    )
+                    PhoneCipScreen(live: live)
                 }
                 link(.e49, systemImage: "cylinder") {
                     LivePhoneE49Screen(loader: LivePhoneE49Loader(api: live.api, workspace: live.workspace))

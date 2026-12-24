@@ -86,7 +86,9 @@ struct ScanShortActionTests {
 
     @Test("The actions need the permissions that the server needs")
     func offered() {
-        #expect(ScanShortAction.offered(kind: .vessel, permissions: ["field.view", "container.status"]).isEmpty)
+        #expect(ScanShortAction.offered(kind: .vessel, permissions: ["field.view", "container.status"]) == [.cip])
+        #expect(ScanShortAction.offered(kind: .container, permissions: ["container.status"]) == [.cip])
+        #expect(ScanShortAction.offered(kind: .lot, permissions: ["container.status"]).isEmpty)
         #expect(ScanShortAction.offered(kind: .vessel, permissions: ["batch.record"]).isEmpty)
         #expect(
             ScanShortAction.offered(kind: .vessel, permissions: ["batch.record", "recipe.view"])

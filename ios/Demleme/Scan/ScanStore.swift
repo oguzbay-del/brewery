@@ -54,8 +54,13 @@ final class ScanStore {
     init(service: any ScanService, live: AppLive? = nil, stock: StockShoppingStore? = nil) {
         self.service = service
         self.live = live
-        self.stock = stock ?? live.map { live in
-            StockShoppingStore(service: LiveStockShoppingService(api: live.api, workspace: live.workspace))
+        if let stock {
+            self.stock = stock
+        } else if let live {
+            let writes = LiveStockShoppingService(api: live.api, workspace: live.workspace)
+            self.stock = StockShoppingStore(service: writes)
+        } else {
+            self.stock = nil
         }
     }
 

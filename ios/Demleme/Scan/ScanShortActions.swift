@@ -1,12 +1,13 @@
 import SwiftUI
 
-/// A short task that a scanned tank or lot offers (plan › iPhone kapsamı, "Saha görünümü").
+/// A short task that a scanned tank, lot or keg offers (plan › iPhone kapsamı, "Saha görünümü").
 enum ScanShortAction: String, CaseIterable, Identifiable, Sendable {
     case measure
     case closeStep = "close_step"
     case deduct
     case count
     case lotBatches = "batches"
+    case cip
 
     var id: String { rawValue }
 
@@ -19,6 +20,7 @@ enum ScanShortAction: String, CaseIterable, Identifiable, Sendable {
         case .measure, .closeStep: ["batch.record", "recipe.view"]
         case .deduct, .count: ["stock.move"]
         case .lotBatches: ["recipe.view", "field.view"]
+        case .cip: ["container.status"]
         }
     }
 
@@ -26,6 +28,7 @@ enum ScanShortAction: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .measure, .closeStep: [.vessel]
         case .deduct, .count, .lotBatches: [.lot]
+        case .cip: [.vessel, .container]
         }
     }
 
@@ -68,14 +71,14 @@ struct ScanShortActionsView: View {
         }
         .sheet(item: $shown) { action in
             if let live = store.live {
-                sheet(action, live: live)
+                destination(action, live: live)
             }
         }
     }
 
     private func isBlocked(_ action: ScanShortAction) -> Bool {
         switch action {
-        case .measure, .closeStep: productionBlocked
+        case .measure, .closeStep, .cip: productionBlocked
         case .deduct, .count: stockBlocked
         case .lotBatches: false
         }
@@ -87,7 +90,7 @@ struct ScanShortActionsView: View {
     }
 
     @ViewBuilder
-    private func sheet(_ action: ScanShortAction, live: AppLive) -> some View {
+    private func destination(_ action: ScanShortAction, live: AppLive) -> some View {
         switch action {
         case .measure, .closeStep:
             ScanTankActionView(live: live, vesselID: card.id, action: action)
@@ -97,6 +100,10 @@ struct ScanShortActionsView: View {
             stockForm(.count)
         case .lotBatches:
             ScanLotBatchesView(loader: LivePhoneE50Loader(api: live.api, workspace: live.workspace), lotID: card.id)
+        case .cip:
+            if let target = PhoneCipTarget(card) {
+                PhoneCipRecordView(live: live, target: target) { await store.refreshCard() }
+            }
         }
     }
 

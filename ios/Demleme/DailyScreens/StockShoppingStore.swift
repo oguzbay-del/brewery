@@ -274,12 +274,7 @@ final class StockShoppingStore {
     }
 
     private func fail(_ error: any Error) async {
-        switch APIError.unwrap(error)?.status {
-        case 401, 403: failureMessage = UiText.text("daily.denied")
-        case 409, 412: failureMessage = UiText.text("daily.stale")
-        case nil where BrewDayConnection.isOffline(error): failureMessage = UiText.text("daily.no_answer")
-        default: failureMessage = UiText.text("daily.save_failed")
-        }
+        failureMessage = UiText.text(ShortWriteFailure.textKey(error))
         await refresh()
     }
 
