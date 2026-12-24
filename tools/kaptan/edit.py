@@ -22,6 +22,25 @@ MAX_INPUT = 131072
 MAX_RESPONSE = 1048576
 MAX_TOKENS = 8192
 PATH = re.compile(r"[A-Za-z0-9_./-]+\Z")
+SEARCH, DIVIDER, REPLACE = "<<<<<<< SEARCH", "=======", ">>>>>>> REPLACE"
+APPEND, END = "<<<<<<< APPEND", ">>>>>>> END"
+FILE_LINE = re.compile(r"(?:#+ )?(?:\*\*)?File: `?([A-Za-z0-9_./-]+)`?(?:\*\*)?\s*\Z")
+# A model writes wrong line counts in a unified diff. Blocks need no line number.
+SYSTEM = """Edit only the supplied existing files. Return only edit blocks, no explanation.
+To change text, copy the exact present lines, with their indentation, into SEARCH:
+File: path/of/file
+<<<<<<< SEARCH
+exact present lines
+=======
+new lines
+>>>>>>> REPLACE
+To add text at the end of a file:
+File: path/of/file
+<<<<<<< APPEND
+new lines
+>>>>>>> END
+The SEARCH lines must occur exactly one time in the file. Use a few lines only. Write one block for each change.
+Write a File line before each block. Never include credentials or commands."""
 HUNK = re.compile(r"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@(?: [^\n]*)?\n\Z")
 
 
@@ -139,13 +158,101 @@ def validate_diff(patch, allowed):
     return seen
 
 
+def parse_blocks(content, default=None):
+    """Return (path, search lines or None for an append, new lines) for each edit block.
+
+    Each block needs its own File line, so a damaged line cannot send a block to the file of
+    the block before it. `default` is the path when the task has one target only. Text outside the blocks has no effect. An unclosed or nested block is refused.
+    """
+    blocks, name, state, old, new = [], default, None, [], []
+    for line in content.replace("\r\n", "\n").split("\n"):
+        mark = line.rstrip()
+        if state is None:
+            found = FILE_LINE.fullmatch(line)
+            if found:
+                name = found[1]
+            elif mark in (SEARCH, APPEND):
+                if name is None:
+                    raise EditError("Edit block without a file.", code="block_format")
+                state, old, new = ("old" if mark == SEARCH else "append"), [], []
+            elif mark in (REPLACE, END, DIVIDER):
+                raise EditError("Edit marker outside a block.", code="block_format")
+        elif mark in (SEARCH, APPEND):
+            raise EditError("Nested edit block.", code="block_format")
+        elif state == "old":
+            if mark == DIVIDER:
+                state = "new"
+            elif mark in (REPLACE, END):
+                raise EditError("Edit block without new text.", code="block_format")
+            else:
+                old.append(line)
+        elif mark == (REPLACE if state == "new" else END):
+            blocks.append((name, old if state == "new" else None, new))
+            name, state = default, None
+        elif mark in (REPLACE, END, DIVIDER):
+            raise EditError("Invalid edit block.", code="block_format")
+        else:
+            new.append(line)
+    if state is not None or not blocks:
+        raise EditError("Incomplete edit block.", code="block_format")
+    return blocks
+
+
+def apply_blocks(blocks, sources):
+    """Return the new content of each changed file. Nothing is written here."""
+    texts = {}
+    for name, old, new in blocks:
+        if name not in sources:
+            raise EditError("Edit target refused.", code="block_target")
+        text = texts.get(name, sources[name].decode("utf-8"))
+        if "\r" in text:
+            raise EditError("Target has other line ends.", code="block_format")
+        final_newline = text.endswith("\n") or not text
+        lines = text.removesuffix("\n").split("\n") if text else []
+        if old is None:
+            if not any(line.strip() for line in new):
+                raise EditError("Empty append.", code="block_format")
+            lines += new
+        else:
+            if not any(line.strip() for line in old):
+                raise EditError("Empty search text.", code="block_format")
+            places = [i for i in range(len(lines) - len(old) + 1) if lines[i:i + len(old)] == old]
+            if len(places) != 1:
+                raise EditError("Search text must occur one time.",
+                                code="block_ambiguous" if places else "block_not_found")
+            lines[places[0]:places[0] + len(old)] = new
+        texts[name] = "\n".join(lines) + ("\n" if final_newline else "")
+    changed = {name: text.encode("utf-8") for name, text in texts.items()
+               if text.encode("utf-8") != sources[name]}
+    if not changed:
+        raise EditError("No change.", code="block_no_change")
+    if any(len(data) > MAX_INPUT or b"\0" in data for data in changed.values()):
+        raise EditError("Result is not bounded text.", code="block_format")
+    return changed
+
+
+def write_blocks(repo, content, sources, usage):
+    try:
+        changed = apply_blocks(
+            parse_blocks(content, next(iter(sources)) if len(sources) == 1 else None), sources)
+    except UnicodeEncodeError:
+        raise EditError("Result is not UTF-8 text.", code="block_format", usage=usage, finish="stop") from None
+    except EditError as error:
+        raise EditError(str(error), code=error.code, usage=usage, finish="stop") from None
+    # read_target refuses a symlink and checks that no target changed during the request.
+    if any(read_target(repo, name) != data for name, data in sources.items()):
+        raise EditError("Target changed during request.")
+    for name, data in changed.items():
+        (repo / name).write_bytes(data)
+
+
 def generate(prompt, key, opener=None):
     if not key.strip() or not prompt.strip() or len(prompt.encode()) > MAX_INPUT:
         raise EditError("Missing key or invalid input size.")
     if key in prompt:
         raise EditError("Credential found in input.")
     payload = {"model": MODEL, "messages": [
-        {"role": "system", "content": "Return only a unified git diff. Edit only the supplied existing files. Never include credentials or commands."},
+        {"role": "system", "content": SYSTEM},
         {"role": "user", "content": prompt}], "max_tokens": MAX_TOKENS, "stream": False,
         "chat_template_kwargs": {"enable_thinking": False}}
     request = urllib.request.Request(ENDPOINT, data=json.dumps(payload).encode(), method="POST",
@@ -197,6 +304,10 @@ def run(repo, prompt_file, targets, key, opener=None):
     prompt = task.decode("utf-8") + "\n\n" + "\n".join(
         f"File: {name}\n{content.decode('utf-8')}" for name, content in sources.items())
     patch, usage = generate(prompt, key, opener)
+    if SEARCH in patch or APPEND in patch:
+        digest = hashlib.sha256(patch.encode("utf-8", "replace")).hexdigest()
+        write_blocks(repo, patch, sources, usage)
+        return {"usage": usage, "diff_sha256": digest}
     try:
         patch = normalize_patch(patch)
         changed = validate_diff(patch, set(targets))
@@ -233,7 +344,8 @@ def main():
     except EditError as error:
         # Only fixed codes and validated numeric metadata may enter logs.
         allowed = {"input_or_validation", "provider_http", "provider_connection", "response_too_large",
-                   "response_parse", "provider_finish", "provider_content", "diff_validation", "git_apply"}
+                   "response_parse", "provider_finish", "provider_content", "diff_validation", "git_apply", "block_format",
+                   "block_target", "block_ambiguous", "block_not_found", "block_no_change"}
         diagnostic = {"error": error.code if error.code in allowed else "input_or_validation"}
         if error.usage:
             diagnostic["usage"] = error.usage
