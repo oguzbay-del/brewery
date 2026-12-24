@@ -128,13 +128,13 @@ The branch name also shows the actor: `claude/...`, `chatgpt/...`, `codex/...`.
 
 GitHub Actions stays the required CI. CircleCI (`.circleci/config.yml`) uses the free plan. Do not buy credits or change the plan.
 
-- **One credit pool:** Linux and macOS use the same 30,000 credits each month. macOS has priority.
-- **`denetimler`** (short) runs on each push to `main`, `is/**` and `linux/**`.
-- **`web` and `sunucu`** run only on a `linux/**` branch (`git push origin <head-sha>:refs/heads/linux/<name>`). One run uses about 400 credits. Use it only when GitHub Actions cannot run the check, or for credits that are left near the end of the cycle (the 23rd of the month).
+- **One credit pool:** Linux and macOS use the same 30,000 credits each month. The credits are for iOS (owner suggestion, 2026-12-24). Linux checks run on GitHub Actions, where they are free.
+- **`denetimler`, `web` and `sunucu`** run only on a `linux/**` branch (`git push origin <head-sha>:refs/heads/linux/<name>`). One run uses about 400 credits. Use it only when GitHub Actions cannot run the check.
 - **iOS job** (`ios`) runs only on a `mac/**` branch. It has the same steps as the GitHub `ios` job. The free plan gives about 150 macOS minutes each month and runs one macOS job at a time. The first run used about 8 minutes.
-- **When to use the Mac lane:** the GitHub `ios` job of an open PR waits for a runner for more than 15 minutes. The PR branch must contain `.circleci/config.yml`; merge `main` into it if it does not.
+- **When to use the Mac lane:** the GitHub `ios` job of an open PR waits for a runner for more than 15 minutes. GitHub cancels a job that gets no runner in 15 minutes; this counts as the wait. The PR branch must contain `.circleci/config.yml`; merge `main` into it if it does not.
   `git push origin <head-sha>:refs/heads/mac/pr-<N>`
 - **Merge:** a green `ci/circleci: ios` status on the current head SHA counts as the GitHub check `xcodegen, validate, test`. A red status stops the merge. The iPad visual report stays on GitHub.
+- After the push, make sure that CircleCI shows a pipeline for the branch. A push can get lost.
 - Push one head SHA only one time. Do not push a SHA that does not change the iOS app.
 - When CircleCI has no credits, wait for GitHub.
 
