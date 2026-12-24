@@ -24,16 +24,45 @@ struct SupplierBarcodeTests {
         #expect(SupplierBarcode.read("0109506000134352").lotCode == nil)
     }
 
-    @Test("A barcode names a lot only when one lot has its code")
-    func countMatch() {
-        let rows = [
-            StockLotRow(id: "l1", name: "Pilsner", lotCode: "AB-12", quantity: 1, unit: "kg"),
-            StockLotRow(id: "l2", name: "Munich", lotCode: "M-1", quantity: 1, unit: "kg"),
-            StockLotRow(id: "l3", name: "Vienna", lotCode: "M-1", quantity: 1, unit: "kg"),
-        ]
-        #expect(StockShoppingView.lot(barcode: "(10)ab-12", in: rows)?.id == "l1")
-        #expect(StockShoppingView.lot(barcode: "M-1", in: rows) == nil)
-        #expect(StockShoppingView.lot(barcode: "none", in: rows) == nil)
+    @Test("The year of a date follows the GS1 century window", arguments: [
+        (2026, "761231", "2076-12-31"), (2026, "770101", "1977-01-01"), (2026, "990101", "1999-01-01"),
+        (2080, "300101", "2130-01-01"), (2080, "310101", "2031-01-01"), (2099, "000200", "2100-02-28"),
+    ])
+    func century(year: Int, date: String, expected: String) {
+        #expect(SupplierBarcode.read("(17)\(date)(10)A", currentYear: year).expiresOn == expected)
+    }
+
+    @Test("The lot search reads all pages and keeps only an equal lot code")
+    func lotSearch() async throws {
+        let page = #"""
+        {"items":[{"id":"l1","quantity":1,"unit":"kg","lot_code":"AB-12"},\#
+        {"id":"l2","quantity":1,"unit":"kg","lot_code":"AB-123"},\#
+        {"id":"l3","quantity":2,"unit":"kg","lot_code":"ab-12"}],"next_cursor":"c2"}
+        """#
+        let transport = DailyTransport(["stock_lot_list": (200, page)])
+        let services = DailyTransport.services(transport)
+        let store = StockShoppingStore(
+            service: LiveStockShoppingService(api: services.api, workspace: services.workspace)
+        )
+
+        let rows = try #require(await store.lots(barcode: "(10)AB-12"))
+
+        // The stub repeats the cursor, so the search stops after the second page.
+        #expect(rows.map(\.id) == ["l1", "l3", "l1", "l3"])
+        let requests = await transport.requests("stock_lot_list")
+        #expect(requests.count == 2)
+        #expect(requests.first?.path.contains("q=AB-12") == true)
+        #expect(requests.last?.path.contains("cursor=c2") == true)
+
+        await transport.answer("stock_lot_list", status: 403, json: "{}")
+        #expect(await store.lots(barcode: "AB-12") == nil)
+        #expect(store.failureMessage == UiText.text("daily.denied"))
+    }
+
+    @Test("The title of a count shows the lot code")
+    func countTitle() {
+        let row = StockLotRow(id: "l1", name: "Pilsner", lotCode: "AB-12", quantity: 1, unit: "kg")
+        #expect(StockForm.count(row).title == "Pilsner · AB-12")
     }
 
     @Test("A receipt sends the best-before day of the barcode")

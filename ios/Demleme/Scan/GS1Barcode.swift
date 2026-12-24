@@ -8,14 +8,19 @@ struct SupplierBarcode: Equatable, Sendable {
     let expiresOn: String?
 
     /// A barcode without GS1 elements is a lot code, unless it is a retail product number.
-    static func read(_ raw: String) -> SupplierBarcode {
+    static func read(_ raw: String, currentYear: Int = SupplierBarcode.currentYear) -> SupplierBarcode {
         let code = raw.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{1D}")))
         guard let elements = GS1.elements(raw.trimmingCharacters(in: .whitespacesAndNewlines)) else {
             let isProductNumber = [8, 12, 13, 14].contains(code.count) && GS1.isDigits(code[...])
             return SupplierBarcode(lotCode: code.isEmpty || isProductNumber ? nil : code, expiresOn: nil)
         }
         let day = elements["17"] ?? elements["15"]
-        return SupplierBarcode(lotCode: elements["10"], expiresOn: day.flatMap(GS1.day))
+        let expiresOn = day.flatMap { GS1.day($0, currentYear: currentYear) }
+        return SupplierBarcode(lotCode: elements["10"], expiresOn: expiresOn)
+    }
+
+    static var currentYear: Int {
+        Calendar(identifier: .gregorian).component(.year, from: Date())
     }
 }
 
@@ -50,7 +55,7 @@ private enum GS1 {
             return value.count >= 14 && isDigits(value.prefix(14))
         }
         guard ["11", "15", "17"].contains(identifier), value.count > 8 else { return false }
-        return day(String(value.prefix(6))) != nil && value.dropFirst(6).hasPrefix("10")
+        return day(String(value.prefix(6)), currentYear: 2000) != nil && value.dropFirst(6).hasPrefix("10")
     }
 
     /// Reads the elements in order and stops at the first identifier that it does not know.
@@ -96,14 +101,25 @@ private enum GS1 {
         !text.isEmpty && text.allSatisfy { $0.isASCII && $0.isNumber }
     }
 
-    /// `YYMMDD` as `20YY-MM-DD`. Day `00` is the last day of the month (GS1 rule).
-    static func day(_ text: String) -> String? {
+    /// `YYMMDD` as `YYYY-MM-DD`. Day `00` is the last day of the month (GS1 rule).
+    static func day(_ text: String, currentYear: Int) -> String? {
         guard text.count == 6, isDigits(text[...]), let number = Int(text) else { return nil }
-        let (year, month, day) = (2000 + number / 10000, number / 100 % 100, number % 100)
+        let (month, day) = (number / 100 % 100, number % 100)
+        let year = fullYear(number / 10000, currentYear: currentYear)
         guard (1 ... 12).contains(month) else { return nil }
-        let leap = month == 2 && year.isMultiple(of: 4) ? 1 : 0
-        let last = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] + leap
+        let isLeap = year.isMultiple(of: 4) && (!year.isMultiple(of: 100) || year.isMultiple(of: 400))
+        let last = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1] + (month == 2 && isLeap ? 1 : 0)
         guard day <= last else { return nil }
         return String(format: "%04d-%02d-%02d", year, month, day == 0 ? last : day)
+    }
+
+    /// The GS1 century window: a difference of 51 to 99 years means the previous century,
+    /// of -50 to -99 the next one.
+    private static func fullYear(_ short: Int, currentYear: Int) -> Int {
+        let century = currentYear - currentYear % 100
+        let difference = short - currentYear % 100
+        if difference >= 51 { return century - 100 + short }
+        if difference <= -50 { return century + 100 + short }
+        return century + short
     }
 }

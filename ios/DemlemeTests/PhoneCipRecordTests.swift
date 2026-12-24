@@ -11,17 +11,23 @@ struct PhoneCipRecordTests {
     "created_by":"0192f1c0-7a3b-7000-8000-00000000000a"}
     """
 
-    private func model(_ transport: DailyTransport, kind: ScanKind = .vessel) -> PhoneCipRecordStore {
+    private func model(
+        _ transport: DailyTransport,
+        kind: ScanKind = .vessel,
+        id: UUID = UUID(),
+        register: UnansweredWrites = UnansweredWrites()
+    ) -> PhoneCipRecordStore {
         let services = DailyTransport.services(transport)
-        let card = ScanCard(kind: kind, id: UUID(), label: "FV-1", details: [], actions: [])
+        let card = ScanCard(kind: kind, id: id, label: "FV-1", details: [], actions: [])
         let store = PhoneCipRecordStore(
-            service: LiveIPadE22CipPackagingService(
-                api: services.api, workspace: services.workspace, retryKeys: RetryKeys()
-            ),
+            service: {
+                LiveIPadE22CipPackagingService(api: services.api, workspace: services.workspace, retryKeys: $0)
+            },
             scan: LiveScanService(api: services.api, workspace: services.workspace),
-            target: PhoneCipTarget(card)
+            target: PhoneCipTarget(card),
+            register: register
         )
-        store.draft.program = "caustic"
+        if store.draft.program.isEmpty { store.draft.program = "caustic" }
         return store
     }
 
@@ -70,6 +76,42 @@ struct PhoneCipRecordTests {
         #expect(keys.count == 2)
         #expect(keys[0] != nil)
         #expect(keys[0] == keys[1])
+    }
+
+    @Test("A new form keeps the unanswered record and asks: the same key or a separate record")
+    func newForm() async throws {
+        let transport = DailyTransport(["cip_log_create": (0, "")])
+        let register = UnansweredWrites()
+        let id = UUID()
+        let first = model(transport, id: id, register: register)
+        first.draft.program = "acid"
+        _ = await first.save()
+
+        let second = model(transport, id: id, register: register)
+        #expect(second.draft == first.draft)
+        #expect(second.isUnanswered)
+        _ = await second.save(repeating: .retry)
+        _ = await second.save(repeating: .newMovement)
+
+        let header = try #require(HTTPField.Name("Idempotency-Key"))
+        let keys = await transport.requests("cip_log_create").map { $0.headers[header] }
+        #expect(keys.count == 3)
+        #expect(keys[0] == keys[1])
+        #expect(keys[1] != keys[2])
+        register.clear()
+        #expect(!second.isUnanswered)
+    }
+
+    @Test("A container in use has its own message")
+    func containerInUse() async {
+        let problem = #"{"code":"conflict","status":409,"errors":[{"code":"container_in_use"}]}"#
+        let store = model(DailyTransport(["cip_log_create": (409, problem)]), kind: .container)
+
+        let saved = await store.save()
+
+        #expect(!saved)
+        #expect(store.failureKey == "cip.container_in_use")
+        #expect(!store.isUnanswered)
     }
 
     @Test("A lot has no CIP and an empty program cannot be saved")

@@ -7,6 +7,9 @@ struct StockShoppingView: View {
     @State private var form: StockForm?
     @State private var scansCount = false
     @State private var noLotMatch = false
+    @State private var scannedCode: String?
+    @State private var lotChoices: [StockLotRow] = []
+    @State private var choosesLot = false
     /// True when the session has `stock.move`. The server checks each write again.
     @State private var canMove = false
     private let workspace: WorkspaceResolver
@@ -14,7 +17,7 @@ struct StockShoppingView: View {
     init(live: AppLive) {
         workspace = live.workspace
         let service = LiveStockShoppingService(api: live.api, workspace: live.workspace)
-        _store = State(initialValue: StockShoppingStore(service: service))
+        _store = State(initialValue: StockShoppingStore(service: service, register: .shared))
     }
 
     var body: some View {
@@ -37,8 +40,19 @@ struct StockShoppingView: View {
                     }
                 }
             }
-            .sheet(isPresented: $scansCount) {
-                BarcodeCaptureView { count(barcode: $0) }
+            .sheet(
+                isPresented: $scansCount,
+                onDismiss: { findScannedLot() },
+                content: { BarcodeCaptureView { scannedCode = $0 } }
+            )
+            .confirmationDialog(
+                UiText.text("scan.barcode_choose"),
+                isPresented: $choosesLot,
+                titleVisibility: .visible
+            ) {
+                ForEach(lotChoices) { row in
+                    Button("\(row.name) · \(Self.amount(row.quantity, row.unit))") { openCount(row) }
+                }
             }
             .sheet(item: $form) { form in
                 StockFormView(form: form, store: store)
@@ -71,21 +85,28 @@ struct StockShoppingView: View {
         .refreshable { await store.reload() }
     }
 
-    /// Opens the count form of the one lot that the barcode names.
-    private func count(barcode: String) {
-        guard case let .ready(data) = store.load, let row = Self.lot(barcode: barcode, in: data.lots) else {
-            noLotMatch = true
-            return
-        }
-        store.startDraft()
-        form = StockForm(kind: .count, targetID: row.id, title: row.name, unit: row.unit)
+    /// Runs after the scanner closed: one sheet at a time.
+    private func findScannedLot() {
+        guard let code = scannedCode else { return }
+        scannedCode = nil
+        Task { await count(barcode: code) }
     }
 
-    /// `nil` when no lot or more than one lot has the lot code of the barcode.
-    static func lot(barcode: String, in rows: [StockLotRow]) -> StockLotRow? {
-        guard let code = SupplierBarcode.read(barcode).lotCode else { return nil }
-        let matches = rows.filter { $0.lotCode.caseInsensitiveCompare(code) == .orderedSame }
-        return matches.count == 1 ? matches.first : nil
+    /// One lot opens its count form; with more lots the user chooses.
+    private func count(barcode: String) async {
+        guard let rows = await store.lots(barcode: barcode) else { return }
+        noLotMatch = rows.isEmpty
+        if rows.count == 1, let row = rows.first {
+            openCount(row)
+        } else if !rows.isEmpty {
+            lotChoices = rows
+            choosesLot = true
+        }
+    }
+
+    private func openCount(_ row: StockLotRow) {
+        store.startDraft()
+        form = .count(row)
     }
 
     private func shopping(_ rows: [ShoppingRow]) -> some View {
@@ -140,8 +161,7 @@ struct StockShoppingView: View {
                         Text(row.lotCode)
                     }
                     Button {
-                        store.startDraft()
-                        form = StockForm(kind: .count, targetID: row.id, title: row.name, unit: row.unit)
+                        openCount(row)
                     } label: {
                         Label(UiText.text("stock_receiving.count_title"), systemImage: "number")
                     }
@@ -193,6 +213,12 @@ struct StockForm: Identifiable, Equatable, Sendable {
     let unit: String
 
     var id: String { "\(kind.rawValue)-\(targetID)" }
+
+    /// The count of one lot; the title shows the lot code.
+    static func count(_ lot: StockLotRow) -> StockForm {
+        let title = lot.lotCode.isEmpty ? lot.name : "\(lot.name) · \(lot.lotCode)"
+        return StockForm(kind: .count, targetID: lot.id, title: title, unit: lot.unit)
+    }
 
     /// `nil` until the typed quantity is usable. A receipt and a consumption need more than zero.
     func write(quantityText: String, note: String, expiresOn: String? = nil, locale: Locale = .current) -> StockWrite? {

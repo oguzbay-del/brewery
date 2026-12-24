@@ -58,7 +58,7 @@ final class ScanStore {
             self.stock = stock
         } else if let live {
             let writes = LiveStockShoppingService(api: live.api, workspace: live.workspace)
-            self.stock = StockShoppingStore(service: writes)
+            self.stock = StockShoppingStore(service: writes, register: .shared)
         } else {
             self.stock = nil
         }

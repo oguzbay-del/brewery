@@ -105,7 +105,8 @@ enum LoadFailureText {
 /// The catalog key of a write that the server did not accept or did not answer.
 enum ShortWriteFailure {
     static func textKey(_ error: any Error) -> String {
-        switch APIError.unwrap(error)?.status {
+        if APIError.unwrap(error)?.code == APIError.containerInUseCode { return "cip.container_in_use" }
+        return switch APIError.unwrap(error)?.status {
         case 401, 403: "daily.denied"
         case 409, 412: "daily.stale"
         case nil where BrewDayConnection.isOffline(error): "daily.no_answer"

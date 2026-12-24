@@ -60,13 +60,34 @@ final class PhoneCipRecordStore {
     private(set) var isSaving = false
     private(set) var failureKey: String?
 
-    @ObservationIgnored private let service: any IPadE22CipPackagingService
+    @ObservationIgnored private let service: (RetryKeys) -> any IPadE22CipPackagingService
     @ObservationIgnored private let scan: any ScanService
+    @ObservationIgnored private let register: UnansweredWrites
 
-    init(service: any IPadE22CipPackagingService, scan: any ScanService, target: PhoneCipTarget?) {
+    /// - Parameter service: makes the service with the key store of one record.
+    init(
+        service: @escaping (RetryKeys) -> any IPadE22CipPackagingService,
+        scan: any ScanService,
+        target: PhoneCipTarget?,
+        register: UnansweredWrites
+    ) {
         self.service = service
         self.scan = scan
         self.target = target
+        self.register = register
+        restore()
+    }
+
+    /// True when this input got no clear answer: the screen asks before it sends.
+    var isUnanswered: Bool {
+        guard let target else { return false }
+        return register.cip[target.id]?.draft == draft
+    }
+
+    /// Fills the form with the record of this target that got no answer, with its times.
+    private func restore() {
+        guard let target, let kept = register.cip[target.id] else { return }
+        draft = kept.draft
     }
 
     var canSave: Bool {
@@ -80,6 +101,7 @@ final class PhoneCipRecordStore {
         do {
             let card = try await scan.resolve(code: code)
             target = PhoneCipTarget(card)
+            restore()
             if target == nil { failureKey = "cip.wrong_target" }
         } catch {
             let status = APIError.unwrap(error)?.status
@@ -87,20 +109,29 @@ final class PhoneCipRecordStore {
         }
     }
 
-    /// Returns `true` when the server has the record.
-    func save() async -> Bool {
+    /// Returns `true` when the server has the record. `.newMovement` writes a separate record.
+    func save(repeating: StockRepeat? = nil) async -> Bool {
         guard !isSaving, let target, let request = draft.request(target: target) else { return false }
         isSaving = true
         defer { isSaving = false }
         failureKey = nil
+        if repeating == .newMovement { register.cip[target.id] = nil }
+        let sent = draft
+        let keys = register.cip[target.id]?.keys ?? RetryKeys()
         do {
-            _ = try await service.createCipLog(request)
+            _ = try await service(keys).createCipLog(request)
         } catch where APIError.isAlreadySaved(error) {
-            return true
+            // Saved on the server.
         } catch {
+            if !APIError.isFinalRefusal(error) {
+                register.cip[target.id] = UnansweredWrites.Cip(draft: sent, keys: keys)
+            } else if register.cip[target.id]?.draft == sent {
+                register.cip[target.id] = nil
+            }
             failureKey = ShortWriteFailure.textKey(error)
             return false
         }
+        if register.cip[target.id]?.draft == sent { register.cip[target.id] = nil }
         return true
     }
 }
@@ -115,9 +146,15 @@ struct PhoneCipRecordView: View {
     @State private var confirms = false
 
     init(live: AppLive, target: PhoneCipTarget?, onSaved: @escaping @MainActor () async -> Void) {
-        let service = LiveIPadE22CipPackagingService(api: live.api, workspace: live.workspace)
-        let scan = LiveScanService(api: live.api, workspace: live.workspace)
-        _store = State(initialValue: PhoneCipRecordStore(service: service, scan: scan, target: target))
+        let api = live.api
+        let workspace = live.workspace
+        let record = PhoneCipRecordStore(
+            service: { LiveIPadE22CipPackagingService(api: api, workspace: workspace, retryKeys: $0) },
+            scan: LiveScanService(api: api, workspace: workspace),
+            target: target,
+            register: .shared
+        )
+        _store = State(initialValue: record)
         self.onSaved = onSaved
     }
 
@@ -143,15 +180,33 @@ struct PhoneCipRecordView: View {
                         .accessibilityIdentifier("cip.save")
                 }
             }
-            .confirmationDialog(UiText.text("cip.confirm"), isPresented: $confirms, titleVisibility: .visible) {
-                Button(UiText.text("daily.save")) {
-                    Task { await save() }
-                }
+            .confirmationDialog(
+                UiText.text(store.isUnanswered ? "cip.repeat_title" : "cip.confirm"),
+                isPresented: $confirms,
+                titleVisibility: .visible
+            ) {
+                confirmButtons
             }
         }
         .sheet(isPresented: $scans) {
             BarcodeCaptureView { code in
                 Task { await store.resolve(code) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var confirmButtons: some View {
+        if store.isUnanswered {
+            Button(UiText.text("cip.repeat_retry")) {
+                Task { await save(.retry) }
+            }
+            Button(UiText.text("cip.repeat_new")) {
+                Task { await save(.newMovement) }
+            }
+        } else {
+            Button(UiText.text("daily.save")) {
+                Task { await save(nil) }
             }
         }
     }
@@ -192,8 +247,8 @@ struct PhoneCipRecordView: View {
         }
     }
 
-    private func save() async {
-        guard await store.save() else { return }
+    private func save(_ repeating: StockRepeat?) async {
+        guard await store.save(repeating: repeating) else { return }
         await onSaved()
         dismiss()
     }

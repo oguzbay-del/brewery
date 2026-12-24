@@ -84,6 +84,30 @@ struct ScanShortActionTests {
         #expect(!model.isUnanswered(consume))
     }
 
+    @Test("Two screens share the unanswered movements until the sign-out")
+    func sharedRegister() async {
+        let register = UnansweredWrites()
+        let services = DailyTransport.services(DailyTransport(["stock_move": (0, "")]))
+        let service = LiveStockShoppingService(api: services.api, workspace: services.workspace)
+        let first = StockShoppingStore(service: service, register: register)
+
+        await first.send(consume)
+
+        let second = StockShoppingStore(service: service, register: register)
+        #expect(second.isUnanswered(consume))
+        second.forgetWrites()
+        #expect(!first.isUnanswered(consume))
+    }
+
+    @Test("Only CIP depends on the production module")
+    func blocked() {
+        #expect(!ScanShortAction.measure.isBlocked(production: true, stock: true))
+        #expect(!ScanShortAction.closeStep.isBlocked(production: true, stock: true))
+        #expect(ScanShortAction.cip.isBlocked(production: true, stock: false))
+        #expect(ScanShortAction.deduct.isBlocked(production: false, stock: true))
+        #expect(!ScanShortAction.lotBatches.isBlocked(production: true, stock: true))
+    }
+
     @Test("The actions need the permissions that the server needs")
     func offered() {
         #expect(ScanShortAction.offered(kind: .vessel, permissions: ["field.view", "container.status"]) == [.cip])

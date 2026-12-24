@@ -32,6 +32,15 @@ enum ScanShortAction: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    /// Measurement and step completion are in module `core`; CIP is in `production`.
+    func isBlocked(production: Bool, stock: Bool) -> Bool {
+        switch self {
+        case .cip: production
+        case .deduct, .count: stock
+        case .measure, .closeStep, .lotBatches: false
+        }
+    }
+
     static func offered(kind: ScanKind, permissions: Set<String>) -> [ScanShortAction] {
         allCases.filter { $0.kinds.contains(kind) && $0.permissions.isSubset(of: permissions) }
     }
@@ -65,7 +74,7 @@ struct ScanShortActionsView: View {
             ForEach(store.shortActions(for: card.kind)) { action in
                 Button(UiText.text(action.textKey)) { open(action) }
                     .buttonStyle(.gristoraSecondary)
-                    .disabled(isBlocked(action))
+                    .disabled(action.isBlocked(production: productionBlocked, stock: stockBlocked))
                     .accessibilityIdentifier("scan.short." + action.rawValue)
             }
         }
@@ -73,14 +82,6 @@ struct ScanShortActionsView: View {
             if let live = store.live {
                 destination(action, live: live)
             }
-        }
-    }
-
-    private func isBlocked(_ action: ScanShortAction) -> Bool {
-        switch action {
-        case .measure, .closeStep, .cip: productionBlocked
-        case .deduct, .count: stockBlocked
-        case .lotBatches: false
         }
     }
 

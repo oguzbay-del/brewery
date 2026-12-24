@@ -57,6 +57,8 @@ protocol StockShoppingService: Sendable {
     func load() async throws -> StockShopping
     func setChecked(_ checked: Bool, item: ShoppingRow) async throws -> ShoppingRow
     func write(_ write: StockWrite, idempotencyKey: String) async throws
+    /// All lots with this lot code.
+    func lots(code: String) async throws -> [StockLotRow]
 }
 
 /// `shopping_list`, `shopping_update`, `stock_totals` and `stock_lot_list`. A receipt and a count
@@ -139,6 +141,31 @@ struct LiveStockShoppingService: StockShoppingService {
         }
     }
 
+    /// `q` of `stock_lot_list` also matches names and suppliers, so only an equal lot code counts.
+    func lots(code: String) async throws -> [StockLotRow] {
+        let workspaceID = try await PhoneLiveRead.workspaceID(workspace)
+        var found: [StockLotRow] = []
+        var cursor: String?
+        repeat {
+            let current = cursor
+            let data = try await PhoneLiveRead.capture {
+                var query = Operations.stock_lot_list.Input.Query()
+                query.q = code
+                query.limit = 200
+                query.cursor = current
+                let output = try await api.client.stock_lot_list(
+                    .init(path: .init(workspace_id: workspaceID), query: query)
+                )
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+            found += try PhoneLiveRead.items(data).compactMap(Self.lotRow)
+                .filter { $0.lotCode.caseInsensitiveCompare(code) == .orderedSame }
+            let next = try PhoneLiveRead.object(data)["next_cursor"] as? String
+            cursor = next == current ? nil : next
+        } while cursor != nil
+        return found
+    }
+
     static func shoppingRow(_ item: [String: Any]) -> ShoppingRow? {
         guard let id = item["id"] as? String,
               let ingredientID = item["ingredient_id"] as? String,
@@ -191,11 +218,12 @@ final class StockShoppingStore {
 
     @ObservationIgnored private let service: any StockShoppingService
     @ObservationIgnored private var writeKey = DraftIdentity<StockWrite, String>()
-    /// The keys of the writes without a clear answer. A new form does not drop them.
-    @ObservationIgnored private var unanswered: [StockWrite: String] = [:]
+    /// The writes without a clear answer. A new form does not drop them.
+    @ObservationIgnored private let register: UnansweredWrites
 
-    init(service: any StockShoppingService) {
+    init(service: any StockShoppingService, register: UnansweredWrites? = nil) {
         self.service = service
+        self.register = register ?? UnansweredWrites()
     }
 
     func reload() async {
@@ -231,12 +259,12 @@ final class StockShoppingStore {
 
     /// True when an equal write got no clear answer: the screen asks the user before it sends.
     func isUnanswered(_ write: StockWrite) -> Bool {
-        unanswered[write] != nil
+        register.stock[write] != nil
     }
 
     /// Forgets the writes of the user that signed out.
     func forgetWrites() {
-        unanswered = [:]
+        register.clear()
         startDraft()
     }
 
@@ -248,10 +276,10 @@ final class StockShoppingStore {
         defer { isSaving = false }
         failureMessage = nil
         if repeating == .newMovement {
-            unanswered[write] = nil
+            register.stock[write] = nil
             writeKey.clear()
         }
-        let kept = repeating == .retry ? unanswered[write] : nil
+        let kept = repeating == .retry ? register.stock[write] : nil
         let key = kept ?? writeKey.identity(for: write) { UUID().uuidString.lowercased() }
         do {
             try await service.write(write, idempotencyKey: key)
@@ -260,17 +288,29 @@ final class StockShoppingStore {
         } catch {
             if APIError.isFinalRefusal(error) {
                 writeKey.clear()
-                unanswered[write] = nil
+                register.stock[write] = nil
             } else {
-                unanswered[write] = key
+                register.stock[write] = key
             }
             await fail(error)
             return false
         }
         writeKey.clear()
-        unanswered[write] = nil
+        register.stock[write] = nil
         await refresh()
         return true
+    }
+
+    /// The lots that a barcode names; `nil` when the read failed (`failureMessage`).
+    func lots(barcode: String) async -> [StockLotRow]? {
+        failureMessage = nil
+        guard let code = SupplierBarcode.read(barcode).lotCode else { return [] }
+        do {
+            return try await service.lots(code: code)
+        } catch {
+            failureMessage = LoadFailureText.message(error)
+            return nil
+        }
     }
 
     private func fail(_ error: any Error) async {
