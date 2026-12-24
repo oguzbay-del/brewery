@@ -83,7 +83,7 @@ extension ContentView {
             session.sessionStarted()
             await reload()
             // A purchase that could not be sent without a session goes now.
-            await live?.subscriptionSync.sendUnfinished()
+            await live?.subscriptionSync.sessionStarted()
         }
     }
 

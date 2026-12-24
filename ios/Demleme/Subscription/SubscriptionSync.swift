@@ -21,7 +21,7 @@ actor SubscriptionSync {
     /// One send for one transaction at a time.
     private var inFlight: [String: Task<TransactionDelivery, Never>] = [:]
     private var listener: Task<Void, Never>?
-    /// Permanent failures. These transactions are not sent again in this app run.
+    /// Permanent failures. These transactions are not sent again until another sign-in.
     private var rejected: [String: SubscriptionFailure] = [:]
     /// The open screens that show the results of the listener.
     private var observers: [UUID: AsyncStream<TransactionDelivery>.Continuation] = [:]
@@ -58,6 +58,12 @@ actor SubscriptionSync {
             }
         }
         Task { _ = await sendUnfinished() }
+    }
+
+    /// A new session can have the permission that the previous user did not have.
+    func sessionStarted() async {
+        rejected = [:]
+        await sendUnfinished()
     }
 
     @discardableResult

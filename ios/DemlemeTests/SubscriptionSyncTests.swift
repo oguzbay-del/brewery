@@ -73,6 +73,20 @@ struct SubscriptionSyncTests {
         #expect(await counter.total == 0)
     }
 
+    @Test func newSessionSendsARefusedTransactionAgain() async {
+        let server = FakeSubscriptionServer(errors: [.forbidden])
+        let counter = FinishCounter()
+        var gateway = FakeStoreGateway()
+        gateway.waiting = [.verified(testTransaction(finished: counter))]
+        let sync = SubscriptionSync(gateway: gateway, server: server)
+
+        _ = await sync.sendUnfinished()
+        await sync.sessionStarted()
+
+        #expect(await server.calls.count == 2)
+        #expect(await counter.total == 1)
+    }
+
     @Test func listenerResultsReachAnObserver() async {
         var gateway = FakeStoreGateway()
         gateway.arriving = [.verified(testTransaction())]
