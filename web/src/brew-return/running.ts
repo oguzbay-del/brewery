@@ -64,7 +64,8 @@ export async function readRunningBrewDay(
   workspaceId: string,
   signal?: AbortSignal,
 ): Promise<RunningBrewDay | null> {
-  const page = await listBatches(workspaceId, { stage: 'brewing' }, signal);
+  // Newest first, so that a new brew day is in the batches that are checked.
+  const page = await listBatches(workspaceId, { stage: 'brewing', sort: '-id' }, signal);
   const batches = page.items.filter((batch) => batch.stage === 'brewing').slice(0, BATCH_LIMIT);
   let waiting: { batch: Batch; step: BrewDayStep; steps: BrewDayStep[] } | null = null;
   for (const batch of batches) {

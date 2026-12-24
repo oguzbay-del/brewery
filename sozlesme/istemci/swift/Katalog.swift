@@ -2308,6 +2308,10 @@ public enum Katalog {
         "phone_reports.permission": "Raporları görme yetkin yok",
         "phone_reports.failed": "Rapor yüklenemedi",
         "phone_reports.pending": "Rapor hazır değil. Tekrar dene.",
+        "phone_reports.name_production_summary": "Üretim özeti",
+        "phone_reports.name_batch_count": "Parti sayısı",
+        "phone_reports.name_total_volume": "Toplam hacim",
+        "phone_reports.name_status_counts": "Duruma göre partiler",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -4331,6 +4335,10 @@ public enum Katalog {
         "phone_reports.permission": "You do not have permission to see reports",
         "phone_reports.failed": "The report could not be loaded",
         "phone_reports.pending": "The report is not ready. Try again.",
+        "phone_reports.name_production_summary": "Production summary",
+        "phone_reports.name_batch_count": "Batches",
+        "phone_reports.name_total_volume": "Total volume",
+        "phone_reports.name_status_counts": "Batches by status",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)
