@@ -1819,6 +1819,7 @@ public enum Katalog {
         "phone_more.quick_batch_start": "Partiyi başlat",
         "phone_more.quick_batch_created": "Parti oluşturuldu: {code}",
         "phone_more.quick_batch_ok": "Tamam",
+        "ipad_route.cip_packaging": "CIP ve paketleme",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -3353,6 +3354,7 @@ public enum Katalog {
         "phone_more.quick_batch_start": "Start batch",
         "phone_more.quick_batch_created": "Batch created: {code}",
         "phone_more.quick_batch_ok": "OK",
+        "ipad_route.cip_packaging": "CIP and packaging",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)

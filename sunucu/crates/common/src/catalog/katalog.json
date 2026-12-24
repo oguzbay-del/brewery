@@ -2643,7 +2643,8 @@
         "phone_more.quick_batch_error": "Parti oluşturulamadı. Tekrar dene.",
         "phone_more.quick_batch_start": "Partiyi başlat",
         "phone_more.quick_batch_created": "Parti oluşturuldu: {code}",
-        "phone_more.quick_batch_ok": "Tamam"
+        "phone_more.quick_batch_ok": "Tamam",
+        "ipad_route.cip_packaging": "CIP ve paketleme"
       }
     },
     "en": {
@@ -4364,7 +4365,8 @@
         "phone_more.quick_batch_error": "The batch was not created. Try again.",
         "phone_more.quick_batch_start": "Start batch",
         "phone_more.quick_batch_created": "Batch created: {code}",
-        "phone_more.quick_batch_ok": "OK"
+        "phone_more.quick_batch_ok": "OK",
+        "ipad_route.cip_packaging": "CIP and packaging"
       }
     }
   }

@@ -208,3 +208,25 @@ struct IPadAccountDeletionLinkTests {
         #expect(en != "account.delete")
     }
 }
+
+/// Contract tests for the routes of #1952.
+struct IPadQueueRouteTests {
+    private static func check(
+        _ route: IPadRoute,
+        key: String,
+        section: IPadRouteSection,
+        moduleID: String
+    ) {
+        #expect(route.screenKeys == key)
+        #expect(route.section == section)
+        #expect(route.moduleID == moduleID)
+        #expect(!route.ownsNavigation)
+        #expect(!route.title(locale: .tr).isEmpty)
+        #expect(!route.title(locale: .en).isEmpty)
+    }
+
+    @Test("E22 CIP and packaging is a production route")
+    func cipPackagingRoute() {
+        Self.check(.cipPackaging, key: "E22", section: .production, moduleID: "production")
+    }
+}
