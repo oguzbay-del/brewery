@@ -54,7 +54,7 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K44 | #1341 E56 pano kart adları (`to be verified` idi) | Konsept `pane-dz` kart seti onaylandı: Bugün kartları Görevler, Gecikenler, Vardiya devri, Tanklar; eklenebilir Uyarılar, Onay bekleyenler, Fermantasyon grafiği, Tank takvimi, Stok azalanlar, Vergi dönemi (Raporlar yetkisi) | cevap (20.12.2026, sahip mesajı "2. Ok") |
 | K45 | #1004 E10 onboarding: sunucu oturumu mu, istemci sırası mı | 06.12 kararı korunur: sunucu onboarding oturumu yok; üç taslak uç (`onboarding_get/update/complete`) sözleşmeden kaldırılır (PR #1750); #1157 kapatıldı (Önerilen) | cevap (20.12.2026, sahip mesajı "Kaldır ve kapat") |
 | K46 | #1160 / #1007 E57 yükseltme hedefi `group` neyi gösterir | `group` = çalışma alanı nöbet çizelgesindeki bir vardiya penceresinin nöbetçileri (`target_id` vardiya id); konsept `pane-nt` uyarıyı "o anki vardiyaya" yolluyor ve başka grup kavramı yok (Önerilen). Alternatif: ayrı üye grupları (yeni tablo ve ekran gerekir) | otomatik kabul (21.12.2026, PR #1783; yalnız sözleşme, geri alınabilir); sahip itiraz ederse değişir |
-| K47 | #1156 / #1003 tank birleştirme: farklı partiler bir tankta karışabilir mi | Yalnız aynı tarif sürümündeki partiler birleşir; hedef tank tek partiyle kalır, kaynak parti "birleştirildi" olarak kapanır (Önerilen) | cevap (22.12.2026, sahip mesajı "Aynı tarif sürümü"); temizlik kontrolü ve kayıp kaydı açık |
+| K47 | #1156 / #1003 tank birleştirme: farklı partiler bir tankta karışabilir mi | Yalnız aynı tarif sürümündeki partiler birleşir; hedef tank tek partiyle kalır, kaynak parti "birleştirildi" olarak kapanır (Önerilen) | cevap (22.12.2026, sahip mesajı "Aynı tarif sürümü"; 23.12.2026 "Serbest": temizlik kontrolü ve onay aranmaz, #1923) |
 | K48 | GCP: kaynak açan apply için ayrı dağıtım hesabı mı, tek hesap mı | Tek hesap: bütün roller `mcp-ajan-hesabi` üzerinde; rol verme yetkisi koşullu (yalnız düğüm ve Cloud SQL rolleri); apply ve deploy yine sahip onayıyla | cevap (22.12.2026, sahip mesajı "Tek hesap"; önerilen ayrı hesaptı) |
 | K49 | GCP dev kurulumu (apply) şimdi mi | Ertelendi: geliştirme yerelde ve CI'da sürer; kurulum gerçek cihaz ya da TestFlight denemesi (beta) gerektiğinde yapılır. Erişim, roller, plan (72 kaynak) ve gcp-dev onay ortamı hazır; kaynak açılmadı | cevap (22.12.2026, sahip mesajı "Ürünü bitirmek için gerekli değilse sonra yapalım") |
 | K50 | #1542 K17 uygulaması: cihazlar güvenilir saat göndermiyor, "cihaz + zaman damgası" neye göre? | Sunucu alım dakikası: aynı cihazın aynı ölçüm türü aynı dakikada ikinci kez gelirse yok sayılır; RAPT `created_date` gönderirse o kullanılır | cevap (22.12.2026): aynı dakika |
@@ -101,13 +101,27 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 | No | Konu | Seçenekler | Durum |
 | --- | --- | --- | --- |
 | K51 | #1889 destek talebini kim açar | (1) Her üye; test 201 bekler, issue kapanır. (2) Yeni `support.request` izni, rol tohumu ve göç | kapandı: #1897 her üyeye izin verdi |
-| K52 | Geç girilen transferden önceki cihaz okumaları | (1) Sınırlı süre (30 gün) sakla, transfer girilince işle. (2) Bugünkü gibi düşür | açık |
-| K53 | Tank oluşturma ve partiyi tanka ilk yerleştirme ucu yok | (1) Ayrı iş olarak aç. (2) Sonraki sürüme bırak | açık |
+| K52 | Geç girilen transferden önceki cihaz okumaları | (1) Sınırlı süre (30 gün) sakla, transfer girilince işle. (2) Bugünkü gibi düşür | cevap (23.12.2026, sahip: "30 gün sakla"): (1), #1924 |
+| K53 | Tank oluşturma ve partiyi tanka ilk yerleştirme ucu yok | (1) Ayrı iş olarak aç. (2) Sonraki sürüme bırak | cevap (23.12.2026, sahip: "Şimdi ekle"): (1), #1923 |
 | K54 | Vardiya listesi PUT'unda `If-Match` | (1) İstemciler gönderince zorunlu yap. (2) İsteğe bağlı kalsın | kapandı: #1896 `If-Match` zorunlu yaptı |
-| K55 | `grain_absorption_l_per_kg` hesapta etkisiz (spec 1,0014, varsayılan 1,04) | (1) Alanı motora bağla, BIAB sabit kalsın. (2) Alanı arayüzden kaldır | açık |
+| K55 | `grain_absorption_l_per_kg` hesapta etkisiz (spec 1,0014, varsayılan 1,04) | (1) Alanı motora bağla, BIAB sabit kalsın. (2) Alanı arayüzden kaldır | cevap (23.12.2026, sahip: "Hesaba bağla"): (1) uygulandı, #1925; motor 0.1.3 |
 | K56 | Asit malt asit yüzdesi tarif ve kütüphanede yok | (1) Varsayılan %3 kalsın, sonra alan ekle. (2) Şimdi alan ekle | kapandı: #1894 malzeme satırına `acid_pct` ekledi |
+| K57 | Ekipmansız ve verimsiz tarif taslağı (#1890, sunucu `422 /efficiency_pct`) | (1) Sunucu varsayılan %72 kullanır (BeerSmith varsayılanı, formuller/01 örneklerinin verimi); gönderilen değer ve ekipman değeri önce gelir. (2) Bugünkü gibi `422` | kapandı (2026-12-23, sahibin tam yetkisiyle önerilen seçenek): (1) uygulandı |
 
 ## 2026-12-22: Owner decision (Oğuz): "From your agent" box on Home
 
 - **Decision:** Home gets a box with the drafts and measurements that the connected AI agent added (task M6). Source: owner answer "Evet" in the Claude session of 2026-12-22.
 - **Details that Claude chose (reversible):** only the own agent of the user, the last 30 days, five rows, no box when there is no record.
+
+## 2026-12-23: Owner decision (Oğuz): place of "Son silinenler"
+
+- **Decision:** The recently deleted records are in Settings > Data ("Ayarlar > Veri"), not in the main navigation. Web #1926, iOS #1931. Source: owner answer in the Claude session of 2026-12-23.
+
+## 2026-12-24: Shared-device mode on the web (#1529)
+
+- **Decision:** The shared-device mode stays on the iPad only. The web issue #1529 is closed as not planned. Source: recommended option, automatic acceptance (owner rule of 2026-12-23, "önerileni kullan"). Reversible.
+- **Reason:** The device key is in the iPad Keychain (ADR-0009). The web needs a new session and key design first.
+
+## 2026-12-24: Grain absorption of existing equipment (#1925, migration 0280)
+
+- **Decision:** Equipment with a grain absorption of exactly 1.04 changes to the new default 1.0014. A value of 1.04 that a user typed by hand changes too, because the data does not show the difference. Source: recommended option, automatic acceptance (owner message of 2026-12-24, "Sorunca otomatik onayla", relayed by another session). The app is not in production.

@@ -556,6 +556,10 @@ function MashScreenForWorkspace({
     return <StateView kind="loading" title={labels.loading} />;
   }
 
+  // The unit names follow the locale. The values are the stored values, without conversion.
+  const celsius = new Intl.NumberFormat(locale, { style: 'unit', unit: 'celsius' });
+  const minutes = new Intl.NumberFormat(locale, { style: 'unit', unit: 'minute' });
+
   return (
     <section className="mash-screen" data-testid="mash-screen">
       <header className="mash-screen__header">
@@ -650,7 +654,8 @@ function MashScreenForWorkspace({
                   <li key={index}>
                     <strong>{step.name ?? `${index + 1}`}</strong>
                     <span>
-                      {labels.kinds[step.kind]} · {step.temp_c} · {step.time_min}
+                      {labels.kinds[step.kind]} · {celsius.format(step.temp_c)} ·{' '}
+                      {minutes.format(step.time_min)}
                     </span>
                   </li>
                 ))}

@@ -2308,6 +2308,7 @@ Mash adımı (InitMashStepSchema): tip = Infusion, infüzyon 0, adım sıcaklı�
 - **Formül:**
   - BIAB değilse: `A = O_ADV_GRAIN_ABSORB × W_mash` (iç birimde fl oz/oz × oz → fl oz; metrik: **1.0014 L/kg × kg**)
   - F_R_BIAB açıksa: `A = O_ADV_BIAB_ABSORB × W_mash` (**0.6113 L/kg**)
+- **Ekipman emilimi (#1925):** ekipman profilinde `grain_absorption_l_per_kg` varsa BIAB dışında `O_ADV_GRAIN_ABSORB` yerine o kullanılır (L/kg; §1.3 için de). Boşsa ve varsayılanda sabit geçerlidir: 0.96 fl oz/oz = 1.0014485342423196 L/kg, ekranda 1.00. BIAB sabiti değişmez.
 
 ### 1.3 Sparge tahıllarının emilimi — `SpargeAbsorb`, `TotSpargeGrains` (F_R_SPARGE_ABSORB)
 - **Ne:** "Sparge" aşamasında eklenen tahılların (F_G_USE = 8 **ve** F_G_TYPE ∈ {0, 3}) tuttuğu su.

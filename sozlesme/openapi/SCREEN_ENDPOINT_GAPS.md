@@ -51,7 +51,7 @@ Baseline: generated `openapi.json` at `9a416cb`, checked on 2026-12-01. The targ
 | E36 | Existing | `search` | core; `recipe.view` | No | None in the endpoint contract. |
 | E37 | N/A | `brewdaypackage_latest`, `batchstep_update` if implemented | core; brew-day permissions | Yes | Optional watchOS composition; no watch-specific endpoint. |
 | E38 | Existing | `style_fit_get`, `style_guide_*`, `style_mapping_list`, `style_*` | core; `recipe.view` for fit | No | Fit compares stored recipe results with the ranges of the style declared on the recipe version; another style returns `404`. |
-| E39 | Partial | `vessels_transfer` | production; `batch.record` | No | Transfer and split without loss use existing actual occupancies. Blend lineage, loss, initial occupancies and the cleaning time writer remain open. |
+| E39 | Partial | `vessels_place`, `vessels_transfer` | production; `batch.record` | No | The first placement, transfer, split and merge (same recipe version) work without loss. Loss and the cleaning time writer remain open. |
 | E40 | Existing | `shareddevices_members`, `shareddevices_switch`, `shareddevices_lock` | team; `none` for switch/members by contract | No | Shared-device PIN behavior is already contract-owned. |
 | E41 | Existing | `invitations_create`, `invitations_list`, `invitations_revoke`, `roles_*` | team; `users.manage` | No | None in the endpoint contract. |
 | E42 | Contract only | `audit_list` | core; `workspace.manage` | No | The audit-read handler is a stub and no route is bound. |

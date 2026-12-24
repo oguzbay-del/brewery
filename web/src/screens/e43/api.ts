@@ -41,6 +41,7 @@ export function updateBatchDeviation(
   const deviation = encodeURIComponent(deviationId);
   return apiFetch(`${deviationsPath(workspaceId, batchId)}/${deviation}`, {
     method: 'PATCH',
+    contentType: 'application/merge-patch+json',
     body,
     signal,
   });

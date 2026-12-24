@@ -151,6 +151,16 @@ pub async fn run(stop: watch::Receiver<bool>) {
         std::sync::Arc::new(devices::apply::ReadingHandler),
         stopped(stop.clone()),
     ));
+    let held_task = tokio::spawn(consumer::run(
+        pool.clone(),
+        js.clone(),
+        consumer::ConsumerConfig::new(
+            devices::held::CONSUMER_NAME,
+            &devices::held::occupancy_filter(),
+        ),
+        std::sync::Arc::new(devices::held::HeldReadingHandler),
+        stopped(stop.clone()),
+    ));
     let deliverer = std::sync::Arc::new(notifier::deliver::Deliverer::from_env());
     let alert_task = tokio::spawn(consumer::run(
         pool.clone(),
@@ -233,6 +243,7 @@ pub async fn run(stop: watch::Receiver<bool>) {
         subscription_task,
         billing_notify_task,
         device_task,
+        held_task,
         alert_task,
         delivery_task,
         notify_tick,

@@ -13,10 +13,12 @@ interface BatchSession {
   workspaces: SessionWorkspace[];
 }
 
-function useBatchRecordPermission(workspaceId: string): boolean {
+const NO_PERMISSION = { record: false, moveStock: false };
+
+function useBatchPermissions(workspaceId: string): typeof NO_PERMISSION {
   const [permission, setPermission] = useState<{
     workspaceId: string;
-    allowed: boolean;
+    allowed: typeof NO_PERMISSION;
   } | null>(null);
 
   useEffect(() => {
@@ -27,18 +29,22 @@ function useBatchRecordPermission(workspaceId: string): boolean {
         const selected = session.workspaces.find((workspace) => workspace.id === workspaceId);
         setPermission({
           workspaceId,
-          allowed:
-            Array.isArray(selected?.permissions) && selected.permissions.includes('batch.record'),
+          allowed: Array.isArray(selected?.permissions)
+            ? {
+                record: selected.permissions.includes('batch.record'),
+                moveStock: selected.permissions.includes('stock.move'),
+              }
+            : NO_PERMISSION,
         });
       },
       () => {
-        if (!controller.signal.aborted) setPermission({ workspaceId, allowed: false });
+        if (!controller.signal.aborted) setPermission({ workspaceId, allowed: NO_PERMISSION });
       },
     );
     return () => controller.abort();
   }, [workspaceId]);
 
-  return permission?.workspaceId === workspaceId ? permission.allowed : false;
+  return permission?.workspaceId === workspaceId ? permission.allowed : NO_PERMISSION;
 }
 
 export default function BatchRoute() {
@@ -54,12 +60,13 @@ export default function BatchRoute() {
 }
 
 function ReadyBatchRoute({ workspaceId }: { workspaceId: string }) {
-  const workspaceCanRecord = useBatchRecordPermission(workspaceId);
+  const permissions = useBatchPermissions(workspaceId);
   return (
     <BatchListScreen
       key={workspaceId}
       workspaceId={workspaceId}
-      workspaceCanRecord={workspaceCanRecord}
+      workspaceCanRecord={permissions.record}
+      workspaceCanMoveStock={permissions.moveStock}
     />
   );
 }

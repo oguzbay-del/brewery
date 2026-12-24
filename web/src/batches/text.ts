@@ -269,3 +269,256 @@ const shoppingTr: StartShoppingText = {
 export function startShoppingText(): StartShoppingText {
   return resolveLocale() === 'tr' ? shoppingTr : shoppingEn;
 }
+
+/** Actual amounts and stock deduction of a batch. */
+export interface ActualsText {
+  title: string;
+  loading: string;
+  error: string;
+  retry: string;
+  empty: string;
+  closed: string;
+  line: string;
+  planned: string;
+  actual: string;
+  deviation: string;
+  notRecorded: string;
+  inputLabel: (name: string, unit: string) => string;
+  save: string;
+  saveLabel: (name: string) => string;
+  saving: string;
+  saved: string;
+  invalidAmount: string;
+  deviationNotice: string;
+  saveForbidden: string;
+  saveConflict: string;
+  saveInvalid: string;
+  saveError: string;
+  deduct: string;
+  deducting: string;
+  deductHint: string;
+  deductForbidden: string;
+  deductConflict: string;
+  deductInvalid: string;
+  deductError: string;
+  movements: string;
+  noMovements: string;
+  skipped: string;
+  negative: string;
+  unknownIngredient: string;
+  reasons: Record<string, string>;
+  countUnit: string;
+}
+
+const actualsEn: ActualsText = {
+  title: 'Actual amounts',
+  loading: 'Loading actual amounts.',
+  error: 'Actual amounts could not be loaded.',
+  retry: 'Retry',
+  empty: 'The recipe has no ingredient lines.',
+  closed: 'The batch is closed. Actual amounts cannot be changed.',
+  line: 'Ingredient',
+  planned: 'Planned',
+  actual: 'Actual',
+  deviation: 'Deviation',
+  notRecorded: 'Not recorded',
+  inputLabel: (name, unit) => `Actual amount of ${name} (${unit})`,
+  save: 'Save',
+  saveLabel: (name) => `Save ${name}`,
+  saving: 'Saving.',
+  saved: 'Saved.',
+  invalidAmount: 'Enter a number with a decimal point and no thousands separator.',
+  deviationNotice: 'A deviation record was opened for this line.',
+  saveForbidden: 'You do not have permission to record actual amounts.',
+  saveConflict: 'The batch is closed or changed. Reload and try again.',
+  saveInvalid: 'The server did not accept the amount for this line.',
+  saveError: 'The actual amount could not be saved.',
+  deduct: 'Deduct from stock',
+  deducting: 'Deducting from stock.',
+  deductHint: 'Only saved actual amounts are deducted. A second call does not deduct them again.',
+  deductForbidden: 'You do not have permission to deduct stock.',
+  deductConflict: 'The batch is cancelled or the stock changed. Reload and try again.',
+  deductInvalid: 'The server did not accept the stock deduction for this batch.',
+  deductError: 'Stock could not be deducted.',
+  movements: 'Stock movements',
+  noMovements: 'This call moved no stock.',
+  skipped: 'Skipped lines',
+  negative: 'Stock is below zero',
+  unknownIngredient: 'Unknown ingredient',
+  reasons: {
+    no_ingredient: 'The recipe line has no library ingredient.',
+    no_lot: 'There is no stock lot.',
+    unit_mismatch: 'The unit of the stock lot is different.',
+    already_deducted: 'Already deducted.',
+  },
+  countUnit: 'pcs',
+};
+
+const actualsTr: ActualsText = {
+  title: 'Gerçek miktarlar',
+  loading: 'Gerçek miktarlar yükleniyor.',
+  error: 'Gerçek miktarlar yüklenemedi.',
+  retry: 'Tekrar dene',
+  empty: 'Reçetede malzeme satırı yok.',
+  closed: 'Parti kapalı. Gerçek miktarlar değiştirilemez.',
+  line: 'Malzeme',
+  planned: 'Planlanan',
+  actual: 'Gerçekleşen',
+  deviation: 'Sapma',
+  notRecorded: 'Kayıt yok',
+  inputLabel: (name, unit) => `${name} gerçek miktarı (${unit})`,
+  save: 'Kaydet',
+  saveLabel: (name) => `${name} miktarını kaydet`,
+  saving: 'Kaydediliyor.',
+  saved: 'Kaydedildi.',
+  invalidAmount: 'Binlik ayırıcı kullanmadan, ondalık virgülü ile bir sayı girin.',
+  deviationNotice: 'Bu satır için sapma kaydı açıldı.',
+  saveForbidden: 'Gerçek miktarları kaydetme yetkiniz yok.',
+  saveConflict: 'Parti kapalı veya değişti. Yenileyip tekrar deneyin.',
+  saveInvalid: 'Sunucu bu satır için miktarı kabul etmedi.',
+  saveError: 'Gerçek miktar kaydedilemedi.',
+  deduct: 'Stoktan düş',
+  deducting: 'Stoktan düşülüyor.',
+  deductHint: 'Yalnız kaydedilmiş gerçek miktarlar düşülür. İkinci çağrı aynı miktarı yine düşmez.',
+  deductForbidden: 'Stoktan düşme yetkiniz yok.',
+  deductConflict: 'Parti iptal edilmiş veya stok değişmiş. Yenileyip tekrar deneyin.',
+  deductInvalid: 'Sunucu bu parti için stok düşümünü kabul etmedi.',
+  deductError: 'Stoktan düşülemedi.',
+  movements: 'Stok hareketleri',
+  noMovements: 'Bu çağrıda stok hareketi yok.',
+  skipped: 'Atlanan satırlar',
+  negative: 'Stok sıfırın altında',
+  unknownIngredient: 'Bilinmeyen malzeme',
+  reasons: {
+    no_ingredient: 'Reçete satırında kütüphane malzemesi yok.',
+    no_lot: 'Stok lotu yok.',
+    unit_mismatch: 'Stok lotunun birimi farklı.',
+    already_deducted: 'Daha önce düşüldü.',
+  },
+  countUnit: 'adet',
+};
+
+export function actualsText(): ActualsText {
+  return resolveLocale() === 'tr' ? actualsTr : actualsEn;
+}
+
+/** Stage action of the selected batch (E15). */
+export interface StageActionText {
+  title: string;
+  current: (stage: string) => string;
+  next: Record<string, string>;
+  cancel: string;
+  confirmTitle: string;
+  confirmBody: string;
+  confirm: string;
+  keep: string;
+  invalid: string;
+  stale: string;
+  forbidden: string;
+  error: string;
+}
+
+const stageActionEn: StageActionText = {
+  title: 'Batch stage',
+  current: (stage) => `Current stage: ${stage}`,
+  next: {
+    planned: 'Start brew day',
+    brewing: 'Start fermentation',
+    fermenting: 'Start conditioning',
+    conditioning: 'Start packaging',
+    packaging: 'Complete batch',
+  },
+  cancel: 'Cancel batch',
+  confirmTitle: 'Cancel this batch?',
+  confirmBody: 'A cancelled batch cannot be opened again.',
+  confirm: 'Yes, cancel the batch',
+  keep: 'Keep the batch',
+  invalid: 'This stage change is not possible. The batch was loaded again.',
+  stale: 'The batch changed. It was loaded again. Try again.',
+  forbidden: 'You do not have permission to change the batch stage.',
+  error: 'The batch stage could not be changed.',
+};
+
+const stageActionTr: StageActionText = {
+  title: 'Parti aşaması',
+  current: (stage) => `Şimdiki aşama: ${stage}`,
+  next: {
+    planned: 'Demleme gününü başlat',
+    brewing: 'Fermantasyonu başlat',
+    fermenting: 'Olgunlaşmayı başlat',
+    conditioning: 'Paketlemeyi başlat',
+    packaging: 'Partiyi tamamla',
+  },
+  cancel: 'Partiyi iptal et',
+  confirmTitle: 'Bu parti iptal edilsin mi?',
+  confirmBody: 'İptal edilen parti yeniden açılamaz.',
+  confirm: 'Evet, partiyi iptal et',
+  keep: 'Partiyi tut',
+  invalid: 'Bu aşama değişikliği yapılamıyor. Parti yeniden yüklendi.',
+  stale: 'Parti değişti ve yeniden yüklendi. Tekrar deneyin.',
+  forbidden: 'Parti aşamasını değiştirme yetkiniz yok.',
+  error: 'Parti aşaması değiştirilemedi.',
+};
+
+export function stageActionText(): StageActionText {
+  return resolveLocale() === 'tr' ? stageActionTr : stageActionEn;
+}
+
+/** "Move to fermentation" sheet at the yeast step (E04). */
+export interface HandoffText {
+  open: string;
+  title: string;
+  og: string;
+  volume: string;
+  invalidOg: string;
+  invalidVolume: string;
+  save: string;
+  saving: string;
+  cancel: string;
+  moved: string;
+  readingsSaved: string;
+  readingsError: string;
+  moveError: string;
+  forbidden: string;
+  rejected: string;
+}
+
+const handoffEn: HandoffText = {
+  open: 'Move to fermentation',
+  title: 'Move to fermentation',
+  og: 'Actual original gravity (SG)',
+  volume: 'Volume into the fermenter (L)',
+  invalidOg: 'Enter the gravity as a number, for example 1.052.',
+  invalidVolume: 'Enter a volume above zero.',
+  save: 'Save',
+  saving: 'Saving.',
+  cancel: 'Cancel',
+  moved: 'The batch is now in fermentation.',
+  readingsSaved: 'The readings are saved.',
+  readingsError: 'The readings could not be saved. The batch did not move.',
+  moveError: 'The batch could not move to fermentation. Try again.',
+  forbidden: 'You do not have permission to record this batch.',
+  rejected: 'The server did not accept these values.',
+};
+
+const handoffTr: HandoffText = {
+  open: 'Fermantasyona al',
+  title: 'Fermantasyona al',
+  og: 'Gerçek başlangıç yoğunluğu (SG)',
+  volume: 'Fermentöre giren hacim (L)',
+  invalidOg: 'Yoğunluğu sayı olarak girin, örneğin 1,052.',
+  invalidVolume: 'Sıfırdan büyük bir hacim girin.',
+  save: 'Kaydet',
+  saving: 'Kaydediliyor.',
+  cancel: 'Vazgeç',
+  moved: 'Parti artık fermantasyonda.',
+  readingsSaved: 'Ölçümler kaydedildi.',
+  readingsError: 'Ölçümler kaydedilemedi. Parti taşınmadı.',
+  moveError: 'Parti fermantasyona alınamadı. Tekrar deneyin.',
+  forbidden: 'Bu partiye kayıt yapma yetkiniz yok.',
+  rejected: 'Sunucu bu değerleri kabul etmedi.',
+};
+
+export function handoffText(): HandoffText {
+  return resolveLocale() === 'tr' ? handoffTr : handoffEn;
+}

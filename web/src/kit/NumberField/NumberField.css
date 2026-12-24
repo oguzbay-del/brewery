@@ -41,6 +41,10 @@
 
 .kit-number-field-input {
   flex: 1;
+  /* The input is the tap target: it covers the full height of the group and its border. */
+  align-self: stretch;
+  min-block-size: var(--control-height);
+  margin-block: -1px;
   min-inline-size: 0;
   border: 0;
   background: none;

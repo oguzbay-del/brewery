@@ -32,6 +32,9 @@ import { useNavAccess } from './navAccess';
 const SignInScreen = lazy(() => import('../signin/SignInScreen'));
 const InviteAcceptanceScreen = lazy(() => import('../invites/InviteAcceptanceScreen'));
 const ConsentScreen = lazy(() => import('../consent/ConsentScreen'));
+const DataRoute = lazy(() =>
+  import('../settings/DataRoute').then((m) => ({ default: m.DataRoute })),
+);
 const E48Route = lazy(() => import('../screens/e48').then((m) => ({ default: m.E48Route })));
 const BatchRoute = lazy(() => import('../batches/BatchRoute'));
 const RecipesRoute = lazy(() => import('../recipes/RecipesRoute'));
@@ -92,6 +95,8 @@ export { SIGNIN_HASH };
 // Account deletion (E48) is reached from Settings. Like sign-in, it is not a module
 // and not in ROUTES; it renders outside ModuleGate.
 export const ACCOUNT_DELETION_HASH = '#/settings/account-deletion';
+// Settings > Data (recently deleted records). It has no E key and no module.
+export const DATA_HASH = '#/settings/data';
 // Invitation acceptance (E64) is reached from an e-mail link before the user has a
 // workspace, so it renders outside ModuleGate, like sign-in.
 export function matchInviteHash(hash: string): string | null {
@@ -155,10 +160,11 @@ function RouteActions({ route }: { route: AppRoute }) {
   );
 }
 
-/** The settings list of the concept (`SETTINGS_ENTRIES`) and account deletion. */
+/** The settings list of the concept (`SETTINGS_ENTRIES`), Data and account deletion. */
 function SettingsList() {
   const links = useEntryLinks(SETTINGS_ENTRIES);
   const label = useText('ui.nav.settings_list');
+  const data = useText('ui.data.title');
   return (
     <ul className="app-shell__settings-list" aria-label={label}>
       {links.map((link) => (
@@ -166,6 +172,9 @@ function SettingsList() {
           <a href={link.href}>{link.label}</a>
         </li>
       ))}
+      <li>
+        <a href={DATA_HASH}>{data}</a>
+      </li>
       <li>
         <a href={ACCOUNT_DELETION_HASH}>{e48Text().sectionTitle}</a>
       </li>
@@ -204,6 +213,13 @@ function RouteSwitch({ labels }: { labels: ShellLabels }) {
     return (
       <Lazy>
         <E48Route />
+      </Lazy>
+    );
+  }
+  if (hash === DATA_HASH) {
+    return (
+      <Lazy>
+        <DataRoute />
       </Lazy>
     );
   }

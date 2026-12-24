@@ -117,6 +117,10 @@ fn extra(c: &Case) -> bool {
                 .get("biab")
                 .and_then(Value::as_bool)
                 .unwrap_or(false),
+            c.girdi
+                .get("abs_std")
+                .and_then(Value::as_f64)
+                .unwrap_or(mash::ABS_STD),
         )),
         "sparge_absorb" => c.check_f(mash::sparge_absorb(
             c.f("W_sparge"),
@@ -124,6 +128,10 @@ fn extra(c: &Case) -> bool {
                 .get("biab")
                 .and_then(Value::as_bool)
                 .unwrap_or(false),
+            c.girdi
+                .get("abs_std")
+                .and_then(Value::as_f64)
+                .unwrap_or(mash::ABS_STD),
         )),
         "mash_grain_weight" => c.check_r(triples(c, "grains").map(|g| mash::mash_grain_weight(&g))),
         "sparge_grain_weight" => {
@@ -388,7 +396,7 @@ fn extra(c: &Case) -> bool {
             boil_off_l: c.f("boil_off"),
         })),
         "wn_boil_pct" => c.check_f(mash::wn_boil_pct(c.f("boil_off"), c.f("v_boil"))),
-        "wn_grain_absorb" => c.check_f(mash::grain_absorb(c.f("W"), false)),
+        "wn_grain_absorb" => c.check_f(mash::grain_absorb(c.f("W"), false, mash::ABS_STD)),
         "wn_sparge_water" => c.check_f(mash::wn_sparge_water(&mash::WnSpargeWaterInput {
             v_boil_l: c.f("v_boil"),
             absorb_l: c.f("absorb"),

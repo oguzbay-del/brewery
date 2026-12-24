@@ -31,11 +31,19 @@ type PinState = { kind: 'idle' } | { kind: 'pending' } | { kind: 'saved' } | { k
 
 export function invitationErrorTitle(
   code: number | null,
-  strings: Pick<InviteText, 'signIn' | 'expired' | 'error'>,
+  strings: Pick<InviteText, 'signIn' | 'expired' | 'error'> &
+    Partial<Pick<InviteText, 'conflict' | 'forbidden'>>,
 ): string {
   if (code === 401) return strings.signIn;
+  if (code === 403) return strings.forbidden ?? strings.error;
   if (code === 404 || code === 410) return strings.expired;
+  if (code === 409) return strings.conflict ?? strings.error;
   return strings.error;
+}
+
+/** The token cannot be used any more: an unknown, used, revoked or expired invitation. */
+function isGone(code: number | null): boolean {
+  return code === 404 || code === 410;
 }
 
 function formatExpiry(value: string): string {
@@ -123,9 +131,12 @@ function InviteAcceptanceBody({ token = null }: InviteAcceptanceScreenProps) {
   }
 
   // The server answers `404` for an unknown, used or revoked token, and `expired` after the end.
+  // The token can also become unusable between the preview and the accept.
   const unusable =
     (preview.kind === 'ready' && preview.preview.status === 'expired') ||
-    (preview.kind === 'error' && preview.code === 404);
+    (preview.kind === 'error' && preview.code === 404) ||
+    (state.kind === 'error' && isGone(state.code));
+  const forbidden = state.kind === 'error' && state.code === 403;
 
   return (
     <section className="invite-screen" aria-labelledby="invite-title">
@@ -164,6 +175,8 @@ function InviteAcceptanceBody({ token = null }: InviteAcceptanceScreenProps) {
         <StateView kind="loading" title={strings.previewLoading} />
       ) : unusable ? (
         <Callout tone="warning" title={strings.expired} />
+      ) : forbidden ? (
+        <Callout tone="error" title={strings.forbidden} />
       ) : (
         <>
           {preview.kind === 'ready' && (
@@ -197,10 +210,7 @@ function InviteAcceptanceBody({ token = null }: InviteAcceptanceScreenProps) {
             {state.kind === 'pending' ? strings.accepting : strings.accept}
           </button>
           {state.kind === 'error' && (
-            <Callout
-              tone={state.code === 404 || state.code === 410 ? 'warning' : 'error'}
-              title={invitationErrorTitle(state.code, strings)}
-            />
+            <Callout tone="error" title={invitationErrorTitle(state.code, strings)} />
           )}
           <p>{strings.pinAfterAccept}</p>
         </>

@@ -4056,6 +4056,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/vessels/{id}/placements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Records the first placement of a batch: from `occurred_at`, the empty and clean vessel holds
+         *     the volume of the batch.
+         */
+        post: operations["vessels_place"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/vessels/{id}/transfers": {
         parameters: {
             query?: never;
@@ -4066,8 +4086,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Records a transfer or split without loss into an empty vessel.
-         *     Merge requests return a validation error until the blend lineage rules are set.
+         * Records a transfer, split or merge without loss.
+         * @description `transfer` and `split` need an empty and clean target vessel. `merge` needs a target vessel
+         *     that holds a batch of the same recipe version. The target batch stays. The source batch closes
+         *     as `completed` with `merged_into_batch_id` when no vessel holds a volume of it.
          */
         post: operations["vessels_transfer"];
         delete?: never;
@@ -4823,6 +4845,12 @@ export interface components {
              * @description Identifier.
              */
             id: string;
+            /**
+             * Format: uuid
+             * @description The batch that took the last volume of this batch in a tank merge. Set only on a
+             *     `completed` batch that closed as merged.
+             */
+            merged_into_batch_id?: string | null;
             /** @description Name. */
             name: string;
             /** @description Notes. */
@@ -6000,7 +6028,7 @@ export interface components {
          *       "deleted_at": null,
          *       "efficiency_pct": 72,
          *       "fermenter_loss_l": 0.5,
-         *       "grain_absorption_l_per_kg": 1.04,
+         *       "grain_absorption_l_per_kg": 1.0014485342423196,
          *       "hop_utilization_pct": 100,
          *       "id": "0192f1c07a3b7000800000000000000e",
          *       "is_default": true,
@@ -6043,7 +6071,10 @@ export interface components {
             efficiency_pct?: number;
             /** Format: double */
             fermenter_loss_l?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Grain absorption for the sparge and total water of a recipe, L/kg. Default: the engine constant (0.96 fl oz/oz, shown as 1.00); leave the field out to keep it. A brew in a bag mash ignores it.
+             */
             grain_absorption_l_per_kg?: number;
             /** Format: double */
             hop_utilization_pct?: number;
@@ -6095,7 +6126,10 @@ export interface components {
             efficiency_pct: number;
             /** Format: double */
             fermenter_loss_l?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Grain absorption for the sparge and total water of a recipe, L/kg. Default: the engine constant (0.96 fl oz/oz, shown as 1.00); leave the field out to keep it. A brew in a bag mash ignores it.
+             */
             grain_absorption_l_per_kg?: number;
             /** Format: double */
             hop_utilization_pct?: number;
@@ -6146,7 +6180,10 @@ export interface components {
             efficiency_pct?: number;
             /** Format: double */
             fermenter_loss_l?: number;
-            /** Format: double */
+            /**
+             * Format: double
+             * @description Grain absorption for the sparge and total water of a recipe, L/kg. Default: the engine constant (0.96 fl oz/oz, shown as 1.00); leave the field out to keep it. A brew in a bag mash ignores it.
+             */
             grain_absorption_l_per_kg?: number;
             /** Format: double */
             hop_utilization_pct?: number;
@@ -7665,6 +7702,26 @@ export interface components {
             /** @description Name, 1 to 100 characters. */
             name: string;
         };
+        /** @description Request to put a batch into its first vessel. */
+        NewVesselPlacement: {
+            /**
+             * Format: uuid
+             * @description Open batch that no vessel holds.
+             */
+            batch_id: string;
+            /** @description Free-text note. */
+            note?: string | null;
+            /**
+             * Format: date-time
+             * @description When the batch went into the vessel. It can be in the past.
+             */
+            occurred_at: string;
+            /**
+             * Format: double
+             * @description Volume of the batch in the vessel, in litres.
+             */
+            volume_l: number;
+        };
         /** @description Request to move liquid between two vessels. */
         NewVesselTransfer: {
             /**
@@ -8032,6 +8089,12 @@ export interface components {
                  * @description Identifier.
                  */
                 id: string;
+                /**
+                 * Format: uuid
+                 * @description The batch that took the last volume of this batch in a tank merge. Set only on a
+                 *     `completed` batch that closed as merged.
+                 */
+                merged_into_batch_id?: string | null;
                 /** @description Name. */
                 name: string;
                 /** @description Notes. */
@@ -11099,7 +11162,7 @@ export interface components {
             change_note?: string | null;
             /**
              * Format: double
-             * @description Brewhouse efficiency, percent.
+             * @description Brewhouse efficiency, percent. Missing: the value of the equipment, else 72.
              */
             efficiency_pct?: number | null;
             /**
@@ -11251,6 +11314,34 @@ export interface components {
             max_pressure_bar?: number | null;
             name?: string;
             notes?: string | null;
+        };
+        /** @description A batch in its first vessel. */
+        VesselPlacement: {
+            /**
+             * Format: uuid
+             * @description The batch.
+             */
+            batch_id: string;
+            /**
+             * Format: uuid
+             * @description Occupancy record.
+             */
+            occupancy_id: string;
+            /**
+             * Format: date-time
+             * @description Start of the occupancy.
+             */
+            occurred_at: string;
+            /**
+             * Format: uuid
+             * @description The vessel.
+             */
+            vessel_id: string;
+            /**
+             * Format: double
+             * @description Volume in the vessel, in litres.
+             */
+            volume_l: number;
         };
         /** @description A tank (vessel) found by a scan. */
         VesselSummary: {
@@ -18516,6 +18607,7 @@ export interface operations {
                      *           "engine_version": "0.1.0",
                      *           "equipment_id": null,
                      *           "id": "0192f1c07a3b7000800000000000000b",
+                     *           "merged_into_batch_id": null,
                      *           "name": "House IPA",
                      *           "notes": null,
                      *           "planned_date": "2026-11-28",
@@ -18658,6 +18750,7 @@ export interface operations {
                      *       "engine_version": "0.1.0",
                      *       "equipment_id": null,
                      *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "merged_into_batch_id": null,
                      *       "name": "House IPA",
                      *       "notes": null,
                      *       "planned_date": "2026-11-28",
@@ -18977,6 +19070,7 @@ export interface operations {
                      *       "engine_version": "0.1.0",
                      *       "equipment_id": null,
                      *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "merged_into_batch_id": null,
                      *       "name": "House IPA",
                      *       "notes": null,
                      *       "planned_date": "2026-11-28",
@@ -19272,6 +19366,7 @@ export interface operations {
                      *       "engine_version": "0.1.0",
                      *       "equipment_id": null,
                      *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "merged_into_batch_id": null,
                      *       "name": "House IPA",
                      *       "notes": null,
                      *       "planned_date": "2026-11-28",
@@ -21814,6 +21909,7 @@ export interface operations {
                      *       "engine_version": "0.1.0",
                      *       "equipment_id": null,
                      *       "id": "0192f1c07a3b7000800000000000000b",
+                     *       "merged_into_batch_id": null,
                      *       "name": "House IPA",
                      *       "notes": null,
                      *       "planned_date": "2026-11-28",
@@ -26112,7 +26208,7 @@ export interface operations {
                      *           "deleted_at": null,
                      *           "efficiency_pct": 72,
                      *           "fermenter_loss_l": 0.5,
-                     *           "grain_absorption_l_per_kg": 1.04,
+                     *           "grain_absorption_l_per_kg": 1.0014485342423196,
                      *           "hop_utilization_pct": 100,
                      *           "id": "0192f1c07a3b7000800000000000000e",
                      *           "is_default": true,
@@ -26240,7 +26336,7 @@ export interface operations {
                  *       "cooling_shrinkage_pct": 4,
                  *       "efficiency_pct": 72,
                  *       "fermenter_loss_l": 0.5,
-                 *       "grain_absorption_l_per_kg": 1.04,
+                 *       "grain_absorption_l_per_kg": 1.0014485342423196,
                  *       "hop_utilization_pct": 100,
                  *       "is_default": true,
                  *       "lauter_efficiency_pct": 80,
@@ -26282,7 +26378,7 @@ export interface operations {
                      *       "deleted_at": null,
                      *       "efficiency_pct": 72,
                      *       "fermenter_loss_l": 0.5,
-                     *       "grain_absorption_l_per_kg": 1.04,
+                     *       "grain_absorption_l_per_kg": 1.0014485342423196,
                      *       "hop_utilization_pct": 100,
                      *       "id": "0192f1c07a3b7000800000000000000e",
                      *       "is_default": true,
@@ -26463,7 +26559,7 @@ export interface operations {
                      *       "deleted_at": null,
                      *       "efficiency_pct": 72,
                      *       "fermenter_loss_l": 0.5,
-                     *       "grain_absorption_l_per_kg": 1.04,
+                     *       "grain_absorption_l_per_kg": 1.0014485342423196,
                      *       "hop_utilization_pct": 100,
                      *       "id": "0192f1c07a3b7000800000000000000e",
                      *       "is_default": true,
@@ -26629,7 +26725,7 @@ export interface operations {
                      *       "deleted_at": null,
                      *       "efficiency_pct": 72,
                      *       "fermenter_loss_l": 0.5,
-                     *       "grain_absorption_l_per_kg": 1.04,
+                     *       "grain_absorption_l_per_kg": 1.0014485342423196,
                      *       "hop_utilization_pct": 100,
                      *       "id": "0192f1c07a3b7000800000000000000e",
                      *       "is_default": true,
@@ -26909,7 +27005,7 @@ export interface operations {
                      *       "deleted_at": null,
                      *       "efficiency_pct": 72,
                      *       "fermenter_loss_l": 0.5,
-                     *       "grain_absorption_l_per_kg": 1.04,
+                     *       "grain_absorption_l_per_kg": 1.0014485342423196,
                      *       "hop_utilization_pct": 100,
                      *       "id": "0192f1c07a3b7000800000000000000e",
                      *       "is_default": true,
@@ -27346,7 +27442,7 @@ export interface operations {
                      *       "deleted_at": null,
                      *       "efficiency_pct": 72,
                      *       "fermenter_loss_l": 0.5,
-                     *       "grain_absorption_l_per_kg": 1.04,
+                     *       "grain_absorption_l_per_kg": 1.0014485342423196,
                      *       "hop_utilization_pct": 100,
                      *       "id": "0192f1c07a3b7000800000000000000e",
                      *       "is_default": true,
@@ -51618,6 +51714,170 @@ export interface operations {
             /** @description Internal error */
             500: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    vessels_place: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client generated key (ADR-0008 rule 6) */
+                "Idempotency-Key": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Vessel that receives the batch */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewVesselPlacement"];
+            };
+        };
+        responses: {
+            /** @description The batch is in the vessel */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batch_id": "0192f1c07a3b7000800000000000000c",
+                     *       "occupancy_id": "0192f1c07a3b7000800000000000000e",
+                     *       "occurred_at": "2026-12-23T09:30:00Z",
+                     *       "vessel_id": "0192f1c07a3b7000800000000000000a",
+                     *       "volume_l": 25
+                     *     }
+                     */
+                    "application/json": components["schemas"]["VesselPlacement"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Module disabled */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict; Request with this idempotency key is in progress */
+            409: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {

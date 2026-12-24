@@ -60,6 +60,9 @@ const labels: RecipeVersionReaderLabels = {
   unnamedIngredient: 'Unnamed ingredient',
   noIngredients: 'No ingredients.',
   formatNumber: (value) => String(value),
+  colorChip: (srm, ebc) => (ebc == null ? `SRM ${srm}` : `SRM ${srm} · EBC ${ebc}`),
+  scaleChip: (volumeL) => (volumeL == null ? 'Scale' : `Scale ${volumeL} L`),
+  stockBadge: (amount) => `In stock: ${amount}`,
 };
 
 const recipe: Recipe = {
@@ -106,6 +109,14 @@ const versions: RecipeVersionSummary[] = [
   },
 ];
 
+const calcSummary = {
+  og_sg: 1.052,
+  fg_sg: 1.012,
+  abv_pct: 5.2,
+  ibu: 38,
+  color_srm: 7,
+};
+
 function version(overrides: Partial<RecipeVersion> = {}): RecipeVersion {
   return {
     id: 'version-2',
@@ -136,13 +147,7 @@ function version(overrides: Partial<RecipeVersion> = {}): RecipeVersion {
     yeasts: [],
     miscs: [],
     water_additions: [],
-    calc_summary: {
-      og_sg: 1.052,
-      fg_sg: 1.012,
-      abv_pct: 5.2,
-      ibu: 38,
-      color_srm: 7,
-    },
+    calc_summary: calcSummary,
     ...overrides,
   };
 }
@@ -272,6 +277,99 @@ describe('RecipeVersionReader', () => {
     );
     expect(onVersionSelect).toHaveBeenCalledWith(versions[1]);
     expect(await screen.findByText('Published')).toBeInTheDocument();
+  });
+
+  it('shows the colour chip with the server SRM number', async () => {
+    render(<RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />);
+
+    expect(await screen.findByText('SRM 7')).toHaveAttribute('data-chip', 'colour');
+  });
+
+  it('shows EBC only when the server sends it', async () => {
+    api.getRecipeVersion.mockResolvedValue(
+      version({
+        calc_summary: { ...calcSummary, color_ebc: 14 },
+      }),
+    );
+    render(<RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />);
+
+    expect(await screen.findByText('SRM 7 · EBC 14')).toBeInTheDocument();
+  });
+
+  it('hides the colour chip when the server sends no colour', async () => {
+    api.getRecipeVersion.mockResolvedValue(
+      version({
+        calc_summary: { ...calcSummary, color_srm: undefined },
+      }),
+    );
+    const { container } = render(
+      <RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />,
+    );
+
+    await screen.findByText(recipe.name);
+    expect(container.querySelector('[data-chip="colour"]')).toBeNull();
+  });
+
+  it('shows the open version and the scale chip, and the scale chip opens scaling', async () => {
+    const onScale = vi.fn();
+    const { container } = render(
+      <RecipeVersionReader
+        workspaceId="ws-1"
+        recipeId="recipe-1"
+        labels={labels}
+        onScale={onScale}
+      />,
+    );
+
+    await screen.findByText(recipe.name);
+    expect(container.querySelector('[data-chip="version"]')).toHaveTextContent('Version 2');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scale 20 L' }));
+    expect(onScale).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows a plain scale chip when the screen gives no scaling sheet', async () => {
+    const { container } = render(
+      <RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />,
+    );
+
+    await screen.findByText(recipe.name);
+    expect(container.querySelector('[data-chip="scale"]')).toHaveTextContent('Scale 20 L');
+    expect(screen.queryByRole('button', { name: 'Scale 20 L' })).not.toBeInTheDocument();
+  });
+
+  it('shows a stock badge when the stock module has the ingredient', async () => {
+    render(
+      <RecipeVersionReader
+        workspaceId="ws-1"
+        recipeId="recipe-1"
+        labels={labels}
+        stock={{ quantityByIngredientId: { 'ingredient-1': 12.5 } }}
+      />,
+    );
+
+    expect(await screen.findByText('In stock: 12.5')).toBeInTheDocument();
+  });
+
+  it('hides the stock badge when the stock module is off', async () => {
+    render(<RecipeVersionReader workspaceId="ws-1" recipeId="recipe-1" labels={labels} />);
+
+    await screen.findByText(recipe.name);
+    expect(screen.queryByText(/In stock/)).not.toBeInTheDocument();
+  });
+
+  it('hides the stock badge when the stock data has no entry for the ingredient', async () => {
+    render(
+      <RecipeVersionReader
+        workspaceId="ws-1"
+        recipeId="recipe-1"
+        labels={labels}
+        stock={{ quantityByIngredientId: { 'ingredient-9': 12.5 } }}
+      />,
+    );
+
+    await screen.findByText(recipe.name);
+    expect(screen.queryByText(/In stock/)).not.toBeInTheDocument();
   });
 
   it('shows an error and retries', async () => {
