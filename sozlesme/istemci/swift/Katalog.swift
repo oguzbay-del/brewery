@@ -30,6 +30,7 @@ public enum KatalogQuantity: String, CaseIterable, Sendable {
     case ratio = "ratio"
     case bitterness = "bitterness"
     case ph = "ph"
+    case cellCount = "cell_count"
 }
 
 public enum KatalogUnit: String, CaseIterable, Sendable {
@@ -82,6 +83,7 @@ public enum KatalogUnit: String, CaseIterable, Sendable {
     case qtLb = "qt_lb"
     case ibu = "ibu"
     case ph = "ph"
+    case billionCells = "billion_cells"
 }
 
 public enum KatalogField: String, CaseIterable, Sendable {
@@ -106,6 +108,7 @@ public enum KatalogField: String, CaseIterable, Sendable {
     case yeastMaxAttenuationPct = "yeast.max_attenuation_pct"
     case yeastToleranceAbvPct = "yeast.tolerance_abv_pct"
     case yeastViabilityPct = "yeast.viability_pct"
+    case yeastCellsPerPackBillion = "yeast.cells_per_pack_billion"
     case mashGrainWeightKg = "mash.grain_weight_kg"
     case mashStepTempC = "mash.step_temp_c"
     case mashStepTimeMin = "mash.step_time_min"
@@ -185,6 +188,7 @@ public enum Katalog {
         .ratio: .lKg,
         .bitterness: .ibu,
         .ph: .ph,
+        .cellCount: .billionCells,
     ]
 
     public static let units: [KatalogUnit: KatalogUnitDef] = [
@@ -237,6 +241,7 @@ public enum Katalog {
         .qtLb: KatalogUnitDef(quantity: .ratio, mul: 0.946352946, div: 0.45359237, pre: 0, post: 0, nonlinear: nil),
         .ibu: KatalogUnitDef(quantity: .bitterness, mul: 1, div: 1, pre: 0, post: 0, nonlinear: nil),
         .ph: KatalogUnitDef(quantity: .ph, mul: 1, div: 1, pre: 0, post: 0, nonlinear: nil),
+        .billionCells: KatalogUnitDef(quantity: .cellCount, mul: 1, div: 1, pre: 0, post: 0, nonlinear: nil),
     ]
 
     public static let fields: [KatalogField: KatalogFieldDef] = [
@@ -261,6 +266,7 @@ public enum Katalog {
         .yeastMaxAttenuationPct: KatalogFieldDef(quantity: .percent, unit: .pct, min: 0, max: 100, step: 1, decimals: 0, required: false, verify: false, homeLimits: nil, breweryLimits: nil),
         .yeastToleranceAbvPct: KatalogFieldDef(quantity: .percent, unit: .pct, min: 0, max: 25, step: 0.5, decimals: 1, required: false, verify: true, homeLimits: nil, breweryLimits: nil),
         .yeastViabilityPct: KatalogFieldDef(quantity: .percent, unit: .pct, min: 0, max: 100, step: 1, decimals: 0, required: false, verify: false, homeLimits: nil, breweryLimits: nil),
+        .yeastCellsPerPackBillion: KatalogFieldDef(quantity: .cellCount, unit: .billionCells, min: 0, max: 10000, step: 1, decimals: 0, required: false, verify: true, homeLimits: nil, breweryLimits: nil),
         .mashGrainWeightKg: KatalogFieldDef(quantity: .mass, unit: .kg, min: 0, max: 20000, step: 0.01, decimals: 2, required: false, verify: true, homeLimits: (min: nil, max: 100), breweryLimits: nil),
         .mashStepTempC: KatalogFieldDef(quantity: .temperature, unit: .c, min: 0, max: 100, step: 0.5, decimals: 1, required: true, verify: true, homeLimits: nil, breweryLimits: nil),
         .mashStepTimeMin: KatalogFieldDef(quantity: .time, unit: .min, min: 0, max: 600, step: 1, decimals: 0, required: true, verify: true, homeLimits: nil, breweryLimits: nil),
@@ -304,6 +310,7 @@ public enum Katalog {
         "ratio": "Su/tahıl oranı",
         "bitterness": "Acılık",
         "ph": "pH",
+        "cell_count": "Hücre sayısı",
     ]
     public static let trUnitNames: [String: String] = [
         "l": "litre",
@@ -355,6 +362,7 @@ public enum Katalog {
         "qt_lb": "quart/libre",
         "ibu": "IBU",
         "ph": "pH",
+        "billion_cells": "milyar hücre",
     ]
     public static let trUnitSymbols: [String: String] = [
         "l": "L",
@@ -406,6 +414,7 @@ public enum Katalog {
         "qt_lb": "qt/lb",
         "ibu": "IBU",
         "ph": "pH",
+        "billion_cells": "milyar",
     ]
     public static let trFieldLabels: [String: String] = [
         "recipe.batch_volume_l": "Parti hacmi (fermentöre)",
@@ -429,6 +438,7 @@ public enum Katalog {
         "yeast.max_attenuation_pct": "En yüksek atenüasyon",
         "yeast.tolerance_abv_pct": "Alkol toleransı",
         "yeast.viability_pct": "Canlılık",
+        "yeast.cells_per_pack_billion": "Paketteki hücre",
         "mash.grain_weight_kg": "Tahıl ağırlığı",
         "mash.step_temp_c": "Mash adım sıcaklığı",
         "mash.step_time_min": "Mash adım süresi",
@@ -2539,6 +2549,7 @@ public enum Katalog {
         "ratio": "Water-to-grain ratio",
         "bitterness": "Bitterness",
         "ph": "pH",
+        "cell_count": "Cell count",
     ]
     public static let enUnitNames: [String: String] = [
         "l": "litre",
@@ -2590,6 +2601,7 @@ public enum Katalog {
         "qt_lb": "quart per pound",
         "ibu": "IBU",
         "ph": "pH",
+        "billion_cells": "billion cells",
     ]
     public static let enUnitSymbols: [String: String] = [
         "l": "L",
@@ -2641,6 +2653,7 @@ public enum Katalog {
         "qt_lb": "qt/lb",
         "ibu": "IBU",
         "ph": "pH",
+        "billion_cells": "billion",
     ]
     public static let enFieldLabels: [String: String] = [
         "recipe.batch_volume_l": "Batch volume (into fermenter)",
@@ -2664,6 +2677,7 @@ public enum Katalog {
         "yeast.max_attenuation_pct": "Maximum attenuation",
         "yeast.tolerance_abv_pct": "Alcohol tolerance",
         "yeast.viability_pct": "Viability",
+        "yeast.cells_per_pack_billion": "Cells per pack",
         "mash.grain_weight_kg": "Grain weight",
         "mash.step_temp_c": "Mash step temperature",
         "mash.step_time_min": "Mash step time",

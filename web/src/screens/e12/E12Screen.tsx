@@ -9,6 +9,7 @@ import {
   StateView,
   SummaryCard,
 } from '../../kit';
+import { ScreenTip } from '../../help/ScreenTip';
 import './E12Screen.css';
 
 export interface E12ScreenState {
@@ -107,6 +108,7 @@ export function E12Screen(props: E12ScreenProps) {
         />
       ) : (
         <>
+          {!props.readOnly && <ScreenTip id="water-mash-ph" />}
           <SelectField
             label={props.profileLabel}
             options={props.profileOptions}

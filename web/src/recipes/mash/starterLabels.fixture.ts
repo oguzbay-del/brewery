@@ -10,6 +10,8 @@ export const starterLabels: YeastStarterLabels = {
   yeastsError: 'Yeasts failed',
   loadingYeasts: 'Loading yeasts',
   packs: 'Packs',
+  cellsPerPack: 'Cells per pack (billion)',
+  cellsPerPackHint: 'Read the number from the package.',
   packagedOn: 'Packaged on',
   method: 'Method',
   methods: { stir_plate: 'Stir plate', shaken: 'Shaken', still: 'Still' },

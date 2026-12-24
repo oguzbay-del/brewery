@@ -2,6 +2,7 @@
   "$schema": "./katalog.schema.json",
   "version": 1,
   "notlar": [
+    "Varsayım: `yeast.cells_per_pack_billion` üst sınırı 10000 milyar. Formül belgelerinde ve katalogda kaynağı yoktur; yazım hatasını yakalar (#1990).",
     "Alan anahtarı `kapsam.alan` biçimindedir; alan adı ve birim eki API'deki JSON alanıyla (ADR-0008, ADR-0007) aynıdır.",
     "Sınırlar tüm modlarda kabul edilen en geniş aralıktır; `modes` yalnız daha dar ev veya işletme sınırı verir.",
     "`verify: true` olan sınırlar ürün kararıdır, kaynakla doğrulanmadı (doğrulanacak).",
@@ -55,6 +56,9 @@
     },
     "ph": {
       "si": "ph"
+    },
+    "cell_count": {
+      "si": "billion_cells"
     }
   },
   "units": {
@@ -429,6 +433,13 @@
       "div": 1,
       "pre": 0,
       "post": 0
+    },
+    "billion_cells": {
+      "quantity": "cell_count",
+      "mul": 1,
+      "div": 1,
+      "pre": 0,
+      "post": 0
     }
   },
   "fields": {
@@ -677,6 +688,16 @@
       "decimals": 0,
       "required": false,
       "verify": false
+    },
+    "yeast.cells_per_pack_billion": {
+      "quantity": "cell_count",
+      "unit": "billion_cells",
+      "min": 0,
+      "max": 10000,
+      "step": 1,
+      "decimals": 0,
+      "required": false,
+      "verify": true
     },
     "mash.grain_weight_kg": {
       "quantity": "mass",
@@ -942,7 +963,8 @@
         "dose": "Doz oranı",
         "ratio": "Su/tahıl oranı",
         "bitterness": "Acılık",
-        "ph": "pH"
+        "ph": "pH",
+        "cell_count": "Hücre sayısı"
       },
       "units": {
         "l": {
@@ -1140,7 +1162,8 @@
         "ph": {
           "name": "pH",
           "symbol": "pH"
-        }
+        },
+        "billion_cells": {"name": "milyar hücre", "symbol": "milyar"}
       },
       "fields": {
         "recipe.batch_volume_l": {
@@ -1206,6 +1229,7 @@
         "yeast.viability_pct": {
           "label": "Canlılık"
         },
+        "yeast.cells_per_pack_billion": {"label": "Paketteki hücre"},
         "mash.grain_weight_kg": {
           "label": "Tahıl ağırlığı"
         },
@@ -3364,7 +3388,8 @@
         "dose": "Dose rate",
         "ratio": "Water-to-grain ratio",
         "bitterness": "Bitterness",
-        "ph": "pH"
+        "ph": "pH",
+        "cell_count": "Cell count"
       },
       "units": {
         "l": {
@@ -3562,7 +3587,8 @@
         "ph": {
           "name": "pH",
           "symbol": "pH"
-        }
+        },
+        "billion_cells": {"name": "billion cells", "symbol": "billion"}
       },
       "fields": {
         "recipe.batch_volume_l": {
@@ -3628,6 +3654,7 @@
         "yeast.viability_pct": {
           "label": "Viability"
         },
+        "yeast.cells_per_pack_billion": {"label": "Cells per pack"},
         "mash.grain_weight_kg": {
           "label": "Grain weight"
         },
