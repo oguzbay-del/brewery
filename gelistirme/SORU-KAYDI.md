@@ -163,3 +163,13 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **Karar (Oğuz, 24.12.2026, Claude oturumu):** "K34: hesap silmeyi iPhone'a da ekle ve gelistirme/SORU-KAYDI.md'ye yaz." K34'ün "hesap silme iPhone'da yok" kısmı geçersizdir. Oturum listesi ve oturum kapatma kısmı aynı kalır.
 - **Gerekçe:** Plan (Platformlar) ve App Store kuralı, hesap açılabilen uygulamada hesabın uygulama içinden silinebilmesini ister.
 - **Uygulama:** iPhone'da Daha fazla › Hesap ekranının üst çubuğundaki "Hesabı sil", iPad ile aynı akışı açar (`AccountDeletionView`). Hesap ve formül kodu istemciye girmez.
+
+## 2026-12-25: K65–K71, ana blokeler (otomatik kabul; Oğuz 24.12.2026: "önerileni kullan")
+
+- **K65, test ve canlı mimarisi:** GKE Standard + Istio ambient, Redis TLS, Cloudflare + kaynakta HTTPS, PostgreSQL 17. Ayrıntı: ADR-0020. Yalnız kod; kurulum ve maliyet sahip onayında.
+- **K66, iOS Google girişi (#1515):** Google SDK'sı ve yeni paket yok; `ASWebAuthenticationSession` + PKCE. İstemci kimliği verilene kadar düğme görünmez.
+- **K67, yardım makaleleri (#1516):** sunucuda arama işlemi yok; makaleler istemciyle gelir, tek kaynak `sozlesme/yardim/yardim.json`.
+- **K68, şerbetçiotu verisi (#1521):** yalnız onaylı kaynaklar (open-brewing-data, HopDatabase); HopDatabase'den yalnız aroma sözcükleri alındı, üretici cümleleri alınmadı. İkame verisi 235 kütüphane şerbetçiotunun 11'inde var; yeni kaynak eklemek sahip kararıdır. Lisans konusu sahiptedir.
+- **K69, E40 ortak cihaz:** giriş yalnız iPad'de, Ayarlar'dan; kayıt ADR-0009 § 7 akışıyla (yönetici, ikinci adım, cihaz anahtarı Keychain'de). Webde yok (#1529).
+- **K70, E58 mod geçişi:** mod her an değişir; hiçbir veri silinmez, İşletme kayıtları saklanır ve yalnız gizlenir (plan › Modlar). Sunucu işlemi ve ekran ayrı iş.
+- **K71, E44 etiket bilgisi (İşletme 2. sürüm):** zorunlu alan kuralı uzman doğrulamasına kadar kodlanmaz (plan: "uzmanla netleştirilecek"); bugünkü QR etiket yazdırma kalır. Salt okunur önizleme işlemi 2. sürüm işi.
