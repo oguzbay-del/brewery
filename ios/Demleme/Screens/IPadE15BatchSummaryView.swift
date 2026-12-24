@@ -75,9 +75,16 @@ enum E15Text {
 
 struct IPadE15BatchSummaryView: View {
     @State private var store: IPadE15BatchSummaryStore
+    /// `nil` hides the tank section.
+    private let placement: (any TankPlacementService)?
 
-    init(service: any IPadE15BatchSummaryService, batchID: String) {
+    init(
+        service: any IPadE15BatchSummaryService,
+        batchID: String,
+        placement: (any TankPlacementService)? = nil
+    ) {
         _store = State(initialValue: IPadE15BatchSummaryStore(service: service, batchID: batchID))
+        self.placement = placement
     }
 
     var body: some View {
@@ -137,6 +144,10 @@ struct IPadE15BatchSummaryView: View {
                         )
                         .accessibilityIdentifier("e15.steps")
                     }
+                }
+                if let placement, TankPlacementView.isOffered(stage: summary.stage) {
+                    TankPlacementView(service: placement, batchID: summary.batchID)
+                        .id(summary.batchID)
                 }
                 IPadE15BatchActionsView(store: store, summary: summary)
             }

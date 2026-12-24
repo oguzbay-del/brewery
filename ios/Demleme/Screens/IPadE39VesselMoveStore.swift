@@ -15,12 +15,19 @@ enum IPadE39VesselMovePhase: Equatable, Sendable {
 @Observable
 final class IPadE39VesselMoveStore {
     private(set) var phase: IPadE39VesselMovePhase = .idle
+    /// The last refused or unanswered movement. The form stays open.
+    private(set) var notice: TankWriteFailure?
+    private(set) var canRecord = true
 
     @ObservationIgnored private let service: any IPadE39VesselMoveService
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private let now: () -> Date
+    /// A movement without a clear answer. A retry sends the same time.
+    @ObservationIgnored private var unsent: (request: IPadE39VesselMoveRequest, occurredAt: Date)?
 
-    init(service: any IPadE39VesselMoveService) {
+    init(service: any IPadE39VesselMoveService, now: @escaping () -> Date = { Date() }) {
         self.service = service
+        self.now = now
     }
 
     var vessels: [IPadE39VesselOccupancy] {
@@ -52,7 +59,9 @@ final class IPadE39VesselMoveStore {
         generation += 1
         let current = generation
         phase = .loading
+        notice = nil
         do {
+            canRecord = await service.canRecord()
             let snapshot = try await service.load()
             try Task.checkCancellation()
             guard current == generation else { return }
@@ -67,25 +76,33 @@ final class IPadE39VesselMoveStore {
         await load()
     }
 
-    func transfer(from fromID: String, to toID: String, amountL: Double) async {
-        guard fromID != toID, amountL > 0 else { return }
+    func transfer(
+        from fromID: String,
+        to toID: String,
+        amountL: Double,
+        kind: IPadE39VesselMoveKind = .transfer
+    ) async {
+        guard canRecord, fromID != toID, amountL > 0 else { return }
         guard case let .ready(currentSnapshot) = phase else { return }
 
         generation += 1
         let current = generation
         phase = .submitting(currentSnapshot)
+        notice = nil
+
+        let request = IPadE39VesselMoveRequest(fromVesselID: fromID, toVesselID: toID, amountL: amountL, kind: kind)
+        let occurredAt = unsent.flatMap { $0.request == request ? $0.occurredAt : nil } ?? now()
+        unsent = (request, occurredAt)
 
         do {
-            let updated = try await service.transfer(
-                IPadE39VesselMoveRequest(
-                    fromVesselID: fromID,
-                    toVesselID: toID,
-                    amountL: amountL
-                )
-            )
-            try Task.checkCancellation()
+            let updated = try await service.transfer(request, occurredAt: occurredAt)
+            unsent = nil
             guard current == generation else { return }
-            phase = .success(updated)
+            phase = .success(updated.vessels.isEmpty ? currentSnapshot : updated)
+        } catch let failure as TankWriteFailure {
+            if failure.isFinal { unsent = nil }
+            guard current == generation else { return }
+            await show(failure, over: currentSnapshot, generation: current)
         } catch {
             guard current == generation else { return }
             apply(error)
@@ -95,6 +112,23 @@ final class IPadE39VesselMoveStore {
     func dismissSuccess() {
         guard case let .success(snapshot) = phase else { return }
         phase = .ready(snapshot)
+    }
+
+    /// Keeps the form with a message. After a `409` the tank list can be old.
+    private func show(
+        _ failure: TankWriteFailure,
+        over snapshot: IPadE39VesselMoveSnapshot,
+        generation current: Int
+    ) async {
+        if failure.status == 401 {
+            phase = .permission(.signInRequired)
+            return
+        }
+        notice = failure
+        phase = .ready(snapshot)
+        guard failure.status == 409, let fresh = try? await service.load() else { return }
+        guard current == generation, !fresh.vessels.isEmpty else { return }
+        phase = .ready(fresh)
     }
 
     private func apply(_ error: any Error) {

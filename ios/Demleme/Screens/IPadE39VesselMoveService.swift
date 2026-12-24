@@ -4,12 +4,38 @@ import Foundation
 protocol IPadE39VesselMoveService: Sendable {
     func load() async throws -> IPadE39VesselMoveSnapshot
     func transfer(_ request: IPadE39VesselMoveRequest) async throws -> IPadE39VesselMoveSnapshot
+    /// `occurredAt` stays the same for a retry: the server compares the body of a repeated key.
+    func transfer(
+        _ request: IPadE39VesselMoveRequest,
+        occurredAt: Date
+    ) async throws -> IPadE39VesselMoveSnapshot
+    /// True when the member has `batch.record`.
+    func canRecord() async -> Bool
+}
+
+extension IPadE39VesselMoveService {
+    func transfer(
+        _ request: IPadE39VesselMoveRequest,
+        occurredAt _: Date
+    ) async throws -> IPadE39VesselMoveSnapshot {
+        try await transfer(request)
+    }
+
+    func canRecord() async -> Bool { true }
+}
+
+/// The movement kinds of this screen (`VesselTransferKind`).
+enum IPadE39VesselMoveKind: String, CaseIterable, Sendable {
+    case transfer
+    /// Into an occupied tank that holds a batch of the same recipe version.
+    case merge
 }
 
 struct IPadE39VesselMoveRequest: Equatable, Sendable {
     let fromVesselID: String
     let toVesselID: String
     let amountL: Double
+    var kind = IPadE39VesselMoveKind.transfer
 }
 
 struct IPadE39VesselOccupancy: Identifiable, Equatable, Sendable {
@@ -33,10 +59,17 @@ enum IPadE39VesselMoveServiceError: Error, Equatable, Sendable {
 struct LiveIPadE39VesselMoveService: IPadE39VesselMoveService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
+    }
+
+    func canRecord() async -> Bool {
+        let context = try? await workspace.context()
+        return context?.permissions.contains("batch.record") ?? false
     }
 
     func load() async throws -> IPadE39VesselMoveSnapshot {
@@ -53,28 +86,63 @@ struct LiveIPadE39VesselMoveService: IPadE39VesselMoveService {
     }
 
     func transfer(_ request: IPadE39VesselMoveRequest) async throws -> IPadE39VesselMoveSnapshot {
+        try await transfer(request, occurredAt: Date())
+    }
+
+    func transfer(
+        _ request: IPadE39VesselMoveRequest,
+        occurredAt: Date
+    ) async throws -> IPadE39VesselMoveSnapshot {
         let workspaceID = try await requireWorkspace()
-        let idempotencyKey = UUID().uuidString
-        let data = try await capture {
-            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-                try await api.client.vessels_transfer(
-                    .init(
-                        path: .init(workspace_id: workspaceID, id: request.fromVesselID),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(
+        try await write(request, occurredAt: occurredAt, workspaceID: workspaceID)
+        // The write is done. A failed read must not show it as failed.
+        return (try? await load()) ?? IPadE39VesselMoveSnapshot(vessels: [])
+    }
+}
+
+private extension LiveIPadE39VesselMoveService {
+    func write(_ request: IPadE39VesselMoveRequest, occurredAt: Date, workspaceID: String) async throws {
+        let signature = RetryKeys.Signature(
+            operation: "vessels_transfer",
+            workspaceID: workspaceID,
+            values: [
+                "kind": request.kind.rawValue,
+                "from": request.fromVesselID,
+                "to": request.toVesselID,
+                "volume_l": String(request.amountL),
+                "occurred_at": String(occurredAt.timeIntervalSince1970)
+            ]
+        )
+        let api = api
+        let retryKeys = retryKeys
+        let response = APIResponseCapture()
+        do {
+            try await APIClient.capturing(response) {
+                try await retryKeys.send(signature) { idempotencyKey in
+                    let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                        try await api.client.vessels_transfer(
                             .init(
-                                kind: .transfer,
-                                occurred_at: Date(),
-                                target_vessel_id: request.toVesselID,
-                                volume_l: request.amountL
+                                path: .init(workspace_id: workspaceID, id: request.fromVesselID),
+                                headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                                body: .json(
+                                    .init(
+                                        kind: request.kind == .merge ? .merge : .transfer,
+                                        occurred_at: occurredAt,
+                                        target_vessel_id: request.toVesselID,
+                                        volume_l: request.amountL
+                                    )
+                                )
                             )
                         )
-                    )
-                )
+                    }
+                    guard case .created = output else { throw APIError.unexpected(status: 0) }
+                }
             }
-            guard case .created = output else { throw APIError.unexpected(status: 0) }
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            throw TankWriteFailure.from(error, body: response.errorBody)
         }
-        return try decodeSnapshot(data)
     }
 }
 
@@ -98,43 +166,10 @@ private extension LiveIPadE39VesselMoveService {
     }
 
     private func decodeSnapshot(_ data: Data) throws -> IPadE39VesselMoveSnapshot {
-        let raw = try JSONSerialization.jsonObject(with: data)
-        var object = raw as? [String: Any] ?? [:]
-
-        if let transfer = object["transfer"] as? [String: Any] {
-            object = transfer
-        }
-
-        var records: [[String: Any]] = []
-        if let array = raw as? [[String: Any]] {
-            records = array
-        } else if let array = Self.firstArray(
-            in: object,
-            keys: ["occupancies", "vessels", "items"]
-        ) {
-            records = array
-        }
-
-        for key in ["from_vessel", "to_vessel", "source_vessel", "target_vessel", "source", "target"] {
-            if let vessel = object[key] as? [String: Any] {
-                records.append(vessel)
-            }
-        }
-
-        let vessels = records.map(IPadE39VesselOccupancy.init)
-        return IPadE39VesselMoveSnapshot(vessels: vessels)
-    }
-
-    private static func firstArray(
-        in object: [String: Any],
-        keys: [String]
-    ) -> [[String: Any]]? {
-        for key in keys {
-            if let records = object[key] as? [[String: Any]] {
-                return records
-            }
-        }
-        return nil
+        let object = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        let records = object?["items"] as? [[String: Any]] ?? []
+        let live = records.filter { !($0["deleted_at"] is String) }
+        return IPadE39VesselMoveSnapshot(vessels: live.map(IPadE39VesselOccupancy.init))
     }
 }
 
@@ -145,6 +180,7 @@ private extension IPadE39VesselOccupancy {
             ?? UUID().uuidString
         let name = Self.scalar(object["name"])
             ?? Self.scalar(object["title"])
+            ?? Self.scalar(object["code"])
             ?? id
 
         self.init(

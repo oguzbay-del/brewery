@@ -105,7 +105,11 @@ struct RecipeBatchRoute: View {
     ) -> some View {
         NavigationStack {
             BrewDayEntry(live: live, batchID: batchID) {
-                IPadE15BatchSummaryView(service: service, batchID: batchID)
+                IPadE15BatchSummaryView(
+                    service: service,
+                    batchID: batchID,
+                    placement: LiveTankPlacementService(api: live.api, workspace: live.workspace)
+                )
                     .toolbar {
                         ToolbarItem(placement: .topBarTrailing) { qualityLink(live: live, batchID: batchID) }
                     }

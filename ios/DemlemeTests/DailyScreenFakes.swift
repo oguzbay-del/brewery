@@ -7,6 +7,7 @@ import OpenAPIRuntime
 actor DailyTransport: ClientTransport {
     struct Sent {
         let operationID: String
+        let path: String
         let headers: HTTPFields
         let body: String
     }
@@ -34,7 +35,7 @@ actor DailyTransport: ClientTransport {
             text = try await String(collecting: body, upTo: 1 << 20)
                 .replacingOccurrences(of: "\" : ", with: "\":")
         }
-        sent.append(Sent(operationID: operationID, headers: request.headerFields, body: text))
+        sent.append(Sent(operationID: operationID, path: request.path ?? "", headers: request.headerFields, body: text))
         let fallback: (status: Int, json: String) = operationID == "me_session_get"
             ? (200, Self.session)
             : (500, "{}")
