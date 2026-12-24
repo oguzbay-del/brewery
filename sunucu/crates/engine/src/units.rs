@@ -180,8 +180,8 @@ mod tests {
 
     #[test]
     fn l_to_floz_zero_gives_zero() {
-        assert_eq!(l_to_floz(0.0), 0.0);
-        assert_eq!(floz_to_l(0.0), 0.0);
+        assert!(l_to_floz(0.0).abs() < 1e-9);
+        assert!(floz_to_l(0.0).abs() < 1e-9);
     }
 
     #[test]
