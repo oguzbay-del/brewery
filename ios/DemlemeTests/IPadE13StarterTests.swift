@@ -4,7 +4,16 @@ import HTTPTypes
 import Testing
 
 private let yeastPage = """
-{"items":[{"id":"y1","name":"California Ale","manufacturer":"White Labs","kind":"yeast"}],"next_cursor":null}
+{"items":[
+ {"id":"y1","name":"California Ale","manufacturer":"White Labs","kind":"yeast",
+  "source":"library","detail":{},"version":1,
+  "created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-01T10:00:00Z"}
+],"next_cursor":null}
+"""
+
+private let yeastFields = """
+"kind":"yeast","source":"library","detail":{},"version":1,
+"created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-01T10:00:00Z"
 """
 
 private let starterPlan = """
@@ -83,12 +92,14 @@ struct IPadE13StarterTests {
 
     @Test func searchSendsTheTextAndFollowsTheCursor() async throws {
         let first = """
-        {"items":[{"id":"y1","name":"Ale One"}],"next_cursor":"page2"}
+        {"items":[{"id":"y1","name":"Ale One",\(yeastFields)}],"next_cursor":"page2"}
         """
         let transport = QueuedTransport([
             QueuedTransport.session(),
             .init(body: first),
-            .init(body: #"{"items":[{"id":"y2","name":"Ale Two"}]}"#),
+            .init(body: """
+            {"items":[{"id":"y2","name":"Ale Two",\(yeastFields)}],"next_cursor":null}
+            """),
         ])
         let yeasts = try await service(transport).yeasts(query: "ale")
 

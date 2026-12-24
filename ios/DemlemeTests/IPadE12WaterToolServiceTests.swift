@@ -6,15 +6,21 @@ import Testing
 
 private let waterList = """
 {"items":[
- {"id":"w1","name":"Tap","kind":"source","version":4,"ph":7.4,"calcium_mg_l":50,"magnesium_mg_l":10,
+ {"id":"w1","name":"Tap","kind":"source","version":4,
+  "created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-01T10:00:00Z",
+  "ph":7.4,"calcium_mg_l":50,"magnesium_mg_l":10,
   "sodium_mg_l":15,"sulfate_mg_l":60,"chloride_mg_l":20,"bicarbonate_mg_l":120},
- {"id":"w2","name":"Pale","kind":"target","version":1,"calcium_mg_l":100,"magnesium_mg_l":10,
+ {"id":"w2","name":"Pale","kind":"target","version":1,
+  "created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-01T10:00:00Z",
+  "calcium_mg_l":100,"magnesium_mg_l":10,
   "sodium_mg_l":10,"sulfate_mg_l":150,"chloride_mg_l":60,"bicarbonate_mg_l":20}
 ],"next_cursor":null}
 """
 
 private let savedProfile = """
-{"id":"w1","name":"Tap","kind":"source","version":5,"calcium_mg_l":55,"magnesium_mg_l":12.125}
+{"id":"w1","name":"Tap","kind":"source","version":5,
+  "created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-01T10:00:00Z",
+ "calcium_mg_l":55,"magnesium_mg_l":12.125}
 """
 
 private let calculation = """
