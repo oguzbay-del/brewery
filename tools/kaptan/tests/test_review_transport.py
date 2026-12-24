@@ -71,9 +71,9 @@ class TransportTests(unittest.TestCase):
             self.assertEqual(request.get_header("Authorization"), "Bearer " + self.key)
             payload = json.loads(request.data)
             self.assertEqual(payload["model"], model)
-            self.assertEqual(timeout, {"kaptan": 90, "deepseek": 200}[actor])
+            self.assertEqual(timeout, {"kaptan": 90, "deepseek": 270}[actor])
             self.assertEqual(json.loads(request.data)["max_tokens"],
-                             {"kaptan": 4096, "deepseek": 16384}[actor])
+                             {"kaptan": 4096, "deepseek": 24576}[actor])
             self.assertNotIn(self.key, request.data.decode())
             self.assertEqual("chat_template_kwargs" in payload, actor == "kaptan")
 
