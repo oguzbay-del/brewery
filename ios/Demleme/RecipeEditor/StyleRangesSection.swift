@@ -34,6 +34,12 @@ struct RecipeInspectorColumn: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space4) {
             RecipeFiguresPanel(figures: store.figures)
+            if let live, let document = store.document, store.access.canViewCost {
+                RecipeCostSection(
+                    service: LiveRecipeCostService(api: live.api, workspace: live.workspace),
+                    document: document
+                )
+            }
             if let live, let document = store.document {
                 StyleRangesSection(
                     service: LiveIPadE38StyleGuideService(api: live.api, workspace: live.workspace),
