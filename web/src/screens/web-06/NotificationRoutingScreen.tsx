@@ -3,16 +3,25 @@ import { ApiError } from '../../api/errors';
 import { getNotificationPreferences, putNotificationPreferences } from './api';
 import type { Preferences, PreferencesBody } from './api';
 import { ApiState, FormError } from './ApiState';
+import { OnCallSection } from './OnCallSection';
 import { web06Text } from './text';
 
 export interface NotificationRoutingScreenProps {
   workspaceId: string;
   canWrite?: boolean;
+  /** Shifts and escalation are Business only. */
+  mode?: 'home' | 'business';
+  /** The user has `workspace.manage`. */
+  canManage?: boolean;
+  userId?: string;
 }
 
 export function NotificationRoutingScreen({
   workspaceId,
   canWrite = true,
+  mode,
+  canManage = false,
+  userId,
 }: NotificationRoutingScreenProps) {
   const strings = web06Text();
   const [preferences, setPreferences] = useState<Preferences | null>(null);
@@ -162,6 +171,16 @@ export function NotificationRoutingScreen({
           {(denied || !canWrite) && <FormError>{strings.denied}</FormError>}
         </form>
       )}
+      <OnCallSection
+        // A workspace change drops the drafts of the old workspace.
+        key={workspaceId}
+        workspaceId={workspaceId}
+        business={mode === 'business'}
+        canManage={canManage}
+        canWrite={canWrite}
+        userId={userId}
+        timezone={preferences?.timezone ?? 'UTC'}
+      />
     </section>
   );
 }

@@ -356,11 +356,11 @@
             "type": "boolean"
           },
           "escalation": {
-            "description": "Escalation chain, at most 3 steps (contract only; not stored yet).",
+            "description": "Escalation chain, in the order of the levels; empty (`null`) without a chain.",
             "items": {
               "$ref": "#/components/schemas/EscalationStep"
             },
-            "maxItems": 3,
+            "maxItems": 5,
             "type": [
               "array",
               "null"
@@ -437,11 +437,11 @@
             ]
           },
           "escalation": {
-            "description": "Escalation chain, at most 3 steps. Replaces the stored chain.",
+            "description": "Escalation chain, at most 5 steps. Replaces the stored chain; an empty list removes it.\nA chain that already runs for an alert does not change.",
             "items": {
               "$ref": "#/components/schemas/EscalationStep"
             },
-            "maxItems": 3,
+            "maxItems": 5,
             "type": [
               "array",
               "null"
@@ -4314,8 +4314,10 @@
         "description": "One step of the escalation chain of an alert rule.",
         "properties": {
           "after_minutes": {
-            "description": "Minutes after the alert starts, when the step runs.",
+            "description": "Minutes after the alert starts, when the step runs: 1 to 1440, larger than in the step\nbefore.",
             "format": "int32",
+            "maximum": 1440,
+            "minimum": 1,
             "type": "integer"
           },
           "channel": {
@@ -6680,11 +6682,11 @@
             "type": "object"
           },
           "escalation": {
-            "description": "Escalation chain, at most 3 steps.",
+            "description": "Escalation chain, at most 5 steps. Business mode only.",
             "items": {
               "$ref": "#/components/schemas/EscalationStep"
             },
-            "maxItems": 3,
+            "maxItems": 5,
             "type": [
               "array",
               "null"
@@ -7516,6 +7518,11 @@
           "kind": {
             "$ref": "#/components/schemas/VesselTransferKind",
             "description": "Kind of the transfer."
+          },
+          "loss_l": {
+            "description": "Volume lost in the transfer, in litres (0 to `volume_l`; 0 when absent). The source vessel\ngoes down by `volume_l + loss_l`; the target vessel goes up by `volume_l`.",
+            "format": "double",
+            "type": "number"
           },
           "note": {
             "description": "Free-text note.",
@@ -15115,6 +15122,11 @@
       "VesselTransfer": {
         "description": "Result of a vessel transfer.",
         "properties": {
+          "loss_l": {
+            "description": "Volume lost in the transfer, in litres.",
+            "format": "double",
+            "type": "number"
+          },
           "source": {
             "$ref": "#/components/schemas/VesselTransferSource",
             "description": "Source vessel after the transfer."
@@ -15131,6 +15143,7 @@
         },
         "required": [
           "transfer_id",
+          "loss_l",
           "source",
           "target"
         ],
@@ -28104,7 +28117,7 @@
             "bearer": []
           }
         ],
-        "summary": "Creates an alert rule. An escalation chain also requires `workspace.manage`.",
+        "summary": "Creates an alert rule. An escalation chain also requires `workspace.manage` and Business mode.\nThe worker sends each step `after_minutes` after the alert, until a notification of the alert\nis approved, ignored or closed.",
         "tags": [
           "notifications"
         ],
@@ -28827,7 +28840,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changes an alert rule. An escalation chain also requires `workspace.manage`.",
+        "summary": "Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with\nsteps also requires Business mode.",
         "tags": [
           "notifications"
         ],
@@ -110805,7 +110818,7 @@
     },
     "/v1/workspaces/{workspace_id}/vessels/{id}/transfers": {
       "post": {
-        "description": "`transfer` and `split` need an empty and clean target vessel. `merge` needs a target vessel\nthat holds a batch of the same recipe version. The target batch stays. The source batch closes\nas `completed` with `merged_into_batch_id` when no vessel holds a volume of it.",
+        "description": "`volume_l + loss_l` must not be more than the source vessel holds. `loss_l` must not be more\nthan `volume_l`. A gain cannot be recorded.\n`transfer` and `split` need an empty and clean target vessel. `merge` needs a target vessel\nthat holds a batch of the same recipe version. The target batch stays. The source batch closes\nas `completed` with `merged_into_batch_id` when no vessel holds a volume of it.",
         "operationId": "vessels_transfer",
         "parameters": [
           {
@@ -110853,8 +110866,9 @@
             "content": {
               "application/json": {
                 "example": {
+                  "loss_l": 0.5,
                   "source": {
-                    "remaining_volume_l": 5.0,
+                    "remaining_volume_l": 4.5,
                     "vessel_id": "0192f1c07a3b7000800000000000000a"
                   },
                   "target": {
@@ -111241,7 +111255,7 @@
             "bearer": []
           }
         ],
-        "summary": "Records a transfer, split or merge without loss.",
+        "summary": "Records a transfer, split or merge, with an optional loss.",
         "tags": [
           "settings"
         ],

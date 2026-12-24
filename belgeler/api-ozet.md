@@ -255,9 +255,9 @@ Notification inbox, preferences and alert rules
 | Yöntem | Yol | Açıklama | Yetki / ek adım | Idempotency-Key | If-Match |
 |---|---|---|---|---|---|
 | GET | `/v1/workspaces/{workspace_id}/alert-rules` | The alert rules of the workspace. | recipe.view |  |  |
-| POST | `/v1/workspaces/{workspace_id}/alert-rules` | Creates an alert rule. An escalation chain also requires `workspace.manage`. | batch.record | required |  |
+| POST | `/v1/workspaces/{workspace_id}/alert-rules` | Creates an alert rule. An escalation chain also requires `workspace.manage` and Business mode. The worker sends each step `after_minutes` after the alert, until a notification of the alert is approved, ignored or closed. | batch.record | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Deletes an alert rule. | batch.record |  |  |
-| PATCH | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Changes an alert rule. An escalation chain also requires `workspace.manage`. | batch.record |  |  |
+| PATCH | `/v1/workspaces/{workspace_id}/alert-rules/{id}` | Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with steps also requires Business mode. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/me/notification-preferences` | The notification preferences of the caller. Defaults when nothing is saved. |  |  |  |
 | PUT | `/v1/workspaces/{workspace_id}/me/notification-preferences` | Changes the notification preferences of the caller. |  |  |  |
 | GET | `/v1/workspaces/{workspace_id}/notification-shifts` | The on-call shift windows of the workspace, oldest first. |  |  |  |
@@ -401,7 +401,7 @@ Equipment, profiles, vessels, workspace and user settings (last writer wins for 
 | GET | `/v1/workspaces/{workspace_id}/vessels/{id}/history` | Change history of a record, newest first. `previous_value` holds the replaced values of the changed fields | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/vessels/{id}/history/{history_id}/restore` | Writes the values of a history row back (a new change with its own history row) | settings.equipment |  |  |
 | POST | `/v1/workspaces/{workspace_id}/vessels/{id}/placements` | Records the first placement of a batch: from `occurred_at`, the empty and clean vessel holds the volume of the batch. | batch.record | required |  |
-| POST | `/v1/workspaces/{workspace_id}/vessels/{id}/transfers` | Records a transfer, split or merge without loss. | batch.record | required |  |
+| POST | `/v1/workspaces/{workspace_id}/vessels/{id}/transfers` | Records a transfer, split or merge, with an optional loss. | batch.record | required |  |
 | GET | `/v1/workspaces/{workspace_id}/water-profiles` | Lists records: Source or target water profile; `source_document_id` links the lab water analysis report (a scanned document) | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/water-profiles` | Creates a record: Source or target water profile; `source_document_id` links the lab water analysis report (a scanned document) | settings.equipment | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/water-profiles/{id}` | Deletes a record (soft delete; the history can restore it) | settings.equipment |  | optional |

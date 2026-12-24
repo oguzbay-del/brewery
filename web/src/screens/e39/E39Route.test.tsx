@@ -15,6 +15,7 @@ const tankA = { id: 'a', name: 'Tank A', created_at: date, updated_at: date, ver
 const tankB = { id: 'b', name: 'Tank B', created_at: date, updated_at: date, version: 1 };
 const page: VesselList = { items: [tankA, tankB], next_cursor: null };
 const result: VesselTransfer = {
+  loss_l: 0,
   transfer_id: 'transfer-1',
   source: { vessel_id: 'a', remaining_volume_l: 10 },
   target: { vessel_id: 'b', batch_ids: ['batch-1'], volume_l: 5 },

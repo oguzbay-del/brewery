@@ -84,6 +84,10 @@ pub struct NewVesselTransfer {
     pub target_vessel_id: Uuid,
     /// Volume that moves, in litres.
     pub volume_l: f64,
+    /// Volume lost in the transfer, in litres (0 to `volume_l`; 0 when absent). The source vessel
+    /// goes down by `volume_l + loss_l`; the target vessel goes up by `volume_l`.
+    #[serde(default)]
+    pub loss_l: f64,
     /// Kind of the transfer.
     pub kind: VesselTransferKind,
     /// Batch that the volume belongs to.
@@ -119,14 +123,18 @@ pub struct VesselTransferTarget {
 pub struct VesselTransfer {
     /// Transfer record.
     pub transfer_id: Uuid,
+    /// Volume lost in the transfer, in litres.
+    pub loss_l: f64,
     /// Source vessel after the transfer.
     pub source: VesselTransferSource,
     /// Target vessel after the transfer.
     pub target: VesselTransferTarget,
 }
 
-/// Records a transfer, split or merge without loss.
+/// Records a transfer, split or merge, with an optional loss.
 ///
+/// `volume_l + loss_l` must not be more than the source vessel holds. `loss_l` must not be more
+/// than `volume_l`. A gain cannot be recorded.
 /// `transfer` and `split` need an empty and clean target vessel. `merge` needs a target vessel
 /// that holds a batch of the same recipe version. The target batch stays. The source batch closes
 /// as `completed` with `merged_into_batch_id` when no vessel holds a volume of it.
@@ -142,8 +150,8 @@ pub struct VesselTransfer {
     ),
     request_body = NewVesselTransfer,
     responses((status = 201, description = "The transfer and both vessels after it", body = VesselTransfer,
-        example = json!({"transfer_id": "0192f1c07a3b7000800000000000000e",
-            "source": {"vessel_id": "0192f1c07a3b7000800000000000000a", "remaining_volume_l": 5.0},
+        example = json!({"transfer_id": "0192f1c07a3b7000800000000000000e", "loss_l": 0.5,
+            "source": {"vessel_id": "0192f1c07a3b7000800000000000000a", "remaining_volume_l": 4.5},
             "target": {"vessel_id": "0192f1c07a3b7000800000000000000b", "volume_l": 20.0,
                 "batch_ids": ["0192f1c07a3b7000800000000000000c"]}}))
     )
@@ -164,6 +172,10 @@ pub async fn vessels_transfer(
         return Err(issue("/target_vessel_id", "same_vessel"));
     }
     check_volume_and_time(body.volume_l, body.occurred_at)?;
+    // The table also has `loss_l <= volume_l` (0014).
+    if !(0.0..=body.volume_l).contains(&body.loss_l) {
+        return Err(issue("/loss_l", "out_of_range"));
+    }
 
     let user = ctx.identity.user_id;
     let mut tx = ctx.begin(&state.db).await?;
@@ -182,21 +194,9 @@ pub async fn vessels_transfer(
     {
         return Err(issue("/batch_id", "source_batch_mismatch"));
     }
-    if body.volume_l > source.volume_l {
-        return Err(issue("/volume_l", "source_volume_exceeded"));
-    }
-    let mut remaining = source.volume_l - body.volume_l;
-    if remaining >= source.volume_l {
-        return Err(issue("/volume_l", "below_volume_precision"));
-    }
-    if kind == "split" && remaining <= 0.0 {
-        return Err(issue("/volume_l", "split_needs_remaining_volume"));
-    }
+    let remaining = remaining_in_source(source.volume_l, &body, kind)?;
 
     let (target_batch, target_volume) = if kind == "merge" {
-        if remaining < MERGE_RESIDUE_L {
-            remaining = 0.0;
-        }
         let into = merge_target(&mut tx, workspace_id, &target, &source, &body).await?;
         close_occupancy(&mut tx, into.id, body.occurred_at, user).await?;
         (into.batch_id, into.volume_l + body.volume_l)
@@ -245,6 +245,7 @@ pub async fn vessels_transfer(
         StatusCode::CREATED,
         Json(VesselTransfer {
             transfer_id,
+            loss_l: body.loss_l,
             source: VesselTransferSource {
                 vessel_id: source_id,
                 remaining_volume_l: remaining,
@@ -256,6 +257,28 @@ pub async fn vessels_transfer(
             },
         }),
     ))
+}
+
+/// Volume that stays in the source vessel after `volume_l` and `loss_l` left it.
+fn remaining_in_source(held_l: f64, body: &NewVesselTransfer, kind: &str) -> ApiResult<f64> {
+    if body.volume_l > held_l {
+        return Err(issue("/volume_l", "source_volume_exceeded"));
+    }
+    if held_l - body.volume_l >= held_l {
+        return Err(issue("/volume_l", "below_volume_precision"));
+    }
+    let mut remaining = held_l - body.volume_l - body.loss_l;
+    // A rounding error of `volume_l + loss_l` must not refuse the full source volume.
+    if body.loss_l > 0.0 && remaining < -VOLUME_RESIDUE_L {
+        return Err(issue("/loss_l", "source_volume_exceeded"));
+    }
+    if (kind == "merge" || body.loss_l > 0.0) && remaining < VOLUME_RESIDUE_L {
+        remaining = 0.0;
+    }
+    if kind == "split" && remaining <= 0.0 {
+        return Err(issue("/volume_l", "split_needs_remaining_volume"));
+    }
+    Ok(remaining)
 }
 
 /// Request to put a batch into its first vessel.
@@ -543,9 +566,9 @@ async fn close_occupancy(
     Ok(())
 }
 
-/// A merge that leaves less than this in the source empties it. Without the limit, the rounding
-/// error of an earlier split could keep the source batch open.
-const MERGE_RESIDUE_L: f64 = 1e-6;
+/// A merge, or a transfer with a loss, that leaves less than this in the source empties it. Without
+/// the limit, the rounding error of an earlier split could keep the source batch open.
+const VOLUME_RESIDUE_L: f64 = 1e-6;
 
 /// Locks the batches of both vessels in id order, so two merges in opposite directions cannot
 /// block each other. The vessel locks already keep the occupancies stable.
@@ -688,8 +711,9 @@ async fn record_transfer(
     let id = Uuid::now_v7();
     sqlx::query(
         "INSERT INTO transfers (id, workspace_id, kind, source_vessel_id, target_vessel_id,
-                               occurred_at, volume_l, performed_by, notes, created_by, updated_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $8)",
+                               occurred_at, volume_l, performed_by, notes, created_by, updated_by,
+                               loss_l)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $8, $8, $10)",
     )
     .bind(id)
     .bind(workspace_id)
@@ -700,6 +724,7 @@ async fn record_transfer(
     .bind(body.volume_l)
     .bind(user)
     .bind(&body.note)
+    .bind(body.loss_l)
     .execute(&mut *tx)
     .await?;
     sqlx::query(
