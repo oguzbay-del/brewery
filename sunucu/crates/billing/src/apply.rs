@@ -229,6 +229,19 @@ fn is_live(update: &SubscriptionUpdate) -> bool {
         && update.period_ends_at.is_some_and(|end| end > Utc::now())
 }
 
+/// The store transaction of an App Store update. The two App Store paths put it in the delivery
+/// id: `sync:{id}[:revoked:..]` (the app) and `{notificationUUID}:tx:{id}` (the notification).
+fn transaction_id(update: &SubscriptionUpdate) -> Option<&str> {
+    if update.source.subscription_source() != "app_store" {
+        return None;
+    }
+    let id = &update.notification_id;
+    id.strip_prefix("sync:")
+        .and_then(|rest| rest.split(':').next())
+        .or_else(|| id.split_once(":tx:").map(|(_, tx)| tx))
+        .filter(|tx| !tx.is_empty())
+}
+
 /// Takes a lock for the workspace, then looks for another subscription of the workspace that
 /// still gives access. A workspace has one live subscription: a second one (another source, or
 /// another id at the same source) is not applied.
@@ -299,7 +312,7 @@ async fn open_conflict_item(
     let open: Option<Uuid> = sqlx::query_scalar(
         "SELECT id FROM support_requests
          WHERE workspace_id = $1 AND topic = 'subscription' AND deleted_at IS NULL
-           AND status IN ('open', 'answered')
+           AND (status IN ('open', 'answered') OR $4 = 'other_workspace')
            AND diagnostics ->> 'kind' = $4
            AND diagnostics ->> 'source' = $2 AND diagnostics ->> 'external_id' = $3
          LIMIT 1",
@@ -356,6 +369,47 @@ pub async fn live_in_other_workspace(
             .fetch_one(conn)
             .await?,
     )
+}
+
+/// One claim or report of a store subscription at a time.
+async fn lock_store_subscription(
+    tx: &mut PgConnection,
+    update: &SubscriptionUpdate,
+) -> Result<(), HandlerError> {
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 1))")
+        .bind(format!(
+            "{}:{}",
+            update.source.subscription_source(),
+            update.external_id
+        ))
+        .execute(&mut *tx)
+        .await
+        .map_err(dberr)?;
+    Ok(())
+}
+
+/// The check of the sync path: whether the subscription is live in another workspace. A paid
+/// update is then lost for `workspace_id`, so it opens the support request of the notification
+/// path (K65). The caller commits the transaction.
+///
+/// # Errors
+/// [`HandlerError::Retry`] for a database error.
+pub async fn refuse_other_workspace(
+    tx: &mut PgConnection,
+    update: &SubscriptionUpdate,
+    workspace_id: Uuid,
+) -> Result<bool, HandlerError> {
+    if !live_in_other_workspace(tx, update, workspace_id)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))?
+    {
+        return Ok(false);
+    }
+    if is_live(update) {
+        lock_store_subscription(tx, update).await?;
+        open_conflict_item(tx, workspace_id, update, Conflict::OtherWorkspace).await?;
+    }
+    Ok(true)
 }
 
 /// The stored row of a subscription that another workspace holds.
@@ -474,16 +528,7 @@ async fn claim(
     workspace_id: Uuid,
     update: &SubscriptionUpdate,
 ) -> Result<bool, HandlerError> {
-    // One claim of a store id at a time.
-    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 1))")
-        .bind(format!(
-            "{}:{}",
-            update.source.subscription_source(),
-            update.external_id
-        ))
-        .execute(&mut *tx)
-        .await
-        .map_err(dberr)?;
+    lock_store_subscription(tx, update).await?;
     let holder: Option<Uuid> = sqlx::query_scalar("SELECT subscription_holder($1, $2)")
         .bind(update.source.subscription_source())
         .bind(&update.external_id)
@@ -530,8 +575,8 @@ async fn upsert(
     sqlx::query_as(
         "INSERT INTO subscriptions
              (id, workspace_id, source, external_id, product_key, status, period_ends_at,
-              last_verified_at, plan_key, seats, paddle_customer_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+              last_verified_at, plan_key, seats, paddle_customer_id, store_transaction_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          ON CONFLICT (source, external_id) DO UPDATE
          SET product_key = EXCLUDED.product_key,
              plan_key = COALESCE(EXCLUDED.plan_key, subscriptions.plan_key),
@@ -540,7 +585,11 @@ async fn upsert(
                                            subscriptions.paddle_customer_id),
              status = EXCLUDED.status,
              period_ends_at = EXCLUDED.period_ends_at,
-             last_verified_at = EXCLUDED.last_verified_at
+             last_verified_at = EXCLUDED.last_verified_at,
+             -- The transaction that gives the access; an end keeps it.
+             store_transaction_id = CASE WHEN EXCLUDED.status IN ('active', 'grace')
+                 THEN EXCLUDED.store_transaction_id
+                 ELSE subscriptions.store_transaction_id END
          WHERE subscriptions.workspace_id = EXCLUDED.workspace_id
            AND (subscriptions.last_verified_at IS NULL
                 OR subscriptions.last_verified_at <= EXCLUDED.last_verified_at)
@@ -555,6 +604,22 @@ async fn upsert(
                    AND (EXCLUDED.status = 'expired'
                         OR EXCLUDED.product_key = subscriptions.product_key),
                    false)
+           -- App Store: a refund names one transaction. Another one than the current does not
+           -- end the access, whatever its period (a change of plan); only a later period of the
+           -- same product is a newer transaction. Without the ids the period decides.
+           AND NOT COALESCE(
+                   subscriptions.source = 'app_store'
+                   AND subscriptions.status IN ('active', 'grace')
+                   AND EXCLUDED.status = 'cancelled'
+                   AND CASE
+                       WHEN subscriptions.store_transaction_id <> EXCLUDED.store_transaction_id
+                           THEN NOT (EXCLUDED.product_key = subscriptions.product_key
+                                     AND EXCLUDED.period_ends_at > subscriptions.period_ends_at)
+                       WHEN subscriptions.store_transaction_id = EXCLUDED.store_transaction_id
+                           THEN false
+                       ELSE EXCLUDED.period_ends_at < subscriptions.period_ends_at
+                   END,
+                   false)
          RETURNING id, version",
     )
     .bind(Uuid::now_v7())
@@ -568,6 +633,7 @@ async fn upsert(
     .bind(plan)
     .bind(seats)
     .bind(&update.customer_id)
+    .bind(transaction_id(update))
     .fetch_optional(&mut *tx)
     .await
     .map_err(dberr)

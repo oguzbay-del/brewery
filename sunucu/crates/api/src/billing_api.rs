@@ -539,9 +539,16 @@ pub async fn billing_apple_sync(
     let now = chrono::Utc::now().timestamp();
     let update = apple_sync::parse_transaction(&settings, &body.signed_transaction, now, ws)
         .map_err(|e| sync_error(&e))?;
-    // Before anything is stored: the worker could not apply it, so the answer must not be
-    // `queued` (K65).
-    if apply::live_in_other_workspace(&mut tx, &update, ws).await? {
+    // The worker could not apply it, so the answer must not be `queued`: only the support
+    // request is stored (K65).
+    if apply::refuse_other_workspace(&mut tx, &update, ws)
+        .await
+        .map_err(|e| {
+            tracing::error!(error = ?e, "subscription check failed");
+            ApiError::new(ErrorCode::Internal)
+        })?
+    {
+        tx.commit().await?;
         return Err(conflict("subscription_in_other_workspace"));
     }
     let stored = apply::store(&mut tx, &update).await?;

@@ -142,7 +142,11 @@ pub fn parse_notification(
     Ok(Parsed::Update(Box::new(SubscriptionUpdate {
         schema_version: UPDATE_SCHEMA_VERSION,
         source: Source::AppStore,
-        notification_id,
+        // The delivery id carries the transaction: a refund ends only its own period.
+        notification_id: match tx.get("transactionId").and_then(Value::as_str) {
+            Some(transaction) => format!("{notification_id}:tx:{transaction}"),
+            None => notification_id,
+        },
         kind,
         workspace_id,
         external_id: external_id.to_owned(),

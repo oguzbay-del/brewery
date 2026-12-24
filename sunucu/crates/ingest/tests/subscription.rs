@@ -151,6 +151,7 @@ impl World {
             subtype: None,
             workspace: self.ws.to_string(),
             original_transaction_id: format!("otx-{}", self.ws.simple()),
+            transaction_id: None,
             product_id: "pro.monthly",
             signed_ms,
             expires_ms,
@@ -256,9 +257,10 @@ async fn purchase_renewal_and_refund(base: PgPool) {
     assert_eq!(w.count("SELECT count(*) FROM entitlements").await, 1);
 
     // Refund: access ends at once.
-    let refund = w
-        .pki
-        .notification(&w.note("n-refund", "REFUND", t + 2000, t + 60 * DAY_MS));
+    let mut refund = w.note("n-refund", "REFUND", t + 2000, t + 60 * DAY_MS);
+    // The store names the refunded transaction: the one of the renewal.
+    refund.transaction_id = Some("n-renew-tx".to_owned());
+    let refund = w.pki.notification(&refund);
     assert_eq!(w.post(&refund).await.0, StatusCode::OK);
     w.settle(3).await;
     let a = w.access().await;
@@ -1078,6 +1080,71 @@ async fn an_older_period_does_not_replace_a_newer_one(base: PgPool) {
     let mut change = store_update(ws, UpdateKind::Active, 1500, 10);
     change.product_key = "business.monthly".to_owned();
     assert!(apply_as_worker(&worker, &change).await);
-    // A revocation applies with an older period.
-    assert!(apply_as_worker(&worker, &store_update(ws, UpdateKind::Refunded, 1000, 5)).await);
+    // The refund of an older period does not end the current one.
+    assert!(!apply_as_worker(&worker, &store_update(ws, UpdateKind::Refunded, 1000, 5)).await);
+    assert_eq!(scalar(&base, LIVE_ENTITLEMENTS, ws).await, 1);
+    assert_eq!(scalar(&base, ACTIVE, ws).await, 1);
+}
+
+const ACTIVE: &str =
+    "SELECT count(*) FROM subscriptions WHERE workspace_id = $1 AND status IN ('active', 'grace')";
+
+/// An update of one transaction, as the sync path names it.
+fn of_transaction(mut update: SubscriptionUpdate, transaction: &str) -> SubscriptionUpdate {
+    update.notification_id = format!("sync:{transaction}");
+    update
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_refund_of_an_old_transaction_keeps_the_current_one(base: PgPool) {
+    let worker = pool_as(&base, "app_worker").await;
+    for kind in [UpdateKind::Active, UpdateKind::Grace] {
+        let ws = workspace(&base).await;
+        let update = |k, ago, days, tx: &str| {
+            let mut u = of_transaction(store_update(ws, k, ago, days), tx);
+            u.external_id = ws.to_string();
+            u
+        };
+        assert!(apply_as_worker(&worker, &update(kind, 5000, 30, "feb")).await);
+        assert!(!apply_as_worker(&worker, &update(UpdateKind::Refunded, 3000, -2, "jan")).await);
+        assert_eq!(scalar(&base, ACTIVE, ws).await, 1);
+        // The refund of the current transaction ends the access at once.
+        assert!(apply_as_worker(&worker, &update(UpdateKind::Refunded, 1000, 30, "feb")).await);
+        assert_eq!(scalar(&base, ACTIVE, ws).await, 0);
+    }
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_refund_of_the_plan_before_a_change_keeps_the_new_plan(base: PgPool) {
+    let worker = pool_as(&base, "app_worker").await;
+    let ws = workspace(&base).await;
+    let yearly = of_transaction(store_update(ws, UpdateKind::Active, 9000, 300), "y1");
+    assert!(apply_as_worker(&worker, &yearly).await);
+    let mut monthly = of_transaction(store_update(ws, UpdateKind::Active, 5000, 20), "m1");
+    monthly.product_key = "business.monthly".to_owned();
+    assert!(apply_as_worker(&worker, &monthly).await);
+    // The old yearly period ends later than the new one: the period alone would not tell.
+    let refund = of_transaction(store_update(ws, UpdateKind::Refunded, 1000, 300), "y1");
+    assert!(!apply_as_worker(&worker, &refund).await);
+    assert_eq!(scalar(&base, ACTIVE, ws).await, 1);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_refund_notification_of_an_old_transaction_keeps_the_access(base: PgPool) {
+    let w = World::new(base, true).await;
+    let t = now_ms() - 60_000;
+    let renew = w.note("n-renew", "DID_RENEW", t, t + 30 * DAY_MS);
+    w.post(&w.pki.notification(&renew)).await;
+    w.settle(1).await;
+    let mut old = w.note("n-old", "REFUND", t + 1000, t - DAY_MS);
+    old.transaction_id = Some("january".to_owned());
+    w.post(&w.pki.notification(&old)).await;
+    w.settle(2).await;
+    assert_eq!(w.access().await.level, AccessLevel::Full);
+    let mut current = w.note("n-current", "REFUND", t + 2000, t + 30 * DAY_MS);
+    current.transaction_id = Some("n-renew-tx".to_owned());
+    w.post(&w.pki.notification(&current)).await;
+    w.settle(3).await;
+    assert_eq!(w.access().await.level, AccessLevel::ReadOnly);
+    w.finish().await;
 }

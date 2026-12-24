@@ -23,6 +23,7 @@ fn note(kind: &'static str) -> Notification {
         subtype: None,
         workspace: "22222222-2222-2222-2222-222222222222".into(),
         original_transaction_id: "1000000000001".into(),
+        transaction_id: None,
         product_id: "pro.monthly",
         signed_ms: 1_800_000_000_000,
         expires_ms: 1_800_000_000_000 + 30 * 86_400_000,
