@@ -85,7 +85,8 @@ final class IPadE13StarterStore {
             let found = try await service.yeasts(query: query)
             if current == search { yeasts = .ready(found) }
         } catch {
-            guard current == search, !(error is CancellationError) else { return }
+            // A cancelled request arrives as `ClientError` or `URLError.cancelled`.
+            guard current == search, !Task.isCancelled, !(error is CancellationError) else { return }
             let status = APIError.unwrap(error)?.status
             yeasts = status == 401 || status == 403 ? .denied : .failed
         }

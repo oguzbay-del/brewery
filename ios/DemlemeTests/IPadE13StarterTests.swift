@@ -55,6 +55,16 @@ struct IPadE13StarterTests {
         #expect(plan.steps.count == 1)
     }
 
+    @Test @MainActor
+    func cancelledSearchIsNotAFailure() async {
+        let store = IPadE13StarterStore(service: CancelledStarterService())
+        let search = Task { await store.loadYeasts(query: "a") }
+        search.cancel()
+        await search.value
+
+        #expect(store.yeasts == .loading)
+    }
+
     @Test(arguments: [(403, IPadE13StarterResult.denied), (422, .invalid), (500, .failed)])
     @MainActor
     func failureSetsTheResult(status: Int, result: IPadE13StarterResult) async {
@@ -115,5 +125,16 @@ struct IPadE13StarterTests {
         #expect(draft.request(locale: english) == nil)
         draft.targetCells = "223"
         #expect(draft.request(locale: english)?.ogSG == 1.05)
+    }
+}
+
+/// Answers as a cancelled request does.
+private struct CancelledStarterService: IPadE13StarterService {
+    func yeasts(query _: String) async throws -> [IPadE13Yeast] {
+        throw URLError(.cancelled)
+    }
+
+    func calculate(_: IPadE13StarterRequest) async throws -> IPadE13StarterPlan {
+        throw URLError(.cancelled)
     }
 }
