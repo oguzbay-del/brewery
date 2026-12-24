@@ -1271,16 +1271,7 @@ pub async fn container_status(
     }
     check_note(body.note.as_deref())?;
     let mut tx = ctx.begin(&state.db).await?;
-    let result = apply_status(
-        &mut tx,
-        &ctx,
-        ws,
-        id,
-        status,
-        body.note.as_deref(),
-        None,
-    )
-    .await?;
+    let result = apply_status(&mut tx, &ctx, ws, id, status, body.note.as_deref(), None).await?;
     tx.commit().await?;
     let c = result.into_container();
     Ok(concurrency::record_response(StatusCode::OK, c.version, &c))

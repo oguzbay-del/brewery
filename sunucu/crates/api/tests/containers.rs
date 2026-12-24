@@ -1359,7 +1359,12 @@ async fn status_by_id_follows_the_scan_rules(pool: PgPool) {
     assert_eq!(out.status, StatusCode::OK, "{}", out.body);
     assert_eq!(out.body["status"], "out");
     let filled = post(&w, &path, json!({"status": "filled"})).await;
-    assert_eq!(filled.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", filled.body);
+    assert_eq!(
+        filled.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        filled.body
+    );
     let blind = call_as(
         &w,
         w.other,
