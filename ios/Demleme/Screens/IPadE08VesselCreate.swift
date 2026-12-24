@@ -98,7 +98,7 @@ enum VesselCreateNotice: Equatable, Sendable {
 final class VesselCreateStore {
     var code = ""
     var name = ""
-    var kind = VesselDraft.kinds[0]
+    var kind: String = VesselDraft.kinds[0]
     var capacityText = ""
     private(set) var isSaving = false
     private(set) var notice: VesselCreateNotice?
