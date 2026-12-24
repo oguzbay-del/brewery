@@ -28,7 +28,7 @@ extension LiveAccountAccessService {
             )
         }
         guard case .created = output else { throw APIError.unexpected(status: 0) }
-        tokenStore.save(try PasskeyWire.replacementToken(from: capture.data))
+        keepReplacement(try PasskeyWire.replacementToken(from: capture.data))
         return try PasskeyWire.registeredPasskey(from: capture.data)
     }
 
@@ -50,7 +50,7 @@ extension LiveAccountAccessService {
             )
         }
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        tokenStore.save(try PasskeyWire.replacementToken(from: capture.data))
+        keepReplacement(try PasskeyWire.replacementToken(from: capture.data))
     }
 }
 

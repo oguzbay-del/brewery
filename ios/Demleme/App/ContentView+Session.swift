@@ -81,6 +81,7 @@ extension ContentView {
 
     /// The session ended. The sign-in screen is open now; the data of the user goes away.
     func sessionEnded() {
+        DeviceSignedInUser().save(nil)
         forgetUser()
         store.signedOut()
         // A link can start a sign-in while the old session ends. Its store stays then.
@@ -100,6 +101,9 @@ extension ContentView {
         scanStore.signedOut()
         batchStore.signedOut()
         RetryKeys.shared.clear()
+        // The alarms and the Live Activity of a brew day belong to the old user. The waiting
+        // writes stay on the device for the next sign-in of that user.
+        Task { await BrewDaySessionEnd().run() }
         fieldView = false
         showsEquipmentStep = false
         deepLink = nil

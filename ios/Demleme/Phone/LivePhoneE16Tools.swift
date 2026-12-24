@@ -274,7 +274,7 @@ struct LivePhoneE16Transport: PhoneE16ToolTransport {
             return try IPadToolRequest(
                 tool: .carbonation,
                 numbers: [
-                    .volume: number(volume),
+                    .volume: amount(volume),
                     .co2: number(co2),
                     .temperature: number(temperature),
                 ],
@@ -285,9 +285,9 @@ struct LivePhoneE16Transport: PhoneE16ToolTransport {
             return try IPadToolRequest(
                 tool: .dilution,
                 numbers: [
-                    .volume: number(volume),
+                    .volume: amount(volume),
                     .gravity: number(gravity),
-                    .addedVolume: number(addedVolume),
+                    .addedVolume: amount(addedVolume),
                 ],
                 fromUnit: nil,
                 toUnit: nil
@@ -332,13 +332,15 @@ struct LivePhoneE16Transport: PhoneE16ToolTransport {
         return label
     }
 
+    /// A gravity, a temperature or a ratio: each decimal mark is accepted.
     private static func number(_ text: String) throws -> Double {
-        let normalized = text
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: ",", with: ".")
-        guard let value = Double(normalized) else {
-            throw PhoneE16ToolError.invalidNumber
-        }
+        guard let value = DailyInput.number(text) else { throw PhoneE16ToolError.invalidNumber }
+        return value
+    }
+
+    /// A volume: a grouped number such as "1,000" is refused.
+    private static func amount(_ text: String) throws -> Double {
+        guard let value = DailyInput.amount(text) else { throw PhoneE16ToolError.invalidNumber }
         return value
     }
 }

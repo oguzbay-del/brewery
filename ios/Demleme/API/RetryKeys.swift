@@ -29,6 +29,33 @@ final class RetryKeys: Sendable {
         }
     }
 
+    /// Runs `write` with the key of `signature`. The key stays after an error that a retry can
+    /// repair. It goes after a success and after a final refusal. A write that the server
+    /// already committed is a success: the caller reads the data again.
+    func send(
+        _ signature: Signature,
+        write: @Sendable (_ idempotencyKey: String) async throws -> Void
+    ) async throws {
+        do {
+            try await write(key(for: signature))
+        } catch {
+            if APIError.isAlreadySaved(error) {
+                finish(signature)
+                return
+            }
+            if APIError.isFinalRefusal(error) { finish(signature) }
+            throw error
+        }
+        finish(signature)
+    }
+
+    /// Call when a new form of `operation` opens: an equal write from it is a new one.
+    func forget(operation: String) {
+        keys.withLock { keys in
+            keys = keys.filter { $0.key.operation != operation }
+        }
+    }
+
     /// Call after a successful write. An equal write that follows is a new one.
     func finish(_ signature: Signature) {
         keys.withLock { $0[signature] = nil }

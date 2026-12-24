@@ -43,9 +43,7 @@ struct LivePackageDefinitionsService: PackageDefinitionsServicing {
     }
 
     func createPackageType(_ draft: PackageTypeDraft) async throws -> PackageDefinition {
-        let text = draft.volume.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: ",", with: ".")
-        guard let litres = Double(text) else {
+        guard let litres = DailyInput.amount(draft.volume) else {
             throw PackageDefinitionsError.request(status: 422, code: "validation_failed", requestID: nil)
         }
         let material = draft.material.trimmingCharacters(in: .whitespacesAndNewlines)

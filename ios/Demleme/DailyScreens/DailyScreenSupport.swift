@@ -41,7 +41,25 @@ struct DailyLoadView<Value: Equatable & Sendable, Content: View>: View {
 }
 
 /// A number that the user typed, with a decimal point or comma. No conversion of units.
+///
+/// `number` is for gravity, pH and temperature: "1.050" and "1,050" are the same in each locale.
+/// `amount` is for volumes, stock quantities and other amounts: there "1,000" of an English user
+/// (and "1.000" of a Turkish user) is a thousand, not one, so it is refused.
 enum DailyInput {
+    static func amount(_ text: String, locale: Locale = .current) -> Double? {
+        isGrouped(text, locale: locale) ? nil : number(text)
+    }
+
+    /// True when the text ends with the grouping separator of `locale` and exactly three digits.
+    private static func isGrouped(_ text: String, locale: Locale) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let separator = locale.groupingSeparator, !separator.isEmpty,
+              let last = trimmed.range(of: separator, options: .backwards)
+        else { return false }
+        let tail = trimmed[last.upperBound...]
+        return tail.count == 3 && tail.allSatisfy(\.isNumber)
+    }
+
     static func number(_ text: String) -> Double? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let value = Double(trimmed.replacingOccurrences(of: ",", with: ".")), value.isFinite else {
@@ -50,8 +68,14 @@ enum DailyInput {
         return value
     }
 
-    static func positiveNumber(_ text: String) -> Double? {
-        number(text).flatMap { $0 > 0 ? $0 : nil }
+    /// An amount above zero.
+    static func positiveNumber(_ text: String, locale: Locale = .current) -> Double? {
+        amount(text, locale: locale).flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    /// True for an amount field that has text which is not an amount.
+    static func isUnreadableAmount(_ text: String, locale: Locale = .current) -> Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && amount(text, locale: locale) == nil
     }
 
     /// True for a field that has text which is not a number. An empty field is not unreadable.

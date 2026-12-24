@@ -129,7 +129,7 @@ struct IPadE22CipLogCreateSheet: View {
                     endedAt: end,
                     result: result,
                     chemical: chemical.isEmpty ? nil : chemical,
-                    concentration: DailyInput.number(concentration),
+                    concentration: DailyInput.amount(concentration),
                     temperature: DailyInput.number(temperature),
                     note: note.isEmpty ? nil : note
                 )
@@ -142,7 +142,7 @@ struct IPadE22CipLogCreateSheet: View {
 
     /// The label key of the first optional number field that has text which is not a number.
     static func unreadableLabel(concentration: String, temperature: String) -> String? {
-        if DailyInput.isUnreadable(concentration) { return "concentration_label" }
+        if DailyInput.isUnreadableAmount(concentration) { return "concentration_label" }
         return DailyInput.isUnreadable(temperature) ? "temperature_label" : nil
     }
 

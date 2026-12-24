@@ -15,20 +15,14 @@ struct CalibrationObservationDraft: Identifiable, Equatable, Sendable {
 
     /// `nil` when a value is missing or is not a number above zero.
     var input: CalibrationObservationInput? {
-        guard let volume = Self.positive(volume),
-              let extract = Self.positive(extract),
-              let malt = Self.positive(malt)
+        // Extract (°P) is a gravity; volume and malt are amounts.
+        guard let volume = DailyInput.positiveNumber(volume),
+              let extract = DailyInput.number(extract), extract > 0,
+              let malt = DailyInput.positiveNumber(malt)
         else { return nil }
         return CalibrationObservationInput(
             wortVolumeL: volume, wortExtractP: extract, maltKg: malt, measuredHot: measuredHot
         )
-    }
-
-    private static func positive(_ text: String) -> Double? {
-        // A Turkish keyboard writes a decimal comma.
-        let normalized = text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
-        guard let value = Double(normalized), value.isFinite, value > 0 else { return nil }
-        return value
     }
 }
 

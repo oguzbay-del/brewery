@@ -31,6 +31,10 @@ public struct KeychainSessionTokenStore: SessionTokenStore {
     /// The store used outside tests.
     public static let shared = KeychainSessionTokenStore()
 
+    /// One lock for all values: a `save` between the read and the delete of
+    /// `clear(ifToken:)` must not be lost.
+    private static let lock = NSLock()
+
     private let service: String
     private let account: String
 
@@ -57,6 +61,23 @@ public struct KeychainSessionTokenStore: SessionTokenStore {
     }
 
     public func save(_ token: String) {
+        Self.lock.withLock { write(token) }
+    }
+
+    public func clear() {
+        Self.lock.withLock { delete() }
+    }
+
+    @discardableResult
+    public func clear(ifToken expected: String) -> Bool {
+        Self.lock.withLock {
+            guard token() == expected else { return false }
+            delete()
+            return true
+        }
+    }
+
+    private func write(_ token: String) {
         let data = Data(token.utf8)
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
@@ -73,7 +94,7 @@ public struct KeychainSessionTokenStore: SessionTokenStore {
         }
     }
 
-    public func clear() {
+    private func delete() {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,

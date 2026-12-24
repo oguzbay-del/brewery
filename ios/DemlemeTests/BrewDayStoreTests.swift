@@ -59,6 +59,26 @@ struct BrewDayStoreTests {
         #expect(sent[0].id != sent[1].id)
     }
 
+    @Test func readingAfterTwoMinutesIsANewReading() async {
+        let service = FakeBrewDayService(steps: BrewDayFixtures.steps)
+        let store = makeStore(service)
+        await service.setSendError(.unexpected(status: 500))
+        #expect(await !store.record(.gravity, text: "1.050"))
+        clock.advance(90)
+        #expect(await !store.record(.gravity, text: "1.050"))
+        clock.advance(31)
+        await service.setSendError(nil)
+
+        #expect(await store.record(.gravity, text: "1.050"))
+
+        let refused = await service.refused
+        let sent = await service.sent.flatMap { $0 }
+        #expect(refused.count == 2)
+        #expect(refused.first?.id == refused.last?.id)
+        #expect(sent.first?.id != refused.first?.id)
+        #expect(sent.first?.measuredAt == clock.now)
+    }
+
     @Test func changedReadingGetsANewID() async {
         let service = FakeBrewDayService(steps: BrewDayFixtures.steps)
         let store = makeStore(service)

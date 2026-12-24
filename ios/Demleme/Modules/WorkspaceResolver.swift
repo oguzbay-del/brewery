@@ -24,9 +24,11 @@ actor WorkspaceResolver {
     private var cached: WorkspaceContext?
     /// Changes at each reset, so that a late answer for the previous user is not kept.
     private var epoch = 0
+    private let users: any SignedInUserStore
 
-    init(api: APIClient) {
+    init(api: APIClient, users: any SignedInUserStore = DeviceSignedInUser()) {
         self.api = api
+        self.users = users
     }
 
     /// Forgets the workspace of the previous user. Call it when the signed-in user changes.
@@ -41,7 +43,9 @@ actor WorkspaceResolver {
         let startEpoch = epoch
         let session = try await api.client.me_session_get(.init())
         guard case let .ok(ok) = session else { throw APIError.unexpected(status: 0) }
-        guard let workspace = try ok.body.json.workspaces.first else { return nil }
+        let answer = try ok.body.json
+        if startEpoch == epoch { users.save(answer.user.id) }
+        guard let workspace = answer.workspaces.first else { return nil }
         let context = WorkspaceContext(
             id: workspace.id,
             permissions: Set(workspace.permissions),

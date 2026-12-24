@@ -34,6 +34,12 @@ final class ModulesStore {
     }
 
     func load() async {
+        await load(retriesUnauthorized: true)
+    }
+
+    /// A 401 can be the answer to a token that was replaced while the request ran. One more
+    /// read with the saved token decides; a closed session answers 401 again.
+    private func load(retriesUnauthorized: Bool) async {
         latestLoad += 1
         let current = latestLoad
         phase = .loading
@@ -52,6 +58,7 @@ final class ModulesStore {
                 return
             }
             switch apiError.status {
+            case 401 where retriesUnauthorized: await load(retriesUnauthorized: false)
             case 401: phase = .signInRequired
             case 404: phase = .notMember
             default: phase = .failed(requestID: apiError.requestId)

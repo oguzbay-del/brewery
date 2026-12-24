@@ -152,8 +152,8 @@ struct StockForm: Identifiable, Equatable, Sendable {
     var id: String { "\(kind.rawValue)-\(targetID)" }
 
     /// `nil` until the typed quantity is usable. A receipt needs more than zero.
-    func write(quantityText: String, note: String) -> StockWrite? {
-        guard let quantity = DailyInput.number(quantityText), quantity >= 0 else { return nil }
+    func write(quantityText: String, note: String, locale: Locale = .current) -> StockWrite? {
+        guard let quantity = DailyInput.amount(quantityText, locale: locale), quantity >= 0 else { return nil }
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         switch kind {
         case .count:

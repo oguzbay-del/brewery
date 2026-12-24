@@ -421,18 +421,19 @@ extension LiveScreenPackageService {
             workspaceID: workspaceID,
             values: ["ingredient_id": ingredientID, "quantity": String(quantity)]
         )
-        let idempotencyKey = retryKeys.key(for: signature)
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await api.client.stock_receive(
-                .init(
-                    path: .init(workspace_id: workspaceID),
-                    headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                    body: .json(.init(ingredient_id: ingredientID, quantity: quantity))
+        let api = api
+        try await retryKeys.send(signature) { idempotencyKey in
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await api.client.stock_receive(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                        body: .json(.init(ingredient_id: ingredientID, quantity: quantity))
+                    )
                 )
-            )
+            }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .created = output else { throw APIError.unexpected(status: 0) }
-        retryKeys.finish(signature)
     }
 
     private func planCalendar(_ values: [String: String]) async throws {
@@ -456,18 +457,19 @@ extension LiveScreenPackageService {
             workspaceID: workspaceID,
             values: ["name": name]
         )
-        let idempotencyKey = retryKeys.key(for: signature)
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await api.client.recipe_create(
-                .init(
-                    path: .init(workspace_id: workspaceID),
-                    headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                    body: .json(.init(name: name))
+        let api = api
+        try await retryKeys.send(signature) { idempotencyKey in
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await api.client.recipe_create(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                        body: .json(.init(name: name))
+                    )
                 )
-            )
+            }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .created = output else { throw APIError.unexpected(status: 0) }
-        retryKeys.finish(signature)
     }
 
     private func switchUser(
@@ -501,18 +503,19 @@ extension LiveScreenPackageService {
             workspaceID: workspaceID,
             values: ["email": email, "role_id": roleID]
         )
-        let idempotencyKey = retryKeys.key(for: signature)
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await api.client.invitations_create(
-                .init(
-                    path: .init(workspace_id: workspaceID),
-                    headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                    body: .json(.init(email: email, role_id: roleID))
+        let api = api
+        try await retryKeys.send(signature) { idempotencyKey in
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await api.client.invitations_create(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                        body: .json(.init(email: email, role_id: roleID))
+                    )
                 )
-            )
+            }
+            guard case .created = output else { throw APIError.unexpected(status: 0) }
         }
-        guard case .created = output else { throw APIError.unexpected(status: 0) }
-        retryKeys.finish(signature)
     }
 
     private func value(_ key: String, in values: [String: String]) throws -> String {
@@ -531,7 +534,7 @@ extension LiveScreenPackageService {
     }
 
     private func number(_ key: String, in values: [String: String]) throws -> Double {
-        guard let value = DailyInput.number(try value(key, in: values)) else {
+        guard let value = DailyInput.amount(try value(key, in: values)) else {
             throw ScreenPackageServiceError.invalidField(key)
         }
         return value

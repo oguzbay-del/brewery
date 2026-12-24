@@ -64,7 +64,7 @@ struct TargetAdjustSheet: View {
                     .foregroundStyle(DemlemeColor.label2)
             }
             Button(TargetAdjustText.text("preview")) { Task { await loadPreview() } }
-                .disabled(isBusy || !store.canAdjust || RecipeNumberInput.parse(valueText) == nil)
+                .disabled(isBusy || !store.canAdjust || targetValue == nil)
                 .accessibilityIdentifier("recipe_adjust.preview")
         }
     }
@@ -114,13 +114,18 @@ struct TargetAdjustSheet: View {
         amount.map { "\(UiText.number($0))\u{00a0}kg" } ?? "—"
     }
 
+    /// "1.050" is a gravity also where the point groups thousands.
+    private var targetValue: Double? {
+        target == .og ? DailyInput.number(valueText) : RecipeNumberInput.parse(valueText)
+    }
+
     private func reset() {
         preview = nil
         notice = nil
     }
 
     private func loadPreview() async {
-        guard let value = RecipeNumberInput.parse(valueText) else { return }
+        guard let value = targetValue else { return }
         let asked = (target, valueText)
         reset()
         isBusy = true

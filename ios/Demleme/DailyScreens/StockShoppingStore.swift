@@ -222,6 +222,12 @@ final class StockShoppingStore {
             await refresh()
             return true
         } catch {
+            if APIError.isAlreadySaved(error) {
+                writeKey.clear()
+                await refresh()
+                return true
+            }
+            if APIError.isFinalRefusal(error) { writeKey.clear() }
             await fail(error)
             return false
         }

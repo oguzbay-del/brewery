@@ -76,12 +76,9 @@ enum PhoneEquipmentWizardCheck {
         }
     }
 
-    /// A typed number with a decimal point or a decimal comma.
-    static func number(_ text: String) -> Double? {
-        let normalized = text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: ",", with: ".")
-        guard let value = Double(normalized), value.isFinite else { return nil }
-        return value
+    /// A typed volume or efficiency. A grouped number such as "1,000" is refused.
+    static func number(_ text: String, locale: Locale = .current) -> Double? {
+        DailyInput.amount(text, locale: locale)
     }
 
     /// The values of the `equipment_wizard` request. An empty optional answer is not sent.
@@ -158,6 +155,7 @@ struct PhoneEquipmentWizardView: View {
                 confirmSection
             }
         }
+        .newRetryDraft("equipment_wizard")
         .navigationTitle(UiText.text("e29.title"))
         .dynamicTypeSize(...DynamicTypeSize.accessibility5)
         .accessibilityIdentifier(PhoneDeliveryScreen.e29.accessibilityIdentifier)

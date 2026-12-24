@@ -89,6 +89,59 @@ struct RetryKeysTests {
         #expect(keys.key(for: signature()) != first)
     }
 
+    private func problem(_ status: Int, code: String = "x") -> APIError {
+        .problem(code: code, status: status, requestId: nil, title: nil)
+    }
+
+    @Test("A final refusal releases the key; an error that a retry can repair keeps it")
+    func refusalReleasesTheKey() async {
+        for (error, released) in [
+            (problem(422), true),
+            (problem(409, code: "conflict"), true),
+            (problem(409, code: "idempotency_in_progress"), false),
+            (problem(401), false),
+            (problem(408), false),
+            (problem(429), false),
+            (problem(503), false),
+        ] {
+            let keys = RetryKeys()
+            let first = keys.key(for: signature())
+            await #expect(throws: APIError.self) {
+                try await keys.send(signature()) { _ in throw error }
+            }
+            #expect((keys.key(for: signature()) != first) == released, "status \(error.status)")
+        }
+    }
+
+    @Test("A write that the server already committed counts as saved")
+    func committedWorkIsSaved() async throws {
+        let body = """
+        {"type":"/errors/conflict","title":"Conflict","status":409,"code":"conflict","request_id":"r",\
+        "errors":[{"field":"Idempotency-Key","code":"work_already_committed"}]}
+        """
+        let error = APIError.make(status: 409, body: Data(body.utf8), headerRequestId: nil)
+        #expect(APIError.isAlreadySaved(error))
+        let keys = RetryKeys()
+        let first = keys.key(for: signature())
+
+        try await keys.send(signature()) { _ in throw error }
+
+        #expect(keys.key(for: signature()) != first)
+    }
+
+    @Test("A new form releases the keys of its operation only")
+    func newFormReleasesTheKey() {
+        let keys = RetryKeys()
+        let receipt = keys.key(for: signature())
+        let other = RetryKeys.Signature(operation: "recipe_create", workspaceID: "ws-1", values: ["name": "a"])
+        let recipe = keys.key(for: other)
+
+        keys.forget(operation: "stock_receive")
+
+        #expect(keys.key(for: signature()) != receipt)
+        #expect(keys.key(for: other) == recipe)
+    }
+
     @Test("A retry of a failed stock receipt sends the same Idempotency-Key")
     func serviceRetrySendsTheSameHeader() async throws {
         let transport = ReceiveTransport(failures: 1)

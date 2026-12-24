@@ -133,6 +133,10 @@ actor FakeBrewDayAlarms: BrewDayAlarmScheduling {
         scheduled[batchID] = alarms
         calls += 1
     }
+
+    func removeAll() async {
+        scheduled = [:]
+    }
 }
 
 /// Keeps the last Live Activity content of each batch. `nil` means the activity ended.
@@ -141,6 +145,10 @@ actor FakeBrewDayActivity: BrewDayActivityShowing {
 
     func show(_ snapshot: BrewDayActivitySnapshot?, batchID: String) async {
         shown[batchID] = .some(snapshot)
+    }
+
+    func endAll() async {
+        shown = [:]
     }
 }
 

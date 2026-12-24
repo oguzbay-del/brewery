@@ -9,13 +9,26 @@ protocol BrewDayLocalStoring: Sendable {
     func savePending(_ writes: [BrewDayPendingWrite], batchID: String)
     func timerState(batchID: String) -> BrewDayTimerState?
     func saveTimerState(_ state: BrewDayTimerState?, batchID: String)
+    /// False after the user of this copy signed out or another user signed in. The writes of
+    /// the copy are then not sent.
+    var isCurrentUser: Bool { get }
+}
+
+extension BrewDayLocalStoring {
+    var isCurrentUser: Bool { true }
 }
 
 /// Keeps the copy in files under Application Support. The files are small JSON documents.
+/// The file name holds the user id, so a user does not read the files of another user.
 struct FileBrewDayLocalStore: BrewDayLocalStoring {
     let directory: URL
+    /// The user who was signed in when this copy was opened.
+    let ownerID: String?
+    private let users: any SignedInUserStore
 
-    init(directory: URL? = nil) {
+    init(directory: URL? = nil, users: any SignedInUserStore = DeviceSignedInUser()) {
+        self.users = users
+        ownerID = users.userID()
         if let directory {
             self.directory = directory
         } else {
@@ -25,20 +38,22 @@ struct FileBrewDayLocalStore: BrewDayLocalStoring {
         }
     }
 
+    var isCurrentUser: Bool { ownerID == nil || ownerID == users.userID() }
+
     func snapshot(batchID: String) -> BrewDaySnapshot? {
-        read(BrewDaySnapshot.self, name: "\(fileName(batchID)).snapshot.json")
+        read(BrewDaySnapshot.self, name: name(batchID, "snapshot"))
     }
 
     func saveSnapshot(_ snapshot: BrewDaySnapshot, batchID: String) {
-        write(snapshot, name: "\(fileName(batchID)).snapshot.json")
+        write(snapshot, name: name(batchID, "snapshot"))
     }
 
     func pending(batchID: String) -> [BrewDayPendingWrite] {
-        read([BrewDayPendingWrite].self, name: "\(fileName(batchID)).pending.json") ?? []
+        read([BrewDayPendingWrite].self, name: name(batchID, "pending")) ?? []
     }
 
     func savePending(_ writes: [BrewDayPendingWrite], batchID: String) {
-        let name = "\(fileName(batchID)).pending.json"
+        let name = name(batchID, "pending")
         if writes.isEmpty {
             try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
         } else {
@@ -47,16 +62,31 @@ struct FileBrewDayLocalStore: BrewDayLocalStoring {
     }
 
     func timerState(batchID: String) -> BrewDayTimerState? {
-        read(BrewDayTimerState.self, name: "\(fileName(batchID)).timer.json")
+        read(BrewDayTimerState.self, name: name(batchID, "timer"))
     }
 
     func saveTimerState(_ state: BrewDayTimerState?, batchID: String) {
-        let name = "\(fileName(batchID)).timer.json"
+        let name = name(batchID, "timer")
         if let state {
             write(state, name: name)
         } else {
             try? FileManager.default.removeItem(at: directory.appendingPathComponent(name))
         }
+    }
+
+    private func name(_ batchID: String, _ kind: String) -> String {
+        let plain = "\(fileName(batchID)).\(kind).json"
+        guard let ownerID else { return plain }
+        let own = "\(fileName(batchID)).\(fileName(ownerID)).\(kind).json"
+        if isCurrentUser { adopt(plain, as: own) }
+        return own
+    }
+
+    /// A file without a user id (from a build before the id) goes to the current user one time.
+    private func adopt(_ old: String, as new: String) {
+        let target = directory.appendingPathComponent(new)
+        guard !FileManager.default.fileExists(atPath: target.path) else { return }
+        try? FileManager.default.moveItem(at: directory.appendingPathComponent(old), to: target)
     }
 
     /// A batch id is a UUID. Other characters are removed so that the name stays a plain file name.

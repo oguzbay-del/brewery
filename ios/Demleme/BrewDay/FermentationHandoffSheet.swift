@@ -26,7 +26,7 @@ enum FermentationHandoffRule {
         currentStepKind == pitchKind
     }
 
-    /// Reads a typed number. A comma counts as the decimal separator when there is no dot.
+    /// Reads a typed gravity. A comma counts as the decimal separator when there is no dot.
     static func number(_ text: String) -> Double? {
         var value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !value.isEmpty else { return nil }
@@ -39,12 +39,13 @@ enum FermentationHandoffRule {
     /// Reads the two fields and returns the readings, or the first field error.
     static func readings(
         originalGravityText: String,
-        volumeLText: String
+        volumeLText: String,
+        locale: Locale = .current
     ) -> Result<FermentationHandoffReadings, FermentationHandoffInputError> {
         guard let gravity = number(originalGravityText), gravityBounds.contains(gravity) else {
             return .failure(.invalidOriginalGravity)
         }
-        guard let volume = number(volumeLText), volume > 0 else {
+        guard let volume = DailyInput.positiveNumber(volumeLText, locale: locale) else {
             return .failure(.invalidVolume)
         }
         return .success(

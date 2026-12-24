@@ -116,7 +116,7 @@ actor LiveCustomIngredientService: CustomIngredientService {
             let text = field.value.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { continue }
             if field.id != "grain_type", field.id != "form",
-               let number = Double(text.replacingOccurrences(of: ",", with: ".")), number.isFinite {
+               let number = DailyInput.amount(text) {
                 detail[field.id] = number
             } else {
                 detail[field.id] = text

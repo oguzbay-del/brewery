@@ -126,7 +126,13 @@ final class IPadE31ReceivingStore {
         writeFailureMessage = nil
         do {
             _ = try await operation()
+        } catch where APIError.isAlreadySaved(error) {
+            // Saved on the server: the lists below show the result.
         } catch {
+            if APIError.isFinalRefusal(error) {
+                receiveKey.clear()
+                moveKey.clear()
+            }
             isSubmitting = false
             writeFailureMessage = LoadFailureText.message(error, errorKey: "daily.save_failed")
             if current == generation { apply(error) }

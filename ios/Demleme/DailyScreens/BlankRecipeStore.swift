@@ -48,41 +48,44 @@ struct BlankRecipeDraft: Equatable, Sendable {
 
     var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    func problem() -> BlankRecipeProblem? {
+    func problem(locale: Locale = .current) -> BlankRecipeProblem? {
         if kind.isEmpty { return .kindRequired }
-        if let problem = targetProblem() { return problem }
-        if equipmentID.isEmpty, let problem = profileProblem() { return problem }
+        if let problem = targetProblem(locale: locale) { return problem }
+        if equipmentID.isEmpty, let problem = profileProblem(locale: locale) { return problem }
         return trimmedName.isEmpty ? .nameRequired : nil
     }
 
-    private func targetProblem() -> BlankRecipeProblem? {
-        let positive = [batchVolume, originalGravity].allSatisfy { Self.accepts($0) { $0 > 0 } }
-        let notNegative = [bitterness, color].allSatisfy { Self.accepts($0) { $0 >= 0 } }
-        return positive && notNegative ? nil : .targetInvalid
+    private func targetProblem(locale: Locale) -> BlankRecipeProblem? {
+        // Gravity keeps the tolerant parser: "1.050" is a gravity in each locale.
+        let gravity = Self.accepts(originalGravity, DailyInput.number) { $0 > 0 }
+        let amount: (String) -> Double? = { DailyInput.amount($0, locale: locale) }
+        let volume = Self.accepts(batchVolume, amount) { $0 > 0 }
+        let notNegative = [bitterness, color].allSatisfy { Self.accepts($0, amount) { $0 >= 0 } }
+        return gravity && volume && notNegative ? nil : .targetInvalid
     }
 
     /// The server takes volume and efficiency from the equipment profile; without one they are required.
-    private func profileProblem() -> BlankRecipeProblem? {
-        if DailyInput.number(batchVolume) == nil { return .batchVolumeRequired }
-        guard let value = DailyInput.number(efficiency) else { return .efficiencyRequired }
+    private func profileProblem(locale: Locale) -> BlankRecipeProblem? {
+        if DailyInput.amount(batchVolume, locale: locale) == nil { return .batchVolumeRequired }
+        guard let value = DailyInput.amount(efficiency, locale: locale) else { return .efficiencyRequired }
         return (0...100).contains(value) ? nil : .efficiencyRange
     }
 
-    private static func accepts(_ text: String, _ rule: (Double) -> Bool) -> Bool {
+    private static func accepts(_ text: String, _ parse: (String) -> Double?, _ rule: (Double) -> Bool) -> Bool {
         if text.trimmingCharacters(in: .whitespaces).isEmpty { return true }
-        return DailyInput.number(text).map(rule) ?? false
+        return parse(text).map(rule) ?? false
     }
 
-    func versionInput() -> Components.Schemas.VersionInput {
+    func versionInput(locale: Locale = .current) -> Components.Schemas.VersionInput {
         Components.Schemas.VersionInput(
-            batch_volume_l: DailyInput.number(batchVolume),
-            efficiency_pct: equipmentID.isEmpty ? DailyInput.number(efficiency) : nil,
+            batch_volume_l: DailyInput.amount(batchVolume, locale: locale),
+            efficiency_pct: equipmentID.isEmpty ? DailyInput.amount(efficiency, locale: locale) : nil,
             equipment_id: equipmentID.isEmpty ? nil : equipmentID,
             kind: kind,
             style_id: styleID.isEmpty ? nil : styleID,
-            target_ibu: DailyInput.number(bitterness),
+            target_ibu: DailyInput.amount(bitterness, locale: locale),
             target_og_sg: DailyInput.number(originalGravity),
-            target_srm: DailyInput.number(color)
+            target_srm: DailyInput.amount(color, locale: locale)
         )
     }
 }

@@ -20,6 +20,49 @@ struct DailyInputTests {
         #expect(DailyInput.invalidMessage("pH", locale: .en) == "pH: Enter a valid number")
     }
 
+    @Test("An amount refuses a grouped number of the locale")
+    func groupedAmount() {
+        let english = Locale(identifier: "en_US")
+        let turkish = Locale(identifier: "tr_TR")
+        #expect(DailyInput.amount("1,000", locale: english) == nil)
+        #expect(DailyInput.amount("1.000", locale: turkish) == nil)
+        #expect(DailyInput.amount(" 12.500 ", locale: turkish) == nil)
+        for locale in [english, turkish] {
+            #expect(DailyInput.amount("1.5", locale: locale) == 1.5)
+            #expect(DailyInput.amount("1,5", locale: locale) == 1.5)
+        }
+        #expect(DailyInput.amount("1.000", locale: english) == 1)
+        #expect(DailyInput.amount("1,000", locale: turkish) == 1)
+        #expect(DailyInput.positiveNumber("1,000", locale: english) == nil)
+        #expect(DailyInput.isUnreadableAmount("1,000", locale: english))
+        #expect(!DailyInput.isUnreadableAmount(" ", locale: english))
+        #expect(DailyInput.number("1,050") == 1.05)
+        #expect(DailyInput.number("1.050") == 1.05)
+    }
+
+    @Test("Each form uses the parser of its field")
+    func formFields() {
+        let english = Locale(identifier: "en_US")
+        let form = StockForm(kind: .receive, targetID: "g1", title: "Pilsner", unit: "kg")
+        #expect(form.write(quantityText: "1,000", note: "", locale: english) == nil)
+        #expect(
+            FermentationHandoffRule.readings(originalGravityText: "1,050", volumeLText: "1,000", locale: english)
+                == .failure(.invalidVolume)
+        )
+        var draft = BlankRecipeDraft()
+        draft.kind = "all_grain"
+        draft.name = "Pale"
+        draft.batchVolume = "1,000"
+        draft.efficiency = "72"
+        #expect(draft.problem(locale: english) == .targetInvalid)
+        draft.batchVolume = "20"
+        draft.originalGravity = "1.050"
+        #expect(draft.problem(locale: Locale(identifier: "tr_TR")) == nil)
+        #expect(draft.versionInput(locale: Locale(identifier: "tr_TR")).target_og_sg == 1.05)
+        #expect(IPadE21QualityInput.value("1.050", parameter: "og", locale: Locale(identifier: "tr_TR")) == 1.05)
+        #expect(IPadE21QualityInput.value("1,000", parameter: "ibu", locale: english) == nil)
+    }
+
     @Test("The CIP sheet names the unreadable number field")
     func cipFields() {
         #expect(IPadE22CipLogCreateSheet.unreadableLabel(concentration: "1,5", temperature: "") == nil)

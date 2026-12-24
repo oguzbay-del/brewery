@@ -262,14 +262,15 @@ struct IPadToolDraft: Equatable, Sendable {
         for field in tool.definition.fields {
             let typed = (texts[field.input] ?? "").trimmingCharacters(in: .whitespaces)
             if typed.isEmpty, field.isOptional { continue }
-            guard let number = Self.number(typed) else { return nil }
+            guard let number = Self.number(typed, unit: field.unitCode) else { return nil }
             numbers[field.input] = number
         }
         return IPadToolRequest(tool: tool, numbers: numbers, choices: choices, flags: flags)
     }
 
-    /// Reads the typed text as a number. It accepts a comma as the decimal mark.
-    private static func number(_ text: String) -> Double? {
-        Double(text.replacingOccurrences(of: ",", with: "."))
+    /// Reads the typed text as a number. It accepts a comma as the decimal mark. A volume or a
+    /// mass refuses a grouped number; gravity, temperature and ratios accept each decimal mark.
+    private static func number(_ text: String, unit: String?) -> Double? {
+        unit == "l" || unit == "kg" ? DailyInput.amount(text) : DailyInput.number(text)
     }
 }

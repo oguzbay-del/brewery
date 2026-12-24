@@ -103,6 +103,7 @@ struct ContentView: View {
         .onChange(of: session.isSignedOut) { _, isSignedOut in
             if isSignedOut { sessionEnded() }
         }
+        .onChange(of: session.restored) { _, _ in signedIn() }
         // The e-mail sign-in link opens the app as a universal link (E62).
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
             guard let url = activity.webpageURL else { return }

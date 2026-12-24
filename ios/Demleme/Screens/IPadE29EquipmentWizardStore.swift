@@ -34,10 +34,7 @@ struct IPadE29EquipmentForm: Equatable, Sendable {
     }
 
     private static func number(_ text: String) -> Double? {
-        Double(
-            text.trimmingCharacters(in: .whitespacesAndNewlines)
-                .replacingOccurrences(of: ",", with: ".")
-        )
+        DailyInput.amount(text)
     }
 }
 

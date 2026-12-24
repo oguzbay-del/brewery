@@ -6,6 +6,10 @@ import Foundation
 struct LiveAccountAccessService: AccountAccessService {
     let api: APIClient
     let tokenStore: any SessionTokenStore
+    /// Keeps the id of the signed-in user for the brew-day files.
+    var users: any SignedInUserStore = DeviceSignedInUser()
+    /// Runs after a replacement token is saved.
+    var onSessionReplaced: @Sendable () -> Void = { SessionMonitor.tokenReplaced() }
 
     init(api: APIClient, tokenStore: any SessionTokenStore = KeychainSessionTokenStore.shared) {
         self.api = api
@@ -37,7 +41,7 @@ struct LiveAccountAccessService: AccountAccessService {
         }
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
         let result = try decode(LoginResponseDTO.self, from: capture).value
-        tokenStore.save(result.session.token)
+        keepSignIn(result)
         return result
     }
 
@@ -71,7 +75,7 @@ struct LiveAccountAccessService: AccountAccessService {
         }
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
         let result = try decode(LoginResponseDTO.self, from: capture).value
-        tokenStore.save(result.session.token)
+        keepSignIn(result)
         return result
     }
 
@@ -102,7 +106,24 @@ struct LiveAccountAccessService: AccountAccessService {
             )
         }
         guard case .ok = output else { throw APIError.unexpected(status: 0) }
-        return try decode(IdentityLinkDTO.self, from: capture).identity.value
+        // The answer has a replacement session and the server closes the old one.
+        let link = try decode(IdentityLinkDTO.self, from: capture)
+        guard let token = link.session.token, !token.isEmpty else {
+            throw AccountAccessServiceError.noIOSSessionToken
+        }
+        keepReplacement(token)
+        return link.identity.value
+    }
+
+    /// Saves the token of a replacement session: the next request must use it.
+    func keepReplacement(_ token: String) {
+        tokenStore.save(token)
+        onSessionReplaced()
+    }
+
+    private func keepSignIn(_ result: EmailSignInResult) {
+        users.save(result.userID.uuidString)
+        tokenStore.save(result.session.token)
     }
 
     func unlinkIdentity(id: UUID) async throws {
@@ -191,7 +212,12 @@ private struct IdentityPageDTO: Decodable {
 }
 
 private struct IdentityLinkDTO: Decodable {
+    struct Session: Decodable {
+        let token: String?
+    }
+
     let identity: IdentityDTO
+    let session: Session
 }
 
 private struct IdentityDTO: Decodable {

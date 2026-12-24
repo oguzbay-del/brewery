@@ -24,6 +24,7 @@ struct ScreenPackageView: View {
         }
         .background(DemlemeColor.bg)
         .accessibilityIdentifier("screen.\(key.rawValue)")
+        .newRetryDraft("stock_receive", "recipe_create", "invitations_create")
         .onChange(of: phase) { _, newPhase in
             if case let .ready(snapshot) = newPhase {
                 loadFields(from: snapshot)
