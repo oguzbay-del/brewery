@@ -106,3 +106,62 @@ pub async fn enter_workspace(conn: &mut PgConnection, workspace_id: Uuid) -> Res
     db::set_workspace_id(conn, workspace_id).await?;
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn is_customer_comment_returns_true_when_marker_and_header() {
+        let body = format!("{MARKER}42**\n{CUSTOMER_HEADER}\nHello");
+        assert!(is_customer_comment(&body));
+    }
+
+    #[test]
+    fn is_customer_comment_returns_false_when_second_line_differs() {
+        let body = format!("{MARKER}42**\nNot a header\nHello");
+        assert!(!is_customer_comment(&body));
+    }
+
+    #[test]
+    fn is_customer_comment_returns_false_without_marker() {
+        let body = format!("no marker\n{CUSTOMER_HEADER}\nHello");
+        assert!(!is_customer_comment(&body));
+    }
+
+    #[test]
+    fn sync_filter_starts_with_prefix() {
+        let filter = sync_filter();
+        assert!(filter.starts_with(events::SUBJECT_PREFIX));
+    }
+
+    #[test]
+    fn sync_filter_ends_with_dot_gt() {
+        let filter = sync_filter();
+        assert!(filter.ends_with(".>"));
+    }
+
+    #[test]
+    fn sync_filter_contains_request_entity() {
+        let filter = sync_filter();
+        assert!(filter.contains(REQUEST_ENTITY));
+    }
+
+    #[test]
+    fn github_filter_starts_with_prefix() {
+        let filter = github_filter();
+        assert!(filter.starts_with(events::SUBJECT_PREFIX));
+    }
+
+    #[test]
+    fn github_filter_ends_with_dot_gt() {
+        let filter = github_filter();
+        assert!(filter.ends_with(".>"));
+    }
+
+    #[test]
+    fn github_filter_contains_event_entity() {
+        let filter = github_filter();
+        assert!(filter.contains(EVENT_ENTITY));
+    }
+}
