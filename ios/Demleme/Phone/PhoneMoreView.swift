@@ -84,6 +84,11 @@ struct PhoneMoreView: View {
                         service: LivePhoneDeliveryService(api: live.api, workspace: live.workspace)
                     )
                 }
+                link(.e26, systemImage: "chart.bar") {
+                    PhoneE26ReportsView(
+                        service: LiveIPadE26ReportsService(api: live.api, workspace: live.workspace)
+                    )
+                }
                 link(.e25, systemImage: "allergens") {
                     PhoneLiveCompactDestination(
                         screen: .e25,
@@ -201,6 +206,7 @@ enum PhoneMoreScreen: String, CaseIterable, Sendable {
     case e20
     case e22
     case e25
+    case e26
     case e27
     case e29
     case e30

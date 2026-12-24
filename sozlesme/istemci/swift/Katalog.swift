@@ -2197,6 +2197,15 @@ public enum Katalog {
         "resume.discard": "Taslağı sil",
         "resume.recipe_wizard": "Yeni tarif · adım {number}/{total}",
         "resume.equipment_wizard": "Ekipman sihirbazı · adım {number}/{total}",
+        "phone_reports.show": "Özeti göster",
+        "phone_reports.period": "Dönem",
+        "phone_reports.today": "Bugün",
+        "phone_reports.week": "Son 7 gün",
+        "phone_reports.empty": "Rapor özeti yok",
+        "phone_reports.no_values": "Bu dönemde değer yok",
+        "phone_reports.permission": "Raporları görme yetkin yok",
+        "phone_reports.failed": "Rapor yüklenemedi",
+        "phone_reports.pending": "Rapor hazır değil. Tekrar dene.",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -4109,6 +4118,15 @@ public enum Katalog {
         "resume.discard": "Discard draft",
         "resume.recipe_wizard": "New recipe · step {number}/{total}",
         "resume.equipment_wizard": "Equipment wizard · step {number}/{total}",
+        "phone_reports.show": "Show summary",
+        "phone_reports.period": "Period",
+        "phone_reports.today": "Today",
+        "phone_reports.week": "Last 7 days",
+        "phone_reports.empty": "No report summary",
+        "phone_reports.no_values": "No values in this period",
+        "phone_reports.permission": "You do not have permission to see reports",
+        "phone_reports.failed": "The report could not be loaded",
+        "phone_reports.pending": "The report is not ready. Try again.",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)
