@@ -16,6 +16,7 @@ export const CONNECTED_APPS_HASH = '#/settings/connected-apps';
 export const HELP_HASH = '#/help';
 export const RECIPES_HASH = '#/recipes';
 export const BATCHES_HASH = '#/batches';
+export const MASH_HASH = '#/recipes/mash';
 
 /** The hash route of one recipe (E02 reader). */
 export function recipeHash(recipeId: string): string {
@@ -60,6 +61,27 @@ export function scaleHash(versionId: string): string {
 /** The hash route of the water and mash pH screen of a recipe version (E12). */
 export function waterHash(versionId: string): string {
   return `#/recipes/${encodeURIComponent(versionId)}/water`;
+}
+
+/** The hash route of the boil program of a recipe version (E03). */
+export function boilHash(versionId: string): string {
+  return `#/recipes/${encodeURIComponent(versionId)}/boil`;
+}
+
+/** The hash route of the paper transfer of a batch (E05). */
+export function paperTransferHash(batchId: string): string {
+  return `#/batches/${encodeURIComponent(batchId)}/paper`;
+}
+
+/** The hash route of the ingredient deviations of a batch (E43). */
+export function batchDeviationsHash(batchId: string): string {
+  return `#/batches/${encodeURIComponent(batchId)}/deviations`;
+}
+
+/** The hash route of the traceability of a stock lot (E50). The screen shows `lotCode`. */
+export function lotTraceabilityHash(lotId: string, lotCode: string): string {
+  const query = new URLSearchParams({ name: lotCode });
+  return `#/lots/${encodeURIComponent(lotId)}/traceability?${query.toString()}`;
 }
 
 /** The hash route of the "how it was calculated" screen of a recipe version (E51). */

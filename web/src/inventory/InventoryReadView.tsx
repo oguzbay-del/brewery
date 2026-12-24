@@ -1,7 +1,10 @@
 import { Fragment, useCallback, useEffect, useId, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/errors';
 import { useLocale } from '../i18n/locale';
+import { useTranslate } from '../i18n/useText';
 import { Callout, StateView } from '../kit';
+import { useModuleAccess } from '../modules/ModulesProvider';
+import { lotTraceabilityHash } from '../shell/screenLinks';
 import {
   getIngredient,
   getTotals,
@@ -271,6 +274,10 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
   );
   const { result, retry } = useRead<LotPage>(key, load);
   const amount = useAmountFormat();
+  const translate = useTranslate();
+  // The traceability route belongs to the production module.
+  const production = useModuleAccess('production');
+  const showTrace = production !== 'off' && production !== 'loading';
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -326,6 +333,17 @@ function LotsView({ workspaceId, labels }: { workspaceId: string; labels: Invent
               {result.data.items.map((lot) => (
                 <li key={lot.id}>
                   {lot.ingredient_name} — {lot.lot_code}: {amount(lot.quantity)} {lot.unit}
+                  {showTrace && (
+                    <>
+                      {' '}
+                      <a
+                        className="inventory-lot-link"
+                        href={lotTraceabilityHash(lot.id, lot.lot_code)}
+                      >
+                        {translate('ui.inventory_links.trace', { lot: lot.lot_code })}
+                      </a>
+                    </>
+                  )}
                 </li>
               ))}
             </ul>

@@ -2153,6 +2153,11 @@ public enum Katalog {
         "tank_place.error_code.target_capacity_exceeded": "Tank bu hacmi alamaz.",
         "tank_place.error_code.vessel_occupied": "Tank bu zamanda boş değil.",
         "tank_place.error_code.vessel_not_clean": "Tank bu zamanda temiz değil. Önce temizliğini kaydedin.",
+        "batch_links.paper": "Kâğıttan aktarım",
+        "batch_links.deviations": "Malzeme sapmaları",
+        "recipe_links.boil": "Kaynatma programı",
+        "recipe_links.mash": "Mayşeleme",
+        "inventory_links.trace": "{lot} lotunu izle",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -4021,6 +4026,11 @@ public enum Katalog {
         "tank_place.error_code.target_capacity_exceeded": "The tank cannot hold that volume.",
         "tank_place.error_code.vessel_occupied": "The tank is not empty at this time.",
         "tank_place.error_code.vessel_not_clean": "The tank is not clean at this time. Record its cleaning first.",
+        "batch_links.paper": "Paper transfer",
+        "batch_links.deviations": "Ingredient deviations",
+        "recipe_links.boil": "Boil program",
+        "recipe_links.mash": "Mash",
+        "inventory_links.trace": "Trace lot {lot}",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)
