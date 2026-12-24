@@ -1841,6 +1841,13 @@ public enum Katalog {
         "daily.scan_saved": "Belge kaydedildi.",
         "daily.scan_failed": "Belge kaydedilemedi. Yeniden tara.",
         "daily.scan_unavailable": "Bu cihazda belge tarayıcı yok.",
+        "daily.stock_title": "Stok ve alışveriş",
+        "daily.stock_totals": "Stok toplamları",
+        "daily.stock_shopping": "Alışveriş listesi",
+        "daily.stock_shopping_empty": "Alışveriş listesi boş",
+        "daily.stock_counted": "Sayılan miktar",
+        "daily.stock_reason": "Sebep",
+        "daily.stock_confirm": "Stok kaydı yazılsın mı?",
     ]
 
     public static let enQuantities: [String: String] = [
@@ -3397,6 +3404,13 @@ public enum Katalog {
         "daily.scan_saved": "The document was saved.",
         "daily.scan_failed": "The document was not saved. Scan it again.",
         "daily.scan_unavailable": "This device has no document scanner.",
+        "daily.stock_title": "Stock and shopping",
+        "daily.stock_totals": "Stock totals",
+        "daily.stock_shopping": "Shopping list",
+        "daily.stock_shopping_empty": "The shopping list is empty",
+        "daily.stock_counted": "Counted quantity",
+        "daily.stock_reason": "Reason",
+        "daily.stock_confirm": "Write the stock record?",
     ]
 
     // MARK: Gravite formülleri (formuller/01 §1.1-§1.3)
