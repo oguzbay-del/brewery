@@ -239,6 +239,53 @@ class EditTests(unittest.TestCase):
             edit.run(self.root, self.prompt, ["a.txt"], "test-key", Change())
         self.assertEqual((self.root / "a.txt").read_text(), "changed\n")
 
+    def block(self, old="old", new="new", name="a.txt"):
+        return f"File: {name}\n<<<<<<< SEARCH\n{old}\n=======\n{new}\n>>>>>>> REPLACE\n"
+
+    def refuse(self, content, code, source="old\n"):
+        (self.root / "a.txt").write_text(source)
+        with self.subTest(content=content), self.assertRaises(edit.EditError) as caught:
+            edit.run(self.root, self.prompt, ["a.txt"], "test-key", Opener(content))
+        self.assertEqual(caught.exception.code, code)
+        self.assertEqual((self.root / "a.txt").read_text(), source)
+
+    def test_blocks_change_and_append(self):
+        (self.root / "a.txt").write_text("one\n  two\nthree\n")
+        (self.root / "b.txt").write_text("last")
+        content = ("Here is the change.\n```\n" + self.block("  two", "  2\n  2b") + "```\n"
+                   + self.block("  2b", "") + "**File: `b.txt`**\n<<<<<<< APPEND\nend\n>>>>>>> END\n")
+        result = edit.run(self.root, self.prompt, ["a.txt", "b.txt"], "test-key", Opener(content))
+        self.assertEqual((self.root / "a.txt").read_text(), "one\n  2\n\nthree\n")
+        self.assertEqual((self.root / "b.txt").read_text(), "last\nend")
+        self.assertEqual(result["usage"], {"prompt_tokens": 5, "completion_tokens": 6})
+
+    def test_blocks_refused_without_a_write(self):
+        self.refuse(self.block(name="other.txt"), "block_target")
+        self.refuse(self.block(name="../a.txt"), "block_target")
+        self.refuse(self.block(name=".github/workflows/x.yml"), "block_target")
+        self.refuse(self.block("absent"), "block_not_found")
+        self.refuse(self.block("ol"), "block_not_found")
+        self.refuse(self.block(), "block_ambiguous", source="old\nold\n")
+        self.refuse(self.block("old", "old"), "block_no_change")
+        self.refuse(self.block(""), "block_format")
+        self.refuse(self.block().split("\n", 1)[1], "block_format")
+        self.refuse(self.block().replace(">>>>>>> REPLACE\n", ""), "block_format")
+        self.refuse(self.block("old\n<<<<<<< SEARCH"), "block_format")
+        self.refuse(self.block("old", "a\n=======\nb"), "block_format")
+        self.refuse("File: a.txt\n<<<<<<< APPEND\n\n>>>>>>> END\n", "block_format")
+        # A good block before a refused one also writes nothing.
+        self.refuse(self.block() + self.block("absent"), "block_not_found")
+
+    def test_blocks_refused_when_a_target_changed(self):
+        root = self.root
+        class Change(Opener):
+            def open(self, request, timeout):
+                (root / "a.txt").write_text("old\nchanged\n")
+                return super().open(request, timeout)
+        with self.assertRaises(edit.EditError):
+            edit.run(self.root, self.prompt, ["a.txt"], "test-key", Change(self.block()))
+        self.assertEqual((self.root / "a.txt").read_text(), "old\nchanged\n")
+
 
 if __name__ == "__main__":
     unittest.main()
