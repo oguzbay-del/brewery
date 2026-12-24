@@ -161,4 +161,66 @@ mod tests {
         assert!((round_py(0.375, 2) - 0.38).abs() < 1e-12);
         assert!((round_py(2.5, 0) - 2.0).abs() < 1e-12);
     }
+
+    #[test]
+    fn l_to_floz_round_trip() {
+        let litres = 19.5;
+        let floz = l_to_floz(litres);
+        let back = floz_to_l(floz);
+        assert!((back - litres).abs() < 1e-9);
+    }
+
+    #[test]
+    fn floz_to_l_round_trip() {
+        let floz = 64.0;
+        let litres = floz_to_l(floz);
+        let back = l_to_floz(litres);
+        assert!((back - floz).abs() < 1e-9);
+    }
+
+    #[test]
+    fn l_to_floz_zero_gives_zero() {
+        assert_eq!(l_to_floz(0.0), 0.0);
+        assert_eq!(floz_to_l(0.0), 0.0);
+    }
+
+    #[test]
+    fn l_to_floz_known_value() {
+        // 1 gallon = 128 fl oz ≈ 3.785411784 L
+        assert!((l_to_floz(GAL_L) - 128.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn floz_to_l_known_value() {
+        // 128 fl oz = 1 US gallon in litres
+        assert!((floz_to_l(128.0) - GAL_L).abs() < 1e-9);
+    }
+
+    #[test]
+    fn gal_from_l_known_value() {
+        assert!((gal_from_l(GAL_L) - 1.0).abs() < 1e-9);
+        assert!((gal_from_l(0.0)).abs() < 1e-9);
+    }
+
+    #[test]
+    fn boil_temp_c_f_agree_at_sea_level() {
+        let alt = 0.0; // sea level
+        let c = boil_temp_c(alt);
+        let f = boil_temp_f(alt);
+        let expected_f = c * 9.0 / 5.0 + 32.0;
+        assert!(
+            (f - expected_f).abs() < 0.1,
+            "boil_temp_f({alt}) = {f}, expected F from C = {expected_f}"
+        );
+    }
+
+    #[test]
+    fn boil_temp_lower_at_higher_altitude() {
+        let sea_level = boil_temp_c(0.0);
+        let high_alt = boil_temp_c(2000.0 / 0.3048); // 2000 m in feet
+        assert!(
+            high_alt < sea_level,
+            "boiling point at 2000 m ({high_alt}°C) should be lower than at sea level ({sea_level}°C)"
+        );
+    }
 }
