@@ -10,6 +10,13 @@ struct IPadE12WaterDraft: Equatable, Sendable {
     var excludesChalk = true
     var ions: [IPadE12Ion: String] = [:]
     var salts: [IPadE12Salt: String] = [:]
+    /// The source water pH for the calculation. It is not saved.
+    var ph = ""
+    /// The version of the source profile that the fields come from, for `If-Match`.
+    private(set) var version = 1
+    /// The field texts of that version. A different text is a change of the user.
+    private var baseline: [IPadE12Ion: String] = [:]
+    private var baselinePh = ""
 
     /// Takes the first source and target profile when the draft has none.
     mutating func seed(from profiles: [IPadE12WaterProfile]) {
@@ -22,13 +29,61 @@ struct IPadE12WaterDraft: Equatable, Sendable {
         }
     }
 
-    /// Selects a source profile and shows its stored ions.
+    /// Selects a source profile and shows its stored values.
     mutating func select(_ profile: IPadE12WaterProfile) {
         sourceID = profile.id
-        ions = [:]
-        for value in profile.ions {
-            if let ion = IPadE12Ion(rawValue: value.id) { ions[ion] = Self.text(value.value) }
+        version = profile.version
+        baseline = Self.texts(profile)
+        baselinePh = profile.phValue.map { Self.fieldText($0) } ?? ""
+        ions = baseline
+        ph = baselinePh
+    }
+
+    /// Moves the draft to a newer version of its source profile. The fields that the user
+    /// changed stay; all other fields take the stored values. `saved` holds the ions that the
+    /// server now has, so they are no longer changes.
+    mutating func follow(_ profile: IPadE12WaterProfile, saved: [IPadE12ProfileValue] = []) {
+        guard profile.id == sourceID else { return }
+        for value in saved {
+            guard let ion = IPadE12Ion(rawValue: value.id),
+                  DailyInput.amount(ions[ion] ?? "") == value.value
+            else { continue }
+            baseline[ion] = ions[ion]
         }
+        let changed = ions.filter { baseline[$0.key] != $0.value }
+        let changedPh = ph == baselinePh ? nil : ph
+        select(profile)
+        ions.merge(changed) { _, typed in typed }
+        ph = changedPh ?? ph
+    }
+
+    /// The ions that the user changed. Empty when there is no change. `nil` when a changed field
+    /// is empty or not a number: the app does not remove a stored value.
+    func changedIons(locale: Locale = .current) -> [IPadE12ProfileValue]? {
+        var result: [IPadE12ProfileValue] = []
+        for ion in IPadE12Ion.allCases where (ions[ion] ?? "") != (baseline[ion] ?? "") {
+            guard let value = DailyInput.amount(ions[ion] ?? "", locale: locale), value >= 0 else {
+                return nil
+            }
+            result.append(IPadE12ProfileValue(id: ion.rawValue, value: value))
+        }
+        return result
+    }
+
+    /// True when a calculation of `old` is not a calculation of this draft. The salt fields are
+    /// not in this check: their binding reports an edit.
+    func changesFigures(of old: IPadE12WaterDraft) -> Bool {
+        sourceID != old.sourceID || targetID != old.targetID || mashWater != old.mashWater
+            || sparge != old.sparge || excludesChalk != old.excludesChalk || ph != old.ph
+            || ionValues() != old.ionValues()
+    }
+
+    private static func texts(_ profile: IPadE12WaterProfile) -> [IPadE12Ion: String] {
+        var result: [IPadE12Ion: String] = [:]
+        for value in profile.ions {
+            if let ion = IPadE12Ion(rawValue: value.id) { result[ion] = fieldText(value.value) }
+        }
+        return result
     }
 
     /// Puts the salt amounts of a match in the salt fields.
@@ -78,12 +133,14 @@ struct IPadE12WaterDraft: Equatable, Sendable {
         )
     }
 
-    /// The selected source profile with the typed ions. All six ions are necessary.
+    /// The selected source profile with the typed values. The six ions and the pH are necessary.
     private func sourceProfile(_ profiles: [IPadE12WaterProfile], locale: Locale) -> IPadE12WaterProfile? {
         guard var profile = profiles.first(where: { $0.id == sourceID }),
-              let values = ionValues(locale: locale), values.count == IPadE12Ion.allCases.count
+              let values = ionValues(locale: locale), values.count == IPadE12Ion.allCases.count,
+              let typedPh = DailyInput.number(ph)
         else { return nil }
         profile.ions = values
+        profile.phValue = typedPh
         return profile
     }
 
@@ -105,7 +162,13 @@ struct IPadE12WaterDraft: Equatable, Sendable {
         return result
     }
 
-    /// A field text without a grouping separator, which the input check refuses.
+    /// A stored value in a field, without rounding.
+    static func fieldText(_ value: Double, locale: Locale = .current) -> String {
+        value.formatted(.number.grouping(.never).precision(.fractionLength(0 ... 6)).locale(locale))
+    }
+
+    /// A shown figure or salt amount, without a grouping separator, which the input check
+    /// refuses.
     static func text(_ value: Double, locale: Locale = .current) -> String {
         value.formatted(.number.grouping(.never).precision(.fractionLength(0 ... 2)).locale(locale))
     }

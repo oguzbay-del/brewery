@@ -7,7 +7,8 @@ struct IPadE12WaterToolView: View {
     let profiles: [IPadE12WaterProfile]
     @Binding var draft: IPadE12WaterDraft
 
-    @State private var isInvalid = false
+    /// Catalog key of a problem that the app found before a request.
+    @State private var inputProblem: String?
 
     private let columns = [GridItem(.adaptive(minimum: 180), spacing: DemlemeMetric.space3)]
 
@@ -21,10 +22,7 @@ struct IPadE12WaterToolView: View {
         }
         .onAppear { draft.seed(from: profiles) }
         .onChange(of: draft) { old, new in
-            // A match fills the salt fields itself; its figures stay.
-            var same = old
-            same.salts = new.salts
-            if same != new { store.invalidateResults() }
+            if new.changesFigures(of: old) { store.invalidateResults() }
         }
     }
 
@@ -59,6 +57,7 @@ struct IPadE12WaterToolView: View {
             LazyVGrid(columns: columns, alignment: .leading, spacing: DemlemeMetric.space3) {
                 field(Self.text("mash_water"), text: $draft.mashWater, id: "e12.mash_water")
                 field(Self.text("sparge_water"), text: $draft.sparge, id: "e12.sparge_water")
+                field(Self.text("source_ph"), text: $draft.ph, id: "e12.source_ph")
             }
             header(Self.text("ions"))
             LazyVGrid(columns: columns, alignment: .leading, spacing: DemlemeMetric.space3) {
@@ -98,8 +97,8 @@ struct IPadE12WaterToolView: View {
 
     @ViewBuilder
     private var notice: some View {
-        if isInvalid {
-            Callout(tone: .error, title: Self.text("invalid"))
+        if let inputProblem {
+            Callout(tone: .error, title: Self.text(inputProblem))
         }
         switch store.action {
         case .idle: EmptyView()
@@ -108,6 +107,12 @@ struct IPadE12WaterToolView: View {
         case .denied: Callout(tone: .error, title: Self.text("denied"))
         case .conflict: Callout(tone: .warning, title: Self.text("conflict"))
         case .failed: Callout(tone: .error, title: Self.text("failed"))
+        case let .invalid(fields):
+            Callout(
+                tone: .error,
+                title: Self.text("refused"),
+                message: fields.map { Self.fieldLabel($0) }.joined(separator: ", ")
+            )
         }
     }
 
@@ -200,33 +205,57 @@ struct IPadE12WaterToolView: View {
 
     private func calculate() {
         guard let request = draft.calculation(profiles) else {
-            isInvalid = true
+            inputProblem = "invalid"
             return
         }
-        isInvalid = false
+        inputProblem = nil
         Task { await store.calculate(request) }
     }
 
     private func findMatch() {
         guard let request = draft.matchRequest(profiles) else {
-            isInvalid = true
+            inputProblem = "invalid"
             return
         }
-        isInvalid = false
+        inputProblem = nil
         Task {
             if let match = await store.findMatch(request) { draft.apply(match) }
         }
     }
 
     private func save() {
-        guard let profile = profiles.first(where: { $0.id == draft.sourceID }),
-              let ions = draft.ionValues(), !ions.isEmpty
-        else {
-            isInvalid = true
+        guard let ions = draft.changedIons() else {
+            inputProblem = "invalid_ion"
             return
         }
-        isInvalid = false
-        Task { await store.save(profile, ions: ions) }
+        guard !ions.isEmpty else {
+            inputProblem = "no_change"
+            return
+        }
+        inputProblem = nil
+        let id = draft.sourceID
+        let version = draft.version
+        Task {
+            guard let profile = await store.save(id: id, version: version, ions: ions) else { return }
+            draft.follow(profile, saved: store.action == .saved ? ions : [])
+        }
+    }
+
+    /// The label of a refused field path of the server.
+    static func fieldLabel(_ path: String) -> String {
+        let parts = path.split(separator: "/").map(String.init)
+        let name = parts.last ?? path
+        if parts.first == "salts" { return text("salts") }
+        if let ion = IPadE12Ion.allCases.first(where: { $0.toolField == name || $0.profileField == name }) {
+            let label = ionLabel(ion.rawValue)
+            return parts.first == "target" ? "\(text("target")): \(label)" : label
+        }
+        switch name {
+        case "ph": return text("source_ph")
+        case "mash_water_l": return text("mash_water")
+        case "sparge_l": return text("sparge_water")
+        default: return path
+        }
     }
 
     private static func text(_ key: String) -> String {

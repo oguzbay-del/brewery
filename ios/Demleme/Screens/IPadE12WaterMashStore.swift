@@ -20,6 +20,8 @@ enum IPadE12WaterAction: Equatable, Sendable {
     case conflict
     /// No answer or a server error. The draft stays and the user can send it again.
     case failed
+    /// `422`: the server refused these fields.
+    case invalid([String])
 }
 
 @MainActor
@@ -90,6 +92,8 @@ final class IPadE12WaterMashStore {
         guard action != .working else { return nil }
         let revision = inputRevision
         action = .working
+        // The match changes the salts, so the shown figures are no longer valid.
+        calculation = nil
         do {
             let result = try await service.profileMatch(request)
             action = .idle
@@ -102,16 +106,20 @@ final class IPadE12WaterMashStore {
         }
     }
 
-    func save(_ profile: IPadE12WaterProfile, ions: [IPadE12ProfileValue]) async {
-        guard action != .working else { return }
+    /// Saves the changed ions against the version that the draft read. Returns the profile that
+    /// the draft must follow: the saved one, or the current one after a conflict.
+    func save(id: String, version: Int, ions: [IPadE12ProfileValue]) async -> IPadE12WaterProfile? {
+        guard action != .working else { return nil }
         action = .working
         do {
-            let saved = try await service.updateWaterProfile(id: profile.id, version: profile.version, ions: ions)
+            let saved = try await service.updateWaterProfile(id: id, version: version, ions: ions)
             replace(saved)
             action = .saved
+            return saved
         } catch {
             action = Self.failure(error)
-            if action == .conflict { await refreshProfiles() }
+            guard action == .conflict else { return nil }
+            return await refreshProfiles().first { $0.id == id }
         }
     }
 
@@ -124,15 +132,17 @@ final class IPadE12WaterMashStore {
     }
 
     /// Reads the profiles again without the loading state, so the form stays on screen.
-    private func refreshProfiles() async {
-        guard case let .loaded(snapshot) = phase,
-              let profiles = try? await service.waterProfiles()
-        else { return }
-        phase = .loaded(IPadE12WaterMashSnapshot(waterProfiles: profiles, mashProfiles: snapshot.mashProfiles))
+    private func refreshProfiles() async -> [IPadE12WaterProfile] {
+        guard let profiles = try? await service.waterProfiles() else { return [] }
+        if case let .loaded(snapshot) = phase {
+            phase = .loaded(IPadE12WaterMashSnapshot(waterProfiles: profiles, mashProfiles: snapshot.mashProfiles))
+        }
+        return profiles
     }
 
     private static func failure(_ error: any Error) -> IPadE12WaterAction {
-        switch APIError.unwrap(error)?.status {
+        if case let .invalidFields(fields)? = error as? IPadE12WaterMashServiceError { return .invalid(fields) }
+        return switch APIError.unwrap(error)?.status {
         case 401, 403: .denied
         case 409, 412: .conflict
         default: .failed

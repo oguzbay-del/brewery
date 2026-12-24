@@ -74,8 +74,8 @@ extension LiveIPadE12WaterMashService {
     static func decodeMatch(_ data: Data) throws -> IPadE12ProfileMatchResult {
         let answer = try answerObject(data)
         return IPadE12ProfileMatchResult(
-            mash: saltValues(answer["mash"]),
-            sparge: saltValues(answer["sparge"]),
+            mash: try saltValues(answer["mash"]),
+            sparge: try saltValues(answer["sparge"]),
             bestFit: ionValues(answer["best_fit"])
         )
     }
@@ -96,12 +96,14 @@ extension LiveIPadE12WaterMashService {
         }
     }
 
-    private static func saltValues(_ value: Any?) -> [IPadE12ProfileValue] {
-        (value as? [[String: Any]] ?? []).compactMap { entry in
-            guard let salt = entry["salt"] as? String, let grams = entry["amount_g"] as? NSNumber else {
-                return nil
-            }
-            return IPadE12ProfileValue(id: salt, value: grams.doubleValue)
+    /// A salt that the app does not know refuses the whole answer: without it, the shown
+    /// amounts would be wrong.
+    private static func saltValues(_ value: Any?) throws -> [IPadE12ProfileValue] {
+        try (value as? [[String: Any]] ?? []).map { entry in
+            guard let code = entry["salt"] as? String, IPadE12Salt(rawValue: code) != nil,
+                  let grams = entry["amount_g"] as? NSNumber
+            else { throw IPadE12WaterMashServiceError.unreadableResponse }
+            return IPadE12ProfileValue(id: code, value: grams.doubleValue)
         }
     }
 }

@@ -22,6 +22,7 @@ enum IPadE12Salt: String, CaseIterable, Sendable {
     case bakingSoda = "baking_soda"
     case chalk
     case magnesiumChloride = "magnesium_chloride"
+    case picklingLime = "pickling_lime"
 }
 
 struct IPadE12WaterProfile: Identifiable, Equatable, Sendable {
@@ -31,7 +32,7 @@ struct IPadE12WaterProfile: Identifiable, Equatable, Sendable {
     var kind: String = "source"
     /// The version of the record, for `If-Match`.
     var version: Int = 1
-    let phValue: Double?
+    var phValue: Double?
     /// The ions that the server stores, with `IPadE12Ion` raw values as ids.
     var ions: [IPadE12ProfileValue]
 }
@@ -93,6 +94,8 @@ struct IPadE12ProfileMatchResult: Equatable, Sendable {
 enum IPadE12WaterMashServiceError: Error, Equatable, Sendable {
     case noWorkspace
     case unreadableResponse
+    /// `422`: the paths of the refused fields, for example `/waters/0/ph`.
+    case invalidFields([String])
 }
 
 protocol IPadE12WaterMashService: Sendable {
@@ -232,13 +235,23 @@ private extension LiveIPadE12WaterMashService {
 
     func capture(_ operation: @escaping @Sendable () async throws -> Void) async throws -> Data {
         let response = APIResponseCapture()
-        try await APIClient.capturing(response) {
-            try await operation()
+        do {
+            try await APIClient.capturing(response) {
+                try await operation()
+            }
+        } catch where APIError.unwrap(error)?.status == 422 {
+            throw IPadE12WaterMashServiceError.invalidFields(Self.refusedFields(response.errorBody))
         }
         guard let data = response.data else {
             throw IPadE12WaterMashServiceError.unreadableResponse
         }
         return data
+    }
+
+    static func refusedFields(_ body: Data?) -> [String] {
+        let problem = body.flatMap { try? Self.object(from: $0) }
+        let errors = problem?["errors"] as? [[String: Any]] ?? []
+        return errors.compactMap { text($0["field"]) }
     }
 
     static func decodeWaterProfiles(_ data: Data) throws -> [IPadE12WaterProfile] {
