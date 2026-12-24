@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **314** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **315** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -78,6 +78,7 @@ Batches, steps, actual amounts, measurements, the brew day package and the calen
 | PUT | `/v1/workspaces/{workspace_id}/batches/{id}/actuals/{line_kind}/{line_id}` | Records the actual amount of a recipe line (create or replace). A deviation of 5 percent or more opens a deviation record (`ingredient_amount`). | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Reads the newest package of a batch. | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/batches/{id}/brew-day-package` | Creates a signed brew day package for a batch. | batch.plan | required |  |
+| GET | `/v1/workspaces/{workspace_id}/batches/{id}/calibration-suggestion` | Reads the calibration suggestion for the equipment of a batch, from the last 3 completed batches of that equipment. Less data gives `can_suggest` false with a reason, not an error. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/deviations` | Lists the deviation records of a batch. Business mode only. | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/batches/{id}/deviations/{deviation_id}` | Changes the status or the note of a deviation record. A resolved record cannot be reopened. Business mode only. | batch.record |  |  |
 | GET | `/v1/workspaces/{workspace_id}/batches/{id}/measurements` | Lists the measurements of a batch in time order. | recipe.view |  |  |

@@ -1112,6 +1112,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/batches/{id}/calibration-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reads the calibration suggestion for the equipment of a batch, from the last 3 completed
+         *     batches of that equipment. Less data gives `can_suggest` false with a reason, not an error.
+         */
+        get: operations["batch_calibration_suggestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/batches/{id}/deviations": {
         parameters: {
             query?: never;
@@ -5297,6 +5317,44 @@ export interface components {
             } | null;
             /** @enum {string|null} */
             reason: "too_few_observations" | "inconsistent_observations" | null;
+        };
+        /** @description The calibration suggestion of the equipment of one batch. */
+        CalibrationSuggestion: {
+            /**
+             * Format: int64
+             * @description Completed batches with measurements that were used (0 to 3).
+             */
+            batches_used: number;
+            /** @description True when `suggested_efficiency_pct` is set. */
+            can_suggest: boolean;
+            /**
+             * Format: double
+             * @description Efficiency of the equipment now, percent.
+             */
+            current_efficiency_pct?: number | null;
+            /** @description Engine version; `null` without an engine call. */
+            engine_version?: string | null;
+            /**
+             * Format: uuid
+             * @description Equipment of the batch; `null` when the batch has none.
+             */
+            equipment_id?: string | null;
+            /**
+             * Format: int64
+             * @description Version of the equipment, for `If-Match` of `equipment_update`.
+             */
+            equipment_version?: number | null;
+            /**
+             * @description Why no suggestion is possible: `no_equipment`, `split_efficiency` (the profile uses
+             *     conversion and lauter efficiency), `not_enough_batches`, `inconsistent_batches` or
+             *     `no_consistent_difference`; `null` with a suggestion.
+             */
+            reason?: string | null;
+            /**
+             * Format: double
+             * @description New efficiency, percent; `null` when no suggestion is possible.
+             */
+            suggested_efficiency_pct?: number | null;
         };
         /**
          * @description Carbonation profile: method and target CO2 volumes
@@ -20350,6 +20408,119 @@ export interface operations {
                 };
             };
             /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    batch_calibration_suggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestion */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batches_used": 3,
+                     *       "can_suggest": true,
+                     *       "current_efficiency_pct": 72,
+                     *       "engine_version": "0.1.0",
+                     *       "equipment_id": "0192f1c07a3b7000800000000000000d",
+                     *       "equipment_version": 3,
+                     *       "reason": null,
+                     *       "suggested_efficiency_pct": 68.4
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CalibrationSuggestion"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
             422: {
                 headers: {
                     [name: string]: unknown;
