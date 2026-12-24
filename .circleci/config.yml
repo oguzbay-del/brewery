@@ -97,6 +97,7 @@ jobs:
       - run: cd sunucu && cargo fmt --all -- --check
       - run: cd sunucu && cargo clippy --workspace --all-targets -- -D warnings
       - run: mkdir -p test-reports
+      - run: cd sunucu && cargo nextest run --workspace --no-run
       - run:
           command: circleci testsuite run "sunucu tests"
           no_output_timeout: 30m
