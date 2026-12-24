@@ -922,6 +922,40 @@ fn next_stage(from: &str) -> Option<&'static str> {
     })
 }
 
+/// Locks the vessels that hold the batch, in id order.
+async fn lock_batch_vessels(tx: &mut PgConnection, batch_id: Uuid) -> ApiResult<()> {
+    sqlx::query(
+        "SELECT id FROM vessels WHERE id IN (
+             SELECT vessel_id FROM vessel_occupancies
+             WHERE batch_id = $1 AND status = 'actual' AND deleted_at IS NULL
+               AND upper_inf(period))
+         ORDER BY id FOR UPDATE",
+    )
+    .bind(batch_id)
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
+/// Ends the open occupancies of a closed batch at the time of the transition. As for the emptied
+/// source vessel of a transfer, the vessel record does not change: the vessel needs a cleaning
+/// that is later than this end before the next batch.
+async fn end_batch_occupancies(tx: &mut PgConnection, batch_id: Uuid, user: Uuid) -> ApiResult<()> {
+    // `GREATEST`: the range must not be empty when the start is the time of this transaction.
+    sqlx::query(
+        "UPDATE vessel_occupancies
+         SET period = tstzrange(lower(period),
+                                GREATEST(now(), lower(period) + interval '1 microsecond'), '[)'),
+             updated_by = $2
+         WHERE batch_id = $1 AND status = 'actual' AND deleted_at IS NULL AND upper_inf(period)",
+    )
+    .bind(batch_id)
+    .bind(user)
+    .execute(tx)
+    .await?;
+    Ok(())
+}
+
 /// Moves a batch to its next stage, or cancels it. Other moves answer `409`.
 #[utoipa::path(
     post,
@@ -950,6 +984,11 @@ pub async fn batch_transition(
         return Err(issue("/to_stage", "invalid_value"));
     }
     let mut tx = ctx.begin(&state.db).await?;
+    let ends_batch = matches!(body.to_stage.as_str(), "completed" | "cancelled");
+    if ends_batch {
+        // Vessels before the batch: the lock order of a placement and a transfer.
+        lock_batch_vessels(&mut tx, id).await?;
+    }
     let before = fetch_batch(&mut tx, id, true).await?;
     check_if_match(Concurrency::Optimistic, &headers, before.version, || {
         json!(before)
@@ -974,6 +1013,9 @@ pub async fn batch_transition(
     .execute(&mut *tx)
     .await
     .map_err(constraint_error)?;
+    if ends_batch {
+        end_batch_occupancies(&mut tx, id, ctx.identity.user_id).await?;
+    }
     sqlx::query(
         "INSERT INTO stage_events (id, workspace_id, batch_id, from_stage, to_stage, created_by) \
          VALUES ($1, $2, $3, $4, $5, $6)",
