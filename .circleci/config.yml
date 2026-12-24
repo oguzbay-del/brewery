@@ -1,6 +1,8 @@
-# CircleCI başlangıç hattı. İlk geçen çalışma: 3b192d4 (2026-12-23).
-# Function ve orb yok (`circleci function list` çalıştırılamadı); cimg dil imajları kullanıldı.
-# Yalnız Linux: ios/ kapsamda değil. Pazarlama sitesi, sözleşme, terraform, compose ve kind işleri de yok.
+# CircleCI: GitHub Actions'ın yanında ikinci CI (sahip kararı, 2026-12-24).
+# - Linux işleri (web, sunucu, denetimler): main ve is/** push'larında.
+# - iOS işi (macOS): yalnız mac/** dallarında. Ücretsiz planda ayda yaklaşık 150 Mac dakikası var.
+#   Kullanım kuralı: gelistirme/dongu/README.md > 6.5.
+# Function ve orb yok. Pazarlama sitesi, sözleşme, terraform, compose ve kind işleri yok.
 version: 2.1
 
 jobs:
@@ -135,9 +137,48 @@ jobs:
       - store_test_results:
           path: test-reports
 
+  ios:
+    macos:
+      xcode: "26.4.1"
+    resource_class: m4pro.medium
+    environment:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+    steps:
+      # .github/workflows/ios.yml > "ios" işinin aynısı. iPad görsel raporu GitHub'da kalır.
+      - checkout
+      - run: python3 -I ios/scripts/validate.py
+      - run: brew install xcodegen swiftlint
+      - run: cd ios && xcodegen generate
+      - run: cd ios && swiftlint lint --strict
+      - run:
+          name: xcodebuild test
+          no_output_timeout: 30m
+          command: |
+            xcodebuild -version
+            name=$(xcrun simctl list devices available iPhone | grep -oE 'iPhone [0-9]+[A-Za-z ]*' | sed -E 's/ +$//' | grep -vE 'SE|Air' | sort -V | tail -n 1)
+            test -n "$name"
+            echo "Using simulator: $name"
+            cd ios
+            xcodebuild test \
+              -project Demleme.xcodeproj \
+              -scheme Demleme \
+              -skipPackagePluginValidation \
+              -destination "platform=iOS Simulator,name=$name" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO
+
 workflows:
-  main:
+  linux:
     jobs:
-      - web
-      - sunucu
-      - denetimler
+      - web: &linux-filtre
+          filters:
+            branches:
+              only: [main, /is\/.*/, circleci-project-setup]
+      - sunucu: *linux-filtre
+      - denetimler: *linux-filtre
+  mac:
+    jobs:
+      - ios:
+          filters:
+            branches:
+              only: [/mac\/.*/, circleci-project-setup]
