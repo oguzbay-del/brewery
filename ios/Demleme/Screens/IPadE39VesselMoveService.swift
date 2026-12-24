@@ -36,6 +36,33 @@ struct IPadE39VesselMoveRequest: Hashable, Sendable {
     let toVesselID: String
     let amountL: Double
     var kind = IPadE39VesselMoveKind.transfer
+    /// Volume lost in the movement (`loss_l`), from 0 to `amountL`. `nil` sends nothing.
+    var lossL: Double?
+}
+
+/// The text of the optional loss field. The server does the volume arithmetic.
+enum IPadE39VesselLoss: Equatable, Sendable {
+    case empty
+    case value(Double)
+    case invalid
+
+    /// - Parameter amountL: the moved volume, or `nil` while the amount field has no number.
+    init(_ text: String, amountL: Double?, locale: Locale = .current) {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            self = .empty
+            return
+        }
+        guard let loss = DailyInput.amount(text, locale: locale), loss >= 0, loss <= amountL ?? .infinity else {
+            self = .invalid
+            return
+        }
+        self = .value(loss)
+    }
+
+    var litres: Double? {
+        if case let .value(loss) = self { return loss }
+        return nil
+    }
 }
 
 struct IPadE39VesselOccupancy: Identifiable, Equatable, Sendable {
@@ -102,17 +129,15 @@ struct LiveIPadE39VesselMoveService: IPadE39VesselMoveService {
 
 private extension LiveIPadE39VesselMoveService {
     func write(_ request: IPadE39VesselMoveRequest, occurredAt: Date, workspaceID: String) async throws {
-        let signature = RetryKeys.Signature(
-            operation: "vessels_transfer",
-            workspaceID: workspaceID,
-            values: [
-                "kind": request.kind.rawValue,
-                "from": request.fromVesselID,
-                "to": request.toVesselID,
-                "volume_l": String(request.amountL),
-                "occurred_at": String(occurredAt.timeIntervalSince1970)
-            ]
-        )
+        var values = [
+            "kind": request.kind.rawValue,
+            "from": request.fromVesselID,
+            "to": request.toVesselID,
+            "volume_l": String(request.amountL),
+            "occurred_at": String(occurredAt.timeIntervalSince1970)
+        ]
+        values["loss_l"] = request.lossL.map { String($0) }
+        let signature = RetryKeys.Signature(operation: "vessels_transfer", workspaceID: workspaceID, values: values)
         let api = api
         let retryKeys = retryKeys
         let response = APIResponseCapture()
@@ -127,6 +152,7 @@ private extension LiveIPadE39VesselMoveService {
                                 body: .json(
                                     .init(
                                         kind: request.kind == .merge ? .merge : .transfer,
+                                        loss_l: request.lossL,
                                         occurred_at: occurredAt,
                                         target_vessel_id: request.toVesselID,
                                         volume_l: request.amountL

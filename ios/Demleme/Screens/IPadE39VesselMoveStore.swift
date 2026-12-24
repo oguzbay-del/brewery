@@ -92,13 +92,17 @@ final class IPadE39VesselMoveStore {
         from fromID: String,
         to toID: String,
         amountL: Double,
+        lossL: Double? = nil,
         kind: IPadE39VesselMoveKind = .transfer,
         repeating: IPadE39VesselRepeat? = nil
     ) async {
         guard canRecord, fromID != toID, amountL > 0 else { return }
+        if let lossL, !(0 ... amountL).contains(lossL) { return }
         guard case let .ready(currentSnapshot) = phase else { return }
 
-        let request = IPadE39VesselMoveRequest(fromVesselID: fromID, toVesselID: toID, amountL: amountL, kind: kind)
+        let request = IPadE39VesselMoveRequest(
+            fromVesselID: fromID, toVesselID: toID, amountL: amountL, kind: kind, lossL: lossL
+        )
         // The tank list cannot show that an earlier movement is recorded: only the user knows.
         repeatQuestion = unanswered[request] != nil && repeating == nil ? request : nil
         guard repeatQuestion == nil else { return }
