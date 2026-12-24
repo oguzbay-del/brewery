@@ -304,7 +304,15 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E55':
       return <OperatorScreen workspaceId={workspaceId} />;
     case 'E57':
-      return <NotificationRoutingScreen workspaceId={workspaceId} canWrite={canWrite} />;
+      return (
+        <NotificationRoutingScreen
+          workspaceId={workspaceId}
+          canWrite={canWrite}
+          mode={workspace.mode}
+          canManage={workspace.permissions?.includes('workspace.manage') === true}
+          userId={workspace.userId}
+        />
+      );
     case 'E59':
       return <PackageTypesScreen workspaceId={workspaceId} canWrite={canWrite} />;
     case 'E61':
