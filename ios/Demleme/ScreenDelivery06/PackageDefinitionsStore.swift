@@ -224,6 +224,7 @@ struct PackageDefinitionsScreen: View {
                 editor
             }
         }
+        .newRetryDraft("package_type_create", "container_create", "container_fill")
     }
 
     @ViewBuilder

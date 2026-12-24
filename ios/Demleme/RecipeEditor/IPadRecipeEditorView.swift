@@ -56,6 +56,7 @@ struct IPadRecipeEditorView: View {
                 Text(RecipeEditorText.text("publish_message"))
             }
             .accessibilityIdentifier("recipe_editor.screen")
+        .newRetryDraft("recipe_version_create", "recipe_version_publish")
     }
 
     /// The recipe tools menu. It shows only with the live services and a loaded document.

@@ -111,25 +111,29 @@ struct CustomIngredientScreen: View {
     let copy: CustomIngredientView.Copy
 
     var body: some View {
-        switch store.phase {
-        case .loading:
-            DeliveryScreen(title: copy.title, accessibilityID: "screen.e52") {
-                ProgressView(copy.saving.localized())
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityIdentifier("e52.state.loading")
+        // One container for all states: the failed state must keep the retry key.
+        ZStack {
+            switch store.phase {
+            case .loading:
+                DeliveryScreen(title: copy.title, accessibilityID: "screen.e52") {
+                    ProgressView(copy.saving.localized())
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .accessibilityIdentifier("e52.state.loading")
+                }
+            case let .failed(requestID):
+                DeliveryScreen(title: copy.title, accessibilityID: "screen.e52") {
+                    failure(requestID: requestID)
+                }
+            case .empty, .ready:
+                CustomIngredientView(
+                    draft: $store.draft,
+                    canWrite: store.canWrite,
+                    copy: copy,
+                    save: { Task { await store.save() } }
+                )
             }
-        case let .failed(requestID):
-            DeliveryScreen(title: copy.title, accessibilityID: "screen.e52") {
-                failure(requestID: requestID)
-            }
-        case .empty, .ready:
-            CustomIngredientView(
-                draft: $store.draft,
-                canWrite: store.canWrite,
-                copy: copy,
-                save: { Task { await store.save() } }
-            )
         }
+        .newRetryDraft("ingredient_create")
     }
 
     private func failure(requestID: String?) -> some View {

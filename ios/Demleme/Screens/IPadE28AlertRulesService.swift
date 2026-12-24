@@ -81,10 +81,12 @@ protocol AlertRulesService: Sendable {
 struct LiveAlertRulesService: AlertRulesService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
     }
 
     func list() async throws -> [AlertRule] {
@@ -103,23 +105,26 @@ struct LiveAlertRulesService: AlertRulesService {
 
     func create(_ draft: AlertRuleDraft) async throws -> AlertRule {
         let workspaceID = try await requireWorkspace()
-        let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.alertrule_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(
-                            .init(condition: draft.condition, name: draft.name)
+        let body = Components.Schemas.NewAlertRule(condition: draft.condition, name: draft.name)
+        let signature = try RetryKeys.Signature(operation: "alertrule_create", workspaceID: workspaceID, body: body)
+        let api = api
+        let data: Data = try await retryKeys.perform(signature) { idempotencyKey in
+            let capture = APIResponseCapture()
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await APIClient.capturing(capture) {
+                    try await api.client.alertrule_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                            body: .json(body)
                         )
                     )
-                )
+                }
             }
-        }
-        guard case .created = output, let data = capture.data else {
-            throw ProductScreenServiceError.unreadableResponse
+            guard case .created = output, let data = capture.data else {
+                throw ProductScreenServiceError.unreadableResponse
+            }
+            return data
         }
         return try AlertRuleDecoding.decodeRule(from: data)
     }

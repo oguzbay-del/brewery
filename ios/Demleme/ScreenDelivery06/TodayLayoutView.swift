@@ -154,6 +154,7 @@ struct TodayLayoutScreen: View {
                 await store.load()
             }
         }
+        .newRetryDraft("dashboardview_create")
     }
 }
 

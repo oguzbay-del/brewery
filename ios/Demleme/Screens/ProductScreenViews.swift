@@ -160,6 +160,7 @@ struct BatchStartScreen: View {
         .accessibilityIdentifier("screen.e46")
         .frame(maxWidth: DemlemeMetric.contentMax)
         .frame(maxWidth: .infinity)
+        .newRetryDraft("batch_create")
     }
 
     private var parsedTargetVolume: Double? {

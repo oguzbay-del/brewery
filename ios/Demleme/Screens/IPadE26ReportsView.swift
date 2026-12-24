@@ -25,6 +25,7 @@ struct IPadE26ReportsView: View {
             .refreshable { await store.load() }
         }
         .task { await store.load() }
+        .newRetryDraft("dashboardview_create")
     }
 
     @ViewBuilder

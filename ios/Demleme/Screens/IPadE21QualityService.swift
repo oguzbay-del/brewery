@@ -63,10 +63,12 @@ protocol IPadE21QualityService: Sendable {
 struct LiveIPadE21QualityService: IPadE21QualityService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
     }
 
     func load(batchID: String) async throws -> QualityOverview {
@@ -107,18 +109,25 @@ struct LiveIPadE21QualityService: IPadE21QualityService {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw ProductScreenServiceError.noWorkspace
         }
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await api.client.batchquality_release(
-                .init(
-                    path: .init(workspace_id: workspaceID, id: batchID),
-                    headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                    body: .json(.init(decision: "released", reason: nil))
+        let signature = RetryKeys.Signature(
+            operation: "batchquality_release",
+            workspaceID: workspaceID,
+            values: ["batch_id": batchID]
+        )
+        let api = api
+        try await retryKeys.send(signature) { idempotencyKey in
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await api.client.batchquality_release(
+                    .init(
+                        path: .init(workspace_id: workspaceID, id: batchID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                        body: .json(.init(decision: "released", reason: nil))
+                    )
                 )
-            )
-        }
-        guard case .created = output else {
-            throw ProductScreenServiceError.unreadableResponse
+            }
+            guard case .created = output else {
+                throw ProductScreenServiceError.unreadableResponse
+            }
         }
     }
 }

@@ -13,6 +13,7 @@ struct IPadE27FermentationProfileView: View {
             content
         }
         .task { await load() }
+        .newRetryDraft("fermentation_profiles_create")
     }
 
     @ViewBuilder

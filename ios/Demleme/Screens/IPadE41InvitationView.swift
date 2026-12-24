@@ -15,6 +15,7 @@ struct IPadE41InvitationView: View {
             .navigationTitle(UiText.text("invitation.title"))
             .navigationBarTitleDisplayMode(.inline)
             .task { await store.load() }
+        .newRetryDraft("invitations_create")
     }
 
     @ViewBuilder

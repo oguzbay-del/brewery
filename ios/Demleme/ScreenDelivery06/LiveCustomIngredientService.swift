@@ -6,11 +6,13 @@ import Foundation
 actor LiveCustomIngredientService: CustomIngredientService {
     private let api: APIClient
     private let workspace: WorkspaceResolver
+    private let retryKeys: RetryKeys
     private var versions: [String: String] = [:]
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
     }
 
     func create(_ request: CustomIngredientRequest) async throws -> CustomIngredientSaved {
@@ -23,18 +25,26 @@ actor LiveCustomIngredientService: CustomIngredientService {
         let api = self.api
         do {
             let workspaceID = try await requireWorkspace()
-            let key = UUID().uuidString.lowercased()
-            let output = try await APIClient.withHeaders(idempotencyKey: key) {
-                try await api.client.ingredient_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: key),
-                        body: .json(body)
+            let signature = try RetryKeys.Signature(
+                operation: "ingredient_create",
+                workspaceID: workspaceID,
+                body: body
+            )
+            let ingredient: Components.Schemas.Ingredient = try await retryKeys.perform(signature) { key in
+                let output = try await APIClient.withHeaders(idempotencyKey: key) {
+                    try await api.client.ingredient_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: key),
+                            body: .json(body)
+                        )
                     )
-                )
+                }
+                guard case let .created(created) = output else {
+                    throw CustomIngredientServiceError.request(requestID: nil)
+                }
+                return try created.body.json
             }
-            guard case let .created(created) = output else { throw Self.unreadable }
-            let ingredient = try created.body.json
             return saved(id: ingredient.id, name: ingredient.name, version: "\"\(ingredient.version)\"")
         } catch {
             throw Self.storeError(error)
