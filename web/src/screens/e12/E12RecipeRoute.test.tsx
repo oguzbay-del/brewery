@@ -212,3 +212,18 @@ describe('E12 recipe form', () => {
     expect(rows).toEqual([{ id: 'adjusted-ph', label: text.adjustedPh, value: '5.4' }]);
   });
 });
+
+describe('pickling lime of a match', () => {
+  it('is saved with the recipe agent of the server', () => {
+    const form = formOf(version());
+    const patch = waterPatch(version(), { ...form, salts: { pickling_lime: 2 } }, []);
+    expect(patch.water_additions).toContainEqual({
+      agent: 'slaked_lime',
+      stage: 'mash',
+      amount_kg: 0.002,
+    });
+    expect(formOf(version({ water_additions: patch.water_additions })).salts['pickling_lime']).toBe(
+      2,
+    );
+  });
+});
