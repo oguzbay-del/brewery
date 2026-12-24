@@ -13766,10 +13766,7 @@ export interface operations {
     billing_portal: {
         parameters: {
             query?: never;
-            header?: {
-                /** @description Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours */
-                "Idempotency-Key"?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -13829,11 +13826,9 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict; Request with this idempotency key is in progress */
+            /** @description Conflict */
             409: {
                 headers: {
-                    /** @description Seconds to wait before retrying */
-                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -13842,15 +13837,6 @@ export interface operations {
             };
             /** @description Unsupported media type */
             415: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Idempotency key reused with a different request */
-            422: {
                 headers: {
                     [name: string]: unknown;
                 };

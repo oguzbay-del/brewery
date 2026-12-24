@@ -110,7 +110,7 @@ Web checkout, customer portal and billing state
 | GET | `/v1/billing` | Billing state: access, plan, seats, subscriptions and the live source. |  |  |  |
 | POST | `/v1/billing/apple/sync` | Syncs a `StoreKit` 2 transaction after a purchase or a restore. The worker applies the change. | billing.manage | optional |  |
 | POST | `/v1/billing/checkout` | Starts a web checkout (Paddle). Clients on iOS use `StoreKit` instead. | billing.manage | optional |  |
-| POST | `/v1/billing/portal` | Opens a Paddle customer portal session for the web subscription of the workspace. | billing.manage | optional |  |
+| POST | `/v1/billing/portal` | Opens a Paddle customer portal session for the web subscription of the workspace. | billing.manage |  |  |
 
 ## containers
 

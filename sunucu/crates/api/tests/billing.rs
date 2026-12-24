@@ -95,6 +95,7 @@ struct World {
     app: Router,
     ws: Uuid,
     user: Uuid,
+    auth: Arc<FakeAuth>,
     seen: Seen,
 }
 
@@ -104,7 +105,13 @@ async fn world(pool: PgPool, configured: bool, permissions: &[&str]) -> World {
     insert_user(&pool, user).await;
     let auth = Arc::new(FakeAuth::default());
     auth.add(user, ws, permissions);
-    let mut state = state_with(&pool, Redis::disabled(), auth, config("postgres://unused")).await;
+    let mut state = state_with(
+        &pool,
+        Redis::disabled(),
+        auth.clone(),
+        config("postgres://unused"),
+    )
+    .await;
     let (base, seen) = fake_paddle().await;
     if configured {
         state = state.with_paddle(PaddleApi::new(&base, "key", "pri_home", "pri_business"));
@@ -114,6 +121,7 @@ async fn world(pool: PgPool, configured: bool, permissions: &[&str]) -> World {
         pool,
         ws,
         user,
+        auth,
         seen,
     }
 }
@@ -124,14 +132,20 @@ async fn world_with_base(pool: PgPool, base: &str, permissions: &[&str]) -> Worl
     insert_user(&pool, user).await;
     let auth = Arc::new(FakeAuth::default());
     auth.add(user, ws, permissions);
-    let state = state_with(&pool, Redis::disabled(), auth, config("postgres://unused"))
-        .await
-        .with_paddle(PaddleApi::new(base, "key", "pri_home", "pri_business"));
+    let state = state_with(
+        &pool,
+        Redis::disabled(),
+        auth.clone(),
+        config("postgres://unused"),
+    )
+    .await
+    .with_paddle(PaddleApi::new(base, "key", "pri_home", "pri_business"));
     World {
         app: api::build(state, Router::new()),
         pool,
         ws,
         user,
+        auth,
         seen: Arc::default(),
     }
 }
@@ -237,7 +251,6 @@ async fn billing_posts_replay_the_answer_of_a_key(pool: PgPool) {
     let other = json!({"workspace_id": w.ws, "plan": "business"});
     for (path, body) in [
         ("/v1/billing/checkout", other),
-        ("/v1/billing/portal", json!({"workspace_id": w.ws})),
         (
             "/v1/billing/apple/sync",
             json!({"workspace_id": w.ws, "signed_transaction": "a.b.c"}),
@@ -250,11 +263,13 @@ async fn billing_posts_replay_the_answer_of_a_key(pool: PgPool) {
 
     add_subscription(&w, "web", Some("ctm_9")).await;
     let portal = json!({"workspace_id": w.ws});
-    let first = post_keyed(&w, "/v1/billing/portal", &portal, "k-portal").await;
-    let again = post_keyed(&w, "/v1/billing/portal", &portal, "k-portal").await;
-    assert_eq!(again.body, first.body);
-    assert_eq!(again.header("idempotent-replayed"), "true");
-    assert_eq!(w.seen.lock().unwrap().len(), 2);
+    // The portal has no replay: each request gets a new session, also with a used key.
+    for key in ["k-portal", "k-portal", "k-checkout"] {
+        let r = post_keyed(&w, "/v1/billing/portal", &portal, key).await;
+        assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+        assert_eq!(r.header("idempotent-replayed"), "");
+    }
+    assert_eq!(w.seen.lock().unwrap().len(), 4);
 
     // A refused request releases its key; a client without a key continues to work.
     let refused = post_keyed(&w, "/v1/billing/checkout", &body, "k-refused").await;
@@ -265,11 +280,24 @@ async fn billing_posts_replay_the_answer_of_a_key(pool: PgPool) {
         .await
         .unwrap();
     assert_eq!(keys, 0);
-    for _ in 0..2 {
-        let r = post_json(&w, "/v1/billing/portal", &portal).await;
-        assert_eq!(r.status, StatusCode::OK);
-    }
-    assert_eq!(w.seen.lock().unwrap().len(), 4);
+    let r = post_json(&w, "/v1/billing/portal", &portal).await;
+    assert_eq!(r.status, StatusCode::OK);
+    assert_eq!(w.seen.lock().unwrap().len(), 5);
+}
+
+/// A stored answer is not given to a caller who lost `billing.manage` or the membership.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_replay_needs_the_permission_of_today(pool: PgPool) {
+    let w = world(pool, true, &["billing.manage"]).await;
+    let body = json!({"workspace_id": w.ws, "plan": "home"});
+    let first = post_keyed(&w, "/v1/billing/checkout", &body, "k-lost").await;
+    assert_eq!(first.status, StatusCode::OK, "{}", first.body);
+
+    w.auth.add(w.user, w.ws, &[]);
+    let again = post_keyed(&w, "/v1/billing/checkout", &body, "k-lost").await;
+    assert_eq!(again.status, StatusCode::FORBIDDEN, "{}", again.body);
+    assert_eq!(again.header("idempotent-replayed"), "");
+    assert_eq!(w.seen.lock().unwrap().len(), 1);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
