@@ -62,6 +62,8 @@ for (const scenario of scenarios) {
       const patches: unknown[] = [];
       await page.route(`${base}/deviations/${record.id}`, (route) => {
         patches.push(route.request().postDataJSON());
+        // The server answers 415 to each other content type.
+        expect(route.request().headers()['content-type']).toBe('application/merge-patch+json');
         return route.fulfill({ json: { ...record, status: 'resolved', note: scenario.note } });
       });
       await page.goto(`/#/batches/${batchId}/deviations`);

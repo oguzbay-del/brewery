@@ -345,6 +345,52 @@ export async function installRouteMocks(
       return;
     }
 
+    // The batch summary also reads the batch record (stage panel and tasting note).
+    const batch = fixture.batches.find((item) => url.pathname === `${batchBase}/${item.id}`);
+    if (batch && route.request().method() === 'GET') {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { ETag: `"${batch.version}"` },
+        body: JSON.stringify(batch),
+      });
+      return;
+    }
+
+    // The actual amounts panel reads the recipe version and the recorded amounts of the batch.
+    if (
+      fixture.batches.some((item) => url.pathname === `${batchBase}/${item.id}/actuals`) &&
+      route.request().method() === 'GET'
+    ) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ items: [] }),
+      });
+      return;
+    }
+    if (
+      fixture.batches.some(
+        (item) =>
+          url.pathname ===
+          `/v1/workspaces/${fixture.workspaceId}/recipe-versions/${item.recipe_version_id}`,
+      ) &&
+      route.request().method() === 'GET'
+    ) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          fermentables: [],
+          hops: [],
+          yeasts: [],
+          miscs: [],
+          water_additions: [],
+        }),
+      });
+      return;
+    }
+
     state.unmatchedRequests.push(url.pathname);
     await route.fulfill({
       status: 404,

@@ -55,7 +55,9 @@ for (const scenario of scenarios) {
         scenario.locale,
       );
       await page.route('**/v1/me/session', (route) =>
-        route.fulfill({ json: { workspaces: [{ id: workspaceId }] } }),
+        route.fulfill({
+          json: { workspaces: [{ id: workspaceId, permissions: ['batch.record', 'stock.move'] }] },
+        }),
       );
       await page.route('**/v1/meta?*', (route) =>
         route.fulfill({

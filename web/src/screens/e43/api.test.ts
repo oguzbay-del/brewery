@@ -123,6 +123,7 @@ describe('updateBatchDeviation', () => {
     expect(apiFetchMock).toHaveBeenCalledTimes(1);
     expect(apiFetchMock).toHaveBeenCalledWith('/v1/workspaces/ws/batches/batch/deviations/dev-1', {
       method: 'PATCH',
+      contentType: 'application/merge-patch+json',
       body: deviationPatch,
       signal: undefined,
     });
@@ -137,7 +138,12 @@ describe('updateBatchDeviation', () => {
 
     expect(apiFetchMock).toHaveBeenCalledWith(
       '/v1/workspaces/ws%201/batches/batch%2F2/deviations/dev%2F3',
-      { method: 'PATCH', body: deviationPatch, signal: undefined },
+      {
+        method: 'PATCH',
+        contentType: 'application/merge-patch+json',
+        body: deviationPatch,
+        signal: undefined,
+      },
     );
   });
 

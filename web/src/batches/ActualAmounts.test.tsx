@@ -136,7 +136,7 @@ afterEach(() => {
 });
 
 async function show() {
-  render(<ActualAmounts workspaceId="ws-1" batchId="b-1" />);
+  render(<ActualAmounts workspaceId="ws-1" batchId="b-1" canRecord canMoveStock />);
   await screen.findByRole('table', { name: 'Actual amounts' });
 }
 
@@ -176,7 +176,7 @@ describe('ActualAmounts', () => {
 
   it('accepts a decimal comma in Turkish and keeps the stored note', async () => {
     state.locale = 'tr';
-    render(<ActualAmounts workspaceId="ws-1" batchId="b-1" />);
+    render(<ActualAmounts workspaceId="ws-1" batchId="b-1" canRecord canMoveStock />);
     await screen.findByRole('table', { name: 'Gerçek miktarlar' });
     const input = within(row('Pale malt')).getByRole('textbox');
     expect(input).toHaveValue('4,6');
@@ -184,6 +184,16 @@ describe('ActualAmounts', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pale malt miktarını kaydet' }));
     await waitFor(() => expect(writes()).toHaveLength(1));
     expect(writes()[0]?.body).toEqual({ actual_amount_kg: 4.75, notes: 'second bag' });
+  });
+
+  it('is read only without the permissions', async () => {
+    render(
+      <ActualAmounts workspaceId="ws-1" batchId="b-1" canRecord={false} canMoveStock={false} />,
+    );
+    await screen.findByRole('table', { name: 'Actual amounts' });
+    expect(within(row('Citra')).getByRole('textbox')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save Citra' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Deduct from stock' })).toBeNull();
   });
 
   it('does not send a text that is not a number', async () => {

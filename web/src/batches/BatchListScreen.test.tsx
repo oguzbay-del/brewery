@@ -5,6 +5,7 @@ const api = vi.hoisted(() => ({
   listBatches: vi.fn(),
   getBatchSummary: vi.fn(),
   updateTastingNote: vi.fn(),
+  transitionBatch: vi.fn(),
   TASTING_NOTE_MAX: 4000,
 }));
 
@@ -31,6 +32,7 @@ beforeEach(() => {
   api.listBatches.mockReset();
   api.getBatchSummary.mockReset();
   api.updateTastingNote.mockReset();
+  api.transitionBatch.mockReset();
   brewDayApi.listBrewDaySteps.mockReset();
   brewDayApi.getBrewDayPackage.mockReset();
   brewDayApi.updateBrewDayStep.mockReset();
@@ -70,6 +72,25 @@ describe('BatchListScreen', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Batches could not be loaded.');
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(api.listBatches).toHaveBeenCalledTimes(2));
+  });
+
+  it('sends the version of the saved tasting note with the next stage', async () => {
+    const batch = { id: 'batch-1', name: 'House IPA', code: 'B-0001', stage: 'packaging' };
+    api.listBatches.mockResolvedValue({ items: [{ ...batch, version: 7 }], next_cursor: null });
+    api.getBatchSummary.mockResolvedValue({ batch: { ...batch, version: 7 } });
+    api.updateTastingNote.mockResolvedValue({ ...batch, tasting_note: 'Dry.', version: 8 });
+    api.transitionBatch.mockResolvedValue({ ...batch, stage: 'completed', version: 9 });
+    render(<BatchListScreen workspaceId="ws-1" workspaceCanRecord />);
+    fireEvent.click(await screen.findByRole('button', { name: /House IPA/ }));
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Write the tasting note' }), {
+      target: { value: 'Dry.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save tasting note' }));
+    expect(await screen.findByText('Tasting note saved.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Complete batch' }));
+    await waitFor(() =>
+      expect(api.transitionBatch).toHaveBeenCalledWith('ws-1', 'batch-1', 'completed', 8),
+    );
   });
 
   it('filters by stage', async () => {
