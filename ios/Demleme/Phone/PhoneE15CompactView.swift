@@ -19,12 +19,12 @@ struct PhoneE15Presentation: Equatable {
 
 /// Compact phone adapter for the E15 batch summary screen.
 ///
-/// Show the `batch_summary` read model. The two short actions are the tasting
-/// note and the calibration acceptance. The API write operations are missing
-/// (issue #866). The caller decides what to do with an action.
+/// Show the `batch_summary` read model. The calibration suggestion (E54) is a section
+/// with its own accept action. The tasting note opens from the batch menu.
 struct PhoneE15CompactView: View {
     let presentation: PhoneE15Presentation
     let onAction: (PhoneCompactAction) -> Void
+    var calibration: PhoneCalibrationModel?
 
     private let rootID = "phone.e15"
 
@@ -43,6 +43,10 @@ struct PhoneE15CompactView: View {
                         .accessibilityIdentifier("\(rootID).field.\(field.id)")
                     }
                 }
+            }
+
+            if let calibration {
+                PhoneCalibrationSection(model: calibration)
             }
 
             if !presentation.actions.isEmpty {
@@ -65,6 +69,7 @@ struct PhoneE15CompactView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .modifier(PhoneCalibrationConfirmation(model: calibration))
         .navigationTitle(presentation.title)
         .accessibilityIdentifier("\(rootID).screen")
     }

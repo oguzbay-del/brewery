@@ -6,7 +6,10 @@ struct PhoneLiveCompactDestination: View {
     let screen: PhoneMoreScreen
     let loader: any PhonePresentationLoading
     var completer: (any PhoneTodayTaskCompleting)?
+    /// E15 only: the calibration suggestion of the batch (E54).
+    var calibration: PhoneCalibrationSource?
 
+    @State private var calibrationModel: PhoneCalibrationModel?
     @State private var phase: Phase = .loading
     @State private var attempt = 0
 
@@ -51,7 +54,8 @@ struct PhoneLiveCompactDestination: View {
                 PhoneCompactScreen(
                     presentation: presentation,
                     onAction: { _ in },
-                    onCompleteTodayTask: completeTask
+                    onCompleteTodayTask: completeTask,
+                    calibration: calibrationModel
                 )
             }
         }
@@ -67,8 +71,12 @@ struct PhoneLiveCompactDestination: View {
 
     private func load() async {
         if case .ready = phase {} else { phase = .loading }
+        if calibrationModel == nil, let calibration {
+            calibrationModel = PhoneCalibrationModel(batchID: calibration.batchID, service: calibration.service)
+        }
         do {
             phase = .ready(try await loader.load())
+            await calibrationModel?.load()
         } catch is CancellationError {
             return
         } catch {
