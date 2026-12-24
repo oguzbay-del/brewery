@@ -91,6 +91,12 @@ struct PhoneMoreView: View {
                 }
             }
             Section(PhoneMoreText.text("section_account")) {
+                link(.e63, systemImage: "questionmark.circle") {
+                    PhoneSupportDestination(
+                        service: LiveSupportService(api: live.api, workspace: live.workspace),
+                        access: LiveSupportAccessService(api: live.api, workspace: live.workspace)
+                    )
+                }
                 link(.e48, systemImage: "person.crop.circle") {
                     PhoneE48CompactView(makeClient: { live.api })
                 }
@@ -146,6 +152,7 @@ enum PhoneMoreScreen: String, CaseIterable, Sendable {
     case e49
     case e50
     case e61
+    case e63
 }
 
 /// One delivery screen (E27, E32, E33, E36) with its own store. Read-only screens show no action.

@@ -107,6 +107,37 @@ struct PhoneMoreTests {
         #expect(PhoneDeliveryActionPolicy.permits(operation: "device_create", for: .e30))
     }
 
+    @Test("The More list has the E63 support row")
+    func supportRowExists() {
+        #expect(PhoneMoreScreen.allCases.contains(.e63))
+        #expect(PhoneScreenScope.mode(for: .e63) != .outOfScope)
+        #expect(PhoneMoreText.title(.e63, locale: .en) == "Help and support")
+        #expect(PhoneMoreText.title(.e63, locale: .tr) == "Yardım ve destek")
+    }
+
+    @MainActor
+    @Test("An E63 row shows the server number, status and topic of a request")
+    func supportRowText() {
+        let id = UUID()
+        let request = SupportRequest(
+            id: id,
+            publicNumber: 12,
+            topic: "device",
+            title: "Sensor",
+            status: "answered",
+            relatedRecordKind: nil,
+            relatedRecordID: nil,
+            previousRequestID: nil,
+            createdAt: Date(timeIntervalSince1970: 0),
+            updatedAt: Date(timeIntervalSince1970: 0),
+            version: 1
+        )
+        let row = PhoneSupportDestination.row(request, text: .app(locale: .en))
+        #expect(row.id == id.uuidString)
+        #expect(row.title == "Sensor")
+        #expect(row.subtitle == "#12 · Answered · Device")
+    }
+
     @Test("A confirmed pairing sends the trimmed name and the kind")
     func pairingValues() {
         let values = PhoneDevicePairingView.pairingValues(name: " Tilt Red \n", kind: "tilt")
