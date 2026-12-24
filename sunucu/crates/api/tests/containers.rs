@@ -1320,6 +1320,13 @@ async fn packaging_run_line_over_http_lets_a_fill_happen(pool: PgPool) {
 
     let bad = post(&w, &path, json!({"quantity": 0, "lot_code": " "})).await;
     assert_eq!(bad.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", bad.body);
+    let too_much = post(&w, &path, json!({"quantity": 2, "volume_l": 600.0})).await;
+    assert_eq!(
+        too_much.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        too_much.body
+    );
     let blind = call_as(
         &w,
         w.other,
@@ -1346,6 +1353,14 @@ async fn packaging_run_line_over_http_lets_a_fill_happen(pool: PgPool) {
     assert_eq!(fill.status, StatusCode::OK, "{}", fill.body);
     let got = get(&w, &format!("/packaging-runs/{run}")).await;
     assert_eq!(got.body["filled_count"], 2);
+
+    sqlx::query("UPDATE batches SET stage = 'cancelled' WHERE id = $1")
+        .bind(batch)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let closed = post(&w, &path, json!({"quantity": 1})).await;
+    assert_eq!(closed.status, StatusCode::CONFLICT, "{}", closed.body);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]

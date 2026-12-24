@@ -264,6 +264,9 @@ function E47RouteContent({ workspaceId, versionId }: E47RouteProps) {
       />
       {load.kind === 'ready' && !forbidden && (
         <div className="screen-e47">
+          {(scaled?.og_reached === false || scaled?.ibu_reached === false) && (
+            <p role="status">{text.targetNotReached}</p>
+          )}
           <TargetAdjustPanel
             workspaceId={workspaceId}
             versionId={versionId}

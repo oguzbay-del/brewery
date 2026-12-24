@@ -8310,7 +8310,8 @@ export interface components {
             quantity: number;
             /**
              * Format: double
-             * @description Total volume of the line, L. Default: quantity times the package volume.
+             * @description Total volume of the line, L. Default: quantity times the package volume. At most
+             *     10 percent more than that.
              */
             volume_l?: number | null;
         };

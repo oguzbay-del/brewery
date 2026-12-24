@@ -8464,7 +8464,7 @@
             "type": "integer"
           },
           "volume_l": {
-            "description": "Total volume of the line, L. Default: quantity times the package volume.",
+            "description": "Total volume of the line, L. Default: quantity times the package volume. At most\n10 percent more than that.",
             "format": "double",
             "type": [
               "number",

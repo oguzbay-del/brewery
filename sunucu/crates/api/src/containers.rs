@@ -2274,7 +2274,8 @@ pub struct PackagingRunLineBody {
     pub quantity: i32,
     /// Product lot code (1 to 100 characters). Default: the batch code.
     pub lot_code: Option<String>,
-    /// Total volume of the line, L. Default: quantity times the package volume.
+    /// Total volume of the line, L. Default: quantity times the package volume. At most
+    /// 10 percent more than that.
     pub volume_l: Option<f64>,
 }
 
@@ -2724,6 +2725,7 @@ struct RunPlanRow {
     package_type_id: Option<Uuid>,
     package_volume_l: Option<f64>,
     batch_code: Option<String>,
+    batch_stage: Option<String>,
 }
 
 /// Adds a line to a packaging run. The batch and the package type come from the run.
@@ -2771,7 +2773,7 @@ pub async fn packagingrun_line_create(
     let mut tx = ctx.begin(&state.db).await?;
     let plan: RunPlanRow = sqlx::query_as(
         "SELECT r.batch_id, r.package_type_id, p.volume_l AS package_volume_l, \
-             b.code AS batch_code \
+             b.code AS batch_code, b.stage AS batch_stage \
          FROM packaging_runs r \
          LEFT JOIN package_types p ON p.id = r.package_type_id \
          LEFT JOIN batches b ON b.id = r.batch_id AND b.deleted_at IS NULL \
@@ -2789,15 +2791,22 @@ pub async fn packagingrun_line_create(
     ) else {
         return Err(conflict("/id", "run_without_plan"));
     };
+    if plan.batch_stage.as_deref() == Some("cancelled") {
+        return Err(conflict("/id", "batch_closed"));
+    }
+    // A package cannot hold much more than its volume. This also stops a typing error that
+    // the run totals would keep, because a line cannot be changed.
+    let nominal_volume_l = f64::from(body.quantity) * package_volume_l;
+    if body.volume_l.is_some_and(|v| v > nominal_volume_l * 1.1) {
+        return Err(issue("/volume_l", "out_of_range"));
+    }
     let line = PackagingRunLine {
         id: Uuid::now_v7(),
         run_id: id,
         batch_id,
         package_type_id,
         quantity: body.quantity,
-        volume_l: body
-            .volume_l
-            .unwrap_or_else(|| f64::from(body.quantity) * package_volume_l),
+        volume_l: body.volume_l.unwrap_or(nominal_volume_l),
         lot_code: lot_code.map_or(batch_code, str::to_owned),
     };
     sqlx::query(
