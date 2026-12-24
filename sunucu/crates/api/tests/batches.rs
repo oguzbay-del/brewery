@@ -326,6 +326,21 @@ async fn yeast_harvest_create_checks_stage_and_strain(pool: PgPool) {
         assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
         assert_eq!(r.body["strain_id"], json!(strain));
     }
+    let batch = harvest_batch(&w, &one, "fermenting").await;
+    for (at, code) in [
+        ("2999-12-01T10:00:00Z", "in_future"),
+        ("1970-01-01T00:00:00Z", "too_old"),
+    ] {
+        let r = post(
+            &w,
+            &format!("/batches/{batch}/yeast-harvests"),
+            harvest_body(at, 0),
+        )
+        .await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+        assert_eq!(r.body["errors"][0]["field"], "/harvested_at");
+        assert_eq!(r.body["errors"][0]["code"], code, "{}", r.body);
+    }
     let batch = harvest_batch(&w, &none, "fermenting").await;
     let mut body = harvest_body("2026-12-01T10:00:00Z", 0);
     body["strain_id"] = json!(Uuid::now_v7());

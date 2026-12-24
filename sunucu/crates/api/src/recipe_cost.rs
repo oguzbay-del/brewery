@@ -8,9 +8,11 @@
 //! - Each line with a library or workspace ingredient draws FIFO from the stock lots of that
 //!   ingredient in acceptance order (`received_on`, then creation), lots with a unit cost in the
 //!   unit of the line only (`kg` for fermentables and hops, `count` for yeast packs, `kg` or `l`
-//!   for other ingredients).
+//!   for other ingredients). Lines of one ingredient share its lots: a line draws only what the
+//!   lines before it left, as the stock deduction of the batch does.
 //! - The part that the stock does not cover uses the last purchase price: the unit cost of the
-//!   newest lot, or else the ingredient price (per kg, `kg` lines only). The engine gets it as a
+//!   newest lot in the currency of the line, or else the ingredient price (per kg, `kg` lines
+//!   only). The engine gets it as a
 //!   last lot named `estimate`; the line is then `estimated`.
 //! - The money of one answer is in one currency: the currency of most priced lines. Lines in
 //!   another currency, lines without an ingredient and lines without a price are in `unpriced`.
@@ -130,11 +132,41 @@ struct LotRow {
 }
 
 /// The price inputs of one line.
-struct Priced {
-    /// (lot name, remaining, unit price, currency), acceptance order.
-    lots: Vec<(String, f64, String, String)>,
-    /// Last purchase price and its currency.
-    fallback: Option<(String, String)>,
+struct Priced<'a> {
+    /// The lots of the ingredient in the unit of the line, acceptance order (empty lots too).
+    lots: Vec<&'a LotRow>,
+    /// Ingredient price per kg and its currency (`kg` lines only).
+    list_price: Option<&'a (String, String)>,
+}
+
+impl<'a> Priced<'a> {
+    /// The currency of the first lot with stock, or else of the last purchase price.
+    fn currency(&self) -> Option<&'a str> {
+        self.lots
+            .iter()
+            .find(|l| l.quantity > 0.0)
+            .or(self.lots.last())
+            .map(|l| l.cost_currency.as_str())
+            .or(self.list_price.map(|p| p.1.as_str()))
+    }
+
+    /// The last purchase price in `currency`: the newest lot, or else the ingredient price.
+    fn last_price(&self, currency: &str) -> Option<&'a str> {
+        self.lots
+            .iter()
+            .rev()
+            .find(|l| l.cost_currency == currency)
+            .map(|l| l.unit_cost.as_str())
+            .or(self
+                .list_price
+                .filter(|p| p.1 == currency)
+                .map(|p| p.0.as_str()))
+    }
+}
+
+/// Removes the floating point noise of a subtraction (stock quantities have fewer decimals).
+fn clean(quantity: f64) -> f64 {
+    (quantity * 1e9).round() / 1e9
 }
 
 fn text(v: &Value, key: &str) -> String {
@@ -268,52 +300,25 @@ fn prepare<'a>(
 ) -> Prepared<'a> {
     // The price inputs of each line, before the currency choice.
     let mut unpriced = Vec::new();
-    let mut candidates: Vec<(&Line, Priced)> = Vec::new();
+    let mut candidates: Vec<(&Line, Priced, &str)> = Vec::new();
     for line in all.iter().filter(|l| l.quantity > 0.0) {
         let Some(ingredient) = line.ingredient else {
             unpriced.push(skipped(line, "no_ingredient"));
             continue;
         };
-        let own: Vec<&LotRow> = lots
-            .iter()
-            .filter(|l| l.ingredient_id == ingredient && l.unit == line.unit)
-            .collect();
-        // The newest lot gives the last purchase price; else the ingredient price (per kg).
-        let fallback = own
-            .last()
-            .map(|l| (l.unit_cost.clone(), l.cost_currency.clone()))
-            .or_else(|| {
-                (line.unit == "kg")
-                    .then(|| list_prices.get(&ingredient).cloned())
-                    .flatten()
-            });
-        let lots: Vec<(String, f64, String, String)> = own
-            .iter()
-            .filter(|l| l.quantity > 0.0)
-            .map(|l| {
-                (
-                    l.id.to_string(),
-                    l.quantity,
-                    l.unit_cost.clone(),
-                    l.cost_currency.clone(),
-                )
-            })
-            .collect();
-        if lots.is_empty() && fallback.is_none() {
-            unpriced.push(skipped(line, "no_price"));
-            continue;
+        let p = Priced {
+            lots: lots
+                .iter()
+                .filter(|l| l.ingredient_id == ingredient && l.unit == line.unit)
+                .collect(),
+            list_price: list_prices.get(&ingredient).filter(|_| line.unit == "kg"),
+        };
+        match p.currency() {
+            Some(currency) => candidates.push((line, p, currency)),
+            None => unpriced.push(skipped(line, "no_price")),
         }
-        candidates.push((line, Priced { lots, fallback }));
     }
-    let line_currency = |p: &Priced| -> String {
-        p.lots
-            .first()
-            .map(|l| l.3.clone())
-            .or_else(|| p.fallback.as_ref().map(|f| f.1.clone()))
-            .unwrap_or_default()
-    };
-    let currencies: Vec<String> = candidates.iter().map(|(_, p)| line_currency(p)).collect();
-    let currency = main_currency(&currencies.iter().map(String::as_str).collect::<Vec<_>>());
+    let currency = main_currency(&candidates.iter().map(|c| c.2).collect::<Vec<_>>());
 
     let mut request = proto::BatchCostRequest {
         pack_units: "0".to_owned(),
@@ -322,28 +327,34 @@ fn prepare<'a>(
         ..Default::default()
     };
     let mut priced: Vec<&Line> = Vec::new();
-    for ((line, p), line_cur) in candidates.iter().zip(&currencies) {
-        if Some(line_cur) != currency.as_ref() {
+    // The quantity that the lines before the current one left in each lot.
+    let mut left: HashMap<Uuid, f64> = lots.iter().map(|l| (l.id, l.quantity)).collect();
+    for (line, p, line_currency) in candidates {
+        if Some(line_currency) != currency.as_deref() {
             unpriced.push(skipped(line, "other_currency"));
             continue;
         }
-        let mut engine_lots: Vec<proto::StockLot> = p
-            .lots
-            .iter()
-            .filter(|l| &l.3 == line_cur)
-            .map(|(lot, remaining, price, _)| proto::StockLot {
-                lot: lot.clone(),
+        let mut engine_lots = Vec::new();
+        let mut need = line.quantity;
+        for lot in p.lots.iter().filter(|l| l.cost_currency == line_currency) {
+            let remaining = left.entry(lot.id).or_default();
+            if need <= 0.0 || *remaining <= 0.0 {
+                continue;
+            }
+            engine_lots.push(proto::StockLot {
+                lot: lot.id.to_string(),
                 remaining: remaining.to_string(),
-                unit_price: price.clone(),
-            })
-            .collect();
-        if let Some((price, cur)) = &p.fallback
-            && cur == line_cur
-        {
+                unit_price: lot.unit_cost.clone(),
+            });
+            let take = remaining.min(need);
+            *remaining = clean(*remaining - take);
+            need = clean(need - take);
+        }
+        if let Some(price) = p.last_price(line_currency) {
             engine_lots.push(proto::StockLot {
                 lot: ESTIMATE_LOT.to_owned(),
                 remaining: line.quantity.to_string(),
-                unit_price: price.clone(),
+                unit_price: price.to_owned(),
             });
         }
         request.ingredients.push(proto::CostIngredient {

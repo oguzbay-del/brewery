@@ -1453,13 +1453,20 @@ fn measurement_issues(i: usize, m: &NewMeasurement, now: DateTime<Utc>) -> Vec<F
         ));
     }
     if let Err(e) = db::validate_measured_at(m.measured_at, now) {
-        let code = match e {
-            db::MeasuredAtError::TooOld => "too_old",
-            db::MeasuredAtError::InFuture => "in_future",
-        };
-        out.push(FieldIssue::new(format!("/items/{i}/measured_at"), code));
+        out.push(FieldIssue::new(
+            format!("/items/{i}/measured_at"),
+            measured_at_code(&e),
+        ));
     }
     out
+}
+
+/// The field error code of a time outside the accepted range.
+fn measured_at_code(e: &db::MeasuredAtError) -> &'static str {
+    match e {
+        db::MeasuredAtError::TooOld => "too_old",
+        db::MeasuredAtError::InFuture => "in_future",
+    }
 }
 
 /// Sends measurements. An item with a known `id` is not stored again, so the client can repeat the
@@ -2425,6 +2432,9 @@ pub async fn yeast_harvest_create(
         .checked_add(1)
         .filter(|_| body.source_generation >= 0)
         .ok_or_else(|| issue("/source_generation", "out_of_range"))?;
+    if let Err(e) = db::validate_measured_at(body.harvested_at, Utc::now()) {
+        return Err(issue("/harvested_at", measured_at_code(&e)));
+    }
     let mut tx = ctx.begin(&state.db).await?;
     // Yeast harvests are for Business workspaces only (owner decision, 06.12.2026).
     let mode: String = sqlx::query_scalar("SELECT mode FROM workspaces WHERE id = $1")
@@ -2477,6 +2487,8 @@ pub async fn yeast_harvest_create(
         Some(json!({"harvest_id": harvest.id})),
     )
     .await?;
+    crate::oauth::verify::audit_write(&mut tx, &ctx.identity, ws, "yeast_generation", harvest.id)
+        .await?;
     tx.commit().await?;
     Ok((StatusCode::CREATED, Json(harvest)).into_response())
 }

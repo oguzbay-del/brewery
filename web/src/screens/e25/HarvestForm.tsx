@@ -34,6 +34,7 @@ function errorKey(error: unknown): string {
   if (issue?.code === 'business_only') return 'ui.yeast.business_body';
   if (issue?.code === 'invalid_state') return 'ui.yeast.error_stage';
   if (issue?.code === 'yeast_ambiguous') return 'ui.yeast.error_choose_yeast';
+  if (issue?.field === '/harvested_at') return 'ui.yeast.error_time';
   if (issue?.field === '/strain_id') return 'ui.yeast.error_strain';
   if (issue?.field === '/parent_harvest_id') return 'ui.yeast.error_parent';
   return 'ui.yeast.save_error';

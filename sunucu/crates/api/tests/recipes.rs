@@ -1891,3 +1891,19 @@ async fn calculation_gives_the_share_of_each_fermentable(pool: PgPool) {
     assert!((f(&shares[0]["share_pct"]) - 4.5 / 4.9 * 100.0).abs() < 1e-9);
     assert!((f(&shares[1]["share_pct"]) - 0.4 / 4.9 * 100.0).abs() < 1e-9);
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn new_draft_summary_names_its_own_lines(pool: PgPool) {
+    let w = world(&pool).await;
+    let (recipe, _) = domain::published_recipe(&w, ipa()).await;
+    let r = post(&w, &format!("/recipes/{recipe}/versions"), json!({})).await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let lines = r.body["fermentables"].as_array().unwrap();
+    let shares = r.body["calc_summary"]["fermentable_shares"]
+        .as_array()
+        .unwrap();
+    assert_eq!(shares.len(), lines.len(), "{}", r.body);
+    for (share, line) in shares.iter().zip(lines) {
+        assert_eq!(share["line_id"], line["id"], "{}", r.body);
+    }
+}

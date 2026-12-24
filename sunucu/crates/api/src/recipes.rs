@@ -18,6 +18,7 @@
 
 #![allow(clippy::too_many_lines)]
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
 use axum::{
@@ -1918,6 +1919,48 @@ pub(crate) async fn store_draft_summary(
     Ok(summary)
 }
 
+/// The copied summary of a new draft names the lines of the source version. This writes the ids
+/// of the copied lines (same section and position) into it.
+async fn copy_summary_line_ids(tx: &mut PgConnection, source: Uuid, draft: Uuid) -> ApiResult<()> {
+    let summary: Option<Value> =
+        sqlx::query_scalar("SELECT calc_summary FROM recipe_versions WHERE id = $1")
+            .bind(draft)
+            .fetch_one(&mut *tx)
+            .await?;
+    let Some(mut summary) = summary else {
+        return Ok(());
+    };
+    let Some(shares) = summary
+        .get_mut("fermentable_shares")
+        .and_then(Value::as_array_mut)
+    else {
+        return Ok(());
+    };
+    let ids: HashMap<String, String> = sqlx::query_as(
+        "SELECT s.id::text, d.id::text FROM recipe_fermentables s \
+         JOIN recipe_fermentables d ON d.position = s.position AND d.recipe_version_id = $2 \
+         WHERE s.recipe_version_id = $1",
+    )
+    .bind(source)
+    .bind(draft)
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .collect();
+    for share in shares {
+        if let Some(id) = share["line_id"].as_str().and_then(|id| ids.get(id)) {
+            share["line_id"] = json!(id);
+        }
+    }
+    sqlx::query("UPDATE recipe_versions SET calc_summary = $2 WHERE id = $1")
+        .bind(draft)
+        .bind(&summary)
+        .execute(&mut *tx)
+        .await
+        .map_err(constraint_error)?;
+    Ok(())
+}
+
 /// The header fields of `h` as the version JSON names them (for a calculation before the
 /// header is written).
 fn header_json(h: &Header) -> Map<String, Value> {
@@ -2473,6 +2516,7 @@ pub async fn recipe_version_create(
         .await
         .map_err(constraint_error)?;
     }
+    copy_summary_line_ids(&mut tx, source, new_id).await?;
     sqlx::query("UPDATE recipes SET draft_version_id = $2, updated_by = $3 WHERE id = $1")
         .bind(id)
         .bind(new_id)
@@ -3374,7 +3418,7 @@ fn line_key(section: &str, l: &Value) -> String {
 }
 
 fn keyed<'a>(section: &str, rows: &'a [Value]) -> Vec<(String, &'a Value)> {
-    let mut seen: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    let mut seen: HashMap<String, usize> = HashMap::new();
     rows.iter()
         .map(|l| {
             let base = line_key(section, l);

@@ -27,11 +27,22 @@ async fn ingredient(w: &World, body: Value) -> String {
 }
 
 async fn receive(w: &World, ingredient: &str, lot: &str, kg: f64, cost: f64, day: &str) {
+    receive_in(w, ingredient, lot, kg, (cost, "USD"), day).await;
+}
+
+async fn receive_in(
+    w: &World,
+    ingredient: &str,
+    lot: &str,
+    kg: f64,
+    (cost, currency): (f64, &str),
+    day: &str,
+) {
     let r = post(
         w,
         "/stock/receipts",
         json!({"ingredient_id": ingredient, "quantity": kg, "lot_code": lot,
-               "received_on": day, "unit_cost": cost, "cost_currency": "USD"}),
+               "received_on": day, "unit_cost": cost, "cost_currency": currency}),
     )
     .await;
     assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
@@ -137,4 +148,72 @@ async fn cost_without_prices_has_no_money_values(pool: PgPool) {
         "{}",
         c.body
     );
+}
+
+/// Two hop additions of one hop share the lots, and the part without stock uses the newest price
+/// in the currency of the line.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn lines_of_one_ingredient_share_the_stock(pool: PgPool) {
+    let w = cost_world(&pool).await;
+    let citra = ingredient(
+        &w,
+        json!({"kind": "hop", "name": "Citra", "detail": {"alpha_pct": 12.0}}),
+    )
+    .await;
+    let pale = ingredient(
+        &w,
+        json!({"kind": "fermentable", "name": "Pale malt",
+               "detail": {"grain_type": "grain", "yield_pct": 80.0, "color_srm": 2.0}}),
+    )
+    .await;
+    receive(&w, &citra, "C-1", 0.05, 20.0, "2026-01-01").await;
+    receive(&w, &citra, "C-2", 0.07, 60.0, "2026-02-01").await;
+    receive(&w, &pale, "P-1", 1.0, 2.0, "2026-01-01").await;
+    receive_in(&w, &pale, "P-2", 10.0, (3.0, "EUR"), "2026-02-01").await;
+    let hop = |time: f64| {
+        json!({"ingredient_id": citra, "amount_kg": 0.05, "usage": "boil",
+               "time_min": time})
+    };
+    let r = post(
+        &w,
+        "/recipes",
+        json!({"name": "Citra IPA", "version": {
+            "kind": "all_grain", "batch_volume_l": 20.0, "boil_time_min": 60.0,
+            "efficiency_pct": 72.0,
+            "fermentables": [{"ingredient_id": pale, "amount_kg": 4.5}],
+            "hops": [hop(60.0), hop(15.0), hop(5.0)]
+        }}),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+    let version = r.body["draft_version_id"].as_str().unwrap().to_owned();
+    let c = post(&w, &format!("/recipe-versions/{version}/cost"), json!({})).await;
+    assert_eq!(c.status, StatusCode::OK, "{}", c.body);
+    let got: Vec<(&str, &str, &str, bool)> = c.body["lines"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|l| {
+            (
+                l["name"].as_str().unwrap(),
+                l["cost"].as_str().unwrap(),
+                l["missing"].as_str().unwrap(),
+                l["estimated"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    // Pale: 1 kg at 2.00 from the USD lot + 3.5 kg at 2.00 (last USD price). Citra: 0.05 at 20,
+    // 0.05 at 60, then 0.02 at 60 from the stock and 0.03 at 60 without stock.
+    assert_eq!(
+        got,
+        [
+            ("Pale malt", "9.00", "0", true),
+            ("Citra", "1.00", "0", false),
+            ("Citra", "3.00", "0", false),
+            ("Citra", "3.00", "0", true),
+        ],
+        "{}",
+        c.body
+    );
+    assert_eq!(c.body["ingredients_cost"], "16.00");
 }
