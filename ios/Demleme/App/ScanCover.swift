@@ -52,7 +52,7 @@ struct ScanCover: ViewModifier {
     private var screen: some View {
         if let scan {
             NavigationStack {
-                ScanView(store: scan, batch: batch, modules: modules)
+                ScanView(store: scan, batch: batch, modules: modules, releasesCamera: false)
                     .navigationTitle(UiText.text("scan.title"))
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
