@@ -284,15 +284,15 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
           <dl className="mash-starter__metrics">
             <div>
               <dt>{labels.viability}</dt>
-              <dd>{`${number.format(result.plan.viability_pct)} %`}</dd>
+              <dd>{`${number.format(result.plan.viability_pct)}\u00A0%`}</dd>
             </div>
             <div>
               <dt>{labels.requiredCells}</dt>
-              <dd>{`${number.format(result.plan.required_cells_billion)} ${labels.unitBillionCells}`}</dd>
+              <dd>{`${number.format(result.plan.required_cells_billion)}\u00A0${labels.unitBillionCells}`}</dd>
             </div>
             <div>
               <dt>{labels.totalDme}</dt>
-              <dd>{`${number.format(result.plan.total_dme_g)} ${labels.unitGrams}`}</dd>
+              <dd>{`${number.format(result.plan.total_dme_g)}\u00A0${labels.unitGrams}`}</dd>
             </div>
           </dl>
           {result.plan.steps.length > 0 && (
@@ -311,9 +311,9 @@ export function YeastStarter({ workspaceId, labels, locale, today }: YeastStarte
                   {result.plan.steps.map((step, index) => (
                     <tr key={index}>
                       <th scope="row">{index + 1}</th>
-                      <td>{`${number.format(step.volume_l)} ${labels.unitLitres}`}</td>
-                      <td>{`${number.format(step.dme_g)} ${labels.unitGrams}`}</td>
-                      <td>{`${number.format(step.expected_cells_billion)} ${labels.unitBillionCells}`}</td>
+                      <td>{`${number.format(step.volume_l)}\u00A0${labels.unitLitres}`}</td>
+                      <td>{`${number.format(step.dme_g)}\u00A0${labels.unitGrams}`}</td>
+                      <td>{`${number.format(step.expected_cells_billion)}\u00A0${labels.unitBillionCells}`}</td>
                     </tr>
                   ))}
                 </tbody>

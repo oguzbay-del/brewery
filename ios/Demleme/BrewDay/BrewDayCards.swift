@@ -173,7 +173,7 @@ struct BrewDayReadingsCard: View {
 
     static func value(_ reading: BrewDayMeasurement) -> String {
         let number = reading.value.formatted(.number.precision(.fractionLength(0 ... 3)))
-        return "\(number) \(BrewDayText.unit(reading.kind))"
+        return "\(number)\u{00A0}\(BrewDayText.unit(reading.kind))"
     }
 
     private func submit() async {
