@@ -405,7 +405,7 @@ private actor RequestRecorder {
 
 /// The answer of the stub transport.
 private struct StubReply: Sendable {
-    let status: HTTPResponseStatus
+    let status: HTTPResponse.Status
     let json: String
 }
 
