@@ -5,8 +5,15 @@
 
 use std::time::Duration;
 
+use billing::{
+    Source,
+    app_store_token::TokenSigner,
+    apple_sync::{AppleStoreClient, AppleSyncSettings, StoreClients},
+};
 use events::{consumer, relay};
 use tokio::sync::watch;
+
+use crate::app_store::{self, AppStoreSource};
 
 /// How long handled-event markers are kept (far beyond the stream retention).
 const PROCESSED_KEEP: Duration = Duration::from_hours(7 * 24);
@@ -40,14 +47,56 @@ fn export_store_from_env() -> Option<std::sync::Arc<dyn storage::ObjectStore>> {
     }
 }
 
+/// The App Store client, from `APPLE_IAP_KEY_PEM`, `APPLE_IAP_KEY_ID`, `APPLE_IAP_ISSUER_ID` and
+/// the settings of the transaction sync. `None` when a setting is missing.
+///
+/// # Errors
+/// A message without the key for a bad setting or a bad key.
+fn app_store_client<F>(lookup: F) -> Result<Option<AppleStoreClient<AppStoreSource>>, String>
+where
+    F: Fn(&str) -> Option<String>,
+{
+    let set = |name: &str| {
+        lookup(name)
+            .map(|v| v.trim().to_owned())
+            .filter(|v| !v.is_empty())
+    };
+    let (Some(pem), Some(key_id), Some(issuer_id)) = (
+        set("APPLE_IAP_KEY_PEM"),
+        set("APPLE_IAP_KEY_ID"),
+        set("APPLE_IAP_ISSUER_ID"),
+    ) else {
+        return Ok(None);
+    };
+    let Some(settings) = AppleSyncSettings::from_lookup(&lookup)? else {
+        return Ok(None);
+    };
+    let signer = TokenSigner::from_pem(&pem, &key_id, &issuer_id, &settings.bundle_id)?;
+    let base = if settings.environment == "Sandbox" {
+        app_store::SANDBOX_BASE
+    } else {
+        app_store::PRODUCTION_BASE
+    };
+    let source = AppStoreSource::new(base, move |now| signer.token(now))?;
+    Ok(Some(AppleStoreClient::new(settings, source)))
+}
+
 /// The store clients for the re-verification of a subscription.
 ///
-/// TODO: no store has a production client. The App Store needs a
-/// `billing::apple_sync::SignedTransactionSource` (App Store Server API) and its key; add it here
-/// with `StoreClients::with(Source::AppStore, ..)`. The web provider (Paddle) needs a read of
-/// the subscription at its API. Until then each request ends as `failed`, with the reason.
-fn store_clients() -> billing::apple_sync::StoreClients {
-    let clients = billing::apple_sync::StoreClients::default();
+/// TODO: the web provider (Paddle) has no client. It needs a read of the subscription at its
+/// API. Until then each web request ends as `failed`, with the reason.
+fn store_clients<F>(lookup: F) -> StoreClients
+where
+    F: Fn(&str) -> Option<String>,
+{
+    let mut clients = StoreClients::default();
+    match app_store_client(lookup) {
+        Ok(Some(client)) => {
+            clients = clients.with(Source::AppStore, std::sync::Arc::new(client));
+        }
+        Ok(None) => {}
+        Err(e) => tracing::error!(error = %e, "App Store client setup failed"),
+    }
     if clients.is_empty() {
         tracing::warn!("no store client; each subscription re-verification ends as failed");
     }
@@ -67,7 +116,7 @@ pub fn reverify_consumer() -> (
             &billing::apply::reverify_filter(),
         ),
         std::sync::Arc::new(billing::apply::ReverifyHandler::new(std::sync::Arc::new(
-            store_clients(),
+            store_clients(|name| std::env::var(name).ok()),
         ))),
     )
 }
@@ -257,5 +306,47 @@ pub async fn run(stop: watch::Receiver<bool>) {
     );
     if let Some(task) = export_task {
         let _ = task.await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+
+    use super::*;
+
+    const BAD_KEY: &str = "not-a-key!";
+
+    fn lookup(missing: &'static str) -> impl Fn(&str) -> Option<String> {
+        move |name| {
+            let value = match name {
+                "APPLE_IAP_KEY_PEM" => BAD_KEY,
+                "APPLE_IAP_KEY_ID" => "kid",
+                "APPLE_IAP_ISSUER_ID" => "issuer",
+                "APPLE_BUNDLE_ID" => "app.demleme",
+                _ => return None,
+            };
+            (name != missing).then(|| value.to_owned())
+        }
+    }
+
+    #[test]
+    fn a_missing_setting_gives_no_client() {
+        for missing in [
+            "APPLE_IAP_KEY_PEM",
+            "APPLE_IAP_KEY_ID",
+            "APPLE_IAP_ISSUER_ID",
+            "APPLE_BUNDLE_ID",
+        ] {
+            assert!(app_store_client(lookup(missing)).unwrap().is_none());
+            assert!(store_clients(lookup(missing)).is_empty());
+        }
+    }
+
+    #[test]
+    fn a_wrong_key_gives_an_error_without_the_key_and_no_client() {
+        let error = app_store_client(lookup("")).unwrap_err();
+        assert!(!error.contains(BAD_KEY), "{error}");
+        assert!(store_clients(lookup("")).is_empty());
     }
 }

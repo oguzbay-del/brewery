@@ -1,6 +1,7 @@
 //! `worker` service: HTTP router.
 
 pub mod account_deletion;
+pub mod app_store;
 pub mod apple_revoke;
 pub mod audit_anchor;
 pub mod background;
