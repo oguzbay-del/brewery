@@ -2259,6 +2259,13 @@ pub struct BoardBatch {
     pub next_step: Option<String>,
     /// When the next step is due.
     pub due_at: Option<DateTime<Utc>>,
+    /// Time of the last measurement of the batch (device, manual or paper). `null` when the
+    /// batch has no measurement.
+    pub last_reading_at: Option<DateTime<Utc>>,
+    /// True when the batch has a measurement and the last one is older than 24 hours (the
+    /// `stale_measurement` rule of the tank tour). The card then shows "data is old" with the
+    /// time of `last_reading_at`, without an alarm colour.
+    pub reading_stale: bool,
 }
 
 /// A stage column of the production board.
@@ -2295,6 +2302,7 @@ struct BoardRow {
     day: i32,
     next_step: Option<String>,
     due_at: Option<DateTime<Utc>>,
+    last_reading_at: Option<DateTime<Utc>>,
 }
 
 /// Filter of the production board.
@@ -2482,7 +2490,8 @@ pub async fn yeast_harvest_list(
         example = json!({"columns": [{"stage": "fermenting", "batches": [{
             "batch_id": "0192f1c07a3b7000800000000000000c", "recipe_name": "Pale Ale",
             "vessel": {"id": "0192f1c07a3b7000800000000000000e", "name": "FV-1"}, "day": 3,
-            "next_step": "Dry hop", "due_at": "2026-11-30T09:00:00Z"}]}],
+            "next_step": "Dry hop", "due_at": "2026-11-30T09:00:00Z",
+            "last_reading_at": "2026-11-29T08:20:00Z", "reading_stale": true}]}],
             "unassigned_vessels": []})))
 )]
 pub async fn production_board_get(
@@ -2545,7 +2554,10 @@ pub async fn production_board_get(
                     (SELECT max(e.occurred_at) FROM stage_events e
                      WHERE e.workspace_id = $1 AND e.batch_id = p.id),
                     p.created_at)) / 86400)::int AS day,
-                step.next_step, step.due_at
+                step.next_step, step.due_at,
+                (SELECT max(m.measured_at) FROM measurements m
+                 WHERE m.workspace_id = $1 AND m.batch_id = p.id
+                   AND m.measured_at <= now()) AS last_reading_at
          FROM picked p
          LEFT JOIN vessel_occupancies o
            ON o.workspace_id = $1 AND o.batch_id = p.id AND o.status = 'actual'
@@ -2587,6 +2599,8 @@ pub async fn production_board_get(
     .into_iter()
     .map(|(id, name)| BoardVessel { id, name })
     .collect();
+    let now = Utc::now();
+    let stale_after = Duration::hours(TOUR_STALE_HOURS);
     let mut columns: Vec<BoardColumn> = Vec::new();
     for row in rows {
         let batch = BoardBatch {
@@ -2599,6 +2613,8 @@ pub async fn production_board_get(
             day: row.day,
             next_step: row.next_step,
             due_at: row.due_at,
+            last_reading_at: row.last_reading_at,
+            reading_stale: row.last_reading_at.is_some_and(|at| now - at > stale_after),
         };
         match columns.last_mut() {
             Some(column) if column.stage == row.stage => column.batches.push(batch),

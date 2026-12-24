@@ -107,6 +107,7 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 | K55 | `grain_absorption_l_per_kg` hesapta etkisiz (spec 1,0014, varsayılan 1,04) | (1) Alanı motora bağla, BIAB sabit kalsın. (2) Alanı arayüzden kaldır | cevap (23.12.2026, sahip: "Hesaba bağla"): (1) uygulandı, #1925; motor 0.1.3 |
 | K56 | Asit malt asit yüzdesi tarif ve kütüphanede yok | (1) Varsayılan %3 kalsın, sonra alan ekle. (2) Şimdi alan ekle | kapandı: #1894 malzeme satırına `acid_pct` ekledi |
 | K57 | Ekipmansız ve verimsiz tarif taslağı (#1890, sunucu `422 /efficiency_pct`) | (1) Sunucu varsayılan %72 kullanır (BeerSmith varsayılanı, formuller/01 örneklerinin verimi); gönderilen değer ve ekipman değeri önce gelir. (2) Bugünkü gibi `422` | kapandı (2026-12-23, sahibin tam yetkisiyle önerilen seçenek): (1) uygulandı |
+| K58 | #1878 pano son okuma ve malt payı tanımı | (1) Son okuma: partinin bütün ölçümlerinin (cihaz, elle, kâğıt) en yenisi; `reading_stale` tank turu kuralıyla (24 saat) sunucuda, ölçümü olmayan parti eski sayılmaz. Malt payı: bütün fermente edilebilir satırların ağırlık payı (01 §8.3 `A/TOT_GRAINS`), motorda (07 §9), motor sürümü 0.1.2. (2) Yalnız cihaz ölçümü; payı istemci hesaplar | otomatik kabul (23.12.2026, tam yetki)
 
 ## 2026-12-22: Owner decision (Oğuz): "From your agent" box on Home
 

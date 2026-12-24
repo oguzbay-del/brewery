@@ -2036,6 +2036,11 @@ async fn production_board_groups_by_stage_and_splits_vessels(pool: PgPool) {
     } else {
         step_name
     };
+    // The last measurement is 30 hours old: the board marks it as stale (24-hour rule).
+    let old_reading = (Utc::now() - chrono::Duration::hours(30)).to_rfc3339();
+    let last_reading = (Utc::now() - chrono::Duration::hours(26)).to_rfc3339();
+    tour_measure(&pool, w.ws, fermenting, "temp_c", 19.5, &old_reading).await;
+    tour_measure(&pool, w.ws, fermenting, "sg", 1.020, &last_reading).await;
 
     let r = get(&w, "/production/board").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
@@ -2051,6 +2056,8 @@ async fn production_board_groups_by_stage_and_splits_vessels(pool: PgPool) {
     assert_eq!(planned_rows[0]["vessel"], Value::Null);
     assert_eq!(planned_rows[0]["recipe_name"], "House IPA");
     assert_eq!(planned_rows[0]["day"], 0);
+    assert_eq!(planned_rows[0]["last_reading_at"], Value::Null);
+    assert_eq!(planned_rows[0]["reading_stale"], false);
     let split = columns[1]["batches"].as_array().unwrap();
     assert_eq!(split.len(), 2, "{}", r.body);
     assert_eq!(split[0]["batch_id"], json!(fermenting));
@@ -2059,6 +2066,18 @@ async fn production_board_groups_by_stage_and_splits_vessels(pool: PgPool) {
     assert_eq!(split[1]["vessel"], json!({"id": fv2, "name": "FV-2"}));
     assert_eq!(split[0]["day"], 3);
     assert_eq!(split[0]["next_step"], json!(expected_step));
+    let at = split[0]["last_reading_at"]
+        .as_str()
+        .map(|s| s.parse::<chrono::DateTime<Utc>>().unwrap())
+        .unwrap();
+    let expected_at = last_reading.parse::<chrono::DateTime<Utc>>().unwrap();
+    assert!(
+        (at - expected_at).num_milliseconds().abs() < 1,
+        "{}",
+        r.body
+    );
+    assert_eq!(split[0]["reading_stale"], true);
+    assert_eq!(split[1]["reading_stale"], true);
     assert_eq!(
         split[0]["due_at"]
             .as_str()
@@ -2077,10 +2096,14 @@ async fn production_board_groups_by_stage_and_splits_vessels(pool: PgPool) {
         .execute(&pool)
         .await
         .unwrap();
+    // A new measurement makes the data fresh again.
+    let fresh = (Utc::now() - chrono::Duration::hours(1)).to_rfc3339();
+    tour_measure(&pool, w.ws, fermenting, "temp_c", 19.0, &fresh).await;
     let r = get(&w, "/production/board?status=fermenting").await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
     let rows = r.body["columns"][0]["batches"].as_array().unwrap();
     assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["reading_stale"], false, "{}", r.body);
     assert_eq!(rows[0]["next_step"], Value::Null);
     assert_eq!(rows[0]["due_at"], Value::Null);
 
