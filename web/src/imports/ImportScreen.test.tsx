@@ -139,7 +139,7 @@ describe('ImportScreen', () => {
     expect(screen.getByRole('status').textContent).toBe('Uploading…');
   });
 
-  it('lists the unmatched lines with the reason reported by the server', async () => {
+  it('lists the import warnings with the reason reported by the server', async () => {
     api.createImport.mockResolvedValue(preview);
     renderScreen();
 
@@ -149,7 +149,7 @@ describe('ImportScreen', () => {
     expect(await screen.findByText('unknown fermentable: Mystery malt')).toBeTruthy();
   });
 
-  it('shows an empty message when nothing is unmatched', async () => {
+  it('shows an empty message without import warnings', async () => {
     api.createImport.mockResolvedValue({
       ...preview,
       warnings: [],
@@ -160,7 +160,7 @@ describe('ImportScreen', () => {
     chooseFile();
     submit();
 
-    expect(await screen.findByText('No unmatched lines.')).toBeTruthy();
+    expect(await screen.findByText('No import warnings.')).toBeTruthy();
   });
 
   it('applies the import and shows the done state', async () => {
