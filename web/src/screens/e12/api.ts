@@ -57,3 +57,27 @@ export function calculateWater(
     signal,
   });
 }
+
+/** Request of `tool_profile_match`. The contract types it as a free object. */
+export interface ProfileMatchRequest {
+  kind: string;
+  waters: { amount_l: number; ph: number; ions: Record<string, number> }[];
+  target: Record<string, number>;
+  volumes: { mash_water_l: number; sparge_l: number };
+  excluded: string[];
+  combine_salts: boolean;
+}
+
+export interface ProfileMatchResponse {
+  mash?: { salt: string; amount_g: number }[];
+  sparge?: { salt: string; amount_g: number }[];
+  best_fit?: Record<string, number> | null;
+}
+
+/** `tool_profile_match`: the server finds the salt amounts for the target water. */
+export function matchWaterProfile(
+  workspaceId: string,
+  body: ProfileMatchRequest,
+): Promise<ProfileMatchResponse> {
+  return apiFetch(`${base(workspaceId)}/tools/profile-match`, { method: 'POST', body });
+}

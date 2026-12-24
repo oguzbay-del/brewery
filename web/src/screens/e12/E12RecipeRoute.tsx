@@ -14,6 +14,7 @@ import {
   type WaterVersion,
 } from './recipeApi';
 import { e12Locale, e12Text, type E12Text } from './text';
+import { WaterMatch } from './WaterMatch';
 
 /** Screen salt id and the recipe water addition agent. */
 const SALT_AGENTS = {
@@ -24,6 +25,7 @@ const SALT_AGENTS = {
   baking_soda: 'baking_soda',
   chalk: 'chalk',
   magnesium_chloride: 'magnesium_chloride',
+  pickling_lime: 'slaked_lime',
 } as const;
 type SaltId = keyof typeof SALT_AGENTS;
 const SALT_IDS = Object.keys(SALT_AGENTS) as SaltId[];
@@ -390,6 +392,21 @@ export function E12RecipeRoute({ workspaceId, versionId, canWrite }: E12RecipeRo
       }
       calculateLabel={text.save}
       onCalculate={onSave}
+      match={
+        ready && !readOnly ? (
+          <WaterMatch
+            workspaceId={workspaceId}
+            profiles={profiles}
+            sourceId={form.profileId}
+            salts={form.salts}
+            onApply={(salts) => {
+              setForm((current) => ({ ...current, salts }));
+              // The shown figures belong to the stored salts, not to the new ones.
+              setProfile(null);
+            }}
+          />
+        ) : undefined
+      }
       isCalculating={busy}
       resultsLegend={text.results}
       matchLabel={text.matchLabel}
