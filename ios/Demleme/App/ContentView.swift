@@ -16,6 +16,8 @@ struct ContentView: View {
     @State private var signInStore: AccountAccessStore?
     /// The screen that a `gristora` link opened (Live Activity tap).
     @State private var deepLink: DeepLink?
+    /// E64: the invitation of a `/invite` universal link.
+    @State private var invitation: InvitationLink?
     /// True while the server reads a sign-in link, so that one link is not sent twice.
     @State private var isVerifyingLink = false
 
@@ -102,17 +104,18 @@ struct ContentView: View {
         // The e-mail sign-in link opens the app as a universal link (E62).
         .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
             guard let url = activity.webpageURL else { return }
-            openSignInLink(url)
+            openWebLink(url)
         }
         // The app URL scheme. SwiftUI can also send a universal link here.
         .onOpenURL(perform: openURL)
         .modifier(DeepLinkCover(live: live, link: $deepLink))
+        .modifier(InvitationCover(api: live?.api, link: $invitation, isSignedOut: needsSignIn, onAccepted: signedIn))
     }
 
     /// An unknown URL does nothing.
     private func openURL(_ url: URL) {
         guard let link = DeepLink(url: url) else {
-            openSignInLink(url)
+            openWebLink(url)
             return
         }
         if !BrewDayPresence.isOpen(link) { deepLink = link }
@@ -296,6 +299,17 @@ struct ContentView: View {
         }
     }
 
+}
+
+extension ContentView {
+    /// A universal link of a server mail: an invitation (E64) or an e-mail sign-in (E62).
+    private func openWebLink(_ url: URL) {
+        if let link = InvitationLink(url: url, domain: SignInLink.domain()) {
+            invitation = link
+        } else {
+            openSignInLink(url)
+        }
+    }
 }
 
 #Preview {
