@@ -275,6 +275,11 @@ pub struct LinkIdentityRequest {
     /// E-mail: the token from the mailed link.
     #[serde(default)]
     pub token: Option<String>,
+    /// E-mail: the address that the user asked the link for. When the address of the token is a
+    /// different one, the request fails (`422`, `/expected_email` `email_mismatch`) and nothing
+    /// is linked. The token is used up.
+    #[serde(default)]
+    pub expected_email: Option<String>,
 }
 
 /// A sign-in method of the user.
@@ -1280,7 +1285,15 @@ pub async fn identity_link(
                 .token
                 .as_deref()
                 .ok_or_else(|| invalid("/token", "required"))?;
-            svc.verify_email_token(token).await?
+            let claim = svc.verify_email_token(token).await?;
+            // A link from another person must not become a sign-in method of this account.
+            // The check is before each write; the address is not logged.
+            if let Some(expected) = &req.expected_email
+                && normalize_email(expected).as_deref() != Some(claim.subject.as_str())
+            {
+                return Err(invalid("/expected_email", "email_mismatch"));
+            }
+            claim
         }
         _ => return Err(invalid("/provider", "unsupported_provider")),
     };

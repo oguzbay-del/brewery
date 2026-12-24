@@ -5937,6 +5937,13 @@
       "LinkIdentityRequest": {
         "description": "Body of `POST /v1/me/identities`.",
         "properties": {
+          "expected_email": {
+            "description": "E-mail: the address that the user asked the link for. When the address of the token is a\ndifferent one, the request fails (`422`, `/expected_email` `email_mismatch`) and nothing\nis linked. The token is used up.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "id_token": {
             "description": "Apple and Google: the fresh ID token.",
             "type": [

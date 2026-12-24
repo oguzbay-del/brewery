@@ -51,7 +51,8 @@ private actor AppleSignInFake: AccountAccessService {
         provider _: String,
         idToken _: String?,
         nonce _: String?,
-        emailToken _: String?
+        emailToken _: String?,
+        expectedEmail _: String?
     ) async throws -> AccountIdentity {
         throw AccountAccessServiceError.unreadableResponse
     }
@@ -73,7 +74,8 @@ private struct OldFake: AccountAccessService {
         provider _: String,
         idToken _: String?,
         nonce _: String?,
-        emailToken _: String?
+        emailToken _: String?,
+        expectedEmail _: String?
     ) async throws -> AccountIdentity {
         throw AccountAccessServiceError.unreadableResponse
     }

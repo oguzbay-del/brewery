@@ -102,7 +102,8 @@ private struct LinkService: AccountAccessService {
         provider _: String,
         idToken _: String?,
         nonce _: String?,
-        emailToken _: String?
+        emailToken _: String?,
+        expectedEmail _: String?
     ) async throws -> AccountIdentity { throw AccountAccessServiceError.unsupported }
     func unlinkIdentity(id _: UUID) async throws {}
     func listPasskeys() async throws -> [AccountPasskey] { [] }

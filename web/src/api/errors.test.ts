@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError } from './errors';
+import { ApiError, apiErrorFromResponse, moduleErrorKind, StaleVersionError } from './errors';
 import type { ApiFieldIssue, ApiProblem } from './errors';
 
 vi.mock('./client', () => ({ apiFetch: vi.fn() }));
@@ -66,5 +66,100 @@ describe('ApiError construction', () => {
     const error = new ApiError(404, makeProblem());
     expect(error.name).toBe('ApiError');
     expect(error.message).toBe('HTTP 404 (not_found)');
+  });
+});
+
+describe('apiErrorFromResponse', () => {
+  it('extracts problem body and requestId from a 404 response', async () => {
+    const response = new Response(
+      JSON.stringify({
+        code: 'not_found',
+        status: 404,
+        title: 'Not found',
+        type: 'about:blank',
+        request_id: 'req-42',
+      }),
+      { status: 404, headers: { 'x-request-id': 'req-42' } },
+    );
+    const error = await apiErrorFromResponse(response);
+    expect(error.status).toBe(404);
+    expect(error.code).toBe('not_found');
+    expect(error.requestId).toBe('req-42');
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).not.toBeInstanceOf(StaleVersionError);
+  });
+
+  it('extracts field errors from a validation response', async () => {
+    const response = new Response(
+      JSON.stringify({
+        code: 'validation_failed',
+        status: 422,
+        title: 'Validation failed',
+        type: 'about:blank',
+        errors: [
+          { field: 'name', description: 'is required' },
+          { field: 'amount', description: 'is negative' },
+        ],
+      }),
+      { status: 422 },
+    );
+    const error = await apiErrorFromResponse(response);
+    expect(error.code).toBe('validation_failed');
+    expect(error.errors).toEqual([
+      { field: 'name', description: 'is required' },
+      { field: 'amount', description: 'is negative' },
+    ]);
+  });
+
+  it('handles a non-JSON body by producing an error with empty errors', async () => {
+    const response = new Response('Internal Server Error', {
+      status: 500,
+      headers: { 'x-request-id': 'req-err' },
+    });
+    const error = await apiErrorFromResponse(response);
+    expect(error.status).toBe(500);
+    expect(error.code).toBe('internal');
+    expect(error.errors).toEqual([]);
+    expect(error.problem).toBeNull();
+    expect(error.requestId).toBe('req-err');
+  });
+
+  it('returns a StaleVersionError for a 412 response', async () => {
+    const response = new Response(
+      JSON.stringify({
+        code: 'stale_version',
+        status: 412,
+        title: 'Precondition failed',
+        type: 'about:blank',
+        current: { conflicting_fields: ['name'] },
+      }),
+      { status: 412, headers: { 'x-request-id': 'req-412' } },
+    );
+    const error = await apiErrorFromResponse(response);
+    expect(error).toBeInstanceOf(StaleVersionError);
+    expect(error.status).toBe(412);
+    expect(error.requestId).toBe('req-412');
+  });
+});
+
+describe('moduleErrorKind', () => {
+  it('returns disabled for a 403 module_disabled error', () => {
+    const error = new ApiError(403, makeProblem({ code: 'module_disabled' }));
+    expect(moduleErrorKind(error)).toBe('disabled');
+  });
+
+  it('returns read_only for a 403 module_read_only error', () => {
+    const error = new ApiError(403, makeProblem({ code: 'module_read_only' }));
+    expect(moduleErrorKind(error)).toBe('read_only');
+  });
+
+  it('returns null for a 403 with an unrelated code', () => {
+    const error = new ApiError(403, makeProblem({ code: 'forbidden' }));
+    expect(moduleErrorKind(error)).toBeNull();
+  });
+
+  it('returns null for a non-403 error', () => {
+    const error = new ApiError(404, makeProblem({ code: 'not_found' }));
+    expect(moduleErrorKind(error)).toBeNull();
   });
 });

@@ -62,9 +62,8 @@ struct CalibrationSnapshot: Sendable, Equatable {
 
 /// The server operations that the calibration screen uses.
 ///
-/// A live implementation calls the `equipment_calibrate` operation to read the
-/// profile and the suggestions. It calls the `measurement_create` operation
-/// when the user applies a suggestion. The server does all calculations.
+/// The live implementation calls `equipment_calibrate` for the brewhouse yield of the
+/// measured brews. It applies nothing. The server does all calculations.
 protocol CalibrationServicing: Sendable {
     func snapshot(equipmentID: String) async throws -> CalibrationSnapshot
     func apply(

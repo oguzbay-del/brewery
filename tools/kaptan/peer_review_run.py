@@ -149,6 +149,10 @@ def build_snapshot(pr, source_issue, control_issue, comments, repository):
     }, int(match[2])
 
 
+# The one provider error that the public comment names. It is a fixed text of review_transport.
+OUTPUT_LIMIT = "Provider output limit reached."
+
+
 def render_comment(head, provider, state, findings=None, reason=None):
     """Render the one public comment. Never approves, never mentions a user."""
     lines = [marker(head, provider, state), ""]
@@ -237,10 +241,13 @@ def cmd_render(args):
         try:
             result = _read_json(directory / "result.json")
             changed = {k: set(v) for k, v in _read_json(directory / "changed_lines.json").items()}
-            if "error" in result:
+            if result.get("error") == OUTPUT_LIMIT:
+                state, reason = "failed", OUTPUT_LIMIT
+            elif "error" in result:
                 raise ReviewError("provider step reported an error")
-            findings = parse_findings(json.dumps({"findings": result["findings"]}), changed)
-        except (ReviewError, KeyError, TypeError, ValueError, OSError):
+            else:
+                findings = parse_findings(json.dumps({"findings": result["findings"]}), changed)
+        except (ReviewError, AttributeError, KeyError, TypeError, ValueError, OSError):
             state, reason = "failed", "Provider result missing or invalid."
     Path(args["out"]).write_text(render_comment(head, provider, state, findings, reason), encoding="utf-8")
     print("state=" + state)

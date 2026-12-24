@@ -7,6 +7,7 @@ struct PhoneCompactScreen: View {
     var e17Loader: PhoneE17IngredientLoading?
     var onCompleteTodayTask: ((PhoneCompactAction) async throws -> Void)?
     var e12Loader: (any PhoneE12WaterLoading)?
+    var calibration: CalibrationSuggestionModel?
 
     var body: some View {
         if presentation.screen == .e12, let e12Loader {
@@ -22,7 +23,8 @@ struct PhoneCompactScreen: View {
                     fields: e15Fields,
                     actions: presentation.permittedActions
                 ),
-                onAction: onAction
+                onAction: onAction,
+                calibration: calibration
             )
         } else if presentation.screen == .e20 {
             PhoneE20CompactView(presentation: presentation)

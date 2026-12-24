@@ -54,7 +54,8 @@ private actor StubAccountAccessService: AccountAccessService {
         provider _: String,
         idToken _: String?,
         nonce _: String?,
-        emailToken _: String?
+        emailToken _: String?,
+        expectedEmail _: String?
     ) async throws -> AccountIdentity {
         throw AccountAccessServiceError.unreadableResponse
     }
@@ -140,6 +141,10 @@ struct AccountAccessStoreTests {
 
         #expect(verified)
         #expect(store.signInResult?.conflictingProviders == ["apple"])
+        // The app tells the user after the sign-in screen is gone, until the user closes it.
+        #expect(store.accountHint == ["apple"])
+        store.dismissAccountHint()
+        #expect(store.accountHint == nil)
     }
 
     @Test func expiredLinkTokenIsRejectedAsUnauthenticated() async {
@@ -204,6 +209,20 @@ struct AccountAccessStoreTests {
 
         #expect(!removed)
         #expect(store.identities == [onlyIdentity])
+    }
+
+    @Test func unlinkWithAnOldSessionAsksForANewSignIn() async {
+        let service = StubAccountAccessService()
+        let store = AccountAccessStore(service: service)
+        await store.loadMethods()
+        await service.setFailure(APIError.problem(code: "step_up_required", status: 403, requestId: nil, title: nil))
+
+        let removed = await store.unlink(store.identities[0])
+
+        #expect(!removed)
+        #expect(store.needsRecentSignIn)
+        #expect(store.failure == nil)
+        #expect(store.identities.count == 2)
     }
 
     @Test func stepUpFailureMapsToForbidden() async {

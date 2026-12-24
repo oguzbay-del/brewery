@@ -133,6 +133,37 @@ struct RecipeFigure: Identifiable, Equatable, Sendable {
     }
 }
 
+/// The server calculation of a version: the figures and the share of each fermentable line.
+struct RecipeCalculation: Equatable, Sendable {
+    let figures: [RecipeFigure]
+    /// Share of each fermentable line in the grain bill, by line id. A missing field gives no shares.
+    let fermentableShares: [String: Double]
+
+    init(figures: [RecipeFigure], fermentableShares: [String: Double]) {
+        self.figures = figures
+        self.fermentableShares = fermentableShares
+    }
+
+    /// Reads a calculation summary (`recipe_version_calculate` or the stored `calc_summary`).
+    init(summary: [String: Any]) {
+        self.figures = RecipeFigure.list(from: summary)
+        self.fermentableShares = Self.shares(from: summary["fermentable_shares"])
+    }
+
+    /// Reads `fermentable_shares`: objects with `line_id` and `share_pct`.
+    static func shares(from value: Any?) -> [String: Double] {
+        guard let rows = value as? [[String: Any]] else { return [:] }
+        var shares: [String: Double] = [:]
+        for row in rows {
+            guard let lineID = row["line_id"] as? String,
+                  let share = RecipeJSON.number(row["share_pct"])
+            else { continue }
+            shares[lineID] = share
+        }
+        return shares
+    }
+}
+
 /// One recipe version as the editor needs it.
 struct RecipeVersionDocument: Equatable, Sendable {
     let id: String
@@ -147,6 +178,8 @@ struct RecipeVersionDocument: Equatable, Sendable {
     let lines: [RecipeLineSection: [RecipeLine]]
     /// `calc_summary` of a published version. A draft has none.
     let storedFigures: [RecipeFigure]
+    /// Share of each fermentable line in the grain bill, by line id. Empty when the field is missing.
+    var fermentableShares: [String: Double] = [:]
     /// `style_id` of the version, if a style is set.
     var styleID: String?
 
@@ -159,6 +192,7 @@ struct RecipeVersionDocument: Equatable, Sendable {
         else {
             throw RecipeEditorServiceError.unreadableResponse
         }
+        let calculation = RecipeCalculation(summary: object["calc_summary"] as? [String: Any] ?? [:])
         var lines: [RecipeLineSection: [RecipeLine]] = [:]
         for section in RecipeLineSection.allCases {
             let rows = object[section.rawValue] as? [[String: Any]] ?? []
@@ -175,7 +209,8 @@ struct RecipeVersionDocument: Equatable, Sendable {
             efficiencyPct: RecipeJSON.number(object["efficiency_pct"]),
             etag: etag ?? version.map { "\"\($0)\"" } ?? "*",
             lines: lines,
-            storedFigures: RecipeFigure.list(from: object["calc_summary"] as? [String: Any] ?? [:]),
+            storedFigures: calculation.figures,
+            fermentableShares: calculation.fermentableShares,
             styleID: object["style_id"] as? String
         )
     }

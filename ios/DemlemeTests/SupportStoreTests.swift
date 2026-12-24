@@ -150,6 +150,16 @@ struct SupportStoreTests {
         #expect(store.detail == first)
     }
 
+    @Test func loadWithoutRequestsIsTheEmptyState() async {
+        let store = SupportStore(service: StubSupportService())
+
+        await store.load()
+
+        #expect(store.phase == .empty)
+        #expect(store.selectedRequestID == nil)
+        #expect(store.detail == nil)
+    }
+
     @Test func loadMapsUnauthenticatedSecurityState() async {
         let service = StubSupportService()
         await service.setErrors(

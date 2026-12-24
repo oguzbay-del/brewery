@@ -1732,6 +1732,36 @@ async fn linking_needs_step_up_and_does_not_refresh_the_sign_in_time(pool: PgPoo
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn an_email_link_is_refused_when_its_address_is_not_the_expected_one(pool: PgPool) {
+    let w = world(&pool).await;
+    let session = token_of(&apple(&w, "apple-expected", "ios", |_| {}).await);
+    let b = bearer(&session);
+    let h = [(b[0].0, b[0].1.as_str())];
+    let own = unique_email();
+    let other = unique_email();
+
+    // The link of another address: nothing is written and the session stays.
+    let mail_token = email_token(&w, &other).await;
+    let body = json!({"provider": "email", "token": mail_token, "expected_email": own});
+    let r = call(&w, "POST", "/v1/me/identities", &h, Some(body)).await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{:?}", r.body);
+    assert_eq!(r.body["errors"][0]["field"], "/expected_email");
+    assert_eq!(r.body["errors"][0]["code"], "email_mismatch");
+    let ids = get_as(&w, "/v1/me/identities", &session).await;
+    assert_eq!(ids.status, StatusCode::OK, "the session must stay valid");
+    assert_eq!(ids.body["items"].as_array().unwrap().len(), 1);
+
+    // The same address in another letter case matches.
+    let mail_token = email_token(&w, &own).await;
+    let typed = format!("  {} ", own.to_uppercase());
+    let body = json!({"provider": "email", "token": mail_token, "expected_email": typed});
+    let linked = call(&w, "POST", "/v1/me/identities", &h, Some(body)).await;
+    assert_eq!(linked.status, StatusCode::OK, "{:?}", linked.body);
+    let ids = get_as(&w, "/v1/me/identities", &token_of(&linked)).await;
+    assert_eq!(ids.body["items"].as_array().unwrap().len(), 2);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn an_email_identity_can_be_linked_and_removal_has_guards(pool: PgPool) {
     let w = world(&pool).await;
     let token = token_of(&apple(&w, "apple-1", "ios", |_| {}).await);

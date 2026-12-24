@@ -4,7 +4,7 @@ const request = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 
 vi.mock('../../api/client', () => request);
 
-import { createMeasurement, listMeasurements } from './api';
+import { createMeasurement, createMeasurements, listMeasurements } from './api';
 
 beforeEach(() => request.apiFetch.mockReset());
 
@@ -42,6 +42,54 @@ describe('fermentation measurement API', () => {
     expect(request.apiFetch).toHaveBeenCalledWith(
       '/v1/workspaces/workspace-1/batches/batch-1/measurements',
       { method: 'POST', body: { items: [measurement] }, signal },
+    );
+  });
+});
+
+describe('createMeasurements', () => {
+  it('sends a POST with the correct path and multiple items in the body', async () => {
+    const signal = new AbortController().signal;
+    const items = [
+      {
+        id: 'm-1',
+        kind: 'sg' as const,
+        value: 1.05,
+        measured_at: '2026-11-30T12:00:00.000Z',
+        source: 'manual' as const,
+      },
+      {
+        id: 'm-2',
+        kind: 'temp_c' as const,
+        value: 20.1,
+        measured_at: '2026-11-30T12:05:00.000Z',
+        source: 'manual' as const,
+      },
+    ];
+    request.apiFetch.mockResolvedValue({});
+
+    await createMeasurements('ws-1', 'batch-1', items, signal);
+
+    expect(request.apiFetch).toHaveBeenCalledWith(
+      '/v1/workspaces/ws-1/batches/batch-1/measurements',
+      { method: 'POST', body: { items }, signal },
+    );
+  });
+
+  it('propagates a server refusal', async () => {
+    const signal = new AbortController().signal;
+    const items = [
+      {
+        id: 'm-1',
+        kind: 'sg' as const,
+        value: 1.05,
+        measured_at: '2026-11-30T12:00:00.000Z',
+        source: 'manual' as const,
+      },
+    ];
+    request.apiFetch.mockRejectedValueOnce(new Error('422 Unprocessable Entity'));
+
+    await expect(createMeasurements('ws-1', 'batch-1', items, signal)).rejects.toThrow(
+      '422 Unprocessable Entity',
     );
   });
 });

@@ -5,6 +5,8 @@ import SwiftUI
 struct BatchScanView: View {
     let store: BatchScanStore
     let modules: ModulesStore
+    /// See `ScanView.releasesCamera`.
+    var releasesCamera = true
     @State private var cameraOn = false
 
     var body: some View {
@@ -41,6 +43,9 @@ struct BatchScanView: View {
                 .textFieldStyle(.roundedBorder)
             submit
             result
+        }
+        .onChange(of: ScanLaunch.shared.isPending) { _, isPending in
+            if isPending, releasesCamera { cameraOn = false }
         }
     }
 

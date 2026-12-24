@@ -125,6 +125,7 @@ public struct APIHeadersMiddleware: ClientMiddleware {
     /// session ended.
     public static func endSavedSession(token: String) {
         if KeychainSessionTokenStore.shared.clear(ifToken: token) {
+            KeychainEmailLinkRequestStore.shared.clear()
             SessionMonitor.tokenCleared()
         }
     }

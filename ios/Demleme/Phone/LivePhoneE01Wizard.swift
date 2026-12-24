@@ -110,7 +110,7 @@ final class LivePhoneE01Wizard {
             } else {
                 versionID = try await editor.startDraft(recipeID: header.id).id
             }
-            return try await editor.calculate(versionID: versionID)
+            return try await editor.calculate(versionID: versionID).figures
         } catch {
             return []
         }

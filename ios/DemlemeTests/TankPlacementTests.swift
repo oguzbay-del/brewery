@@ -155,7 +155,7 @@ struct TankMergeTests {
         await store.load()
         await store.transfer(from: vesselID, to: targetID, amountL: 10, kind: .merge)
         #expect(store.notice?.isFinal == false)
-        await store.transfer(from: vesselID, to: targetID, amountL: 10, kind: .merge)
+        await store.transfer(from: vesselID, to: targetID, amountL: 10, kind: .merge, repeating: .retry)
 
         let sent = await transport.requests("vessels_transfer")
         #expect(sent.count == 2)
@@ -172,13 +172,40 @@ struct TankMergeTests {
         await transport.answer("vessels_transfer", status: 409, json: refusal("recipe_version_mismatch"))
         await store.transfer(from: vesselID, to: targetID, amountL: 12, kind: .merge)
         await transport.answer("vessels_transfer", status: 201, json: transferred)
-        await store.transfer(from: vesselID, to: targetID, amountL: 10, kind: .merge)
+        await store.transfer(from: vesselID, to: targetID, amountL: 10, kind: .merge, repeating: .retry)
 
         let sent = await transport.requests("vessels_transfer")
         try #require(sent.count == 3)
         #expect(sent[0].headers[keyHeader] == sent[2].headers[keyHeader])
         #expect(sent[0].body == sent[2].body)
         #expect(sent[1].headers[keyHeader] != sent[0].headers[keyHeader])
+    }
+
+    @Test @MainActor func anEqualMergeAfterALostAnswerAsksAndCanBeANewMovement() async throws {
+        let transport = makeTransport()
+        var second = 0.0
+        let store = IPadE39VesselMoveStore(service: makeService(transport), now: {
+            second += 1
+            return time.addingTimeInterval(second)
+        })
+        await store.load()
+        await transport.answer("vessels_transfer", status: 500, json: "{}")
+        await store.transfer(from: vesselID, to: targetID, amountL: 10, kind: .merge)
+        await transport.answer("vessels_transfer", status: 201, json: transferred)
+        await store.transfer(from: vesselID, to: targetID, amountL: 10, kind: .merge)
+
+        let asked = try #require(store.repeatQuestion)
+        #expect(asked.amountL == 10)
+        let first = await transport.requests("vessels_transfer")
+        #expect(first.count == 1)
+
+        await store.transfer(from: vesselID, to: targetID, amountL: 10, kind: .merge, repeating: .newMovement)
+
+        let sent = await transport.requests("vessels_transfer")
+        try #require(sent.count == 2)
+        #expect(sent[0].headers[keyHeader] != sent[1].headers[keyHeader])
+        #expect(sent[0].body != sent[1].body)
+        #expect(store.repeatQuestion == nil)
     }
 
     @Test @MainActor func aRefusedMergeKeepsTheFormAndReadsTheTanksAgain() async {

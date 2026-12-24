@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { adjustRecipeVersion, linesWithProposedAmounts, saveProposedAmounts } from './api';
+import {
+  adjustRecipeVersion,
+  calculateVersion,
+  getVersionWithEtag,
+  linesWithProposedAmounts,
+  saveProposedAmounts,
+} from './api';
 import type { AdjustResult } from './api';
 
 let fetchMock: ReturnType<typeof vi.fn>;
@@ -105,5 +111,40 @@ describe('target adjust api', () => {
       saveProposedAmounts('w', 'v', { version: {}, etag: null }, result),
     ).rejects.toThrow();
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('recipe version request api', () => {
+  it('getVersionWithEtag sends GET to the version path and returns the etag header', async () => {
+    const body = { status: 'draft', fermentables: [] };
+    fetchMock.mockResolvedValue(jsonResponse(body, { etag: '"v7"' }));
+    const answer = await getVersionWithEtag('w 1', 'v');
+    const { url, init } = call(0);
+    expect(url).toContain('/v1/workspaces/w%201/recipe-versions/v');
+    expect(url).not.toContain('/adjust');
+    expect(url).not.toContain('/calculate');
+    expect(init.method).toBe('GET');
+    expect(answer.etag).toBe('"v7"');
+    expect(answer.version).toEqual(body);
+  });
+
+  it('getVersionWithEtag propagates a server error', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('not found'));
+    await expect(getVersionWithEtag('w', 'bad')).rejects.toThrow('not found');
+  });
+
+  it('calculateVersion posts to the calculate path and returns the summary', async () => {
+    const summary = { og_sg: 1.05, abv_pct: 5 };
+    fetchMock.mockResolvedValue(jsonResponse(summary));
+    const answer = await calculateVersion('w', 'v');
+    const { url, init } = call(0);
+    expect(url).toContain('/v1/workspaces/w/recipe-versions/v/calculate');
+    expect(init.method).toBe('POST');
+    expect(answer).toEqual(summary);
+  });
+
+  it('calculateVersion propagates a server error', async () => {
+    fetchMock.mockRejectedValueOnce(new Error('server error'));
+    await expect(calculateVersion('w', 'v')).rejects.toThrow('server error');
   });
 });

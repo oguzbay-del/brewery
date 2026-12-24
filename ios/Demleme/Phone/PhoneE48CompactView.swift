@@ -2,7 +2,8 @@ import SwiftUI
 
 /// E48 (pane-ac) on iPhone: the account session list with sign-out of a session, and the
 /// link to the account deletion (owner decision of 24.12.2026; it replaces a part of K34).
-/// The e-mail link, provider and passkey sections are hidden on iPhone (owner, 15.12.2026).
+/// E48 shows the sessions only. The sign-in methods (e-mail link, providers, passkeys) are in the
+/// separate E62 row (plan › iPhone kapsamı: "ilk açılış, giriş, hesap"; #1329, K64).
 /// The view decodes and shows server data only. `me_sessions_list` and
 /// `me_session_revoke` run through `AccountAccessStore.live(api:)`.
 struct PhoneE48CompactView: View {

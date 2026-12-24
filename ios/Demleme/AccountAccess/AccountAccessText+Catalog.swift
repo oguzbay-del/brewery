@@ -29,7 +29,8 @@ extension AccountAccessText {
             signOut: text("sign_out"),
             currentSession: text("session_current"),
             ceremonyFailed: text("error_ceremony"),
-            signInAgain: text("error_step_up")
+            signInAgain: text("error_step_up"),
+            linkAddHint: text("link_add_hint")
         )
     }
 

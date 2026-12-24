@@ -20,7 +20,7 @@ protocol RecipeEditorService: Sendable {
     /// New amounts for a target (`recipe_version_adjust`). The server saves nothing.
     func adjust(versionID: String, target: RecipeAdjustTarget, value: Double) async throws -> RecipeAdjustment
     /// Server calculation of a version (`recipe_version_calculate`).
-    func calculate(versionID: String) async throws -> [RecipeFigure]
+    func calculate(versionID: String) async throws -> RecipeCalculation
     /// Library ingredients of one kind whose name contains `query` (`ingredient_list`).
     func ingredients(kind: String, query: String) async throws -> [RecipeIngredientOption]
 }
@@ -141,7 +141,7 @@ struct LiveRecipeEditorService: RecipeEditorService {
         return try RecipeAdjustment.decode(response.data)
     }
 
-    func calculate(versionID: String) async throws -> [RecipeFigure] {
+    func calculate(versionID: String) async throws -> RecipeCalculation {
         let workspaceID = try await requireWorkspace()
         let response = try await capture {
             let output = try await api.client.recipe_version_calculate(
@@ -152,7 +152,7 @@ struct LiveRecipeEditorService: RecipeEditorService {
         guard let object = try JSONSerialization.jsonObject(with: response.data) as? [String: Any] else {
             throw RecipeEditorServiceError.unreadableResponse
         }
-        return RecipeFigure.list(from: object)
+        return RecipeCalculation(summary: object)
     }
 
     func ingredients(kind: String, query: String) async throws -> [RecipeIngredientOption] {
