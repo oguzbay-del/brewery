@@ -24,6 +24,8 @@ final class IPadE23ContainerStore {
     private(set) var actionError: KegActionFailure?
     private(set) var isBusy = false
     private(set) var lastLabel: KegLabel?
+    /// The label PDF of `lastLabel`, for the share sheet.
+    private(set) var labelFile: ExportFile?
 
     init(service: any KegService) {
         self.service = service
@@ -43,7 +45,7 @@ final class IPadE23ContainerStore {
     func loadDetail(id: String) async {
         detailState = .loading
         actionError = nil
-        lastLabel = nil
+        discardLabel()
         do {
             detailState = .ready(try await service.get(id: id))
         } catch {
@@ -115,15 +117,24 @@ final class IPadE23ContainerStore {
     func printLabel(id: String) async -> Bool {
         isBusy = true
         actionError = nil
-        lastLabel = nil
+        discardLabel()
         defer { isBusy = false }
         do {
-            lastLabel = try await service.printLabel(id: id)
+            let label = try await service.printLabel(id: id)
+            labelFile = try ExportFile.write(label.pdf, name: "label-\(id).pdf")
+            lastLabel = label
             return true
         } catch {
             applyActionError(error)
             return false
         }
+    }
+
+    /// Removes the last label and its temporary file.
+    func discardLabel() {
+        labelFile?.remove()
+        labelFile = nil
+        lastLabel = nil
     }
 
     private func applyListError(_ error: any Error) {

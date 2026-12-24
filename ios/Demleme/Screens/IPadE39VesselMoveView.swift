@@ -5,6 +5,7 @@ struct IPadE39VesselMoveView: View {
     @State private var fromID: String?
     @State private var toID: String?
     @State private var amountText = ""
+    @State private var lossText = ""
     @State private var kind = IPadE39VesselMoveKind.transfer
 
     init(service: any IPadE39VesselMoveService) {
@@ -103,6 +104,8 @@ struct IPadE39VesselMoveView: View {
                     .textFieldStyle(.roundedBorder)
                     .keyboardType(.decimalPad)
             }
+
+            lossField
 
             Button(action: submit) {
                 Text(UiText.text(Keys.transfer))
@@ -223,7 +226,8 @@ struct IPadE39VesselMoveView: View {
               let toID,
               fromID != toID,
               let amountL,
-              amountL > 0
+              amountL > 0,
+              loss != .invalid
         else {
             return false
         }
@@ -234,10 +238,15 @@ struct IPadE39VesselMoveView: View {
         DailyInput.amount(amountText)
     }
 
+    private var loss: IPadE39VesselLoss {
+        IPadE39VesselLoss(lossText, amountL: amountL)
+    }
+
     private func submit() {
-        guard let fromID, let toID, let amountL else { return }
+        guard let fromID, let toID, let amountL, loss != .invalid else { return }
+        let lossL = loss.litres
         Task {
-            await store.transfer(from: fromID, to: toID, amountL: amountL, kind: kind)
+            await store.transfer(from: fromID, to: toID, amountL: amountL, lossL: lossL, kind: kind)
         }
     }
 
@@ -258,6 +267,23 @@ struct IPadE39VesselMoveView: View {
 }
 
 private extension IPadE39VesselMoveView {
+    var lossField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            label(Keys.loss)
+            TextField(UiText.text(Keys.loss), text: $lossText)
+                .textFieldStyle(.roundedBorder)
+                .keyboardType(.decimalPad)
+                .accessibilityLabel(Text(UiText.text(Keys.loss)))
+                .accessibilityIdentifier("e39.loss")
+            if loss == .invalid {
+                Text(UiText.text("e39.loss_invalid"))
+                    .font(.footnote)
+                    .foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
     @ViewBuilder
     var messages: some View {
         if !store.canRecord {
@@ -309,6 +335,7 @@ private extension IPadE39VesselMoveView {
                 from: request.fromVesselID,
                 to: request.toVesselID,
                 amountL: request.amountL,
+                lossL: request.lossL,
                 kind: request.kind,
                 repeating: choice
             )
@@ -336,6 +363,7 @@ private enum Keys {
     static let from = "e39.from"
     static let to = "e39.to"
     static let amount = "e39.amount"
+    static let loss = "e39.loss"
     static let choose = "e39.choose"
     static let transfer = "e39.transfer"
     static let submitting = "e39.submitting"

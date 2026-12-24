@@ -11,11 +11,18 @@ final class IPadE26ReportsStore {
     private(set) var runFailed = false
     private(set) var runningDefinitionID: String?
     private(set) var permissionDenied = false
+    /// The downloaded file of the latest run, for the share sheet.
+    private(set) var runFile: ExportFile?
+    private(set) var isDownloading = false
+    private(set) var downloadFailed = false
+    private(set) var downloadRequestID: String?
 
     private let service: any IPadE26ReportsService
+    private let files: any FileFetching
 
-    init(service: any IPadE26ReportsService) {
+    init(service: any IPadE26ReportsService, files: any FileFetching = URLSessionFileFetcher()) {
         self.service = service
+        self.files = files
     }
 
     func load() async {
@@ -47,6 +54,7 @@ final class IPadE26ReportsStore {
     }
 
     func runReport(_ definition: ReportDefinition) async {
+        discardFile()
         runningDefinitionID = definition.id
         runFailed = false
         runRequestID = nil
@@ -77,6 +85,35 @@ final class IPadE26ReportsStore {
             runRequestID = requestID(for: error)
             markPermissionDenied(for: error)
         }
+    }
+
+    /// Reads the run again for a fresh signed link, then reads the file from that link.
+    func download() async {
+        guard let runID = latestRun?.id, !isDownloading else { return }
+        discardFile()
+        isDownloading = true
+        defer { isDownloading = false }
+        do {
+            let run = try await service.run(id: runID)
+            guard latestRun?.id == runID else { return }
+            latestRun = run
+            guard let url = run.downloadURL else { throw IPadE26ReportsError.unreadableResponse }
+            let data = try await files.data(from: url)
+            guard latestRun?.id == runID else { return }
+            runFile = try ExportFile.write(data, name: "\(run.definitionID).\(run.format)")
+        } catch {
+            downloadFailed = true
+            downloadRequestID = requestID(for: error)
+            markPermissionDenied(for: error)
+        }
+    }
+
+    /// Removes the downloaded file.
+    func discardFile() {
+        runFile?.remove()
+        runFile = nil
+        downloadFailed = false
+        downloadRequestID = nil
     }
 
     func createDashboard(named name: String) async {

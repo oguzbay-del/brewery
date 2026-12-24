@@ -14,7 +14,13 @@ struct DailyTankRoundScreen: View {
             .navigationTitle(UiText.text("tank_round.title"))
             .background(DemlemeColor.bg)
             .accessibilityIdentifier("screen.e45")
+            .toolbar {
+                if let file = store.printFile {
+                    ToolbarItem(placement: .topBarTrailing) { shareLink(file) }
+                }
+            }
             .task { await store.load() }
+            .onDisappear { store.discardPrintFile() }
     }
 
     @ViewBuilder
@@ -50,6 +56,13 @@ struct DailyTankRoundScreen: View {
             }
             .refreshable { await store.load() }
         }
+    }
+
+    private func shareLink(_ file: ExportFile) -> some View {
+        ShareLink(item: file.url) {
+            Label(UiText.text("tank_round.print"), systemImage: "printer")
+        }
+        .accessibilityIdentifier("e45.print")
     }
 
     private static func requestID(_ failure: IPadScreenFailure) -> String? {
@@ -109,24 +122,8 @@ private struct TankRoundCard: View {
 
     @ViewBuilder
     private var details: some View {
-        if let days = row.daysInVessel {
-            LabeledContent(UiText.text("tank_round.days"), value: UiText.number(Double(days)))
+        ForEach(TankRoundPrint.details(row), id: \.label) { detail in
+            LabeledContent(detail.label, value: detail.value)
         }
-        if let measurement = row.lastMeasurement {
-            LabeledContent(
-                UiText.text("tank_round.last_measurement"),
-                value: "\(UiText.number(measurement.value)) \(measurement.unit) · \(Self.time(measurement.at))"
-            )
-        }
-        if let task = row.nextTask {
-            LabeledContent(
-                UiText.text("tank_round.next_task"),
-                value: "\(task.name) · \(Self.time(task.plannedEndAt))"
-            )
-        }
-    }
-
-    private static func time(_ date: Date) -> String {
-        date.formatted(date: .abbreviated, time: .shortened)
     }
 }
