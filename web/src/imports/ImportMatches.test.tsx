@@ -166,9 +166,7 @@ describe('ImportScreen ingredient matching', () => {
         },
       ],
     });
-    expect(imports.applyImport.mock.calls[1]?.[2]).not.toBe(
-      imports.applyImport.mock.calls[0]?.[2],
-    );
+    expect(imports.applyImport.mock.calls[1]?.[2]).not.toBe(imports.applyImport.mock.calls[0]?.[2]);
   });
 
   it('goes back to the proposed match', async () => {
