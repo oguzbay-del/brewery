@@ -31,7 +31,8 @@ const SUBSCRIPTION_EVENTS: &[&str] = &[
 /// Paddle Billing webhook verifier and subscription mapper.
 #[derive(Clone)]
 pub struct PaddleProvider {
-    secret: Arc<[u8]>,
+    /// `None` for a provider that only maps API answers: it accepts no webhook.
+    secret: Option<Arc<[u8]>>,
     prices: Arc<HashMap<String, String>>,
     plans: Arc<HashMap<String, PlanKey>>,
     grace_days: i64,
@@ -76,7 +77,7 @@ impl PaddleProvider {
         F: Fn() -> i64 + Send + Sync + 'static,
     {
         Self {
-            secret: Arc::from(secret.as_bytes()),
+            secret: Some(Arc::from(secret.as_bytes())),
             prices: Arc::new(prices),
             plans: Arc::new(HashMap::new()),
             grace_days,
@@ -110,15 +111,7 @@ impl PaddleProvider {
             Err(error) => return Err(env_error("PADDLE_PRICE_MAP", &error.to_string())),
         };
         let prices = parse_price_map(&price_map)?;
-        let mut plans = HashMap::new();
-        for (name, plan) in [
-            ("PADDLE_PRICE_HOME", PlanKey::Home),
-            ("PADDLE_PRICE_BUSINESS", PlanKey::Business),
-        ] {
-            if let Some(price) = std::env::var(name).ok().filter(|v| !v.trim().is_empty()) {
-                plans.insert(price.trim().to_owned(), plan);
-            }
-        }
+        let plans = plans_from(|name| std::env::var(name).ok());
         if secret.is_some() && prices.is_empty() && plans.is_empty() {
             return Err(env_error(
                 "PADDLE_PRICE_MAP",
@@ -143,8 +136,37 @@ impl PaddleProvider {
             .map(|value| Self::new(&value, prices, grace_days, tolerance_secs).with_plans(plans)))
     }
 
+    /// A provider that only maps API answers ([`Self::map_subscription`]). It has no webhook
+    /// secret, thus it refuses each webhook. `None` when no price is configured.
+    ///
+    /// # Errors
+    /// Returns a configuration error for a malformed value.
+    pub fn for_api<F>(lookup: F) -> common::Result<Option<Self>>
+    where
+        F: Fn(&str) -> Option<String>,
+    {
+        let prices = parse_price_map(&lookup("PADDLE_PRICE_MAP").unwrap_or_default())?;
+        let plans = plans_from(&lookup);
+        if prices.is_empty() && plans.is_empty() {
+            return Ok(None);
+        }
+        let grace_days = match lookup("PADDLE_GRACE_DAYS") {
+            Some(value) => value
+                .trim()
+                .parse()
+                .ok()
+                .filter(|days| *days >= 0)
+                .ok_or_else(|| env_error("PADDLE_GRACE_DAYS", "must be a number from 0"))?,
+            None => DEFAULT_GRACE_DAYS,
+        };
+        let mut provider =
+            Self::new("", prices, grace_days, DEFAULT_SIGNATURE_TOLERANCE_SECS).with_plans(plans);
+        provider.secret = None;
+        Ok(Some(provider))
+    }
+
     fn verify_signature(&self, header: Option<&str>, body: &[u8]) -> bool {
-        let Some(header) = header else {
+        let (Some(secret), Some(header)) = (self.secret.as_deref(), header) else {
             return false;
         };
         let mut timestamp = None;
@@ -176,10 +198,36 @@ impl PaddleProvider {
         let mut signed = timestamp.to_string().into_bytes();
         signed.push(b':');
         signed.extend_from_slice(body);
-        let key = hmac::Key::new(hmac::HMAC_SHA256, &self.secret);
+        let key = hmac::Key::new(hmac::HMAC_SHA256, secret);
         signatures
             .iter()
             .any(|signature| hmac::verify(&key, &signed, signature).is_ok())
+    }
+
+    /// Maps one subscription object from a Paddle API answer (`GET /subscriptions/{id}`).
+    ///
+    /// `data` is the subscription object, not a webhook envelope. `now` is the occurrence time
+    /// of the update. The notification id has the form `reverify:<id>:<timestamp>`.
+    ///
+    /// # Errors
+    /// Returns [`ProviderError::Malformed`] when `data` is not an object, when a required field
+    /// is missing, or when the status or the price id is not supported.
+    pub fn map_subscription(
+        &self,
+        data: &Value,
+        now: DateTime<Utc>,
+    ) -> Result<SubscriptionUpdate, ProviderError> {
+        let data = data
+            .as_object()
+            .ok_or_else(|| malformed("missing subscription data"))?;
+        let id = data
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|value| !value.is_empty())
+            .ok_or_else(|| malformed("missing subscription id"))?;
+        let notification_id = format!("reverify:{id}:{}", now.timestamp());
+        let workspace_id = subscription_workspace_id(data);
+        self.map_subscription_object(data, now, &notification_id, workspace_id)
     }
 
     fn map_event(&self, envelope: &Value) -> Result<Option<SubscriptionUpdate>, ProviderError> {
@@ -203,6 +251,19 @@ impl PaddleProvider {
             })
             .ok_or_else(|| malformed("missing event_id and notification_id"))?;
         let occurred_at = parse_datetime(required_str(envelope, "occurred_at")?, "occurred_at")?;
+        let workspace_id = subscription_workspace_id(data);
+        self.map_subscription_object(data, occurred_at, delivery_id, workspace_id)
+            .map(Some)
+    }
+
+    /// Maps a subscription object to a subscription update.
+    fn map_subscription_object(
+        &self,
+        data: &serde_json::Map<String, Value>,
+        occurred_at: DateTime<Utc>,
+        notification_id: &str,
+        workspace_id: Option<Uuid>,
+    ) -> Result<SubscriptionUpdate, ProviderError> {
         let external_id = data
             .get("id")
             .and_then(Value::as_str)
@@ -229,15 +290,11 @@ impl PaddleProvider {
             .ok_or_else(|| malformed("unknown Paddle price id"))?;
         let seats = item_seats(data);
 
-        let workspace_id = envelope
-            .pointer("/data/custom_data/workspace_id")
-            .and_then(Value::as_str)
-            .and_then(|value| Uuid::parse_str(value).ok());
-
         let (kind, period_ends_at) = match status {
             "active" | "trialing" => {
-                let period = envelope
-                    .pointer("/data/current_billing_period/ends_at")
+                let period = data
+                    .get("current_billing_period")
+                    .and_then(|billing| billing.get("ends_at"))
                     .and_then(Value::as_str)
                     .ok_or_else(|| malformed("active subscription has no billing period end"))?;
                 (
@@ -246,8 +303,9 @@ impl PaddleProvider {
                 )
             }
             "past_due" => {
-                let period = envelope
-                    .pointer("/data/current_billing_period/ends_at")
+                let period = data
+                    .get("current_billing_period")
+                    .and_then(|billing| billing.get("ends_at"))
                     .and_then(Value::as_str)
                     .ok_or_else(|| malformed("past-due subscription has no billing period end"))?;
                 let end = parse_datetime(period, "current_billing_period.ends_at")?
@@ -267,11 +325,11 @@ impl PaddleProvider {
             _ => return Err(malformed("unsupported subscription status")),
         };
 
-        Ok(Some(SubscriptionUpdate {
+        Ok(SubscriptionUpdate {
             schema_version: UPDATE_SCHEMA_VERSION,
             source: Source::Web,
             // The project decision uses event_id as the stable deduplication key.
-            notification_id: delivery_id.to_owned(),
+            notification_id: notification_id.to_owned(),
             kind,
             workspace_id,
             external_id: external_id.to_owned(),
@@ -281,7 +339,7 @@ impl PaddleProvider {
             seats,
             customer_id: customer_id(data),
             occurred_at,
-        }))
+        })
     }
 }
 
@@ -316,6 +374,14 @@ fn customer_id(data: &serde_json::Map<String, Value>) -> Option<String> {
         .and_then(Value::as_str)
         .filter(|id| !id.is_empty())
         .map(str::to_owned)
+}
+
+/// Workspace id from `custom_data.workspace_id` of a subscription object.
+fn subscription_workspace_id(data: &serde_json::Map<String, Value>) -> Option<Uuid> {
+    data.get("custom_data")
+        .and_then(|custom| custom.get("workspace_id"))
+        .and_then(Value::as_str)
+        .and_then(|value| Uuid::parse_str(value).ok())
 }
 
 fn required_str<'a>(value: &'a Value, key: &str) -> Result<&'a str, ProviderError> {
@@ -367,6 +433,23 @@ fn env_error(name: &'static str, reason: &str) -> common::Error {
         name,
         reason: reason.to_owned(),
     }
+}
+
+/// The plan of each price id, from `PADDLE_PRICE_HOME` and `PADDLE_PRICE_BUSINESS`.
+fn plans_from<F>(lookup: F) -> HashMap<String, PlanKey>
+where
+    F: Fn(&str) -> Option<String>,
+{
+    [
+        ("PADDLE_PRICE_HOME", PlanKey::Home),
+        ("PADDLE_PRICE_BUSINESS", PlanKey::Business),
+    ]
+    .into_iter()
+    .filter_map(|(name, plan)| {
+        let price = lookup(name)?.trim().to_owned();
+        (!price.is_empty()).then_some((price, plan))
+    })
+    .collect()
 }
 
 fn parse_env_i64(name: &'static str, default: i64) -> common::Result<i64> {
@@ -443,6 +526,23 @@ mod tests {
             }
         }))
         .unwrap_or_default()
+    }
+
+    fn subscription(status: &str) -> Value {
+        serde_json::json!({
+            "id": "sub_test",
+            "customer_id": "ctm_1",
+            "status": status,
+            "custom_data": {"workspace_id": WORKSPACE},
+            "items": [{"price": {"id": "pri_home"}, "quantity": 3}],
+            "current_billing_period": {"ends_at": "2026-12-31T00:00:00Z"},
+            "paused_at": "2026-12-20T00:00:00Z",
+            "canceled_at": "2026-12-21T00:00:00Z"
+        })
+    }
+
+    fn at() -> DateTime<Utc> {
+        "2026-12-15T12:00:00Z".parse().unwrap()
     }
 
     fn sign(body: &[u8], timestamp: i64, secret: &[u8]) -> String {
@@ -649,5 +749,163 @@ mod tests {
         assert_eq!(update.seats, Some(7));
         assert_eq!(update.customer_id.as_deref(), Some("ctm_1"));
         assert_eq!(update.product_key, "business");
+    }
+
+    #[test]
+    fn maps_api_subscription_active() {
+        let provider = provider();
+        let now = at();
+        let update = provider
+            .map_subscription(&subscription("active"), now)
+            .unwrap();
+        assert_eq!(update.kind, UpdateKind::Active);
+        assert_eq!(
+            update.notification_id,
+            format!("reverify:sub_test:{}", now.timestamp())
+        );
+        assert_eq!(update.occurred_at, now);
+        assert_eq!(update.workspace_id, Uuid::parse_str(WORKSPACE).ok());
+        assert_eq!(update.external_id, "sub_test");
+        assert_eq!(update.product_key, "home_pro");
+        assert_eq!(update.seats, Some(3));
+        assert_eq!(update.customer_id.as_deref(), Some("ctm_1"));
+        assert_eq!(
+            update.period_ends_at,
+            Some("2026-12-31T00:00:00Z".parse().unwrap())
+        );
+    }
+
+    #[test]
+    fn maps_api_subscription_past_due_with_grace_days() {
+        let provider = provider();
+        let update = provider
+            .map_subscription(&subscription("past_due"), at())
+            .unwrap();
+        assert_eq!(update.kind, UpdateKind::Grace);
+        assert_eq!(
+            update.period_ends_at,
+            Some("2027-01-16T00:00:00Z".parse().unwrap())
+        );
+    }
+
+    #[test]
+    fn maps_api_subscription_paused_and_canceled_without_a_period() {
+        let provider = provider();
+        let mut canceled = subscription("canceled");
+        canceled["current_billing_period"] = Value::Null;
+        let with_time = provider.map_subscription(&canceled, at()).unwrap();
+        assert_eq!(with_time.kind, UpdateKind::Expired);
+        assert_eq!(
+            with_time.period_ends_at,
+            Some("2026-12-21T00:00:00Z".parse().unwrap())
+        );
+        let mut paused = subscription("paused");
+        paused["current_billing_period"] = Value::Null;
+        let update = provider.map_subscription(&paused, at()).unwrap();
+        assert_eq!(update.kind, UpdateKind::Expired);
+        assert_eq!(
+            update.period_ends_at,
+            Some("2026-12-20T00:00:00Z".parse().unwrap())
+        );
+        let mut without_time = canceled;
+        without_time.as_object_mut().unwrap().remove("canceled_at");
+        let update = provider.map_subscription(&without_time, at()).unwrap();
+        assert_eq!(update.kind, UpdateKind::Expired);
+        assert_eq!(update.period_ends_at, Some(at()));
+    }
+
+    #[test]
+    fn rejects_api_subscription_with_unknown_price() {
+        let provider = provider();
+        let mut data = subscription("active");
+        data["items"][0]["price"]["id"] = Value::String("pri_unknown".to_owned());
+        assert!(matches!(
+            provider.map_subscription(&data, at()),
+            Err(ProviderError::Malformed(_))
+        ));
+    }
+
+    #[test]
+    fn rejects_api_subscription_with_unsupported_status() {
+        let provider = provider();
+        assert!(matches!(
+            provider.map_subscription(&subscription("incomplete"), at()),
+            Err(ProviderError::Malformed(_))
+        ));
+    }
+
+    #[test]
+    fn rejects_api_subscription_data_that_is_not_an_object() {
+        let provider = provider();
+        assert!(matches!(
+            provider.map_subscription(&Value::Null, at()),
+            Err(ProviderError::Malformed(_))
+        ));
+    }
+
+    #[test]
+    fn api_subscription_and_webhook_map_the_same_fields() {
+        let provider = provider();
+        let data = subscription("active");
+        let envelope = serde_json::json!({
+            "event_id": "evt_stable",
+            "event_type": "subscription.activated",
+            "occurred_at": "2026-12-15T12:00:00Z",
+            "data": data.clone()
+        });
+        let body = serde_json::to_vec(&envelope).unwrap_or_default();
+        let webhook = provider
+            .parse_webhook(Some(&sign(&body, NOW, b"test-secret")), &body)
+            .ok()
+            .flatten()
+            .unwrap();
+        let api = provider.map_subscription(&data, at()).unwrap();
+        assert_eq!(api.kind, webhook.kind);
+        assert_eq!(api.product_key, webhook.product_key);
+        assert_eq!(api.period_ends_at, webhook.period_ends_at);
+        assert_eq!(api.seats, webhook.seats);
+        assert_eq!(api.customer_id, webhook.customer_id);
+        assert_eq!(api.plan_key, webhook.plan_key);
+        assert_eq!(api.workspace_id, webhook.workspace_id);
+        assert_eq!(api.occurred_at, webhook.occurred_at);
+    }
+
+    #[test]
+    fn the_api_provider_maps_but_accepts_no_webhook() {
+        let lookup = |name: &str| match name {
+            "PADDLE_PRICE_HOME" => Some(" pri_home ".to_owned()),
+            "PADDLE_GRACE_DAYS" => Some("3".to_owned()),
+            _ => None,
+        };
+        let provider = PaddleProvider::for_api(lookup).unwrap().unwrap();
+        let update = provider
+            .map_subscription(&subscription("past_due"), at())
+            .unwrap();
+        assert_eq!(update.plan_key, Some(PlanKey::Home));
+        assert_eq!(
+            update.period_ends_at,
+            Some("2027-01-03T00:00:00Z".parse().unwrap())
+        );
+
+        // An empty secret must never verify a webhook.
+        let body = br#"{"event_type":"subscription.created"}"#;
+        let now = Utc::now().timestamp();
+        assert_eq!(
+            provider.parse_webhook(Some(&sign(body, now, b"")), body),
+            Err(ProviderError::InvalidSignature)
+        );
+    }
+
+    #[test]
+    fn the_api_provider_needs_a_price_and_good_values() {
+        assert!(PaddleProvider::for_api(|_| None).unwrap().is_none());
+        for (name, value) in [("PADDLE_GRACE_DAYS", "-1"), ("PADDLE_PRICE_MAP", "pri_1")] {
+            let lookup = |asked: &str| match asked {
+                "PADDLE_PRICE_HOME" => Some("pri_home".to_owned()),
+                _ if asked == name => Some(value.to_owned()),
+                _ => None,
+            };
+            assert!(PaddleProvider::for_api(lookup).is_err(), "{name}");
+        }
     }
 }

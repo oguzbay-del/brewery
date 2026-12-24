@@ -257,3 +257,309 @@ pub fn parse(input: &[u8]) -> Result<Document> {
     }
     Ok(doc)
 }
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::float_cmp)]
+
+    use super::{grain_type, hop_use, misc_amount, misc_use, n, s};
+    use serde_json::json;
+
+    // ---- n() ----
+
+    #[test]
+    fn n_reads_numeric_value() {
+        let v = json!({"amount": 42.5});
+        assert_eq!(n(&v, &["amount"]), Some(42.5));
+    }
+
+    #[test]
+    fn n_reads_numeric_string() {
+        let v = json!({"amount": "42.5"});
+        assert_eq!(n(&v, &["amount"]), Some(42.5));
+    }
+
+    #[test]
+    fn n_trims_whitespace_in_numeric_string() {
+        let v = json!({"amount": " 2.75 "});
+        assert_eq!(n(&v, &["amount"]), Some(2.75));
+    }
+
+    #[test]
+    fn n_returns_none_for_non_numeric_string() {
+        let v = json!({"amount": "hello"});
+        assert_eq!(n(&v, &["amount"]), None);
+    }
+
+    #[test]
+    fn n_falls_back_to_second_key() {
+        let v = json!({"alt": 7});
+        assert_eq!(n(&v, &["amount", "alt"]), Some(7.0));
+    }
+
+    #[test]
+    fn n_returns_none_for_missing_key() {
+        let v = json!({});
+        assert_eq!(n(&v, &["amount"]), None);
+    }
+
+    #[test]
+    fn n_filters_non_finite() {
+        let v = json!({"amount": "inf"});
+        assert_eq!(n(&v, &["amount"]), None);
+    }
+
+    // ---- s() ----
+
+    #[test]
+    fn s_returns_non_empty_string() {
+        let v = json!({"name": "Pale Ale"});
+        assert_eq!(s(&v, "name"), Some("Pale Ale"));
+    }
+
+    #[test]
+    fn s_returns_none_for_empty_string() {
+        let v = json!({"name": ""});
+        assert_eq!(s(&v, "name"), None);
+    }
+
+    #[test]
+    fn s_returns_none_for_missing_key() {
+        let v = json!({});
+        assert_eq!(s(&v, "name"), None);
+    }
+
+    #[test]
+    fn s_returns_none_for_non_string() {
+        let v = json!({"name": 123});
+        assert_eq!(s(&v, "name"), None);
+    }
+
+    // ---- grain_type() ----
+
+    #[test]
+    fn grain_type_sugar() {
+        assert_eq!(grain_type("sugar"), "sugar");
+    }
+
+    #[test]
+    fn grain_type_sugar_upper() {
+        assert_eq!(grain_type("SUGAR"), "sugar");
+    }
+
+    #[test]
+    fn grain_type_extract() {
+        assert_eq!(grain_type("extract"), "extract");
+    }
+
+    #[test]
+    fn grain_type_dry_extract() {
+        assert_eq!(grain_type("dry extract"), "dry_extract");
+    }
+
+    #[test]
+    fn grain_type_adjunct() {
+        assert_eq!(grain_type("adjunct"), "adjunct");
+    }
+
+    #[test]
+    fn grain_type_fruit() {
+        assert_eq!(grain_type("fruit"), "fruit");
+    }
+
+    #[test]
+    fn grain_type_juice() {
+        assert_eq!(grain_type("juice"), "juice");
+    }
+
+    #[test]
+    fn grain_type_honey() {
+        assert_eq!(grain_type("honey"), "honey");
+    }
+
+    #[test]
+    fn grain_type_unknown_defaults_to_grain() {
+        assert_eq!(grain_type("mystery"), "grain");
+    }
+
+    #[test]
+    fn grain_type_empty_defaults_to_grain() {
+        assert_eq!(grain_type(""), "grain");
+    }
+
+    // ---- hop_use() ----
+
+    #[test]
+    fn hop_use_dry_hop() {
+        assert_eq!(hop_use("dry hop"), "dry_hop");
+    }
+
+    #[test]
+    fn hop_use_dry_hop_upper() {
+        assert_eq!(hop_use("DRY HOP"), "dry_hop");
+    }
+
+    #[test]
+    fn hop_use_mash() {
+        assert_eq!(hop_use("mash"), "mash");
+    }
+
+    #[test]
+    fn hop_use_first_wort() {
+        assert_eq!(hop_use("first wort"), "first_wort");
+    }
+
+    #[test]
+    fn hop_use_aroma() {
+        assert_eq!(hop_use("aroma"), "whirlpool");
+    }
+
+    #[test]
+    fn hop_use_whirlpool() {
+        assert_eq!(hop_use("whirlpool"), "whirlpool");
+    }
+
+    #[test]
+    fn hop_use_flame_out() {
+        assert_eq!(hop_use("flame out"), "whirlpool");
+    }
+
+    #[test]
+    fn hop_use_unknown_defaults_to_boil() {
+        assert_eq!(hop_use("steep"), "boil");
+    }
+
+    #[test]
+    fn hop_use_empty_defaults_to_boil() {
+        assert_eq!(hop_use(""), "boil");
+    }
+
+    // ---- misc_use() ----
+
+    #[test]
+    fn misc_use_mash() {
+        assert_eq!(misc_use("mash"), "mash");
+    }
+
+    #[test]
+    fn misc_use_primary() {
+        assert_eq!(misc_use("primary"), "primary");
+    }
+
+    #[test]
+    fn misc_use_secondary() {
+        assert_eq!(misc_use("secondary"), "secondary");
+    }
+
+    #[test]
+    fn misc_use_upper() {
+        assert_eq!(misc_use("BOTTLING"), "bottling");
+    }
+
+    #[test]
+    fn misc_use_bottling() {
+        assert_eq!(misc_use("bottling"), "bottling");
+    }
+
+    #[test]
+    fn misc_use_keg() {
+        assert_eq!(misc_use("keg"), "bottling");
+    }
+
+    #[test]
+    fn misc_use_sparge() {
+        assert_eq!(misc_use("sparge"), "sparge");
+    }
+
+    #[test]
+    fn misc_use_unknown_defaults_to_boil() {
+        assert_eq!(misc_use("fining"), "boil");
+    }
+
+    #[test]
+    fn misc_use_empty_defaults_to_boil() {
+        assert_eq!(misc_use(""), "boil");
+    }
+
+    // ---- misc_amount() ----
+
+    #[test]
+    fn misc_amount_in_g() {
+        let v = json!({"amount": 500.0, "unit": "g"});
+        let mut warn = Vec::new();
+        let (amount, liquid) = misc_amount(&v, &mut warn);
+        assert_eq!(amount, 0.5);
+        assert!(!liquid);
+        assert!(warn.is_empty());
+    }
+
+    #[test]
+    fn misc_amount_in_kg() {
+        let v = json!({"amount": 2.5, "unit": "kg"});
+        let mut warn = Vec::new();
+        let (amount, liquid) = misc_amount(&v, &mut warn);
+        assert_eq!(amount, 2.5);
+        assert!(!liquid);
+        assert!(warn.is_empty());
+    }
+
+    #[test]
+    fn misc_amount_in_ml() {
+        let v = json!({"amount": 250.0, "unit": "ml"});
+        let mut warn = Vec::new();
+        let (amount, liquid) = misc_amount(&v, &mut warn);
+        assert_eq!(amount, 0.25);
+        assert!(liquid);
+        assert!(warn.is_empty());
+    }
+
+    #[test]
+    fn misc_amount_in_liter() {
+        let v = json!({"amount": 3.0, "unit": "l"});
+        let mut warn = Vec::new();
+        let (amount, liquid) = misc_amount(&v, &mut warn);
+        assert_eq!(amount, 3.0);
+        assert!(liquid);
+        assert!(warn.is_empty());
+    }
+
+    #[test]
+    fn misc_amount_default_unit_is_g() {
+        let v = json!({"amount": 100.0});
+        let mut warn = Vec::new();
+        let (amount, liquid) = misc_amount(&v, &mut warn);
+        assert_eq!(amount, 0.1);
+        assert!(!liquid);
+        assert!(warn.is_empty());
+    }
+
+    #[test]
+    fn misc_amount_unknown_unit_adds_warning() {
+        let v = json!({"amount": 10.0, "unit": "pkg"});
+        let mut warn = Vec::new();
+        let (amount, liquid) = misc_amount(&v, &mut warn);
+        assert_eq!(amount, 0.01);
+        assert!(!liquid);
+        assert_eq!(warn.len(), 1);
+        assert!(warn[0].contains("pkg"));
+    }
+
+    #[test]
+    fn misc_amount_missing_amount_defaults_zero() {
+        let v = json!({"unit": "kg"});
+        let mut warn = Vec::new();
+        let (amount, liquid) = misc_amount(&v, &mut warn);
+        assert_eq!(amount, 0.0);
+        assert!(!liquid);
+        assert!(warn.is_empty());
+    }
+
+    #[test]
+    fn misc_amount_empty_json() {
+        let v = json!({});
+        let mut warn = Vec::new();
+        let (amount, liquid) = misc_amount(&v, &mut warn);
+        assert_eq!(amount, 0.0);
+        assert!(!liquid);
+        assert!(warn.is_empty());
+    }
+}
