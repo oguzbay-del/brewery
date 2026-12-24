@@ -1,19 +1,18 @@
 import SwiftUI
-import UIKit
 
+/// The appearance choice of this device, for the iPhone and the iPad.
 struct PhoneAppearanceModifier: ViewModifier {
     @AppStorage("phone.appearance") private var appearanceValue = PhoneAppearance.system.rawValue
 
     func body(content: Content) -> some View {
-        content.preferredColorScheme(
-            UIDevice.current.userInterfaceIdiom == .phone
-                ? PhoneAppearance(storedValue: appearanceValue).preferredColorScheme : nil
-        )
+        content.preferredColorScheme(PhoneAppearance(storedValue: appearanceValue).preferredColorScheme)
     }
 }
 
 enum PhoneAppearance: String, CaseIterable, Identifiable {
     case system
+    /// Set on the iPad only (E08).
+    case light
     case dark
 
     var id: String { rawValue }
@@ -25,6 +24,7 @@ enum PhoneAppearance: String, CaseIterable, Identifiable {
     var preferredColorScheme: ColorScheme? {
         switch self {
         case .system: nil
+        case .light: .light
         case .dark: .dark
         }
     }

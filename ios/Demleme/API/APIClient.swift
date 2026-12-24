@@ -9,6 +9,9 @@ import Synchronization
 public struct APIRequestContext: Sendable, Equatable {
     public var idempotencyKey: String?
     public var ifMatch: String?
+    /// Replaces the request body. A merge patch with an explicit `null` needs it: the generated
+    /// types leave an empty optional out.
+    public var bodyOverride: Data?
 
     @TaskLocal static var current = APIRequestContext()
 }
@@ -96,7 +99,8 @@ public struct APIHeadersMiddleware: ClientMiddleware {
             request.headerFields[Self.authorizationName] = "Bearer \(sentToken)"
         }
 
-        let (response, responseBody) = try await next(request, body, baseURL)
+        let sentBody = context.bodyOverride.map { HTTPBody($0) } ?? body
+        let (response, responseBody) = try await next(request, sentBody, baseURL)
         if response.status.code < 400 {
             APIResponseCapture.current?.store(etag: response.headerFields[.eTag])
             guard let capture = APIResponseCapture.current, let responseBody else { return (response, responseBody) }
@@ -177,6 +181,18 @@ public struct APIClient: Sendable {
     ) async rethrows -> T {
         try await APIRequestContext.$current.withValue(
             APIRequestContext(idempotencyKey: idempotencyKey, ifMatch: ifMatch),
+            operation: operation
+        )
+    }
+
+    /// Runs `operation` with `body` as the request body, and with `If-Match`.
+    public static func withBody<T: Sendable>(
+        _ body: Data,
+        ifMatch: String? = nil,
+        operation: @Sendable () async throws -> T
+    ) async rethrows -> T {
+        try await APIRequestContext.$current.withValue(
+            APIRequestContext(ifMatch: ifMatch, bodyOverride: body),
             operation: operation
         )
     }

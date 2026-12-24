@@ -185,6 +185,12 @@ struct IPadRouteDestination: View {
             IPadE63Route(api: api, workspace: workspace)
         case .connectedApps:
             IPadE08Route(api: api)
+        case .preferences:
+            IPadE08PreferencesView(
+                service: LiveIPadE08SettingsService(api: api, workspace: workspace),
+                loadNotificationPreferences: live.notificationPreferencesLoad,
+                saveNotificationPreferences: live.notificationPreferencesSave
+            )
         case .notificationRouting, .packageDefinitions, .auditLog, .data, .calibration, .subscription:
             deliveryScreen(live)
         default:
