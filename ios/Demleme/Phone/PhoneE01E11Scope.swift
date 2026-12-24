@@ -178,6 +178,7 @@ enum PhoneE01E11Key: String, CaseIterable, Hashable, Identifiable, Sendable {
                 "auth_email_verify",
                 "auth_nonce_create",
                 "me_session_get",
+                "workspaces_create",
                 "invitations_accept",
                 "equipment_list",
                 "equipment_wizard",
