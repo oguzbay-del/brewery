@@ -14,3 +14,14 @@
   padding: 0;
   list-style: none;
 }
+.devices__list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.devices__list li strong {
+  min-width: 0;
+  overflow-wrap: break-word;
+}

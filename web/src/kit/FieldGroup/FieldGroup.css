@@ -1,5 +1,7 @@
 .kit-field-group {
   display: grid;
+  /* A tall neighbour must not stretch the fields. */
+  align-content: start;
   gap: var(--space-2);
   min-inline-size: 0;
   margin: 0;
@@ -25,6 +27,7 @@
 
 .kit-field-group-fields {
   display: grid;
+  align-content: start;
   gap: var(--space-3);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
 }

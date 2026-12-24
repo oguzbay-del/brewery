@@ -32,7 +32,12 @@
   border-block-end: 1px solid var(--sep);
   text-align: start;
   vertical-align: middle;
-  overflow-wrap: anywhere;
+  /* Not `anywhere`: a narrow column must not break a word; the frame scrolls instead. */
+  overflow-wrap: break-word;
+}
+
+.kit-data-table .kit-data-table-cell * {
+  overflow-wrap: break-word;
 }
 
 .kit-data-table-column {

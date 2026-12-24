@@ -29,6 +29,12 @@
   color: var(--red);
 }
 
+.connected-apps__table-frame {
+  /* Keeps the visually hidden text of the table inside the scroll area. */
+  position: relative;
+  overflow-x: auto;
+}
+
 .connected-apps__table {
   width: 100%;
   border-collapse: collapse;
