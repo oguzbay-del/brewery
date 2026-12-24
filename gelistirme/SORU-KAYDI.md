@@ -41,7 +41,7 @@ Durum etiketleri: `açık` · `cevap` (sahip yanıtladı) · `otomatik kabul` (b
 | K31 | #1610 kırmızı test | Teşhis log'u eklendi; sebep Python 3.14 `ResourceWarning` satırıydı, test düzeltildi | cevap (14.12.2026) |
 | K32 | #1359 E22 web CIP kaydı: kod sonucu, zamanı ve programı uyduruyordu | Formda sor: sonuç, başlangıç/bitiş ve program kullanıcıdan istenir; uydurma değer yok (Önerilen) | cevap (15.12.2026) |
 | K33 | #1470 E48 iPhone: boş etiketler, canlı servis yok | Etiketleri katalog anahtarlarına bağla ve canlı servisi ekle (Önerilen); E48 iPhone adaptörü ve `.e48` ekran anahtarı kapsam kararıdır, ayrı sorulur | cevap (15.12.2026) |
-| K34 | E48 hesap/oturum ekranı iPhone'a eklensin mi (#1623, Refs #1315) | Ekle, salt okunur: oturum listesi ve oturum kapatma; hesap silme iPhone'da yok (Önerilen). Ekranın e-posta bağlantısı ve geçiş anahtarı bölümleri de görünüyor: iPhone'da gizlenmesi sorulacak | cevap (15.12.2026) |
+| K34 | E48 hesap/oturum ekranı iPhone'a eklensin mi (#1623, Refs #1315) | Ekle, salt okunur: oturum listesi ve oturum kapatma; hesap silme iPhone'da yok (Önerilen). **Bu kısım 24.12.2026 kararıyla değişti (aşağıda, K34 güncellemesi).** Ekranın e-posta bağlantısı ve geçiş anahtarı bölümleri de görünüyor: iPhone'da gizlenmesi sorulacak | cevap (15.12.2026) |
 | K35 | #1009 ikinci onaylayan (K20, K30 yerine) | İkinci onaylayan yok; yalnız sahip var. Tek çalışma alanı sahibi veya yetkili kullanıcı kendi tarifini onaylar ve yayınlar (Ev ve İşletme). Yayın onaydan ayrı adım kalır; kim ve ne zaman denetim kaydına yazılır; rol izinleri (`recipe.edit`, `recipe.approve`) kalır | cevap (17.12.2026) |
 | K36 | #1252 E49 iPad tank detayı kapsamı | Web ve iPhone gibi: mevcut tank okuma, tank geçmişi ve parti listesi ile salt okunur ekran; yeni API yok (Önerilen) | cevap (18.12.2026) |
 | K37 | #1005 E38 stil uyumu: hangi stil (06.12.2026 çelişen iki cevap) | Yalnız tarifin kendi beyan ettiği stil; başka stil 404. Ana daldaki sunucu davranışı değişmez (Önerilen) | cevap (18.12.2026) |
@@ -131,3 +131,9 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 
 - **Karar (otomatik kabul, tam yetki 23.12.2026):** (1) Yeni işlem `recipe_version_cost` (`POST …/recipe-versions/{id}/cost`), motorun `BreweryService.BatchCost` işlevini tarif satırlarıyla çağırır. Fiyat: stok lotlarından FIFO (kabul sırası); stokun karşılamadığı kısım son alış fiyatıyla (en yeni lotun birim maliyeti, yoksa malzeme fiyatı, kg başına) ve "tahmini" işaretli (spec 08 §1.2). Tek para birimi: satırların çoğunun para birimi; öteki satırlar `unpriced`. Su, enerji, ambalaj kapalı (08 §1.3 varsayılanı). Litre bölüneni tarifin parti hacmi. Yetki: `recipe.view` ve `cost.view`; OAuth listesine eklenmedi. (2) Genel `tools/batch-cost` aracı; lot ve fiyatları istemci toplar.
 - **Geri alınabilir:** parti hacmi yerine ambalajlanan hacim (05 §5 su planı `bottle_l`) sonra seçilebilir.
+
+## 2026-12-24: K34 güncellemesi, hesap silme iPhone'da da var
+
+- **Karar (Oğuz, 24.12.2026, Claude oturumu):** "K34: hesap silmeyi iPhone'a da ekle ve gelistirme/SORU-KAYDI.md'ye yaz." K34'ün "hesap silme iPhone'da yok" kısmı geçersizdir. Oturum listesi ve oturum kapatma kısmı aynı kalır.
+- **Gerekçe:** Plan (Platformlar) ve App Store kuralı, hesap açılabilen uygulamada hesabın uygulama içinden silinebilmesini ister.
+- **Uygulama:** iPhone'da Daha fazla › Hesap ekranının üst çubuğundaki "Hesabı sil", iPad ile aynı akışı açar (`AccountDeletionView`). Hesap ve formül kodu istemciye girmez.

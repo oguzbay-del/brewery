@@ -342,13 +342,17 @@ private enum PhoneScreenDefinitions {
         apiDependency: .documented([])
     )
 
-    /// E48 on iPhone is read-only: the session list and sign-out of a session
-    /// (`me_sessions_list`, `me_session_revoke`). Account deletion stays on iPad and web (#1315).
+    /// E48 on iPhone: the session list with sign-out of a session, and account deletion (owner
+    /// decision of 24.12.2026). Both are personal account actions, not workspace edits, so the
+    /// mode stays `readOnly`.
     static let e48 = PhoneScreenDefinition(
         screen: .e48,
         conceptPanel: "pane-ac",
         mode: .readOnly,
-        apiDependency: .documented(["me_sessions_list", "me_session_revoke"])
+        apiDependency: .documented([
+            "me_sessions_list", "me_session_revoke", "account_deletion_get",
+            "account_deletion_request", "account_deletion_cancel"
+        ])
     )
 
     static let e49 = PhoneScreenDefinition(
@@ -369,8 +373,7 @@ private enum PhoneScreenDefinitions {
     /// screens on iPad and web only. The iPhone scope excludes this setting, so it
     /// needs no server operation and no iPhone screen.
     static let e55 = PhoneScreenDefinition(
-        screen: .e55,
-        conceptPanel: "pane-op",
+        screen: .e55, conceptPanel: "pane-op",
         mode: .outOfScope,
         apiDependency: .missing("iPhone scope excluded; iPad and web only")
     )
