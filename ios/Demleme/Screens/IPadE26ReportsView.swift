@@ -25,6 +25,7 @@ struct IPadE26ReportsView: View {
             .refreshable { await store.load() }
         }
         .task { await store.load() }
+        .onDisappear { store.discardFile() }
         .newRetryDraft("dashboardview_create")
     }
 
@@ -70,6 +71,9 @@ struct IPadE26ReportsView: View {
             }
             .buttonStyle(.gristoraSecondary)
             .accessibilityIdentifier("e26.run.refresh")
+            if run.downloadURL != nil {
+                downloadActions
+            }
         }
         if store.runFailed {
             runFailure
@@ -126,6 +130,34 @@ struct IPadE26ReportsView: View {
 
     private func runSummary(_ run: ReportRun) -> some View {
         DeliveryFieldGrid(fields: runFields(run))
+    }
+
+    @ViewBuilder
+    private var downloadActions: some View {
+        if let file = store.runFile {
+            ShareLink(item: file.url) {
+                Label(UiText.text("e26.run.share"), systemImage: "square.and.arrow.up")
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.gristoraPrimary)
+            .accessibilityIdentifier("e26.run.share")
+        } else {
+            Button {
+                Task { await store.download() }
+            } label: {
+                Text(UiText.text(store.isDownloading ? "e26.run.downloading" : "e26.run.download"))
+            }
+            .buttonStyle(.gristoraSecondary)
+            .disabled(store.isDownloading)
+            .accessibilityIdentifier("e26.run.download")
+        }
+        if store.downloadFailed {
+            Text([UiText.text("e26.run.download_failed"), store.downloadRequestID].compactMap(\.self)
+                .joined(separator: " "))
+                .font(.footnote)
+                .foregroundStyle(DemlemeColor.red)
+                .accessibilityIdentifier("e26.run.download_failed")
+        }
     }
 
     private var runFailure: some View {

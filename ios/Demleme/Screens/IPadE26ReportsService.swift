@@ -74,6 +74,8 @@ struct ReportRun: Equatable, Identifiable, Sendable {
     let createdAt: String
     /// Widgets of a finished JSON run.
     var widgets: [ReportWidget] = []
+    /// The signed link of a finished file. It stops working after a short time.
+    var downloadURL: URL?
 
     var isUnfinished: Bool { status == "queued" || status == "running" }
 }
@@ -311,6 +313,19 @@ private struct ReportRunDTO: Decodable {
     let sizeBytes: Int64?
     let createdAt: String
     let widgets: [ReportWidget]?
+    let download: Link?
+
+    struct Link: Decodable {
+        let url: String
+    }
+
+    /// Only a finished run has a file, and only a web link is read (as the web client does).
+    private var downloadURL: URL? {
+        guard status == "done", let text = download?.url, let url = URL(string: text),
+              url.scheme == "https" || url.scheme == "http"
+        else { return nil }
+        return url
+    }
 
     var value: ReportRun {
         ReportRun(
@@ -320,7 +335,8 @@ private struct ReportRunDTO: Decodable {
             format: format,
             sizeBytes: sizeBytes,
             createdAt: createdAt,
-            widgets: widgets ?? []
+            widgets: widgets ?? [],
+            downloadURL: downloadURL
         )
     }
 }
