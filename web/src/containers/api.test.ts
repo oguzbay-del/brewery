@@ -103,7 +103,7 @@ describe('createContainers', () => {
     const fetchMock = vi.fn().mockResolvedValue(json({ created: [] }));
     vi.stubGlobal('fetch', fetchMock);
 
-    const body = { containers: [{ type: 'box' }] };
+    const body = { package_type_id: 'pt-1', count: 2 };
     await createContainers('ws/1', body);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -141,8 +141,7 @@ describe('retireContainer', () => {
 
 describe('printLabels', () => {
   it('sends a POST with targets and paper size in the URL', async () => {
-    const blob = new Blob(['pdf-data']);
-    const fetchMock = vi.fn().mockResolvedValue(new Response(blob, { status: 200 }));
+    const fetchMock = vi.fn().mockResolvedValue(new Response('pdf-data', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
 
     await printLabels('ws/1', ['c1', 'c2'], 'a4');

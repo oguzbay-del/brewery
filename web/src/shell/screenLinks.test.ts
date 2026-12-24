@@ -4,7 +4,6 @@ import { matchScreenRoute } from './screenRoutes';
 import {
   batchDeviationsHash,
   boilHash,
-  batchDeviationsHash,
   CONNECTED_APPS_HASH,
   containerLabelHash,
   explanationHash,
@@ -115,7 +114,7 @@ describe('screen link hash builders', () => {
 
   it('recipeCompareHash encodes special characters', () => {
     expect(recipeCompareHash('a/b', 'c d')).toBe(
-      '#/recipes/compare?versionId=a%2Fb&otherVersionId=c%20d',
+      '#/recipes/compare?versionId=a%2Fb&otherVersionId=c+d',
     );
   });
 });

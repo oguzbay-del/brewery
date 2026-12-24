@@ -86,7 +86,7 @@ describe('createMeasurements', () => {
         source: 'manual' as const,
       },
     ];
-    request.apiFetch.mockRejectedValue(new Error('422 Unprocessable Entity'));
+    request.apiFetch.mockRejectedValueOnce(new Error('422 Unprocessable Entity'));
 
     await expect(createMeasurements('ws-1', 'batch-1', items, signal)).rejects.toThrow(
       '422 Unprocessable Entity',
