@@ -43,6 +43,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case labelInfo // E44
     case alertRules // E28
     case equipment // E29
+    case calibration // E54
     case devices // E30
     case invitations // E41
     case connectedApps // E08
@@ -179,6 +180,10 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .equipment: IPadRouteInfo(
             screenKeys: "E29", section: .workspace, systemImage: "wrench.and.screwdriver", moduleID: "core",
             titleKey: "equipment.title", english: "Equipment", turkish: "Ekipman"
+        ),
+        .calibration: IPadRouteInfo(
+            screenKeys: "E54", section: .workspace, systemImage: "scope", moduleID: "core",
+            titleKey: "calibration.title", english: "Calibration", turkish: "Kalibrasyon"
         ),
         .devices: IPadRouteInfo(
             screenKeys: "E30", section: .workspace, systemImage: "sensor", moduleID: nil,

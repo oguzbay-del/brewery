@@ -257,4 +257,10 @@ struct IPadQueueRouteTests {
     func tankRoundRoute() {
         Self.check(.tankRound, key: "E45", section: .production, moduleID: "production")
     }
+
+    @Test("E54 calibration is a workspace route that needs the equipment permission")
+    func calibrationRoute() {
+        Self.check(.calibration, key: "E54", section: .workspace, moduleID: "core")
+        #expect(IPadE54Route.permission == "settings.equipment")
+    }
 }

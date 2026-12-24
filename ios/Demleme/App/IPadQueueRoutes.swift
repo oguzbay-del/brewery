@@ -139,3 +139,23 @@ private struct IPadE56Screen: View {
         TodayLayoutScreen(store: store)
     }
 }
+
+/// E54 (`pane-cl`): equipment calibration. The proposal and the profile write need
+/// `settings.equipment`.
+struct IPadE54Route: View {
+    static let permission = "settings.equipment"
+
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    var body: some View {
+        IPadWorkspaceGate(workspace: workspace) { context in
+            let gate = IPadRouteGate.gate(for: context, permission: Self.permission)
+            if gate == .allowed {
+                CalibrationEntryView(api: api, workspace: workspace)
+            } else {
+                IPadRouteBlockedView(gate: gate)
+            }
+        }
+    }
+}
