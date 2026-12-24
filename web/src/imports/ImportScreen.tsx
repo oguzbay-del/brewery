@@ -4,7 +4,13 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { ApiError } from '../api/errors';
 import './imports.css';
 import { applyImport, createImport, errorMessage, IMPORT_FORMATS, newIdempotencyKey } from './api';
-import type { ApplyResult, ImportFormat, ImportPreview as ImportPreviewData } from './api';
+import type {
+  ApplyBody,
+  ApplyResult,
+  ImportFormat,
+  ImportPreview as ImportPreviewData,
+} from './api';
+import { lineKey, type LineChoice, type LineChoices } from './ImportMatches';
 import ImportPreview from './ImportPreview';
 import { formatTemplate, importText, type ImportText } from './text';
 import { ExportAction } from '../exports/ExportAction';
@@ -23,6 +29,22 @@ function failureText(error: unknown, strings: ImportText): string {
   return errorMessage(error) || strings.error;
 }
 
+/** The apply body: empty while the user changed no line, so the server takes the whole file. */
+function applyBody(preview: ImportPreviewData, choices: LineChoices): ApplyBody {
+  if (Object.keys(choices).length === 0) return {};
+  return {
+    recipes: preview.recipes.map((recipe) => ({
+      index: recipe.index,
+      ingredients: recipe.matches.flatMap((line) => {
+        const choice = choices[lineKey(recipe.index, line)];
+        return choice === undefined
+          ? []
+          : [{ section: line.section, index: line.index, ingredient_id: choice?.id ?? null }];
+      }),
+    })),
+  };
+}
+
 export default function ImportScreen({ workspaceId, canWrite = true }: ImportScreenProps) {
   const strings = importText();
 
@@ -34,6 +56,8 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
   const [error, setError] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0);
   const [retryOp, setRetryOp] = useState<'upload' | 'apply'>('upload');
+
+  const [choices, setChoices] = useState<LineChoices>({});
 
   const createKeyRef = useRef<string | null>(null);
   const applyKeyRef = useRef<string | null>(null);
@@ -51,6 +75,7 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
 
     setError(null);
     setPreview(null);
+    setChoices({});
     setApplyResult(null);
     applyKeyRef.current = null;
     setRetryOp('upload');
@@ -82,14 +107,30 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
     setRetryOp('apply');
     setState('applying');
     try {
-      const result = await applyImport(workspaceId, preview.id, applyKey);
+      const result = await applyImport(
+        workspaceId,
+        preview.id,
+        applyKey,
+        applyBody(preview, choices),
+      );
       setApplyResult(result);
       setState('done');
     } catch (caught) {
       setError(failureText(caught, strings));
       setState('error');
     }
-  }, [preview, strings, workspaceId]);
+  }, [choices, preview, strings, workspaceId]);
+
+  const choose = useCallback((key: string, choice: LineChoice | undefined) => {
+    // Another body is another request, so it needs its own key.
+    applyKeyRef.current = null;
+    setChoices((old) => {
+      const next = { ...old };
+      if (choice === undefined) delete next[key];
+      else next[key] = choice;
+      return next;
+    });
+  }, []);
 
   const reset = useCallback(() => {
     createKeyRef.current = null;
@@ -239,6 +280,9 @@ export default function ImportScreen({ workspaceId, canWrite = true }: ImportScr
 
       {preview && state !== 'idle' && state !== 'uploading' && (
         <ImportPreview
+          workspaceId={workspaceId}
+          choices={choices}
+          onChoose={choose}
           preview={preview}
           strings={strings}
           busy={state === 'applying'}

@@ -2163,6 +2163,124 @@ pub async fn recipe_list(
     )))
 }
 
+/// One line of a recipe that uses an ingredient.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct IngredientRecipeLine {
+    /// Use of the line: the `usage` of the line; `primary` or `secondary` for a yeast.
+    pub usage: String,
+    /// Amount in `unit`.
+    pub amount: f64,
+    /// `kg`, `l` or `pack` (a yeast counted in packages).
+    pub unit: String,
+    /// Time of a boil, whirlpool or misc line; `null` for a fermentable and a yeast.
+    pub time_min: Option<f64>,
+}
+
+/// A recipe that uses an ingredient, with the lines of its current version.
+#[derive(Debug, Serialize, FromRow, ToSchema)]
+pub struct IngredientRecipe {
+    pub recipe_id: Uuid,
+    pub name: String,
+    /// The approved version; the draft when no version is approved (as `recipe_list`).
+    pub version_id: Uuid,
+    pub version_number: i32,
+    /// `draft`, `in_review`, `approved` or `archived`.
+    pub status: String,
+    #[sqlx(json)]
+    pub lines: Vec<IngredientRecipeLine>,
+}
+
+/// The lines of version `v` that name ingredient `$1`, in the order of the recipe sections.
+const INGREDIENT_LINES: &str = "
+    SELECT 1 AS section, position, usage, amount_kg AS amount, 'kg' AS unit,
+           NULL::float8 AS time_min
+      FROM recipe_fermentables
+     WHERE recipe_version_id = v.id AND ingredient_id = $1 AND deleted_at IS NULL
+    UNION ALL
+    SELECT 2, position, usage, amount_kg,
+           CASE WHEN form IN ('co2_extract', 'isomerized_extract') THEN 'l' ELSE 'kg' END, time_min
+      FROM recipe_hops
+     WHERE recipe_version_id = v.id AND ingredient_id = $1 AND deleted_at IS NULL
+    UNION ALL
+    SELECT 3, position, CASE WHEN add_to_secondary THEN 'secondary' ELSE 'primary' END,
+           CASE WHEN use_packages THEN packs ELSE amount_kg END,
+           CASE WHEN use_packages THEN 'pack' ELSE 'kg' END, NULL
+      FROM recipe_yeasts
+     WHERE recipe_version_id = v.id AND ingredient_id = $1 AND deleted_at IS NULL
+    UNION ALL
+    SELECT 4, position, usage, amount, CASE WHEN is_liquid THEN 'l' ELSE 'kg' END, time_min
+      FROM recipe_miscs
+     WHERE recipe_version_id = v.id AND ingredient_id = $1 AND deleted_at IS NULL";
+
+/// The recipes of the workspace whose current version uses the ingredient, by name. The current
+/// version is the approved one, or the draft when no version is approved.
+#[utoipa::path(
+    get,
+    path = "/v1/workspaces/{workspace_id}/ingredients/{id}/recipes",
+    tag = "recipes",
+    operation_id = "ingredient_recipes",
+    params(
+        ("workspace_id" = Uuid, Path, description = "Workspace"),
+        ("id" = Uuid, Path, description = "Ingredient of the shared library or of the workspace"),
+        ("limit" = Option<u32>, Query, description = "Page size, 1..=200 (default 50)"),
+        ("cursor" = Option<String>, Query, description = "`next_cursor` of the previous page"),
+        ("sort" = Option<String>, Query, description = "`name` (default) or `-name`")
+    ),
+    responses((status = 200, description = "A page of recipes", body = Page<IngredientRecipe>,
+        example = json!({"items": [{
+            "recipe_id": "0192f1c07a3b7000800000000000000b", "name": "Pale ale",
+            "version_id": "0192f1c07a3b7000800000000000000c", "version_number": 2,
+            "status": "approved",
+            "lines": [{"usage": "dry_hop", "amount": 0.06, "unit": "kg", "time_min": 4320.0}]
+        }], "next_cursor": null})))
+)]
+pub async fn ingredient_recipes(
+    State(state): State<AppState>,
+    ctx: RequestContext,
+    Path((_ws, id)): Path<(Uuid, Uuid)>,
+    ApiQuery(params): ApiQuery<ListParams>,
+) -> ApiResult<Json<Page<IngredientRecipe>>> {
+    ctx.require(READ_PERMISSION)?;
+    let paging = paging(&params, &["name"], "name")?;
+    let (cmp, dir) = paging.dir();
+    let mut tx = ctx.begin(&state.db).await?;
+    // RLS limits the ingredients to the shared library and the workspace of the request.
+    let known: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM ingredients WHERE id = $1 AND deleted_at IS NULL)",
+    )
+    .bind(id)
+    .fetch_one(&mut *tx)
+    .await?;
+    if !known {
+        return Err(not_found());
+    }
+    let sql = sqlx::AssertSqlSafe(format!(
+        "SELECT r.id AS recipe_id, r.name, v.id AS version_id, v.number AS version_number, \
+                v.status, x.lines \
+           FROM recipes r \
+           JOIN recipe_versions v ON v.id = COALESCE(r.approved_version_id, r.draft_version_id) \
+          CROSS JOIN LATERAL (SELECT jsonb_agg(jsonb_build_object('usage', l.usage, \
+                    'amount', l.amount, 'unit', l.unit, 'time_min', l.time_min) \
+                    ORDER BY l.section, l.position) AS lines FROM ({INGREDIENT_LINES}) l) x \
+          WHERE r.deleted_at IS NULL AND x.lines IS NOT NULL \
+            AND ($2::text IS NULL OR (r.name, r.id) {cmp} ($2::text, $3::uuid)) \
+          ORDER BY r.name {dir}, r.id {dir} LIMIT $4"
+    ));
+    let rows: Vec<IngredientRecipe> = sqlx::query_as(sql)
+        .bind(id)
+        .bind(&paging.key)
+        .bind(paging.id)
+        .bind(i64::from(paging.limit) + 1)
+        .fetch_all(&mut *tx)
+        .await?;
+    Ok(Json(Page::from_rows(
+        rows,
+        paging.limit,
+        &paging.sort,
+        |r| name_cursor(&r.name, r.recipe_id),
+    )))
+}
+
 /// Inserts a recipe with its first draft (the body of `recipe_create`, also used by the import).
 /// Returns the recipe and draft version identifiers. The caller emits the event and commits.
 pub(crate) async fn insert_recipe(
@@ -4080,6 +4198,10 @@ pub fn routes(state: &AppState) -> Router<AppState> {
     let others = Router::new()
         .route(&format!("{WS}/recipes"), get(recipe_list))
         .route(
+            &format!("{WS}/ingredients/{{id}}/recipes"),
+            get(ingredient_recipes),
+        )
+        .route(
             &format!("{WS}/recipes/{{id}}"),
             get(recipe_get).patch(recipe_update).delete(recipe_delete),
         )
@@ -4234,6 +4356,7 @@ mod spec {
 
     pub(super) const OPERATIONS: &[OperationSpec] = &[
         file_op("recipe_list", Some("recipe.view"), None, LIST),
+        file_op("ingredient_recipes", Some("recipe.view"), None, LIST),
         file_op(
             "recipe_create",
             Some("recipe.edit"),
@@ -4316,6 +4439,7 @@ mod spec {
 #[openapi(
     paths(
         recipe_list,
+        ingredient_recipes,
         recipe_create,
         recipe_get,
         recipe_update,

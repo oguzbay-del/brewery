@@ -236,6 +236,9 @@ export function ShiftsPanel({
             <StaleNotice
               busy={busy}
               ready={list.etag !== etag}
+              removed={list.shifts
+                .filter((shift) => !draft.some((other) => other.id === shift.id))
+                .map((shift) => shift.name)}
               onLoad={open}
               onSaveAgain={() => void write(list.etag)}
               onRetry={onChanged}

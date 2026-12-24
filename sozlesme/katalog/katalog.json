@@ -3012,7 +3012,23 @@
         "batch_links.deviations": "Malzeme sapmaları",
         "recipe_links.boil": "Kaynatma programı",
         "recipe_links.mash": "Mayşeleme",
-        "inventory_links.trace": "{lot} lotunu izle"
+        "inventory_links.trace": "{lot} lotunu izle",
+        "inventory_usage.stock": "Stok",
+        "inventory_usage.stock_none": "Stokta yok.",
+        "inventory_usage.stock_error": "Stok yüklenemedi.",
+        "inventory_usage.recipes": "Kullanıldığı tarifler",
+        "inventory_usage.recipes_none": "Bu malzeme hiçbir tarifte kullanılmıyor.",
+        "inventory_usage.recipes_error": "Tarifler yüklenemedi.",
+        "inventory_usage.recipes_more": "Daha fazla tarif",
+        "inventory_usage.unit_kg": "kg",
+        "inventory_usage.unit_l": "L",
+        "inventory_usage.unit_pack": "paket",
+        "inventory_usage.usage_steep": "Demleme",
+        "inventory_usage.usage_primary": "Birincil fermantasyon",
+        "inventory_usage.usage_secondary": "İkincil fermantasyon",
+        "inventory_usage.usage_tertiary": "Üçüncül fermantasyon",
+        "inventory_usage.usage_bottling": "Şişeleme",
+        "inventory_usage.usage_sparge": "Sparge"
       }
     },
     "en": {
@@ -5102,7 +5118,23 @@
         "batch_links.deviations": "Ingredient deviations",
         "recipe_links.boil": "Boil program",
         "recipe_links.mash": "Mash",
-        "inventory_links.trace": "Trace lot {lot}"
+        "inventory_links.trace": "Trace lot {lot}",
+        "inventory_usage.stock": "Stock",
+        "inventory_usage.stock_none": "Not in stock.",
+        "inventory_usage.stock_error": "The stock could not be loaded.",
+        "inventory_usage.recipes": "Used in recipes",
+        "inventory_usage.recipes_none": "No recipe uses this ingredient.",
+        "inventory_usage.recipes_error": "The recipes could not be loaded.",
+        "inventory_usage.recipes_more": "More recipes",
+        "inventory_usage.unit_kg": "kg",
+        "inventory_usage.unit_l": "L",
+        "inventory_usage.unit_pack": "pack",
+        "inventory_usage.usage_steep": "Steep",
+        "inventory_usage.usage_primary": "Primary fermentation",
+        "inventory_usage.usage_secondary": "Secondary fermentation",
+        "inventory_usage.usage_tertiary": "Tertiary fermentation",
+        "inventory_usage.usage_bottling": "Bottling",
+        "inventory_usage.usage_sparge": "Sparge"
       }
     }
   }

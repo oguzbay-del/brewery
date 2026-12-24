@@ -18,6 +18,24 @@ const preview = {
       source: {},
       lines: [2, 1, 1, 0],
       warnings: ['unknown fermentable: Mystery malt'],
+      matches: [
+        {
+          section: 'fermentables',
+          index: 0,
+          name: 'Pilsner malt',
+          ingredient_id: '0192f1c0-7a3b-7000-8000-000000000002',
+          ingredient_name: 'Weyermann Pilsner',
+          decision: 'matched',
+        },
+        {
+          section: 'hops',
+          index: 0,
+          name: 'Mosaic Cryo with a very long name from another program',
+          ingredient_id: null,
+          ingredient_name: null,
+          decision: 'kept_file_values',
+        },
+      ],
     },
   ],
   equipment: ['Test kettle'],
@@ -32,6 +50,8 @@ const scenarios = [
     apply: 'Apply import',
     done: 'Import complete.',
     failed: 'The import failed.',
+    change: 'Change: Mosaic Cryo with a very long name from another program',
+    chosen: 'Your choice: Mosaic',
     denied: 'You do not have permission to import recipes.',
   },
   {
@@ -41,6 +61,8 @@ const scenarios = [
     apply: 'İçe aktarmayı uygula',
     done: 'İçe aktarma tamamlandı.',
     failed: 'İçe aktarma başarısız oldu.',
+    change: 'Değiştir: Mosaic Cryo with a very long name from another program',
+    chosen: 'Seçimin: Mosaic',
     denied: 'Tarif içe aktarma iznin yok.',
   },
 ] as const;
@@ -87,9 +109,19 @@ for (const scenario of scenarios) {
       await mockShell(page, scenario.locale);
       const base = `**/v1/workspaces/${workspaceId}/imports`;
       await page.route(`${base}?*`, (route) => route.fulfill({ status: 201, json: preview }));
-      await page.route(`${base}/${preview.id}/apply`, (route) =>
-        route.fulfill({
+      let applied: unknown = null;
+      await page.route(`${base}/${preview.id}/apply`, (route) => {
+        applied = route.request().postDataJSON();
+        return route.fulfill({
           json: { import_id: preview.id, recipes: [{}], equipment_ids: [], mapping_decisions: {} },
+        });
+      });
+      await page.route(new RegExp('/ingredients\\?'), (route) =>
+        route.fulfill({
+          json: {
+            items: [{ id: '0192f1c0-7a3b-7000-8000-000000000003', name: 'Mosaic' }],
+            next_cursor: null,
+          },
         }),
       );
       await page.goto('/#/import');
@@ -100,8 +132,28 @@ for (const scenario of scenarios) {
       await expect(page.getByTestId('import-preview')).toBeVisible();
       await check(page, testInfo, `e14-preview-${suffix}`);
 
+      await page.getByRole('button', { name: scenario.change }).click();
+      await expect(page.getByRole('button', { name: 'Mosaic', exact: true })).toBeVisible();
+      await check(page, testInfo, `e14-picker-${suffix}`);
+      await page.getByRole('button', { name: 'Mosaic', exact: true }).click();
+      await expect(page.getByText(scenario.chosen)).toBeVisible();
+
       await page.getByRole('button', { name: scenario.apply }).click();
       await expect(page.getByText(scenario.done)).toBeVisible();
+      expect(applied).toEqual({
+        recipes: [
+          {
+            index: 0,
+            ingredients: [
+              {
+                section: 'hops',
+                index: 0,
+                ingredient_id: '0192f1c0-7a3b-7000-8000-000000000003',
+              },
+            ],
+          },
+        ],
+      });
     });
 
     test(`E14 shows a failed upload (${suffix})`, async ({ page }, testInfo) => {

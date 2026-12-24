@@ -5,6 +5,8 @@ export type Totals = components['schemas']['Totals'];
 export type LotPage = components['schemas']['Page_StockLot'];
 export type IngredientPage = components['schemas']['Page_Ingredient'];
 export type Ingredient = components['schemas']['Ingredient'];
+export type IngredientRecipePage = components['schemas']['Page_IngredientRecipe'];
+export type IngredientRecipe = components['schemas']['IngredientRecipe'];
 
 export type LotQuery = NonNullable<operations['stock_lot_list']['parameters']['query']>;
 export type IngredientQuery = NonNullable<operations['ingredient_list']['parameters']['query']>;
@@ -48,4 +50,16 @@ export function getIngredient(
   signal?: AbortSignal,
 ): Promise<Ingredient> {
   return apiFetch(`${base(workspaceId)}/ingredients/${encodeURIComponent(id)}`, { signal });
+}
+
+export function listIngredientRecipes(
+  workspaceId: string,
+  id: string,
+  query: NonNullable<operations['ingredient_recipes']['parameters']['query']>,
+  signal?: AbortSignal,
+): Promise<IngredientRecipePage> {
+  return apiFetch(
+    `${base(workspaceId)}/ingredients/${encodeURIComponent(id)}/recipes${queryString(query)}`,
+    { signal },
+  );
 }
