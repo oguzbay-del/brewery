@@ -82,15 +82,24 @@ struct PhoneNotificationsView: View {
             }
 
             if !item.actions.isEmpty {
-                HStack(spacing: DemlemeMetric.space2) {
-                    ForEach(item.actions) { action in
-                        actionButton(item: item, action: action)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: DemlemeMetric.space2) {
+                        actionButtons(item)
+                    }
+                    VStack(alignment: .leading, spacing: DemlemeMetric.space2) {
+                        actionButtons(item)
                     }
                 }
             }
         }
         .padding(.vertical, DemlemeMetric.space1)
         .accessibilityIdentifier("phone.notification.\(item.id)")
+    }
+
+    private func actionButtons(_ item: PhoneNotificationItem) -> some View {
+        ForEach(item.actions) { action in
+            actionButton(item: item, action: action)
+        }
     }
 
     private func actionButton(

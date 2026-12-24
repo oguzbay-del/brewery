@@ -30,7 +30,9 @@ actor DailyTransport: ClientTransport {
     ) async throws -> (HTTPResponse, HTTPBody?) {
         var text = ""
         if let body {
+            // The generated client writes pretty JSON (`"key" : value`). The tests compare `"key":value`.
             text = try await String(collecting: body, upTo: 1 << 20)
+                .replacingOccurrences(of: "\" : ", with: "\":")
         }
         sent.append(Sent(operationID: operationID, headers: request.headerFields, body: text))
         let fallback: (status: Int, json: String) = operationID == "me_session_get"

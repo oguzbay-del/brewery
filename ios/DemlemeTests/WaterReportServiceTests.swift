@@ -176,7 +176,10 @@ struct LiveWaterReportServiceTests {
                 etag: #""etag-1""#
             ),
             .ok(
-                body: #"{"id":"profile-1","name":"Istanbul supply","calcium_mg_l":40}"#,
+                body: """
+                {"id":"profile-1","name":"Istanbul supply","calcium_mg_l":40,"version":2,\
+                "created_at":"2026-12-01T10:00:00Z","updated_at":"2026-12-01T10:05:00Z"}
+                """,
                 etag: #""etag-2""#
             ),
         ])
@@ -239,8 +242,9 @@ struct LiveWaterReportServiceTests {
         var offline = false
         do {
             _ = try await service.create(profile)
-        } catch let error as URLError {
-            offline = error.code == .notConnectedToInternet
+        } catch {
+            // The generated client wraps the transport error in a `ClientError`.
+            offline = BrewDayConnection.isOffline(error)
         }
         #expect(offline)
         #expect(await transport.requests.count == 1)

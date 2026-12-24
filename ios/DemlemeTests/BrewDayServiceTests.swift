@@ -198,7 +198,7 @@ struct BrewDayServiceTests {
         let getIndex = try #require(
             records.firstIndex { $0.method == "GET" && $0.path.hasSuffix("/batches/\(batchID)") }
         )
-        let transitionIndex = try #require(records.firstIndex { $0.path.hasSuffix("/transition") })
+        let transitionIndex = try #require(records.firstIndex { $0.path.hasSuffix("/transitions") })
         #expect(measurementIndex < getIndex)
         #expect(getIndex < transitionIndex)
         let transition = records[transitionIndex]
