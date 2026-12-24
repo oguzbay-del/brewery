@@ -801,6 +801,7 @@ async fn put_actual(w: &World, id: &str, line: &str, amount: f64) -> support::Re
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn batchdeviation_list_reads_open_and_legacy_resolved_records(pool: PgPool) {
     let w = world(&pool).await;
+    business(&w).await;
     let (_, version) = published_recipe(&w, ipa()).await;
     let version_body = get(&w, &format!("/recipe-versions/{version}")).await.body;
     let malt = version_body["fermentables"][0]["id"].as_str().unwrap();
@@ -881,6 +882,55 @@ async fn batchdeviation_list_reads_open_and_legacy_resolved_records(pool: PgPool
         "{}",
         forbidden.body
     );
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batchdeviation_endpoints_are_business_only(pool: PgPool) {
+    let w = world(&pool).await;
+    let (_, version) = published_recipe(&w, ipa()).await;
+    let version_body = get(&w, &format!("/recipe-versions/{version}")).await.body;
+    let malt = version_body["fermentables"][0]["id"].as_str().unwrap();
+    let batch = start_batch(&w, &version, json!({})).await;
+    let id = batch["id"].as_str().unwrap();
+    assert_eq!(put_actual(&w, id, malt, 4.95).await.status, StatusCode::OK);
+    let deviation: Uuid = sqlx::query_scalar("SELECT id FROM deviations WHERE workspace_id = $1")
+        .bind(w.ws)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let list_path = format!("/batches/{id}/deviations");
+    let path = format!("{list_path}/{deviation}");
+    let resolution = json!({"status": "resolved", "note": "Verified"});
+
+    let list = get(&w, &list_path).await;
+    let patched = deviation_patch(&w, &path, resolution.clone()).await;
+    for denied in [list, patched] {
+        assert_eq!(denied.status, StatusCode::FORBIDDEN, "{}", denied.body);
+        assert_eq!(denied.body["errors"][0]["code"], "business_only");
+    }
+    let stored: String = sqlx::query_scalar("SELECT status FROM deviations WHERE id = $1")
+        .bind(deviation)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(stored, "open");
+
+    business(&w).await;
+    let list = get(&w, &list_path).await;
+    assert_eq!(list.status, StatusCode::OK, "{}", list.body);
+    assert_eq!(list.body["items"][0]["status"], "open");
+    let patched = deviation_patch(&w, &path, resolution).await;
+    assert_eq!(patched.status, StatusCode::OK, "{}", patched.body);
+    assert_eq!(patched.body["status"], "resolved");
+}
+
+#[test]
+fn batchdeviation_status_schema_has_the_two_states() {
+    let document: Value = serde_json::from_str(&api::openapi_json().unwrap()).unwrap();
+    let schemas = &document["components"]["schemas"];
+    let status = &schemas["BatchDeviation"]["properties"]["status"];
+    let name = status["$ref"].as_str().unwrap().rsplit('/').next().unwrap();
+    assert_eq!(schemas[name]["enum"], json!(["open", "resolved"]));
 }
 
 // --- quality and release (E21, #1607, #1608) ------------------------------------------------
@@ -1302,6 +1352,53 @@ async fn batch_starts_only_from_an_approved_version(pool: PgPool) {
     assert_eq!(cal.status, StatusCode::OK, "{}", cal.body);
     assert_eq!(cal.body["items"].as_array().unwrap().len(), 2);
     assert_eq!(cal.body["items"][0]["steps"].as_array().unwrap().len(), 6);
+}
+
+async fn review_step(w: &World, version: &str, op: &str, body: Value) {
+    let etag = get(w, &format!("/recipe-versions/{version}"))
+        .await
+        .header("etag")
+        .to_owned();
+    let path = format!("/recipe-versions/{version}/{op}");
+    let reply = post_with(w, &path, body, &[("if-match", &etag)]).await;
+    assert_eq!(reply.status, StatusCode::OK, "{op}: {}", reply.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn batch_starts_from_a_released_version_of_its_workspace_only(pool: PgPool) {
+    let w = world(&pool).await;
+    business(&w).await;
+    let (_, released) = published_recipe(&w, ipa()).await;
+    review_step(&w, &released, "release", json!({})).await;
+    let batch = start_batch(&w, &released, json!({})).await;
+    assert_eq!(batch["stage"], "planned");
+
+    let draft = post(&w, "/recipes", ipa()).await;
+    let rejected = draft.body["draft_version_id"].as_str().unwrap();
+    let denied = post(&w, "/batches", json!({"recipe_version_id": rejected})).await;
+    assert_eq!(denied.status, StatusCode::CONFLICT, "{}", denied.body);
+    assert_eq!(denied.body["errors"][0]["code"], "version_not_approved");
+    review_step(&w, rejected, "submit-review", json!({})).await;
+    review_step(&w, rejected, "reject", json!({"reason": "Too bitter"})).await;
+    let denied = post(&w, "/batches", json!({"recipe_version_id": rejected})).await;
+    assert_eq!(denied.status, StatusCode::CONFLICT, "{}", denied.body);
+    assert_eq!(denied.body["errors"][0]["code"], "version_not_approved");
+
+    let other = world(&pool).await;
+    business(&other).await;
+    let foreign = post(&other, "/batches", json!({"recipe_version_id": released})).await;
+    assert_eq!(
+        foreign.status,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        "{}",
+        foreign.body
+    );
+    assert_eq!(foreign.body["errors"][0]["code"], "not_found");
+    let batches: i64 = sqlx::query_scalar("SELECT count(*) FROM batches")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(batches, 1);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
@@ -2192,6 +2289,7 @@ async fn production_board_is_business_only_and_needs_recipe_view(pool: PgPool) {
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn batchdeviation_resolve_requires_note_and_permission_and_cannot_reopen(pool: PgPool) {
     let w = world(&pool).await;
+    business(&w).await;
     let (_, version) = published_recipe(&w, ipa()).await;
     let version_body = get(&w, &format!("/recipe-versions/{version}")).await.body;
     let malt = version_body["fermentables"][0]["id"].as_str().unwrap();
@@ -2307,6 +2405,7 @@ async fn batchdeviation_resolve_requires_note_and_permission_and_cannot_reopen(p
         StatusCode::NOT_FOUND
     );
     let foreign = world(&pool).await;
+    business(&foreign).await;
     assert_eq!(
         deviation_patch(&foreign, &path, json!({"note": "Wrong tenant"}))
             .await
@@ -2377,6 +2476,7 @@ async fn measurements_outside_the_physical_range_are_rejected(pool: PgPool) {
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn saving_an_actual_keeps_the_deviation_note_and_resolution(pool: PgPool) {
     let w = world(&pool).await;
+    business(&w).await;
     let (_, version) = published_recipe(&w, ipa()).await;
     let v = get(&w, &format!("/recipe-versions/{version}")).await.body;
     let malt = v["fermentables"][0]["id"].as_str().unwrap();
@@ -2439,6 +2539,7 @@ async fn saving_an_actual_keeps_the_deviation_note_and_resolution(pool: PgPool) 
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn deviation_patch_writes_the_user_and_null_clears_the_note(pool: PgPool) {
     let w = world(&pool).await;
+    business(&w).await;
     w.auth.add(w.other, w.ws, &["recipe.view", "batch.record"]);
     let (_, version) = published_recipe(&w, ipa()).await;
     let v = get(&w, &format!("/recipe-versions/{version}")).await.body;

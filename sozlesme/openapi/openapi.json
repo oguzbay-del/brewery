@@ -1186,8 +1186,8 @@
             ]
           },
           "status": {
-            "description": "`open` or `resolved`.",
-            "type": "string"
+            "$ref": "#/components/schemas/DeviationStatus",
+            "description": "`open` or `resolved`."
           }
         },
         "required": [
@@ -3429,6 +3429,14 @@
           "warnings"
         ],
         "type": "object"
+      },
+      "DeviationStatus": {
+        "description": "State of a deviation record.",
+        "enum": [
+          "open",
+          "resolved"
+        ],
+        "type": "string"
       },
       "Device": {
         "description": "A device. The key digest never leaves the server.",
@@ -6823,7 +6831,7 @@
             ]
           },
           "recipe_version_id": {
-            "description": "An `approved` version.",
+            "description": "An `approved` or `released` version.",
             "format": "uuid",
             "type": "string"
           },
@@ -31525,7 +31533,7 @@
             "bearer": []
           }
         ],
-        "summary": "Starts a batch from an approved recipe version and writes its steps.",
+        "summary": "Starts a batch from an approved or released recipe version and writes its steps.",
         "tags": [
           "batches"
         ],
@@ -35070,7 +35078,7 @@
             "bearer": []
           }
         ],
-        "summary": "Lists the deviation records of a batch.",
+        "summary": "Lists the deviation records of a batch. Business mode only.",
         "tags": [
           "batches"
         ],
@@ -35503,7 +35511,7 @@
             "bearer": []
           }
         ],
-        "summary": "Changes the status or the note of a deviation record. A resolved record cannot be reopened.",
+        "summary": "Changes the status or the note of a deviation record. A resolved record cannot be reopened.\nBusiness mode only.",
         "tags": [
           "batches"
         ],
