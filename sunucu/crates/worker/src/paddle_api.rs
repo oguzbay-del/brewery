@@ -1,0 +1,263 @@
+//! Paddle API client: reads one subscription of a web provider.
+//!
+//! The client does not trust the answer. It returns the `data` object of the asked
+//! subscription only; the caller verifies it. No error text holds the key, the URL or the body.
+
+use std::time::Duration;
+
+use billing::apple_sync::StoreError;
+
+/// Base address of the production environment.
+pub const PRODUCTION_BASE: &str = "https://api.paddle.com";
+/// Base address of the sandbox environment.
+pub const SANDBOX_BASE: &str = "https://sandbox-api.paddle.com";
+
+const TIMEOUT: Duration = Duration::from_secs(10);
+const MAX_BODY: usize = 1024 * 1024;
+
+/// Reads a subscription from the Paddle API.
+pub struct PaddleApi {
+    http: reqwest::Client,
+    base: String,
+    key: String,
+}
+
+impl std::fmt::Debug for PaddleApi {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PaddleApi")
+            .field("base", &self.base)
+            .finish_non_exhaustive()
+    }
+}
+
+fn failed(text: impl Into<String>) -> StoreError {
+    StoreError::Call(text.into())
+}
+
+/// Whether `id` is a subscription id that is safe in a path.
+fn valid_id(id: &str) -> bool {
+    id.starts_with("sub_")
+        && id.len() <= 64
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
+}
+
+impl PaddleApi {
+    /// A client of the API at `base`, with a time limit and without redirects.
+    ///
+    /// # Errors
+    /// A fixed message when the key is empty or the HTTP client cannot be built.
+    pub fn new(base: &str, key: &str) -> Result<Self, String> {
+        if key.trim().is_empty() {
+            return Err("the Paddle API key is empty".to_owned());
+        }
+        let http = reqwest::Client::builder()
+            .timeout(TIMEOUT)
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .map_err(|_| "Paddle HTTP client setup failed".to_owned())?;
+        Ok(Self {
+            http,
+            base: base.trim_end_matches('/').to_owned(),
+            key: key.to_owned(),
+        })
+    }
+
+    /// The `data` object of the subscription with `external_id`.
+    ///
+    /// # Errors
+    /// A fixed message when the id is not valid, the request fails or the answer is not valid.
+    pub async fn subscription(&self, external_id: &str) -> Result<serde_json::Value, StoreError> {
+        if !valid_id(external_id) {
+            return Err(failed("the Paddle subscription id is not valid"));
+        }
+        let url = format!("{}/subscriptions/{external_id}", self.base);
+        let mut response = self
+            .http
+            .get(url)
+            .bearer_auth(&self.key)
+            .header("Paddle-Version", "1")
+            .send()
+            .await
+            .map_err(|_| failed("Paddle request failed"))?;
+        let status = response.status();
+        if status != reqwest::StatusCode::OK {
+            return Err(failed(format!(
+                "Paddle answered with status {}",
+                status.as_u16()
+            )));
+        }
+        let mut body = Vec::new();
+        while let Some(chunk) = response
+            .chunk()
+            .await
+            .map_err(|_| failed("Paddle answer could not be read"))?
+        {
+            if body.len() + chunk.len() > MAX_BODY {
+                return Err(failed("Paddle answer is too large"));
+            }
+            body.extend_from_slice(&chunk);
+        }
+        let answer: serde_json::Value =
+            serde_json::from_slice(&body).map_err(|_| failed("Paddle answer is not valid"))?;
+        let data = answer
+            .get("data")
+            .filter(|data| data.is_object())
+            .cloned()
+            .ok_or_else(|| failed("the Paddle answer has no data object"))?;
+        if data.get("id").and_then(serde_json::Value::as_str) != Some(external_id) {
+            return Err(failed("the Paddle answer is for another subscription"));
+        }
+        Ok(data)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+
+    use std::sync::{Arc, Mutex};
+
+    use axum::{
+        Router,
+        http::{HeaderMap, StatusCode, Uri, header},
+    };
+
+    use super::*;
+
+    const KEY: &str = "secret-test-key";
+
+    /// Path, `Authorization` and `Paddle-Version` of each request.
+    type Request = (String, String, String);
+    /// Every request that the server saw.
+    type Seen = Arc<Mutex<Vec<Request>>>;
+
+    async fn server(status: StatusCode, body: String) -> (PaddleApi, Seen) {
+        let seen = Seen::default();
+        let log = Arc::clone(&seen);
+        let app = Router::new().fallback(move |uri: Uri, headers: HeaderMap| {
+            let auth = headers
+                .get(header::AUTHORIZATION)
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or_default();
+            let version = headers
+                .get("paddle-version")
+                .and_then(|v| v.to_str().ok())
+                .unwrap_or_default();
+            log.lock().unwrap().push((
+                uri.path().to_owned(),
+                auth.to_owned(),
+                version.to_owned(),
+            ));
+            let body = body.clone();
+            async move { (status, [(header::LOCATION, "/elsewhere")], body) }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let api = PaddleApi::new(&base, KEY).unwrap();
+        (api, seen)
+    }
+
+    fn answer(id: &str) -> String {
+        serde_json::json!({
+            "data": {"id": id, "status": "active", "customer_id": "ctm_1"}
+        })
+        .to_string()
+    }
+
+    async fn error_text(api: &PaddleApi, id: &str) -> String {
+        let error = api.subscription(id).await.unwrap_err();
+        let text = format!("{error} {error:?}");
+        for secret in [KEY, "http://", "127.0.0.1", "/subscriptions/"] {
+            assert!(!text.contains(secret), "{text}");
+        }
+        text
+    }
+
+    #[tokio::test]
+    async fn gives_the_subscription_of_the_asked_id() {
+        let (api, seen) = server(StatusCode::OK, answer("sub_222")).await;
+        let data = api.subscription("sub_222").await.unwrap();
+        assert_eq!(data["id"], "sub_222");
+        assert_eq!(data["status"], "active");
+        assert_eq!(
+            *seen.lock().unwrap(),
+            [(
+                "/subscriptions/sub_222".to_owned(),
+                format!("Bearer {KEY}"),
+                "1".to_owned()
+            )]
+        );
+    }
+
+    #[tokio::test]
+    async fn refuses_an_answer_for_another_subscription() {
+        let (api, seen) = server(StatusCode::OK, answer("sub_333")).await;
+        let text = error_text(&api, "sub_222").await;
+        assert!(text.contains("another subscription"), "{text}");
+        assert!(!text.contains("ctm_1"), "{text}");
+        assert_eq!(seen.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn refuses_a_bad_answer() {
+        for (status, body, expected) in [
+            (StatusCode::NOT_FOUND, answer("sub_222"), "status 404"),
+            (StatusCode::FOUND, answer("sub_222"), "status 302"),
+            (StatusCode::OK, "{\"data\":1}".to_owned(), "no data object"),
+            (StatusCode::OK, "not json".to_owned(), "not valid"),
+            (StatusCode::OK, " ".repeat(MAX_BODY + 1), "too large"),
+        ] {
+            let (api, seen) = server(status, body).await;
+            let text = error_text(&api, "sub_222").await;
+            assert!(text.contains(expected), "{text}");
+            assert_eq!(seen.lock().unwrap().len(), 1);
+        }
+    }
+
+    #[tokio::test]
+    async fn a_bad_id_sends_no_request() {
+        let (api, seen) = server(StatusCode::OK, answer("sub_222")).await;
+        let long = format!("sub_{}", "1".repeat(61));
+        for id in [
+            "",
+            "222",
+            "sub_22?x=1",
+            "sub_22/../1",
+            "sub_ABC",
+            "sub_22-1",
+            "sub_22 1",
+            "../sub_22",
+            long.as_str(),
+        ] {
+            assert!(error_text(&api, id).await.contains("not valid"), "{id}");
+        }
+        assert!(seen.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_empty_key_is_an_error() {
+        for key in ["", "   "] {
+            let error = PaddleApi::new(PRODUCTION_BASE, key).unwrap_err();
+            assert!(error.contains("key"), "{error}");
+        }
+    }
+
+    #[test]
+    fn the_base_has_no_slash_at_the_end() {
+        let api = PaddleApi::new(&format!("{PRODUCTION_BASE}/"), KEY).unwrap();
+        assert_eq!(api.base, PRODUCTION_BASE);
+        let sandbox = PaddleApi::new(SANDBOX_BASE, KEY).unwrap();
+        assert_eq!(sandbox.base, SANDBOX_BASE);
+    }
+
+    #[test]
+    fn no_debug_text_has_the_key() {
+        let api = PaddleApi::new(PRODUCTION_BASE, KEY).unwrap();
+        let text = format!("{api:?}");
+        assert!(!text.contains(KEY), "{text}");
+        assert!(text.contains("api.paddle.com"), "{text}");
+    }
+}
