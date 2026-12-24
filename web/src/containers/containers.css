@@ -55,6 +55,7 @@
   background: none;
   color: var(--tint);
   text-decoration: underline;
+  white-space: nowrap;
 }
 
 .containers__mono {

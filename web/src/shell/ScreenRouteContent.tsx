@@ -126,7 +126,15 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
     case 'E09':
       return <E09Route workspaceId={workspaceId} allowed={canRead} />;
     case 'E14':
-      return <ImportScreen workspaceId={workspaceId} />;
+      return (
+        <ImportScreen
+          workspaceId={workspaceId}
+          canWrite={
+            canWrite &&
+            (workspace.permissions === undefined || workspace.permissions.includes('recipe.edit'))
+          }
+        />
+      );
     case 'E16':
       return <ToolsScreen />;
     case 'E18':

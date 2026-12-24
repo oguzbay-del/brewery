@@ -116,3 +116,12 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 ## 2026-12-23: Owner decision (Oğuz): place of "Son silinenler"
 
 - **Decision:** The recently deleted records are in Settings > Data ("Ayarlar > Veri"), not in the main navigation. Web #1926, iOS #1931. Source: owner answer in the Claude session of 2026-12-23.
+
+## 2026-12-24: Shared-device mode on the web (#1529)
+
+- **Decision:** The shared-device mode stays on the iPad only. The web issue #1529 is closed as not planned. Source: recommended option, automatic acceptance (owner rule of 2026-12-23, "önerileni kullan"). Reversible.
+- **Reason:** The device key is in the iPad Keychain (ADR-0009). The web needs a new session and key design first.
+
+## 2026-12-24: Grain absorption of existing equipment (#1925, migration 0280)
+
+- **Decision:** Equipment with a grain absorption of exactly 1.04 changes to the new default 1.0014. A value of 1.04 that a user typed by hand changes too, because the data does not show the difference. Source: recommended option, automatic acceptance (owner message of 2026-12-24, "Sorunca otomatik onayla", relayed by another session). The app is not in production.

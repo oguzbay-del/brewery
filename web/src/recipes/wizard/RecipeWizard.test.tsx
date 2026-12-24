@@ -38,6 +38,7 @@ const labels: RecipeWizardLabels = {
   },
   equipmentLabel: 'Equipment profile',
   noEquipment: 'No equipment profiles are available.',
+  addEquipment: 'Add an equipment profile',
   styleGuideLabel: 'Style guide',
   styleLabel: 'Style',
   noStyleGuides: 'No style guides are available.',
@@ -203,6 +204,10 @@ describe('RecipeWizard', () => {
     });
     advanceForm();
     expect(screen.getByText(labels.noEquipment)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: labels.addEquipment })).toHaveAttribute(
+      'href',
+      '#/settings/equipment',
+    );
     advanceForm();
     fireEvent.change(await screen.findByRole('combobox', { name: labels.styleGuideLabel }), {
       target: { value: 'guide-1' },

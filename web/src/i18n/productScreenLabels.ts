@@ -407,6 +407,7 @@ export function recipeWizardLabels(translate: Translate): RecipeWizardLabels {
     },
     equipmentLabel: translate('ui.recipe_wizard.equipment_label'),
     noEquipment: translate('ui.recipe_wizard.no_equipment'),
+    addEquipment: translate('ui.recipe_wizard.add_equipment'),
     styleGuideLabel: translate('ui.recipe_wizard.style_guide_label'),
     styleLabel: translate('ui.recipe_wizard.style_label'),
     batchVolumeLabel: translate('ui.recipe_wizard.batch_volume_label'),

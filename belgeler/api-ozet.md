@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **312** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **313** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -399,7 +399,8 @@ Equipment, profiles, vessels, workspace and user settings (last writer wins for 
 | PATCH | `/v1/workspaces/{workspace_id}/vessels/{id}` | Changes fields of a record (merge patch). Last writer wins for each field; `If-Match` is optional | settings.equipment |  | optional |
 | GET | `/v1/workspaces/{workspace_id}/vessels/{id}/history` | Change history of a record, newest first. `previous_value` holds the replaced values of the changed fields | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/vessels/{id}/history/{history_id}/restore` | Writes the values of a history row back (a new change with its own history row) | settings.equipment |  |  |
-| POST | `/v1/workspaces/{workspace_id}/vessels/{id}/transfers` | Records a transfer or split without loss into an empty vessel. Merge requests return a validation error until the blend lineage rules are set. | batch.record | required |  |
+| POST | `/v1/workspaces/{workspace_id}/vessels/{id}/placements` | Records the first placement of a batch: from `occurred_at`, the empty and clean vessel holds the volume of the batch. | batch.record | required |  |
+| POST | `/v1/workspaces/{workspace_id}/vessels/{id}/transfers` | Records a transfer, split or merge without loss. | batch.record | required |  |
 | GET | `/v1/workspaces/{workspace_id}/water-profiles` | Lists records: Source or target water profile; `source_document_id` links the lab water analysis report (a scanned document) | recipe.view |  |  |
 | POST | `/v1/workspaces/{workspace_id}/water-profiles` | Creates a record: Source or target water profile; `source_document_id` links the lab water analysis report (a scanned document) | settings.equipment | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/water-profiles/{id}` | Deletes a record (soft delete; the history can restore it) | settings.equipment |  | optional |

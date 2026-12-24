@@ -20,6 +20,7 @@ export interface ImportText {
   doneDetail: string;
   error: string;
   emptyFile: string;
+  denied: string;
   previewTitle: string;
   recipes: string;
   noRecipes: string;
@@ -53,6 +54,7 @@ export const text: Record<Locale, ImportText> = {
     doneDetail: '{count} tarif içe aktarıldı.',
     error: 'İçe aktarma başarısız oldu.',
     emptyFile: 'Lütfen bir dosya seçin.',
+    denied: 'Tarif içe aktarma iznin yok.',
     previewTitle: 'Önizleme',
     recipes: 'Tarifler',
     noRecipes: 'Dosyada tarif bulunamadı.',
@@ -91,6 +93,7 @@ export const text: Record<Locale, ImportText> = {
     doneDetail: '{count} recipes imported.',
     error: 'The import failed.',
     emptyFile: 'Please choose a file.',
+    denied: 'You do not have permission to import recipes.',
     previewTitle: 'Preview',
     recipes: 'Recipes',
     noRecipes: 'No recipes found in the file.',

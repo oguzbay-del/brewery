@@ -1,20 +1,29 @@
 import { useCallback, useRef, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 
+import { ApiError } from '../api/errors';
 import './imports.css';
 import { applyImport, createImport, errorMessage, IMPORT_FORMATS, newIdempotencyKey } from './api';
 import type { ApplyResult, ImportFormat, ImportPreview as ImportPreviewData } from './api';
 import ImportPreview from './ImportPreview';
-import { formatTemplate, importText } from './text';
+import { formatTemplate, importText, type ImportText } from './text';
 import { ExportAction } from '../exports/ExportAction';
 
 export type ImportScreenState = 'idle' | 'uploading' | 'preview' | 'applying' | 'done' | 'error';
 
 export interface ImportScreenProps {
   workspaceId: string;
+  /** False when the role or the module does not allow an import. */
+  canWrite?: boolean;
 }
 
-export default function ImportScreen({ workspaceId }: ImportScreenProps) {
+/** The message for a failed request. An API error carries only a status, not a text to show. */
+function failureText(error: unknown, strings: ImportText): string {
+  if (error instanceof ApiError) return error.status === 403 ? strings.denied : strings.error;
+  return errorMessage(error) || strings.error;
+}
+
+export default function ImportScreen({ workspaceId, canWrite = true }: ImportScreenProps) {
   const strings = importText();
 
   const [state, setState] = useState<ImportScreenState>('idle');
@@ -57,7 +66,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
       setApplyResult(null);
       setState('preview');
     } catch (caught) {
-      setError(errorMessage(caught) || strings.error);
+      setError(failureText(caught, strings));
       setState('error');
     }
   }, [file, format, strings, workspaceId]);
@@ -77,7 +86,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
       setApplyResult(result);
       setState('done');
     } catch (caught) {
-      setError(errorMessage(caught) || strings.error);
+      setError(failureText(caught, strings));
       setState('error');
     }
   }, [preview, strings, workspaceId]);
@@ -134,6 +143,12 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
         <p className="imports__subtitle">{strings.subtitle}</p>
       </header>
 
+      {!canWrite && (
+        <p className="imports__status" role="status">
+          {strings.denied}
+        </p>
+      )}
+
       <form className="imports__form" data-testid="import-form" onSubmit={onSubmit}>
         <div className="imports__field">
           <label className="imports__label" htmlFor="import-format">
@@ -143,7 +158,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
             className="imports__select"
             id="import-format"
             value={format}
-            disabled={busy}
+            disabled={busy || !canWrite}
             onChange={onFormatChange}
           >
             {IMPORT_FORMATS.map((value) => (
@@ -164,7 +179,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
             key={inputKey}
             type="file"
             accept=".xml,.json,.beerxml,.beerjson,.bsmx,.txt"
-            disabled={busy}
+            disabled={busy || !canWrite}
             onChange={onFileChange}
           />
           <p className="imports__hint">{strings.fileHint}</p>
@@ -174,7 +189,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
           <button
             className="imports__button imports__button--primary"
             type="submit"
-            disabled={busy}
+            disabled={busy || !canWrite}
           >
             {state === 'uploading' ? strings.uploading : strings.upload}
           </button>
@@ -228,6 +243,7 @@ export default function ImportScreen({ workspaceId }: ImportScreenProps) {
           strings={strings}
           busy={state === 'applying'}
           applied={state === 'done'}
+          canWrite={canWrite}
           onApply={() => {
             void apply();
           }}

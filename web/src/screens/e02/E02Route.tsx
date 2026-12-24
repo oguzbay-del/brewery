@@ -10,6 +10,7 @@ import { useTranslate } from '../../i18n/useText';
 import { Callout } from '../../kit';
 import { useModuleAccess } from '../../modules/ModulesProvider';
 import { TargetAdjustPanel } from '../../recipes/adjust/TargetAdjustPanel';
+import { RecipeActions } from '../../recipes/list/RecipeActions';
 import type { VersionInput } from '../../recipes/draft/api';
 import { RecipeLineEditor } from '../../recipes/draft/lines/RecipeLineEditor';
 import { lineEditorText } from '../../recipes/draft/lines/text';
@@ -448,6 +449,12 @@ export function E02Route({ workspaceId, recipeId }: E02RouteProps) {
   const stock = useStockByIngredient(workspaceId);
   return (
     <div className="e02">
+      <RecipeActions
+        workspaceId={workspaceId}
+        recipeId={recipeId}
+        refreshKey={refresh}
+        onRenamed={() => setRefresh((value) => value + 1)}
+      />
       <RecipeVersionReader
         key={refresh}
         workspaceId={workspaceId}
