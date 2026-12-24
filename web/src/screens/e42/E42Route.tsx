@@ -89,6 +89,7 @@ function AuditWorkspace({
         ...entry,
         actor: entry.actor.trim() ? entry.actor : text.unknownActor,
         action: text.actions[entry.action] ?? entry.action,
+        target: text.resources[entry.target] ?? entry.target,
         occurredAt: formatDateTime(entry.occurredAt, locale),
       };
     });

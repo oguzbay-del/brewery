@@ -1215,6 +1215,12 @@ pub async fn yeast_starter_calculate(
     if body.quantity == 0 {
         issues.push(FieldIssue::new("/quantity", "out_of_range"));
     }
+    // The catalog allows 0; a pack without cells is no pack.
+    if body.cells_per_pack_billion.is_some_and(|c| c <= 0.0)
+        && !issues.iter().any(|i| i.field == "/cells_per_pack_billion")
+    {
+        issues.push(FieldIssue::new("/cells_per_pack_billion", "out_of_range"));
+    }
     let stages = match body.max_steps {
         None | Some(1) => 1,
         Some(2) => 2,
@@ -1229,6 +1235,11 @@ pub async fn yeast_starter_calculate(
     for (field, limit, value) in [
         ("volume_l", "tool.volume_l", body.volume_l),
         ("og_sg", "measurement.og_sg", body.og_sg),
+        (
+            "cells_per_pack_billion",
+            "yeast.cells_per_pack_billion",
+            body.cells_per_pack_billion,
+        ),
     ] {
         if let Some(v) = value
             && let Err(e) = common::catalog::validate(limit, v, None)
@@ -1268,7 +1279,9 @@ pub async fn yeast_starter_calculate(
     let (Some(volume_l), Some(og_sg)) = (volume_l, og_sg) else {
         return Err(ApiError::validation(missing));
     };
-    let Some(cells_per_pack) = yeast.total_cells_billion else {
+    // A stored value of 0 or less counts as missing.
+    let stored = yeast.total_cells_billion.filter(|c| *c > 0.0);
+    let Some(cells_per_pack) = body.cells_per_pack_billion.or(stored) else {
         return Err(ApiError::validation(vec![FieldIssue::new(
             "/yeast_id",
             "yeast_cells_missing",
@@ -1475,6 +1488,9 @@ pub struct YeastStarterRequest {
     pub packaged_on: chrono::NaiveDate,
     /// Number of packs.
     pub quantity: u32,
+    /// Cells in one pack, billions, as the user reads them from the package. It replaces the
+    /// value of the yeast. Required when the yeast has no value (`yeast_cells_missing`).
+    pub cells_per_pack_billion: Option<f64>,
     /// Target cell count, billions.
     pub target_cells_billion: Option<f64>,
     /// Recipe version that gives the target pitch rate.

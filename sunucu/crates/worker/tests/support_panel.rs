@@ -145,6 +145,7 @@ fn from_store(
         seats: None,
         customer_id: None,
         occurred_at,
+        purchased_at: None,
     }
 }
 

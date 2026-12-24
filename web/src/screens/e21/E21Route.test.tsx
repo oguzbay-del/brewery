@@ -49,7 +49,7 @@ describe('E21Route', () => {
     batches.getBatch.mockResolvedValue(batch);
     render(<E21Route workspaceId="w" batchId="b1" />);
     expect(await screen.findByText('5.9 pH')).toBeInTheDocument();
-    expect(screen.getByText('1.052 sg')).toBeInTheDocument();
+    expect(screen.getByText('1.052 SG')).toBeInTheDocument();
     expect(screen.getByText('1.048')).toBeInTheDocument();
     expect(screen.getByText('Pale Ale')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: text.releaseAction })).toBeInTheDocument();

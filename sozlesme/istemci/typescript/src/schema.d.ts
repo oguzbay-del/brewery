@@ -4749,7 +4749,10 @@ export interface components {
             equipment_id?: string | null;
             /** @description Index in the file (from the preview). */
             index: number;
-            /** @description The library ingredient of single lines; the other lines keep the match of the preview. */
+            /**
+             * @description The library ingredient of lines. A client that showed the preview sends each line with the
+             *     id that it showed, so the apply links that record. An absent line gets the match by name.
+             */
             ingredients?: components["schemas"]["ApplyIngredient"][] | null;
             /** @description Name for the new recipe (default: the name in the file). */
             name?: string | null;
@@ -6888,6 +6891,8 @@ export interface components {
              *     has no ingredient with this name.
              */
             ingredient_id?: string | null;
+            /** @description Manufacturer of that ingredient; several ingredients can have one name. */
+            ingredient_manufacturer?: string | null;
             /** @description Name of that ingredient. */
             ingredient_name?: string | null;
             /** @description Name in the file. */
@@ -12155,6 +12160,12 @@ export interface components {
          *     `target_cells_billion` or `recipe_version_id`.
          */
         YeastStarterRequest: {
+            /**
+             * Format: double
+             * @description Cells in one pack, billions, as the user reads them from the package. It replaces the
+             *     value of the yeast. Required when the yeast has no value (`yeast_cells_missing`).
+             */
+            cells_per_pack_billion?: number | null;
             /**
              * Format: int32
              * @description Most steps in the plan.
@@ -30069,6 +30080,7 @@ export interface operations {
                      *               "decision": "matched",
                      *               "index": 0,
                      *               "ingredient_id": "0192f1c0-7a3b-7000-8000-000000000004",
+                     *               "ingredient_manufacturer": null,
                      *               "ingredient_name": "Cascade",
                      *               "name": "Cascade",
                      *               "section": "hops"
@@ -30253,6 +30265,7 @@ export interface operations {
                      *               "decision": "matched",
                      *               "index": 0,
                      *               "ingredient_id": "0192f1c0-7a3b-7000-8000-000000000004",
+                     *               "ingredient_manufacturer": null,
                      *               "ingredient_name": "Cascade",
                      *               "name": "Cascade",
                      *               "section": "hops"

@@ -133,6 +133,8 @@ pub struct ImportLineMatch {
     pub ingredient_id: Option<Uuid>,
     /// Name of that ingredient.
     pub ingredient_name: Option<String>,
+    /// Manufacturer of that ingredient; several ingredients can have one name.
+    pub ingredient_manufacturer: Option<String>,
     /// `matched`, `matched_first_of_many` or `kept_file_values`.
     pub decision: String,
 }
@@ -276,6 +278,7 @@ const SELECT_IMPORT: &str = "SELECT id, format, status, file_name, parsed, mappi
             "srm": 7.5, "abv_pct": 5.4}, "equipment": "Kettle 30 L", "lines": [2, 2, 1, 1],
             "warnings": [], "matches": [{"section": "hops", "index": 0, "name": "Cascade",
             "ingredient_id": "0192f1c0-7a3b-7000-8000-000000000004", "ingredient_name": "Cascade",
+            "ingredient_manufacturer": null,
             "decision": "matched"}]}], "equipment": ["Kettle 30 L"], "warnings": [],
             "mapping_decisions": null, "recipe_id": null})))
 )]
@@ -364,6 +367,7 @@ pub async fn import_create(
             "srm": 7.5, "abv_pct": 5.4}, "equipment": "Kettle 30 L", "lines": [2, 2, 1, 1],
             "warnings": [], "matches": [{"section": "hops", "index": 0, "name": "Cascade",
             "ingredient_id": "0192f1c0-7a3b-7000-8000-000000000004", "ingredient_name": "Cascade",
+            "ingredient_manufacturer": null,
             "decision": "matched"}]}], "equipment": ["Kettle 30 L"], "warnings": [],
             "mapping_decisions": null, "recipe_id": null})))
 )]
@@ -394,7 +398,8 @@ pub struct ApplyRecipe {
     pub create_equipment: Option<bool>,
     /// Name for the new recipe (default: the name in the file).
     pub name: Option<String>,
-    /// The library ingredient of single lines; the other lines keep the match of the preview.
+    /// The library ingredient of lines. A client that showed the preview sends each line with the
+    /// id that it showed, so the apply links that record. An absent line gets the match by name.
     pub ingredients: Option<Vec<ApplyIngredient>>,
 }
 
@@ -536,8 +541,24 @@ fn line_names(r: &Recipe) -> [Vec<&str>; 4] {
 struct Match {
     id: Option<Uuid>,
     name: Option<String>,
+    manufacturer: Option<String>,
     decision: &'static str,
 }
+
+/// One answer of [`MATCH_SQL`]: id, name, manufacturer and the number of records with the name.
+type MatchRow = (Option<Uuid>, Option<String>, Option<String>, Option<i64>);
+
+/// The query of [`match_ingredients`]. The names are lowered once, outside the RLS table: the
+/// index on `(kind, name_lower)` then serves the search.
+const MATCH_SQL: &str = "SELECT m.id, m.name, m.manufacturer, m.total \
+     FROM (SELECT u.kind, lower(u.name) AS key, u.ord \
+           FROM unnest($1::text[], $2::text[]) WITH ORDINALITY AS u(kind, name, ord) \
+           OFFSET 0) q \
+     LEFT JOIN LATERAL (SELECT i.id, i.name, i.manufacturer, count(*) OVER () AS total \
+         FROM ingredients i \
+         WHERE i.kind = q.kind AND i.name_lower = q.key AND i.deleted_at IS NULL \
+         ORDER BY i.workspace_id IS NULL, i.created_at, i.id LIMIT 1) m ON true \
+     ORDER BY q.ord";
 
 /// Looks up the library ingredient of each `(kind, name)`; the name is case blind. RLS limits the
 /// search to the shared library and the workspace. The record of the workspace wins.
@@ -547,28 +568,27 @@ async fn match_ingredients<'a>(
 ) -> ApiResult<HashMap<(&'static str, &'a str), Match>> {
     let wanted: Vec<(&'static str, &'a str)> = wanted.into_iter().collect();
     let (kinds, names): (Vec<&str>, Vec<&str>) = wanted.iter().copied().unzip();
-    let rows: Vec<(Option<Uuid>, Option<String>, Option<i64>)> = sqlx::query_as(
-        "SELECT m.id, m.name, m.total FROM unnest($1::text[], $2::text[]) WITH ORDINALITY \
-             AS q(kind, name, ord) \
-         LEFT JOIN LATERAL (SELECT i.id, i.name, count(*) OVER () AS total FROM ingredients i \
-             WHERE i.kind = q.kind AND lower(i.name) = lower(q.name) AND i.deleted_at IS NULL \
-             ORDER BY i.workspace_id IS NULL, i.created_at LIMIT 1) m ON true \
-         ORDER BY q.ord",
-    )
-    .bind(&kinds)
-    .bind(&names)
-    .fetch_all(tx)
-    .await?;
+    let rows: Vec<MatchRow> = sqlx::query_as(MATCH_SQL)
+        .bind(&kinds)
+        .bind(&names)
+        .fetch_all(tx)
+        .await?;
     Ok(wanted
         .into_iter()
         .zip(rows)
-        .map(|(key, (id, name, total))| {
+        .map(|(key, (id, name, manufacturer, total))| {
             let decision = match total {
                 Some(1) => "matched",
                 Some(_) => "matched_first_of_many",
                 None => "kept_file_values",
             };
-            (key, Match { id, name, decision })
+            let found = Match {
+                id,
+                name,
+                manufacturer,
+                decision,
+            };
+            (key, found)
         })
         .collect())
 }
@@ -600,6 +620,7 @@ async fn preview_with_matches(tx: &mut PgConnection, row: ImportRow) -> ApiResul
                     name: name.to_owned(),
                     ingredient_id: m.id,
                     ingredient_name: m.name.clone(),
+                    ingredient_manufacturer: m.manufacturer.clone(),
                     decision: m.decision.to_owned(),
                 });
             }
@@ -616,6 +637,17 @@ async fn check_choices(
     recipe: &Recipe,
     choices: &[ApplyIngredient],
 ) -> ApiResult<HashMap<(&'static str, usize), Option<Uuid>>> {
+    // One query for all lines. RLS limits the ingredients to the shared library and the
+    // workspace.
+    let ids: Vec<Uuid> = choices.iter().filter_map(|c| c.ingredient_id).collect();
+    let known: HashSet<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, kind FROM ingredients WHERE id = ANY($1) AND deleted_at IS NULL",
+    )
+    .bind(&ids)
+    .fetch_all(&mut *tx)
+    .await?
+    .into_iter()
+    .collect();
     let names = line_names(recipe);
     let mut out = HashMap::new();
     for (j, c) in choices.iter().enumerate() {
@@ -628,19 +660,10 @@ async fn check_choices(
         if c.index >= lines.len() {
             return Err(issue(&at("index"), "not_found"));
         }
-        if let Some(id) = c.ingredient_id {
-            // RLS limits the ingredients to the shared library and the workspace.
-            let known: bool = sqlx::query_scalar(
-                "SELECT EXISTS (SELECT 1 FROM ingredients \
-                                WHERE id = $1 AND kind = $2 AND deleted_at IS NULL)",
-            )
-            .bind(id)
-            .bind(kind)
-            .fetch_one(&mut *tx)
-            .await?;
-            if !known {
-                return Err(issue(&at("ingredient_id"), "not_found"));
-            }
+        if let Some(id) = c.ingredient_id
+            && !known.contains(&(id, (*kind).to_owned()))
+        {
+            return Err(issue(&at("ingredient_id"), "not_found"));
         }
         if out.insert((*section, c.index), c.ingredient_id).is_some() {
             return Err(issue(&at("index"), "duplicate"));
@@ -778,12 +801,15 @@ pub async fn import_apply(
                 continue;
             };
             for (i, (line, name)) in lines.iter_mut().zip(names).enumerate() {
+                let auto = found
+                    .get(&(*kind, name))
+                    .map_or((None, "kept_file_values"), |m| (m.id, m.decision));
                 let (ingredient, how) = match choices.get(&(*section, i)) {
+                    // The sent id is the automatic match: the user changed nothing.
+                    Some(sent) if *sent == auto.0 => auto,
                     Some(Some(id)) => (Some(*id), "chosen_by_user"),
                     Some(None) => (None, "unlinked_by_user"),
-                    None => found
-                        .get(&(*kind, name))
-                        .map_or((None, "kept_file_values"), |m| (m.id, m.decision)),
+                    None => auto,
                 };
                 if let (Some(id), Some(o)) = (ingredient, line.as_object_mut()) {
                     o.insert("ingredient_id".into(), json!(id));
@@ -1613,3 +1639,33 @@ pub const MODULE: crate::modules::Module = crate::modules::Module {
     operations: spec::OPERATIONS,
     openapi: <ModuleDoc as utoipa::OpenApi>::openapi,
 };
+
+#[cfg(test)]
+mod match_index_tests {
+    use super::MATCH_SQL;
+    use sqlx::{PgPool, Row as _};
+
+    /// Under RLS the name search must use the index; a full scan per line is too slow.
+    #[sqlx::test(migrator = "db::MIGRATOR")]
+    async fn the_name_search_uses_its_index(pool: PgPool) -> Result<(), sqlx::Error> {
+        let mut tx = pool.begin().await?;
+        sqlx::query("SET LOCAL ROLE app_api")
+            .execute(&mut *tx)
+            .await?;
+        // The test table is small: without this a scan is cheaper than any index.
+        sqlx::query("SET LOCAL enable_seqscan = off")
+            .execute(&mut *tx)
+            .await?;
+        let plan = sqlx::query(sqlx::AssertSqlSafe(format!("EXPLAIN {MATCH_SQL}")))
+            .bind(vec!["hop"])
+            .bind(vec!["Cascade"])
+            .fetch_all(&mut *tx)
+            .await?
+            .iter()
+            .map(|row| row.get::<String, _>(0))
+            .collect::<Vec<_>>()
+            .join("\n");
+        assert!(plan.contains("ingredients_kind_name_lower_idx"), "{plan}");
+        Ok(())
+    }
+}

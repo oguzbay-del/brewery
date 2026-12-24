@@ -879,3 +879,27 @@ async fn report_run_builds_the_production_summary(base: PgPool) {
     let (st, _) = status(&base, bad).await;
     assert_eq!(st, "failed");
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn the_ingredient_file_holds_no_search_columns(base: PgPool) {
+    let s = seed(&base).await;
+    sqlx::query(
+        "INSERT INTO ingredients (id, workspace_id, kind, name, source)
+         VALUES ($1, $2, 'misc', 'Own Coriander', 'user')",
+    )
+    .bind(Uuid::now_v7())
+    .bind(s.ws)
+    .execute(&base)
+    .await
+    .unwrap();
+    let pool = worker_pool(&base).await;
+    let store = MemoryStore::default();
+    let job = queue(&base, &s, "workspace", None, "zip", serde_json::json!({})).await;
+    worker::export::run_pending(&pool, &store).await.unwrap();
+    let (_, key) = status(&base, job).await;
+    let zip = store.get_bytes(&key.unwrap()).unwrap();
+    assert!(contains(&zip, "Own Coriander"));
+    for column in ["name_lower", "\"search\""] {
+        assert!(!contains(&zip, column), "{column} is in the export");
+    }
+}
