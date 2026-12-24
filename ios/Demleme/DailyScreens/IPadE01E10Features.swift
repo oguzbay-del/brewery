@@ -3,11 +3,11 @@ import SwiftUI
 /// The working views of the E01-E10 panes. Without `AppLive` the panes show the read summary only.
 enum IPadE01E10Features {
     /// Panes that the working views complete, so the gap note does not apply.
-    static let handledScreens: Set<IPadScreenKey> = [.e01, .e03, .e05]
+    static let handledScreens: Set<IPadScreenKey> = [.e01, .e03, .e05, .e06]
     /// Panes where the working view replaces the record summary.
     static let replacedOverviews: Set<IPadScreenKey> = [.e05]
     /// Panes where the working view replaces the record detail.
-    static let replacedDetails: Set<IPadScreenKey> = [.e03]
+    static let replacedDetails: Set<IPadScreenKey> = [.e03, .e06]
 }
 
 /// The working view of one pane. `recordID` is the open record of a detail.
@@ -25,6 +25,9 @@ struct IPadE01E10FeaturePane: View {
                 source: .recipe(recordID)
             )
             .id(recordID)
+        } else if screen == .e06, let recordID {
+            FermentationReadingsView(live: live, batchID: recordID, allowsEntry: true)
+                .id(recordID)
         }
     }
 }

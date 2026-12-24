@@ -3,18 +3,21 @@ import SwiftUI
 /// The daily screens that open from a batch detail.
 enum BatchDailyLink: String, Identifiable, CaseIterable, Sendable {
     case paper
+    case fermentation
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .paper: UiText.text("paper_transfer.title")
+        case .fermentation: UiText.text("fermentation.title")
         }
     }
 
     var systemImage: String {
         switch self {
         case .paper: "doc.text.viewfinder"
+        case .fermentation: "chart.xyaxis.line"
         }
     }
 }
@@ -28,7 +31,7 @@ struct BatchDailyLinks: ViewModifier {
     @State private var selected: BatchDailyLink?
 
     static func links(isPad _: Bool) -> [BatchDailyLink] {
-        [.paper]
+        [.paper, .fermentation]
     }
 
     func body(content: Content) -> some View {
@@ -66,6 +69,8 @@ struct BatchDailyLinks: ViewModifier {
         switch link {
         case .paper:
             PaperTransferView(live: live, batchID: batchID, allowsTransfer: isPad)
+        case .fermentation:
+            FermentationReadingsView(live: live, batchID: batchID, allowsEntry: isPad)
         }
     }
 }
