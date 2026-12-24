@@ -31,6 +31,22 @@ export interface ImportText {
   unknownReason: string;
   lineNumber: string;
   idempotency: string;
+  ingredients: string;
+  checkCount: string;
+  checkNone: string;
+  matchLibrary: string;
+  matchFirst: string;
+  matchChosen: string;
+  matchFile: string;
+  change: string;
+  changeLine: string;
+  search: string;
+  searching: string;
+  searchError: string;
+  searchNone: string;
+  useFile: string;
+  useMatch: string;
+  sections: Record<string, string>;
   formats: Record<ImportFormat, string>;
   statuses: Record<ImportStatus, string>;
 }
@@ -65,6 +81,27 @@ export const text: Record<Locale, ImportText> = {
     unknownReason: 'Neden belirtilmedi',
     lineNumber: 'Satır {number}',
     idempotency: 'Aynı dosya ikinci kez uygulanmaz.',
+    ingredients: 'Malzemeler',
+    checkCount: 'Kontrol bekleyen malzeme: {count}',
+    checkNone: 'Kontrol bekleyen malzeme yok.',
+    matchLibrary: 'Kütüphane: {name}',
+    matchFirst: 'Kütüphane: {name} (bu adda birden çok kayıt var)',
+    matchChosen: 'Seçimin: {name}',
+    matchFile: 'Kütüphane bağı yok; dosyadaki değerler kullanılır.',
+    change: 'Değiştir',
+    changeLine: 'Değiştir: {name}',
+    search: 'Kütüphanede ara',
+    searching: 'Aranıyor…',
+    searchError: 'Kütüphane okunamadı.',
+    searchNone: 'Eşleşen kayıt yok.',
+    useFile: 'Dosyadaki değerleri kullan',
+    useMatch: 'Önerilen eşleşmeye dön',
+    sections: {
+      fermentables: 'Malt ve şeker',
+      hops: 'Şerbetçiotu',
+      yeasts: 'Maya',
+      miscs: 'Katkı',
+    },
     formats: {
       BeerXML: 'BeerXML',
       BeerJSON: 'BeerJSON',
@@ -104,6 +141,22 @@ export const text: Record<Locale, ImportText> = {
     unknownReason: 'No reason given',
     lineNumber: 'Line {number}',
     idempotency: 'The same file is never applied twice.',
+    ingredients: 'Ingredients',
+    checkCount: 'Ingredients to check: {count}',
+    checkNone: 'No ingredient needs a check.',
+    matchLibrary: 'Library: {name}',
+    matchFirst: 'Library: {name} (more than one record has this name)',
+    matchChosen: 'Your choice: {name}',
+    matchFile: 'No library link; the values of the file are used.',
+    change: 'Change',
+    changeLine: 'Change: {name}',
+    search: 'Search the library',
+    searching: 'Searching…',
+    searchError: 'The library could not be read.',
+    searchNone: 'No record matches.',
+    useFile: 'Use the file values',
+    useMatch: 'Back to the proposed match',
+    sections: { fermentables: 'Fermentable', hops: 'Hop', yeasts: 'Yeast', miscs: 'Misc' },
     formats: {
       BeerXML: 'BeerXML',
       BeerJSON: 'BeerJSON',

@@ -764,3 +764,92 @@ async fn a_shift_of_an_escalation_step_cannot_be_removed(pool: PgPool) {
     let r = send(&app, put_shifts(&shifts, w.user, &empty, &etag)).await;
     assert_eq!(r.status, StatusCode::OK, "{}", r.body);
 }
+
+/// Waits until `n` statements of the test database wait for a lock.
+async fn wait_for_lock_waiters(pool: &PgPool, n: i64) {
+    for _ in 0..200 {
+        let waiting: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM pg_stat_activity
+             WHERE datname = current_database() AND wait_event_type = 'Lock'",
+        )
+        .fetch_one(pool)
+        .await
+        .unwrap();
+        if waiting >= n {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+    }
+    panic!("no {n} lock waiters");
+}
+
+/// A rule save and a shift save that name the same two shifts in opposite order take the shift
+/// locks in one order (#1977). The test holds the newer shift, so both requests wait inside their
+/// transaction; with two lock orders this ends in a deadlock and a `500`.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_rule_save_and_a_shift_save_do_not_deadlock(pool: PgPool) {
+    let w = world(pool).await;
+    let auth = Arc::new(FakeAuth::default());
+    auth.add(
+        w.user,
+        w.ws,
+        &["workspace.manage", "batch.record", "recipe.view"],
+    );
+    let state = state_with(
+        &w.pool,
+        Redis::disabled(),
+        auth,
+        config("postgres://unused"),
+    )
+    .await;
+    let app = api::build(state, axum::Router::new());
+    let shifts = format!("/v1/workspaces/{}/notification-shifts", w.ws);
+    let rules = format!("/v1/workspaces/{}/alert-rules", w.ws);
+    sqlx::query("UPDATE workspaces SET mode = 'business' WHERE id = $1")
+        .bind(w.ws)
+        .execute(&w.pool)
+        .await
+        .unwrap();
+    let (me, _) = member_ids(&w).await;
+    let shift = |name: &str| {
+        json!({"name": name, "days": [1], "start": "08:00", "end": "16:00",
+            "timezone": "UTC", "member_ids": [me]})
+    };
+    let both = json!({"shifts": [shift("Early"), shift("Late")]});
+    let r = send(&app, put_shifts(&shifts, w.user, &both, "\"0\"")).await;
+    assert_eq!(r.status, StatusCode::OK, "{}", r.body);
+    let etag = r.header("etag").to_owned();
+    // The ids are UUIDv7 and the list is in id order.
+    let (first, second) = (r.body[0].clone(), r.body[1].clone());
+    let second_id = Uuid::parse_str(second["id"].as_str().unwrap()).unwrap();
+
+    let step = |after: i32, id: &Value| json!({"after_minutes": after, "notify": "group", "target_id": id, "channel": "push"});
+    let rule = json!({"name": "Too warm",
+        "condition": {"schema_version": 1, "measurement": "temp_c", "op": "gt", "value": 22.0},
+        "escalation": [step(5, &second["id"]), step(10, &first["id"])]});
+    let mut create = call("POST", &rules, w.user, Some(&rule));
+    create.headers_mut().insert(
+        "idempotency-key",
+        Uuid::now_v7().to_string().parse().unwrap(),
+    );
+    let save = json!({"shifts": [first, second]});
+
+    let mut holder = w.pool.begin().await.unwrap();
+    sqlx::query("SELECT 1 FROM notification_shifts WHERE id = $1 FOR UPDATE")
+        .bind(second_id)
+        .execute(&mut *holder)
+        .await
+        .unwrap();
+    let rule_save = send(&app, create);
+    let shift_save = async {
+        wait_for_lock_waiters(&w.pool, 1).await;
+        send(&app, put_shifts(&shifts, w.user, &save, &etag)).await
+    };
+    let release = async {
+        wait_for_lock_waiters(&w.pool, 2).await;
+        holder.rollback().await.unwrap();
+    };
+    let (a, b, ()) = tokio::join!(rule_save, shift_save, release);
+    assert_eq!(a.status, StatusCode::CREATED, "{}", a.body);
+    assert_eq!(b.status, StatusCode::OK, "{}", b.body);
+}

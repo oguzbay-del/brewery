@@ -34,6 +34,7 @@ const preview: ImportPreview = {
       source: {},
       lines: [1, 1, 1, 0],
       warnings: ['unknown fermentable: Mystery malt'],
+      matches: [],
     },
   ],
   equipment: ['Test kettle'],
@@ -179,7 +180,7 @@ describe('ImportScreen', () => {
     fireEvent.click(await screen.findByTestId('import-apply'));
 
     await waitFor(() => expect(screenState()).toBe('done'));
-    expect(api.applyImport).toHaveBeenCalledWith('ws-1', 'imp-1', 'key-1');
+    expect(api.applyImport).toHaveBeenCalledWith('ws-1', 'imp-1', 'key-1', {});
     expect(screen.getByText(/Import complete\./)).toBeTruthy();
   });
 

@@ -42,7 +42,7 @@ private actor ImportTransport: ClientTransport {
         """
         {"id":"0192f1c0-7a3b-7000-8000-000000000001","format":"beerxml","status":"\(status)",
         "file_name":"pale.xml","equipment":[],"warnings":[],"recipes":[{"index":0,"name":"Pale Ale",
-        "kind":"all_grain","source":{},"lines":[2,2,1,1],"warnings":[]}]}
+        "kind":"all_grain","source":{},"lines":[2,2,1,1],"warnings":[],"matches":[]}]}
         """
     }
 

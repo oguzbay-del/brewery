@@ -17,6 +17,7 @@ import {
   type LotQuery,
   type Totals,
 } from './api';
+import { IngredientUsage } from './IngredientUsage';
 import './inventory.css';
 
 type IngredientKind = 'fermentable' | 'hop' | 'yeast' | 'misc';
@@ -448,6 +449,9 @@ function IngredientDetail({
           })}
         </dl>
       )}
+      {result?.status === 'ready' && (
+        <IngredientUsage workspaceId={workspaceId} ingredientId={ingredientId} />
+      )}
     </section>
   );
 }
@@ -595,7 +599,12 @@ function IngredientsView({
         </>
       )}
       {selected && (
-        <IngredientDetail workspaceId={workspaceId} ingredientId={selected} labels={labels} />
+        <IngredientDetail
+          key={selected}
+          workspaceId={workspaceId}
+          ingredientId={selected}
+          labels={labels}
+        />
       )}
     </section>
   );

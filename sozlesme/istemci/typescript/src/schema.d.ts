@@ -2032,6 +2032,26 @@ export interface paths {
         patch: operations["ingredient_update"];
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/ingredients/{id}/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The recipes of the workspace whose current version uses the ingredient, by name. The current
+         *     version is the approved one, or the draft when no version is approved.
+         */
+        get: operations["ingredient_recipes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/invitations": {
         parameters: {
             query?: never;
@@ -4705,6 +4725,19 @@ export interface components {
             /** @description The recipes to create (default: all). */
             recipes?: components["schemas"]["ApplyRecipe"][] | null;
         };
+        /** @description The choice of the user for one ingredient line. */
+        ApplyIngredient: {
+            /** @description Position of the line in its section. */
+            index: number;
+            /**
+             * Format: uuid
+             * @description Ingredient of the shared library or of the workspace, of the kind of the section. The line
+             *     takes its name; amounts and figures stay as in the file. `null` or absent: no link.
+             */
+            ingredient_id?: string | null;
+            /** @description `fermentables`, `hops`, `yeasts` or `miscs`. */
+            section: string;
+        };
         /** @description What to create from one recipe of the file. */
         ApplyRecipe: {
             /** @description Create the equipment of the file when no match exists (default true). */
@@ -4716,6 +4749,8 @@ export interface components {
             equipment_id?: string | null;
             /** @description Index in the file (from the preview). */
             index: number;
+            /** @description The library ingredient of single lines; the other lines keep the match of the preview. */
+            ingredients?: components["schemas"]["ApplyIngredient"][] | null;
             /** @description Name for the new recipe (default: the name in the file). */
             name?: string | null;
         };
@@ -6830,6 +6865,8 @@ export interface components {
             kind: string;
             /** @description Number of fermentable, hop, yeast and misc lines. */
             lines: number[];
+            /** @description The ingredient lines of the recipe, with the library ingredient that the apply takes. */
+            matches: components["schemas"]["ImportLineMatch"][];
             /** @description Name. */
             name: string;
             /** @description What the file states. */
@@ -6838,6 +6875,25 @@ export interface components {
             style?: string | null;
             /** @description Things the parser changed or could not map. */
             warnings: string[];
+        };
+        /** @description One ingredient line of a file and its match in the library. */
+        ImportLineMatch: {
+            /** @description `matched`, `matched_first_of_many` or `kept_file_values`. */
+            decision: string;
+            /** @description Position of the line in its section; use it with `section` in the apply body. */
+            index: number;
+            /**
+             * Format: uuid
+             * @description Library ingredient that the apply takes when the body names none; `null` when the library
+             *     has no ingredient with this name.
+             */
+            ingredient_id?: string | null;
+            /** @description Name of that ingredient. */
+            ingredient_name?: string | null;
+            /** @description Name in the file. */
+            name: string;
+            /** @description `fermentables`, `hops`, `yeasts` or `miscs`. */
+            section: string;
         };
         /** @description An uploaded import file. */
         ImportPreview: {
@@ -6942,6 +6998,39 @@ export interface components {
             price_currency?: string | null;
             /** @description Product code; `null` clears it. */
             product_code?: string | null;
+        };
+        /** @description A recipe that uses an ingredient, with the lines of its current version. */
+        IngredientRecipe: {
+            lines: components["schemas"]["IngredientRecipeLine"][];
+            name: string;
+            /** Format: uuid */
+            recipe_id: string;
+            /** @description `draft`, `in_review`, `approved` or `archived`. */
+            status: string;
+            /**
+             * Format: uuid
+             * @description The approved version; the draft when no version is approved (as `recipe_list`).
+             */
+            version_id: string;
+            /** Format: int32 */
+            version_number: number;
+        };
+        /** @description One line of a recipe that uses an ingredient. */
+        IngredientRecipeLine: {
+            /**
+             * Format: double
+             * @description Amount in `unit`.
+             */
+            amount: number;
+            /**
+             * Format: double
+             * @description Time of a boil, whirlpool or misc line; `null` for a fermentable and a yeast.
+             */
+            time_min?: number | null;
+            /** @description `kg`, `l` or `pack` (a yeast counted in packages). */
+            unit: string;
+            /** @description Use of the line: the `usage` of the line; `primary` or `secondary` for a yeast. */
+            usage: string;
         };
         /** @description Result of accepting. */
         InvitationAccepted: {
@@ -8474,6 +8563,27 @@ export interface components {
                  * @description Record version (`ETag`).
                  */
                 version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_IngredientRecipe: {
+            /** @description The rows of this page. */
+            items: {
+                lines: components["schemas"]["IngredientRecipeLine"][];
+                name: string;
+                /** Format: uuid */
+                recipe_id: string;
+                /** @description `draft`, `in_review`, `approved` or `archived`. */
+                status: string;
+                /**
+                 * Format: uuid
+                 * @description The approved version; the draft when no version is approved (as `recipe_list`).
+                 */
+                version_id: string;
+                /** Format: int32 */
+                version_number: number;
             }[];
             /** @description Cursor of the next page; `null` on the last page. */
             next_cursor?: string | null;
@@ -29954,6 +30064,16 @@ export interface operations {
                      *             1,
                      *             1
                      *           ],
+                     *           "matches": [
+                     *             {
+                     *               "decision": "matched",
+                     *               "index": 0,
+                     *               "ingredient_id": "0192f1c0-7a3b-7000-8000-000000000004",
+                     *               "ingredient_name": "Cascade",
+                     *               "name": "Cascade",
+                     *               "section": "hops"
+                     *             }
+                     *           ],
                      *           "name": "Pale Ale",
                      *           "source": {
                      *             "abv_pct": 5.4,
@@ -30127,6 +30247,16 @@ export interface operations {
                      *             2,
                      *             1,
                      *             1
+                     *           ],
+                     *           "matches": [
+                     *             {
+                     *               "decision": "matched",
+                     *               "index": 0,
+                     *               "ingredient_id": "0192f1c0-7a3b-7000-8000-000000000004",
+                     *               "ingredient_name": "Cascade",
+                     *               "name": "Cascade",
+                     *               "section": "hops"
+                     *             }
                      *           ],
                      *           "name": "Pale Ale",
                      *           "source": {
@@ -31104,6 +31234,145 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ingredient_recipes: {
+        parameters: {
+            query?: {
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `name` (default) or `-name` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Ingredient of the shared library or of the workspace */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of recipes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "lines": [
+                     *             {
+                     *               "amount": 0.06,
+                     *               "time_min": 4320,
+                     *               "unit": "kg",
+                     *               "usage": "dry_hop"
+                     *             }
+                     *           ],
+                     *           "name": "Pale ale",
+                     *           "recipe_id": "0192f1c07a3b7000800000000000000b",
+                     *           "status": "approved",
+                     *           "version_id": "0192f1c07a3b7000800000000000000c",
+                     *           "version_number": 2
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_IngredientRecipe"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
                 headers: {
                     [name: string]: unknown;
                 };
