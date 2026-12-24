@@ -44,3 +44,13 @@ POST /v1/workspaces/{workspace_id}/batches/{id}/deviations API removed without d
 # `If-Match` (a stale editor deleted another admin's shift). The PUT came on 2026-12-22 and no client
 # sends it yet, so the new required header breaks nobody.
 PUT /v1/workspaces/{workspace_id}/notification-shifts added the new required `header` request parameter `If-Match`
+# Issue #1908, K61 (2026-12-24): the escalation chain of an alert rule is stored now, with at most 5
+# steps and `after_minutes` from 1 to 1440. Until this change the server refused each request with a
+# step (`not_supported_yet`) and always sent null, so the new limits break nobody.
+GET /v1/workspaces/{workspace_id}/alert-rules the `items/escalation` response property's maxItems was increased from `3` to `5` for the response status `200`
+POST /v1/workspaces/{workspace_id}/alert-rules the `escalation/items/after_minutes` request property's max was set to `1440.00`
+POST /v1/workspaces/{workspace_id}/alert-rules the `escalation/items/after_minutes` request property's min was set to `1.00`
+POST /v1/workspaces/{workspace_id}/alert-rules the `escalation` response property's maxItems was increased from `3` to `5` for the response status `201`
+PATCH /v1/workspaces/{workspace_id}/alert-rules/{id} the `escalation/items/after_minutes` request property's max was set to `1440.00`
+PATCH /v1/workspaces/{workspace_id}/alert-rules/{id} the `escalation/items/after_minutes` request property's min was set to `1.00`
+PATCH /v1/workspaces/{workspace_id}/alert-rules/{id} the `escalation` response property's maxItems was increased from `3` to `5` for the response status `200`
