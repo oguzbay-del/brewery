@@ -8,6 +8,8 @@
 //! creates or matches equipment, matches ingredients by name, calculates each recipe with the
 //! engine and returns the source values and the calculated values side by side. Every mapping
 //! decision goes to `import_sources.mapping_decisions`.
+//! The preview gives the library ingredient that the apply takes for each line, and the apply body
+//! can name another one, or none, for a line (#1519).
 //!
 //! Export is a worker job. `POST /exports` queues a row in `export_jobs`; the worker writes the
 //! file to the object store (see `worker::export`). `GET /exports/{id}` gives the status and,
@@ -24,7 +26,10 @@
 
 #![allow(clippy::too_many_lines)]
 
-use std::{collections::HashMap, time::Duration};
+use std::{
+    collections::{HashMap, HashSet},
+    time::Duration,
+};
 
 use axum::{
     Json, Router,
@@ -110,6 +115,26 @@ pub struct ImportItem {
     pub lines: [usize; 4],
     /// Things the parser changed or could not map.
     pub warnings: Vec<String>,
+    /// The ingredient lines of the recipe, with the library ingredient that the apply takes.
+    pub matches: Vec<ImportLineMatch>,
+}
+
+/// One ingredient line of a file and its match in the library.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ImportLineMatch {
+    /// `fermentables`, `hops`, `yeasts` or `miscs`.
+    pub section: String,
+    /// Position of the line in its section; use it with `section` in the apply body.
+    pub index: usize,
+    /// Name in the file.
+    pub name: String,
+    /// Library ingredient that the apply takes when the body names none; `null` when the library
+    /// has no ingredient with this name.
+    pub ingredient_id: Option<Uuid>,
+    /// Name of that ingredient.
+    pub ingredient_name: Option<String>,
+    /// `matched`, `matched_first_of_many` or `kept_file_values`.
+    pub decision: String,
 }
 
 /// An uploaded import file.
@@ -157,13 +182,16 @@ fn figures(r: &Recipe) -> SourceFigures {
     }
 }
 
-fn preview(row: ImportRow) -> ApiResult<ImportPreview> {
-    let doc: Document = row
-        .parsed
-        .map(serde_json::from_value)
+fn document(parsed: Option<&Value>) -> ApiResult<Document> {
+    Ok(parsed
+        .map(Document::deserialize)
         .transpose()
         .map_err(|_| ApiError::new(ErrorCode::Internal))?
-        .unwrap_or_default();
+        .unwrap_or_default())
+}
+
+fn preview(row: ImportRow) -> ApiResult<ImportPreview> {
+    let doc = document(row.parsed.as_ref())?;
     let mut equipment: Vec<String> = doc
         .recipes
         .iter()
@@ -194,6 +222,7 @@ fn preview(row: ImportRow) -> ApiResult<ImportPreview> {
                     r.miscs.len(),
                 ],
                 warnings: r.warnings.clone(),
+                matches: Vec::new(),
             })
             .collect(),
         equipment,
@@ -245,7 +274,9 @@ const SELECT_IMPORT: &str = "SELECT id, format, status, file_name, parsed, mappi
             "file_name": "pale.xml", "recipes": [{"index": 0, "name": "Pale Ale", "kind": "all_grain",
             "style": "American Pale Ale", "source": {"og_sg": 1.052, "fg_sg": 1.011, "ibu": 38.0,
             "srm": 7.5, "abv_pct": 5.4}, "equipment": "Kettle 30 L", "lines": [2, 2, 1, 1],
-            "warnings": []}], "equipment": ["Kettle 30 L"], "warnings": [],
+            "warnings": [], "matches": [{"section": "hops", "index": 0, "name": "Cascade",
+            "ingredient_id": "0192f1c0-7a3b-7000-8000-000000000004", "ingredient_name": "Cascade",
+            "decision": "matched"}]}], "equipment": ["Kettle 30 L"], "warnings": [],
             "mapping_decisions": null, "recipe_id": null})))
 )]
 pub async fn import_create(
@@ -311,8 +342,8 @@ pub async fn import_create(
         .bind(id)
         .fetch_one(&mut *tx)
         .await?;
+    let out = preview_with_matches(&mut tx, row).await?;
     tx.commit().await?;
-    let out = preview(row)?;
     Ok((StatusCode::CREATED, Json(out)).into_response())
 }
 
@@ -331,7 +362,9 @@ pub async fn import_create(
             "file_name": "pale.xml", "recipes": [{"index": 0, "name": "Pale Ale", "kind": "all_grain",
             "style": "American Pale Ale", "source": {"og_sg": 1.052, "fg_sg": 1.011, "ibu": 38.0,
             "srm": 7.5, "abv_pct": 5.4}, "equipment": "Kettle 30 L", "lines": [2, 2, 1, 1],
-            "warnings": []}], "equipment": ["Kettle 30 L"], "warnings": [],
+            "warnings": [], "matches": [{"section": "hops", "index": 0, "name": "Cascade",
+            "ingredient_id": "0192f1c0-7a3b-7000-8000-000000000004", "ingredient_name": "Cascade",
+            "decision": "matched"}]}], "equipment": ["Kettle 30 L"], "warnings": [],
             "mapping_decisions": null, "recipe_id": null})))
 )]
 pub async fn import_get(
@@ -346,7 +379,7 @@ pub async fn import_get(
         .fetch_optional(&mut *tx)
         .await?
         .ok_or_else(not_found)?;
-    Ok(Json(preview(row)?))
+    Ok(Json(preview_with_matches(&mut tx, row).await?))
 }
 
 /// What to create from one recipe of the file.
@@ -361,6 +394,21 @@ pub struct ApplyRecipe {
     pub create_equipment: Option<bool>,
     /// Name for the new recipe (default: the name in the file).
     pub name: Option<String>,
+    /// The library ingredient of single lines; the other lines keep the match of the preview.
+    pub ingredients: Option<Vec<ApplyIngredient>>,
+}
+
+/// The choice of the user for one ingredient line.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ApplyIngredient {
+    /// `fermentables`, `hops`, `yeasts` or `miscs`.
+    pub section: String,
+    /// Position of the line in its section.
+    pub index: usize,
+    /// Ingredient of the shared library or of the workspace, of the kind of the section. The line
+    /// takes its name; amounts and figures stay as in the file. `null` or absent: no link.
+    pub ingredient_id: Option<Uuid>,
 }
 
 /// Body of the apply.
@@ -465,26 +513,140 @@ async fn create_equipment(
     Ok(id)
 }
 
-/// Looks up the library ingredient with this name. A unique match gives its id.
-async fn match_ingredient(
+/// The sections of the lines of a recipe, with the ingredient kind of each.
+const SECTIONS: [(&str, &str); 4] = [
+    ("fermentables", "fermentable"),
+    ("hops", "hop"),
+    ("yeasts", "yeast"),
+    ("miscs", "misc"),
+];
+
+/// Names of the lines of one recipe, in the order of [`SECTIONS`].
+fn line_names(r: &Recipe) -> [Vec<&str>; 4] {
+    [
+        r.fermentables.iter().map(|l| l.name.as_str()).collect(),
+        r.hops.iter().map(|l| l.name.as_str()).collect(),
+        r.yeasts.iter().map(|l| l.name.as_str()).collect(),
+        r.miscs.iter().map(|l| l.name.as_str()).collect(),
+    ]
+}
+
+/// The library match of one `(kind, name)`.
+#[derive(Debug, Clone)]
+struct Match {
+    id: Option<Uuid>,
+    name: Option<String>,
+    decision: &'static str,
+}
+
+/// Looks up the library ingredient of each `(kind, name)`; the name is case blind. RLS limits the
+/// search to the shared library and the workspace. The record of the workspace wins.
+async fn match_ingredients<'a>(
     tx: &mut PgConnection,
-    kind: &str,
-    name: &str,
-) -> ApiResult<(Option<Uuid>, &'static str)> {
-    let ids: Vec<Uuid> = sqlx::query_scalar(
-        "SELECT id FROM ingredients WHERE kind = $1 AND lower(name) = lower($2) \
-         AND deleted_at IS NULL ORDER BY workspace_id IS NULL, created_at LIMIT 2",
+    wanted: HashSet<(&'static str, &'a str)>,
+) -> ApiResult<HashMap<(&'static str, &'a str), Match>> {
+    let wanted: Vec<(&'static str, &'a str)> = wanted.into_iter().collect();
+    let (kinds, names): (Vec<&str>, Vec<&str>) = wanted.iter().copied().unzip();
+    let rows: Vec<(Option<Uuid>, Option<String>, Option<i64>)> = sqlx::query_as(
+        "SELECT m.id, m.name, m.total FROM unnest($1::text[], $2::text[]) WITH ORDINALITY \
+             AS q(kind, name, ord) \
+         LEFT JOIN LATERAL (SELECT i.id, i.name, count(*) OVER () AS total FROM ingredients i \
+             WHERE i.kind = q.kind AND lower(i.name) = lower(q.name) AND i.deleted_at IS NULL \
+             ORDER BY i.workspace_id IS NULL, i.created_at LIMIT 1) m ON true \
+         ORDER BY q.ord",
     )
-    .bind(kind)
-    .bind(name)
+    .bind(&kinds)
+    .bind(&names)
     .fetch_all(tx)
     .await?;
-    Ok(match ids.as_slice() {
-        [one] => (Some(*one), "matched"),
-        // The first has the workspace's own record before the shared one.
-        [first, _] => (Some(*first), "matched_first_of_many"),
-        _ => (None, "kept_file_values"),
-    })
+    Ok(wanted
+        .into_iter()
+        .zip(rows)
+        .map(|(key, (id, name, total))| {
+            let decision = match total {
+                Some(1) => "matched",
+                Some(_) => "matched_first_of_many",
+                None => "kept_file_values",
+            };
+            (key, Match { id, name, decision })
+        })
+        .collect())
+}
+
+/// The preview of a stored import, with the match of each ingredient line.
+async fn preview_with_matches(tx: &mut PgConnection, row: ImportRow) -> ApiResult<ImportPreview> {
+    let doc = document(row.parsed.as_ref())?;
+    let wanted = doc
+        .recipes
+        .iter()
+        .flat_map(|r| {
+            SECTIONS
+                .iter()
+                .zip(line_names(r))
+                .flat_map(|((_, kind), names)| names.into_iter().map(move |n| (*kind, n)))
+        })
+        .collect();
+    let found = match_ingredients(tx, wanted).await?;
+    let mut out = preview(row)?;
+    for (item, recipe) in out.recipes.iter_mut().zip(&doc.recipes) {
+        for ((section, kind), names) in SECTIONS.iter().zip(line_names(recipe)) {
+            for (index, name) in names.into_iter().enumerate() {
+                let Some(m) = found.get(&(*kind, name)) else {
+                    continue;
+                };
+                item.matches.push(ImportLineMatch {
+                    section: (*section).to_owned(),
+                    index,
+                    name: name.to_owned(),
+                    ingredient_id: m.id,
+                    ingredient_name: m.name.clone(),
+                    decision: m.decision.to_owned(),
+                });
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Checks the ingredient choices of one recipe of the apply body: each one names a line of the
+/// recipe once, and an ingredient of the kind of its section that the workspace sees.
+async fn check_choices(
+    tx: &mut PgConnection,
+    n: usize,
+    recipe: &Recipe,
+    choices: &[ApplyIngredient],
+) -> ApiResult<HashMap<(&'static str, usize), Option<Uuid>>> {
+    let names = line_names(recipe);
+    let mut out = HashMap::new();
+    for (j, c) in choices.iter().enumerate() {
+        let at = |field: &str| format!("/recipes/{n}/ingredients/{j}/{field}");
+        let ((section, kind), lines) = SECTIONS
+            .iter()
+            .zip(&names)
+            .find(|((section, _), _)| *section == c.section)
+            .ok_or_else(|| issue(&at("section"), "invalid_value"))?;
+        if c.index >= lines.len() {
+            return Err(issue(&at("index"), "not_found"));
+        }
+        if let Some(id) = c.ingredient_id {
+            // RLS limits the ingredients to the shared library and the workspace.
+            let known: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM ingredients \
+                                WHERE id = $1 AND kind = $2 AND deleted_at IS NULL)",
+            )
+            .bind(id)
+            .bind(kind)
+            .fetch_one(&mut *tx)
+            .await?;
+            if !known {
+                return Err(issue(&at("ingredient_id"), "not_found"));
+            }
+        }
+        if out.insert((*section, c.index), c.ingredient_id).is_some() {
+            return Err(issue(&at("index"), "duplicate"));
+        }
+    }
+    Ok(out)
 }
 
 fn calc_figures(summary: &Value) -> CalculatedFigures {
@@ -546,6 +708,7 @@ pub async fn import_apply(
                 equipment_id: None,
                 create_equipment: None,
                 name: None,
+                ingredients: None,
             })
             .collect()
     });
@@ -562,6 +725,13 @@ pub async fn import_apply(
             .get(pick.index)
             .cloned()
             .ok_or_else(|| issue(&format!("/recipes/{n}/index"), "not_found"))?;
+        let choices = check_choices(
+            &mut tx,
+            n,
+            &recipe,
+            pick.ingredients.as_deref().unwrap_or(&[]),
+        )
+        .await?;
         let defaults = recipe.fill_defaults();
         // Equipment: the user's choice, a match by name, or a new record.
         let (equipment_id, equipment_how) = match (&pick.equipment_id, &recipe.equipment) {
@@ -591,29 +761,39 @@ pub async fn import_apply(
         };
         let eid_text = equipment_id.map(|e| e.to_string());
         let mut version = recipe.version_input(eid_text.as_deref());
-        // Ingredient matching by name; a line with no match keeps the values of the file.
+        // The choice of the user, else the match by name; a line with no match keeps the values
+        // of the file.
+        let found = match_ingredients(
+            &mut tx,
+            SECTIONS
+                .iter()
+                .zip(line_names(&recipe))
+                .flat_map(|((_, kind), names)| names.into_iter().map(move |n| (*kind, n)))
+                .collect(),
+        )
+        .await?;
         let mut matches = Vec::new();
-        for (section, kind) in [
-            ("fermentables", "fermentable"),
-            ("hops", "hop"),
-            ("yeasts", "yeast"),
-            ("miscs", "misc"),
-        ] {
-            let Some(lines) = version.get_mut(section).and_then(Value::as_array_mut) else {
+        for ((section, kind), names) in SECTIONS.iter().zip(line_names(&recipe)) {
+            let Some(lines) = version.get_mut(*section).and_then(Value::as_array_mut) else {
                 continue;
             };
-            for (i, line) in lines.iter_mut().enumerate() {
-                let name = line
-                    .get("name")
-                    .and_then(Value::as_str)
-                    .unwrap_or("")
-                    .to_owned();
-                let (found, how) = match_ingredient(&mut tx, kind, &name).await?;
-                if let (Some(found), Some(o)) = (found, line.as_object_mut()) {
-                    o.insert("ingredient_id".into(), json!(found));
+            for (i, (line, name)) in lines.iter_mut().zip(names).enumerate() {
+                let (ingredient, how) = match choices.get(&(*section, i)) {
+                    Some(Some(id)) => (Some(*id), "chosen_by_user"),
+                    Some(None) => (None, "unlinked_by_user"),
+                    None => found
+                        .get(&(*kind, name))
+                        .map_or((None, "kept_file_values"), |m| (m.id, m.decision)),
+                };
+                if let (Some(id), Some(o)) = (ingredient, line.as_object_mut()) {
+                    o.insert("ingredient_id".into(), json!(id));
+                    // A chosen ingredient gives the line its name.
+                    if how == "chosen_by_user" {
+                        o.remove("name");
+                    }
                 }
                 matches.push(json!({"section": section, "index": i, "name": name,
-                    "ingredient_id": found, "decision": how}));
+                    "ingredient_id": ingredient, "decision": how}));
             }
         }
         let name = pick.name.clone().unwrap_or_else(|| recipe.name.clone());
@@ -1408,6 +1588,7 @@ mod spec {
         ImportItem,
         ImportPreview,
         ApplyRecipe,
+        ApplyIngredient,
         ApplyBody,
         CalculatedFigures,
         AppliedRecipe,

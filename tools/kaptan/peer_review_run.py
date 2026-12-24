@@ -104,6 +104,34 @@ def parse_diff(diff, expected_files):
     return changed
 
 
+def number_lines(diff):
+    """Put the new-side line number before each added line. parse_diff checked the diff before."""
+    out = []
+    old_left = new_left = new_line = 0
+    for line in diff.split("\n")[:-1]:
+        if old_left > 0 or new_left > 0:
+            if line.startswith("+"):
+                out.append("%d %s" % (new_line, line))
+                new_line += 1
+                new_left -= 1
+                continue
+            if line.startswith("-"):
+                old_left -= 1
+            elif not line.startswith("\\"):
+                new_line += 1
+                new_left -= 1
+                old_left -= 1
+        elif line.startswith("@@"):
+            match = HUNK.fullmatch(line.split(" @@", 1)[0] + " @@")
+            if not match:
+                raise ReviewError("Bad hunk header.")
+            old_left = int(match[1]) if match[1] is not None else 1
+            new_line = int(match[2])
+            new_left = int(match[3]) if match[3] is not None else 1
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
 def build_context(head, provider, issue_number, issue_body, diff):
     """Build the prompt text. Repository text is data, inside marked blocks."""
     if not isinstance(issue_body, str) or "\x00" in issue_body:
@@ -204,7 +232,7 @@ def cmd_prepare(args):
     diff = Path(args["diff"]).read_text(encoding="utf-8")
     changed = parse_diff(diff, pr["changed_files"])
     issue = _read_json(args["issue"])
-    context = build_context(args["head"], reviewer, source_number, issue.get("body") or "", diff)
+    context = build_context(args["head"], reviewer, source_number, issue.get("body") or "", number_lines(diff))
     (out / "context.txt").write_text(context, encoding="utf-8")
     _write_json(out / "changed_lines.json", {k: sorted(v) for k, v in changed.items()})
     (out / "reviewer.txt").write_text(reviewer, encoding="utf-8")

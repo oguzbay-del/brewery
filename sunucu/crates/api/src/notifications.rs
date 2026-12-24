@@ -643,6 +643,24 @@ async fn store_escalation(
     if !steps.is_empty() {
         require_business(tx, ws).await?;
     }
+    // Lock order (#1977): the shifts of a chain are locked in id order, as `notificationshift_put`
+    // does. The row lock keeps each shift until the chain that names it is stored.
+    let groups: Vec<String> = steps
+        .iter()
+        .filter(|s| matches!(s.notify, EscalationTarget::Group))
+        .filter_map(|s| Uuid::parse_str(&s.target_id).ok())
+        .map(|id| id.to_string())
+        .collect();
+    if !groups.is_empty() {
+        sqlx::query(
+            "SELECT id FROM notification_shifts WHERE workspace_id = $1 AND id::text = ANY ($2)
+                 AND deleted_at IS NULL ORDER BY id FOR SHARE",
+        )
+        .bind(ws)
+        .bind(&groups)
+        .fetch_all(&mut *tx)
+        .await?;
+    }
     sqlx::query("DELETE FROM alert_rule_escalations WHERE rule_id = $1")
         .bind(rule)
         .execute(&mut *tx)
@@ -661,7 +679,7 @@ async fn store_escalation(
             ),
             EscalationTarget::Group => (
                 "group",
-                // The row lock keeps the shift until the chain that names it is stored.
+                // The lock above holds the row already.
                 "SELECT true FROM notification_shifts WHERE workspace_id = $1
                      AND id::text = $2 AND deleted_at IS NULL FOR SHARE",
             ),
@@ -1165,7 +1183,15 @@ pub async fn notificationshift_put(
         .iter()
         .map(|s| s.id.unwrap_or_else(Uuid::now_v7))
         .collect();
-    // The delete locks the rows first, so a rule that names one of them is visible below.
+    // Lock order (#1977): every live shift in id order, as `store_escalation` does. A rule save
+    // that holds one of them ends first, so its chain is visible below.
+    sqlx::query(
+        "SELECT id FROM notification_shifts WHERE workspace_id = $1 AND deleted_at IS NULL
+         ORDER BY id FOR NO KEY UPDATE",
+    )
+    .bind(ws)
+    .fetch_all(&mut *tx)
+    .await?;
     let removed: Vec<Uuid> = sqlx::query_scalar(
         "UPDATE notification_shifts SET deleted_at = now(), updated_by = $2
          WHERE deleted_at IS NULL AND id <> ALL ($1) RETURNING id",
