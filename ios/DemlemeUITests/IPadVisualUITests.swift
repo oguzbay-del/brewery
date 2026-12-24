@@ -153,7 +153,7 @@ final class IPadVisualUITests: XCTestCase {
             attach("kit-gallery-\(name)", from: app)
             compareWithBaseline("kit-gallery", orientation: name, from: app)
             // Documented exclusion: the gallery has long text on purpose. It wraps and then truncates.
-            try app.performAccessibilityAudit(for: .all.subtracting(.textClipped))
+            audit(app, excluding: .textClipped)
             assertHorizontalFramesInsideWindow(app)
             app.terminate()
         }
@@ -167,7 +167,7 @@ final class IPadVisualUITests: XCTestCase {
             attach("home-\(name)", from: app)
             compareWithBaseline("home", orientation: name, from: app)
             attachHierarchy("home-hierarchy-\(name)", from: app)
-            try app.performAccessibilityAudit()
+            audit(app)
             assertNamedControls([
                 app.textFields["scan.code_field"],
                 app.buttons["scan.resolve"],
@@ -183,7 +183,7 @@ final class IPadVisualUITests: XCTestCase {
             attach("settings-\(name)", from: app)
             compareWithBaseline("settings", orientation: name, from: app)
             attachHierarchy("settings-hierarchy-\(name)", from: app)
-            try app.performAccessibilityAudit()
+            audit(app)
             assertNamedControls([
                 app.descendants(matching: .any)["module.row.core"],
                 app.descendants(matching: .any)["module.row.production"],
@@ -191,6 +191,43 @@ final class IPadVisualUITests: XCTestCase {
             ])
             assertHittableFramesInsideWindow(app)
             app.terminate()
+        }
+    }
+}
+
+/// Accessibility audit.
+extension IPadVisualUITests {
+    /// Three parts that together are `.all`. Contrast is first, on the screen as it is. The last
+    /// part is a subtraction, so that no audit type can drop out.
+    @MainActor private static let auditParts: [(String, XCUIAccessibilityAuditType)] = [
+        ("contrast", .contrast),
+        ("text size", [.dynamicType, .textClipped]),
+        ("other", XCUIAccessibilityAuditType.all.subtracting([.contrast, .dynamicType, .textClipped])),
+    ]
+
+    /// One call for each part: one call with all types can pass the time limit of XCTest
+    /// (error -56), and then the test stops. Every issue stays a failure.
+    @MainActor
+    private func audit(
+        _ app: XCUIApplication,
+        excluding: XCUIAccessibilityAuditType = [],
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        for (name, part) in Self.auditParts {
+            do {
+                try app.performAccessibilityAudit(for: part.subtracting(excluding)) { issue in
+                    // The log names the element; the issue stays a failure.
+                    var element = "no element"
+                    if let found = issue.element {
+                        element = "\(found.identifier) \(found.label) \(found.frame)"
+                    }
+                    print("audit \(name): \(issue.detailedDescription) [\(element)]")
+                    return false
+                }
+            } catch {
+                XCTFail("The \(name) audit did not complete: \(error)", file: file, line: line)
+            }
         }
     }
 }
@@ -233,7 +270,7 @@ extension IPadVisualUITests {
             XCTAssertTrue(ready(app).waitForExistence(timeout: 5), app.debugDescription)
             attach("\(name)-\(orientationName)", from: app)
             compareWithBaseline(name, orientation: orientationName, from: app)
-            try app.performAccessibilityAudit()
+            audit(app)
             assertHittableFramesInsideWindow(app)
             app.terminate()
         }
