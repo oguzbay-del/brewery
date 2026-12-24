@@ -8,8 +8,10 @@ import {
   STYLE_GUIDE_COMPARE_HASH,
 } from '../shell/screenLinks';
 import { WorkspaceGate } from '../workspace/WorkspaceGate';
+import { useWorkspace } from '../workspace/useWorkspace';
 import RecipeList, { type RecipeListLabels } from './list/RecipeList';
 import { listFolders, listTags } from './list/api';
+import { ResumeCard } from './wizard/ResumeCard';
 
 type Option = { id: string; label: string };
 
@@ -94,6 +96,8 @@ function RecipeListActions() {
 function RecipeListForWorkspace({ workspaceId }: { workspaceId: string }) {
   const labels = useRecipeListLabels();
   const { folders, tags } = useFilterOptions(workspaceId);
+  const workspace = useWorkspace();
+  const userId = workspace.status === 'ready' ? workspace.userId : undefined;
   return (
     <RecipeList
       workspaceId={workspaceId}
@@ -101,6 +105,7 @@ function RecipeListForWorkspace({ workspaceId }: { workspaceId: string }) {
       folders={folders}
       tags={tags}
       actions={<RecipeListActions />}
+      banner={<ResumeCard key={userId ?? ''} workspaceId={workspaceId} userId={userId} />}
       onSelect={(recipe) => {
         window.location.hash = recipeHash(recipe.id);
       }}

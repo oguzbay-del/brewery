@@ -67,6 +67,9 @@ targets:
         # Web host of the universal links (the `app.` host). Placeholder, to be changed per
         # build configuration. Read by SignInLink and used in the entitlements.
         GRISTORA_APP_LINK_DOMAIN: "app.demleme.invalid"
+        # App Store product ids of the Home subscription, separated by commas. Empty until the
+        # owner makes them in App Store Connect; purchase is off while it is empty.
+        GRISTORA_SUBSCRIPTION_PRODUCT_IDS: ""
         PRODUCT_BUNDLE_IDENTIFIER: app.demleme.Demleme
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: tint
         GENERATE_INFOPLIST_FILE: YES

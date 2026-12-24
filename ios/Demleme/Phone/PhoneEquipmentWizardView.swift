@@ -1,7 +1,11 @@
 import SwiftUI
 
 struct PhoneEquipmentWizardState: Equatable, Sendable {
-    private(set) var step = 0
+    private(set) var step: Int
+
+    init(step: Int = 0) {
+        self.step = max(step, 0)
+    }
 
     mutating func moveNext(fieldCount: Int) {
         step = min(step + 1, max(fieldCount - 1, 0))
@@ -111,6 +115,41 @@ enum PhoneEquipmentWizardCheck {
     }
 }
 
+/// E60 "Devam et" (plan › Gezinme, rule 7): the half-finished wizard stays on this device until
+/// the profile is created or the user deletes the draft. It holds only the typed answers.
+struct PhoneEquipmentWizardDraft: Codable, Equatable, Sendable {
+    let step: Int
+    /// Answers by `PhoneEquipmentWizardField.rawValue`.
+    let answers: [String: String]
+
+    /// Questions plus the confirmation step.
+    static var stepCount: Int { PhoneEquipmentWizardField.allCases.count + 1 }
+
+    var stepNumber: Int { min(max(step, 0) + 1, Self.stepCount) }
+}
+
+/// One draft for each user, so that a shared device does not show another user's draft.
+struct PhoneEquipmentDraftStore {
+    var defaults: UserDefaults = .standard
+    var userID: String? = DeviceSignedInUser().userID()
+
+    private var key: String { "phone.equipment_wizard_draft.\(userID ?? "")" }
+
+    func load() -> PhoneEquipmentWizardDraft? {
+        guard let data = defaults.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(PhoneEquipmentWizardDraft.self, from: data)
+    }
+
+    func save(_ draft: PhoneEquipmentWizardDraft) {
+        guard let data = try? JSONEncoder().encode(draft) else { return }
+        defaults.set(data, forKey: key)
+    }
+
+    func clear() {
+        defaults.removeObject(forKey: key)
+    }
+}
+
 /// E29 on the iPhone with its own store. `onFinished` runs when the user closes the
 /// screen after the profile is created; without it the screen goes back.
 struct PhoneEquipmentWizardDestination: View {
@@ -141,7 +180,9 @@ struct PhoneEquipmentWizardView: View {
     @State private var issue: PhoneEquipmentWizardIssue?
     @State private var isSending = false
     @State private var isCreated = false
+    @State private var isRestored = false
 
+    private let drafts = PhoneEquipmentDraftStore()
     private static let fields = PhoneEquipmentWizardField.allCases
 
     var body: some View {
@@ -155,10 +196,31 @@ struct PhoneEquipmentWizardView: View {
                 confirmSection
             }
         }
+        .onAppear { restore() }
+        .onChange(of: wizard) { keep() }
+        .onChange(of: answers) { keep() }
         .newRetryDraft("equipment_wizard")
         .navigationTitle(UiText.text("e29.title"))
         .dynamicTypeSize(...DynamicTypeSize.accessibility5)
         .accessibilityIdentifier(PhoneDeliveryScreen.e29.accessibilityIdentifier)
+    }
+
+    private func restore() {
+        guard !isRestored else { return }
+        isRestored = true
+        guard let draft = drafts.load() else { return }
+        for (name, value) in draft.answers {
+            guard let field = PhoneEquipmentWizardField(rawValue: name) else { continue }
+            answers[field] = value
+        }
+        wizard = PhoneEquipmentWizardState(step: min(draft.step, Self.fields.count))
+    }
+
+    /// A wizard on the first question has nothing to keep.
+    private func keep() {
+        guard isRestored, !isCreated, wizard.step > 0 else { return }
+        let values = Dictionary(uniqueKeysWithValues: answers.map { ($0.key.rawValue, $0.value) })
+        drafts.save(PhoneEquipmentWizardDraft(step: wizard.step, answers: values))
     }
 
     /// The question of the current step; `nil` on the confirmation step.
@@ -281,5 +343,6 @@ struct PhoneEquipmentWizardView: View {
             operation: "equipment_wizard",
             values: PhoneEquipmentWizardCheck.requestValues(answers)
         )
+        if isCreated { drafts.clear() }
     }
 }

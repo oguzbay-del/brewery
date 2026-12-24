@@ -31,6 +31,7 @@ const OPENED_FROM_ANOTHER_SCREEN: Partial<Record<ScreenRouteId, string>> = {
 /** Routes with a path parameter and the parent screen that links to them. */
 const PARENT_LINKS: Partial<Record<ScreenRouteId, string>> = {
   E02: 'Recipes list row (RecipesRoute).',
+  E04: 'Back to brew day strip (BrewReturnStrip).',
   E06: 'Batch summary (BatchListScreen).',
   E21: 'Batch summary (BatchListScreen), Business mode.',
   E44: 'Keg row (ContainersScreen).',

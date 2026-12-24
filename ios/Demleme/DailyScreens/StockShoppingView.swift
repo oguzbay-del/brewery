@@ -5,21 +5,57 @@ import SwiftUI
 struct StockShoppingView: View {
     @State private var store: StockShoppingStore
     @State private var form: StockForm?
+    @State private var scansCount = false
+    @State private var noLotMatch = false
+    @State private var scannedCode: String?
+    @State private var lotChoices: [StockLotRow] = []
+    @State private var choosesLot = false
+    /// True when the session has `stock.move`. The server checks each write again.
+    @State private var canMove = false
+    private let workspace: WorkspaceResolver
 
     init(live: AppLive) {
+        workspace = live.workspace
         let service = LiveStockShoppingService(api: live.api, workspace: live.workspace)
-        _store = State(initialValue: StockShoppingStore(service: service))
+        _store = State(initialValue: StockShoppingStore(service: service, register: .shared))
     }
 
     var body: some View {
         DailyLoadView(load: store.load, retry: { Task { await store.reload() } }, content: { list($0) })
             .navigationTitle(UiText.text("daily.stock_title"))
-            .task { await store.reload() }
-            .sheet(item: $form) { form in
-                StockFormView(form: form) { write in
-                    if await store.send(write) { return nil }
-                    return store.failureMessage ?? UiText.text("daily.save_failed")
+            .task {
+                canMove = (try? await workspace.context())?.permissions.contains("stock.move") ?? false
+                await store.reload()
+            }
+            .toolbar {
+                if canMove {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            noLotMatch = false
+                            scansCount = true
+                        } label: {
+                            Label(UiText.text("scan.barcode_count"), systemImage: "barcode.viewfinder")
+                        }
+                        .accessibilityIdentifier("e07.barcode_count")
+                    }
                 }
+            }
+            .sheet(
+                isPresented: $scansCount,
+                onDismiss: { findScannedLot() },
+                content: { BarcodeCaptureView { scannedCode = $0 } }
+            )
+            .confirmationDialog(
+                UiText.text("scan.barcode_choose"),
+                isPresented: $choosesLot,
+                titleVisibility: .visible
+            ) {
+                ForEach(lotChoices) { row in
+                    Button("\(row.name) · \(Self.amount(row.quantity, row.unit))") { openCount(row) }
+                }
+            }
+            .sheet(item: $form) { form in
+                StockFormView(form: form, store: store)
             }
             .accessibilityIdentifier("e07.screen")
     }
@@ -28,6 +64,9 @@ struct StockShoppingView: View {
         List {
             if let message = store.failureMessage {
                 Callout(tone: .error, title: message)
+            }
+            if noLotMatch {
+                Callout(tone: .warning, title: UiText.text("scan.barcode_no_match"))
             }
             ForEach(data.negative) { row in
                 Callout(
@@ -44,6 +83,30 @@ struct StockShoppingView: View {
         }
         .listStyle(.insetGrouped)
         .refreshable { await store.reload() }
+    }
+
+    /// Runs after the scanner closed: one sheet at a time.
+    private func findScannedLot() {
+        guard let code = scannedCode else { return }
+        scannedCode = nil
+        Task { await count(barcode: code) }
+    }
+
+    /// One lot opens its count form; with more lots the user chooses.
+    private func count(barcode: String) async {
+        guard let rows = await store.lots(barcode: barcode) else { return }
+        noLotMatch = rows.isEmpty
+        if rows.count == 1, let row = rows.first {
+            openCount(row)
+        } else if !rows.isEmpty {
+            lotChoices = rows
+            choosesLot = true
+        }
+    }
+
+    private func openCount(_ row: StockLotRow) {
+        store.startDraft()
+        form = .count(row)
     }
 
     private func shopping(_ rows: [ShoppingRow]) -> some View {
@@ -98,8 +161,7 @@ struct StockShoppingView: View {
                         Text(row.lotCode)
                     }
                     Button {
-                        store.startDraft()
-                        form = StockForm(kind: .count, targetID: row.id, title: row.name, unit: row.unit)
+                        openCount(row)
                     } label: {
                         Label(UiText.text("stock_receiving.count_title"), systemImage: "number")
                     }
@@ -141,41 +203,70 @@ struct StockForm: Identifiable, Equatable, Sendable {
     enum Kind: String, Sendable {
         case receive
         case count
+        case consume
     }
 
     let kind: Kind
-    /// The ingredient of a receipt, or the lot of a count.
+    /// The ingredient of a receipt, or the lot of a count or a consumption.
     let targetID: String
     let title: String
     let unit: String
 
     var id: String { "\(kind.rawValue)-\(targetID)" }
 
-    /// `nil` until the typed quantity is usable. A receipt needs more than zero.
-    func write(quantityText: String, note: String, locale: Locale = .current) -> StockWrite? {
+    /// The count of one lot; the title shows the lot code.
+    static func count(_ lot: StockLotRow) -> StockForm {
+        let title = lot.lotCode.isEmpty ? lot.name : "\(lot.name) · \(lot.lotCode)"
+        return StockForm(kind: .count, targetID: lot.id, title: title, unit: lot.unit)
+    }
+
+    /// `nil` until the typed quantity is usable. A receipt and a consumption need more than zero.
+    func write(quantityText: String, note: String, expiresOn: String? = nil, locale: Locale = .current) -> StockWrite? {
         guard let quantity = DailyInput.amount(quantityText, locale: locale), quantity >= 0 else { return nil }
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         switch kind {
         case .count:
             return .count(lotID: targetID, quantity: quantity, reason: trimmed)
+        case .consume:
+            guard quantity > 0 else { return nil }
+            return .consume(lotID: targetID, quantity: quantity, reason: trimmed)
         case .receive:
             guard quantity > 0 else { return nil }
-            return .receive(ingredientID: targetID, unit: unit, quantity: quantity, lotCode: trimmed)
+            return .receive(
+                ingredientID: targetID,
+                unit: unit,
+                quantity: quantity,
+                lotCode: trimmed,
+                expiresOn: expiresOn
+            )
         }
     }
 }
 
-private struct StockFormView: View {
+/// The receive, count or consume form. Each write needs a confirmation.
+struct StockFormView: View {
     let form: StockForm
-    /// Returns `nil` when the write is saved, or the message of the failure.
-    let send: @MainActor (StockWrite) async -> String?
+    let store: StockShoppingStore
+    private let onSaved: @MainActor () async -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var quantity = ""
     @State private var note = ""
     @State private var confirms = false
-    @State private var isSending = false
     @State private var failureMessage: String?
+    @State private var scansBarcode = false
+    @State private var expiresOn: String?
+    @State private var barcodeHasNoLot = false
+
+    init(form: StockForm, store: StockShoppingStore, onSaved: @escaping @MainActor () async -> Void = {}) {
+        self.form = form
+        self.store = store
+        self.onSaved = onSaved
+    }
+
+    private var write: StockWrite? {
+        form.write(quantityText: quantity, note: note, expiresOn: expiresOn)
+    }
 
     var body: some View {
         NavigationStack {
@@ -183,10 +274,13 @@ private struct StockFormView: View {
                 if let failureMessage {
                     Callout(tone: .error, title: failureMessage)
                 }
-                Section(form.title) {
+                Section(sectionTitle) {
                     TextField(UiText.text(quantityKey), text: $quantity)
                         .keyboardType(.decimalPad)
                     TextField(UiText.text(noteKey), text: $note)
+                }
+                if form.kind == .receive {
+                    barcodeSection
                 }
             }
             .navigationTitle(UiText.text(titleKey))
@@ -197,40 +291,101 @@ private struct StockFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(UiText.text("daily.save")) { confirms = true }
-                        .disabled(isSending || form.write(quantityText: quantity, note: note) == nil)
+                        .disabled(store.isSaving || write == nil)
                         .accessibilityIdentifier("e07.form.save")
                 }
             }
-            .confirmationDialog(
-                UiText.text("daily.stock_confirm"),
-                isPresented: $confirms,
-                titleVisibility: .visible
-            ) {
-                Button(UiText.text(titleKey)) {
-                    Task { await submit() }
-                }
+            .confirmationDialog(UiText.text(confirmKey), isPresented: $confirms, titleVisibility: .visible) {
+                confirmButtons
+            }
+        }
+        .sheet(isPresented: $scansBarcode) {
+            BarcodeCaptureView { apply(SupplierBarcode.read($0)) }
+        }
+    }
+
+    /// The supplier barcode fills the lot code and the best-before day. The user saves.
+    private var barcodeSection: some View {
+        Section {
+            Button(UiText.text("scan.barcode_receipt")) { scansBarcode = true }
+                .accessibilityIdentifier("e07.form.barcode")
+            if barcodeHasNoLot {
+                Text(UiText.text("scan.barcode_no_lot"))
+                    .foregroundStyle(DemlemeColor.label2)
+            }
+            if let expiresOn {
+                LabeledContent(UiText.text("scan.barcode_expires"), value: expiresOn)
+                Button(UiText.text("scan.barcode_expires_remove")) { self.expiresOn = nil }
+            }
+        }
+    }
+
+    private func apply(_ barcode: SupplierBarcode) {
+        barcodeHasNoLot = barcode.lotCode == nil
+        if let lotCode = barcode.lotCode { note = lotCode }
+        expiresOn = barcode.expiresOn
+    }
+
+    @ViewBuilder
+    private var confirmButtons: some View {
+        if isRepeat {
+            Button(UiText.text("daily.stock_repeat_retry")) {
+                Task { await submit(.retry) }
+            }
+            Button(UiText.text("daily.stock_repeat_new")) {
+                Task { await submit(.newMovement) }
+            }
+        } else {
+            Button(UiText.text(titleKey)) {
+                Task { await submit(nil) }
             }
         }
     }
 
     /// The form closes only after a saved write; after a failure it keeps the typed values.
-    private func submit() async {
-        guard !isSending, let write = form.write(quantityText: quantity, note: note) else { return }
-        isSending = true
-        defer { isSending = false }
-        failureMessage = await send(write)
-        if failureMessage == nil { dismiss() }
+    private func submit(_ repeating: StockRepeat?) async {
+        guard !store.isSaving, let write else { return }
+        guard await store.send(write, repeating: repeating) else {
+            failureMessage = store.failureMessage ?? UiText.text("daily.save_failed")
+            return
+        }
+        await onSaved()
+        dismiss()
+    }
+
+    private var isRepeat: Bool {
+        guard let write else { return false }
+        return store.isUnanswered(write)
+    }
+
+    private var confirmKey: String {
+        isRepeat ? "daily.stock_repeat_title" : "daily.stock_confirm"
+    }
+
+    /// The name, and the unit of the lot when it is known.
+    private var sectionTitle: String {
+        guard !form.unit.isEmpty else { return form.title }
+        let unit = form.unit == "count" ? UiText.text("stock_receiving.unit_count") : form.unit
+        return "\(form.title) (\(unit))"
     }
 
     private var titleKey: String {
-        form.kind == .count ? "stock_receiving.count_title" : "stock_receiving.receipt_title"
+        switch form.kind {
+        case .receive: "stock_receiving.receipt_title"
+        case .count: "stock_receiving.count_title"
+        case .consume: "scan.short_deduct"
+        }
     }
 
     private var quantityKey: String {
-        form.kind == .count ? "daily.stock_counted" : "stock_receiving.quantity"
+        switch form.kind {
+        case .receive: "stock_receiving.quantity"
+        case .count: "daily.stock_counted"
+        case .consume: "daily.stock_used"
+        }
     }
 
     private var noteKey: String {
-        form.kind == .count ? "daily.stock_reason" : "stock_receiving.lot_code"
+        form.kind == .receive ? "stock_receiving.lot_code" : "daily.stock_reason"
     }
 }

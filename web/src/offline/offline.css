@@ -1,0 +1,7 @@
+.offline-content:not([hidden]) {
+  display: contents;
+}
+
+.offline-retry {
+  min-block-size: var(--tap-min);
+}

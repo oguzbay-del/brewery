@@ -10,8 +10,7 @@ final class IPadE12WaterMashStoreTests: XCTestCase {
                     id: "w1",
                     name: "City water",
                     phValue: 6.8,
-                    ions: [IPadE12ProfileValue(id: "ca", value: 40)],
-                    salts: [IPadE12ProfileValue(id: "gypsum", value: 2)]
+                    ions: [IPadE12ProfileValue(id: "calcium", value: 40)]
                 )
             ],
             mash: [
@@ -66,26 +65,26 @@ private struct FakeIPadE12WaterMashService: IPadE12WaterMashService {
     }
 
     func waterProfile(id: String) async throws -> IPadE12WaterProfile {
-        throw IPadE12WaterMashServiceError.notAvailable
+        throw IPadE12WaterMashServiceError.unreadableResponse
     }
 
     func updateWaterProfile(
         id: String,
-        ions: [IPadE12ProfileValue],
-        salts: [IPadE12ProfileValue]
+        version: Int,
+        ions: [IPadE12ProfileValue]
     ) async throws -> IPadE12WaterProfile {
-        throw IPadE12WaterMashServiceError.notAvailable
+        throw IPadE12WaterMashServiceError.unreadableResponse
     }
 
     func mashProfile(id: String) async throws -> IPadE12MashProfile {
-        throw IPadE12WaterMashServiceError.notAvailable
+        throw IPadE12WaterMashServiceError.unreadableResponse
     }
 
     func calculate(_ request: IPadE12WaterCalcRequest) async throws -> IPadE12WaterCalcResult {
-        throw IPadE12WaterMashServiceError.notAvailable
+        throw IPadE12WaterMashServiceError.unreadableResponse
     }
 
     func profileMatch(_ request: IPadE12ProfileMatchRequest) async throws -> IPadE12ProfileMatchResult {
-        throw IPadE12WaterMashServiceError.notAvailable
+        throw IPadE12WaterMashServiceError.unreadableResponse
     }
 }

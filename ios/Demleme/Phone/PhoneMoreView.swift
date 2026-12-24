@@ -11,6 +11,8 @@ struct PhoneMoreView: View {
     let live: AppLive
     /// Mode of the current workspace; `nil` until the session is read.
     @State private var workspaceMode: String?
+    /// The half-finished equipment wizard (E60).
+    @State private var equipmentDraft: PhoneEquipmentWizardDraft?
 
     /// The equipment wizard is on the iPhone in Home mode only. This is a user interface
     /// rule; the server checks the permission.
@@ -20,6 +22,7 @@ struct PhoneMoreView: View {
 
     var body: some View {
         List {
+            resumeSection
             Section(PhoneMoreText.text("section_recipe")) {
                 link(.e12, systemImage: "drop") {
                     PhoneE12CompactView(loader: LivePhoneE12Loader(api: live.api, workspace: live.workspace))
@@ -44,11 +47,7 @@ struct PhoneMoreView: View {
                 }
                 link(.e36, systemImage: "magnifyingglass") { delivery(.e36) }
                 if Self.offersEquipmentWizard(mode: workspaceMode) {
-                    link(.e29, systemImage: "wrench.and.screwdriver") {
-                        PhoneEquipmentWizardDestination(
-                            service: LivePhoneDeliveryService(api: live.api, workspace: live.workspace)
-                        )
-                    }
+                    link(.e29, systemImage: "wrench.and.screwdriver") { equipmentWizard }
                 }
             }
             PhoneDailyScreensSection(live: live)
@@ -69,10 +68,7 @@ struct PhoneMoreView: View {
                     )
                 }
                 link(.e22, systemImage: "drop.triangle") {
-                    PhoneLiveCompactDestination(
-                        screen: .e22,
-                        loader: LivePhoneE22Loader(api: live.api, workspace: live.workspace)
-                    )
+                    PhoneCipScreen(live: live)
                 }
                 link(.e49, systemImage: "cylinder") {
                     LivePhoneE49Screen(loader: LivePhoneE49Loader(api: live.api, workspace: live.workspace))
@@ -83,6 +79,11 @@ struct PhoneMoreView: View {
                 link(.e30, systemImage: "sensor") {
                     PhoneDevicePairingDestination(
                         service: LivePhoneDeliveryService(api: live.api, workspace: live.workspace)
+                    )
+                }
+                link(.e26, systemImage: "chart.bar") {
+                    PhoneE26ReportsView(
+                        service: LiveIPadE26ReportsService(api: live.api, workspace: live.workspace)
                     )
                 }
                 link(.e25, systemImage: "allergens") {
@@ -126,6 +127,44 @@ struct PhoneMoreView: View {
         .navigationTitle(PhoneMoreText.text("title"))
         .accessibilityIdentifier("phone.more.screen")
         .task { workspaceMode = try? await live.workspace.context()?.mode }
+        .onAppear { equipmentDraft = PhoneEquipmentDraftStore().load() }
+    }
+
+    private var equipmentWizard: some View {
+        PhoneEquipmentWizardDestination(
+            service: LivePhoneDeliveryService(api: live.api, workspace: live.workspace)
+        )
+    }
+
+    /// E60: the "Devam et" card of a half-finished equipment wizard.
+    @ViewBuilder
+    private var resumeSection: some View {
+        if let draft = equipmentDraft, Self.offersEquipmentWizard(mode: workspaceMode) {
+            Section(UiText.text("resume.title")) {
+                NavigationLink {
+                    equipmentWizard
+                } label: {
+                    VStack(alignment: .leading) {
+                        Text(UiText.text(
+                            "resume.equipment_wizard",
+                            [
+                                "number": String(draft.stepNumber),
+                                "total": String(PhoneEquipmentWizardDraft.stepCount),
+                            ]
+                        ))
+                        Text(UiText.text("resume.action"))
+                            .font(.subheadline.bold())
+                            .foregroundStyle(DemlemeColor.tint)
+                    }
+                }
+                .accessibilityIdentifier("phone.more.resume")
+                Button(UiText.text("resume.discard"), role: .destructive) {
+                    PhoneEquipmentDraftStore().clear()
+                    equipmentDraft = nil
+                }
+                .accessibilityIdentifier("phone.more.resume_discard")
+            }
+        }
     }
 
     private func link<Destination: View>(
@@ -164,6 +203,7 @@ enum PhoneMoreScreen: String, CaseIterable, Sendable {
     case e20
     case e22
     case e25
+    case e26
     case e27
     case e29
     case e30

@@ -2,26 +2,21 @@ import SwiftUI
 
 /// E35 (`pane-sub`) on the iPad: the plan and status of the workspace subscription.
 ///
-/// The rows are those of the iPhone settings section. There is no purchase or payment
-/// control; billing is a later task.
+/// The sections are those of the iPhone settings screen.
 struct IPadE35SubscriptionView: View {
-    @State private var store: IPadE35SubscriptionStore
+    @State private var store: SubscriptionStore
 
-    init(load: @escaping PhoneSubscriptionLoad) {
-        _store = State(initialValue: IPadE35SubscriptionStore(loader: load))
+    init(store: SubscriptionStore) {
+        _store = State(initialValue: store)
     }
 
     var body: some View {
         Form {
-            Section {
-                PhoneSubscriptionSection(state: store.state) {
-                    Task { await store.load() }
-                }
-            }
+            SubscriptionSections(store: store)
         }
         .navigationTitle(UiText.text("subscription.title"))
         .dynamicTypeSize(...DynamicTypeSize.accessibility5)
         .accessibilityIdentifier("screen.e35")
-        .task { await store.load() }
+        .modifier(SubscriptionLifecycle(store: store))
     }
 }

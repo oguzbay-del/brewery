@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// E64: the entry of `InvitationAcceptView` on the iPad and the iPhone.
 ///
@@ -42,7 +43,11 @@ private struct InvitationSheet: View {
 
     var body: some View {
         NavigationStack {
-            InvitationAcceptView(store: store, token: token, text: .catalog())
+            InvitationAcceptView(
+                store: store,
+                token: token,
+                text: .catalog(showsPinStep: UIDevice.current.userInterfaceIdiom == .pad)
+            )
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(UiText.text("invitation.accept_close")) { dismiss() }

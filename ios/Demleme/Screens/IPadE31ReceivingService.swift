@@ -7,6 +7,8 @@ struct ReceivingDraft: Equatable, Sendable {
     var quantity: Double
     var lotCode: String
     var unit: String
+    /// Best-before day, `YYYY-MM-DD`.
+    var expiresOn: String?
 }
 
 /// A draft for `stock_lot_update` (`LotPatch` schema). The spec does not allow
@@ -16,12 +18,14 @@ struct LotUpdateDraft: Equatable, Sendable {
     var note: String
 }
 
-/// A draft for `stock_move` with `kind: "count"` (`MoveBody` schema). The lot ID
+/// A draft for `stock_move` with `kind: "count"` or `"consume"` (`MoveBody` schema). The lot ID
 /// travels in the path; the body carries the counted amount and the reason.
 struct StockMoveDraft: Equatable, Sendable {
     var lotID: String
     var countedQuantity: Double
     var reason: String
+    /// `kind: "consume"`: `countedQuantity` is then the amount that leaves the lot.
+    var isConsumption = false
 }
 
 /// The six stock operations of the E31 screen and no other operation.
@@ -104,6 +108,7 @@ struct LiveIPadE31ReceivingService: IPadE31ReceivingService {
         let workspaceID = try await requireWorkspace()
         let data = try await capture {
             let body = Components.Schemas.Receipt(
+                expires_on: draft.expiresOn,
                 ingredient_id: draft.ingredientID,
                 lot_code: draft.lotCode.isEmpty ? nil : draft.lotCode,
                 quantity: draft.quantity,
@@ -152,8 +157,9 @@ struct LiveIPadE31ReceivingService: IPadE31ReceivingService {
         let workspaceID = try await requireWorkspace()
         let data = try await capture {
             let body = Components.Schemas.MoveBody(
-                counted_quantity: draft.countedQuantity,
-                kind: "count",
+                counted_quantity: draft.isConsumption ? nil : draft.countedQuantity,
+                kind: draft.isConsumption ? "consume" : "count",
+                quantity: draft.isConsumption ? draft.countedQuantity : nil,
                 reason: draft.reason.isEmpty ? nil : draft.reason
             )
             let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {

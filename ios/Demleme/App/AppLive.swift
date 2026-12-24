@@ -8,6 +8,17 @@ struct AppLive: Sendable {
     let api: APIClient
     /// One resolver for all screens, so the app reads `GET /v1/me/session` once.
     let workspace: WorkspaceResolver
+    /// One sender of the App Store transactions, so one transaction is sent one time.
+    let subscriptionSync: SubscriptionSync
+
+    init(api: APIClient, workspace: WorkspaceResolver) {
+        self.api = api
+        self.workspace = workspace
+        subscriptionSync = SubscriptionSync(
+            gateway: StoreKitGateway(),
+            server: LiveSubscriptionServer(client: api.client)
+        )
+    }
 }
 
 /// The services that `DemlemeApp` makes at launch.
@@ -29,6 +40,19 @@ extension AppLive {
             }
             return try await PhoneSubscriptionLoader.server(workspaceID: workspaceID, client: api.client)()
         }
+    }
+
+    /// The subscription screen of the iPhone and the iPad (StoreKit 2).
+    @MainActor
+    func makeSubscriptionStore() -> SubscriptionStore {
+        let workspace = workspace
+        return SubscriptionStore(
+            productIDs: SubscriptionConfiguration.productIDs(),
+            gateway: StoreKitGateway(),
+            sync: subscriptionSync,
+            loadSummary: subscriptionLoad,
+            loadWorkspace: { try await workspace.context(useCache: false) }
+        )
     }
 
     /// E57 (`pane-nt`) on the iPhone: `notificationpreference_get` for the current workspace.
