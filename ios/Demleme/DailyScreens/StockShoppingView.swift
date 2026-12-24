@@ -5,8 +5,14 @@ import SwiftUI
 struct StockShoppingView: View {
     @State private var store: StockShoppingStore
     @State private var form: StockForm?
+    @State private var scansCount = false
+    @State private var noLotMatch = false
+    /// True when the session has `stock.move`. The server checks each write again.
+    @State private var canMove = false
+    private let workspace: WorkspaceResolver
 
     init(live: AppLive) {
+        workspace = live.workspace
         let service = LiveStockShoppingService(api: live.api, workspace: live.workspace)
         _store = State(initialValue: StockShoppingStore(service: service))
     }
@@ -14,7 +20,26 @@ struct StockShoppingView: View {
     var body: some View {
         DailyLoadView(load: store.load, retry: { Task { await store.reload() } }, content: { list($0) })
             .navigationTitle(UiText.text("daily.stock_title"))
-            .task { await store.reload() }
+            .task {
+                canMove = (try? await workspace.context())?.permissions.contains("stock.move") ?? false
+                await store.reload()
+            }
+            .toolbar {
+                if canMove {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button {
+                            noLotMatch = false
+                            scansCount = true
+                        } label: {
+                            Label(UiText.text("scan.barcode_count"), systemImage: "barcode.viewfinder")
+                        }
+                        .accessibilityIdentifier("e07.barcode_count")
+                    }
+                }
+            }
+            .sheet(isPresented: $scansCount) {
+                BarcodeCaptureView { count(barcode: $0) }
+            }
             .sheet(item: $form) { form in
                 StockFormView(form: form, store: store)
             }
@@ -25,6 +50,9 @@ struct StockShoppingView: View {
         List {
             if let message = store.failureMessage {
                 Callout(tone: .error, title: message)
+            }
+            if noLotMatch {
+                Callout(tone: .warning, title: UiText.text("scan.barcode_no_match"))
             }
             ForEach(data.negative) { row in
                 Callout(
@@ -41,6 +69,23 @@ struct StockShoppingView: View {
         }
         .listStyle(.insetGrouped)
         .refreshable { await store.reload() }
+    }
+
+    /// Opens the count form of the one lot that the barcode names.
+    private func count(barcode: String) {
+        guard case let .ready(data) = store.load, let row = Self.lot(barcode: barcode, in: data.lots) else {
+            noLotMatch = true
+            return
+        }
+        store.startDraft()
+        form = StockForm(kind: .count, targetID: row.id, title: row.name, unit: row.unit)
+    }
+
+    /// `nil` when no lot or more than one lot has the lot code of the barcode.
+    static func lot(barcode: String, in rows: [StockLotRow]) -> StockLotRow? {
+        guard let code = SupplierBarcode.read(barcode).lotCode else { return nil }
+        let matches = rows.filter { $0.lotCode.caseInsensitiveCompare(code) == .orderedSame }
+        return matches.count == 1 ? matches.first : nil
     }
 
     private func shopping(_ rows: [ShoppingRow]) -> some View {
@@ -150,7 +195,7 @@ struct StockForm: Identifiable, Equatable, Sendable {
     var id: String { "\(kind.rawValue)-\(targetID)" }
 
     /// `nil` until the typed quantity is usable. A receipt and a consumption need more than zero.
-    func write(quantityText: String, note: String, locale: Locale = .current) -> StockWrite? {
+    func write(quantityText: String, note: String, expiresOn: String? = nil, locale: Locale = .current) -> StockWrite? {
         guard let quantity = DailyInput.amount(quantityText, locale: locale), quantity >= 0 else { return nil }
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
         switch kind {
@@ -161,7 +206,13 @@ struct StockForm: Identifiable, Equatable, Sendable {
             return .consume(lotID: targetID, quantity: quantity, reason: trimmed)
         case .receive:
             guard quantity > 0 else { return nil }
-            return .receive(ingredientID: targetID, unit: unit, quantity: quantity, lotCode: trimmed)
+            return .receive(
+                ingredientID: targetID,
+                unit: unit,
+                quantity: quantity,
+                lotCode: trimmed,
+                expiresOn: expiresOn
+            )
         }
     }
 }
@@ -177,6 +228,9 @@ struct StockFormView: View {
     @State private var note = ""
     @State private var confirms = false
     @State private var failureMessage: String?
+    @State private var scansBarcode = false
+    @State private var expiresOn: String?
+    @State private var barcodeHasNoLot = false
 
     init(form: StockForm, store: StockShoppingStore, onSaved: @escaping @MainActor () async -> Void = {}) {
         self.form = form
@@ -184,7 +238,9 @@ struct StockFormView: View {
         self.onSaved = onSaved
     }
 
-    private var write: StockWrite? { form.write(quantityText: quantity, note: note) }
+    private var write: StockWrite? {
+        form.write(quantityText: quantity, note: note, expiresOn: expiresOn)
+    }
 
     var body: some View {
         NavigationStack {
@@ -196,6 +252,9 @@ struct StockFormView: View {
                     TextField(UiText.text(quantityKey), text: $quantity)
                         .keyboardType(.decimalPad)
                     TextField(UiText.text(noteKey), text: $note)
+                }
+                if form.kind == .receive {
+                    barcodeSection
                 }
             }
             .navigationTitle(UiText.text(titleKey))
@@ -214,6 +273,31 @@ struct StockFormView: View {
                 confirmButtons
             }
         }
+        .sheet(isPresented: $scansBarcode) {
+            BarcodeCaptureView { apply(SupplierBarcode.read($0)) }
+        }
+    }
+
+    /// The supplier barcode fills the lot code and the best-before day. The user saves.
+    private var barcodeSection: some View {
+        Section {
+            Button(UiText.text("scan.barcode_receipt")) { scansBarcode = true }
+                .accessibilityIdentifier("e07.form.barcode")
+            if barcodeHasNoLot {
+                Text(UiText.text("scan.barcode_no_lot"))
+                    .foregroundStyle(DemlemeColor.label2)
+            }
+            if let expiresOn {
+                LabeledContent(UiText.text("scan.barcode_expires"), value: expiresOn)
+                Button(UiText.text("scan.barcode_expires_remove")) { self.expiresOn = nil }
+            }
+        }
+    }
+
+    private func apply(_ barcode: SupplierBarcode) {
+        barcodeHasNoLot = barcode.lotCode == nil
+        if let lotCode = barcode.lotCode { note = lotCode }
+        expiresOn = barcode.expiresOn
     }
 
     @ViewBuilder

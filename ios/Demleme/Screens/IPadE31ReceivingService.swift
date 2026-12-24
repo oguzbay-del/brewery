@@ -7,6 +7,8 @@ struct ReceivingDraft: Equatable, Sendable {
     var quantity: Double
     var lotCode: String
     var unit: String
+    /// Best-before day, `YYYY-MM-DD`.
+    var expiresOn: String?
 }
 
 /// A draft for `stock_lot_update` (`LotPatch` schema). The spec does not allow
@@ -106,6 +108,7 @@ struct LiveIPadE31ReceivingService: IPadE31ReceivingService {
         let workspaceID = try await requireWorkspace()
         let data = try await capture {
             let body = Components.Schemas.Receipt(
+                expires_on: draft.expiresOn,
                 ingredient_id: draft.ingredientID,
                 lot_code: draft.lotCode.isEmpty ? nil : draft.lotCode,
                 quantity: draft.quantity,

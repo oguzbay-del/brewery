@@ -39,7 +39,7 @@ struct StockShopping: Equatable, Sendable {
 
 /// The input of one stock write. The user confirms it before the send.
 enum StockWrite: Hashable, Sendable {
-    case receive(ingredientID: String, unit: String, quantity: Double, lotCode: String)
+    case receive(ingredientID: String, unit: String, quantity: Double, lotCode: String, expiresOn: String? = nil)
     case count(lotID: String, quantity: Double, reason: String)
     /// An amount that leaves the lot (`stock_move` with `kind: "consume"`).
     case consume(lotID: String, quantity: Double, reason: String)
@@ -121,8 +121,14 @@ struct LiveStockShoppingService: StockShoppingService {
     func write(_ write: StockWrite, idempotencyKey: String) async throws {
         let receiving = LiveIPadE31ReceivingService(api: api, workspace: workspace)
         switch write {
-        case let .receive(ingredientID, unit, quantity, lotCode):
-            let draft = ReceivingDraft(ingredientID: ingredientID, quantity: quantity, lotCode: lotCode, unit: unit)
+        case let .receive(ingredientID, unit, quantity, lotCode, expiresOn):
+            let draft = ReceivingDraft(
+                ingredientID: ingredientID,
+                quantity: quantity,
+                lotCode: lotCode,
+                unit: unit,
+                expiresOn: expiresOn
+            )
             _ = try await receiving.receive(draft, idempotencyKey: idempotencyKey)
         case let .count(lotID, quantity, reason):
             let draft = StockMoveDraft(lotID: lotID, countedQuantity: quantity, reason: reason)
