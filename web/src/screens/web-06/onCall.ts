@@ -55,7 +55,10 @@ export function writeError(strings: Strings, cause: unknown): string {
   return strings.saveError;
 }
 
-/** The member list has no names, so a member shows its roles and the end of its id. */
+/**
+ * The name of the member, or its roles when it has no name. The end of the id keeps two members
+ * with the same name or roles apart.
+ */
 export function memberLabel(
   strings: Strings,
   member: Member,
@@ -65,7 +68,7 @@ export function memberLabel(
   const names = member.assignments
     .map((assignment) => roles.find((role) => role.id === assignment.role_id)?.name)
     .filter((name): name is string => name !== undefined);
-  const label = [...new Set(names)].join(', ') || strings.member;
+  const label = member.display_name?.trim() || [...new Set(names)].join(', ') || strings.member;
   const own = member.user_id === userId ? ` (${strings.you})` : '';
   return `${label} ···${member.id.slice(-4)}${own}`;
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Callout } from '../../kit';
+import { Button, Callout } from '../../kit';
+import { ApiError } from '../../api/errors';
 import { listAlertRules, listMembers, listRoles, listShifts } from './api';
 import type { AlertRule, Member, Role, ShiftList } from './api';
 import { ApiState } from './ApiState';
@@ -12,13 +13,16 @@ export interface OnCallSectionProps {
   business: boolean;
   canManage: boolean;
   canWrite: boolean;
+  /** The user has `batch.record`, which a change of an alert rule also needs. */
+  canRecord: boolean;
   userId?: string;
   /** Time zone of a new shift. */
   timezone: string;
 }
 
 interface Data {
-  rules: AlertRule[];
+  /** `null` when the user cannot read the rules. */
+  rules: AlertRule[] | null;
   shifts: ShiftList;
   /** `null` when the list was not read. */
   members: Member[] | null;
@@ -36,6 +40,7 @@ function OnCallData({
   workspaceId,
   canManage,
   canWrite,
+  canRecord,
   userId,
   timezone,
 }: Omit<OnCallSectionProps, 'business'>) {
@@ -49,7 +54,11 @@ function OnCallData({
     const controller = new AbortController();
     const { signal } = controller;
     Promise.all([
-      listAlertRules(workspaceId, signal),
+      // A refusal of the rules must not hide the shifts.
+      listAlertRules(workspaceId, signal).catch((cause: unknown) => {
+        if (cause instanceof ApiError && cause.status === 403) return null;
+        throw cause;
+      }),
       listShifts(workspaceId, signal),
       // A refusal of these lists must not hide the shifts and the chains.
       canManage ? listMembers(workspaceId, signal).catch(() => null) : null,
@@ -67,10 +76,21 @@ function OnCallData({
 
   const refresh = useCallback(() => setReload((value) => value + 1), []);
 
-  if (failed) return <ApiState kind="error" onRetry={refresh} />;
-  if (!data) return <ApiState kind="loading" />;
+  // A failed refresh keeps the panels and their drafts.
+  if (!data) return <ApiState kind={failed ? 'error' : 'loading'} onRetry={refresh} />;
   return (
     <>
+      {failed && (
+        <Callout
+          tone="warning"
+          title={strings.refreshFailed}
+          action={
+            <Button variant="secondary" onPress={refresh}>
+              {strings.retry}
+            </Button>
+          }
+        />
+      )}
       {!canManage && <Callout tone="info" title={strings.manageNeeded} />}
       {!canWrite && <Callout tone="info" title={strings.readOnlyModule} />}
       {canManage && (!data.members || !data.roles) && (
@@ -86,16 +106,21 @@ function OnCallData({
         editable={editable}
         onChanged={refresh}
       />
-      <EscalationPanel
-        workspaceId={workspaceId}
-        rules={data.rules}
-        shifts={data.shifts.shifts}
-        members={data.members ?? []}
-        roles={data.roles ?? []}
-        userId={userId}
-        editable={editable}
-        onChanged={refresh}
-      />
+      {data.rules ? (
+        <EscalationPanel
+          workspaceId={workspaceId}
+          rules={data.rules}
+          shifts={data.shifts.shifts}
+          members={data.members ?? []}
+          roles={data.roles ?? []}
+          userId={userId}
+          editable={editable && canRecord}
+          recordNeeded={editable && !canRecord}
+          onChanged={refresh}
+        />
+      ) : (
+        <Callout tone="info" title={strings.rulesDenied} />
+      )}
     </>
   );
 }

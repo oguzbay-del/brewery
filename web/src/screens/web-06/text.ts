@@ -127,7 +127,14 @@ const text = {
     channel: 'Channel',
     saved: 'Saved.',
     saveError: 'The change could not be saved.',
-    changedElsewhere: 'Another change came first. The current records are shown.',
+    changedElsewhere: 'Another change came first. Your draft is kept.',
+    loadCurrent: 'Load the new record',
+    saveAgain: 'Save my draft on the new version',
+    refreshFailed: 'The records could not be loaded again. The earlier records are shown.',
+    rulesDenied: 'The alert rules need the permission to view recipes.',
+    recordNeeded: 'A change of the escalation also needs the permission to record batches.',
+    shiftInUse:
+      'The escalation of the alert rule “{rule}” uses this shift. Change that step before you remove the shift.',
     businessOnly: 'Shifts and escalation are available only in a Business workspace.',
     manageNeeded:
       'You can read these settings. A change needs the permission to manage the workspace.',
@@ -266,7 +273,14 @@ const text = {
     channel: 'Kanal',
     saved: 'Kaydedildi.',
     saveError: 'Değişiklik kaydedilemedi.',
-    changedElsewhere: 'Önce başka bir değişiklik kaydedildi. Güncel kayıtlar gösteriliyor.',
+    changedElsewhere: 'Önce başka bir değişiklik kaydedildi. Taslağın korunuyor.',
+    loadCurrent: 'Yeni kaydı yükle',
+    saveAgain: 'Taslağımı yeni sürüme kaydet',
+    refreshFailed: 'Kayıtlar yeniden yüklenemedi. Önceki kayıtlar gösteriliyor.',
+    rulesDenied: 'Alarm kurallarını görmek için tarifleri görüntüleme yetkisi gerekir.',
+    recordNeeded: 'Yükseltmeyi değiştirmek için ayrıca parti kaydı yetkisi gerekir.',
+    shiftInUse:
+      '“{rule}” alarm kuralının yükseltmesi bu vardiyayı kullanıyor. Vardiyayı kaldırmadan önce o basamağı değiştir.',
     businessOnly: 'Vardiya ve yükseltme yalnız İşletme çalışma alanında kullanılır.',
     manageNeeded:
       'Bu ayarları okuyabilirsin. Değiştirmek için çalışma alanını yönetme yetkisi gerekir.',
