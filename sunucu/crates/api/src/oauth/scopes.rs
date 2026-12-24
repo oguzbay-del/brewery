@@ -309,12 +309,12 @@ mod tests {
             );
         }
         let mut sorted = adv.clone();
-        sorted.sort();
+        sorted.sort_unstable();
         let before = sorted.len();
         sorted.dedup();
         assert_eq!(sorted.len(), before, "advertised() has duplicates");
         let mut sorted_def = def.clone();
-        sorted_def.sort();
+        sorted_def.sort_unstable();
         let before = sorted_def.len();
         sorted_def.dedup();
         assert_eq!(sorted_def.len(), before, "default_scopes() has duplicates");
@@ -322,7 +322,12 @@ mod tests {
 
     #[test]
     fn usable_by_returns_allowed_scopes_when_all_permissions_present() {
-        let result = usable_by(&set(&["recipe.view", "batch.record", "stock.move"]));
+        let result = usable_by(&set(&[
+            "recipe.view",
+            "recipe.edit",
+            "batch.record",
+            "stock.move",
+        ]));
         assert!(result.contains(&"recipes:read"));
         assert!(result.contains(&"batches:read"));
         assert!(result.contains(&"stock:read"));
@@ -339,6 +344,8 @@ mod tests {
         assert!(!result.contains(&"recipes:draft"));
         assert!(!result.contains(&"measurements:write"));
         assert!(!result.contains(&"shopping:write"));
-        assert!(!result.contains(&"stock:read"));
+        // Batches and stock have no view permission of their own.
+        assert!(result.contains(&"stock:read"));
+        assert!(!result.contains(&COSTS_READ));
     }
 }

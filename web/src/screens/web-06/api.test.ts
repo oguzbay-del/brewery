@@ -181,7 +181,7 @@ describe('WEB-06 read requests', () => {
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/workspaces/ws/me/notification-preferences');
     const request = fetchMock.mock.calls[0]?.[1];
-    expect(request?.method).toBeUndefined();
+    expect(request?.method).toBe('GET');
     expect(request?.body).toBeUndefined();
     expect(request?.signal).toBe(controller.signal);
   });
@@ -202,7 +202,7 @@ describe('WEB-06 read requests', () => {
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/workspaces/ws/package-types');
     const request = fetchMock.mock.calls[0]?.[1];
-    expect(request?.method).toBeUndefined();
+    expect(request?.method).toBe('GET');
     expect(request?.body).toBeUndefined();
     expect(request?.signal).toBe(controller.signal);
   });
@@ -223,7 +223,7 @@ describe('WEB-06 read requests', () => {
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/workspaces/ws/alert-rules');
     const request = fetchMock.mock.calls[0]?.[1];
-    expect(request?.method).toBeUndefined();
+    expect(request?.method).toBe('GET');
     expect(request?.body).toBeUndefined();
     expect(request?.signal).toBe(controller.signal);
   });
@@ -246,7 +246,7 @@ describe('WEB-06 read requests', () => {
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/workspaces/ws/members');
     const request = fetchMock.mock.calls[0]?.[1];
-    expect(request?.method).toBeUndefined();
+    expect(request?.method).toBe('GET');
     expect(request?.body).toBeUndefined();
     expect(request?.signal).toBe(controller.signal);
     expect(result).toEqual([{ id: 'm/1', email: 'a@b.co', role: 'admin' }]);
@@ -270,7 +270,7 @@ describe('WEB-06 read requests', () => {
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/v1/workspaces/ws/roles');
     const request = fetchMock.mock.calls[0]?.[1];
-    expect(request?.method).toBeUndefined();
+    expect(request?.method).toBe('GET');
     expect(request?.body).toBeUndefined();
     expect(request?.signal).toBe(controller.signal);
     expect(result).toEqual([{ id: 'r/1', name: 'brewer' }]);

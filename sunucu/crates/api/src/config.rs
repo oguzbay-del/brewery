@@ -183,7 +183,7 @@ mod tests {
 
     #[test]
     fn parse_u32_returns_default_when_value_empty() {
-        let result = parse_u32(&|_: &str| Some("".to_owned()), "X", 42).unwrap();
+        let result = parse_u32(&|_: &str| Some(String::new()), "X", 42).unwrap();
         assert_eq!(result, 42);
     }
 
@@ -218,7 +218,7 @@ mod tests {
     #[test]
     fn parse_u32_rejects_out_of_range_value() {
         let big = (u64::from(u32::MAX) + 1).to_string();
-        let result = parse_u32(&|_: &str| Some(big), "X", 0);
+        let result = parse_u32(&|_: &str| Some(big.clone()), "X", 0);
         assert!(result.is_err());
     }
 
@@ -232,7 +232,7 @@ mod tests {
 
     #[test]
     fn parse_version_returns_none_when_value_empty() {
-        let result = parse_version(&|_: &str| Some("".to_owned()), "V").unwrap();
+        let result = parse_version(&|_: &str| Some(String::new()), "V").unwrap();
         assert_eq!(result, None);
     }
 

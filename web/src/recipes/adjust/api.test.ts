@@ -123,7 +123,7 @@ describe('recipe version request api', () => {
     expect(url).toContain('/v1/workspaces/w%201/recipe-versions/v');
     expect(url).not.toContain('/adjust');
     expect(url).not.toContain('/calculate');
-    expect(init.method).toBeUndefined();
+    expect(init.method).toBe('GET');
     expect(answer.etag).toBe('"v7"');
     expect(answer.version).toEqual(body);
   });
