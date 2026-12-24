@@ -117,6 +117,7 @@ struct KegCreateSheet: View {
                 }
             }
         }
+        .newRetryDraft("container_create")
     }
 }
 

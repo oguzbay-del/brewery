@@ -205,6 +205,7 @@ private struct KegDetailSheet: View {
                 Button(UiText.text("keg.scan_cancel"), role: .cancel) {}
             }
         }
+        .newRetryDraft("container_fill")
     }
 
     @ViewBuilder

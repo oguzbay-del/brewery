@@ -150,7 +150,9 @@ struct LiveIPadE15BatchSummaryService: IPadE15BatchSummaryService {
 
     func deductStock(batchID: String) async throws -> IPadE15Deduction {
         let workspaceID = try await requireWorkspace()
-        let key = UUID().uuidString
+        // A new key for each call: the server deducts only what the earlier calls did not deduct.
+        // A kept key would give the old answer after the user recorded more actual amounts.
+        let key = UUID().uuidString.lowercased()
         let output = try await APIClient.withHeaders(idempotencyKey: key) {
             try await api.client.stock_deduct(
                 .init(

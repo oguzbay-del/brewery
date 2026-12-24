@@ -33,6 +33,7 @@ protocol SupportAccessService: Sendable {
 struct LiveSupportAccessService: SupportAccessService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    var retryKeys = RetryKeys.shared
 
     func history() async throws -> SupportAccessHistory {
         let workspaceID = try await requireWorkspace()
@@ -53,17 +54,25 @@ struct LiveSupportAccessService: SupportAccessService {
 
     func createGrant(hours: Int, requestID: UUID?) async throws {
         let workspaceID = try await requireWorkspace()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await api.client.supportgrant_create(
-                .init(
-                    path: .init(workspace_id: workspaceID),
-                    headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                    body: .json(.init(hours: Int32(hours), request_id: requestID?.uuidString.lowercased()))
+        let body = Components.Schemas.NewGrant(hours: Int32(hours), request_id: requestID?.uuidString.lowercased())
+        let signature = try RetryKeys.Signature(
+            operation: "supportgrant_create",
+            workspaceID: workspaceID,
+            body: body
+        )
+        let api = api
+        try await retryKeys.send(signature) { idempotencyKey in
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await api.client.supportgrant_create(
+                    .init(
+                        path: .init(workspace_id: workspaceID),
+                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                        body: .json(body)
+                    )
                 )
-            )
+            }
+            guard case .created = output else { throw SupportServiceError.unreadableResponse }
         }
-        guard case .created = output else { throw SupportServiceError.unreadableResponse }
     }
 
     func revokeGrant(id: UUID) async throws {
@@ -72,6 +81,8 @@ struct LiveSupportAccessService: SupportAccessService {
             .init(path: .init(workspace_id: workspaceID, id: id.uuidString.lowercased()))
         )
         guard case .noContent = output else { throw SupportServiceError.unreadableResponse }
+        // A grant after a revoke is a new one.
+        retryKeys.forget(operation: "supportgrant_create")
     }
 
     private func requireWorkspace() async throws -> String {

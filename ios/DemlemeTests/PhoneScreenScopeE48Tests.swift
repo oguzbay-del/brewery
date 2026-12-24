@@ -2,12 +2,15 @@
 import Testing
 
 struct PhoneScreenScopeE48Tests {
-    @Test func accountViewIsReadOnlyWithSessionOperations() {
+    @Test func accountViewHasSessionAndDeletionOperations() {
         let definition = PhoneScreenScope.definition(for: .e48)
         #expect(definition.screen == .e48)
         #expect(definition.conceptPanel == "pane-ac")
         #expect(definition.mode == .readOnly)
-        #expect(definition.apiDependency == .documented(["me_sessions_list", "me_session_revoke"]))
+        #expect(definition.apiDependency == .documented([
+            "me_sessions_list", "me_session_revoke",
+            "account_deletion_get", "account_deletion_request", "account_deletion_cancel"
+        ]))
         #expect(PhoneScreenScope.hasAdapter(for: .e48))
     }
 

@@ -251,6 +251,7 @@ struct SupportRequestDetailView: View {
         }
         .accessibilityIdentifier("support.detail")
         .background(DemlemeColor.bg.ignoresSafeArea())
+        .newRetryDraft("supportmessage_create")
     }
 
     private var header: some View {
@@ -398,5 +399,6 @@ struct NewSupportRequestView: View {
             }
             .interactiveDismissDisabled(store.isSaving)
         }
+        .newRetryDraft("supportrequest_create")
     }
 }

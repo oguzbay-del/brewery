@@ -39,6 +39,7 @@ struct IPadE22CipLogCreateSheet: View {
                 }
             }
         }
+        .newRetryDraft("cip_log_create")
     }
 
     @ViewBuilder

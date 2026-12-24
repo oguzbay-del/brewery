@@ -53,10 +53,12 @@ enum IPadE26ReportsError: Error, Equatable, Sendable {
 struct LiveIPadE26ReportsService: IPadE26ReportsService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
     }
 
     func definitions() async throws -> [ReportDefinition] {
@@ -118,23 +120,23 @@ struct LiveIPadE26ReportsService: IPadE26ReportsService {
 
     func createDashboard(_ draft: DashboardViewDraft) async throws -> DashboardViewItem {
         let workspaceID = try await resolvedWorkspaceID()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let data = try await responseData {
-            try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-                try await api.client.dashboardview_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(
-                            .init(
-                                cards: [],
-                                name: draft.name,
-                                page: .dashboard,
-                                scope: .user
-                            )
+        let body = Components.Schemas.NewDashboardView(cards: [], name: draft.name, page: .dashboard, scope: .user)
+        let signature = try RetryKeys.Signature(
+            operation: "dashboardview_create",
+            workspaceID: workspaceID,
+            body: body
+        )
+        let data: Data = try await retryKeys.perform(signature) { idempotencyKey in
+            try await responseData {
+                try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                    try await api.client.dashboardview_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                            body: .json(body)
                         )
                     )
-                )
+                }
             }
         }
         return try decodeObject(DashboardViewDTO.self, from: data).value

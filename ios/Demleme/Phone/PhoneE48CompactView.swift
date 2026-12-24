@@ -1,22 +1,27 @@
 import SwiftUI
 
-/// E48 (pane-ac) on iPhone: the account session list with sign-out of a session.
+/// E48 (pane-ac) on iPhone: the account session list with sign-out of a session, and the
+/// link to the account deletion (owner decision of 24.12.2026; it replaces a part of K34).
 /// The e-mail link, provider and passkey sections are hidden on iPhone (owner, 15.12.2026).
-/// Account deletion is not an iPhone action (issue #1315); iPad and web own it.
 /// The view decodes and shows server data only. `me_sessions_list` and
 /// `me_session_revoke` run through `AccountAccessStore.live(api:)`.
 struct PhoneE48CompactView: View {
     @State private var store: AccountAccessStore
     private let text: AccountAccessText
+    /// `nil` hides the deletion link.
+    private let api: APIClient?
 
-    init(store: AccountAccessStore, text: AccountAccessText = .catalog()) {
+    static let deletionIdentifier = "phone.account.deletion"
+
+    init(store: AccountAccessStore, text: AccountAccessText = .catalog(), api: APIClient? = nil) {
         _store = State(initialValue: store)
         self.text = text
+        self.api = api
     }
 
     /// Builds the live store. A missing client configuration gives a store that shows the failure.
     init(makeClient: () throws -> APIClient = { try APIClient() }) {
-        self.init(store: Self.liveStore(makeClient: makeClient))
+        self.init(store: Self.liveStore(makeClient: makeClient), api: try? makeClient())
     }
 
     /// Sections that the phone view passes to `AccountAccessView`.
@@ -33,6 +38,21 @@ struct PhoneE48CompactView: View {
             sections: Self.sections
         )
         .accessibilityIdentifier("phone.e48.screen")
+        .toolbar {
+            if let api {
+                ToolbarItem(placement: .topBarTrailing) {
+                    NavigationLink {
+                        AccountDeletionView(store: .live(api: api))
+                    } label: {
+                        Label(
+                            IPadAccountDeletionLink.title(),
+                            systemImage: IPadAccountDeletionLink.systemImage
+                        )
+                    }
+                    .accessibilityIdentifier(Self.deletionIdentifier)
+                }
+            }
+        }
     }
 
     @MainActor

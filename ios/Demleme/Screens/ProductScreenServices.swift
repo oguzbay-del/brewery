@@ -128,39 +128,44 @@ struct PlaceholderAccountSummaryService: AccountSummaryService {
 struct LiveBatchStartService: BatchStartService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
         self.workspace = workspace ?? WorkspaceResolver(api: api)
+        self.retryKeys = retryKeys
     }
 
     func start(_ request: BatchStartRequest) async throws -> BatchStartResult {
         guard let workspaceID = try await workspace.workspaceID() else {
             throw ProductScreenServiceError.noWorkspace
         }
-        let capture = APIResponseCapture()
-        let idempotencyKey = UUID().uuidString.lowercased()
-        let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
-            try await APIClient.capturing(capture) {
-                try await api.client.batch_create(
-                    .init(
-                        path: .init(workspace_id: workspaceID),
-                        headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                        body: .json(
-                            .init(
-                                equipment_id: request.equipmentID,
-                                name: request.name,
-                                notes: request.notes,
-                                recipe_version_id: request.recipeVersionID,
-                                target_volume_l: request.targetVolumeL
-                            )
+        let body = Components.Schemas.NewBatch(
+            equipment_id: request.equipmentID,
+            name: request.name,
+            notes: request.notes,
+            recipe_version_id: request.recipeVersionID,
+            target_volume_l: request.targetVolumeL
+        )
+        let signature = try RetryKeys.Signature(operation: "batch_create", workspaceID: workspaceID, body: body)
+        let api = api
+        let data: Data = try await retryKeys.perform(signature) { idempotencyKey in
+            let capture = APIResponseCapture()
+            let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
+                try await APIClient.capturing(capture) {
+                    try await api.client.batch_create(
+                        .init(
+                            path: .init(workspace_id: workspaceID),
+                            headers: .init(Idempotency_hyphen_Key: idempotencyKey),
+                            body: .json(body)
                         )
                     )
-                )
+                }
             }
-        }
-        guard case .created = output, let data = capture.data else {
-            throw ProductScreenServiceError.unreadableResponse
+            guard case .created = output, let data = capture.data else {
+                throw ProductScreenServiceError.unreadableResponse
+            }
+            return data
         }
         return try decode(BatchStartDTO.self, from: data).result
     }

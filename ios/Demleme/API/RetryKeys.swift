@@ -49,6 +49,23 @@ final class RetryKeys: Sendable {
         finish(signature)
     }
 
+    /// As `send`, for a write that gives back a record. A write that the server already
+    /// committed has no answer to read: it stays an error and keeps the key, so an equal write
+    /// cannot make a second record.
+    func perform<Value: Sendable>(
+        _ signature: Signature,
+        write: @Sendable (_ idempotencyKey: String) async throws -> Value
+    ) async throws -> Value {
+        do {
+            let value = try await write(key(for: signature))
+            finish(signature)
+            return value
+        } catch {
+            if !APIError.isAlreadySaved(error), APIError.isFinalRefusal(error) { finish(signature) }
+            throw error
+        }
+    }
+
     /// Call when a new form of `operation` opens: an equal write from it is a new one.
     func forget(operation: String) {
         keys.withLock { keys in
@@ -64,5 +81,17 @@ final class RetryKeys: Sendable {
     /// Call when the session ends.
     func clear() {
         keys.withLock { $0.removeAll() }
+    }
+}
+
+extension RetryKeys.Signature {
+    /// The content of one write as the server sees it: the ids of the path and the whole request
+    /// body, with its times.
+    init(operation: String, workspaceID: String, ids: [String: String] = [:], body: some Encodable) throws {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        var values = ids
+        values["body"] = try encoder.encode(body).base64EncodedString()
+        self.init(operation: operation, workspaceID: workspaceID, values: values)
     }
 }

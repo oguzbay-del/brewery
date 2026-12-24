@@ -37,6 +37,7 @@ struct IPadE29EquipmentWizardView: View {
         .task {
             await store.load(equipmentID: equipmentID)
         }
+        .newRetryDraft("equipment_wizard")
     }
 
     @ViewBuilder
