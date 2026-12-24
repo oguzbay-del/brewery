@@ -55,10 +55,7 @@ struct IPadRouteDestination: View {
         case .search:
             IPadE36SearchView(service: LiveIPadE36SearchService(api: api, workspace: workspace))
         case .importMatch:
-            IPadE14ImportMatchView(
-                service: LiveIPadE14ImportMatchService(api: api, workspace: workspace),
-                importID: nil
-            )
+            IPadE14Route(api: api, workspace: workspace)
         default:
             otherRecipeScreen(live)
         }

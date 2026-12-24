@@ -159,3 +159,25 @@ struct IPadE54Route: View {
         }
     }
 }
+
+/// E14: the import of a recipe file. The import operations need `recipe.edit`.
+struct IPadE14Route: View {
+    static let permission = "recipe.edit"
+
+    let api: APIClient
+    let workspace: WorkspaceResolver
+
+    var body: some View {
+        IPadWorkspaceGate(workspace: workspace) { context in
+            let gate = IPadRouteGate.gate(for: context, permission: Self.permission)
+            if gate == .allowed {
+                IPadE14ImportMatchView(
+                    service: LiveIPadE14ImportMatchService(api: api, workspace: workspace),
+                    importID: nil
+                )
+            } else {
+                IPadRouteBlockedView(gate: gate)
+            }
+        }
+    }
+}
