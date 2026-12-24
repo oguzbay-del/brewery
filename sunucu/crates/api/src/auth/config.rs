@@ -431,6 +431,21 @@ mod tests {
         assert_eq!(cfg.web_origins, ["https://app.example.com"]);
     }
 
+    /// The web app and the iOS app have different Google client ids. Both are accepted; only the
+    /// web one is used for the redirect flow.
+    #[test]
+    fn google_accepts_the_web_and_the_ios_client_id() {
+        let lookup = |n: &str| match n {
+            "GOOGLE_CLIENT_IDS" => Some("g-web, g-ios".to_owned()),
+            "GOOGLE_WEB_CLIENT_ID" => Some("g-web".to_owned()),
+            "GOOGLE_CLIENT_SECRET" => Some("s3cret".to_owned()),
+            _ => None,
+        };
+        let cfg = AuthConfig::from_lookup(&lookup).unwrap();
+        assert_eq!(cfg.google.unwrap().audiences, ["g-web", "g-ios"]);
+        assert_eq!(cfg.web_google.unwrap().client_id, "g-web");
+    }
+
     #[test]
     fn web_flow_needs_a_listed_client_id_and_google_needs_its_secret() {
         let base = |extra: &'static [(&'static str, &'static str)]| {

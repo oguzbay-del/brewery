@@ -17,6 +17,11 @@ struct AccountLinkingScreen: View {
         _ceremonies = State(initialValue: SystemSignInCeremonies())
     }
 
+    /// The providers that this build can link. Google needs a client id.
+    static func providers(google: GoogleSignInConfiguration?) -> [SignInProvider] {
+        google == nil ? [.apple] : [.apple, .google]
+    }
+
     var body: some View {
         AccountAccessView(
             store: store,
@@ -33,8 +38,7 @@ struct AccountLinkingScreen: View {
                 Task { await store.removePasskey(passkey, ceremonies: ceremonies) }
             },
             sections: sections,
-            // The app has no Google sign-in (no client id, no SDK), so it offers no Google link.
-            providers: [.apple]
+            providers: Self.providers(google: GoogleSignInConfiguration.current())
         )
         .onChange(of: SessionMonitor.shared.identityChanges) {
             Task { await store.reload(sections: sections) }

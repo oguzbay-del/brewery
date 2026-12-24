@@ -12,6 +12,10 @@ SwiftUI uygulaması (iPhone, iPad; iOS 18+). Xcode projesi XcodeGen ile `project
 
 Bundle id öneki `app.demleme` yer tutucudur, **değiştirilecek**. İmzalama ayarları (`DEVELOPMENT_TEAM`) bilerek boştur; CI ve ürün sahibi ayarlar.
 
+## Google ile giriş
+
+Google SDK'sı yoktur: `Demleme/AccountAccess/GoogleSignIn.swift` sistem web sayfasıyla OAuth 2.0 yetki kodu + PKCE akışını yürütür ve kimlik jetonunu `POST /v1/auth/google`'a gönderir. `project.yml`'daki `GRISTORA_GOOGLE_CLIENT_ID`'ye Google Cloud konsolundaki **iOS** türü istemci kimliği yazılır (gizli değildir); boşken düğme görünmez. Aynı kimlik sunucunun `GOOGLE_CLIENT_IDS` listesinde de olmalıdır.
+
 ## Token üretimi
 
 Renkler `tasarim-sistemi/tokens.json`'dan üretilir; üretilen dosyalar depoda tutulur.
