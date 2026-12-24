@@ -330,7 +330,8 @@ private struct IPadE63Route: View {
 
 /// E55 (`pane-op`): reads the workspace id, then shows the live operator board.
 /// The board needs an id and makes no request of its own before that.
-private struct IPadE55Route: View {
+/// E09 (`pane-pr`) shows the same tank board on the iPad and the iPhone.
+struct IPadE55Route: View {
     let api: APIClient
     let workspace: WorkspaceResolver
 

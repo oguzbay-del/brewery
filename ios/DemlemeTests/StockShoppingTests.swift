@@ -80,3 +80,12 @@ struct StockShoppingTests {
         #expect(count.write(quantityText: "0", note: "count") == .count(lotID: "l1", quantity: 0, reason: "count"))
     }
 }
+
+struct PhoneProductionBoardRowTests {
+    @Test("The iPhone board row is in İşletme mode only")
+    func boardMode() {
+        #expect(PhoneDailyScreensSection.showsBoard(mode: "business"))
+        #expect(!PhoneDailyScreensSection.showsBoard(mode: "home"))
+        #expect(!PhoneDailyScreensSection.showsBoard(mode: nil))
+    }
+}
