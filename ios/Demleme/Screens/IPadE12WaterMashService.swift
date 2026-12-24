@@ -1,15 +1,39 @@
 import Foundation
 
 // E12 water and mash pH models and service.
-// The server calculates ions, salts, acids and pH. This file only decodes and shows them.
-// This screen reads only. #849 adds the write and calculation binding.
+// The server calculates ions, salts and pH. This file sends the typed values and decodes the answer.
+
+/// The six ions of a water profile. The raw value is the start of the contract field names.
+enum IPadE12Ion: String, CaseIterable, Sendable {
+    case calcium, magnesium, sodium, sulfate, chloride, bicarbonate
+
+    /// Field of `WaterProfile` (mg/L).
+    var profileField: String { "\(rawValue)_mg_l" }
+    /// Field of the ion objects of the water tools (ppm).
+    var toolField: String { "\(rawValue)_ppm" }
+}
+
+/// Salts of the water tools. The raw value is the server code.
+enum IPadE12Salt: String, CaseIterable, Sendable {
+    case gypsum
+    case calciumChloride = "calcium_chloride"
+    case epsom
+    case tableSalt = "table_salt"
+    case bakingSoda = "baking_soda"
+    case chalk
+    case magnesiumChloride = "magnesium_chloride"
+}
 
 struct IPadE12WaterProfile: Identifiable, Equatable, Sendable {
     let id: String
     let name: String
+    /// `source` or `target`.
+    var kind: String = "source"
+    /// The version of the record, for `If-Match`.
+    var version: Int = 1
     let phValue: Double?
-    let ions: [IPadE12ProfileValue]
-    let salts: [IPadE12ProfileValue]
+    /// The ions that the server stores, with `IPadE12Ion` raw values as ids.
+    var ions: [IPadE12ProfileValue]
 }
 
 struct IPadE12MashProfile: Identifiable, Equatable, Sendable {
@@ -33,35 +57,52 @@ struct IPadE12WaterMashSnapshot: Equatable, Sendable {
     }
 }
 
+/// The inputs of `tool_water_calculate`. Volumes and salt amounts are typed by the user.
 struct IPadE12WaterCalcRequest: Equatable, Sendable {
-    let kind: String
+    let source: IPadE12WaterProfile
+    let mashWaterL: Double
+    let spargeL: Double
+    /// Grams of each salt in the mash, with `IPadE12Salt` raw values as ids.
+    let salts: [IPadE12ProfileValue]
 }
 
+/// The server figures of the mash water. The app shows them unchanged.
 struct IPadE12WaterCalcResult: Equatable, Sendable {
-    let phValue: Double?
+    let waterPh: Double?
+    let mash: [IPadE12ProfileValue]
+    let stats: [IPadE12ProfileValue]
+    let warnings: [String]
 }
 
+/// The inputs of `tool_profile_match`.
 struct IPadE12ProfileMatchRequest: Equatable, Sendable {
-    let batchID: String
+    let source: IPadE12WaterProfile
+    let target: IPadE12WaterProfile
+    let mashWaterL: Double
+    let spargeL: Double
+    let excludesChalk: Bool
 }
 
 struct IPadE12ProfileMatchResult: Equatable, Sendable {
-    let score: Double?
+    let mash: [IPadE12ProfileValue]
+    let sparge: [IPadE12ProfileValue]
+    /// The ions of the result, with `IPadE12Ion` raw values as ids.
+    let bestFit: [IPadE12ProfileValue]
 }
 
 enum IPadE12WaterMashServiceError: Error, Equatable, Sendable {
     case noWorkspace
     case unreadableResponse
-    case notAvailable
 }
 
 protocol IPadE12WaterMashService: Sendable {
     func waterProfiles() async throws -> [IPadE12WaterProfile]
     func waterProfile(id: String) async throws -> IPadE12WaterProfile
+    /// Saves the ions of one profile. `version` is the version that the user read.
     func updateWaterProfile(
         id: String,
-        ions: [IPadE12ProfileValue],
-        salts: [IPadE12ProfileValue]
+        version: Int,
+        ions: [IPadE12ProfileValue]
     ) async throws -> IPadE12WaterProfile
     func mashProfiles() async throws -> [IPadE12MashProfile]
     func mashProfile(id: String) async throws -> IPadE12MashProfile
@@ -103,12 +144,30 @@ struct LiveIPadE12WaterMashService: IPadE12WaterMashService {
         return profile
     }
 
+    /// `water_profiles_update` (merge patch with `If-Match`). The contract has no
+    /// `Idempotency-Key` for it: the version stops a second write.
     func updateWaterProfile(
         id: String,
-        ions: [IPadE12ProfileValue],
-        salts: [IPadE12ProfileValue]
+        version: Int,
+        ions: [IPadE12ProfileValue]
     ) async throws -> IPadE12WaterProfile {
-        throw IPadE12WaterMashServiceError.notAvailable
+        let workspaceID = try await requireWorkspace()
+        let patch = Self.patch(ions)
+        let data = try await capture {
+            try await APIClient.withHeaders(ifMatch: "\"\(version)\"") {
+                let output = try await api.client.water_profiles_update(
+                    .init(
+                        path: .init(workspace_id: workspaceID, id: id),
+                        body: .application_merge_hyphen_patch_plus_json(patch)
+                    )
+                )
+                guard case .ok = output else { throw APIError.unexpected(status: 0) }
+            }
+        }
+        guard let profile = try Self.decodeWaterProfile(data) else {
+            throw IPadE12WaterMashServiceError.unreadableResponse
+        }
+        return profile
     }
 
     func mashProfiles() async throws -> [IPadE12MashProfile] {
@@ -136,12 +195,30 @@ struct LiveIPadE12WaterMashService: IPadE12WaterMashService {
         return profile
     }
 
+    /// `tool_water_calculate`. The server calculates the ions and the figures.
     func calculate(_ request: IPadE12WaterCalcRequest) async throws -> IPadE12WaterCalcResult {
-        throw IPadE12WaterMashServiceError.notAvailable
+        let workspaceID = try await requireWorkspace()
+        let body = try Self.calculateBody(request)
+        let data = try await capture {
+            let output = try await api.client.tool_water_calculate(
+                .init(path: .init(workspace_id: workspaceID), body: .json(body))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        }
+        return try Self.decodeCalculation(data)
     }
 
+    /// `tool_profile_match`. The server finds the salt amounts.
     func profileMatch(_ request: IPadE12ProfileMatchRequest) async throws -> IPadE12ProfileMatchResult {
-        throw IPadE12WaterMashServiceError.notAvailable
+        let workspaceID = try await requireWorkspace()
+        let body = try Self.matchBody(request)
+        let data = try await capture {
+            let output = try await api.client.tool_profile_match(
+                .init(path: .init(workspace_id: workspaceID), body: .json(body))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        }
+        return try Self.decodeMatch(data)
     }
 }
 
@@ -186,13 +263,16 @@ private extension LiveIPadE12WaterMashService {
 
     static func waterProfile(from object: [String: Any]) -> IPadE12WaterProfile? {
         guard let id = text(object["id"]) else { return nil }
-        let name = text(object["name"]) ?? text(object["title"]) ?? id
+        let ions = IPadE12Ion.allCases.compactMap { ion in
+            number(object[ion.profileField]).map { IPadE12ProfileValue(id: ion.rawValue, value: $0) }
+        }
         return IPadE12WaterProfile(
             id: id,
-            name: name,
-            phValue: number(object["ph"]) ?? number(object["ph_estimate"]),
-            ions: profileValues(object["ions"]),
-            salts: profileValues(object["salts"])
+            name: text(object["name"]) ?? id,
+            kind: text(object["kind"]) ?? "source",
+            version: number(object["version"]).map { Int($0) } ?? 1,
+            phValue: number(object["ph"]),
+            ions: ions
         )
     }
 
