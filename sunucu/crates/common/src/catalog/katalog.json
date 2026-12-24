@@ -2657,7 +2657,15 @@
         "recipe_wizard.efficiency_label": "Verim (%)",
         "recipe_wizard.error_batch_volume_required": "Parti hacmini gir.",
         "recipe_wizard.error_efficiency_required": "Verimi gir.",
-        "recipe_wizard.error_efficiency_range": "Verim 0 ile 100 arasında olmalı."
+        "recipe_wizard.error_efficiency_range": "Verim 0 ile 100 arasında olmalı.",
+        "daily.batch_actions": "Parti işlemleri",
+        "daily.batches_empty": "Parti yok",
+        "daily.paper_complete": "Adımı kapat",
+        "daily.scan_button": "Demleme kağıdını tara",
+        "daily.scan_uploading": "Belge yükleniyor",
+        "daily.scan_saved": "Belge kaydedildi.",
+        "daily.scan_failed": "Belge kaydedilemedi. Yeniden tara.",
+        "daily.scan_unavailable": "Bu cihazda belge tarayıcı yok."
       }
     },
     "en": {
@@ -4392,7 +4400,15 @@
         "recipe_wizard.efficiency_label": "Efficiency (%)",
         "recipe_wizard.error_batch_volume_required": "Enter a batch volume.",
         "recipe_wizard.error_efficiency_required": "Enter an efficiency.",
-        "recipe_wizard.error_efficiency_range": "Efficiency must be from 0 to 100."
+        "recipe_wizard.error_efficiency_range": "Efficiency must be from 0 to 100.",
+        "daily.batch_actions": "Batch actions",
+        "daily.batches_empty": "No batches",
+        "daily.paper_complete": "Complete step",
+        "daily.scan_button": "Scan brew sheet",
+        "daily.scan_uploading": "Uploading the document",
+        "daily.scan_saved": "The document was saved.",
+        "daily.scan_failed": "The document was not saved. Scan it again.",
+        "daily.scan_unavailable": "This device has no document scanner."
       }
     }
   }

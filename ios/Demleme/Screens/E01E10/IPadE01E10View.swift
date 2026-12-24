@@ -68,6 +68,8 @@ struct IPadE01E10View: View {
                         )
                 }
                 .task(id: selectedScreen) {
+                    // A working view loads its own data.
+                    guard live == nil || !IPadE01E10Features.replacedOverviews.contains(selectedScreen) else { return }
                     await store.load(selectedScreen)
                 }
         }
@@ -76,6 +78,15 @@ struct IPadE01E10View: View {
 
     @ViewBuilder
     private var detail: some View {
+        if let live, IPadE01E10Features.replacedOverviews.contains(selectedScreen) {
+            IPadE01E10FeaturePane(live: live, screen: selectedScreen)
+        } else {
+            recordDetail
+        }
+    }
+
+    @ViewBuilder
+    private var recordDetail: some View {
         switch store.phase {
         case .idle, .loading:
             StateView(kind: .loading, title: IPadText.state("loading"))
