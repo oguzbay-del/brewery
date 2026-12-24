@@ -20,6 +20,13 @@ final class SessionMonitor {
     /// Counts the sessions that came back after `sessionEnded`: a replacement token arrived
     /// after a 401 of the old token. The app shell then reads the state again.
     private(set) var restored = 0
+    /// Counts the sign-in methods that the e-mail link added. An open account screen reads the
+    /// methods again.
+    private(set) var identityChanges = 0
+
+    func identityAdded() {
+        identityChanges += 1
+    }
 
     /// The session has ended. A second call keeps the state and can add the notice.
     func sessionEnded(notice: String? = nil) {

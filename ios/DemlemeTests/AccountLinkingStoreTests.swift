@@ -45,8 +45,12 @@ private final class StubCeremonies: SignInCeremonies {
 }
 
 @MainActor
-private final class MemoryLinkRequest: EmailLinkRequestStore {
-    var requestedUntil: Date?
+private final class Counter {
+    var count = 0
+}
+
+private func memoryLinkRequest() -> KeychainEmailLinkRequestStore {
+    KeychainEmailLinkRequestStore(item: InMemorySessionTokenStore())
 }
 
 private actor LinkingService: AccountAccessService {
@@ -56,6 +60,7 @@ private actor LinkingService: AccountAccessService {
     private(set) var stepUps = 0
     private(set) var linked: [String] = []
     private(set) var emailTokens: [String] = []
+    private(set) var expectedEmails: [String] = []
     private var linkError: (any Error)?
 
     func setLinkError(_ error: any Error) {
@@ -88,12 +93,14 @@ private actor LinkingService: AccountAccessService {
         provider: String,
         idToken _: String?,
         nonce _: String?,
-        emailToken: String?
+        emailToken: String?,
+        expectedEmail: String?
     ) async throws -> AccountIdentity {
         try guardStepUp()
         if let linkError { throw linkError }
         linked.append(provider)
         if let emailToken { emailTokens.append(emailToken) }
+        if let expectedEmail { expectedEmails.append(expectedEmail) }
         let label = emailToken == nil ? nil : "emma@example.com"
         return AccountIdentity(id: UUID(), provider: provider, label: label, linkedAt: .now)
     }
@@ -246,61 +253,114 @@ struct AccountLinkingStoreTests {
         #expect(body.contains("public-key"))
     }
 
-    private func signedInStore(_ service: LinkingService, request: MemoryLinkRequest) -> AccountAccessStore {
+    private func signedInStore(
+        _ service: LinkingService,
+        request: KeychainEmailLinkRequestStore,
+        onAdded: @escaping @MainActor () -> Void = {}
+    ) -> AccountAccessStore {
         AccountAccessStore(
             service: service,
             tokenStore: InMemorySessionTokenStore(token: "session"),
+            onSessionEnded: { _ in },
             linkRequest: request,
-            now: { Date(timeIntervalSince1970: 1000) }
+            now: { Date(timeIntervalSince1970: 1000) },
+            onIdentityAdded: onAdded
         )
     }
 
+    private func requested(_ email: String = "emma@example.com") -> KeychainEmailLinkRequestStore {
+        let request = memoryLinkRequest()
+        request.save(EmailLinkRequest(email: email, until: Date(timeIntervalSince1970: 2000)))
+        return request
+    }
+
     @Test func onlyARequestedLinkCanAddItsAddress() async {
-        let request = MemoryLinkRequest()
+        let request = memoryLinkRequest()
         let store = signedInStore(LinkingService(), request: request)
 
         _ = await store.receiveLink(token: "from-another-person")
-        #expect(!store.canAddPendingEmail)
+        #expect(store.pendingAddEmail == nil)
 
-        _ = await store.startEmailLink(email: "emma@example.com")
-        #expect(request.requestedUntil == Date(timeIntervalSince1970: 1001))
-        #expect(store.canAddPendingEmail)
+        _ = await store.startEmailLink(email: "  Emma@Example.com ")
+        let expected = EmailLinkRequest(email: "Emma@Example.com", until: Date(timeIntervalSince1970: 1001))
+        #expect(request.request() == expected)
+        #expect(store.pendingAddEmail == "Emma@Example.com")
 
-        request.requestedUntil = Date(timeIntervalSince1970: 999)
-        #expect(!store.canAddPendingEmail)
+        request.save(EmailLinkRequest(email: "emma@example.com", until: Date(timeIntervalSince1970: 999)))
+        #expect(store.pendingAddEmail == nil)
+    }
+
+    @Test func signOutForgetsTheRequestedAddress() {
+        let request = requested()
+        let store = signedInStore(LinkingService(), request: request)
+
+        store.endLocalSession()
+
+        #expect(request.request() == nil)
     }
 
     @Test func addsTheAddressOfTheLinkToTheAccount() async {
         let service = LinkingService()
-        let request = MemoryLinkRequest()
-        let store = signedInStore(service, request: request)
-        _ = await store.startEmailLink(email: "emma@example.com")
-        _ = await store.receiveLink(token: "mail-token")
+        let request = requested()
+        let added = Counter()
+        let store = signedInStore(service, request: request) { added.count += 1 }
 
         let ok = await store.addPendingEmail(token: "mail-token", ceremonies: StubCeremonies())
 
         #expect(ok)
-        #expect(store.pendingLinkToken == nil)
         #expect(store.emailLinkOutcome == .added(email: "emma@example.com"))
         #expect(store.identities.map(\.provider) == ["email"])
-        #expect(request.requestedUntil == nil)
+        #expect(request.request() == nil)
+        #expect(added.count == 1)
         #expect(await service.emailTokens == ["mail-token"])
+        #expect(await service.expectedEmails == ["emma@example.com"])
     }
 
-    @Test func addressOfAnotherAccountIsNotAdded() async {
+    @Test func withoutARequestedAddressNothingIsSent() async {
         let service = LinkingService()
-        await service.setLinkError(APIError.problem(code: "conflict", status: 409, requestId: nil, title: nil))
-        let store = signedInStore(service, request: MemoryLinkRequest())
+        let store = signedInStore(service, request: memoryLinkRequest())
 
         let ok = await store.addPendingEmail(token: "mail-token", ceremonies: StubCeremonies())
 
         #expect(!ok)
-        #expect(store.emailLinkOutcome == .inUse)
-        #expect(store.identities.isEmpty)
+        #expect(await service.linked.isEmpty)
+    }
+
+    @Test func refusalsHaveTheirOwnOutcome() async {
+        let conflict = APIError.problem(code: "conflict", status: 409, requestId: nil, title: nil)
+        let cases: [(any Error, EmailLinkOutcome)] = [
+            (conflict, .inUse),
+            (EmailLinkRefusal.mismatch, .mismatch),
+            (EmailLinkRefusal.expiredLink, .expired),
+            (APIError.problem(code: "unauthenticated", status: 401, requestId: nil, title: nil), .sessionEnded),
+            (APIError.unexpected(status: 502), .unknown),
+            (URLError(.networkConnectionLost), .unknown),
+        ]
+        for (error, outcome) in cases {
+            let service = LinkingService()
+            await service.setLinkError(error)
+            let store = signedInStore(service, request: requested())
+
+            let ok = await store.addPendingEmail(token: "mail-token", ceremonies: StubCeremonies())
+
+            #expect(!ok)
+            #expect(store.emailLinkOutcome == outcome)
+            #expect(store.identities.isEmpty)
+        }
+    }
+
+    @Test func fieldIssuesNameTheRefusal() {
+        func refusal(_ code: String) -> EmailLinkRefusal? {
+            EmailLinkRefusal(errorBody: Data(#"{"code":"x","errors":[{"code":"\#(code)"}]}"#.utf8))
+        }
+        #expect(refusal("email_mismatch") == .mismatch)
+        #expect(refusal("invalid_or_expired") == .expiredLink)
+        #expect(refusal("required") == nil)
+        #expect(EmailLinkRefusal(errorBody: Data(#"{"code":"unauthenticated"}"#.utf8)) == nil)
     }
 
     @Test func addWithAnOldSessionAsksForANewSignIn() async {
-        let store = signedInStore(LinkingService(refusals: 1), request: MemoryLinkRequest())
+        let store = signedInStore(LinkingService(refusals: 1), request: requested())
 
         let ok = await store.addPendingEmail(token: "mail-token", ceremonies: StubCeremonies())
 
@@ -311,7 +371,9 @@ struct AccountLinkingStoreTests {
     @Test func outcomeAndHintTextsAreFilled() {
         let added = SignInLinkConfirmation.message(of: .added(email: "a@b.co"), locale: .en)
         #expect(added.hasPrefix("a@b.co "))
+        #expect(SignInLinkConfirmation.question(adding: "a@b.co", locale: .en).contains("a@b.co"))
         #expect(SignInLinkConfirmation.title(of: .inUse, locale: .en) == "Email not added")
+        #expect(SignInLinkConfirmation.title(of: .unknown, locale: .en) == "Result unknown")
         #expect(SignInLinkConfirmation.hint(["apple", "google"], locale: .en).contains("Apple, Google"))
     }
 }

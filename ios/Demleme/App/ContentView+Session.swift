@@ -107,6 +107,7 @@ extension ContentView {
         scanStore.signedOut()
         batchStore.signedOut()
         RetryKeys.shared.clear()
+        KeychainEmailLinkRequestStore.shared.clear()
         // The alarms and the Live Activity of a brew day belong to the old user. The waiting
         // writes stay on the device for the next sign-in of that user.
         Task { await BrewDaySessionEnd().run() }

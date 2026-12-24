@@ -36,5 +36,8 @@ struct AccountLinkingScreen: View {
             // The app has no Google sign-in (no client id, no SDK), so it offers no Google link.
             providers: [.apple]
         )
+        .onChange(of: SessionMonitor.shared.identityChanges) {
+            Task { await store.reload(sections: sections) }
+        }
     }
 }

@@ -51,6 +51,7 @@ final class AccountAccessStore {
     private let onSessionEnded: @MainActor (_ notice: String?) -> Void
     private let linkRequest: any EmailLinkRequestStore
     private let now: @MainActor () -> Date
+    private let onIdentityAdded: @MainActor () -> Void
     private(set) var identities: [AccountIdentity] = []
     private(set) var passkeys: [AccountPasskey] = []
     private(set) var sessions: [AccountSessionSummary] = []
@@ -86,14 +87,16 @@ final class AccountAccessStore {
             SessionMonitor.shared.sessionEnded(notice: $0)
         },
         linkRequest: (any EmailLinkRequestStore)? = nil,
-        now: @escaping @MainActor () -> Date = { Date() }
+        now: @escaping @MainActor () -> Date = { Date() },
+        onIdentityAdded: @escaping @MainActor () -> Void = { SessionMonitor.shared.identityAdded() }
     ) {
         self.service = service
         self.sessionService = sessionService
         self.tokenStore = tokenStore
         self.onSessionEnded = onSessionEnded
-        self.linkRequest = linkRequest ?? DefaultsEmailLinkRequestStore.shared
+        self.linkRequest = linkRequest ?? KeychainEmailLinkRequestStore.shared
         self.now = now
+        self.onIdentityAdded = onIdentityAdded
     }
 
     func loadMethods() async {
@@ -138,7 +141,8 @@ final class AccountAccessStore {
             self.linkResult = result
             // A signed-in user asked for this link: it can add the address to the account.
             if self.tokenStore.token() != nil {
-                self.linkRequest.requestedUntil = self.now().addingTimeInterval(TimeInterval(result.expiresIn))
+                let until = self.now().addingTimeInterval(TimeInterval(result.expiresIn))
+                self.linkRequest.save(EmailLinkRequest(email: normalized, until: until))
             }
         }
     }
@@ -189,12 +193,14 @@ final class AccountAccessStore {
         pendingLinkToken = nil
     }
 
-    /// True when the waiting link can also add its address to the signed-in account. Only a link
-    /// that the user asked for on this device can do that, while it is valid: a link from
-    /// another person must not become a sign-in method of this account.
-    var canAddPendingEmail: Bool {
-        guard pendingLinkToken != nil, let until = linkRequest.requestedUntil else { return false }
-        return until > now()
+    /// The address that the waiting link can add to the signed-in account. Only a link that the
+    /// user asked for on this device has one, while it is valid; the server refuses a link for
+    /// another address.
+    var pendingAddEmail: String? {
+        guard pendingLinkToken != nil, let request = linkRequest.request(), request.until > now() else {
+            return nil
+        }
+        return request.email
     }
 
     /// Adds the address of the link to the signed-in account (`me_identities_link`, `email`).
@@ -202,24 +208,36 @@ final class AccountAccessStore {
     func addPendingEmail(token: String, ceremonies: any SignInCeremonies) async -> Bool {
         pendingLinkToken = nil
         emailLinkOutcome = nil
+        guard let expected = linkRequest.request()?.email else {
+            emailLinkOutcome = .failed
+            return false
+        }
         // The second step needs to know if the account has a passkey.
         passkeys = (try? await service.listPasskeys()) ?? passkeys
         var added: AccountIdentity?
+        var refusal: EmailLinkOutcome?
         let ok = await protected(ceremonies) {
-            added = try await self.service.linkIdentity(
-                provider: SignInProvider.email.rawValue,
-                idToken: nil,
-                nonce: nil,
-                emailToken: token
-            )
+            do {
+                added = try await self.service.linkIdentity(
+                    provider: SignInProvider.email.rawValue,
+                    idToken: nil,
+                    nonce: nil,
+                    emailToken: token,
+                    expectedEmail: expected
+                )
+            } catch {
+                refusal = EmailLinkOutcome.refused(error)
+                throw error
+            }
         }
         if ok, let added {
             identities.removeAll { $0.id == added.id }
             identities.append(added)
-            linkRequest.requestedUntil = nil
-            emailLinkOutcome = .added(email: added.label ?? "")
+            linkRequest.clear()
+            emailLinkOutcome = .added(email: added.label ?? expected)
+            onIdentityAdded()
         } else {
-            emailLinkOutcome = EmailLinkOutcome.refused(failure: failure, needsRecentSignIn: needsRecentSignIn)
+            emailLinkOutcome = needsRecentSignIn ? .signInAgain : refusal ?? .failed
         }
         return ok
     }
@@ -234,7 +252,7 @@ final class AccountAccessStore {
 
     private func finishSignIn(_ result: EmailSignInResult) {
         // The request belongs to the session before this sign-in.
-        linkRequest.requestedUntil = nil
+        linkRequest.clear()
         accountHint = result.conflictingProviders.isEmpty ? nil : result.conflictingProviders
     }
 
@@ -298,7 +316,7 @@ final class AccountAccessStore {
     /// Forgets the session that the server has closed and opens the sign-in screen.
     func endLocalSession(notice: String? = nil) {
         tokenStore.clear()
-        linkRequest.requestedUntil = nil
+        linkRequest.clear()
         isSignedOut = true
         onSessionEnded(notice)
     }
@@ -352,7 +370,8 @@ extension AccountAccessStore {
                 provider: provider.rawValue,
                 idToken: apple.credential.identityToken,
                 nonce: apple.nonce,
-                emailToken: nil
+                emailToken: nil,
+                expectedEmail: nil
             )
             self.identities.removeAll { $0.id == identity.id }
             self.identities.append(identity)

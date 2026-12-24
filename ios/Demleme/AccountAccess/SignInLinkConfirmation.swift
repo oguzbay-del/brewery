@@ -15,15 +15,13 @@ struct SignInLinkConfirmation: ViewModifier {
                 isPresented: isAsking,
                 presenting: store?.pendingLinkToken
             ) { token in
-                if store?.canAddPendingEmail == true {
+                if store?.pendingAddEmail != nil {
                     Button(UiText.text("account.link_confirm_add")) { onAdd(token) }
                 }
                 Button(UiText.text("account.link_confirm_action")) { onConfirm(token) }
                 Button(UiText.text("account.link_confirm_cancel"), role: .cancel) {}
             } message: { _ in
-                Text(UiText.text(
-                    store?.canAddPendingEmail == true ? "account.link_confirm_add_body" : "account.link_confirm_body"
-                ))
+                Text(Self.question(adding: store?.pendingAddEmail))
             }
             .alert(
                 Self.title(of: store?.emailLinkOutcome),
@@ -72,9 +70,19 @@ struct SignInLinkConfirmation: ViewModifier {
         )
     }
 
+    /// The question before the change. It names the address that the account can get.
+    static func question(adding email: String?, locale: KatalogLocale = .device) -> String {
+        guard let email else { return UiText.text("account.link_confirm_body", locale: locale) }
+        return UiText.text("account.link_confirm_add_body", ["email": email], locale: locale)
+    }
+
     static func title(of outcome: EmailLinkOutcome?, locale: KatalogLocale = .device) -> String {
-        if case .added = outcome { return UiText.text("account.link_added_title", locale: locale) }
-        return UiText.text("account.link_add_failed_title", locale: locale)
+        let key = switch outcome {
+        case .added?: "account.link_added_title"
+        case .unknown?: "account.link_add_unknown_title"
+        default: "account.link_add_failed_title"
+        }
+        return UiText.text(key, locale: locale)
     }
 
     static func message(of outcome: EmailLinkOutcome, locale: KatalogLocale = .device) -> String {
@@ -82,7 +90,10 @@ struct SignInLinkConfirmation: ViewModifier {
         case let .added(email): UiText.text("account.link_added", ["email": email], locale: locale)
         case .inUse: UiText.text("account.error_conflict", locale: locale)
         case .expired: UiText.text("account.error_link_expired", locale: locale)
+        case .mismatch: UiText.text("account.link_add_mismatch", locale: locale)
         case .signInAgain: UiText.text("account.error_step_up", locale: locale)
+        case .sessionEnded: UiText.text("account.error_unauthenticated", locale: locale)
+        case .unknown: UiText.text("account.link_add_unknown", locale: locale)
         case .failed: UiText.text("account.error_ceremony", locale: locale)
         }
     }
