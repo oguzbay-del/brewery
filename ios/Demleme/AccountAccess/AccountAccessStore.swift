@@ -48,6 +48,7 @@ final class AccountAccessStore {
     private let service: AccountAccessService
     private let sessionService: (any AccountSessionService)?
     private let tokenStore: any SessionTokenStore
+    private let onSessionEnded: @MainActor (_ notice: String?) -> Void
     private(set) var identities: [AccountIdentity] = []
     private(set) var passkeys: [AccountPasskey] = []
     private(set) var sessions: [AccountSessionSummary] = []
@@ -67,15 +68,21 @@ final class AccountAccessStore {
     private(set) var ceremonyFailed = false
     /// True when the server wants a new sign-in before it changes the sign-in methods.
     private(set) var needsRecentSignIn = false
+    /// An e-mail link that waits for a confirmation, because the app already has a session.
+    private(set) var pendingLinkToken: String?
 
     init(
         service: AccountAccessService,
         sessionService: (any AccountSessionService)? = nil,
-        tokenStore: any SessionTokenStore = KeychainSessionTokenStore.shared
+        tokenStore: any SessionTokenStore = KeychainSessionTokenStore.shared,
+        onSessionEnded: @escaping @MainActor (_ notice: String?) -> Void = {
+            SessionMonitor.shared.sessionEnded(notice: $0)
+        }
     ) {
         self.service = service
         self.sessionService = sessionService
         self.tokenStore = tokenStore
+        self.onSessionEnded = onSessionEnded
     }
 
     func loadMethods() async {
@@ -141,6 +148,29 @@ final class AccountAccessStore {
         return await verifyEmailLink(token: token, deviceName: deviceName)
     }
 
+    /// An e-mail sign-in link opened the app. Without a session the store sends the token at
+    /// once. With a session it only keeps the token: a link from another person must not
+    /// change the account without a question. Returns `true` after a sign-in.
+    func receiveLink(token: String, deviceName: String? = nil) async -> Bool {
+        guard !isVerifyingLink else { return false }
+        guard tokenStore.token() == nil else {
+            pendingLinkToken = token
+            return false
+        }
+        return await verifyOpenedLink(token: token, deviceName: deviceName)
+    }
+
+    /// The user confirmed the waiting link.
+    func confirmLink(token: String, deviceName: String? = nil) async -> Bool {
+        pendingLinkToken = nil
+        guard !isVerifyingLink else { return false }
+        return await verifyOpenedLink(token: token, deviceName: deviceName)
+    }
+
+    func discardPendingLink() {
+        pendingLinkToken = nil
+    }
+
     /// Gets a fresh nonce for the next Apple request. Call it before the user taps the
     /// Apple button: the button asks for the hashed nonce synchronously.
     func prepareAppleSignIn() async {
@@ -191,10 +221,16 @@ final class AccountAccessStore {
             try await sessionService.revokeSession(id: session.id)
             self.sessions.removeAll { $0.id == session.id }
             if session.isCurrent {
-                self.tokenStore.clear()
-                self.isSignedOut = true
+                self.endLocalSession()
             }
         }
+    }
+
+    /// Forgets the session that the server has closed and opens the sign-in screen.
+    func endLocalSession(notice: String? = nil) {
+        tokenStore.clear()
+        isSignedOut = true
+        onSessionEnded(notice)
     }
 
     func unlink(_ identity: AccountIdentity) async -> Bool {
@@ -202,18 +238,6 @@ final class AccountAccessStore {
         return await save {
             try await self.service.unlinkIdentity(id: identity.id)
             self.identities.removeAll { $0.id == identity.id }
-        }
-    }
-
-    func removePasskey(_ passkey: AccountPasskey) async -> Bool {
-        await delete(passkey)
-    }
-
-    func delete(_ passkey: AccountPasskey) async -> Bool {
-        guard !isSaving else { return false }
-        return await save {
-            try await self.service.deletePasskey(id: passkey.id)
-            self.passkeys.removeAll { $0.id == passkey.id }
         }
     }
 
@@ -238,7 +262,7 @@ final class AccountAccessStore {
     }
 }
 
-/// Linking a sign-in method and adding a passkey. The server asks for a second step here
+/// Linking a sign-in method, and adding and removing a passkey. The server asks for a second step here
 /// (`403 step_up_required`): with a passkey the store does it and tries again once.
 extension AccountAccessStore {
     /// Only Apple has a sheet on iOS. The app has no Google sign-in.
@@ -275,7 +299,15 @@ extension AccountAccessStore {
         }
     }
 
-    private func protected(
+    func removePasskey(_ passkey: AccountPasskey, ceremonies: any SignInCeremonies) async -> Bool {
+        await protected(ceremonies) {
+            try await self.service.deletePasskey(id: passkey.id)
+            self.passkeys.removeAll { $0.id == passkey.id }
+        }
+    }
+
+    /// Runs an operation that can need the second step. The operation can run two times.
+    func protected(
         _ ceremonies: any SignInCeremonies,
         _ operation: () async throws -> Void
     ) async -> Bool {

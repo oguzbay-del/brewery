@@ -37,7 +37,7 @@ enum AccountAccessSection: CaseIterable, Sendable {
 }
 
 /// E62 pane-gi. The caller supplies the provider and passkey actions (`IPadE62Route`);
-/// token persistence is issue #1799.
+/// the account service keeps the token.
 struct AccountAccessView: View {
     let store: AccountAccessStore
     let text: AccountAccessText
@@ -45,6 +45,8 @@ struct AccountAccessView: View {
     let deviceName: String?
     let startProvider: ((SignInProvider) -> Void)?
     let startPasskey: (() -> Void)?
+    /// Removes a passkey. The server asks for a second step, so the caller has the system sheets.
+    var removePasskey: ((AccountPasskey) -> Void)?
     var sections: Set<AccountAccessSection> = Set(AccountAccessSection.allCases)
     /// The providers that `startProvider` can link. A linked provider has no button.
     var providers: [SignInProvider] = SignInProvider.allCases.filter { $0 != .email }
@@ -236,10 +238,10 @@ struct AccountAccessView: View {
     private func passkeyRow(_ passkey: AccountPasskey) -> some View {
         LabeledContent(passkey.name, value: passkey.createdAt.formatted(date: .abbreviated, time: .omitted))
             .swipeActions {
-                Button(text.remove, role: .destructive) {
-                    Task { await store.removePasskey(passkey) }
+                if let removePasskey {
+                    Button(text.remove, role: .destructive) { removePasskey(passkey) }
+                        .disabled(store.isSaving)
                 }
-                .disabled(store.isSaving)
             }
             .accessibilityIdentifier("account.passkey.\(passkey.id.uuidString)")
     }

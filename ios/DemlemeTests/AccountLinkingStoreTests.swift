@@ -210,7 +210,8 @@ struct AccountLinkingStoreTests {
             serverURL: #require(URL(string: "https://api.example.test")),
             transport: transport
         )
-        let service = LiveAccountAccessService(api: api)
+        let tokens = InMemorySessionTokenStore(token: "old")
+        let service = LiveAccountAccessService(api: api, tokenStore: tokens)
 
         let options = try await service.startPasskeyRegistration()
         let passkey = try await service.finishPasskeyRegistration(
@@ -223,6 +224,8 @@ struct AccountLinkingStoreTests {
         #expect(options.challenge == Data([1, 2, 3]))
         #expect(options.userID == Data([4, 5]))
         #expect(passkey.name == "iPad")
+        // The answer has a replacement session; the old token does not work any more.
+        #expect(tokens.token() == "opaque")
         let body = await transport.finishBody
         #expect(body.contains("-_8"))
         #expect(body.contains("attestationObject"))
