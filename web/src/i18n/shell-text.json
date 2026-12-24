@@ -1,5 +1,7 @@
 {
   "en": {
+    "legal.privacy": "Privacy Policy",
+    "legal.terms": "Terms of Use",
     "select.placeholder": "Select an item",
     "notification.alert.threshold": "{rule_name}: {value} (limit {threshold})",
     "shell.actions": "Shell controls",
@@ -340,6 +342,8 @@
     "data.more_error": "More records could not be loaded."
   },
   "tr": {
+    "legal.privacy": "Gizlilik Politikası",
+    "legal.terms": "Kullanım Şartları",
     "select.placeholder": "Seçin",
     "notification.alert.threshold": "{rule_name}: {value} (eşik {threshold})",
     "shell.actions": "Uygulama kontrolleri",
