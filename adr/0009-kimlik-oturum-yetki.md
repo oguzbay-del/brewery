@@ -100,7 +100,8 @@ Kimlik doğrulama kodu kendimizde, ayrı kimlik servisi yok (plan › Mimari kar
    - cihaz anahtarı yenileme;
    - destek erişim izni verme;
    - giriş yöntemi kaldırma;
-   - tam dışa aktarma.
+   - tam dışa aktarma;
+   - çalışma alanı modunu değiştirme (E58, 24.12.2026): hazır rolleri ekler, Ev'e geçişte ortak cihaz oturumlarını kapatır.
    İkinci adım yoksa veya süresi dolmuşsa yanıt `403 step_up_required` olur (ADR-0008).
 4. **İşletme yöneticisi:** `users.manage` iznini taşıyan üyenin passkey'i olmalıdır. Passkey kaydetmeden bu izinli işlemler `step_up_required` (alt kod `passkey_enrollment_required`) döner. Kurulum sihirbazı ilk yöneticiye passkey kaydettirir.
 5. **Ev modu:** passkey isteğe bağlıdır. İkinci adım isteyen işlem passkey varsa passkey'le, yoksa yeniden girişle (son 10 dakika) yapılır.

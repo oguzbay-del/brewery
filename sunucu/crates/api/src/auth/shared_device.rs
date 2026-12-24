@@ -161,7 +161,7 @@ fn not_found() -> ApiError {
     ApiError::new(ErrorCode::NotFound)
 }
 
-fn not_for_device(ctx: &RequestContext) -> ApiResult<()> {
+pub(super) fn not_for_device(ctx: &RequestContext) -> ApiResult<()> {
     if ctx.identity.actor_kind == db::ActorKind::Device {
         return Err(ApiError::new(ErrorCode::Forbidden)
             .with_errors(vec![FieldIssue::new("/", "shared_device_session")]));
@@ -242,7 +242,7 @@ async fn device_auth(
 }
 
 /// Closes every session of the device and the open device sessions; the caller commits.
-async fn close_device_sessions(
+pub(super) async fn close_device_sessions(
     svc: &AuthServices,
     conn: &mut PgConnection,
     device_id: Uuid,
@@ -263,7 +263,7 @@ async fn close_device_sessions(
     Ok(hashes.into_iter().map(|h| h.0).collect())
 }
 
-async fn forget_all(svc: &AuthServices, hashes: &[Vec<u8>]) {
+pub(super) async fn forget_all(svc: &AuthServices, hashes: &[Vec<u8>]) {
     for h in hashes {
         svc.sessions.forget(h).await;
     }

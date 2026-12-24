@@ -54,8 +54,8 @@
   display: grid;
   place-items: center;
   flex: none;
-  inline-size: var(--icon-sm);
-  block-size: var(--icon-sm);
+  inline-size: var(--control-height);
+  block-size: var(--control-height);
   padding: 0;
   border: 0;
   background: none;
@@ -64,8 +64,8 @@
 }
 
 .kit-search-field-clear svg {
-  inline-size: 100%;
-  block-size: 100%;
+  inline-size: var(--icon-sm);
+  block-size: var(--icon-sm);
 }
 
 .kit-search-field-clear[data-focus-visible] {

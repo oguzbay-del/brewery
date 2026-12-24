@@ -23,6 +23,7 @@ pub mod shared_device;
 pub mod step_up;
 pub use apple_auth::token_cipher;
 pub mod tokens;
+pub mod workspace_mode;
 
 use std::{
     collections::{BTreeMap, BTreeSet},

@@ -46,6 +46,8 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case calibration // E54
     case devices // E30
     case invitations // E41
+    case sharedDevice // E40
+    case workspaceMode // E58
     case connectedApps // E08
     case account // E62
     case data // E08, Settings > Data
@@ -194,6 +196,14 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .invitations: IPadRouteInfo(
             screenKeys: "E41", section: .workspace, systemImage: "person.badge.plus", moduleID: "team",
             titleKey: "invitation.title", english: "Invite user", turkish: "Kullanıcı davet et"
+        ),
+        .sharedDevice: IPadRouteInfo(
+            screenKeys: "E40", section: .workspace, systemImage: "person.2.badge.key", moduleID: "team",
+            titleKey: "shared_device.mode_title", english: "Shared device", turkish: "Ortak cihaz"
+        ),
+        .workspaceMode: IPadRouteInfo(
+            screenKeys: "E58", section: .workspace, systemImage: "house.and.flag", moduleID: nil,
+            titleKey: "workspace_mode.title", english: "Mode", turkish: "Mod"
         ),
         .connectedApps: IPadRouteInfo(
             screenKeys: "E08", section: .workspace, systemImage: "link", moduleID: nil,

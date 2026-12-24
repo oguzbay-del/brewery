@@ -29,6 +29,7 @@ const E42Route = lazy(() => import('../screens/e42').then((m) => ({ default: m.E
 const E44Route = lazy(() => import('../screens/e44').then((m) => ({ default: m.E44Route })));
 const SecurityScreen = lazy(() => import('../security/SecurityScreen'));
 const E56Route = lazy(() => import('../screens/e56').then((m) => ({ default: m.E56Route })));
+const E58Route = lazy(() => import('../screens/e58').then((m) => ({ default: m.E58Route })));
 const E63Route = lazy(() => import('../screens/e63').then((m) => ({ default: m.E63Route })));
 const E18Route = lazy(() => import('../screens/e18').then((m) => ({ default: m.E18Route })));
 const E49Route = lazy(() => import('../screens/e49').then((m) => ({ default: m.E49Route })));
@@ -325,6 +326,14 @@ export function ScreenRouteContent({ match }: { match: ScreenRouteMatch }) {
           canManage={workspace.permissions?.includes('workspace.manage') === true}
           canRecord={workspace.permissions?.includes('batch.record') === true}
           userId={workspace.userId}
+        />
+      );
+    case 'E58':
+      return (
+        <E58Route
+          workspaceId={workspaceId}
+          mode={workspace.mode}
+          canManage={workspace.permissions?.includes('workspace.manage') ?? true}
         />
       );
     case 'E59':

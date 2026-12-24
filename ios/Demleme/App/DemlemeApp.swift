@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 @main
 struct DemlemeApp: App {
@@ -48,6 +49,7 @@ struct DemlemeApp: App {
 
     /// The modules and scan services, and the live API objects for the other screens.
     /// UI test fixtures and a missing API configuration give no live objects.
+    @MainActor
     private static func makeServices() -> AppServices {
         #if DEBUG
         let environment = ProcessInfo.processInfo.environment
@@ -63,8 +65,14 @@ struct DemlemeApp: App {
         #endif
         do {
             let api = try APIClient()
-            let workspace = WorkspaceResolver(api: api)
-            let live = AppLive(api: api, workspace: workspace)
+            // A member of more than one workspace works in the workspace of the shared device.
+            let workspace = WorkspaceResolver(api: api) {
+                KeychainSharedDeviceIdentityStore.shared.identity()?.workspaceID
+            }
+            // Before the first request: a shared iPad starts locked, without a user session (E40).
+            let isPad = UIDevice.current.userInterfaceIdiom == .pad
+            let sharedDevice = isPad ? SharedDeviceMode.live(api: api) : nil
+            let live = AppLive(api: api, workspace: workspace, sharedDevice: sharedDevice)
             // App Store transactions can arrive at any time, so the listener starts with the app.
             Task { await live.subscriptionSync.start() }
             return AppServices(

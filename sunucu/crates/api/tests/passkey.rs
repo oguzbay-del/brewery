@@ -508,6 +508,50 @@ async fn pin_switch_lock_and_idle_timeout(pool: PgPool) {
 }
 
 #[sqlx::test(migrations = "../../migrations")]
+async fn home_mode_closes_shared_device_sessions_and_keeps_the_device(pool: PgPool) {
+    let w = world(&pool).await;
+    let s = shared_setup(&w, &pool, "admin-mode").await;
+    let r = switch(&w, &s, "123456").await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let device_token = r.body["session"]["token"].as_str().unwrap().to_owned();
+    let path = format!("/v1/workspaces/{}/mode", s.ws);
+
+    let set = async |token: &str, mode: &str| {
+        let current = as_user(&w, &s.admin, "GET", &path, None).await;
+        assert_eq!(current.body["shared_devices"], 1, "{:?}", current.body);
+        let etag = format!("\"{}\"", current.body["version"]);
+        let auth = format!("Bearer {token}");
+        call(
+            &w,
+            "PUT",
+            &path,
+            &[("authorization", &auth), ("if-match", &etag)],
+            Some(json!({"mode": mode})),
+        )
+        .await
+    };
+
+    // The user session on the shared device cannot change the mode.
+    let r = set(&device_token, "home").await;
+    assert_eq!(r.status, StatusCode::FORBIDDEN, "{:?}", r.body);
+
+    let r = set(&s.admin, "home").await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let me = as_user(&w, &device_token, "GET", "/v1/me/session", None).await;
+    assert_eq!(me.status, StatusCode::UNAUTHORIZED);
+    let r = switch(&w, &s, "123456").await;
+    assert_eq!(
+        (r.status, r.body["code"].as_str().unwrap_or_default()),
+        (StatusCode::FORBIDDEN, "module_disabled")
+    );
+
+    // Back in Business the same device and PIN work again.
+    let r = set(&s.admin, "business").await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    assert_eq!(switch(&w, &s, "123456").await.status, StatusCode::OK);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
 async fn pin_attempts_are_limited_and_the_member_is_locked(pool: PgPool) {
     let w = world(&pool).await;
     let s = shared_setup(&w, &pool, "admin-4").await;

@@ -482,3 +482,43 @@ async fn worker_functions_are_not_callable_by_api_and_require_a_due_request(base
     );
     tx.rollback().await.unwrap();
 }
+
+/// E58: a Business workspace with staff can become a Home workspace. The account deletion of one
+/// member must not purge the records of the others.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn deletion_of_one_member_keeps_a_home_workspace_that_others_use(base: PgPool) {
+    let owner = seed(&base).await;
+    let leaver = seed(&base).await;
+    let member_id = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO workspace_members (id, workspace_id, user_id, created_by, updated_by)
+         VALUES ($1, $2, $3, $3, $3)",
+    )
+    .bind(member_id)
+    .bind(owner.ws)
+    .bind(leaver.user)
+    .execute(&base)
+    .await
+    .unwrap();
+    create_due_request(&base, leaver.user).await;
+
+    run_worker(&base, None).await;
+
+    let left: Vec<Uuid> = sqlx::query_scalar("SELECT id FROM workspaces WHERE id = ANY($1)")
+        .bind(vec![owner.ws, leaver.ws])
+        .fetch_all(&base)
+        .await
+        .unwrap();
+    assert_eq!(
+        left,
+        vec![owner.ws],
+        "maintenance detail: {}",
+        maintenance_detail(&base).await
+    );
+    let status: String = sqlx::query_scalar("SELECT status FROM workspace_members WHERE id = $1")
+        .bind(member_id)
+        .fetch_one(&base)
+        .await
+        .unwrap();
+    assert_eq!(status, "disabled");
+}

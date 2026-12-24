@@ -398,7 +398,8 @@ export interface paths {
         put?: never;
         /**
          * Accepts an invitation as the signed-in user: joins the workspace with the invited role.
-         *     An unknown, used, revoked or expired token is `404`.
+         *     An unknown, used, revoked or expired token is `404`. An invitation to the whole workspace is
+         *     also `404` while the workspace is in Home mode; it works again after a change to Business.
          */
         post: operations["invitations_accept"];
         delete?: never;
@@ -2354,6 +2355,28 @@ export interface paths {
         post?: never;
         /** Removes a role assignment. */
         delete: operations["assignments_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shows the workspace mode, and the members and shared devices that a mode change concerns. */
+        get: operations["workspace_mode_get"];
+        /**
+         * Changes the workspace mode. Needs `workspace.manage` and the second step. Nothing is deleted:
+         *     Business records are hidden in Home and come back with Business. A request for the current
+         *     mode changes nothing and succeeds, also with a stale `If-Match`, so a retry is safe.
+         */
+        put: operations["workspace_mode_set"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -11996,6 +12019,31 @@ export interface components {
             region: string;
             /** @description IANA time zone name. */
             time_zone: string;
+        };
+        /** @description Mode of a workspace. */
+        WorkspaceModeResponse: {
+            /** @description `home` or `business`. */
+            mode: string;
+            /**
+             * Format: int64
+             * @description Active members other than the caller. They keep their access after a mode change.
+             */
+            other_members: number;
+            /**
+             * Format: int64
+             * @description Registered shared devices. They work only in Business mode.
+             */
+            shared_devices: number;
+            /**
+             * Format: int64
+             * @description Workspace version (`ETag`).
+             */
+            version: number;
+        };
+        /** @description Body of `PUT /v1/workspaces/{workspace_id}/mode`. */
+        WorkspaceModeSet: {
+            /** @description `home` or `business`. */
+            mode: string;
         };
         /** @description A workspace. */
         WorkspaceResponse: {
@@ -34613,6 +34661,232 @@ export interface operations {
             };
             /** @description Upgrade required */
             426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    workspace_mode_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Workspace mode */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "mode": "business",
+                     *       "other_members": 3,
+                     *       "shared_devices": 1,
+                     *       "version": 7
+                     *     }
+                     */
+                    "application/json": components["schemas"]["WorkspaceModeResponse"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    workspace_mode_set: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Version `ETag` of the workspace mode */
+                "If-Match": string;
+            };
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkspaceModeSet"];
+            };
+        };
+        responses: {
+            /** @description The mode after the change */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "mode": "home",
+                     *       "other_members": 3,
+                     *       "shared_devices": 1,
+                     *       "version": 8
+                     *     }
+                     */
+                    "application/json": components["schemas"]["WorkspaceModeResponse"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden; Second factor required */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition required */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

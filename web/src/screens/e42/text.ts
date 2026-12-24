@@ -50,6 +50,7 @@ const actionsEn: Record<string, string> = {
   'oauth.grant_revoke': 'App access removed',
   'oauth.refresh_reuse': 'App access stopped: old token used again',
   'mcp.switch': 'AI assistant access switched',
+  'workspace.mode_change': 'Workspace mode changed',
   'oauth.write': 'Record written by a connected app',
 };
 
@@ -91,6 +92,7 @@ const actionsTr: Record<string, string> = {
   'oauth.grant_revoke': 'Uygulama erişimi kaldırıldı',
   'oauth.refresh_reuse': 'Uygulama erişimi kesildi: eski anahtar yeniden kullanıldı',
   'mcp.switch': 'Yapay zekâ asistanı erişimi açıldı veya kapatıldı',
+  'workspace.mode_change': 'Çalışma alanı modu değiştirildi',
   'oauth.write': 'Bağlı uygulama kayıt yazdı',
 };
 

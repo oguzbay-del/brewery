@@ -55,6 +55,8 @@ pub enum ProtectedAction {
     PasskeyChange,
     /// Full export.
     FullExport,
+    /// Changing the workspace mode (it adds roles and closes shared devices).
+    WorkspaceMode,
 }
 
 impl ProtectedAction {
@@ -74,6 +76,7 @@ impl ProtectedAction {
             Self::IdentityLink => "identity_link",
             Self::PasskeyChange => "passkey_change",
             Self::FullExport => "full_export",
+            Self::WorkspaceMode => "workspace_mode",
         }
     }
 }

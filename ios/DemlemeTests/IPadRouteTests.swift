@@ -81,6 +81,16 @@ struct IPadRouteTests {
         #expect(!route.title(locale: .tr).isEmpty)
     }
 
+    @Test("E40 shared device is a workspace route of the team module")
+    func sharedDeviceRoute() {
+        let route = IPadRoute.sharedDevice
+        #expect(route.screenKeys == "E40")
+        #expect(route.section == .workspace)
+        #expect(route.moduleID == "team")
+        #expect(route.title(locale: .en) == "Shared device")
+        #expect(route.title(locale: .tr) == "Ortak cihaz")
+    }
+
     @Test("E44 label information route is in the production section")
     func labelInfoRoute() {
         let route = IPadRoute.labelInfo

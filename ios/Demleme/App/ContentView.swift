@@ -77,7 +77,12 @@ struct ContentView: View {
 
     var body: some View {
         Group {
-            if needsSignIn, let signInStore {
+            if needsSignIn, let sharedDevice {
+                IPadE40SharedUserView(mode: sharedDevice) {
+                    tabRaw = AppTab.home.rawValue
+                    signedIn()
+                }
+            } else if needsSignIn, let signInStore {
                 SignInGateView(
                     store: signInStore,
                     text: .catalog(),
@@ -104,12 +109,15 @@ struct ContentView: View {
                 )
             } else {
                 // Another user gets new screens with new stores.
-                tabs.id(session.generation)
+                tabs
+                    .modifier(SharedDeviceBar(mode: live?.sharedDevice))
+                    .id(session.generation)
             }
         }
         .task {
             ensureSignInStore()
-            await reload()
+            // A shared device starts without a session, so there is nothing to read.
+            if !session.isSignedOut { await reload() }
         }
         .onChange(of: session.isSignedOut) { _, isSignedOut in
             if isSignedOut { sessionEnded() }
@@ -140,6 +148,7 @@ struct ContentView: View {
             onConfirm: confirmSignInLink,
             onAdd: addSignInEmail
         ))
+        .modifier(SharedDeviceWatch(mode: live?.sharedDevice))
     }
 
     private var tabs: some View {
@@ -286,7 +295,7 @@ extension ContentView {
         VStack(spacing: 0) {
             ModuleNoticeView(store: store)
             ModuleGate(moduleID: route.moduleID, store: store) {
-                IPadRouteDestination(route: route, live: live)
+                IPadRouteDestination(route: route, live: live, onWorkspaceChanged: reload)
             }
             .frame(maxHeight: .infinity)
         }
