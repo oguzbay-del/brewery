@@ -12,6 +12,7 @@ describe('ScreenTip', () => {
     const first = render(<ScreenTip id="water-mash-ph" />);
     fireEvent.click(screen.getByRole('button', { name: 'Anladım' }));
     expect(screen.queryByText('İpucu')).not.toBeInTheDocument();
+    expect(document.activeElement).not.toBe(document.body);
     first.unmount();
 
     render(<ScreenTip id="water-mash-ph" />);

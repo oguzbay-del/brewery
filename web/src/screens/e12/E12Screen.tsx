@@ -106,7 +106,7 @@ export function E12Screen(props: E12ScreenProps) {
         />
       ) : (
         <>
-          <ScreenTip id="water-mash-ph" />
+          {!props.readOnly && <ScreenTip id="water-mash-ph" />}
           <SelectField
             label={props.profileLabel}
             options={props.profileOptions}

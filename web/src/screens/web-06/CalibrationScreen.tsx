@@ -170,7 +170,7 @@ export function CalibrationScreen({ workspaceId, canWrite = true }: CalibrationS
             <form className="web06-form" onSubmit={requestProposal}>
               <h2>{strings.manualMeasurement}</h2>
               <p className="web06-hint">{strings.yieldNote}</p>
-              <ScreenTip id="calibration-measurement" />
+              {canWrite && !denied && <ScreenTip id="calibration-measurement" />}
               {rows.map((row, index) => (
                 <fieldset className="web06-form" key={index}>
                   <legend>
