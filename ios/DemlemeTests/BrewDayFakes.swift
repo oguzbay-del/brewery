@@ -9,10 +9,13 @@ actor FakeBrewDayService: BrewDayService {
     var created: BrewDayPackage?
     var offline = false
     var stepError: APIError?
+    var sendError: APIError?
     var handoffError: FermentationHandoffTransitionError?
     private(set) var createCount = 0
     private(set) var stepCalls: [(change: BrewDayStepChange, version: Int?)] = []
     private(set) var sent: [[BrewDayMeasurement]] = []
+    /// Readings of the calls that failed with `sendError`.
+    private(set) var refused: [BrewDayMeasurement] = []
     private(set) var handoffCalls: [(batchID: String, readings: FermentationHandoffReadings)] = []
     private(set) var handoffStamps: [FermentationHandoffStamp] = []
     private(set) var moveCalls: [String] = []
@@ -25,6 +28,7 @@ actor FakeBrewDayService: BrewDayService {
 
     func setOffline(_ value: Bool) { offline = value }
     func setStepError(_ error: APIError?) { stepError = error }
+    func setSendError(_ error: APIError?) { sendError = error }
     func setHandoffError(_ error: FermentationHandoffTransitionError?) { handoffError = error }
 
     func steps(batchID _: String) async throws -> [BrewDayStep] {
@@ -60,6 +64,10 @@ actor FakeBrewDayService: BrewDayService {
 
     func send(batchID _: String, measurements: [BrewDayMeasurement]) async throws {
         try checkConnection()
+        if let sendError {
+            refused.append(contentsOf: measurements)
+            throw sendError
+        }
         sent.append(measurements)
     }
 

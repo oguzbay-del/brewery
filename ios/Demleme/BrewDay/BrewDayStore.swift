@@ -49,6 +49,9 @@ final class BrewDayStore {
     private var handoffReadingsSaved = false
     @ObservationIgnored
     private var handoffStamp = DraftIdentity<FermentationHandoffReadings, FermentationHandoffStamp>()
+    /// Readings that the server did not accept. A retry with the same value sends the same id.
+    @ObservationIgnored
+    private var unsavedReadings: [BrewDayMeasurementKind: BrewDayMeasurement] = [:]
 
     init(
         batchID: String,
@@ -157,15 +160,8 @@ final class BrewDayStore {
             notice = .invalidValue
             return false
         }
-        let date = now()
-        let packageID = dayPackage?.isUsable(at: date) == true ? dayPackage?.id : nil
-        let measurement = BrewDayMeasurement(
-            id: makeID(),
-            kind: kind,
-            value: value,
-            measuredAt: date,
-            packageID: packageID
-        )
+        let measurement = reading(kind, value: value)
+        unsavedReadings[kind] = nil
         notice = nil
         if !pending.isEmpty { await sendPending() }
         if !pending.isEmpty {
@@ -183,6 +179,7 @@ final class BrewDayStore {
                 recorded.insert(measurement, at: 0)
                 return true
             }
+            unsavedReadings[kind] = measurement
             notice = APIError.unwrap(error)?.status == 403 ? .readOnly : .measurementFailed
             return false
         }
@@ -215,6 +212,19 @@ final class BrewDayStore {
 }
 
 private extension BrewDayStore {
+    /// The reading to send. A retry keeps the id and the time of the unsaved reading.
+    func reading(_ kind: BrewDayMeasurementKind, value: Double) -> BrewDayMeasurement {
+        let date = now()
+        let unsaved = unsavedReadings[kind].flatMap { $0.value == value ? $0 : nil }
+        return BrewDayMeasurement(
+            id: unsaved?.id ?? makeID(),
+            kind: kind,
+            value: value,
+            measuredAt: unsaved?.measuredAt ?? date,
+            packageID: dayPackage?.isUsable(at: date) == true ? dayPackage?.id : nil
+        )
+    }
+
     func loadPackage() async -> BrewDayPackage? {
         let latest = try? await service.latestPackage(batchID: batchID)
         if let latest, latest.isUsable(at: now()) { return latest }

@@ -38,6 +38,41 @@ struct BrewDayStoreTests {
         #expect(stamps[0].gravityID != stamps[0].volumeID)
     }
 
+    @Test func readingRetryAfterAServerErrorKeepsTheID() async {
+        let service = FakeBrewDayService(steps: BrewDayFixtures.steps)
+        let store = makeStore(service)
+        await service.setSendError(.unexpected(status: 500))
+        #expect(await !store.record(.gravity, text: "1.050"))
+        clock.advance(30)
+        #expect(await !store.record(.gravity, text: "1,050"))
+        await service.setSendError(nil)
+
+        #expect(await store.record(.gravity, text: "1.050"))
+        #expect(await store.record(.gravity, text: "1.050"))
+
+        let refused = await service.refused
+        let sent = await service.sent.flatMap { $0 }
+        #expect(refused.count == 2)
+        #expect(sent.count == 2)
+        #expect(refused[0] == refused[1])
+        #expect(refused[0] == sent[0])
+        #expect(sent[0].id != sent[1].id)
+    }
+
+    @Test func changedReadingGetsANewID() async {
+        let service = FakeBrewDayService(steps: BrewDayFixtures.steps)
+        let store = makeStore(service)
+        await service.setSendError(.unexpected(status: 500))
+        #expect(await !store.record(.gravity, text: "1.050"))
+        await service.setSendError(nil)
+
+        #expect(await store.record(.gravity, text: "1.048"))
+
+        let refused = await service.refused
+        let sent = await service.sent.flatMap { $0 }
+        #expect(refused.first?.id != sent.first?.id)
+    }
+
     @Test func loadShowsStepsAndKeepsUsablePackage() async {
         let dayPackage = BrewDayFixtures.dayPackage(expiresAt: clock.now.addingTimeInterval(3600))
         let service = FakeBrewDayService(steps: BrewDayFixtures.steps, latest: dayPackage)

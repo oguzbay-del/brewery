@@ -3,9 +3,11 @@ import Foundation
 struct LivePhoneDeliveryService: PhoneDeliveryService {
     let api: APIClient
     let workspace: WorkspaceResolver
+    let retryKeys: RetryKeys
 
-    init(api: APIClient, workspace: WorkspaceResolver? = nil) {
+    init(api: APIClient, workspace: WorkspaceResolver? = nil, retryKeys: RetryKeys = .shared) {
         self.api = api
+        self.retryKeys = retryKeys
         self.workspace = workspace ?? WorkspaceResolver(api: api)
     }
 
@@ -235,7 +237,15 @@ extension LivePhoneDeliveryService {
         ) else {
             throw PhoneDeliveryServiceError.unsupportedAction
         }
-        let idempotencyKey = UUID().uuidString
+        var sent = [
+            "batch_volume_l": String(batchVolume),
+            "kettle_volume_l": String(kettleVolume),
+            "method": method.rawValue,
+        ]
+        sent["efficiency_pct"] = efficiency.map { String($0) }
+        sent["name"] = values["name"]
+        let signature = RetryKeys.Signature(operation: "equipment_wizard", workspaceID: workspaceID, values: sent)
+        let idempotencyKey = retryKeys.key(for: signature)
         let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
             try await api.client.equipment_wizard(
                 .init(
@@ -254,6 +264,7 @@ extension LivePhoneDeliveryService {
             )
         }
         guard case .created = output else { throw APIError.unexpected(status: 0) }
+        retryKeys.finish(signature)
     }
 
     private func createDevice(_ values: [String: String]) async throws {
@@ -276,22 +287,25 @@ extension LivePhoneDeliveryService {
 
     private func receiveStock(_ values: [String: String]) async throws {
         let workspaceID = try await requiredWorkspaceID()
-        let idempotencyKey = UUID().uuidString
+        let ingredientID = try required("ingredient_id", in: values)
+        let quantity = try number("quantity", in: values)
+        let signature = RetryKeys.Signature(
+            operation: "stock_receive",
+            workspaceID: workspaceID,
+            values: ["ingredient_id": ingredientID, "quantity": String(quantity)]
+        )
+        let idempotencyKey = retryKeys.key(for: signature)
         let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
             try await api.client.stock_receive(
                 .init(
                     path: .init(workspace_id: workspaceID),
                     headers: .init(Idempotency_hyphen_Key: idempotencyKey),
-                    body: .json(
-                        .init(
-                            ingredient_id: try required("ingredient_id", in: values),
-                            quantity: try number("quantity", in: values)
-                        )
-                    )
+                    body: .json(.init(ingredient_id: ingredientID, quantity: quantity))
                 )
             )
         }
         guard case .created = output else { throw APIError.unexpected(status: 0) }
+        retryKeys.finish(signature)
     }
 }
 

@@ -99,6 +99,7 @@ extension ContentView {
     private func forgetUser() {
         scanStore.signedOut()
         batchStore.signedOut()
+        RetryKeys.shared.clear()
         fieldView = false
         showsEquipmentStep = false
         deepLink = nil
