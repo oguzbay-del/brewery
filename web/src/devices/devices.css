@@ -25,3 +25,12 @@
   min-width: 0;
   overflow-wrap: break-word;
 }
+
+.devices :is(button, select, input:not([type='checkbox'], [type='radio'])) {
+  min-block-size: var(--control-height);
+}
+
+.devices button {
+  flex-shrink: 0;
+  min-inline-size: var(--tap-min);
+}

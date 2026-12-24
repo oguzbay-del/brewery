@@ -38,3 +38,12 @@
   gap: 0.5rem;
   max-width: 32rem;
 }
+
+.equipment :is(button, select, input:not([type='checkbox'], [type='radio'])) {
+  min-block-size: var(--control-height);
+}
+
+.equipment button {
+  flex-shrink: 0;
+  min-inline-size: var(--tap-min);
+}

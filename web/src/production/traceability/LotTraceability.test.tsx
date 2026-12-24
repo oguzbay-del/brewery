@@ -61,6 +61,37 @@ describe('LotTraceability', () => {
     expect(screen.getByRole('columnheader', { name: labels.filledAt })).toBeInTheDocument();
   });
 
+  it.each([
+    ['filled', 'Dolu'],
+    ['new_code', 'new_code'],
+  ])('names the container status %s and formats the fill time', async (status, shown) => {
+    api.listRecallContainers.mockResolvedValue({
+      items: [
+        {
+          id: 'container-1',
+          serial_number: 'KEG-0001',
+          package_type_name: 'Keg 20 L',
+          status,
+          volume_l: 20,
+          filled_at: '2026-11-28T09:00:00Z',
+          out_note: null,
+        },
+      ],
+      next_cursor: null,
+    });
+    render(
+      <LotTraceability
+        workspaceId="workspace"
+        lotId="lot"
+        lotName="L-2411"
+        canRead
+        labels={{ ...labels, statuses: { filled: 'Dolu' } }}
+      />,
+    );
+    expect(await screen.findByRole('cell', { name: shown })).toBeInTheDocument();
+    expect(screen.queryByText('2026-11-28T09:00:00Z')).not.toBeInTheDocument();
+  });
+
   it('uses the server cursor for the next page', async () => {
     api.listRecallContainers
       .mockResolvedValueOnce({ items: [], next_cursor: 'next-cursor' })

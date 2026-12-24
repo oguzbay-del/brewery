@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '../../api/errors';
 import { resolveLocale } from '../../i18n/catalog';
+import { formatDateTime } from '../../i18n/dates';
 import { Button, StateView } from '../../kit';
 import { E42Screen } from './E42Screen';
 import {
@@ -24,10 +25,18 @@ export interface E42RouteProps {
 export function E42Route({ workspaceId, locale = resolveLocale() }: E42RouteProps) {
   const text = auditText(locale);
   if (!workspaceId) return <StateView kind="empty" title={text.workspace} />;
-  return <AuditWorkspace key={workspaceId} workspaceId={workspaceId} text={text} />;
+  return <AuditWorkspace key={workspaceId} workspaceId={workspaceId} text={text} locale={locale} />;
 }
 
-function AuditWorkspace({ workspaceId, text }: { workspaceId: string; text: AuditRouteText }) {
+function AuditWorkspace({
+  workspaceId,
+  text,
+  locale,
+}: {
+  workspaceId: string;
+  text: AuditRouteText;
+  locale: 'tr' | 'en';
+}) {
   const [actor, setActor] = useState('');
   const [action, setAction] = useState('');
   const [query, setQuery] = useState<AuditEntryListQuery>({});
@@ -76,7 +85,12 @@ function AuditWorkspace({ workspaceId, text }: { workspaceId: string; text: Audi
   function entries(): ReturnType<typeof toAuditEntry>[] {
     return (page?.items ?? []).map((raw) => {
       const entry = toAuditEntry(raw);
-      return entry.actor.trim() ? entry : { ...entry, actor: text.unknownActor };
+      return {
+        ...entry,
+        actor: entry.actor.trim() ? entry.actor : text.unknownActor,
+        action: text.actions[entry.action] ?? entry.action,
+        occurredAt: formatDateTime(entry.occurredAt, locale),
+      };
     });
   }
 
@@ -90,7 +104,7 @@ function AuditWorkspace({ workspaceId, text }: { workspaceId: string; text: Audi
         onActorQueryChange={setActor}
         actionOptions={[
           { value: '', label: text.allActions },
-          ...actions.map((value) => ({ value, label: value })),
+          ...actions.map((value) => ({ value, label: text.actions[value] ?? value })),
         ]}
         actionFilter={action}
         onActionFilterChange={setAction}

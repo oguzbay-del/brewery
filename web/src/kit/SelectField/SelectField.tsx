@@ -9,6 +9,8 @@ import {
   SelectValue,
   type SelectProps as AriaSelectProps,
 } from 'react-aria-components';
+import { translate } from '../../i18n/catalog';
+import { useLocale } from '../../i18n/locale';
 import './SelectField.css';
 
 export interface SelectFieldOption {
@@ -43,11 +45,12 @@ export function SelectField({
   value,
   ...props
 }: SelectFieldProps) {
+  const locale = useLocale();
   return (
     <AriaSelect
       {...props}
       className="kit-select"
-      placeholder={placeholder}
+      placeholder={placeholder ?? translate('ui.select.placeholder', locale)}
       selectedKey={value}
       onSelectionChange={(key) => {
         if (typeof key === 'string') onChange?.(key);

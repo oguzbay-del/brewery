@@ -1,0 +1,4 @@
+.shopping-list button {
+  min-block-size: var(--control-height);
+  min-inline-size: var(--tap-min);
+}

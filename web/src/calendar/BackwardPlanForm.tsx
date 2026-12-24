@@ -1,4 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { resolveLocale } from '../i18n/catalog';
+import { formatDay } from '../i18n/dates';
 import { createBackwardPlan, listPlanRecipes } from './api';
 import type { BackwardPlanResult } from './api';
 import type { CalendarText } from './text';
@@ -127,7 +129,7 @@ export default function BackwardPlanForm({ workspaceId, strings }: Props) {
       {result && (
         <dl aria-label={strings.planTitle}>
           <dt>{strings.brewDate}</dt>
-          <dd>{result.brew_date}</dd>
+          <dd>{formatDay(result.brew_date, resolveLocale())}</dd>
           <dt>{strings.fermentationDays}</dt>
           <dd>{result.fermentation_days}</dd>
           <dt>{strings.conditioningDays}</dt>

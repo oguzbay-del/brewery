@@ -17,3 +17,8 @@
   display: grid;
   gap: var(--space-3);
 }
+
+/* The route puts "Adjust to target" in a second block below the table. */
+.screen-e47 + .screen-e47 {
+  margin-block-start: var(--space-5);
+}

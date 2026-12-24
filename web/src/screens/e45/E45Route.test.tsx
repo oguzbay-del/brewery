@@ -54,9 +54,10 @@ describe('E45 daily tank tour', () => {
     expect(await screen.findByRole('rowheader', { name: 'Tank A' })).toBeVisible();
     const table = within(screen.getByRole('grid', { name: text.tableLabel }));
     expect(table.getByText('Pale Ale')).toBeVisible();
+    expect(table.getByText('Fermenting')).toBeVisible();
     expect(table.getByText('0')).toBeVisible();
-    expect(table.getByText('21.3 °C (temp_c)')).toBeVisible();
-    expect(table.getByText('warning: temperature_high')).toBeVisible();
+    expect(table.getByText('21.3 °C')).toBeVisible();
+    expect(table.getByText('Warning: temperature_high')).toBeVisible();
     expect(table.getByRole('columnheader', { name: text.columns.nextTask })).toBeVisible();
     const task = table.getByText('Check fermentation');
     expect(task).toBeVisible();
