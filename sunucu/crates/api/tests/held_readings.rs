@@ -12,6 +12,7 @@ use chrono::{DateTime, Duration, DurationRound, Utc};
 use devices::{Reading, apply::ReadingHandler, held::HeldReadingHandler, intake};
 use domain::{World, ipa, post, published_recipe, world};
 use events::consumer::{Event, Handler};
+use notifier::alert::AlertHandler;
 use serde_json::{Value, json};
 use sqlx::{PgPool, postgres::PgPoolOptions};
 use uuid::Uuid;
@@ -156,6 +157,7 @@ impl Setup {
                 let mut tx = self.worker.begin().await.unwrap();
                 ReadingHandler.handle(&event, &mut tx).await.unwrap();
                 HeldReadingHandler.handle(&event, &mut tx).await.unwrap();
+                AlertHandler.handle(&event, &mut tx).await.unwrap();
                 tx.commit().await.unwrap();
                 topics.push(topic);
             }
@@ -192,6 +194,36 @@ impl Setup {
         .unwrap()
     }
 
+    /// An alert rule that every `sg` reading of the test fires, and a member who gets it.
+    async fn alert_rule(&self) {
+        sqlx::query(
+            "INSERT INTO workspace_members (id, workspace_id, user_id) VALUES ($1, $2, $3)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(self.w.ws)
+        .bind(self.w.admin)
+        .execute(&self.w.pool)
+        .await
+        .unwrap();
+        sqlx::query(
+            "INSERT INTO alert_rules (id, workspace_id, name, condition, priority)
+             VALUES ($1, $2, 'Gravity', $3, 2)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(self.w.ws)
+        .bind(json!({"schema_version": 1, "measurement": "sg", "op": "gt", "value": 1.0}))
+        .execute(&self.w.pool)
+        .await
+        .unwrap();
+    }
+
+    async fn alerts(&self) -> i64 {
+        sqlx::query_scalar("SELECT count(*) FROM notifications WHERE kind = 'alert.threshold'")
+            .fetch_one(&self.w.pool)
+            .await
+            .unwrap()
+    }
+
     async fn held(&self) -> i64 {
         sqlx::query_scalar(
             "SELECT count(*) FROM external_events
@@ -216,6 +248,7 @@ async fn late_placement_takes_the_held_readings_of_its_period(pool: PgPool) {
     let batch = s.batch().await;
     let (fv1, device) = s.vessel("FV1").await;
     let (fv2, _) = s.vessel("FV2").await;
+    s.alert_rule().await;
     s.send(&device, 1.060, s.at(0)).await; // before the placement
     s.send(&device, 1.050, s.at(90)).await;
     s.send(&device, 1.049, s.at(90) + Duration::seconds(20))
@@ -235,7 +268,9 @@ async fn late_placement_takes_the_held_readings_of_its_period(pool: PgPool) {
     s.place(fv1, batch, s.at(60)).await;
     let topics = s.pump().await;
     assert_eq!(s.values(&device).await, [(batch, 1.050), (batch, 1.040)]);
+    // The event stays for the live update, but old values raise no alert.
     assert_eq!(added(&topics), 1);
+    assert_eq!(s.alerts().await, 0);
     assert_eq!(s.held().await, 1);
     let used: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM external_events
@@ -254,6 +289,17 @@ async fn late_placement_takes_the_held_readings_of_its_period(pool: PgPool) {
     tx.commit().await.unwrap();
     assert_eq!(again, 0);
     assert_eq!(s.values(&device).await.len(), 2);
+
+    // A live reading of the vessel still raises the alert.
+    sqlx::query("UPDATE devices SET vessel_id = $2 WHERE id = $1")
+        .bind(device.id)
+        .bind(fv1)
+        .execute(&pool)
+        .await
+        .unwrap();
+    s.send(&device, 1.030, s.at(150)).await;
+    s.pump().await;
+    assert!(s.alerts().await > 0);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]
@@ -314,6 +360,7 @@ async fn many_held_readings_are_applied_in_passes(pool: PgPool) {
     let s = setup(&pool).await;
     let batch = s.batch().await;
     let (fv1, device) = s.vessel("FV1").await;
+    s.alert_rule().await;
     let start = s.start - Duration::hours(5);
     let count = devices::held::PASS_LIMIT + 5;
     for n in 0..count {
@@ -326,6 +373,8 @@ async fn many_held_readings_are_applied_in_passes(pool: PgPool) {
     assert_eq!(s.held().await, 0);
     assert_eq!(i64::try_from(s.values(&device).await.len()).unwrap(), count);
     assert_eq!(added(&topics), 2);
+    // Each pass marks its event: no alert between the two passes either.
+    assert_eq!(s.alerts().await, 0);
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]

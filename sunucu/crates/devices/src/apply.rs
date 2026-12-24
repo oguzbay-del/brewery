@@ -272,7 +272,7 @@ async fn apply_live(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<Appli
     }
     let written = insert_values(tx, batch, batch_id, measured_at).await?;
     if written > 0 {
-        enqueue_added(tx, batch.workspace_id, batch_id, version, written).await?;
+        enqueue_added(tx, batch.workspace_id, batch_id, version, written, false).await?;
     }
     Ok(Applied::Written(written))
 }
@@ -307,14 +307,19 @@ pub(crate) async fn insert_values(
     Ok(written)
 }
 
-/// Writes the event `batch.measurement_added`.
+/// Writes the event `batch.measurement_added`. `backfill` sets [`events::BACKFILL_KEY`].
 pub(crate) async fn enqueue_added(
     tx: &mut PgConnection,
     workspace_id: Uuid,
     batch_id: Uuid,
     version: i64,
     count: u32,
+    backfill: bool,
 ) -> Result<(), HandlerError> {
+    let mut data = json!({"count": count, "source": "device"});
+    if backfill {
+        data[events::BACKFILL_KEY] = json!(true);
+    }
     enqueue(
         tx,
         &NewOutboxEvent {
@@ -325,7 +330,7 @@ pub(crate) async fn enqueue_added(
                 id: batch_id,
                 version,
             }),
-            data: Some(json!({"count": count, "source": "device"})),
+            data: Some(data),
         },
     )
     .await

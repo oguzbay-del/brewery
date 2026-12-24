@@ -181,7 +181,7 @@ pub async fn evaluate_batch(
     Ok(created)
 }
 
-/// Consumer of `batch.measurement_added`.
+/// Consumer of `batch.measurement_added`. It skips backfill events.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct AlertHandler;
 
@@ -193,6 +193,14 @@ impl Handler for AlertHandler {
     ) -> BoxFuture<'a, std::result::Result<(), HandlerError>> {
         Box::pin(async move {
             if event.topic != MEASUREMENT_TOPIC {
+                return Ok(());
+            }
+            // Old values that are written late (held device readings) are not a present state.
+            let backfill = event
+                .body
+                .get("data")
+                .and_then(|d| d.get(events::BACKFILL_KEY));
+            if backfill.and_then(Value::as_bool) == Some(true) {
                 return Ok(());
             }
             let (Some(ws), Some(batch)) = (

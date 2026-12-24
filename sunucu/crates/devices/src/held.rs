@@ -211,7 +211,7 @@ pub async fn apply_held(
         }
         let written = insert_values(tx, batch, row.batch_id, row.measured_at).await?;
         total += written;
-        // A closed batch gets its history, but no event: an event can fire an alert.
+        // A closed batch gets its history, but no event: there is no open screen to update.
         if row.batch_open && written > 0 {
             added
                 .entry(row.batch_id)
@@ -229,7 +229,8 @@ pub async fn apply_held(
     .await
     .map_err(dberr)?;
     for (batch_id, (version, count)) in added {
-        enqueue_added(tx, workspace_id, batch_id, version, count).await?;
+        // Backfill: these values are old, so they must not fire an alert.
+        enqueue_added(tx, workspace_id, batch_id, version, count, true).await?;
     }
     if i64::try_from(rows.len()).is_ok_and(|n| n >= PASS_LIMIT) {
         enqueue_occupancy(tx, workspace_id, vessel_id)
