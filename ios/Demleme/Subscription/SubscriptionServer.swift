@@ -10,16 +10,28 @@ enum SubscriptionFailure: Error, Equatable, Sendable {
     /// `503 billing_unavailable`.
     case billingUnavailable
     case network
+    /// `409 subscription_in_other_workspace`, or an entitlement of this Apple ID that belongs to
+    /// another workspace.
+    case otherWorkspace
+    /// The transaction has no `appAccountToken`.
+    case unlinked
+    /// The state could not be read again before the purchase.
+    case unconfirmed
+    /// The state changed before the purchase.
+    case stateChanged
     /// `403`: no `billing.manage` in the workspace of the purchase.
     case forbidden
     /// `401`.
     case signedOut
-    /// The server did not accept the transaction.
+    /// `404` or `422`: the server does not accept this transaction.
     case refused
     /// The store could not verify the transaction.
     case unverified
     /// The App Store request failed.
     case store
+
+    /// A new send cannot succeed. The user needs support.
+    var isPermanent: Bool { self == .forbidden || self == .refused }
 }
 
 /// The server operation that takes a transaction.
@@ -61,12 +73,12 @@ struct LiveSubscriptionServer: SubscriptionServer {
                     ))))
                 }
             }
-            guard case .ok(let ok) = output else { throw SubscriptionFailure.refused }
+            guard case .ok(let ok) = output else { throw SubscriptionFailure.network }
             status = try ok.body.json.status
         } catch {
             throw Self.failure(error, body: capture.errorBody)
         }
-        guard status == "queued" || status == "duplicate" else { throw SubscriptionFailure.refused }
+        guard status == "queued" || status == "duplicate" else { throw SubscriptionFailure.network }
     }
 
     /// The same key for the same signed transaction, also after a new start of the app.
@@ -84,8 +96,8 @@ struct LiveSubscriptionServer: SubscriptionServer {
         case (403, _): return .forbidden
         case (409, _): return conflict(body)
         case (503, .some("billing_unavailable")): return .billingUnavailable
-        case (500..., _), (408, _), (429, _): return .network
-        default: return .refused
+        case (404, _), (422, _): return .refused
+        default: return .network
         }
     }
 
@@ -95,6 +107,7 @@ struct LiveSubscriptionServer: SubscriptionServer {
         let codes = problem?.errors?.compactMap(\.code) ?? []
         if codes.contains("other_source_active") { return .otherSourceActive }
         if codes.contains("workspace_mismatch") { return .workspaceMismatch }
+        if codes.contains("subscription_in_other_workspace") { return .otherWorkspace }
         // For example `idempotency_in_progress`: the first request still runs.
         return .network
     }

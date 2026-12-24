@@ -25,8 +25,16 @@ struct StoreTransaction: Sendable {
     let appAccountToken: UUID?
     /// The signed transaction (JWS). The server verifies it again.
     let signedTransaction: String
+    /// End of the paid period.
+    var expiresAt: Date?
+    /// Refunded or revoked by the store.
+    var isRevoked = false
     /// Marks the transaction as done. Call it only after the server accepted the transaction.
     let finish: @Sendable () async -> Void
+
+    func grantsAccess(at time: Date) -> Bool {
+        !isRevoked && expiresAt.map { $0 > time } ?? true
+    }
 }
 
 /// One transaction of the store with the result of its verification.
@@ -50,6 +58,8 @@ protocol StoreGateway: Sendable {
     func purchase(productID: String, appAccountToken: UUID) async throws -> StorePurchaseResult
     /// Synchronizes with the App Store, then returns the current entitlements.
     func restore() async throws -> [StoreUpdate]
+    /// The entitlements that the device knows now, without a sync with the App Store.
+    func currentEntitlements() async -> [StoreUpdate]
     /// The transactions that are not finished.
     func unfinished() async -> [StoreUpdate]
     /// The transactions that arrive outside a purchase request.

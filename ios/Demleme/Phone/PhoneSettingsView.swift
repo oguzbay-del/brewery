@@ -89,7 +89,7 @@ struct PhoneSettingsView: View {
             }
             .navigationTitle(UiText.text("nav.settings"))
             .accessibilityIdentifier("phone.settings")
-            .task { await subscription.load() }
+            .modifier(SubscriptionLifecycle(store: subscription))
         }
     }
 }

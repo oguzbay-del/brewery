@@ -23,12 +23,14 @@ actor FinishCounter {
 
 func testTransaction(
     token: UUID? = subscriptionWorkspaceID,
-    finished: FinishCounter = FinishCounter()
+    finished: FinishCounter = FinishCounter(),
+    expiresAt: Date? = nil
 ) -> StoreTransaction {
     StoreTransaction(
         id: "1000",
         appAccountToken: token,
         signedTransaction: "header.payload.signature",
+        expiresAt: expiresAt,
         finish: { await finished.finish() }
     )
 }
@@ -38,6 +40,8 @@ struct FakeStoreGateway: StoreGateway {
     var found: [StoreProduct] = [testProduct]
     var purchaseResult = StorePurchaseResult.cancelled
     var waiting: [StoreUpdate] = []
+    var owned: [StoreUpdate] = []
+    var arriving: [StoreUpdate] = []
 
     func products(ids _: [String]) async throws -> [StoreProduct] {
         found
@@ -51,12 +55,21 @@ struct FakeStoreGateway: StoreGateway {
         waiting
     }
 
+    func currentEntitlements() async -> [StoreUpdate] {
+        owned
+    }
+
     func unfinished() async -> [StoreUpdate] {
         waiting
     }
 
     func updates() -> AsyncStream<StoreUpdate> {
-        AsyncStream { $0.finish() }
+        AsyncStream { continuation in
+            for update in arriving {
+                continuation.yield(update)
+            }
+            continuation.finish()
+        }
     }
 }
 
@@ -110,5 +123,44 @@ actor SubscriptionTransport: ClientTransport {
         let type = status.code < 400 ? "application/json" : "application/problem+json"
         let response = HTTPResponse(status: status, headerFields: [.contentType: type])
         return (response, HTTPBody(json))
+    }
+}
+
+/// Holds the send until the test releases it.
+actor GatedSubscriptionServer: SubscriptionServer {
+    private var held: CheckedContinuation<Void, Never>?
+    private var arrival: CheckedContinuation<Void, Never>?
+
+    func sync(workspaceID _: String, signedTransaction _: String, idempotencyKey _: String) async throws {
+        await withCheckedContinuation { continuation in
+            held = continuation
+            arrival?.resume()
+            arrival = nil
+        }
+    }
+
+    func waitForSend() async {
+        if held != nil { return }
+        await withCheckedContinuation { arrival = $0 }
+    }
+
+    func release() {
+        held?.resume()
+        held = nil
+    }
+}
+
+/// Gives the workspace reads in order; the last one repeats. `nil` is a failed read.
+actor WorkspaceReads {
+    private var reads: [WorkspaceContext?]
+
+    init(_ reads: [WorkspaceContext?]) {
+        self.reads = reads
+    }
+
+    func next() throws -> WorkspaceContext {
+        let read = reads.count > 1 ? reads.removeFirst() : reads.first ?? nil
+        guard let read else { throw URLError(.notConnectedToInternet) }
+        return read
     }
 }

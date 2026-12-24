@@ -17,9 +17,14 @@ final class IPadE35SubscriptionStore {
     }
 
     func load() async {
+        state = .loading
+        await refresh()
+    }
+
+    /// Reads the values again. The old values stay on screen while it reads.
+    func refresh() async {
         loadToken += 1
         let token = loadToken
-        state = .loading
         let next = await PhoneSubscriptionState.resolve(loader)
         guard token == loadToken else { return }
         state = next

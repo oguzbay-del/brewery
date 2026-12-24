@@ -11,7 +11,7 @@ struct SubscriptionSyncTests {
 
         let delivery = await sync.deliver(.verified(testTransaction(token: otherWorkspaceID)))
 
-        #expect(delivery == .accepted(workspace: otherWorkspaceID))
+        #expect(delivery == .accepted(workspace: otherWorkspaceID, grantsAccess: true))
         let calls = await server.calls
         #expect(calls.map(\.workspaceID) == [otherWorkspaceID.uuidString.lowercased()])
         #expect(calls.first?.signedTransaction == "header.payload.signature")
@@ -49,12 +49,54 @@ struct SubscriptionSyncTests {
         #expect(await counter.total == 0)
 
         let second = await sync.sendUnfinished()
-        #expect(second == [.accepted(workspace: subscriptionWorkspaceID)])
+        #expect(second == [.accepted(workspace: subscriptionWorkspaceID, grantsAccess: true)])
         #expect(await counter.total == 1)
 
         let calls = await server.calls
         #expect(calls.count == 2)
         #expect(calls.first?.idempotencyKey == calls.last?.idempotencyKey)
+    }
+
+    @Test(arguments: [SubscriptionFailure.forbidden, .refused])
+    func permanentFailureIsNotSentAgain(failure: SubscriptionFailure) async {
+        let server = FakeSubscriptionServer(errors: [failure])
+        let counter = FinishCounter()
+        var gateway = FakeStoreGateway()
+        gateway.waiting = [.verified(testTransaction(finished: counter))]
+        let sync = SubscriptionSync(gateway: gateway, server: server)
+
+        let first = await sync.sendUnfinished()
+        let second = await sync.sendUnfinished()
+
+        #expect(first == second)
+        #expect(await server.calls.count == 1)
+        #expect(await counter.total == 0)
+    }
+
+    @Test func listenerResultsReachAnObserver() async {
+        var gateway = FakeStoreGateway()
+        gateway.arriving = [.verified(testTransaction())]
+        let sync = SubscriptionSync(gateway: gateway, server: FakeSubscriptionServer())
+        var results = await sync.listenerResults().makeAsyncIterator()
+
+        await sync.start()
+
+        let result = await results.next()
+        #expect(result == .accepted(workspace: subscriptionWorkspaceID, grantsAccess: true))
+    }
+
+    @Test(arguments: [
+        (HTTPResponse.Status.forbidden, SubscriptionFailure.forbidden),
+        (.notFound, .refused),
+        (HTTPResponse.Status(code: 422), .refused),
+        (.internalServerError, .network),
+    ])
+    func liveServerSortsTheStatus(status: HTTPResponse.Status, expected: SubscriptionFailure) async {
+        let transport = SubscriptionTransport(status: status, json: #"{"code":"x","status":\#(status.code)}"#)
+
+        await #expect(throws: expected) {
+            try await Self.server(transport).sync(workspaceID: "w1", signedTransaction: "a", idempotencyKey: "k")
+        }
     }
 
     @Test func liveServerSendsTheBodyAndTheIdempotencyKey() async throws {
@@ -73,6 +115,7 @@ struct SubscriptionSyncTests {
     @Test(arguments: [
         ("other_source_active", SubscriptionFailure.otherSourceActive),
         ("workspace_mismatch", SubscriptionFailure.workspaceMismatch),
+        ("subscription_in_other_workspace", SubscriptionFailure.otherWorkspace),
     ])
     func liveServerReadsTheReasonOfAConflict(code: String, expected: SubscriptionFailure) async {
         let json = #"{"code":"conflict","status":409,"errors":[{"field":"/","code":"\#(code)"}]}"#

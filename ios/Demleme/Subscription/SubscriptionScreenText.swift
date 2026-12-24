@@ -32,8 +32,19 @@ enum SubscriptionScreenText {
         case .forbidden: UiText.text("subscription.failure_forbidden")
         case .signedOut: UiText.text("subscription.failure_signed_out")
         case .refused: UiText.text("subscription.failure_refused")
+        default: purchaseFailure(failure)
+        }
+    }
+
+    /// The failures that the device finds, and the workspace of the Apple ID.
+    private static func purchaseFailure(_ failure: SubscriptionFailure) -> String {
+        switch failure {
+        case .otherWorkspace: UiText.text("subscription.failure_other_workspace")
+        case .unlinked: UiText.text("subscription.failure_unlinked")
+        case .unconfirmed: UiText.text("subscription.failure_unconfirmed")
+        case .stateChanged: UiText.text("subscription.failure_state_changed")
         case .unverified: UiText.text("subscription.failure_unverified")
-        case .store: UiText.text("subscription.failure_store")
+        default: UiText.text("subscription.failure_store")
         }
     }
 

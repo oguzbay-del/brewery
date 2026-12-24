@@ -51,7 +51,7 @@ extension AppLive {
             gateway: StoreKitGateway(),
             sync: subscriptionSync,
             loadSummary: subscriptionLoad,
-            loadWorkspace: { try await workspace.context() }
+            loadWorkspace: { try await workspace.context(useCache: false) }
         )
     }
 

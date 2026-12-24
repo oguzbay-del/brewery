@@ -2,7 +2,8 @@ import StoreKit
 import SwiftUI
 
 /// The subscription sections of a `Form`: the state of the server, then purchase, restore and
-/// manage. The iPhone settings and the iPad E35 screen use it. The container calls `store.load()`.
+/// manage. The iPhone settings and the iPad E35 screen use it. The container adds
+/// `SubscriptionLifecycle`.
 struct SubscriptionSections: View {
     let store: SubscriptionStore
     @State private var showsManage = false
@@ -36,7 +37,7 @@ struct SubscriptionSections: View {
             Label(SubscriptionScreenText.failure(failure), systemImage: "exclamationmark.triangle")
                 .accessibilityIdentifier("subscription.failure")
         }
-        if store.hasUndelivered {
+        if store.hasUndelivered, store.failure?.isPermanent != true {
             Text(UiText.text("subscription.undelivered"))
                 .accessibilityIdentifier("subscription.undelivered")
         }
@@ -90,6 +91,14 @@ struct SubscriptionSections: View {
                 showsManage = true
             }
             .manageSubscriptionsSheet(isPresented: $showsManage)
+            .onChange(of: showsManage) { _, isShown in
+                if !isShown { Task { await store.reload() } }
+            }
+        }
+        if store.showsRefresh {
+            actionButton(UiText.text("subscription.refresh"), id: "subscription.refresh") {
+                Task { await store.refresh() }
+            }
         }
         if store.showsRestore {
             actionButton(UiText.text("subscription.restore"), id: "subscription.restore") {
@@ -110,5 +119,25 @@ struct SubscriptionSections: View {
         }
         .disabled(store.isBusy)
         .accessibilityIdentifier(id)
+    }
+}
+
+/// Loads the store when the screen opens and when the app returns to the foreground, and shows
+/// the transactions that arrive while the screen is open.
+struct SubscriptionLifecycle: ViewModifier {
+    private let store: SubscriptionStore
+    @Environment(\.scenePhase) private var scenePhase
+
+    init(store: SubscriptionStore) {
+        self.store = store
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .task { await store.load() }
+            .task { await store.observeUpdates() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { await store.reload() } }
+            }
     }
 }

@@ -45,6 +45,10 @@ struct StoreKitGateway: StoreGateway {
         } catch {
             throw Self.failure(error)
         }
+        return await currentEntitlements()
+    }
+
+    func currentEntitlements() async -> [StoreUpdate] {
         var found: [StoreUpdate] = []
         for await result in StoreKit.Transaction.currentEntitlements {
             found.append(Self.update(result))
@@ -78,6 +82,8 @@ struct StoreKitGateway: StoreGateway {
             id: String(transaction.id),
             appAccountToken: transaction.appAccountToken,
             signedTransaction: result.jwsRepresentation,
+            expiresAt: transaction.expirationDate,
+            isRevoked: transaction.revocationDate != nil,
             finish: { await transaction.finish() }
         ))
     }

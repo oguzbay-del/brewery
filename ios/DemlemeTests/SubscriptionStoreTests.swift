@@ -18,26 +18,32 @@ struct SubscriptionStoreTests {
         )
     }
 
+    private nonisolated static func context(
+        id: UUID = subscriptionWorkspaceID,
+        mode: String = "home",
+        permissions: Set<String> = ["billing.manage"]
+    ) -> WorkspaceContext {
+        WorkspaceContext(id: id.uuidString.lowercased(), permissions: permissions, mode: mode)
+    }
+
     private static func makeStore(
         mode: String = "home",
         permissions: Set<String> = ["billing.manage"],
         source: String? = nil,
         productIDs: [String] = [testProduct.id],
         gateway: FakeStoreGateway = FakeStoreGateway(),
-        server: FakeSubscriptionServer = FakeSubscriptionServer()
+        server: any SubscriptionServer = FakeSubscriptionServer(),
+        laterReads: [WorkspaceContext?] = []
     ) -> SubscriptionStore {
-        let workspace = WorkspaceContext(
-            id: subscriptionWorkspaceID.uuidString.lowercased(),
-            permissions: permissions,
-            mode: mode
-        )
+        let first = context(mode: mode, permissions: permissions)
+        let reads = WorkspaceReads([first] + laterReads)
         let loaded = Self.summary(source: source)
         return SubscriptionStore(
             productIDs: productIDs,
             gateway: gateway,
             sync: SubscriptionSync(gateway: gateway, server: server),
             loadSummary: { loaded },
-            loadWorkspace: { workspace }
+            loadWorkspace: { try await reads.next() }
         )
     }
 
@@ -148,5 +154,103 @@ struct SubscriptionStoreTests {
         await store.load()
         await store.restore()
         #expect(store.notice == .nothingToRestore)
+    }
+
+    @Test func subscriptionOfAnotherWorkspaceStopsThePurchase() async {
+        var gateway = FakeStoreGateway()
+        gateway.owned = [.verified(testTransaction(token: otherWorkspaceID))]
+        gateway.purchaseResult = .pending
+        let store = Self.makeStore(gateway: gateway)
+        await store.load()
+        await store.purchase(testProduct)
+        #expect(store.failure == .otherWorkspace)
+        #expect(store.notice == nil)
+    }
+
+    @Test func purchaseThatBelongsElsewhereShowsAResult() async {
+        var gateway = FakeStoreGateway()
+        gateway.purchaseResult = .success(.verified(testTransaction(token: otherWorkspaceID)))
+        let store = Self.makeStore(gateway: gateway)
+        await store.load()
+        await store.purchase(testProduct)
+        #expect(store.notice == .otherWorkspace)
+    }
+
+    @Test func refusedRestoreOfAnotherWorkspaceIsNotNothingFound() async {
+        var gateway = FakeStoreGateway()
+        gateway.waiting = [.verified(testTransaction(token: otherWorkspaceID))]
+        let server = FakeSubscriptionServer(errors: [.otherWorkspace, .otherWorkspace])
+        let store = Self.makeStore(gateway: gateway, server: server)
+        await store.load()
+        await store.restore()
+        #expect(store.failure == .otherWorkspace)
+        #expect(store.notice == nil)
+    }
+
+    @Test(arguments: [
+        (WorkspaceContext?.none, SubscriptionFailure.unconfirmed),
+        (SubscriptionStoreTests.context(id: otherWorkspaceID), .stateChanged),
+        (SubscriptionStoreTests.context(mode: "business"), .stateChanged),
+        (SubscriptionStoreTests.context(permissions: []), .stateChanged),
+    ])
+    func purchaseReadsTheWorkspaceAgain(later: WorkspaceContext?, expected: SubscriptionFailure) async {
+        var gateway = FakeStoreGateway()
+        gateway.purchaseResult = .pending
+        let store = Self.makeStore(gateway: gateway, laterReads: [later])
+        await store.load()
+        await store.purchase(testProduct)
+        #expect(store.failure == expected)
+        #expect(store.notice == nil)
+    }
+
+    @Test func expiredTransactionDoesNotShowProcessing() async {
+        var gateway = FakeStoreGateway()
+        let expired = testTransaction(expiresAt: Date(timeIntervalSince1970: 0))
+        gateway.waiting = [.verified(expired)]
+        let store = Self.makeStore(gateway: gateway)
+        await store.load()
+        #expect(store.notice == nil)
+        #expect(store.offer == .purchase)
+    }
+
+    @Test func noPurchaseWhileAResendRuns() async {
+        var gateway = FakeStoreGateway()
+        gateway.waiting = [.verified(testTransaction(token: otherWorkspaceID))]
+        let server = GatedSubscriptionServer()
+        let store = Self.makeStore(gateway: gateway, server: server)
+        let first = Task { await store.load() }
+        await server.waitForSend()
+        await server.release()
+        await first.value
+        #expect(store.offer == .purchase)
+
+        let second = Task { await store.load() }
+        await server.waitForSend()
+        #expect(store.offer == .waiting)
+        await server.release()
+        await second.value
+        #expect(store.offer == .purchase)
+    }
+
+    @Test func pendingPurchaseWaitsUntilTheListenerDeliversIt() async {
+        var gateway = FakeStoreGateway()
+        gateway.purchaseResult = .pending
+        let store = Self.makeStore(gateway: gateway)
+        await store.load()
+        await store.purchase(testProduct)
+        #expect(store.offer == .waiting)
+        #expect(store.showsRefresh)
+        await store.received(.accepted(workspace: subscriptionWorkspaceID, grantsAccess: true))
+        #expect(store.notice == .processing)
+    }
+
+    @Test func permanentFailureAsksForSupportWithoutRetry() async {
+        var gateway = FakeStoreGateway()
+        gateway.waiting = [.verified(testTransaction())]
+        let store = Self.makeStore(gateway: gateway, server: FakeSubscriptionServer(errors: [.refused]))
+        await store.load()
+        #expect(store.failure == .refused)
+        #expect(!store.showsRetry)
+        #expect(store.offer == .waiting)
     }
 }

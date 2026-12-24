@@ -37,9 +37,9 @@ actor WorkspaceResolver {
         cached = nil
     }
 
-    /// Returns `nil` when the user has no workspace yet.
-    func context() async throws -> WorkspaceContext? {
-        if let cached { return cached }
+    /// Returns `nil` when the user has no workspace yet. `useCache: false` reads the session again.
+    func context(useCache: Bool = true) async throws -> WorkspaceContext? {
+        if useCache, let cached { return cached }
         let startEpoch = epoch
         let session = try await api.client.me_session_get(.init())
         guard case let .ok(ok) = session else { throw APIError.unexpected(status: 0) }

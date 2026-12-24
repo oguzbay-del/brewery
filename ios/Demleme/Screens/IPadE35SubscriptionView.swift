@@ -17,6 +17,6 @@ struct IPadE35SubscriptionView: View {
         .navigationTitle(UiText.text("subscription.title"))
         .dynamicTypeSize(...DynamicTypeSize.accessibility5)
         .accessibilityIdentifier("screen.e35")
-        .task { await store.load() }
+        .modifier(SubscriptionLifecycle(store: store))
     }
 }

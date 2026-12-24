@@ -45,6 +45,8 @@ final class SubscriptionStore {
     /// A transaction of the open workspace that the server did not accept yet.
     private(set) var hasUndelivered = false
     private(set) var isBusy = false
+    /// The number of loads that send unfinished transactions now. No purchase during that time.
+    private var resending = 0
 
     private enum ProductsPhase { case loading, loaded, failed }
     private var productsPhase = ProductsPhase.loading
@@ -108,18 +110,42 @@ final class SubscriptionStore {
         }
     }
 
-    var showsRetry: Bool { hasUndelivered || (failure != nil && failure != .unverified) }
+    var showsRetry: Bool {
+        if let failure { return !failure.isPermanent && failure != .unverified && failure != .unlinked }
+        return hasUndelivered
+    }
+
+    /// The store waits for the server or for an approval.
+    var showsRefresh: Bool { notice == .processing || notice == .pending }
+
+    private var openWorkspace: UUID? { workspace.flatMap { UUID(uuidString: $0.id) } }
 
     /// Reads the workspace, sends the unfinished transactions, then reads the state and products.
     func load() async {
         workspace = try? await loadWorkspace()
+        resending += 1
+        let deliveries = await sync.sendUnfinished()
+        resending -= 1
         failure = nil
         hasUndelivered = false
-        apply(await sync.sendUnfinished())
+        apply(deliveries, onlyActive: true)
         await summary.load()
-        // The server shows the subscription now: the "being processed" message is old.
+        // The server shows the subscription now: the waiting message is old.
         if offer == .appStore { notice = nil }
         await loadProducts()
+    }
+
+    /// Loads again, for example when the app returns to the foreground.
+    func reload() async {
+        guard !isBusy else { return }
+        await load()
+    }
+
+    /// The refresh button of the waiting state. It also ends the wait for an approval: the store
+    /// sends no event when an approval is declined.
+    func refresh() async {
+        if notice == .pending { notice = nil }
+        await reload()
     }
 
     /// Sends the waiting transactions again and reads the screen again.
@@ -130,11 +156,34 @@ final class SubscriptionStore {
         await load()
     }
 
+    /// Shows the results of the listener while the screen is open.
+    func observeUpdates() async {
+        for await delivery in await sync.listenerResults() {
+            await received(delivery)
+        }
+    }
+
+    func received(_ delivery: TransactionDelivery) async {
+        switch delivery {
+        case .accepted(let id, _) where id == openWorkspace:
+            notice = nil
+            failure = nil
+            hasUndelivered = false
+        case .failed(let id, _) where id == openWorkspace:
+            notice = nil
+        default:
+            return
+        }
+        apply([delivery], onlyActive: true)
+        await summary.refresh()
+        if offer == .appStore { notice = nil }
+    }
+
     func purchase(_ product: StoreProduct) async {
-        guard !isBusy, offer == .purchase, let token = workspace.flatMap({ UUID(uuidString: $0.id) })
-        else { return }
+        guard !isBusy, offer == .purchase, let token = openWorkspace else { return }
         begin()
         defer { isBusy = false }
+        guard await confirmPurchase(for: token) else { return }
         do {
             switch try await gateway.purchase(productID: product.id, appAccountToken: token) {
             case .cancelled:
@@ -142,12 +191,8 @@ final class SubscriptionStore {
             case .pending:
                 notice = .pending
             case .success(let update):
-                let delivery = await sync.deliver(update)
-                if delivery == .unverified || delivery == .noWorkspaceToken {
-                    failure = .unverified
-                }
-                apply([delivery])
-                if notice == .processing { await summary.load() }
+                showResult([await sync.deliver(update)], onlyActive: false)
+                await summary.refresh()
             }
         } catch {
             failure = error as? SubscriptionFailure ?? .store
@@ -163,9 +208,9 @@ final class SubscriptionStore {
             for update in try await gateway.restore() {
                 deliveries.append(await sync.deliver(update))
             }
-            apply(deliveries)
-            if notice == nil, failure == nil { notice = restoreNotice(deliveries) }
-            await summary.load()
+            showResult(deliveries, onlyActive: true)
+            if notice == nil, failure == nil { notice = .nothingToRestore }
+            await summary.refresh()
         } catch is CancellationError {
             return
         } catch {
@@ -179,13 +224,41 @@ final class SubscriptionStore {
         failure = nil
     }
 
-    /// Shows the results of the open workspace only.
-    private func apply(_ deliveries: [TransactionDelivery]) {
-        guard let current = workspace.flatMap({ UUID(uuidString: $0.id) }) else { return }
+    /// The screen can be old. Reads the workspace (without the cache) and the subscription again,
+    /// and looks for a subscription of this Apple ID in another workspace.
+    private func confirmPurchase(for token: UUID) async -> Bool {
+        do {
+            workspace = try await loadWorkspace()
+        } catch {
+            failure = .unconfirmed
+            return false
+        }
+        await summary.refresh()
+        guard case .loaded = state else {
+            failure = .unconfirmed
+            return false
+        }
+        guard openWorkspace == token, offer == .purchase else {
+            failure = .stateChanged
+            return false
+        }
+        for case .verified(let owned) in await gateway.currentEntitlements() {
+            if let other = owned.appAccountToken, other != token {
+                failure = .otherWorkspace
+                return false
+            }
+        }
+        return true
+    }
+
+    /// Shows the results of the open workspace. `onlyActive` leaves out the "being processed"
+    /// message for an expired or revoked transaction.
+    private func apply(_ deliveries: [TransactionDelivery], onlyActive: Bool) {
+        guard let current = openWorkspace else { return }
         for delivery in deliveries {
             switch delivery {
-            case .accepted(let id) where id == current:
-                notice = .processing
+            case .accepted(let id, let grantsAccess) where id == current:
+                if grantsAccess || !onlyActive { notice = .processing }
             case .failed(let id, let reason) where id == current:
                 failure = reason
                 hasUndelivered = true
@@ -195,17 +268,29 @@ final class SubscriptionStore {
         }
     }
 
-    private func restoreNotice(_ deliveries: [TransactionDelivery]) -> SubscriptionNotice {
-        let accepted = deliveries.contains {
-            if case .accepted = $0 { return true }
-            return false
+    /// The result of a purchase or a restore is always shown, also when the transaction
+    /// belongs to another workspace.
+    private func showResult(_ deliveries: [TransactionDelivery], onlyActive: Bool) {
+        apply(deliveries, onlyActive: onlyActive)
+        for delivery in deliveries where notice == nil && failure == nil {
+            switch delivery {
+            case .failed(let id, _) where id != openWorkspace:
+                failure = .otherWorkspace
+            case .accepted(let id, let grantsAccess) where id != openWorkspace:
+                if grantsAccess || !onlyActive { notice = .otherWorkspace }
+            case .noWorkspaceToken:
+                failure = .unlinked
+            case .unverified:
+                failure = .unverified
+            default:
+                break
+            }
         }
-        return accepted ? .otherWorkspace : .nothingToRestore
     }
 
     private func purchaseOffer(_ workspace: WorkspaceContext) -> SubscriptionOffer {
         guard workspace.permissions.contains("billing.manage") else { return .noPermission }
-        if hasUndelivered || notice == .processing { return .waiting }
+        if hasUndelivered || resending > 0 || showsRefresh { return .waiting }
         if productIDs.isEmpty { return .unavailable }
         switch productsPhase {
         case .loading: return .loadingProducts
