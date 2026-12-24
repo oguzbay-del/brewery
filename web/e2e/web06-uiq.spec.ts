@@ -37,6 +37,15 @@ const answers = {
     current_efficiency_pct: 72,
     proposal: { efficiency_pct: 74.5, spread_pct: 1.2, based_on: 2 },
   },
+  [`GET ${ws}/equipment/e1/calibration-suggestion`]: {
+    equipment_id: 'e1',
+    equipment_version: 1,
+    current_efficiency_pct: 72,
+    suggested_efficiency_pct: 68.4,
+    batches_used: 3,
+    can_suggest: true,
+    reason: null,
+  },
   [`GET ${ws}/batches`]: {
     items: [batch, { ...batch, id: 'b2', code: 'B-2026-015', stage: 'planned' }],
     next_cursor: 'next',
@@ -88,8 +97,9 @@ const copy = {
     volume: 'Wort volume (L)',
     extract: 'Wort extract (°P)',
     malt: 'Malt weight (kg)',
-    propose: 'Request proposal',
-    apply: 'Apply proposal',
+    propose: 'Calculate brewhouse yield',
+    apply: 'Apply suggestion',
+    yieldResult: '74.5%',
     loadMore: 'Load more',
     save: 'Save',
     ignore: 'Ignore',
@@ -103,8 +113,9 @@ const copy = {
     volume: 'Şerbet hacmi (L)',
     extract: 'Şerbet ekstraktı (°P)',
     malt: 'Malt ağırlığı (kg)',
-    propose: 'Öneri iste',
+    propose: 'Kazan verimini hesaplat',
     apply: 'Öneriyi uygula',
+    yieldResult: '%74,5',
     loadMore: 'Daha fazla yükle',
     save: 'Kaydet',
     ignore: 'Yok say',
@@ -157,6 +168,7 @@ for (const locale of ['en', 'tr'] as const) {
           }
         }
         await main.getByRole('button', { name: text.propose }).click();
+        await expect(main.getByText(text.yieldResult)).toBeVisible();
         await expect(main.getByRole('button', { name: text.apply })).toBeVisible();
         await prove(page, testInfo, `e54-${tag}`);
       });

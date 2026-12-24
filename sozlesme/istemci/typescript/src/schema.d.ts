@@ -907,7 +907,8 @@ export interface paths {
         head?: never;
         /**
          * Changes an alert rule. An escalation chain also requires `workspace.manage`; a chain with
-         *     steps also requires Business mode.
+         *     steps also requires Business mode. `If-Match` is optional; a stale version gives `412` with the
+         *     current rule.
          */
         patch: operations["alertrule_update"];
         trace?: never;
@@ -1106,6 +1107,26 @@ export interface paths {
         put?: never;
         /** Creates a signed brew day package for a batch. */
         post: operations["brewdaypackage_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/workspaces/{workspace_id}/batches/{id}/calibration-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reads the calibration suggestion for the equipment of a batch, from the last 3 completed
+         *     batches of that equipment. Less data gives `can_suggest` false with a reason, not an error.
+         */
+        get: operations["batch_calibration_suggestion"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1728,6 +1749,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/equipment/{id}/calibration-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Reads the calibration suggestion of an equipment profile, from its last 3 completed batches.
+         *     Less data gives `can_suggest` false with a reason, not an error.
+         */
+        get: operations["equipment_calibration_suggestion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/equipment/{id}/history": {
         parameters: {
             query?: never;
@@ -2289,7 +2330,8 @@ export interface paths {
         get: operations["notificationshift_list"];
         /**
          * Replaces the full list of on-call shift windows. A stored shift that is not in the list is
-         *     deleted. Business mode only. `If-Match` must hold the list version of `notificationshift_list`
+         *     deleted; a shift that an escalation step of a rule names cannot be deleted (`409`). Business
+         *     mode only. `If-Match` must hold the list version of `notificationshift_list`
          *     (`428` without it, `412` with the current list when another write came first).
          */
         put: operations["notificationshift_put"];
@@ -5298,6 +5340,44 @@ export interface components {
             /** @enum {string|null} */
             reason: "too_few_observations" | "inconsistent_observations" | null;
         };
+        /** @description The calibration suggestion of an equipment profile. */
+        CalibrationSuggestion: {
+            /**
+             * Format: int64
+             * @description Completed batches with measurements that were used (0 to 3).
+             */
+            batches_used: number;
+            /** @description True when `suggested_efficiency_pct` is set. */
+            can_suggest: boolean;
+            /**
+             * Format: double
+             * @description Efficiency of the equipment now, percent.
+             */
+            current_efficiency_pct?: number | null;
+            /** @description Engine version; `null` without an engine call. */
+            engine_version?: string | null;
+            /**
+             * Format: uuid
+             * @description Equipment; `null` when the batch of the request has none.
+             */
+            equipment_id?: string | null;
+            /**
+             * Format: int64
+             * @description Version of the equipment, for `If-Match` of `equipment_update`.
+             */
+            equipment_version?: number | null;
+            /**
+             * @description Why no suggestion is possible: `no_equipment`, `split_efficiency` (the profile uses
+             *     conversion and lauter efficiency), `not_enough_batches`, `inconsistent_batches` or
+             *     `no_consistent_difference`; `null` with a suggestion.
+             */
+            reason?: string | null;
+            /**
+             * Format: double
+             * @description New efficiency, percent; `null` when no suggestion is possible.
+             */
+            suggested_efficiency_pct?: number | null;
+        };
         /**
          * @description Carbonation profile: method and target CO2 volumes
          * @example {
@@ -7227,6 +7307,8 @@ export interface components {
         MemberResponse: {
             /** @description Role assignments. */
             assignments: components["schemas"]["AssignmentResponse"][];
+            /** @description Name that the user shows; `null` when the user has none. */
+            display_name?: string | null;
             /**
              * Format: uuid
              * @description Member id.
@@ -13410,7 +13492,10 @@ export interface operations {
     billing_apple_sync: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13470,9 +13555,11 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Conflict; Request with this idempotency key is in progress */
             409: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -13488,7 +13575,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Validation failed */
+            /** @description Idempotency key reused with a different request; Validation failed */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -13542,7 +13629,10 @@ export interface operations {
     billing_checkout: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Client generated key (ADR-0008 rule 6); with it, the server replays the first answer for 24 hours */
+                "Idempotency-Key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -13602,9 +13692,11 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Conflict */
+            /** @description Conflict; Request with this idempotency key is in progress */
             409: {
                 headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
@@ -13620,7 +13712,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Validation failed */
+            /** @description Idempotency key reused with a different request; Validation failed */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -17663,7 +17755,10 @@ export interface operations {
     alertrule_update: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Version `ETag` of the rule */
+                "If-Match"?: string | null;
+            };
             path: {
                 /** @description Workspace */
                 workspace_id: string;
@@ -17745,6 +17840,15 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Version mismatch */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20350,6 +20454,119 @@ export interface operations {
                 };
             };
             /** @description Validation failed; Idempotency key reused with a different request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    batch_calibration_suggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Batch */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestion */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batches_used": 3,
+                     *       "can_suggest": true,
+                     *       "current_efficiency_pct": 72,
+                     *       "engine_version": "0.1.0",
+                     *       "equipment_id": "0192f1c07a3b7000800000000000000d",
+                     *       "equipment_version": 3,
+                     *       "reason": null,
+                     *       "suggested_efficiency_pct": 68.4
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CalibrationSuggestion"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -27439,6 +27656,119 @@ export interface operations {
             };
         };
     };
+    equipment_calibration_suggestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Equipment */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestion */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "batches_used": 3,
+                     *       "can_suggest": true,
+                     *       "current_efficiency_pct": 72,
+                     *       "engine_version": "0.1.0",
+                     *       "equipment_id": "0192f1c07a3b7000800000000000000d",
+                     *       "equipment_version": 3,
+                     *       "reason": null,
+                     *       "suggested_efficiency_pct": 68.4
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CalibrationSuggestion"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed; Calculation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     equipment_history: {
         parameters: {
             query?: {
@@ -33281,6 +33611,7 @@ export interface operations {
                      *               "scope_kind": null
                      *             }
                      *           ],
+                     *           "display_name": "Ada Brewer",
                      *           "id": "0192f1c07a3b70008000000000000010",
                      *           "joined_at": "2026-11-14T10:00:00Z",
                      *           "status": "active",
@@ -33484,6 +33815,7 @@ export interface operations {
                     /**
                      * @example {
                      *       "assignments": [],
+                     *       "display_name": null,
                      *       "id": "0192f1c07a3b70008000000000000010",
                      *       "joined_at": "2026-11-14T10:00:00Z",
                      *       "status": "disabled",

@@ -7,6 +7,7 @@ export type Ingredient = components['schemas']['Ingredient'];
 export type NewIngredient = components['schemas']['NewIngredient'];
 export type CalibrationRequest = components['schemas']['CalibrationRequest'];
 export type CalibrationResponse = components['schemas']['CalibrationResponse'];
+export type CalibrationSuggestion = components['schemas']['CalibrationSuggestion'];
 export type Preferences = components['schemas']['Preferences'];
 export type PreferencesBody = components['schemas']['PreferencesBody'];
 export type PackageType = components['schemas']['PackageType'];
@@ -69,6 +70,18 @@ export function proposeCalibration(
   return apiFetch(
     `${base(workspaceId)}/equipment/${encodeURIComponent(equipmentId)}/calibration-proposal`,
     { method: 'POST', body },
+  );
+}
+
+/** The suggestion from the last completed batches of the equipment. */
+export function getCalibrationSuggestion(
+  workspaceId: string,
+  equipmentId: string,
+  signal?: AbortSignal,
+): Promise<CalibrationSuggestion> {
+  return apiFetch(
+    `${base(workspaceId)}/equipment/${encodeURIComponent(equipmentId)}/calibration-suggestion`,
+    { signal },
   );
 }
 

@@ -39,17 +39,28 @@ pub(crate) struct Chain {
     pub id: Uuid,
     /// Levels of a new chain; `None` when the chain already runs.
     levels: Option<Vec<Level>>,
+    /// Cooldown window of the alert that starts the chain.
+    window: Cooldown,
+}
+
+/// A cooldown window: its number and the cooldown that gives the number its meaning.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Cooldown {
+    /// Number of the window.
+    pub number: i64,
+    /// Cooldown of the rule, in minutes.
+    pub minutes: i64,
 }
 
 /// The chain that the notifications of this rule and batch belong to. `None` when the rule has no
-/// chain, the workspace is not in Business mode, or a chain that started at or after `window_start`
-/// already ended (one chain for each rule, batch and cooldown window).
+/// chain, the workspace is not in Business mode, or a chain of this `window` already ended (one
+/// chain for each rule, batch and cooldown window).
 ///
 /// The advisory lock serializes two evaluations of the same rule and batch.
 pub(crate) async fn open(
     conn: &mut PgConnection,
     (workspace_id, rule_id, batch_id): (Uuid, Uuid, Uuid),
-    window_start: DateTime<Utc>,
+    window: Cooldown,
 ) -> Result<Option<Chain>> {
     let levels: Vec<(i32, String, String, String)> = sqlx::query_as(
         "SELECT e.after_minutes, e.notify, e.target_id, e.channel
@@ -79,16 +90,22 @@ pub(crate) async fn open(
     .fetch_optional(&mut *conn)
     .await?;
     if let Some(id) = running {
-        return Ok(Some(Chain { id, levels: None }));
+        return Ok(Some(Chain {
+            id,
+            levels: None,
+            window,
+        }));
     }
     let in_window: bool = sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM alert_escalations
-         WHERE workspace_id = $1 AND rule_id = $2 AND batch_id = $3 AND started_at >= $4)",
+         WHERE workspace_id = $1 AND rule_id = $2 AND batch_id = $3
+           AND cooldown_window = $4 AND cooldown_min = $5)",
     )
     .bind(workspace_id)
     .bind(rule_id)
     .bind(batch_id)
-    .bind(window_start)
+    .bind(window.number)
+    .bind(window.minutes)
     .fetch_one(&mut *conn)
     .await?;
     if in_window {
@@ -106,6 +123,7 @@ pub(crate) async fn open(
     Ok(Some(Chain {
         id: Uuid::now_v7(),
         levels: Some(levels),
+        window,
     }))
 }
 
@@ -127,8 +145,9 @@ pub(crate) async fn start(
     let due_at = now + Duration::minutes(first.after_minutes.into());
     sqlx::query(
         "INSERT INTO alert_escalations
-             (id, workspace_id, rule_id, batch_id, levels, params, priority, started_at, due_at)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)",
+             (id, workspace_id, rule_id, batch_id, levels, params, priority, started_at, due_at,
+              cooldown_window, cooldown_min)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
     )
     .bind(chain.id)
     .bind(workspace_id)
@@ -139,6 +158,8 @@ pub(crate) async fn start(
     .bind(priority)
     .bind(now)
     .bind(due_at)
+    .bind(chain.window.number)
+    .bind(chain.window.minutes)
     .execute(&mut *conn)
     .await?;
     Ok(())

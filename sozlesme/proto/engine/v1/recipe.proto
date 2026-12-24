@@ -13,6 +13,10 @@ service RecipeService {
   // Scales a recipe to a target volume, efficiency and equipment (spec 07 §4). Returns the
   // new fermentable and hop amounts and the factors of the other lines.
   rpc Scale(ScaleRecipeRequest) returns (ScaleRecipeResponse);
+  // Equipment calibration from measured batches: the measured efficiency of each batch (spec 01
+  // §4.2 `RecipeActualEfficiency`) and the suggestion rule (plan, calibration assistant; K62).
+  // Engine: `density::recipe_actual_efficiency`, `calibration::suggest`.
+  rpc CalibrateEfficiency(CalibrateEfficiencyRequest) returns (CalibrateEfficiencyResponse);
 }
 
 // Recipe type (`F_R_TYPE`).
@@ -370,4 +374,40 @@ message ScaleRecipeResponse {
   // Target mode only: the source OG and IBU are reached.
   optional bool og_reached = 8;
   optional bool ibu_reached = 9;
+}
+
+// One brewed batch with its measurements.
+message MeasuredBatch {
+  // The recipe of the batch, with the fermentable amounts that were used.
+  CalculateRecipeRequest recipe = 1;
+  // Measured original gravity, SG.
+  double og_sg = 2;
+  // Measured volume into the fermenter, L.
+  double volume_l = 3;
+}
+
+message CalibrateEfficiencyRequest {
+  // The last batches of one equipment.
+  repeated MeasuredBatch batches = 1;
+  // Efficiency of the equipment profile now, percent.
+  double current_efficiency_pct = 2;
+}
+
+enum CalibrationOutcome {
+  CALIBRATION_OUTCOME_UNSPECIFIED = 0;
+  // `suggested_efficiency_pct` is set.
+  CALIBRATION_OUTCOME_SUGGESTED = 1;
+  // Fewer than 3 batches.
+  CALIBRATION_OUTCOME_NOT_ENOUGH_BATCHES = 2;
+  // The batches differ too much from each other, or one value is not possible.
+  CALIBRATION_OUTCOME_INCONSISTENT_BATCHES = 3;
+  // The batches are not all above, or all below, the current efficiency.
+  CALIBRATION_OUTCOME_NO_CONSISTENT_DIFFERENCE = 4;
+}
+
+message CalibrateEfficiencyResponse {
+  // Measured efficiency of each batch, percent, in request order.
+  repeated double batch_efficiency_pct = 1;
+  optional double suggested_efficiency_pct = 2;
+  CalibrationOutcome outcome = 3;
 }

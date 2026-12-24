@@ -14,6 +14,7 @@
 pub mod adjust;
 pub mod brewery;
 pub mod brewery_tax;
+pub mod calibration;
 pub mod density;
 pub mod error;
 pub mod home;

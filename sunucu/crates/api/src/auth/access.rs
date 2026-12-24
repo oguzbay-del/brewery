@@ -861,6 +861,8 @@ pub struct MemberResponse {
     pub id: Uuid,
     /// The user.
     pub user_id: Uuid,
+    /// Name that the user shows; `null` when the user has none.
+    pub display_name: Option<String>,
     /// `active` or `disabled`.
     pub status: String,
     /// Joined at.
@@ -910,11 +912,20 @@ async fn load_members(
     ))
     .bind(ws)
     .bind(only)
-    .fetch_all(tx)
+    .fetch_all(&mut *tx)
     .await?;
+    let names: Vec<(Uuid, String)> =
+        sqlx::query_as("SELECT user_id, display_name FROM workspace_member_names($1)")
+            .bind(ws)
+            .fetch_all(tx)
+            .await?;
     Ok(rows
         .into_iter()
         .map(|m| MemberResponse {
+            display_name: names
+                .iter()
+                .find(|(user, _)| *user == m.user_id)
+                .map(|(_, name)| name.clone()),
             assignments: assignments
                 .iter()
                 .filter(|a| a.member_id == m.id)
@@ -942,6 +953,7 @@ async fn load_members(
         body = MemberList,
         example = json!({"items": [{
             "id": "0192f1c07a3b70008000000000000010", "user_id": "0192f1c07a3b70008000000000000011",
+            "display_name": "Ada Brewer",
             "status": "active", "joined_at": "2026-11-14T10:00:00Z", "version": 1,
             "assignments": [{"id": "0192f1c07a3b70008000000000000012",
                 "member_id": "0192f1c07a3b70008000000000000010",
@@ -986,7 +998,8 @@ pub struct MemberPatch {
         body = MemberResponse,
         example = json!({
             "id": "0192f1c07a3b70008000000000000010", "user_id": "0192f1c07a3b70008000000000000011",
-            "status": "disabled", "joined_at": "2026-11-14T10:00:00Z", "version": 2, "assignments": []
+            "display_name": null, "status": "disabled", "joined_at": "2026-11-14T10:00:00Z",
+            "version": 2, "assignments": []
         })
     ))
 )]

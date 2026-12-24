@@ -10,6 +10,7 @@ pub mod authz;
 pub mod batches;
 pub mod billing_api;
 pub mod brew_day;
+pub mod calibration;
 pub mod concurrency;
 pub mod config;
 pub mod containers;
@@ -188,6 +189,14 @@ pub fn authenticated(state: &AppState, routes: Router<AppState>) -> Router<AppSt
 /// Wraps record-creating `POST` routes with the idempotency layer (ADR-0008 rule 6).
 pub fn idempotent(state: &AppState, routes: Router<AppState>) -> Router<AppState> {
     routes.route_layer(from_fn_with_state(state.clone(), idempotency::layer))
+}
+
+/// [`idempotent`] for `POST` routes that accept a request without `Idempotency-Key`.
+pub fn idempotent_if_keyed(state: &AppState, routes: Router<AppState>) -> Router<AppState> {
+    routes.route_layer(from_fn_with_state(
+        state.clone(),
+        idempotency::optional_layer,
+    ))
 }
 
 /// Builds the service router: the routes of every module in [`modules::MODULES`] plus `extra`
