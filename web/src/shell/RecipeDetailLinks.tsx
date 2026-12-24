@@ -7,7 +7,9 @@ import {
   type RecipeVersionSummary,
 } from '../recipes/editor/api';
 import {
+  boilHash,
   explanationHash,
+  MASH_HASH,
   recipeCompareHash,
   scaleHash,
   startBatchHash,
@@ -55,8 +57,8 @@ export function compareTarget(
 
 /**
  * Links from the recipe reader (E02) to the screens of the recipe and of its version:
- * start batch (E46), scale (E47), water and mash pH (E12), how it was calculated (E51) and
- * version comparison (E18).
+ * start batch (E46), mash (E13), scale (E47), boil program (E03), water and mash pH (E12),
+ * how it was calculated (E51) and version comparison (E18).
  */
 export function RecipeDetailLinks({
   workspaceId,
@@ -97,10 +99,16 @@ export function RecipeDetailLinks({
       <li>
         <a href={startBatchHash(recipeId)}>{translate('ui.start_batch.title')}</a>
       </li>
+      <li>
+        <a href={MASH_HASH}>{translate('ui.recipe_links.mash')}</a>
+      </li>
       {versionId && (
         <>
           <li>
             <a href={scaleHash(versionId)}>{translate('ui.recipe_links.scale')}</a>
+          </li>
+          <li>
+            <a href={boilHash(versionId)}>{translate('ui.recipe_links.boil')}</a>
           </li>
           <li>
             <a href={waterHash(versionId)}>{translate('ui.recipe_links.water')}</a>
