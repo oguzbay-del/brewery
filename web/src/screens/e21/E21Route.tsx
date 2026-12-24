@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Callout } from '../../kit';
 import { ApiError } from '../../api/errors';
+import { resolveLocale } from '../../i18n/catalog';
+import { formatDay } from '../../i18n/dates';
 import { getBatch, type Batch } from '../../batches/api';
 import {
   E21Screen,
@@ -26,10 +28,7 @@ type Load =
 const RELEASE_STATES: E21ReleaseStatus[] = ['pending', 'released', 'held', 'rejected'];
 
 function formatDate(iso: string | undefined): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
+  return iso ? formatDay(iso, resolveLocale()) : '';
 }
 
 function number(value: number | null | undefined): string {

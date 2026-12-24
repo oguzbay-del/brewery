@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
+import { formatDay } from '../../i18n/dates';
+import { resolveLocale } from '../../i18n/catalog';
 import { listBatches, type Batch } from './api';
 import { ApiState } from './ApiState';
 import { formatLitres, web06Text } from './text';
+import './web06.css';
 
 type State =
   | { kind: 'loading' }
@@ -90,7 +93,9 @@ export function OperatorScreen({ workspaceId, onOpenBatch }: OperatorScreenProps
                   <div className="web06-meta">
                     <span>{stageLabels[batch.stage] ?? batch.stage}</span>
                     <span>{batch.code}</span>
-                    {batch.planned_date && <span>{batch.planned_date}</span>}
+                    {batch.planned_date && (
+                      <span>{formatDay(batch.planned_date, resolveLocale())}</span>
+                    )}
                   </div>
                   <strong>{batch.name}</strong>
                   {typeof batch.target_volume_l === 'number' && (

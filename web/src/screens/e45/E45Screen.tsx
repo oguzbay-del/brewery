@@ -69,7 +69,9 @@ export interface E45ScreenProps {
 
 function measurementLabel(measurement?: E45TankTourMeasurement | null): string {
   if (!measurement) return '-';
-  return `${measurement.value} ${measurement.unit} (${measurement.kind})`;
+  // The unit of these kinds already names the value: "SG (sg)" says the same thing twice.
+  const named = ['sg', 'temp_c', 'ph'].includes(measurement.kind);
+  return `${measurement.value} ${measurement.unit}${named ? '' : ` (${measurement.kind})`}`;
 }
 
 function alertsLabel(alerts?: E45TankTourAlert[]): string {

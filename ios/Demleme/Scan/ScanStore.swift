@@ -69,6 +69,11 @@ final class ScanStore {
         ScanStore(service: service, live: live, stock: stock)
     }
 
+    /// An empty scan screen with the same server. This store keeps its code and card.
+    func fresh() -> ScanStore {
+        ScanStore(service: service)
+    }
+
     /// Resolves a code from the camera or from the text field. An empty code is ignored.
     /// A second code that arrives while one is resolving is ignored (the camera repeats codes).
     func resolve(_ rawCode: String) async {

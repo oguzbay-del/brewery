@@ -132,8 +132,8 @@ it('BackwardPlanForm shows the server result unchanged', async () => {
   fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-01-01' } });
   fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
 
-  const brewDate = await screen.findByText('2026-01-10');
-  expect(brewDate.textContent).toBe('2026-01-10');
+  const brewDate = await screen.findByText('Jan 10, 2026');
+  expect(brewDate.textContent).toBe('Jan 10, 2026');
   expect(screen.getByText('7').textContent).toBe('7');
   expect(screen.getByText('14').textContent).toBe('14');
   expect(screen.queryByRole('alert')).toBeNull();
@@ -148,6 +148,6 @@ it('BackwardPlanForm shows an error when the server rejects the plan', async () 
   fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
 
   await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('Check the plan form'));
-  expect(screen.queryByText('2026-01-10')).toBeNull();
+  expect(screen.queryByText('Jan 10, 2026')).toBeNull();
   expect(screen.getByRole('button', { name: 'Plan' })).toBeEnabled();
 });

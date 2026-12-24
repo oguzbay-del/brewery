@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Callout, Dialog, TextField } from '../../kit';
 import { ApiError } from '../../api/errors';
+import { resolveLocale } from '../../i18n/catalog';
+import { formatDay } from '../../i18n/dates';
 import { E20Screen, type E20ApprovalItem } from './E20Screen';
 import {
   approveVersion,
@@ -20,12 +22,6 @@ type Load =
   | { kind: 'ready'; items: ReviewQueueItem[] }
   | { kind: 'failed'; status: number | null };
 
-function formatDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(date);
-}
-
 function toItem(text: E20Text, item: ReviewQueueItem): E20ApprovalItem {
   const inReview = item.review_state === 'in_review';
   return {
@@ -33,7 +29,7 @@ function toItem(text: E20Text, item: ReviewQueueItem): E20ApprovalItem {
     kind: inReview ? 'recipe' : 'release',
     title: `${item.recipe_name} ${text.versionPrefix}${item.number}`,
     requester: text.requesterUnknown,
-    requestedAt: formatDate(item.requested_at),
+    requestedAt: formatDay(item.requested_at, resolveLocale()),
     statusLabel: inReview ? text.statusInReview : text.statusApproved,
     statusTone: inReview ? 'warning' : 'info',
     approveLabel: inReview ? text.approve : text.release,

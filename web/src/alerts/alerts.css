@@ -19,3 +19,12 @@
   padding: 0;
   list-style: none;
 }
+
+.alerts :is(button, select, input:not([type='checkbox'], [type='radio'])) {
+  min-block-size: var(--control-height);
+}
+
+.alerts button {
+  flex-shrink: 0;
+  min-inline-size: var(--tap-min);
+}

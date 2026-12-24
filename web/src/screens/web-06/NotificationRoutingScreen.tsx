@@ -5,6 +5,7 @@ import type { Preferences, PreferencesBody } from './api';
 import { ApiState, FormError } from './ApiState';
 import { OnCallSection } from './OnCallSection';
 import { web06Text } from './text';
+import './web06.css';
 
 export interface NotificationRoutingScreenProps {
   workspaceId: string;

@@ -82,10 +82,48 @@
 .web06-form select,
 .web06-form textarea {
   inline-size: 100%;
+  min-inline-size: 0;
+  padding-inline: var(--space-3);
   border: 1px solid var(--sep);
   border-radius: var(--radius-sm);
   color: var(--label);
-  background: var(--fill);
+  background: var(--card);
+}
+
+.web06-form label:has(> :is(input:not([type='checkbox']), select, textarea)) {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.web06-form input[type='checkbox'] {
+  accent-color: var(--tint);
+}
+
+/* Native buttons: same look as the Kit button. Kit buttons keep their own style. */
+.web06-screen button:not([class*='kit-']) {
+  justify-self: start;
+  padding-inline: var(--space-4);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  color: var(--label);
+  background: var(--card);
+  cursor: pointer;
+}
+
+.web06-screen button.web06-button-primary:not([class*='kit-']) {
+  border-color: rgb(from var(--label) r g b / 0);
+  color: var(--tint-ink);
+  background: var(--tint-fill);
+}
+
+.web06-screen button:not([class*='kit-']):disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.web06-screen :is(button, input, select, textarea):not([class*='kit-']):focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .web06-form label:has(> input[type='checkbox']) {
@@ -104,12 +142,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-}
-
-.web06-button-primary {
-  border-color: var(--tint);
-  color: var(--card);
-  background: var(--tint);
 }
 
 .web06-error {
@@ -176,10 +208,11 @@
 
 .web06-field input[type='time'] {
   inline-size: 100%;
+  padding-inline: var(--space-3);
   border: 1px solid var(--sep);
   border-radius: var(--radius-sm);
   color: var(--label);
-  background: var(--fill);
+  background: var(--card);
 }
 
 .web06-checks {

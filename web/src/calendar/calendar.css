@@ -47,3 +47,12 @@
   justify-items: start;
   gap: 0.5rem;
 }
+
+.calendar :is(button, select, input:not([type='checkbox'], [type='radio'])) {
+  min-block-size: var(--control-height);
+}
+
+.calendar button {
+  flex-shrink: 0;
+  min-inline-size: var(--tap-min);
+}
