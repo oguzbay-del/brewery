@@ -18,6 +18,7 @@ use domain::{World, call_as, get, ipa, post, published_recipe, world};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 use support::{Reply, req, send};
+use uuid::Uuid;
 
 const BEERXML: &str = include_str!("../../interchange/tests/fixtures/sample.beerxml");
 const BREWFATHER: &str = include_str!("../../interchange/tests/fixtures/brewfather.json");
@@ -574,4 +575,122 @@ async fn report_operations_need_the_export_permission(pool: PgPool) {
     assert_eq!(create.status, StatusCode::FORBIDDEN, "{}", create.body);
     let read = call_as(&w, w.other, "GET", &format!("/report-runs/{id}"), None, &[]).await;
     assert_eq!(read.status, StatusCode::FORBIDDEN, "{}", read.body);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn the_user_can_change_the_ingredient_of_a_line(pool: PgPool) {
+    let w = exporter_world(&pool).await;
+    let ingredient = |kind: &'static str, name: &'static str, detail: Value| json!({"kind": kind, "name": name, "detail": detail});
+    let malt = post(
+        &w,
+        "/ingredients",
+        ingredient(
+            "fermentable",
+            "Test Pale Malt",
+            json!({"grain_type": "grain", "yield_pct": 79.0, "color_srm": 2.0}),
+        ),
+    )
+    .await;
+    let other = post(
+        &w,
+        "/ingredients",
+        ingredient(
+            "hop",
+            "My own hop",
+            json!({"alpha_pct": 9.0, "form": "pellet"}),
+        ),
+    )
+    .await;
+    assert_eq!(other.status, StatusCode::CREATED, "{}", other.body);
+    let (malt, hop) = (malt.body["id"].clone(), other.body["id"].clone());
+
+    let up = upload(&w, "", BEERXML.as_bytes().to_vec()).await;
+    assert_eq!(up.status, StatusCode::CREATED, "{}", up.body);
+    let id = up.body["id"].as_str().unwrap().to_owned();
+    let line = |body: &Value, name: &str| {
+        body["recipes"][0]["matches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|m| m["name"] == name)
+            .unwrap()
+            .clone()
+    };
+    let matched = line(&up.body, "Test Pale Malt");
+    assert_eq!(matched["section"], "fermentables");
+    assert_eq!(matched["ingredient_id"], malt);
+    assert_eq!(matched["ingredient_name"], "Test Pale Malt");
+    assert_eq!(matched["decision"], "matched");
+    let unmatched = line(&up.body, "Test Hop A");
+    assert!(unmatched["ingredient_id"].is_null(), "{unmatched}");
+    assert_eq!(unmatched["decision"], "kept_file_values");
+    let read = get(&w, &format!("/imports/{id}")).await;
+    assert_eq!(read.body["recipes"], up.body["recipes"]);
+
+    // Wrong choices are refused and create nothing.
+    let choose = |section: &str, index: i64, ingredient: &Value| {
+        json!({"recipes": [{"index": 0, "ingredients": [
+            {"section": section, "index": index, "ingredient_id": ingredient}]}]})
+    };
+    let at = unmatched["index"].as_i64().unwrap();
+    for (body, field) in [
+        (choose("grains", 0, &malt), "section"),
+        (choose("hops", 99, &hop), "index"),
+        // A malt is not a hop.
+        (choose("hops", at, &malt), "ingredient_id"),
+        (choose("hops", at, &json!(Uuid::now_v7())), "ingredient_id"),
+    ] {
+        let r = post(&w, &format!("/imports/{id}/apply"), body).await;
+        assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+        assert_eq!(
+            r.body["errors"][0]["field"],
+            format!("/recipes/0/ingredients/0/{field}"),
+            "{}",
+            r.body
+        );
+    }
+    let recipes = get(&w, "/recipes").await;
+    assert_eq!(recipes.body["items"], json!([]));
+
+    // An ingredient of another workspace is not visible.
+    let foreign = exporter_world(&pool).await;
+    let theirs = post(
+        &foreign,
+        "/ingredients",
+        ingredient(
+            "hop",
+            "Foreign hop",
+            json!({"alpha_pct": 4.0, "form": "pellet"}),
+        ),
+    )
+    .await;
+    assert_eq!(theirs.status, StatusCode::CREATED, "{}", theirs.body);
+    let r = post(
+        &w,
+        &format!("/imports/{id}/apply"),
+        choose("hops", at, &theirs.body["id"]),
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::UNPROCESSABLE_ENTITY, "{}", r.body);
+
+    // One line gets another ingredient, one loses its link, the rest keeps the preview.
+    let body = json!({"recipes": [{"index": 0, "ingredients": [
+        {"section": "hops", "index": at, "ingredient_id": hop},
+        {"section": "fermentables", "index": matched["index"], "ingredient_id": null}]}]});
+    let apply = post(&w, &format!("/imports/{id}/apply"), body).await;
+    assert_eq!(apply.status, StatusCode::CREATED, "{}", apply.body);
+    let decisions = apply.body["mapping_decisions"]["recipes"][0]["ingredients"]
+        .as_array()
+        .unwrap();
+    let decision =
+        |name: &str| decisions.iter().find(|m| m["name"] == name).unwrap()["decision"].clone();
+    assert_eq!(decision("Test Hop A"), "chosen_by_user");
+    assert_eq!(decision("Test Pale Malt"), "unlinked_by_user");
+    let version = apply.body["recipes"][0]["version_id"].as_str().unwrap();
+    let v = get(&w, &format!("/recipe-versions/{version}")).await;
+    let chosen = &v.body["hops"][usize::try_from(at).unwrap()];
+    assert_eq!(chosen["ingredient_id"], hop);
+    assert_eq!(chosen["name"], "My own hop");
+    let malt_line = &v.body["fermentables"][0];
+    assert!(malt_line["ingredient_id"].is_null(), "{malt_line}");
 }

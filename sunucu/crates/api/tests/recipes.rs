@@ -1922,3 +1922,84 @@ async fn new_draft_summary_names_its_own_lines(pool: PgPool) {
         assert_eq!(share["line_id"], line["id"], "{}", r.body);
     }
 }
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn recipes_that_use_an_ingredient(pool: PgPool) {
+    let w = world(&pool).await;
+    let hop = post(
+        &w,
+        "/ingredients",
+        json!({"kind": "hop", "name": "House hop", "detail": {"alpha_pct": 12.0, "form": "pellet"}}),
+    )
+    .await;
+    assert_eq!(hop.status, StatusCode::CREATED, "{}", hop.body);
+    let hop = hop.body["id"].as_str().unwrap().to_owned();
+    let line = |usage: &str, amount: f64| json!({"ingredient_id": hop, "amount_kg": amount, "usage": usage, "time_min": 10.0});
+    let mut ids = Vec::new();
+    for name in ["Beta", "Alpha", "Gamma"] {
+        let mut body = ipa();
+        body["name"] = json!(name);
+        // `Gamma` does not use the hop.
+        if name != "Gamma" {
+            body["version"]["hops"] = json!([line("whirlpool", 0.05), line("dry_hop", 0.06)]);
+        }
+        let r = post(&w, "/recipes", body).await;
+        assert_eq!(r.status, StatusCode::CREATED, "{}", r.body);
+        ids.push(r.body["id"].as_str().unwrap().to_owned());
+    }
+    let path = format!("/ingredients/{hop}/recipes");
+    let first = get(&w, &format!("{path}?limit=1")).await;
+    assert_eq!(first.status, StatusCode::OK, "{}", first.body);
+    assert_eq!(first.body["items"][0]["name"], "Alpha");
+    assert_eq!(first.body["items"][0]["status"], "draft");
+    assert_eq!(
+        first.body["items"][0]["lines"],
+        json!([
+            {"usage": "whirlpool", "amount": 0.05, "unit": "kg", "time_min": 10.0},
+            {"usage": "dry_hop", "amount": 0.06, "unit": "kg", "time_min": 10.0}
+        ])
+    );
+    let cursor = first.body["next_cursor"].as_str().unwrap();
+    let second = get(&w, &format!("{path}?limit=1&cursor={cursor}")).await;
+    assert_eq!(second.body["items"][0]["name"], "Beta");
+    assert!(second.body["next_cursor"].is_null());
+
+    // A deleted recipe is not listed.
+    let one = format!("/recipes/{}", ids[1]);
+    let etag = get(&w, &one).await.header("etag").to_owned();
+    let gone = call_as(&w, w.admin, "DELETE", &one, None, &[("if-match", &etag)]).await;
+    assert_eq!(gone.status, StatusCode::NO_CONTENT, "{}", gone.body);
+    let rest = get(&w, &path).await;
+    assert_eq!(rest.body["items"].as_array().unwrap().len(), 1);
+
+    // Permission: `recipe.view`.
+    w.auth.add(w.other, w.ws, &[]);
+    let full = format!("/v1/workspaces/{}{path}", w.ws);
+    let denied = call_as(&w, w.other, "GET", &path, None, &[]).await;
+    assert_eq!(denied.status, StatusCode::FORBIDDEN, "{full}");
+
+    // Another workspace: the workspace ingredient does not exist there, and a shared library
+    // ingredient shows only the recipes of the workspace of the request.
+    let other = world(&pool).await;
+    assert_eq!(get(&other, &path).await.status, StatusCode::NOT_FOUND);
+    let shared = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO ingredients (id, kind, name, source) VALUES ($1, 'hop', 'Shared', 'library')",
+    )
+    .bind(shared)
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("UPDATE recipe_hops SET ingredient_id = $1")
+        .bind(shared)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let library = format!("/ingredients/{shared}/recipes");
+    let mine = get(&w, &library).await;
+    assert_eq!(mine.body["items"][0]["name"], "Beta", "{}", mine.body);
+    assert_eq!(mine.body["items"].as_array().unwrap().len(), 2);
+    let theirs = get(&other, &library).await;
+    assert_eq!(theirs.status, StatusCode::OK, "{}", theirs.body);
+    assert_eq!(theirs.body["items"], json!([]));
+}

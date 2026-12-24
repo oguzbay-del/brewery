@@ -39,6 +39,7 @@ export function FormError({ children }: { children: ReactNode }) {
 export function StaleNotice({
   busy,
   ready,
+  removed = [],
   onLoad,
   onSaveAgain,
   onRetry,
@@ -46,6 +47,8 @@ export function StaleNotice({
   busy: boolean;
   /** The new record was read. */
   ready: boolean;
+  /** Names of the stored shifts that the draft does not hold; a save on the new version removes them. */
+  removed?: string[];
   onLoad: () => void;
   onSaveAgain: () => void;
   onRetry: () => void;
@@ -54,6 +57,10 @@ export function StaleNotice({
   return (
     <div>
       <FormError>{strings.changedElsewhere}</FormError>
+      {ready && <p>{strings.saveAgainReplaces}</p>}
+      {ready && removed.length > 0 && (
+        <p>{strings.shiftsRemoved.replace('{names}', () => removed.join(', '))}</p>
+      )}
       <div className="web06-actions">
         {ready ? (
           <>

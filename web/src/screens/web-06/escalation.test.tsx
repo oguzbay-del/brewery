@@ -220,6 +220,21 @@ describe('E57 shifts and escalation', () => {
     expect(api.putShifts.mock.calls[1]?.[2]).toBe('"7"');
   });
 
+  it('names the shifts that a save on the new version removes', async () => {
+    api.putShifts.mockRejectedValueOnce(new StaleVersionError(412, null));
+    show();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit shifts' }));
+    api.listShifts.mockResolvedValue({
+      shifts: [shift, { ...shift, id: 'shift-new', name: 'Weekend' }],
+      etag: '"7"',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save shifts' }));
+    expect(await screen.findByText('These shifts will be removed: Weekend')).toBeInTheDocument();
+    expect(
+      screen.getByText('If you save your draft, it replaces the other change.'),
+    ).toBeInTheDocument();
+  });
+
   it('keeps the drafts when the read after a save fails', async () => {
     show();
     const form = await openChain();

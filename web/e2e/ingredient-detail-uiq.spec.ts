@@ -60,7 +60,12 @@ for (const scenario of scenarios) {
       );
       await page.route('**/v1/meta?*', (route) =>
         route.fulfill({
-          json: { modules: [{ id: 'stock', enabled: true, read_only: false }] },
+          json: {
+            modules: [
+              { id: 'core', enabled: true, read_only: false },
+              { id: 'stock', enabled: true, read_only: false },
+            ],
+          },
         }),
       );
       const base = `**/v1/workspaces/${workspaceId}`;
@@ -77,6 +82,26 @@ for (const scenario of scenarios) {
           ? route.fulfill({ status: 500, json: { code: 'internal' } })
           : route.fulfill({ json: ingredient });
       });
+      await page.route(`${base}/ingredients/${ingredient.id}/recipes`, (route) =>
+        route.fulfill({
+          json: {
+            items: [
+              {
+                recipe_id: '0192f1c0-7a3b-7000-8000-000000000002',
+                name: 'Citra Pale Ale with a long recipe name for the narrow screen',
+                version_id: '0192f1c0-7a3b-7000-8000-000000000003',
+                version_number: 3,
+                status: 'approved',
+                lines: [
+                  { usage: 'whirlpool', amount: 0.05, unit: 'kg', time_min: 20 },
+                  { usage: 'dry_hop', amount: 0.06, unit: 'kg', time_min: 4320 },
+                ],
+              },
+            ],
+            next_cursor: null,
+          },
+        }),
+      );
       await page.goto('/#/stock/inventory');
       await page.getByRole('button', { name: scenario.select }).click();
 
@@ -86,6 +111,7 @@ for (const scenario of scenarios) {
 
       await detail.getByRole('button', { name: scenario.retry }).click();
       await expect(detail.getByText(ingredient.manufacturer)).toBeVisible();
+      await expect(detail.getByRole('link', { name: /^Citra Pale Ale/ })).toBeVisible();
       await check(page, testInfo, `e17-detail-${scenario.locale}-${width}`);
     });
   }

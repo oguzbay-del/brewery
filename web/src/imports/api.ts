@@ -13,6 +13,8 @@ export type ImportStatus = 'parsed' | 'applied';
 export type ImportPreview = components['schemas']['ImportPreview'];
 export type ImportRecipe = components['schemas']['ImportItem'];
 export type ApplyResult = components['schemas']['ApplyResult'];
+export type ApplyBody = components['schemas']['ApplyBody'];
+export type ImportLineMatch = components['schemas']['ImportLineMatch'];
 
 export interface CreateImportInput {
   format: ImportFormat;
@@ -75,10 +77,11 @@ export async function applyImport(
   workspaceId: string,
   importId: string,
   idempotencyKey: string,
+  body: ApplyBody = {},
 ): Promise<ApplyResult> {
   return apiFetch<ApplyResult>(`${importPath(workspaceId, importId)}/apply`, {
     method: 'POST',
-    body: {},
+    body,
     idempotencyKey,
   });
 }

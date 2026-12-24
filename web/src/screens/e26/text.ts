@@ -92,6 +92,55 @@ const tr: typeof en = {
   details: 'Rapor sonucu',
 };
 
+const enNames: Record<string, string> = {
+  'production-summary': 'Production summary',
+  batch_count: 'Batches',
+  total_volume_l: 'Volume',
+  status_counts: 'Batches by status',
+};
+
+const trNames: Record<string, string> = {
+  'production-summary': 'Üretim özeti',
+  batch_count: 'Parti sayısı',
+  total_volume_l: 'Toplam hacim',
+  status_counts: 'Duruma göre partiler',
+};
+
+// The same names as on the production tour (E45).
+const enStatuses: Record<string, string> = {
+  planned: 'Planned',
+  brewing: 'Brewing',
+  fermenting: 'Fermenting',
+  conditioning: 'Conditioning',
+  packaging: 'Packaging',
+  completed: 'Completed',
+  cancelled: 'Cancelled',
+};
+
+const trStatuses: Record<string, string> = {
+  planned: 'Planlı',
+  brewing: 'Demlemede',
+  fermenting: 'Fermantasyonda',
+  conditioning: 'Olgunlaşmada',
+  packaging: 'Paketlemede',
+  completed: 'Tamamlandı',
+  cancelled: 'İptal',
+};
+
+export type E26Titles = {
+  report: (id: string, fallback: string) => string;
+  batchStatus: (code: string) => string;
+};
+
 export function e26Text(locale = resolveLocale()) {
   return locale === 'tr' ? tr : en;
+}
+
+export function e26Titles(locale = resolveLocale()): E26Titles {
+  const names = locale === 'tr' ? trNames : enNames;
+  const statuses = locale === 'tr' ? trStatuses : enStatuses;
+  return {
+    report: (id, fallback) => names[id] ?? fallback,
+    batchStatus: (code) => statuses[code] ?? code,
+  };
 }
