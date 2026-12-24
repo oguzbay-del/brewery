@@ -304,7 +304,7 @@ mod tests {
 
     #[test]
     fn n_filters_non_finite() {
-        let v = json!({"amount": null});
+        let v = json!({"amount": "inf"});
         assert_eq!(n(&v, &["amount"]), None);
     }
 
@@ -425,7 +425,7 @@ mod tests {
 
     #[test]
     fn hop_use_unknown_defaults_to_boil() {
-        assert_eq!(hop_use("boil"), "boil");
+        assert_eq!(hop_use("steep"), "boil");
     }
 
     #[test]

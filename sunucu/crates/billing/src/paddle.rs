@@ -789,16 +789,25 @@ mod tests {
     }
 
     #[test]
-    fn maps_api_subscription_canceled_with_and_without_canceled_at() {
+    fn maps_api_subscription_paused_and_canceled_without_a_period() {
         let provider = provider();
-        let canceled = subscription("canceled");
+        let mut canceled = subscription("canceled");
+        canceled["current_billing_period"] = Value::Null;
         let with_time = provider.map_subscription(&canceled, at()).unwrap();
         assert_eq!(with_time.kind, UpdateKind::Expired);
         assert_eq!(
             with_time.period_ends_at,
             Some("2026-12-21T00:00:00Z".parse().unwrap())
         );
-        let mut without_time = subscription("canceled");
+        let mut paused = subscription("paused");
+        paused["current_billing_period"] = Value::Null;
+        let update = provider.map_subscription(&paused, at()).unwrap();
+        assert_eq!(update.kind, UpdateKind::Expired);
+        assert_eq!(
+            update.period_ends_at,
+            Some("2026-12-20T00:00:00Z".parse().unwrap())
+        );
+        let mut without_time = canceled;
         without_time.as_object_mut().unwrap().remove("canceled_at");
         let update = provider.map_subscription(&without_time, at()).unwrap();
         assert_eq!(update.kind, UpdateKind::Expired);

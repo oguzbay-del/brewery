@@ -136,9 +136,12 @@ impl StoreClient for PaddleStoreClient {
                     request.source
                 )));
             }
+            // The time of the question, not of the answer: a cancel that arrives during the call
+            // is newer than this state and must win.
+            let asked_at = chrono::Utc::now();
             let data = self.api.subscription(&request.external_id).await?;
             self.provider
-                .map_subscription(&data, chrono::Utc::now())
+                .map_subscription(&data, asked_at)
                 .map_err(|e| failed(format!("the Paddle subscription cannot be used: {e}")))
         })
     }
@@ -302,7 +305,17 @@ mod tests {
             "current_billing_period": {"ends_at": "2027-01-31T00:00:00Z"}
         }})
         .to_string();
-        let (api, _) = server(StatusCode::OK, body).await;
+        let answered_at = Arc::new(Mutex::new(None));
+        let log = Arc::clone(&answered_at);
+        let app = Router::new().fallback(move || {
+            log.lock().unwrap().get_or_insert_with(chrono::Utc::now);
+            let body = body.clone();
+            async move { body }
+        });
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move { axum::serve(listener, app).await.unwrap() });
+        let api = PaddleApi::new(&base, KEY).unwrap();
         let provider = |price: &'static str| {
             PaddleProvider::for_api(|name| (name == "PADDLE_PRICE_HOME").then(|| price.to_owned()))
                 .unwrap()
@@ -318,6 +331,7 @@ mod tests {
             external_id: "sub_222".to_owned(),
         };
         let update = client.reverify(&request).await.unwrap();
+        assert!(update.occurred_at <= answered_at.lock().unwrap().unwrap());
         assert_eq!(update.kind, billing::UpdateKind::Active);
         assert_eq!(update.workspace_id, Some(workspace_id));
         assert_eq!(update.external_id, "sub_222");
