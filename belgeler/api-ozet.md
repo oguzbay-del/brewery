@@ -2,7 +2,7 @@
 
 Bu dosya sozlesme/openapi/openapi.json kaynağından belgeler/uret-api-ozet.py ile üretilir. Kaynak sözleşmeyi değiştirin; bu dosyayı elle düzenlemeyin.
 
-Toplam **316** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
+Toplam **317** operasyon. Yetki ve adım bilgisi yalnız OpenAPI operasyon alanlarından alınır. Boş hücre, sözleşmede ilgili bilgi bulunmadığını gösterir.
 
 ## access
 
@@ -309,6 +309,7 @@ Recipes, versions, folders, tags, favorites and the edit session
 | POST | `/v1/workspaces/{workspace_id}/folders` | Creates a folder. | recipe.edit | required |  |
 | DELETE | `/v1/workspaces/{workspace_id}/folders/{id}` | Deletes an empty folder (soft delete). A folder with subfolders or recipes answers `409`. | recipe.edit |  | optional |
 | PATCH | `/v1/workspaces/{workspace_id}/folders/{id}` | Renames or moves a folder. | recipe.edit |  | optional |
+| GET | `/v1/workspaces/{workspace_id}/ingredients/{id}/recipes` | The recipes of the workspace whose current version uses the ingredient, by name. The current version is the approved one, or the draft when no version is approved. | recipe.view |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipe-reviews` | Lists the versions that wait for an approver (Business mode, E20): versions in review and approved versions that are not released. Oldest request first, at most 200. | recipe.approve |  |  |
 | GET | `/v1/workspaces/{workspace_id}/recipe-versions/{id}` | Reads a version with its lines, snapshots and the calculation summary (`null` when the version has no fermentables or the calculation was not available). | recipe.view |  |  |
 | PATCH | `/v1/workspaces/{workspace_id}/recipe-versions/{id}` | Changes a draft. Arrays replace the lines of their section. A stale `If-Match` answers `412` with the current version and `conflicting_fields` (the fields of the patch that differ). | recipe.edit |  | required |

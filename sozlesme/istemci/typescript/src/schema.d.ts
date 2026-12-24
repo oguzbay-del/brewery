@@ -2032,6 +2032,26 @@ export interface paths {
         patch: operations["ingredient_update"];
         trace?: never;
     };
+    "/v1/workspaces/{workspace_id}/ingredients/{id}/recipes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The recipes of the workspace whose current version uses the ingredient, by name. The current
+         *     version is the approved one, or the draft when no version is approved.
+         */
+        get: operations["ingredient_recipes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces/{workspace_id}/invitations": {
         parameters: {
             query?: never;
@@ -6943,6 +6963,39 @@ export interface components {
             /** @description Product code; `null` clears it. */
             product_code?: string | null;
         };
+        /** @description A recipe that uses an ingredient, with the lines of its current version. */
+        IngredientRecipe: {
+            lines: components["schemas"]["IngredientRecipeLine"][];
+            name: string;
+            /** Format: uuid */
+            recipe_id: string;
+            /** @description `draft`, `in_review`, `approved` or `archived`. */
+            status: string;
+            /**
+             * Format: uuid
+             * @description The approved version; the draft when no version is approved (as `recipe_list`).
+             */
+            version_id: string;
+            /** Format: int32 */
+            version_number: number;
+        };
+        /** @description One line of a recipe that uses an ingredient. */
+        IngredientRecipeLine: {
+            /**
+             * Format: double
+             * @description Amount in `unit`.
+             */
+            amount: number;
+            /**
+             * Format: double
+             * @description Time of a boil, whirlpool or misc line; `null` for a fermentable and a yeast.
+             */
+            time_min?: number | null;
+            /** @description `kg`, `l` or `pack` (a yeast counted in packages). */
+            unit: string;
+            /** @description Use of the line: the `usage` of the line; `primary` or `secondary` for a yeast. */
+            usage: string;
+        };
         /** @description Result of accepting. */
         InvitationAccepted: {
             /**
@@ -8468,6 +8521,27 @@ export interface components {
                  * @description Record version (`ETag`).
                  */
                 version: number;
+            }[];
+            /** @description Cursor of the next page; `null` on the last page. */
+            next_cursor?: string | null;
+        };
+        /** @description A page of a list endpoint: `{ "items": [...], "next_cursor": "..." | null }`. */
+        Page_IngredientRecipe: {
+            /** @description The rows of this page. */
+            items: {
+                lines: components["schemas"]["IngredientRecipeLine"][];
+                name: string;
+                /** Format: uuid */
+                recipe_id: string;
+                /** @description `draft`, `in_review`, `approved` or `archived`. */
+                status: string;
+                /**
+                 * Format: uuid
+                 * @description The approved version; the draft when no version is approved (as `recipe_list`).
+                 */
+                version_id: string;
+                /** Format: int32 */
+                version_number: number;
             }[];
             /** @description Cursor of the next page; `null` on the last page. */
             next_cursor?: string | null;
@@ -31098,6 +31172,145 @@ export interface operations {
             };
             /** @description Precondition required */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Internal error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service unavailable */
+            503: {
+                headers: {
+                    /** @description Seconds to wait before retrying */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ingredient_recipes: {
+        parameters: {
+            query?: {
+                /** @description Page size, 1..=200 (default 50) */
+                limit?: number;
+                /** @description `next_cursor` of the previous page */
+                cursor?: string;
+                /** @description `name` (default) or `-name` */
+                sort?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Workspace */
+                workspace_id: string;
+                /** @description Ingredient of the shared library or of the workspace */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of recipes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "items": [
+                     *         {
+                     *           "lines": [
+                     *             {
+                     *               "amount": 0.06,
+                     *               "time_min": 4320,
+                     *               "unit": "kg",
+                     *               "usage": "dry_hop"
+                     *             }
+                     *           ],
+                     *           "name": "Pale ale",
+                     *           "recipe_id": "0192f1c07a3b7000800000000000000b",
+                     *           "status": "approved",
+                     *           "version_id": "0192f1c07a3b7000800000000000000c",
+                     *           "version_number": 2
+                     *         }
+                     *       ],
+                     *       "next_cursor": null
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Page_IngredientRecipe"];
+                };
+            };
+            /** @description Malformed request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Validation failed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Upgrade required */
+            426: {
                 headers: {
                     [name: string]: unknown;
                 };
