@@ -28,6 +28,39 @@ struct IPadE40SharedUserStoreTests {
         #expect(failed.phase == .failed)
     }
 
+    @Test func aModuleThatIsOffOffersToTurnOffTheModeHere() async {
+        let bench = SharedDeviceBench()
+        let store = IPadE40SharedUserStore(mode: bench.mode)
+        await store.load()
+        // Only the module state opens this way out.
+        store.turnOffHere()
+        #expect(bench.mode.isOn)
+
+        await bench.service.fail(with: SharedDeviceProblem.moduleOff)
+        await store.load()
+        #expect(store.phase == .moduleOff)
+        #expect(bench.mode.isOn)
+
+        // The module is on again: the members come back.
+        await bench.service.fail(with: nil)
+        await store.load()
+        #expect(store.phase == .ready(sharedDeviceMembers))
+
+        // With an expired subscription the members load, and the switch is refused.
+        await bench.service.fail(with: SharedDeviceProblem.moduleOff)
+        store.select(sharedDeviceMembers[0])
+        type("123456", in: store)
+        #expect(await !store.unlock())
+        #expect(store.phase == .moduleOff)
+        #expect(store.selected == nil)
+
+        store.turnOffHere()
+        #expect(!bench.mode.isOn)
+        #expect(bench.identities.identity() == nil)
+        #expect(bench.tokens.token() == nil)
+        #expect(bench.monitor.isSignedOut)
+    }
+
     @Test func pinNeedsAMemberAndSixDigits() async {
         let bench = SharedDeviceBench()
         let store = IPadE40SharedUserStore(mode: bench.mode)
@@ -160,7 +193,8 @@ struct LiveSharedDeviceServiceTests {
             Refusal(status: .unauthorized, code: "unauthenticated", issue: "device_key_invalid", expected: .keyInvalid),
             Refusal(status: .unauthorized, code: "unauthenticated", issue: "pin_invalid", expected: .wrongPin),
             Refusal(status: .tooManyRequests, code: "rate_limited", issue: "pin_locked", expected: .pinLocked),
-            Refusal(status: .tooManyRequests, code: "rate_limited", issue: nil, expected: .tooManyAttempts)
+            Refusal(status: .tooManyRequests, code: "rate_limited", issue: nil, expected: .tooManyAttempts),
+            Refusal(status: .forbidden, code: "module_disabled", issue: nil, expected: .moduleOff)
         ]
         for refusal in refusals {
             let json = problem(refusal.status.code, refusal.code, issue: refusal.issue)

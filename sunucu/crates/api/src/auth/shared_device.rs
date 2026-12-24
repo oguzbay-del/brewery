@@ -161,10 +161,17 @@ fn not_found() -> ApiError {
     ApiError::new(ErrorCode::NotFound)
 }
 
-pub(super) fn not_for_device(ctx: &RequestContext) -> ApiResult<()> {
+/// The refusal of an operation that a shared device session must not do.
+pub(crate) fn shared_device_session() -> ApiError {
+    ApiError::new(ErrorCode::Forbidden)
+        .with_errors(vec![FieldIssue::new("/", "shared_device_session")])
+}
+
+/// Refuses a session that a PIN opened on a shared device: anyone at the device can use it, so
+/// it must not change the account of the member.
+pub(crate) fn not_for_device(ctx: &RequestContext) -> ApiResult<()> {
     if ctx.identity.actor_kind == db::ActorKind::Device {
-        return Err(ApiError::new(ErrorCode::Forbidden)
-            .with_errors(vec![FieldIssue::new("/", "shared_device_session")]));
+        return Err(shared_device_session());
     }
     Ok(())
 }

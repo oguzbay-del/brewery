@@ -652,7 +652,7 @@ export interface paths {
         get: operations["me_sessions_list"];
         put?: never;
         post?: never;
-        /** Signs out everywhere, this session included. */
+        /** Signs out everywhere, this session included. A shared device session cannot do this. */
         delete: operations["me_sessions_revoke_all"];
         options?: never;
         head?: never;
@@ -669,7 +669,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Closes one of the user's sessions. */
+        /** Closes one of the user's sessions. A shared device session can close only itself. */
         delete: operations["me_session_revoke"];
         options?: never;
         head?: never;
@@ -14683,7 +14683,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
-            /** @description Second factor required */
+            /** @description Forbidden; Second factor required */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -14781,6 +14781,15 @@ export interface operations {
             };
             /** @description Unauthenticated */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

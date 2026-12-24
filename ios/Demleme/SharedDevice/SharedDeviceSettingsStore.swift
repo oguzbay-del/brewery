@@ -136,7 +136,7 @@ final class SharedDeviceSettingsStore {
         guard ok, let identity = created else { return false }
         pendingDraft = nil
         let service = service
-        guard await mode.turnOn(identity, endSession: { try? await service.endSession() }) else {
+        guard await mode.turnOn(identity, endSession: { try? await service.endSession(token: $0) }) else {
             // Nobody has the key, so the new device is of no use.
             try? await service.revoke(id: identity.deviceID)
             problem = .keyNotSaved

@@ -551,6 +551,208 @@ async fn home_mode_closes_shared_device_sessions_and_keeps_the_device(pool: PgPo
     assert_eq!(switch(&w, &s, "123456").await.status, StatusCode::OK);
 }
 
+/// The PIN opens a fresh session, but it proves less than a sign-in: a coworker at the device
+/// must not change the account of the member with it.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_device_session_cannot_change_the_account(pool: PgPool) {
+    let w = world(&pool).await;
+    let s = shared_setup(&w, &pool, "admin-account").await;
+    // A member without a passkey and without `users.manage`: for this user a sign-in in the last
+    // ten minutes counts as the second step, so the PIN session looks fresh enough.
+    sqlx::query("DELETE FROM passkeys")
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("DELETE FROM role_permissions WHERE permission = 'users.manage'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let user: Uuid = sqlx::query_scalar("SELECT user_id FROM workspace_members WHERE id = $1")
+        .bind(s.member_id)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    let second = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO user_identities (id, user_id, provider, subject) \
+         VALUES ($1, $2, 'email', 'member@example.com')",
+    )
+    .bind(second)
+    .bind(user)
+    .execute(&pool)
+    .await
+    .unwrap();
+    let r = switch(&w, &s, "123456").await;
+    assert_eq!(r.status, StatusCode::OK, "{:?}", r.body);
+    let device = r.body["session"]["token"].as_str().unwrap().to_owned();
+    let own_id = r.body["session"]["id"].as_str().unwrap().to_owned();
+    let admin_session: Uuid = sqlx::query_scalar(
+        "SELECT id FROM sessions WHERE client_kind = 'ios' AND revoked_at IS NULL",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+
+    let workspace = json!({"name": "Own", "mode": "home", "region": "us", "country": "US",
+                           "time_zone": "America/New_York"});
+    let link = json!({"provider": "email", "token": "x"});
+    let refused = [
+        ("POST", "/v1/me/identities".to_owned(), Some(link)),
+        ("DELETE", format!("/v1/me/identities/{second}"), None),
+        ("POST", "/v1/me/deletion".to_owned(), None),
+        ("DELETE", "/v1/me/deletion".to_owned(), None),
+        ("DELETE", "/v1/me/sessions".to_owned(), None),
+        ("DELETE", format!("/v1/me/sessions/{admin_session}"), None),
+        ("POST", "/v1/workspaces".to_owned(), Some(workspace)),
+        (
+            "PUT",
+            format!("/v1/workspaces/{}/mcp", s.ws),
+            Some(json!({"enabled": true})),
+        ),
+        ("GET", "/v1/me/connected-apps".to_owned(), None),
+        ("GET", "/v1/me/oauth/requests/x".to_owned(), None),
+    ];
+    for (method, path, body) in refused {
+        let r = as_user(&w, &device, method, &path, body).await;
+        assert_eq!(
+            r.status,
+            StatusCode::FORBIDDEN,
+            "{method} {path}: {:?}",
+            r.body
+        );
+        // The consent endpoints refuse without a field code.
+        if !path.contains("connected-apps") && !path.contains("oauth") {
+            assert_eq!(code(&r), "shared_device_session", "{method} {path}");
+        }
+    }
+    let kept: (i64, i64, i64) = sqlx::query_as(
+        "SELECT (SELECT count(*) FROM user_identities), \
+                (SELECT count(*) FROM account_deletion_requests), \
+                (SELECT count(*) FROM sessions WHERE id = $1 AND revoked_at IS NULL)",
+    )
+    .bind(admin_session)
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(kept, (2, 0, 1));
+
+    // The device session can close itself.
+    let r = as_user(
+        &w,
+        &device,
+        "DELETE",
+        &format!("/v1/me/sessions/{own_id}"),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{:?}", r.body);
+
+    // The same member on an own device passes the same second step.
+    let r = as_user(
+        &w,
+        &s.admin,
+        "DELETE",
+        &format!("/v1/me/identities/{second}"),
+        None,
+    )
+    .await;
+    assert_eq!(r.status, StatusCode::NO_CONTENT, "{:?}", r.body);
+}
+
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_device_session_opens_only_the_workspace_of_the_device(pool: PgPool) {
+    let w = world(&pool).await;
+    let s = shared_setup(&w, &pool, "admin-scope").await;
+    let other = new_workspace(&w, &s.admin).await;
+    let r = switch(&w, &s, "123456").await;
+    let device = r.body["session"]["token"].as_str().unwrap().to_owned();
+    let listed = async |token: &str| -> Vec<String> {
+        let me = as_user(&w, token, "GET", "/v1/me/session", None).await;
+        assert_eq!(me.status, StatusCode::OK, "{:?}", me.body);
+        me.body["workspaces"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|w| w["id"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let read = async |token: &str, ws: Uuid| {
+        as_user(
+            &w,
+            token,
+            "GET",
+            &format!("/v1/workspaces/{ws}/shared-devices"),
+            None,
+        )
+        .await
+        .status
+    };
+
+    assert_eq!(listed(&device).await, [s.ws.to_string()]);
+    assert_eq!(listed(&s.admin).await.len(), 2);
+    assert_eq!(read(&device, s.ws).await, StatusCode::OK);
+    assert_eq!(read(&device, other).await, StatusCode::NOT_FOUND);
+    assert_eq!(read(&s.admin, other).await, StatusCode::OK);
+    // The workspace in a query, not in the path.
+    let meta = as_user(
+        &w,
+        &device,
+        "GET",
+        &format!("/v1/meta?workspace_id={other}"),
+        None,
+    )
+    .await;
+    assert_eq!(meta.status, StatusCode::NOT_FOUND);
+
+    // A PIN switch that raced with the change to Home: the session is open, the mode is Home.
+    let mode = async |value: &str| {
+        sqlx::query("UPDATE workspaces SET mode = $2 WHERE id = $1")
+            .bind(s.ws)
+            .bind(value)
+            .execute(&pool)
+            .await
+            .unwrap();
+    };
+    mode("home").await;
+    assert_eq!(read(&device, s.ws).await, StatusCode::NOT_FOUND);
+    assert_eq!(listed(&device).await, Vec::<String>::new());
+    mode("business").await;
+    assert_eq!(read(&device, s.ws).await, StatusCode::OK);
+
+    // The same for a race with the revocation of the device.
+    sqlx::query("UPDATE shared_devices SET revoked_at = now()")
+        .execute(&pool)
+        .await
+        .unwrap();
+    assert_eq!(read(&device, s.ws).await, StatusCode::NOT_FOUND);
+    assert_eq!(read(&s.admin, s.ws).await, StatusCode::OK);
+}
+
+/// A one minute lock: requests each 20 seconds keep the session open.
+#[sqlx::test(migrations = "../../migrations")]
+async fn a_one_minute_lock_does_not_end_a_session_in_use(pool: PgPool) {
+    let w = world(&pool).await;
+    let s = shared_setup(&w, &pool, "admin-minute").await;
+    sqlx::query("UPDATE shared_devices SET idle_timeout_min = 1")
+        .execute(&pool)
+        .await
+        .unwrap();
+    let r = switch(&w, &s, "123456").await;
+    let token = r.body["session"]["token"].as_str().unwrap().to_owned();
+    for _ in 0..4 {
+        // 20 seconds go by.
+        sqlx::query(
+            "UPDATE sessions SET last_activity_at = last_activity_at - interval '20 seconds' \
+             WHERE client_kind = 'shared_device'",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+        let me = as_user(&w, &token, "GET", "/v1/me/session", None).await;
+        assert_eq!(me.status, StatusCode::OK, "{:?}", me.body);
+    }
+}
+
 #[sqlx::test(migrations = "../../migrations")]
 async fn pin_attempts_are_limited_and_the_member_is_locked(pool: PgPool) {
     let w = world(&pool).await;

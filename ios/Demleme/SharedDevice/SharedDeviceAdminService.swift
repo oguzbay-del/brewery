@@ -30,8 +30,8 @@ protocol SharedDeviceAdminService: Sendable {
     func setPin(_ pin: String) async throws
     func create(_ draft: SharedDeviceDraft) async throws -> SharedDeviceIdentity
     func revoke(id: String) async throws
-    /// Closes the session of the caller on the server.
-    func endSession() async throws
+    /// Closes the session of `token` on the server. The device can have removed the token before.
+    func endSession(token: String) async throws
 }
 
 struct LiveSharedDeviceAdminService: SharedDeviceAdminService {
@@ -99,8 +99,10 @@ struct LiveSharedDeviceAdminService: SharedDeviceAdminService {
         guard case .noContent = output else { throw ProductScreenServiceError.unreadableResponse }
     }
 
-    func endSession() async throws {
-        _ = try await api.client.me_session_delete(.init())
+    func endSession(token: String) async throws {
+        _ = try await APIClient.withSession(token: token) {
+            try await api.client.me_session_delete(.init())
+        }
     }
 
     private func requireWorkspace() async throws -> String {

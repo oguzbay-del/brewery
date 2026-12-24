@@ -8,6 +8,7 @@ struct IPadE40SharedUserView: View {
 
     @State private var store: IPadE40SharedUserStore
     @State private var showsPinHelp = false
+    @State private var asksTurnOff = false
     @Environment(\.scenePhase) private var scenePhase
     @ScaledMetric(relativeTo: .title2) private var tileSize: CGFloat = 64
     @ScaledMetric(relativeTo: .title2) private var keySize: CGFloat = 64
@@ -34,6 +35,12 @@ struct IPadE40SharedUserView: View {
         // a new PIN, or the device can be revoked.
         .task(id: scenePhase == .background) {
             if scenePhase != .background { await store.load() }
+        }
+        .alert(UiText.text("shared_device.turn_off_here_title"), isPresented: $asksTurnOff) {
+            Button(UiText.text("shared_device.turn_off"), role: .destructive) { store.turnOffHere() }
+            Button(UiText.text("common.cancel"), role: .cancel) {}
+        } message: {
+            Text(UiText.text("shared_device.turn_off_here_body"))
         }
         .accessibilityIdentifier("screen.e40.users")
     }
@@ -65,6 +72,17 @@ struct IPadE40SharedUserView: View {
                 message: UiText.text("shared_device.empty_help"),
                 action: reload
             )
+        case .moduleOff:
+            Callout(
+                tone: .warning,
+                title: UiText.text("shared_device.module_off"),
+                message: UiText.text("shared_device.module_off_help"),
+                action: reload
+            )
+            .accessibilityIdentifier("shared_device.module_off")
+            Button(UiText.text("shared_device.turn_off_here")) { asksTurnOff = true }
+                .buttonStyle(.gristoraSecondary)
+                .accessibilityIdentifier("shared_device.turn_off_here")
         case .failed:
             Callout(tone: .error, title: UiText.text("shared_device.load_error"), action: reload)
                 .accessibilityIdentifier("shared_device.load_error")

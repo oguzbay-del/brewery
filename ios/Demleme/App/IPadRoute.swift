@@ -84,6 +84,15 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         return UiText.text(info.titleKey ?? "", locale: locale, fallback: fallback)
     }
 
+    /// False for the screens of the member's own account. A PIN opens a shared iPad (E40), and the
+    /// server refuses these changes from such a session.
+    var isOnSharedDevice: Bool {
+        switch self {
+        case .account, .connectedApps: false
+        default: true
+        }
+    }
+
     static func route(forTabValue value: String) -> IPadRoute? {
         allCases.first { $0.tabValue == value }
     }

@@ -28,6 +28,8 @@ enum SharedDeviceProblem: Error, Equatable, Sendable {
     case pinLocked
     /// `429`: too many tries on this device.
     case tooManyAttempts
+    /// `403` `module_disabled`: the workspace is in Home mode, or its plan has no Team module.
+    case moduleOff
     case unreadableResponse
 
     /// The known refusal of a problem body, or the error itself.
@@ -41,7 +43,9 @@ enum SharedDeviceProblem: Error, Equatable, Sendable {
             default: continue
             }
         }
-        return APIError.unwrap(error)?.status == 429 ? SharedDeviceProblem.tooManyAttempts : error
+        let problem = APIError.unwrap(error)
+        if problem?.code == "module_disabled" { return SharedDeviceProblem.moduleOff }
+        return problem?.status == 429 ? SharedDeviceProblem.tooManyAttempts : error
     }
 }
 

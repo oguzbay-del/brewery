@@ -119,6 +119,12 @@ extension ContentView {
     /// Reads the modules and the role again for the same user.
     func reload() async {
         await store.load()
+        // The session of a shared device opens only the workspace of the device. Without it, for
+        // example after a change to Home, the user screen tells the reason.
+        if let sharedDevice, store.phase == .noWorkspace || store.phase == .notMember {
+            sharedDevice.lock()
+            return
+        }
         await loadFieldView()
     }
 

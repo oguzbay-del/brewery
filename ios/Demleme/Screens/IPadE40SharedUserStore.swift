@@ -9,6 +9,8 @@ final class IPadE40SharedUserStore {
         case loading
         case empty
         case ready([SharedDeviceMember])
+        /// The workspace has no shared devices now. No PIN opens this iPad.
+        case moduleOff
         case failed
     }
 
@@ -47,6 +49,8 @@ final class IPadE40SharedUserStore {
             if let current = selected, !members.contains(current) { clearSelection() }
         } catch is CancellationError {
             return
+        } catch SharedDeviceProblem.moduleOff {
+            showModuleOff()
         } catch {
             guard !Task.isCancelled else { return }
             phase = .failed
@@ -82,17 +86,33 @@ final class IPadE40SharedUserStore {
             entry = .idle
             selected = nil
             return true
+        } catch SharedDeviceProblem.moduleOff {
+            // With an expired subscription the members still load, but no one can switch.
+            entry = .idle
+            showModuleOff()
         } catch let problem as SharedDeviceProblem {
             entry = switch problem {
             case .wrongPin: .wrongPin
             case .pinLocked: .pinLocked
             case .tooManyAttempts: .tooManyAttempts
-            case .keyInvalid, .unreadableResponse: .failed
+            case .keyInvalid, .moduleOff, .unreadableResponse: .failed
             }
         } catch {
             entry = .failed
         }
         return false
+    }
+
+    /// Ends shared device mode on this iPad. The sign-in screen opens. The registration of the
+    /// device stays on the server; an administrator can remove it.
+    func turnOffHere() {
+        guard phase == .moduleOff else { return }
+        mode.turnOff()
+    }
+
+    private func showModuleOff() {
+        clearSelection()
+        phase = .moduleOff
     }
 
     private func clearSelection() {

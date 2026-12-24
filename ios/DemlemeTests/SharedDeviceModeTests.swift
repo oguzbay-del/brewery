@@ -51,15 +51,18 @@ struct SharedDeviceModeTests {
 
     @Test func turnOnEndsTheSessionOfTheAdministrator() async {
         let bench = SharedDeviceBench(identity: nil, token: "admin")
-        var tokenAtSignOut: String?
+        var endedToken: String?
+        var wasLockedBefore = false
 
-        let isOn = await bench.mode.turnOn(sharedDeviceIdentity) {
-            tokenAtSignOut = bench.tokens.token()
+        let isOn = await bench.mode.turnOn(sharedDeviceIdentity) { token in
+            endedToken = token
+            // The server call can take long: the screens of the administrator are closed already.
+            wasLockedBefore = bench.mode.isOn && bench.monitor.isSignedOut && bench.tokens.token() == nil
         }
 
         #expect(isOn)
-        // The sign-out call still has the token; after it the device has none.
-        #expect(tokenAtSignOut == "admin")
+        #expect(endedToken == "admin")
+        #expect(wasLockedBefore)
         #expect(bench.tokens.token() == nil)
         #expect(bench.monitor.isSignedOut)
         #expect(bench.identities.identity() == sharedDeviceIdentity)
@@ -69,7 +72,7 @@ struct SharedDeviceModeTests {
         let bench = SharedDeviceBench(identity: nil, token: "admin", keychain: BrokenIdentityStore())
         var didSignOut = false
 
-        let isOn = await bench.mode.turnOn(sharedDeviceIdentity) { didSignOut = true }
+        let isOn = await bench.mode.turnOn(sharedDeviceIdentity) { _ in didSignOut = true }
 
         #expect(!isOn)
         #expect(!didSignOut)

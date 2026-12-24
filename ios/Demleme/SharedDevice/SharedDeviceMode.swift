@@ -58,22 +58,29 @@ final class SharedDeviceMode {
 
     // MARK: - Turn on and off
 
-    /// Keeps the identity of the new shared device, then ends the session of the administrator:
-    /// `endSession` closes it on the server, and `lock` removes the token also when that call
-    /// failed. Returns `false` when the Keychain did not keep the identity; nothing changed then.
-    func turnOn(_ identity: SharedDeviceIdentity, endSession: () async -> Void) async -> Bool {
+    /// Keeps the identity of the new shared device and locks the screen, then ends the session of
+    /// the administrator. The lock comes first: the server call can take long, and the screens of
+    /// the administrator must not stay open for that time. `endSession` gets the token that the
+    /// lock removed. Returns `false` when the Keychain did not keep the identity; nothing changed
+    /// then.
+    func turnOn(
+        _ identity: SharedDeviceIdentity,
+        endSession: (_ token: String) async -> Void
+    ) async -> Bool {
         guard identities.save(identity) else {
             identities.clear()
             return false
         }
-        await endSession()
+        let administratorToken = tokens.token()
         self.identity = identity
         lock()
+        if let administratorToken { await endSession(administratorToken) }
         return true
     }
 
-    /// The device is revoked, or its key was changed on the server: the key does not work any
-    /// more. The next person signs in as on a personal device.
+    /// Ends the mode on this iPad: the device is revoked, its key was changed on the server, or
+    /// the plan of the workspace has no shared devices now. The next person signs in as on a
+    /// personal device. This opens nothing: a locked device has no session token.
     func turnOff() {
         guard isOn else { return }
         identities.clear()

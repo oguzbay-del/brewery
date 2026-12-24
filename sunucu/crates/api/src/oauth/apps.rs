@@ -18,6 +18,7 @@ use uuid::Uuid;
 use super::consent::{audit_grant, not_found, session_required};
 use crate::{
     AppState,
+    auth::shared_device::not_for_device,
     context::RequestContext,
     error::{ApiError, ApiJson, ApiResult, ErrorCode, FieldIssue},
 };
@@ -312,6 +313,8 @@ pub async fn workspace_mcp_set(
     ApiJson(body): ApiJson<McpSwitchBody>,
 ) -> ApiResult<Json<McpSwitch>> {
     ctx.require(SWITCH_PERMISSION)?;
+    // A terminal must not open the workspace to other applications.
+    not_for_device(&ctx)?;
     let ws = ctx.workspace_id.ok_or_else(not_found)?;
     let mut tx = ctx.begin(&state.db).await?;
     business_only(&mut tx, ws).await?;

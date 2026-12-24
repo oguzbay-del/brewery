@@ -31,6 +31,12 @@ struct IPadRouteTests {
         #expect(Set(keys).count == keys.count)
     }
 
+    @Test("A shared iPad hides the screens of the member's own account")
+    func sharedDeviceRoutes() {
+        let hidden = IPadRoute.allCases.filter { !$0.isOnSharedDevice }
+        #expect(Set(hidden) == [.account, .connectedApps])
+    }
+
     @Test("Every section has a route")
     func sectionsAreUsed() {
         for section in IPadRouteSection.allCases {

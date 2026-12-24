@@ -48,7 +48,10 @@ struct ContentView: View {
     /// (plan › iPhone kapsamı); this is a user interface rule, not a permission check.
     private var visibleRoutes: [IPadRoute] {
         guard isPad else { return [] }
-        return IPadRoute.allCases.filter { store.access(for: $0.moduleID) != .off }
+        let isShared = sharedDevice != nil
+        return IPadRoute.allCases.filter { route in
+            store.access(for: route.moduleID) != .off && (!isShared || route.isOnSharedDevice)
+        }
     }
 
     /// Sidebar sections that have at least one visible route.
@@ -62,7 +65,7 @@ struct ContentView: View {
 
     /// True when the signed-in user has no workspace yet (T3.7). Fixtures and previews never show it.
     private var needsWorkspaceSetup: Bool {
-        live != nil && store.phase == .noWorkspace
+        live != nil && store.phase == .noWorkspace && sharedDevice == nil
     }
 
     /// What a waiting scan request must know. The modules state tells if there is a session.

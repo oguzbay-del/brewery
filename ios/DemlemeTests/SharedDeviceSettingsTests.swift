@@ -42,7 +42,7 @@ private actor FakeAdminService: SharedDeviceAdminService {
     }
 
     func revoke(id _: String) async throws { calls.append("revoke") }
-    func endSession() async throws { calls.append("end") }
+    func endSession(token: String) async throws { calls.append("end \(token)") }
 }
 
 /// An account with one passkey.
@@ -144,7 +144,7 @@ struct SharedDeviceSettingsStoreTests {
         #expect(await store.turnOn(ceremonies: sheet))
 
         #expect(sheet.count == 1)
-        #expect(await service.calls == ["pin", "create", "create", "end"])
+        #expect(await service.calls == ["pin", "create", "create", "end admin"])
         let draft = try #require(await service.drafts.last)
         #expect(draft.name == "Brewhouse iPad")
         #expect(bench.identities.identity()?.key == draft.key)
@@ -206,6 +206,7 @@ struct SharedDeviceSettingsStoreTests {
 private actor AdminTransport: ClientTransport {
     private(set) var requests: [String] = []
     private(set) var keys: [String?] = []
+    private(set) var tokens: [String?] = []
 
     func send(
         _ request: HTTPRequest,
@@ -215,6 +216,7 @@ private actor AdminTransport: ClientTransport {
     ) async throws -> (HTTPResponse, HTTPBody?) {
         requests.append("\(operationID) \(request.path ?? "")")
         keys.append(request.headerFields[HTTPField.Name("Idempotency-Key")!])
+        tokens.append(request.headerFields[.authorization])
         var response = HTTPResponse(status: operationID == "shareddevices_create" ? .created : .ok)
         response.headerFields[.contentType] = "application/json"
         guard operationID == "me_session_get" else {
@@ -257,5 +259,19 @@ struct LiveSharedDeviceAdminServiceTests {
         #expect(await transport.requests.last
             == "shareddevices_create /v1/workspaces/\(sharedDeviceIdentity.workspaceID)/shared-devices")
         #expect(await transport.keys.last == "once")
+    }
+
+    /// The lock removes the saved token before this call, so the call brings its own.
+    @Test func endSessionSendsTheGivenToken() async throws {
+        let transport = AdminTransport()
+        let api = try APIClient(
+            serverURL: #require(URL(string: "https://api.example.test")),
+            transport: transport,
+            middleware: APIHeadersMiddleware(tokenProvider: { nil }, clearToken: { _ in })
+        )
+        let workspace = WorkspaceResolver(api: api, users: InMemorySignedInUser())
+        try await LiveSharedDeviceAdminService(api: api, workspace: workspace).endSession(token: "admin")
+        #expect(await transport.requests == ["me_session_delete /v1/me/session"])
+        #expect(await transport.tokens == ["Bearer admin"])
     }
 }
