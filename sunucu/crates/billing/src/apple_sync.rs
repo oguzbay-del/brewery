@@ -100,6 +100,9 @@ pub enum SyncError {
     /// `appAccountToken` is not the workspace id.
     #[error("appAccountToken does not match the workspace")]
     Workspace,
+    /// The customer upgraded from this transaction: it is not the current one.
+    #[error("the transaction was replaced by an upgrade")]
+    Upgraded,
 }
 
 fn millis(v: &Value, key: &str) -> Option<DateTime<Utc>> {
@@ -150,7 +153,13 @@ pub fn parse_transaction(
     let now = DateTime::from_timestamp(now_unix, 0).ok_or(SyncError::Field("clock"))?;
     let occurred_at = millis(&tx, "signedDate").unwrap_or(now);
     let expires = millis(&tx, "expiresDate");
-    let kind = if millis(&tx, "revocationDate").is_some() {
+    let revoked = millis(&tx, "revocationDate");
+    // StoreKit still gives the replaced transaction. It must not take the place of the new plan,
+    // and it must not give access again after a refund of the new one.
+    if revoked.is_none() && tx.get("isUpgraded").and_then(Value::as_bool) == Some(true) {
+        return Err(SyncError::Upgraded);
+    }
+    let kind = if revoked.is_some() {
         UpdateKind::Refunded
     } else if expires.is_some_and(|e| e > now) {
         UpdateKind::Active
@@ -167,8 +176,12 @@ pub fn parse_transaction(
     Ok(SubscriptionUpdate {
         schema_version: UPDATE_SCHEMA_VERSION,
         source: Source::AppStore,
-        // One id for each transaction: a repeated sync of it is stored once.
-        notification_id: format!("sync:{transaction_id}"),
+        // One id for each state of a transaction: a repeated sync is stored once, and the
+        // revocation of a synced transaction is not a duplicate.
+        notification_id: match revoked {
+            Some(at) => format!("sync:{transaction_id}:revoked:{}", at.timestamp_millis()),
+            None => format!("sync:{transaction_id}"),
+        },
         kind,
         workspace_id: Some(workspace_id),
         external_id: external_id.to_owned(),
@@ -178,6 +191,7 @@ pub fn parse_transaction(
         seats: None,
         customer_id: None,
         occurred_at,
+        purchased_at: millis(&tx, "purchaseDate"),
     })
 }
 

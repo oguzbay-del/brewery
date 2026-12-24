@@ -189,6 +189,9 @@ pub struct SubscriptionUpdate {
     pub customer_id: Option<String>,
     /// Time the source signed the notification. The worker ignores an older change.
     pub occurred_at: DateTime<Utc>,
+    /// Purchase time of the App Store transaction (`purchaseDate`). `None` for other sources.
+    #[serde(default)]
+    pub purchased_at: Option<DateTime<Utc>>,
 }
 
 impl SubscriptionUpdate {

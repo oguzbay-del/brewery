@@ -80,7 +80,7 @@ fn not_found() -> ApiError {
 
 /// Refuses deletion when the caller is the only active administrator of a Business workspace, or
 /// of a Home workspace that has other active members: a mode change must not be a way to leave
-/// them without an administrator. The worker checks the same again (migration 0289).
+/// them without an administrator. The worker checks the same again (migration 0290).
 /// The user-scoped member policy permits listing the caller's memberships; the workspace context
 /// is then switched one workspace at a time to inspect its mode and administrator assignments.
 async fn ensure_admin_can_leave(tx: &mut PgConnection, user_id: Uuid) -> ApiResult<()> {

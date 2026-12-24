@@ -466,7 +466,7 @@ pub async fn build_workspace_with_limit(
     zip.add("equipment.json", &json_bytes(&equipment))
         .map_err(zerr)?;
     let ingredients: Value = sqlx::query_scalar(
-        "SELECT COALESCE(jsonb_agg(to_jsonb(i) - ARRAY['workspace_id','search','created_by','updated_by','deleted_at'] \
+        "SELECT COALESCE(jsonb_agg(to_jsonb(i) - ARRAY['workspace_id','search','name_lower','created_by','updated_by','deleted_at'] \
          ORDER BY i.name), '[]'::jsonb) FROM ingredients i \
          WHERE i.workspace_id = $1 AND i.deleted_at IS NULL",
     )

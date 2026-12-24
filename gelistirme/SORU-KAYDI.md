@@ -173,3 +173,9 @@ Her konuda birinci seçenek önerilendir. Hiçbiri henüz uygulanmadı.
 - **K76, E40 ortak cihaz:** giriş yalnız iPad'de, Ayarlar'dan; kayıt ADR-0009 § 7 akışıyla (yönetici, ikinci adım, cihaz anahtarı Keychain'de). Webde yok (#1529).
 - **K77, E58 mod geçişi:** mod her an değişir; hiçbir veri silinmez, İşletme kayıtları saklanır ve yalnız gizlenir (plan › Modlar). Sunucu işlemi ve ekran ayrı iş.
 - **K78, E44 etiket bilgisi (İşletme 2. sürüm):** zorunlu alan kuralı uzman doğrulamasına kadar kodlanmaz (plan: "uzmanla netleştirilecek"); bugünkü QR etiket yazdırma kalır. Salt okunur önizleme işlemi 2. sürüm işi.
+
+## 2026-12-24: K65, başka çalışma alanında kayıtlı mağaza aboneliği (#890, E35)
+
+- **Karar (otomatik kabul, tam yetki 24.12.2026):** Doğrulanmış işlem yeni çalışma alanını adlandırır. Eski abonelik canlı değilse (`active`/`grace` değil ya da dönem bitmiş) kayıt yeni çalışma alanına geçer: eski satır silinmiş işaretlenir ve mağaza kimliğini bırakır, eski alan o aboneliğin hakkını kaybeder, iki alanda denetim satırı yazılır. Canlıysa `billing_apple_sync` hiçbir şey saklamadan `409` (`subscription_in_other_workspace`) döner; yanıt öteki alanı adlandırmaz. Canlı çakışmada iki yol da (uygulama ve mağaza bildirimi) mağaza aboneliği başına bir destek talebi açar. Ödenen güncelleme kendiliğinden uygulanmaz: eski abonelik sonra bitse de yeniden işlenmez, destek elle düzeltmelidir. Aynı işte: App Store'da eski dönem daha yeni etkin dönemin yerini almaz (plan değişikliği dışında); eski bir işlemin iadesi de güncel dönemi bitirmez.
+- **Geri alınabilir:** canlı abonelik için kullanıcı onaylı taşıma sonra eklenebilir; taşınan eski satır denetim kaydındaki mağaza kimliğiyle geri getirilebilir.
+- **Sahip onayı (24.12.2026):** Oğuz kuralı iş kuyruğu oturumunda onayladı (kaynak: #1914, o oturumun 24.12.2026 raporu).

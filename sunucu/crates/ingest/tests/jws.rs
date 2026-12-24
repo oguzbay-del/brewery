@@ -23,6 +23,7 @@ fn note(kind: &'static str) -> Notification {
         subtype: None,
         workspace: "22222222-2222-2222-2222-222222222222".into(),
         original_transaction_id: "1000000000001".into(),
+        transaction_id: None,
         product_id: "pro.monthly",
         signed_ms: 1_800_000_000_000,
         expires_ms: 1_800_000_000_000 + 30 * 86_400_000,
@@ -203,6 +204,11 @@ fn notification_types_map_to_updates() {
     assert_eq!(kind("EXPIRED", Some("VOLUNTARY")), Some(Expired));
     assert_eq!(kind("REFUND", None), Some(Refunded));
     assert_eq!(kind("REVOKE", None), Some(Refunded));
+    // Only an upgrade takes effect at once; the others wait for the next renewal.
+    let pref = "DID_CHANGE_RENEWAL_PREF";
+    assert_eq!(kind(pref, Some("UPGRADE")), Some(Active));
+    assert_eq!(kind(pref, Some("DOWNGRADE")), None);
+    assert_eq!(kind(pref, None), None);
     assert_eq!(kind("DID_CHANGE_RENEWAL_STATUS", None), None);
     assert_eq!(kind("TEST", None), None);
 }

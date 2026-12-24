@@ -106,6 +106,7 @@ mod tests {
             seats: None,
             customer_id: None,
             occurred_at: Utc::now(),
+            purchased_at: None,
         };
         let body = serde_json::to_vec(&update).unwrap();
         assert_eq!(

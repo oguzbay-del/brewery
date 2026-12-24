@@ -35,6 +35,11 @@ function number(value: number | null | undefined): string {
   return value === null || value === undefined ? '' : String(value);
 }
 
+/** The server sends the code of the unit; specific gravity is written `SG`. */
+function unitName(unit: string): string {
+  return unit === 'sg' ? 'SG' : unit;
+}
+
 function rows(text: E21RouteText, quality: BatchQuality, batch: Batch) {
   const name = (parameter: string) => text.parameters[parameter] ?? parameter;
   const specs: E21SpecRow[] = quality.limits.map((limit) => ({
@@ -43,14 +48,14 @@ function rows(text: E21RouteText, quality: BatchQuality, batch: Batch) {
     target: '',
     min: number(limit.min),
     max: number(limit.max),
-    unit: limit.unit,
+    unit: unitName(limit.unit),
   }));
   const labResults: E21LabRow[] = quality.results.map((result) => ({
     id: result.parameter,
     lot: batch.code,
     parameter: name(result.parameter),
     value: String(result.value),
-    unit: result.unit,
+    unit: unitName(result.unit),
     status: result.outcome === 'unknown' ? 'pending' : result.outcome,
     measuredOn: formatDate(result.measured_at),
   }));
