@@ -5,7 +5,7 @@ import { ApiError } from '../../api/errors';
 const api = vi.hoisted(() => ({ compareRecipeVersions: vi.fn() }));
 vi.mock('./api', () => api);
 
-import { E18Route } from './E18Route';
+import { E18Route, mapRows } from './E18Route';
 import { e18Text } from './text';
 
 const text = e18Text('en');
@@ -73,6 +73,40 @@ describe('E18Route', () => {
     expect(screen.getByText('12.3')).toBeInTheDocument();
     expect(screen.getByText('1,234.6')).toBeInTheDocument();
     expect(screen.getByText('10')).toBeInTheDocument();
+  });
+
+  it('hides a change below the shown precision', async () => {
+    api.compareRecipeVersions.mockResolvedValue({
+      a: brief(1),
+      b: brief(2),
+      fields: [],
+      summary: [{ field: 'og_sg', a: 1.0501, b: 1.0504 }],
+      lines: {},
+    });
+    render(ui);
+    expect(await screen.findByText(text.empty)).toBeInTheDocument();
+    expect(screen.queryByText('1.050')).not.toBeInTheDocument();
+  });
+
+  it('formats the numbers of fields and lines in the locale', () => {
+    const data = {
+      a: brief(1),
+      b: brief(2),
+      fields: [{ field: 'efficiency_pct', a: 72.5, b: 75 }],
+      summary: [],
+      lines: {
+        hops: {
+          added: [],
+          removed: [],
+          changed: [{ key: 'Saaz#1', fields: [{ field: 'amount', a: 4.5, b: 0.0284 }] }],
+        },
+      },
+    };
+    const rows = mapRows(data, e18Text('tr'), 'tr-TR');
+    expect(rows.map((row) => [row.left, row.right])).toEqual([
+      ['72,5', '75'],
+      ['4,5', '0,0284'],
+    ]);
   });
 
   it('shows the empty table state when there are no differences', async () => {
