@@ -440,12 +440,6 @@ async fn apple_sync_rules(pool: PgPool) {
         .unwrap();
     assert_eq!(stored, 0);
 
-    // The web source is live.
-    add_subscription(&w, "web", Some("ctm_1")).await;
-    let r = post_json(&w, "/v1/billing/apple/sync", &body(w.ws)).await;
-    assert_eq!(r.status, StatusCode::CONFLICT);
-    assert_eq!(r.body["errors"][0]["code"], "other_source_active");
-
     // No settings: 503.
     let w = world(pool, true, &["billing.manage"]).await;
     let r = post_json(&w, "/v1/billing/apple/sync", &body(w.ws)).await;
@@ -606,6 +600,18 @@ async fn signed_sync_world(pool: PgPool) -> World {
         auth,
         seen: Arc::default(),
     }
+}
+
+/// A live web subscription refuses a paid App Store transaction.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_live_web_source_refuses_a_paid_sync(pool: PgPool) {
+    let w = signed_sync_world(pool).await;
+    add_subscription(&w, "web", Some("ctm_1")).await;
+    let body = json!({"workspace_id": w.ws,
+        "signed_transaction": include_str!("fixtures/apple_live_transaction.jws").trim()});
+    let r = post_json(&w, "/v1/billing/apple/sync", &body).await;
+    assert_eq!(r.status, StatusCode::CONFLICT, "{}", r.body);
+    assert_eq!(r.body["errors"][0]["code"], "other_source_active");
 }
 
 #[sqlx::test(migrator = "db::MIGRATOR")]

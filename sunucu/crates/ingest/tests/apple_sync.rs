@@ -142,3 +142,14 @@ async fn reverify_accepts_only_the_asked_subscription() {
         .unwrap_err();
     assert!(matches!(error, StoreError::Call(_)), "{error}");
 }
+
+#[test]
+fn an_upgraded_transaction_is_not_accepted_unless_it_is_revoked() {
+    let pki = Pki::new(true);
+    let ws = Uuid::now_v7();
+    let mut tx = transaction(ws, 30);
+    tx["isUpgraded"] = json!(true);
+    assert_eq!(parse(&pki, ws, &tx), Err(SyncError::Upgraded));
+    tx["revocationDate"] = json!(Utc::now().timestamp_millis());
+    assert_eq!(parse(&pki, ws, &tx).unwrap().kind, UpdateKind::Refunded);
+}

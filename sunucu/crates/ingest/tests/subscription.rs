@@ -531,6 +531,7 @@ async fn web_payment_provider_flows_through_the_same_path(base: PgPool) {
         seats: None,
         customer_id: None,
         occurred_at: t,
+        purchased_at: None,
     };
     let post = |signature: Option<&'static str>, body: String| {
         let mut b = Request::post("/v1/webhooks/web-payment");
@@ -590,6 +591,7 @@ async fn plan_and_seats_reach_the_entitlement_and_each_change_is_audited(base: P
         seats: Some(5),
         customer_id: None,
         occurred_at: t - chrono::Duration::seconds(60),
+        purchased_at: None,
     };
     let send = |u: &billing::SubscriptionUpdate| {
         let request = Request::post("/v1/webhooks/web-payment")
@@ -649,6 +651,7 @@ async fn second_active_source_is_not_applied_and_opens_one_support_item(base: Pg
         seats: None,
         customer_id: None,
         occurred_at: now - chrono::Duration::seconds(5),
+        purchased_at: None,
     };
     for (n, id) in ["web-double-1", "web-double-2"].into_iter().enumerate() {
         let request = Request::post("/v1/webhooks/web-payment")
@@ -983,6 +986,7 @@ fn store_update(
         seats: None,
         customer_id: None,
         occurred_at: now - chrono::Duration::milliseconds(signed_ms_ago),
+        purchased_at: None,
     }
 }
 
@@ -1354,4 +1358,44 @@ async fn a_closed_request_does_not_hide_a_new_payment(base: PgPool) {
     .await
     .unwrap();
     assert_eq!(transactions, [Some("t1".to_owned()), Some("t2".to_owned())]);
+}
+
+/// The refund of the old transaction is signed after the upgrade, but it arrives first. The new
+/// purchase still applies; an earlier purchase does not.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_late_upgrade_applies_after_the_refund_of_the_old_plan(base: PgPool) {
+    let ws = workspace(&base).await;
+    let worker = pool_as(&base, "app_worker").await;
+    let bought = |mut u: SubscriptionUpdate, days_ago: i64| {
+        u.purchased_at = Some(Utc::now() - chrono::Duration::days(days_ago));
+        u
+    };
+    let first = bought(store_update(ws, UpdateKind::Active, 9_000, 20), 10);
+    assert!(apply_as_worker(&worker, &of_transaction(first, "t1")).await);
+    let refund = bought(store_update(ws, UpdateKind::Refunded, 1_000, 20), 10);
+    assert!(apply_as_worker(&worker, &of_transaction(refund, "t1")).await);
+
+    let older = bought(store_update(ws, UpdateKind::Active, 3_000, 300), 40);
+    assert!(!apply_as_worker(&worker, &of_transaction(older, "t0")).await);
+    let upgrade = bought(store_update(ws, UpdateKind::Active, 2_000, 15), 1);
+    assert!(apply_as_worker(&worker, &of_transaction(upgrade, "t2")).await);
+    let live = "SELECT count(*) FROM subscriptions
+                WHERE workspace_id = $1 AND status = 'active' AND store_transaction_id = 't2'";
+    assert_eq!(scalar(&base, live, ws).await, 1);
+}
+
+/// A synced transaction past its period does not end a grace period; a store notification does.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_synced_ended_transaction_keeps_the_grace_period(base: PgPool) {
+    let ws = workspace(&base).await;
+    let worker = pool_as(&base, "app_worker").await;
+    let grace = store_update(ws, UpdateKind::Grace, 5_000, 16);
+    assert!(apply_as_worker(&worker, &of_transaction(grace, "t1")).await);
+    let mut synced = store_update(ws, UpdateKind::Expired, 2_000, -1);
+    synced.notification_id = "sync:t1".to_owned();
+    assert!(!apply_as_worker(&worker, &synced).await);
+    let ended = store_update(ws, UpdateKind::Expired, 1_000, -1);
+    let mut ended = of_transaction(ended, "t1");
+    ended.notification_id = "n-expired:tx:t1".to_owned();
+    assert!(apply_as_worker(&worker, &ended).await);
 }

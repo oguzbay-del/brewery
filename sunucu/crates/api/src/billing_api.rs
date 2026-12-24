@@ -26,7 +26,7 @@ use axum::{
     routing::post,
 };
 use billing::{
-    PlanKey, access,
+    PlanKey, UpdateKind, access,
     apple_sync::{self, SyncError},
     apply,
 };
@@ -532,21 +532,32 @@ pub async fn billing_apple_sync(
         .apple_sync
         .clone()
         .ok_or_else(|| ApiError::new(ErrorCode::BillingUnavailable))?;
+    let now = chrono::Utc::now().timestamp();
+    let update = match apple_sync::parse_transaction(&settings, &body.signed_transaction, now, ws) {
+        Ok(update) => update,
+        // Nothing to store: the client finishes the transaction as for a repeated sync.
+        Err(SyncError::Upgraded) => {
+            return Ok(Json(AppleSyncView {
+                status: "duplicate".to_owned(),
+            }));
+        }
+        Err(e) => return Err(sync_error(&e)),
+    };
+    // A revocation is always stored: a lost refund notification must not leave the access.
+    let revoked = update.kind == UpdateKind::Refunded;
     let mut tx = ctx.begin(&state.db).await?;
-    if live_source(&mut tx, ws).await?.as_deref() == Some("web") {
+    if !revoked && live_source(&mut tx, ws).await?.as_deref() == Some("web") {
         return Err(conflict("other_source_active"));
     }
-    let now = chrono::Utc::now().timestamp();
-    let update = apple_sync::parse_transaction(&settings, &body.signed_transaction, now, ws)
-        .map_err(|e| sync_error(&e))?;
     // The worker could not apply it, so the answer must not be `queued`: only the support
     // request is stored (K65).
-    if apply::refuse_other_workspace(&mut tx, &update, ws)
-        .await
-        .map_err(|e| {
-            tracing::error!(error = ?e, "subscription check failed");
-            ApiError::new(ErrorCode::Internal)
-        })?
+    if !revoked
+        && apply::refuse_other_workspace(&mut tx, &update, ws)
+            .await
+            .map_err(|e| {
+                tracing::error!(error = ?e, "subscription check failed");
+                ApiError::new(ErrorCode::Internal)
+            })?
     {
         tx.commit().await?;
         return Err(conflict("subscription_in_other_workspace"));
@@ -570,6 +581,8 @@ fn sync_error(e: &SyncError) -> ApiError {
     };
     match e {
         SyncError::Workspace => conflict("workspace_mismatch"),
+        // The caller answers this one before.
+        SyncError::Upgraded => issue("invalid_transaction"),
         SyncError::Jws(_) | SyncError::Field(_) => issue("invalid_transaction"),
         SyncError::Bundle | SyncError::Environment => issue("wrong_app"),
         SyncError::Product => issue("product_not_allowed"),

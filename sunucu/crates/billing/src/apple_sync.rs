@@ -100,6 +100,9 @@ pub enum SyncError {
     /// `appAccountToken` is not the workspace id.
     #[error("appAccountToken does not match the workspace")]
     Workspace,
+    /// The customer upgraded from this transaction: it is not the current one.
+    #[error("the transaction was replaced by an upgrade")]
+    Upgraded,
 }
 
 fn millis(v: &Value, key: &str) -> Option<DateTime<Utc>> {
@@ -151,6 +154,11 @@ pub fn parse_transaction(
     let occurred_at = millis(&tx, "signedDate").unwrap_or(now);
     let expires = millis(&tx, "expiresDate");
     let revoked = millis(&tx, "revocationDate");
+    // StoreKit still gives the replaced transaction. It must not take the place of the new plan,
+    // and it must not give access again after a refund of the new one.
+    if revoked.is_none() && tx.get("isUpgraded").and_then(Value::as_bool) == Some(true) {
+        return Err(SyncError::Upgraded);
+    }
     let kind = if revoked.is_some() {
         UpdateKind::Refunded
     } else if expires.is_some_and(|e| e > now) {
@@ -183,6 +191,7 @@ pub fn parse_transaction(
         seats: None,
         customer_id: None,
         occurred_at,
+        purchased_at: millis(&tx, "purchaseDate"),
     })
 }
 

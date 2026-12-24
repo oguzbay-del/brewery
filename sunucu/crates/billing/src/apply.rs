@@ -6,7 +6,9 @@
 //! - `external_events (source, delivery_id)` is unique, so a repeated delivery is stored once.
 //! - The consumer framework records `(consumer, event id)` in `processed_events`.
 //! - `external_events.processed_at` marks the event as applied.
-//! - A change that is older than `subscriptions.last_verified_at` is skipped (store order).
+//! - A change that is older than `subscriptions.last_verified_at` is skipped (store order). One
+//!   exception: after a refund, an App Store transaction that was purchased later than the stored
+//!   one applies, also when its notification was signed before the refund (late delivery).
 //!
 //! A refund or revocation of an App Store transaction is kept in `store_refunds`, also when it
 //! changes no subscription row: a `StoreKit` transaction that was signed before the refund still
@@ -509,6 +511,7 @@ type HeldRow = (
     Option<DateTime<Utc>>,
     Option<DateTime<Utc>>,
     bool,
+    bool,
 );
 
 /// What to do with a subscription that another workspace holds (K65).
@@ -537,18 +540,20 @@ async fn release(
     let row: Option<HeldRow> = sqlx::query_as(
         "SELECT id, version, status, period_ends_at, last_verified_at,
                 deleted_at IS NULL AND status IN ('active', 'grace')
-                    AND (period_ends_at IS NULL OR period_ends_at > now())
+                    AND (period_ends_at IS NULL OR period_ends_at > now()),
+                COALESCE(status = 'cancelled' AND store_purchased_at < $3, false)
          FROM subscriptions WHERE source = $1 AND external_id = $2 FOR UPDATE",
     )
     .bind(update.source.subscription_source())
     .bind(&update.external_id)
+    .bind(update.purchased_at)
     .fetch_optional(&mut *tx)
     .await
     .map_err(dberr)?;
-    let Some((id, version, status, period_ends_at, verified_at, live)) = row else {
+    let Some((id, version, status, period_ends_at, verified_at, live, bought_later)) = row else {
         return Ok(Held::Released);
     };
-    if verified_at.is_some_and(|at| at > update.occurred_at) {
+    if !bought_later && verified_at.is_some_and(|at| at > update.occurred_at) {
         return Ok(Held::Stale);
     }
     if live {
@@ -663,8 +668,9 @@ async fn upsert(
     sqlx::query_as(
         "INSERT INTO subscriptions
              (id, workspace_id, source, external_id, product_key, status, period_ends_at,
-              last_verified_at, plan_key, seats, paddle_customer_id, store_transaction_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+              last_verified_at, plan_key, seats, paddle_customer_id, store_transaction_id,
+              store_purchased_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          ON CONFLICT (source, external_id) DO UPDATE
          SET product_key = EXCLUDED.product_key,
              plan_key = COALESCE(EXCLUDED.plan_key, subscriptions.plan_key),
@@ -673,14 +679,33 @@ async fn upsert(
                                            subscriptions.paddle_customer_id),
              status = EXCLUDED.status,
              period_ends_at = EXCLUDED.period_ends_at,
-             last_verified_at = EXCLUDED.last_verified_at,
+             last_verified_at = GREATEST(subscriptions.last_verified_at,
+                                         EXCLUDED.last_verified_at),
              -- The transaction that gives the access; an end keeps it.
              store_transaction_id = CASE WHEN EXCLUDED.status IN ('active', 'grace')
                  THEN EXCLUDED.store_transaction_id
-                 ELSE subscriptions.store_transaction_id END
+                 ELSE subscriptions.store_transaction_id END,
+             store_purchased_at = CASE WHEN EXCLUDED.status IN ('active', 'grace')
+                 THEN EXCLUDED.store_purchased_at
+                 ELSE subscriptions.store_purchased_at END
          WHERE subscriptions.workspace_id = EXCLUDED.workspace_id
            AND (subscriptions.last_verified_at IS NULL
-                OR subscriptions.last_verified_at <= EXCLUDED.last_verified_at)
+                OR subscriptions.last_verified_at <= EXCLUDED.last_verified_at
+                -- App Store: a purchase that is later than the refunded one, delivered late.
+                OR COALESCE(subscriptions.source = 'app_store'
+                            AND subscriptions.status = 'cancelled'
+                            AND EXCLUDED.status IN ('active', 'grace')
+                            AND EXCLUDED.store_purchased_at > subscriptions.store_purchased_at,
+                            false))
+           -- App Store: a synced transaction has no renewal state, so its end does not end a
+           -- grace period that still runs.
+           AND NOT COALESCE(
+                   subscriptions.source = 'app_store'
+                   AND subscriptions.status = 'grace'
+                   AND subscriptions.period_ends_at > now()
+                   AND EXCLUDED.status = 'expired'
+                   AND $14,
+                   false)
            -- App Store: two transactions of one subscription can arrive with the older period
            -- signed later. It does not replace a newer active period; a revocation does. Another
            -- product can have a shorter period (a change of plan).
@@ -724,6 +749,8 @@ async fn upsert(
     .bind(seats)
     .bind(&update.customer_id)
     .bind(transaction_id(update))
+    .bind(update.purchased_at)
+    .bind(update.notification_id.starts_with("sync:"))
     .fetch_optional(&mut *tx)
     .await
     .map_err(dberr)

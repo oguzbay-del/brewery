@@ -159,5 +159,6 @@ pub fn parse_notification(
         seats: None,
         customer_id: None,
         occurred_at,
+        purchased_at: millis(&tx, "purchaseDate"),
     })))
 }
