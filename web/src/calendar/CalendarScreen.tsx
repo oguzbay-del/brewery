@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { resolveLocale } from '../i18n/catalog';
+import { formatDay } from '../i18n/dates';
 import BackwardPlanForm from './BackwardPlanForm';
 import { listCalendar, type CalendarEntry } from './api';
 import { calendarText } from './text';
@@ -26,6 +28,7 @@ function todayRange() {
 
 export default function CalendarScreen({ workspaceId }: CalendarScreenProps) {
   const strings = calendarText();
+  const locale = resolveLocale();
   const initial = useMemo(() => todayRange(), []);
   const [from, setFrom] = useState(initial.from);
   const [to, setTo] = useState(initial.to);
@@ -94,8 +97,8 @@ export default function CalendarScreen({ workspaceId }: CalendarScreenProps) {
         ) : (
           <div className="calendar__groups">
             {groups.map(([date, entries]) => (
-              <section key={date} aria-label={date || strings.empty}>
-                <h2>{date || strings.empty}</h2>
+              <section key={date} aria-label={date ? formatDay(date, locale) : strings.empty}>
+                <h2>{date ? formatDay(date, locale) : strings.empty}</h2>
                 <ul>
                   {entries.map((entry) => (
                     <li key={entry.batch_id}>

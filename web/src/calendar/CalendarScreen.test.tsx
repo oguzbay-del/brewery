@@ -98,7 +98,7 @@ describe('CalendarScreen', () => {
     render(<CalendarScreen workspaceId="ws-1" />);
     expect(await screen.findByText('House IPA')).toBeInTheDocument();
     expect(screen.getByText('B-0001')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: '2026-11-28' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Nov 28, 2026' })).toBeInTheDocument();
   });
 
   it('displays the server calendar date without a timezone conversion', async () => {
@@ -118,7 +118,7 @@ describe('CalendarScreen', () => {
     render(<CalendarScreen workspaceId="ws-1" />);
 
     expect(await screen.findByText('Timezone-safe batch')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: '2026-01-01' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Jan 1, 2026' })).toBeInTheDocument();
     expect(screen.queryByText('2025-12-31')).not.toBeInTheDocument();
   });
 
@@ -289,7 +289,7 @@ describe('CalendarScreen', () => {
       expect(screen.getByTestId('calendar-screen')).toHaveAttribute('data-state', 'ready');
       expect(screen.getByLabelText('Başlangıç')).toBeVisible();
       expect(screen.getByLabelText('Bitiş')).toBeVisible();
-      expect(screen.getByRole('region', { name: '2026-03-12' })).toBeVisible();
+      expect(screen.getByRole('region', { name: '12 Mar 2026' })).toBeVisible();
     },
   );
 
@@ -307,7 +307,7 @@ describe('CalendarScreen', () => {
     fireEvent.change(screen.getByLabelText('Recipe'), { target: { value: 'rv-1' } });
     fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-11-27' } });
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
-    expect(await screen.findByText('2026-10-30')).toBeInTheDocument();
+    expect(await screen.findByText('Oct 30, 2026')).toBeInTheDocument();
     expect(screen.getAllByText('14')).toHaveLength(2);
   });
 
@@ -333,12 +333,12 @@ describe('CalendarScreen', () => {
     fireEvent.change(screen.getByLabelText('Recipe'), { target: { value: 'rv-1' } });
     fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-11-27' } });
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
-    expect(await screen.findByText('2026-10-30')).toBeInTheDocument();
+    expect(await screen.findByText('Oct 30, 2026')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Ready date'), { target: { value: '2026-11-28' } });
     fireEvent.click(screen.getByRole('button', { name: 'Plan' }));
-    expect(await screen.findByText('2026-10-31')).toBeInTheDocument();
-    expect(screen.queryByText('2026-10-30')).not.toBeInTheDocument();
+    expect(await screen.findByText('Oct 31, 2026')).toBeInTheDocument();
+    expect(screen.queryByText('Oct 30, 2026')).not.toBeInTheDocument();
     expect(api.createBackwardPlan).toHaveBeenNthCalledWith(2, 'ws-1', {
       recipe_version_id: 'rv-1',
       ready_date: '2026-11-28',

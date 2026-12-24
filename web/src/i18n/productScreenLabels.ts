@@ -216,6 +216,14 @@ export function lotTraceabilityLabels(translate: Translate): LotTraceabilityLabe
     note: translate('ui.lot_traceability.note'),
     unknown: translate('ui.lot_traceability.unknown'),
     volumeUnit: translate('ui.lot_traceability.volume_unit'),
+    statuses: {
+      clean: translate('ui.containers.status_clean'),
+      filled: translate('ui.containers.status_filled'),
+      out: translate('ui.containers.status_out'),
+      dirty: translate('ui.containers.status_dirty'),
+      maintenance: translate('ui.containers.status_maintenance'),
+      retired: translate('ui.containers.status_retired'),
+    },
   };
 }
 
