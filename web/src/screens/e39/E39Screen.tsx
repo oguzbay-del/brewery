@@ -16,6 +16,7 @@ export interface E39Request {
   sourceIds: string[];
   destinationIds: string[];
   volumeLiters: string;
+  lossLiters: string;
   note: string;
 }
 
@@ -30,6 +31,8 @@ export interface E39Text {
   secondDestinationLabel: string;
   volumeLabel: string;
   volumeError: string;
+  lossLabel: string;
+  lossError: string;
   noteLabel: string;
   placeholder: string;
   submit: string;
@@ -82,6 +85,7 @@ export function E39Screen({
   const [dest, setDest] = useState<string | null>(null);
   const [dest2, setDest2] = useState<string | null>(null);
   const [volume, setVolume] = useState('');
+  const [loss, setLoss] = useState('');
   const [note, setNote] = useState('');
   const [attempted, setAttempted] = useState(false);
 
@@ -139,8 +143,18 @@ export function E39Screen({
   const duplicate = new Set(picked).size !== picked.length;
   const volumeValid =
     /^\d+([.,]\d+)?$/.test(volume.trim()) && Number(volume.trim().replace(',', '.')) > 0;
+  const volumeNumber = volumeValid ? Number(volume.trim().replace(',', '.')) : NaN;
+  const lossText = loss.trim();
+  const lossNumber = Number(lossText.replace(',', '.'));
+  const lossValid =
+    lossText === '' ||
+    (/^\d+([.,]\d+)?$/.test(lossText) &&
+      Number.isFinite(lossNumber) &&
+      lossNumber >= 0 &&
+      (!volumeValid || lossNumber <= volumeNumber));
   const complete = sources.every(Boolean) && dests.every(Boolean);
-  const canSubmit = apiAvailable && !locked && !submitting && complete && !duplicate && volumeValid;
+  const canSubmit =
+    apiAvailable && !locked && !submitting && complete && !duplicate && volumeValid && lossValid;
 
   const submit = () => {
     setAttempted(true);
@@ -150,6 +164,7 @@ export function E39Screen({
       sourceIds: sources.filter((x): x is string => !!x),
       destinationIds: dests.filter((x): x is string => !!x),
       volumeLiters: volume.trim(),
+      lossLiters: loss.trim(),
       note,
     });
   };
@@ -226,6 +241,15 @@ export function E39Screen({
           inputMode="decimal"
           isInvalid={attempted && !volumeValid}
           errorMessage={text.volumeError}
+        />
+        <TextField
+          label={text.lossLabel}
+          value={loss}
+          onChange={setLoss}
+          isDisabled={locked || submitting}
+          inputMode="decimal"
+          isInvalid={attempted && !lossValid}
+          errorMessage={text.lossError}
         />
         <TextField
           label={text.noteLabel}
