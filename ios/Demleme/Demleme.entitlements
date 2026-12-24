@@ -9,6 +9,7 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:$(GRISTORA_APP_LINK_DOMAIN)</string>
+		<string>webcredentials:$(GRISTORA_APP_LINK_DOMAIN)</string>
 	</array>
 </dict>
 </plist>

@@ -62,6 +62,10 @@ final class AccountAccessStore {
     private(set) var appleSignInFailed = false
     /// True while the store sends an e-mail link token from a universal link.
     private(set) var isVerifyingLink = false
+    /// True when a system sheet (Apple, passkey) failed. A user cancel does not set it.
+    private(set) var ceremonyFailed = false
+    /// True when the server wants a new sign-in before it changes the sign-in methods.
+    private(set) var needsRecentSignIn = false
 
     init(service: AccountAccessService, sessionService: (any AccountSessionService)? = nil) {
         self.service = service
@@ -224,5 +228,83 @@ final class AccountAccessStore {
             isSaving = false
             return false
         }
+    }
+}
+
+/// Linking a sign-in method and adding a passkey. The server asks for a second step here
+/// (`403 step_up_required`): with a passkey the store does it and tries again once.
+extension AccountAccessStore {
+    /// Only Apple has a sheet on iOS. The app has no Google sign-in.
+    func linkProvider(_ provider: SignInProvider, ceremonies: any SignInCeremonies) async -> Bool {
+        guard provider == .apple else { return false }
+        var apple: (nonce: String, credential: AppleSignInCredential)?
+        return await protected(ceremonies) {
+            if apple == nil {
+                let nonce = try await self.service.createSignInNonce()
+                apple = (nonce, try await ceremonies.appleCredential(rawNonce: nonce))
+            }
+            guard let apple else { return }
+            let identity = try await self.service.linkIdentity(
+                provider: provider.rawValue,
+                idToken: apple.credential.identityToken,
+                nonce: apple.nonce,
+                emailToken: nil
+            )
+            self.identities.removeAll { $0.id == identity.id }
+            self.identities.append(identity)
+        }
+    }
+
+    func addPasskey(ceremonies: any SignInCeremonies, name: String?) async -> Bool {
+        await protected(ceremonies) {
+            let ceremony = try await self.service.startPasskeyRegistration()
+            let answer = try await ceremonies.createPasskey(ceremony)
+            let passkey = try await self.service.finishPasskeyRegistration(
+                challengeID: ceremony.challengeID,
+                answer: answer,
+                name: name.map { String($0.prefix(100)) }
+            )
+            self.passkeys.append(passkey)
+        }
+    }
+
+    private func protected(
+        _ ceremonies: any SignInCeremonies,
+        _ operation: () async throws -> Void
+    ) async -> Bool {
+        guard !isSaving else { return false }
+        isSaving = true
+        defer { isSaving = false }
+        failure = nil
+        ceremonyFailed = false
+        needsRecentSignIn = false
+        do {
+            do {
+                try await operation()
+            } catch where Self.isStepUp(error) && !passkeys.isEmpty {
+                let ceremony = try await service.startStepUp()
+                let answer = try await ceremonies.assertPasskey(ceremony)
+                try await service.finishStepUp(challengeID: ceremony.challengeID, answer: answer)
+                try await operation()
+            }
+            return true
+        } catch {
+            record(error)
+            return false
+        }
+    }
+
+    private func record(_ error: any Error) {
+        if let ceremony = error as? SignInCeremonyError {
+            ceremonyFailed = ceremony != .canceled
+        } else if Self.isStepUp(error) {
+            needsRecentSignIn = true
+        } else {
+            failure = AccountAccessFailure(error: error)
+        }
+    }
+
+    private static func isStepUp(_ error: any Error) -> Bool {
+        APIError.unwrap(error)?.code == "step_up_required"
     }
 }

@@ -55,6 +55,8 @@ targets:
         com.apple.developer.applesignin: [Default]
         com.apple.developer.associated-domains:
           - applinks:$(GRISTORA_APP_LINK_DOMAIN)
+          # Passkeys (E62): the relying party is the web domain.
+          - webcredentials:$(GRISTORA_APP_LINK_DOMAIN)
     settings:
       base:
         INFOPLIST_FILE: Demleme/Info.plist
