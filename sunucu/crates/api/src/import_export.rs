@@ -545,6 +545,9 @@ struct Match {
     decision: &'static str,
 }
 
+/// One answer of [`MATCH_SQL`]: id, name, manufacturer and the number of records with the name.
+type MatchRow = (Option<Uuid>, Option<String>, Option<String>, Option<i64>);
+
 /// The query of [`match_ingredients`]. The names are lowered once, outside the RLS table: the
 /// index on `(kind, name_lower)` then serves the search.
 const MATCH_SQL: &str = "SELECT m.id, m.name, m.manufacturer, m.total \
@@ -565,12 +568,11 @@ async fn match_ingredients<'a>(
 ) -> ApiResult<HashMap<(&'static str, &'a str), Match>> {
     let wanted: Vec<(&'static str, &'a str)> = wanted.into_iter().collect();
     let (kinds, names): (Vec<&str>, Vec<&str>) = wanted.iter().copied().unzip();
-    let rows: Vec<(Option<Uuid>, Option<String>, Option<String>, Option<i64>)> =
-        sqlx::query_as(MATCH_SQL)
-            .bind(&kinds)
-            .bind(&names)
-            .fetch_all(tx)
-            .await?;
+    let rows: Vec<MatchRow> = sqlx::query_as(MATCH_SQL)
+        .bind(&kinds)
+        .bind(&names)
+        .fetch_all(tx)
+        .await?;
     Ok(wanted
         .into_iter()
         .zip(rows)
