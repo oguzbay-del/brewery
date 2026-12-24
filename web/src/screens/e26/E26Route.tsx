@@ -10,7 +10,7 @@ import {
   type ReportRun,
 } from './api';
 import { E26Screen, type E26Metric } from './E26Screen';
-import { e26Text } from './text';
+import { e26Text, e26Titles, type E26Titles } from './text';
 
 const POLL_MS = 2_000;
 const LIMIT_MS = 60_000;
@@ -64,7 +64,7 @@ function delay(signal: AbortSignal): Promise<void> {
   });
 }
 
-function widgets(value: ReportRun | undefined): E26Metric[] {
+function widgets(value: ReportRun | undefined, titles: E26Titles): E26Metric[] {
   if (value?.status !== 'done') return [];
   return (value.widgets ?? []).flatMap((widget) => {
     if (
@@ -87,7 +87,7 @@ function widgets(value: ReportRun | undefined): E26Metric[] {
     return [
       {
         id: widget.id,
-        label: widget.title,
+        label: titles.report(widget.id, widget.title),
         value: String(widget.value),
         unit: 'unit' in widget && typeof widget.unit === 'string' ? widget.unit : undefined,
       },
@@ -95,7 +95,7 @@ function widgets(value: ReportRun | undefined): E26Metric[] {
   });
 }
 
-function breakdowns(run?: ReportRun) {
+function breakdowns(run: ReportRun | undefined, titles: E26Titles) {
   if (run?.status !== 'done') return [];
   return (run.widgets ?? []).flatMap((widget) => {
     if (
@@ -122,9 +122,17 @@ function breakdowns(run?: ReportRun) {
         !Number.isFinite(item.count)
       )
         return [];
-      return [{ status: item.status, count: item.count }];
+      return [
+        {
+          code: item.status,
+          label: titles.batchStatus(item.status),
+          count: item.count,
+        },
+      ];
     });
-    return items.length ? [{ id: widget.id, title: widget.title, items }] : [];
+    return items.length
+      ? [{ id: widget.id, title: titles.report(widget.id, widget.title), items }]
+      : [];
   });
 }
 
@@ -144,6 +152,7 @@ export function E26Route({ workspaceId }: { workspaceId: string }) {
 
 function E26RouteContent({ workspaceId }: { workspaceId: string }) {
   const text = e26Text();
+  const titles = e26Titles();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [period, setPeriod] = useState<Period>('today');
@@ -298,7 +307,7 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
       ? states[current.status as keyof typeof states]
       : undefined;
   const download = downloadUrl(current);
-  const breakdown = breakdowns(current);
+  const breakdown = breakdowns(current, titles);
   return (
     <>
       <E26Screen
@@ -313,13 +322,15 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
                 : text.regulatoryAction,
         }}
         state={load.kind}
-        metrics={widgets(current)}
+        metrics={widgets(current, titles)}
         reports={
           run && current?.status === 'done'
             ? [
                 {
                   id: current.id,
-                  name: definition?.title ?? text.regulatoryTitle,
+                  name: definition
+                    ? titles.report(definition.id, definition.title)
+                    : text.regulatoryTitle,
                   period: `${run.dates.from} – ${run.dates.to}`,
                   status: text.done,
                   updatedAt: current.created_at,
@@ -384,8 +395,8 @@ function E26RouteContent({ workspaceId }: { workspaceId: string }) {
               <h3>{widget.title}</h3>
               <ul>
                 {widget.items.map((item) => (
-                  <li key={item.status}>
-                    {item.status}: {item.count}
+                  <li key={item.code}>
+                    {item.label}: {item.count}
                   </li>
                 ))}
               </ul>

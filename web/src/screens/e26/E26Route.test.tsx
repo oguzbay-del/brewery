@@ -9,7 +9,7 @@ import {
   type ReportRun,
 } from './api';
 import { E26Route } from './E26Route';
-import { e26Text } from './text';
+import { e26Text, e26Titles } from './text';
 
 vi.mock('./api');
 const list = vi.mocked(listReportDefinitions);
@@ -105,7 +105,7 @@ describe('E26Route', () => {
     });
     expect(read).toHaveBeenCalledTimes(2);
     expect(screen.getByText('Batches')).toBeVisible();
-    expect(screen.getByText('fermenting: 2')).toBeVisible();
+    expect(screen.getByText('Fermenting: 2')).toBeVisible();
     expect(screen.getByRole('link', { name: text.download })).toHaveAttribute(
       'href',
       done.download?.url,
@@ -226,5 +226,54 @@ describe('E26Route', () => {
     expect(create.mock.calls[0]?.[2]?.idempotencyKey).toBe(
       create.mock.calls[1]?.[2]?.idempotencyKey,
     );
+  });
+
+  it('shows the Turkish name of each known report and widget id', () => {
+    const tr = e26Titles('tr');
+    expect(tr.report('production-summary', 'server')).toBe('Üretim özeti');
+    expect(tr.report('batch_count', 'server')).toBe('Parti sayısı');
+    expect(tr.report('total_volume_l', 'server')).toBe('Toplam hacim');
+    expect(tr.report('status_counts', 'server')).toBe('Duruma göre partiler');
+    const en = e26Titles('en');
+    expect(en.report('production-summary', 'server')).toBe('Production summary');
+    expect(en.report('batch_count', 'server')).toBe('Batches');
+    expect(en.report('total_volume_l', 'server')).toBe('Volume');
+    expect(en.report('status_counts', 'server')).toBe('Batches by status');
+  });
+
+  it('shows the server title for an id that has no local name', async () => {
+    expect(e26Titles('tr').report('mystery_widget', 'Server title')).toBe('Server title');
+    expect(e26Titles('en').report('mystery_widget', 'Server title')).toBe('Server title');
+    list.mockResolvedValue(definitions);
+    create.mockResolvedValueOnce({
+      ...done,
+      widgets: [
+        { id: 'mystery_widget', kind: 'metric', title: 'Server metric', value: 1 },
+        {
+          id: 'status_counts',
+          kind: 'breakdown',
+          title: 'Batches by status',
+          items: [{ status: 'mystery_status', count: 4 }],
+        },
+      ],
+    });
+    render(<E26Route workspaceId="w" />);
+    fireEvent.click(await screen.findByRole('button', { name: text.regulatoryAction }));
+    expect(await screen.findByText('Server metric')).toBeVisible();
+    expect(screen.getByText('Batches by status')).toBeVisible();
+    expect(screen.getByText('mystery_status: 4')).toBeVisible();
+  });
+
+  it('shows the Turkish name of each known batch status and keeps an unknown code', () => {
+    const tr = e26Titles('tr');
+    expect(tr.batchStatus('planned')).toBe('Planlı');
+    expect(tr.batchStatus('brewing')).toBe('Demlemede');
+    expect(tr.batchStatus('fermenting')).toBe('Fermantasyonda');
+    expect(tr.batchStatus('conditioning')).toBe('Olgunlaşmada');
+    expect(tr.batchStatus('packaging')).toBe('Paketlemede');
+    expect(tr.batchStatus('completed')).toBe('Tamamlandı');
+    expect(tr.batchStatus('cancelled')).toBe('İptal');
+    expect(tr.batchStatus('mystery_status')).toBe('mystery_status');
+    expect(e26Titles('en').batchStatus('fermenting')).toBe('Fermenting');
   });
 });

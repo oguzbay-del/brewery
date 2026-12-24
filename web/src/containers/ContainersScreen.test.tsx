@@ -4,11 +4,12 @@ import App from '../App';
 
 const workspaceId = '12345678-1234-4234-8234-123456789abc';
 const kegId = '22222222-2222-4222-8222-222222222222';
+const packageTypeId = '33333333-3333-4333-8333-333333333333';
 
 const container = {
   id: kegId,
   serial_number: 'KEG-0001',
-  package_type_id: '33333333-3333-4333-8333-333333333333',
+  package_type_id: packageTypeId,
   package_type_name: 'Keg 30 L',
   package_kind: 'keg',
   volume_l: 30,
@@ -17,6 +18,8 @@ const container = {
   created_at: '2026-11-01T10:00:00Z',
   updated_at: '2026-11-02T10:00:00Z',
 };
+
+const packageType = { id: packageTypeId, name: 'Keg 30 L' };
 
 const list = {
   items: [container],
@@ -68,12 +71,14 @@ interface ApiOptions {
   labels?: () => Response;
   containers?: () => Response | Promise<Response>;
   scan?: () => Response | Promise<Response>;
+  packageTypes?: () => Response | Promise<Response>;
+  create?: (init?: RequestInit) => Response | Promise<Response>;
+  retire?: (init?: RequestInit) => Response | Promise<Response>;
 }
 
 function stubApi(options: ApiOptions = {}) {
   const production = options.production ?? { enabled: true, read_only: false };
   const fetchMock = vi.fn((url: string, init?: RequestInit) => {
-    void init;
     if (url.includes('/v1/me/session')) {
       return Promise.resolve(json({ workspaces: [{ id: workspaceId }] }));
     }
@@ -90,7 +95,13 @@ function stubApi(options: ApiOptions = {}) {
       return Promise.resolve(options.scan?.() ?? json(scanResult));
     }
     if (url.includes('/package-types')) {
-      return Promise.resolve(json({ items: [] }));
+      return Promise.resolve(options.packageTypes?.() ?? json({ items: [] }));
+    }
+    if (url.includes('/retire')) {
+      return Promise.resolve(options.retire?.(init) ?? json(container));
+    }
+    if (url.includes('/containers') && init?.method === 'POST') {
+      return Promise.resolve(options.create?.(init) ?? json({ items: [] }));
     }
     if (url.includes(`/containers/${kegId}`)) return Promise.resolve(json(detail));
     if (url.includes('/containers')) {
@@ -129,6 +140,39 @@ describe('containers screen', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Kegs' })).toBeInTheDocument();
   });
 
+  it('shows the empty state when there is no keg', async () => {
+    stubApi({ containers: () => json({ ...list, items: [] }) });
+    render(<App />);
+    expect(await screen.findByText('No kegs yet')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Dirty\s*2/ })).toBeInTheDocument();
+  });
+
+  it('filters the keg list by status through the API', async () => {
+    const dirtyKeg = {
+      ...container,
+      id: '77777777-7777-4777-8777-777777777777',
+      serial_number: 'KEG-0007',
+      status: 'dirty',
+    };
+    let containerRequests = 0;
+    const fetchMock = stubApi({
+      containers: () => {
+        containerRequests += 1;
+        return json(containerRequests === 1 ? list : { ...list, items: [dirtyKeg] });
+      },
+    });
+    render(<App />);
+    await screen.findByRole('button', { name: 'KEG-0001' });
+
+    fireEvent.click(screen.getByRole('button', { name: /Dirty\s*2/ }));
+
+    expect(await screen.findByRole('button', { name: 'KEG-0007' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'KEG-0001' })).not.toBeInTheDocument();
+    expect(
+      fetchMock.mock.calls.some(([url]) => String(url).includes('/containers?status=dirty')),
+    ).toBe(true);
+  });
+
   it('shows the detail with the event log', async () => {
     stubApi();
     render(<App />);
@@ -142,6 +186,43 @@ describe('containers screen', () => {
       'href',
       expect.stringMatching(/^#\/containers\/[^/]+\/label$/),
     );
+  });
+
+  it('retires a keg with a note', async () => {
+    const fetchMock = stubApi();
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'KEG-0001' }));
+    const section = await screen.findByRole('region', { name: 'Keg detail' });
+    const note = await within(section).findByRole('textbox');
+    const retireForm = section.querySelector<HTMLElement>('.containers__retire');
+    expect(retireForm).not.toBeNull();
+
+    fireEvent.change(note, { target: { value: '  Dented bottom  ' } });
+    fireEvent.click(within(retireForm!).getByRole('button'));
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(([url]) => String(url).includes('/retire'));
+      expect(call).toBeDefined();
+      expect(String(call?.[0])).toContain(`/containers/${kegId}/retire`);
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({ note: 'Dented bottom' });
+    });
+  });
+
+  it('keeps the typed retire note when the API refuses the request', async () => {
+    stubApi({ retire: () => json({ code: 'internal', status: 500, title: 'x', type: 'x' }, 500) });
+    render(<App />);
+    fireEvent.click(await screen.findByRole('button', { name: 'KEG-0001' }));
+    const section = await screen.findByRole('region', { name: 'Keg detail' });
+    const note = await within(section).findByRole('textbox');
+    const retireForm = section.querySelector<HTMLElement>('.containers__retire');
+    expect(retireForm).not.toBeNull();
+
+    fireEvent.change(note, { target: { value: 'Dented bottom' } });
+    fireEvent.click(within(retireForm!).getByRole('button'));
+
+    expect(await within(retireForm!).findByRole('alert')).toBeInTheDocument();
+    expect(note).toHaveValue('Dented bottom');
+    expect(within(retireForm!).getByRole('button')).toBeInTheDocument();
   });
 
   it('removes the previous filter result while the next filter loads', async () => {
@@ -280,6 +361,36 @@ describe('containers screen', () => {
       const init = call?.[1];
       expect(JSON.parse(String(init?.body))).toEqual({
         targets: [{ kind: 'container', id: kegId }],
+      });
+    });
+  });
+
+  it('sends the create form values in the create request body', async () => {
+    vi.stubGlobal('crypto', { randomUUID: () => '00000000-0000-4000-8000-000000000000' });
+    const fetchMock = stubApi({
+      packageTypes: () => json({ items: [packageType] }),
+      create: () => json({ items: [container] }),
+    });
+    render(<App />);
+    await screen.findByRole('button', { name: 'KEG-0001' });
+    const createForm = screen.getByRole('region', { name: 'Add kegs' });
+    await waitFor(() =>
+      expect(within(createForm).getByRole('combobox')).toHaveValue(packageTypeId),
+    );
+
+    fireEvent.change(within(createForm).getByRole('textbox'), { target: { value: 'KEG-B' } });
+    fireEvent.change(within(createForm).getByRole('spinbutton'), { target: { value: '2' } });
+    fireEvent.click(within(createForm).getByRole('button'));
+
+    await waitFor(() => {
+      const call = fetchMock.mock.calls.find(
+        ([url, init]) => String(url).endsWith('/containers') && init?.method === 'POST',
+      );
+      expect(call).toBeDefined();
+      expect(JSON.parse(String(call?.[1]?.body))).toEqual({
+        package_type_id: packageTypeId,
+        prefix: 'KEG-B',
+        count: 2,
       });
     });
   });
