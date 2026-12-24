@@ -505,3 +505,44 @@ async fn an_old_value_raises_no_alert_on_a_later_event(pool: PgPool) {
     manual("sg", 1.030).await;
     assert!(s.alerts().await > 0);
 }
+
+/// Sends `count` readings, one per minute, the last 3 minutes ago, then places the batch. Returns
+/// for each measurement event whether it is a backfill.
+async fn apply_recent_readings(s: &Setup, count: i64) -> Vec<bool> {
+    let batch = s.batch().await;
+    let (fv1, device) = s.vessel("FV1").await;
+    s.alert_rule().await;
+    let start = Utc::now() - Duration::minutes(count + 2);
+    for n in 0..count {
+        s.send(&device, 1.050, start + Duration::minutes(n)).await;
+    }
+    s.pump().await;
+    s.place(fv1, batch, start - Duration::minutes(1)).await;
+    s.pump().await;
+    assert_eq!(s.held().await, 0);
+    sqlx::query_scalar(
+        "SELECT COALESCE((payload #>> '{data,backfill}')::boolean, false) FROM outbox
+         WHERE topic = 'batch.measurement_added' ORDER BY id",
+    )
+    .fetch_all(&s.w.pool)
+    .await
+    .unwrap()
+}
+
+/// A value that a later pass replaces raises no alert: only the last pass is live (#1955).
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn only_the_last_pass_can_raise_an_alert(pool: PgPool) {
+    let s = setup(&pool).await;
+    let marks = apply_recent_readings(&s, devices::held::PASS_LIMIT + 5).await;
+    assert_eq!(marks, [true, false]);
+    assert!(s.alerts().await > 0);
+}
+
+/// Exactly one full pass is the last pass: the alert is not lost (#1955).
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn one_full_pass_raises_its_alert(pool: PgPool) {
+    let s = setup(&pool).await;
+    let marks = apply_recent_readings(&s, devices::held::PASS_LIMIT).await;
+    assert_eq!(marks, [false]);
+    assert!(s.alerts().await > 0);
+}

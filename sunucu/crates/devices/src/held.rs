@@ -35,7 +35,7 @@ pub const OCCUPANCY_TOPIC: &str = "vessel.occupancy_recorded";
 pub const VESSEL_ENTITY: &str = "vessel";
 /// Durable name of the worker consumer.
 pub const CONSUMER_NAME: &str = "device-held-readings";
-/// Held readings that one transaction applies. A full pass queues the event again.
+/// Held readings that one transaction applies. When more remain, the pass queues the event again.
 pub const PASS_LIMIT: i64 = 200;
 /// When the newest written value of a batch is older than this, its event is a backfill
 /// ([`events::BACKFILL_KEY`]) and raises no alert.
@@ -139,6 +139,18 @@ struct HeldRow {
     batch_open: bool,
 }
 
+/// The held readings of vessel `$2` in workspace `$1` that a batch can take now.
+const APPLICABLE: &str = "external_events e
+         JOIN vessel_occupancies o ON o.workspace_id = e.held_workspace_id
+              AND o.vessel_id = e.held_vessel_id AND o.status = 'actual'
+              AND o.deleted_at IS NULL AND o.period @> e.held_measured_at
+         JOIN batches b ON b.workspace_id = o.workspace_id AND b.id = o.batch_id
+              AND b.deleted_at IS NULL
+              AND (b.stage NOT IN ('completed', 'cancelled')
+                   OR e.held_measured_at < b.completed_at)
+         WHERE e.held_workspace_id = $1 AND e.held_vessel_id = $2
+           AND e.processed_at IS NULL AND e.payload_cleared_at IS NULL";
+
 /// Gives at most [`PASS_LIMIT`] held readings of the vessel to their batches. Returns the number
 /// of measurements it wrote. A reading with no batch at its time stays held.
 ///
@@ -155,23 +167,14 @@ pub async fn apply_held(
     db::set_workspace_id(tx, workspace_id)
         .await
         .map_err(|e| HandlerError::Retry(e.to_string()))?;
-    let rows: Vec<HeldRow> = sqlx::query_as(
+    let rows: Vec<HeldRow> = sqlx::query_as(sqlx::AssertSqlSafe(format!(
         "SELECT e.id, e.payload, e.held_measured_at AS measured_at, o.batch_id,
                 b.version AS batch_version,
                 b.stage NOT IN ('completed', 'cancelled') AS batch_open
-         FROM external_events e
-         JOIN vessel_occupancies o ON o.workspace_id = e.held_workspace_id
-              AND o.vessel_id = e.held_vessel_id AND o.status = 'actual'
-              AND o.deleted_at IS NULL AND o.period @> e.held_measured_at
-         JOIN batches b ON b.workspace_id = o.workspace_id AND b.id = o.batch_id
-              AND b.deleted_at IS NULL
-              AND (b.stage NOT IN ('completed', 'cancelled')
-                   OR e.held_measured_at < b.completed_at)
-         WHERE e.held_workspace_id = $1 AND e.held_vessel_id = $2
-           AND e.processed_at IS NULL AND e.payload_cleared_at IS NULL
+         FROM {APPLICABLE}
          ORDER BY e.held_measured_at, e.id LIMIT $3
-         FOR UPDATE OF e",
-    )
+         FOR UPDATE OF e"
+    )))
     .bind(workspace_id)
     .bind(vessel_id)
     .bind(PASS_LIMIT)
@@ -234,12 +237,24 @@ pub async fn apply_held(
     .execute(&mut *tx)
     .await
     .map_err(dberr)?;
+    // The batches that a later pass still gives readings to.
+    let remaining: BTreeSet<Uuid> = sqlx::query_scalar::<_, Uuid>(sqlx::AssertSqlSafe(format!(
+        "SELECT DISTINCT o.batch_id FROM {APPLICABLE}"
+    )))
+    .bind(workspace_id)
+    .bind(vessel_id)
+    .fetch_all(&mut *tx)
+    .await
+    .map_err(dberr)?
+    .into_iter()
+    .collect();
     for (batch_id, (version, count, newest)) in added {
-        // Old values must not fire an alert; a value of a few minutes ago must.
-        let backfill = Utc::now() - newest > BACKFILL_AFTER;
+        // Old values must not fire an alert; a value of a few minutes ago must. A value that a
+        // later pass replaces is not the present state: the last pass decides.
+        let backfill = remaining.contains(&batch_id) || Utc::now() - newest > BACKFILL_AFTER;
         enqueue_added(tx, workspace_id, batch_id, version, count, backfill).await?;
     }
-    if i64::try_from(rows.len()).is_ok_and(|n| n >= PASS_LIMIT) {
+    if !remaining.is_empty() {
         enqueue_occupancy(tx, workspace_id, vessel_id)
             .await
             .map_err(|e| HandlerError::Retry(e.to_string()))?;
