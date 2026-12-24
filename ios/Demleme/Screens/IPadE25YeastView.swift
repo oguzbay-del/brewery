@@ -154,7 +154,7 @@ private struct IPadE25YeastCreateSheet: View {
     }
 
     private static func number(_ text: String) -> Double? {
-        Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
+        DailyInput.amount(text)
     }
 
     private var draft: YeastHarvestCreateRequest? {

@@ -2,7 +2,7 @@ import Foundation
 
 /// Text of the recipe editor and reader. Catalog keys (`recipe_reader.*`, `recipe_draft.*`) are
 /// used where the catalog has the text. The other keys use `recipe_editor.<key>` with the table
-/// below as the fallback until the catalog has them.
+/// below as the fallback for a missing key.
 enum RecipeEditorText {
     static func catalog(_ key: String, _ values: [String: String] = [:], locale: KatalogLocale = .device) -> String {
         UiText.text(key, values, locale: locale)

@@ -7,21 +7,28 @@ enum PhoneE16RefractometerMode: String, CaseIterable, Identifiable, Sendable {
     var id: String { rawValue }
 
     var title: String {
-        switch self {
-        case .unfermented:
-            return "Unfermented"
-        case .fermenting:
-            return "Fermenting"
-        }
+        PhoneE16Text.modeTitle(self)
+    }
+}
+
+enum PhoneE16GravityUnit: String, CaseIterable, Identifiable, Sendable {
+    case sg
+    case plato
+    case brix
+
+    var id: String { rawValue }
+
+    var title: String {
+        PhoneE16Text.unitTitle(self)
     }
 }
 
 enum PhoneE16ToolRequest: Equatable, Sendable {
-    case refractometerUnfermented(originalGravity: String, finalGravity: String)
-    case refractometerFermenting(originalGravity: String, currentGravity: String)
-    case carbonation(temperatureC: String, pressureKpa: String)
-    case dilution(gravity: String, volumeL: String, targetGravity: String)
-    case gravityConvert(plato: String)
+    case refractometerUnfermented(brix: String)
+    case refractometerFermenting(originalGravity: String, currentBrix: String)
+    case carbonation(volume: String, co2: String, temperature: String)
+    case dilution(volume: String, gravity: String, addedVolume: String)
+    case gravityConvert(reading: String, fromUnit: String, toUnit: String)
 
     var action: PhoneCompactAction {
         PhoneCompactAction(
@@ -48,16 +55,7 @@ enum PhoneE16ToolRequest: Equatable, Sendable {
     }
 
     private var actionTitle: String {
-        switch self {
-        case .refractometerUnfermented, .refractometerFermenting:
-            return "Calculate with refractometer"
-        case .carbonation:
-            return "Calculate carbonation"
-        case .dilution:
-            return "Calculate dilution"
-        case .gravityConvert:
-            return "Convert gravity"
-        }
+        PhoneE16Text.actionTitle(for: self)
     }
 
     private var actionSystemImage: String? {
@@ -87,14 +85,18 @@ struct PhoneE16CompactView: View {
     let perform: (PhoneE16ToolRequest) -> Void
 
     @State private var refractometerMode: PhoneE16RefractometerMode = .unfermented
+    @State private var refractometerBrix = ""
     @State private var originalGravity = ""
-    @State private var finalGravity = ""
+    @State private var currentBrix = ""
+    @State private var carbonationVolumeL = ""
+    @State private var co2 = ""
     @State private var temperatureC = ""
-    @State private var pressureKpa = ""
-    @State private var gravity = ""
-    @State private var volumeL = ""
-    @State private var targetGravity = ""
-    @State private var plato = ""
+    @State private var dilutionVolumeL = ""
+    @State private var dilutionGravity = ""
+    @State private var addedVolume = ""
+    @State private var convertReading = ""
+    @State private var convertFromUnit: PhoneE16GravityUnit = .sg
+    @State private var convertToUnit: PhoneE16GravityUnit = .plato
 
     var body: some View {
         ScrollView {
@@ -110,14 +112,16 @@ struct PhoneE16CompactView: View {
         .background(DemlemeColor.bg.ignoresSafeArea())
         .accessibilityIdentifier("phone.e16.screen")
     }
+}
 
+extension PhoneE16CompactView {
     private var refractometerForm: some View {
         toolCard(
-            title: "Refractometer",
+            title: PhoneE16Text.refractometerTitle,
             systemImage: "drop",
             identifier: "refractometer"
         ) {
-            Picker("Mode", selection: $refractometerMode) {
+            Picker(PhoneE16Text.modeLabel, selection: $refractometerMode) {
                 ForEach(PhoneE16RefractometerMode.allCases) { mode in
                     Text(mode.title).tag(mode)
                 }
@@ -125,84 +129,117 @@ struct PhoneE16CompactView: View {
             .pickerStyle(.segmented)
             .accessibilityIdentifier("phone.e16.refractometer.mode")
 
-            decimalField(
-                "Original gravity",
-                text: $originalGravity,
-                identifier: "original_gravity"
-            )
-            decimalField(
-                refractometerMode == .unfermented ? "Final gravity" : "Current gravity",
-                text: $finalGravity,
-                identifier: "final_gravity"
-            )
+            if refractometerMode == .unfermented {
+                decimalField(
+                    PhoneE16Text.brixLabel,
+                    text: $refractometerBrix,
+                    identifier: "brix"
+                )
+            } else {
+                decimalField(
+                    PhoneE16Text.originalGravityLabel,
+                    text: $originalGravity,
+                    identifier: "original_gravity"
+                )
+                decimalField(
+                    PhoneE16Text.currentBrixLabel,
+                    text: $currentBrix,
+                    identifier: "current_brix"
+                )
+            }
 
             Button {
-                let request: PhoneE16ToolRequest
-                switch refractometerMode {
-                case .unfermented:
-                    request = .refractometerUnfermented(
-                        originalGravity: originalGravity,
-                        finalGravity: finalGravity
-                    )
-                case .fermenting:
-                    request = .refractometerFermenting(
-                        originalGravity: originalGravity,
-                        currentGravity: finalGravity
-                    )
-                }
-                perform(request)
+                perform(refractometerRequest)
             } label: {
-                Label("Calculate", systemImage: "function")
+                Label(PhoneE16Text.calculateTitle, systemImage: "function")
             }
             .buttonStyle(.gristoraPrimary)
             .accessibilityIdentifier("phone.e16.refractometer.calculate")
         }
     }
 
+    private var refractometerRequest: PhoneE16ToolRequest {
+        switch refractometerMode {
+        case .unfermented:
+            return .refractometerUnfermented(brix: refractometerBrix)
+        case .fermenting:
+            return .refractometerFermenting(
+                originalGravity: originalGravity,
+                currentBrix: currentBrix
+            )
+        }
+    }
+
     private var carbonationForm: some View {
         toolCard(
-            title: "Carbonation",
+            title: PhoneE16Text.carbonationTitle,
             systemImage: "bubbles.and.sparkles",
             identifier: "carbonation"
         ) {
-            decimalField("Temperature (C)", text: $temperatureC, identifier: "temperature")
-            decimalField("Pressure (kPa)", text: $pressureKpa, identifier: "pressure")
-
+            decimalField(
+                PhoneE16Text.volumeLabel,
+                text: $carbonationVolumeL,
+                identifier: "volume"
+            )
+            decimalField(
+                PhoneE16Text.co2Label,
+                text: $co2,
+                identifier: "co2"
+            )
+            decimalField(
+                PhoneE16Text.temperatureLabel,
+                text: $temperatureC,
+                identifier: "temperature"
+            )
             Button {
                 perform(
                     .carbonation(
-                        temperatureC: temperatureC,
-                        pressureKpa: pressureKpa
+                        volume: carbonationVolumeL,
+                        co2: co2,
+                        temperature: temperatureC
                     )
                 )
             } label: {
-                Label("Calculate", systemImage: "function")
+                Label(PhoneE16Text.calculateTitle, systemImage: "function")
             }
             .buttonStyle(.gristoraPrimary)
             .accessibilityIdentifier("phone.e16.carbonation.calculate")
         }
     }
+}
 
+extension PhoneE16CompactView {
     private var dilutionForm: some View {
         toolCard(
-            title: "Dilution",
+            title: PhoneE16Text.dilutionTitle,
             systemImage: "arrow.down.right.and.arrow.up.left",
             identifier: "dilution"
         ) {
-            decimalField("Gravity", text: $gravity, identifier: "gravity")
-            decimalField("Volume (L)", text: $volumeL, identifier: "volume")
-            decimalField("Target gravity", text: $targetGravity, identifier: "target_gravity")
-
+            decimalField(
+                PhoneE16Text.volumeLabel,
+                text: $dilutionVolumeL,
+                identifier: "volume"
+            )
+            decimalField(
+                PhoneE16Text.gravityLabel,
+                text: $dilutionGravity,
+                identifier: "gravity"
+            )
+            decimalField(
+                PhoneE16Text.addedVolumeLabel,
+                text: $addedVolume,
+                identifier: "added_volume"
+            )
             Button {
                 perform(
                     .dilution(
-                        gravity: gravity,
-                        volumeL: volumeL,
-                        targetGravity: targetGravity
+                        volume: dilutionVolumeL,
+                        gravity: dilutionGravity,
+                        addedVolume: addedVolume
                     )
                 )
             } label: {
-                Label("Calculate", systemImage: "function")
+                Label(PhoneE16Text.calculateTitle, systemImage: "function")
             }
             .buttonStyle(.gristoraPrimary)
             .accessibilityIdentifier("phone.e16.dilution.calculate")
@@ -211,16 +248,39 @@ struct PhoneE16CompactView: View {
 
     private var gravityForm: some View {
         toolCard(
-            title: "Unit converter",
+            title: PhoneE16Text.gravityTitle,
             systemImage: "arrow.left.arrow.right",
             identifier: "gravity"
         ) {
-            decimalField("Plato", text: $plato, identifier: "plato")
-
+            decimalField(
+                PhoneE16Text.readingLabel,
+                text: $convertReading,
+                identifier: "reading"
+            )
+            Picker(PhoneE16Text.fromUnitLabel, selection: $convertFromUnit) {
+                ForEach(PhoneE16GravityUnit.allCases) { unit in
+                    Text(unit.title).tag(unit)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("phone.e16.gravity.from_unit")
+            Picker(PhoneE16Text.toUnitLabel, selection: $convertToUnit) {
+                ForEach(PhoneE16GravityUnit.allCases) { unit in
+                    Text(unit.title).tag(unit)
+                }
+            }
+            .pickerStyle(.menu)
+            .accessibilityIdentifier("phone.e16.gravity.to_unit")
             Button {
-                perform(.gravityConvert(plato: plato))
+                perform(
+                    .gravityConvert(
+                        reading: convertReading,
+                        fromUnit: convertFromUnit.rawValue,
+                        toUnit: convertToUnit.rawValue
+                    )
+                )
             } label: {
-                Label("Convert", systemImage: "function")
+                Label(PhoneE16Text.convertTitle, systemImage: "function")
             }
             .buttonStyle(.gristoraPrimary)
             .accessibilityIdentifier("phone.e16.gravity.calculate")
@@ -231,7 +291,7 @@ struct PhoneE16CompactView: View {
     private var resultSection: some View {
         if !results.isEmpty {
             VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
-                Text("Server result")
+                Text(PhoneE16Text.resultSectionTitle)
                     .font(.headline)
                     .accessibilityAddTraits(.isHeader)
 
@@ -248,7 +308,10 @@ struct PhoneE16CompactView: View {
             }
             .padding(DemlemeMetric.space4)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(DemlemeColor.card, in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd))
+            .background(
+                DemlemeColor.card,
+                in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd)
+            )
             .accessibilityIdentifier("phone.e16.result")
         }
     }
@@ -268,7 +331,10 @@ struct PhoneE16CompactView: View {
         }
         .padding(DemlemeMetric.space4)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(DemlemeColor.card, in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd))
+        .background(
+            DemlemeColor.card,
+            in: RoundedRectangle(cornerRadius: DemlemeMetric.radiusMd)
+        )
         .accessibilityIdentifier("phone.e16.tool.\(identifier)")
     }
 

@@ -44,7 +44,15 @@ final class BrewDayStore {
     private let activity: any BrewDayActivityShowing
     private let now: @Sendable () -> Date
     private let makeID: @Sendable () -> String
+    private let locale: Locale
     private var isSending = false
+    /// True when the handoff readings are saved but the batch did not move yet.
+    private var handoffReadingsSaved = false
+    @ObservationIgnored
+    private var handoffStamp = DraftIdentity<FermentationHandoffReadings, FermentationHandoffStamp>()
+    /// Readings that the server did not accept. A retry with the same value sends the same id.
+    @ObservationIgnored
+    private var unsavedReadings: [BrewDayMeasurementKind: BrewDayMeasurement] = [:]
 
     init(
         batchID: String,
@@ -53,7 +61,8 @@ final class BrewDayStore {
         alarms: any BrewDayAlarmScheduling = NoBrewDayAlarms(),
         activity: any BrewDayActivityShowing = NoBrewDayActivity(),
         now: @escaping @Sendable () -> Date = { Date() },
-        makeID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() }
+        makeID: @escaping @Sendable () -> String = { UUID().uuidString.lowercased() },
+        locale: Locale = .current
     ) {
         self.batchID = batchID
         self.service = service
@@ -62,6 +71,7 @@ final class BrewDayStore {
         self.activity = activity
         self.now = now
         self.makeID = makeID
+        self.locale = locale
     }
 
     /// The running step, else the first pending step.
@@ -120,23 +130,42 @@ final class BrewDayStore {
         await updateReminders()
     }
 
+    /// Saves the handoff readings and moves the batch to fermentation. A retry after a failed
+    /// transition moves the batch without saving the readings again.
+    func handoff(readings: FermentationHandoffReadings) async throws {
+        if handoffReadingsSaved {
+            do {
+                try await service.moveToFermentation(batchID: batchID)
+                handoffReadingsSaved = false
+            } catch {
+                throw FermentationHandoffTransitionError()
+            }
+            return
+        }
+        let stamp = handoffStamp.identity(for: readings) {
+            FermentationHandoffStamp(gravityID: makeID(), volumeID: makeID(), measuredAt: now())
+        }
+        do {
+            try await service.handoff(batchID: batchID, readings: readings, stamp: stamp)
+            handoffStamp.clear()
+            handoffReadingsSaved = false
+        } catch let error as FermentationHandoffTransitionError {
+            handoffReadingsSaved = true
+            throw error
+        }
+    }
+
     /// Records a reading. `text` accepts a comma or a point as the decimal mark.
     /// Returns `true` when the reading is stored or waits for the connection.
     @discardableResult
     func record(_ kind: BrewDayMeasurementKind, text: String) async -> Bool {
-        guard let value = Self.number(text) else {
+        // A volume is an amount ("1,000" is not one litre); "1.050" is a gravity.
+        guard let value = kind == .volume ? DailyInput.amount(text, locale: locale) : Self.number(text) else {
             notice = .invalidValue
             return false
         }
-        let date = now()
-        let packageID = dayPackage?.isUsable(at: date) == true ? dayPackage?.id : nil
-        let measurement = BrewDayMeasurement(
-            id: makeID(),
-            kind: kind,
-            value: value,
-            measuredAt: date,
-            packageID: packageID
-        )
+        let measurement = reading(kind, value: value)
+        unsavedReadings[kind] = nil
         notice = nil
         if !pending.isEmpty { await sendPending() }
         if !pending.isEmpty {
@@ -154,21 +183,24 @@ final class BrewDayStore {
                 recorded.insert(measurement, at: 0)
                 return true
             }
+            unsavedReadings[kind] = measurement
             notice = APIError.unwrap(error)?.status == 403 ? .readOnly : .measurementFailed
             return false
         }
     }
 
-    /// Sends the waiting writes in order. It stops at the first lost connection.
+    /// Sends the waiting writes in order. It stops at the first write that can succeed later.
     func sendPending() async {
         guard !isSending else { return }
         isSending = true
         defer { isSending = false }
-        while let write = pending.first {
+        // The token of another user must not send the writes of this user.
+        while let write = pending.first, local.isCurrentUser {
             do {
                 try await send(write)
             } catch {
-                if BrewDayConnection.isOffline(error) { return }
+                // A lost connection, a closed session or a busy server: the write waits.
+                guard APIError.isFinalRefusal(error) else { return }
                 // The server refused the write; a repeat cannot succeed.
                 if case .measurement = write { notice = .measurementFailed } else { notice = .stepFailed }
             }
@@ -186,6 +218,24 @@ final class BrewDayStore {
 }
 
 private extension BrewDayStore {
+    /// The longest time after the first try in which the same value counts as a retry.
+    static var retryWindow: TimeInterval { 120 }
+
+    /// The reading to send. A retry keeps the id and the time of the unsaved reading.
+    func reading(_ kind: BrewDayMeasurementKind, value: Double) -> BrewDayMeasurement {
+        let date = now()
+        let unsaved = unsavedReadings[kind].flatMap {
+            $0.value == value && date.timeIntervalSince($0.measuredAt) <= Self.retryWindow ? $0 : nil
+        }
+        return BrewDayMeasurement(
+            id: unsaved?.id ?? makeID(),
+            kind: kind,
+            value: value,
+            measuredAt: unsaved?.measuredAt ?? date,
+            packageID: dayPackage?.isUsable(at: date) == true ? dayPackage?.id : nil
+        )
+    }
+
     func loadPackage() async -> BrewDayPackage? {
         let latest = try? await service.latestPackage(batchID: batchID)
         if let latest, latest.isUsable(at: now()) { return latest }
@@ -332,11 +382,20 @@ extension BrewDayStore {
             state: timer(for: step),
             now: date
         )
-        .filter { $0.dueAt.timeIntervalSince(date) > -60 }
+        .filter { $0.dueAt.timeIntervalSince(date) > -60 && timer(for: step)?.addedIDs?.contains($0.id) != true }
     }
 
     func nextAddition(at date: Date) -> BrewDayAddition? {
         additions(at: date).first
+    }
+
+    /// Confirms one addition of the running step: its card and alarm go. The step stays open.
+    func markAdded(_ addition: BrewDayAddition) async {
+        guard let step = runningStep else { return }
+        var current = timer(for: step) ?? BrewDayTimerState(stepID: step.id)
+        current.addedIDs = (current.addedIDs ?? []).union([addition.id])
+        saveTimer(current)
+        await updateReminders()
     }
 
     func pause() async {
@@ -368,6 +427,8 @@ extension BrewDayStore {
     /// Schedules the alarms of the running step again: its end and the additions to come.
     /// A paused timer has no alarms.
     func updateReminders() async {
+        // The session ended: `BrewDaySessionEnd` removed the reminders; do not add them again.
+        guard local.isCurrentUser else { return }
         if let current = timerState, current.stepID != runningStep?.id {
             saveTimer(nil)
         }

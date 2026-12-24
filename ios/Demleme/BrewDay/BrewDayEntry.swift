@@ -32,6 +32,8 @@ struct BrewDayEntry<Detail: View>: View {
                             }
                         }
                 }
+                .onAppear { BrewDayPresence.batchID = batchID }
+                .onDisappear { BrewDayPresence.batchID = nil }
             }
     }
 

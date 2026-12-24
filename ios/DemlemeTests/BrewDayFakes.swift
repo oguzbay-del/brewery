@@ -9,9 +9,16 @@ actor FakeBrewDayService: BrewDayService {
     var created: BrewDayPackage?
     var offline = false
     var stepError: APIError?
+    var sendError: APIError?
+    var handoffError: FermentationHandoffTransitionError?
     private(set) var createCount = 0
     private(set) var stepCalls: [(change: BrewDayStepChange, version: Int?)] = []
     private(set) var sent: [[BrewDayMeasurement]] = []
+    /// Readings of the calls that failed with `sendError`.
+    private(set) var refused: [BrewDayMeasurement] = []
+    private(set) var handoffCalls: [(batchID: String, readings: FermentationHandoffReadings)] = []
+    private(set) var handoffStamps: [FermentationHandoffStamp] = []
+    private(set) var moveCalls: [String] = []
 
     init(steps: [BrewDayStep], latest: BrewDayPackage? = nil, created: BrewDayPackage? = nil) {
         stepsAnswer = steps
@@ -21,6 +28,8 @@ actor FakeBrewDayService: BrewDayService {
 
     func setOffline(_ value: Bool) { offline = value }
     func setStepError(_ error: APIError?) { stepError = error }
+    func setSendError(_ error: APIError?) { sendError = error }
+    func setHandoffError(_ error: FermentationHandoffTransitionError?) { handoffError = error }
 
     func steps(batchID _: String) async throws -> [BrewDayStep] {
         try checkConnection()
@@ -55,7 +64,28 @@ actor FakeBrewDayService: BrewDayService {
 
     func send(batchID _: String, measurements: [BrewDayMeasurement]) async throws {
         try checkConnection()
+        if let sendError {
+            refused.append(contentsOf: measurements)
+            throw sendError
+        }
         sent.append(measurements)
+    }
+
+    func handoff(
+        batchID: String,
+        readings: FermentationHandoffReadings,
+        stamp: FermentationHandoffStamp
+    ) async throws {
+        handoffStamps.append(stamp)
+        try checkConnection()
+        handoffCalls.append((batchID: batchID, readings: readings))
+        if let handoffError { throw handoffError }
+    }
+
+    func moveToFermentation(batchID: String) async throws {
+        try checkConnection()
+        moveCalls.append(batchID)
+        if let handoffError { throw handoffError }
     }
 
     private func checkConnection() throws {
@@ -103,6 +133,10 @@ actor FakeBrewDayAlarms: BrewDayAlarmScheduling {
         scheduled[batchID] = alarms
         calls += 1
     }
+
+    func removeAll() async {
+        scheduled = [:]
+    }
 }
 
 /// Keeps the last Live Activity content of each batch. `nil` means the activity ended.
@@ -111,6 +145,10 @@ actor FakeBrewDayActivity: BrewDayActivityShowing {
 
     func show(_ snapshot: BrewDayActivitySnapshot?, batchID: String) async {
         shown[batchID] = .some(snapshot)
+    }
+
+    func endAll() async {
+        shown = [:]
     }
 }
 

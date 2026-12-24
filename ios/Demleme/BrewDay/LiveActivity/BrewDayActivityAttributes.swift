@@ -22,4 +22,9 @@ struct BrewDayActivityAttributes: ActivityAttributes {
     var batchName: String
     /// "Next" in the user's language.
     var nextLabel: String
+
+    /// A tap on the activity opens the brew day of this batch (`DeepLink`).
+    var deepLinkURL: URL? {
+        URL(string: "gristora://brew-day/\(batchID)")
+    }
 }

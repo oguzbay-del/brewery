@@ -138,6 +138,13 @@ private struct SupportRequestDTO: Decodable {
     let updatedAt: Date
     let version: Int64
 
+    /// `.convertFromSnakeCase` gives `...Id`, so the `...ID` names need their converted form.
+    private enum CodingKeys: String, CodingKey {
+        case id, publicNumber, topic, title, status, relatedRecordKind, createdAt, updatedAt, version
+        case relatedRecordID = "relatedRecordId"
+        case previousRequestID = "previousRequestId"
+    }
+
     var value: SupportRequest {
         SupportRequest(
             id: id,

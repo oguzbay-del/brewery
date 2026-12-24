@@ -157,6 +157,7 @@ struct LiveIPadE01E10Service: IPadE01E10Service {
             let data = try await capture {
                 var query = Operations.measurement_list.Input.Query()
                 query.limit = 200
+                query.sort = "-measured_at"
                 let output = try await api.client.measurement_list(
                     .init(path: .init(workspace_id: workspaceID, id: recordID), query: query)
                 )

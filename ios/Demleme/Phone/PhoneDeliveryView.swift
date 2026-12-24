@@ -59,6 +59,7 @@ struct PhoneDeliveryView: View {
             .background(DemlemeColor.bg.ignoresSafeArea())
             .dynamicTypeSize(...DynamicTypeSize.accessibility5)
             .accessibilityIdentifier(route.screen.accessibilityIdentifier)
+            .newRetryDraft("stock_receive", "equipment_wizard")
             .task { await reload() }
     }
 

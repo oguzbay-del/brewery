@@ -7,6 +7,8 @@ enum IPadE16ToolsPhase: Equatable, Sendable {
     case empty
     case result(IPadToolResult)
     case permission(IPadScreenFailure)
+    /// The server rejected these request fields.
+    case invalid([String])
     case failed(IPadScreenFailure)
 }
 
@@ -37,19 +39,27 @@ final class IPadE16ToolsStore {
                 phase = .idle
                 return
             }
-            let failure: IPadScreenFailure
-            if let serviceError = error as? IPadE16ToolsServiceError,
-               serviceError == .noWorkspace {
-                failure = .noWorkspace
-            } else {
-                failure = IPadScreenFailure.from(error)
+            if case IPadE16ToolsServiceError.invalidFields(let fields) = error {
+                phase = .invalid(fields)
+                return
             }
-            switch failure {
-            case .signInRequired, .forbidden, .noWorkspace:
-                phase = .permission(failure)
-            case .unavailable, .request:
-                phase = .failed(failure)
-            }
+            phase = Self.phase(for: error)
+        }
+    }
+
+    private static func phase(for error: any Error) -> IPadE16ToolsPhase {
+        let failure: IPadScreenFailure
+        if let serviceError = error as? IPadE16ToolsServiceError,
+           serviceError == .noWorkspace {
+            failure = .noWorkspace
+        } else {
+            failure = IPadScreenFailure.from(error)
+        }
+        switch failure {
+        case .signInRequired, .forbidden, .noWorkspace:
+            return .permission(failure)
+        case .unavailable, .request:
+            return .failed(failure)
         }
     }
 
