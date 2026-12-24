@@ -103,6 +103,8 @@ final class PaperTransferStore {
 
     @ObservationIgnored private let service: any PaperTransferService
     @ObservationIgnored private let now: @Sendable () -> Date
+    /// The rows as they were filled from the server. A row that differs has unsaved input.
+    @ObservationIgnored private var filled: [String: PaperStepEdit] = [:]
 
     init(service: any PaperTransferService, batchID: String, now: @escaping @Sendable () -> Date = { Date() }) {
         self.service = service
@@ -121,21 +123,23 @@ final class PaperTransferStore {
             notice = .invalidRange
             return
         }
-        await write { try await service.save(batchID: batchID, step: step, edit: edit) }
+        await write(step.id) { try await service.save(batchID: batchID, step: step, edit: edit) }
     }
 
     func complete(_ step: BrewDayStep) async {
         guard step.isOpen else { return }
         let time = now()
-        await write { try await service.complete(batchID: batchID, step: step, at: time) }
+        await write(step.id) { try await service.complete(batchID: batchID, step: step, at: time) }
     }
 
-    /// Reads the steps and fills the edit rows. A failed read after a write keeps the old rows.
-    private func fetch() async {
+    /// Reads the steps and fills the edit rows; the `kept` rows stay as the user typed them.
+    /// A failed read after a write keeps the old rows.
+    private func fetch(keeping kept: [String: PaperStepEdit] = [:]) async {
         do {
             let steps = try await service.steps(batchID: batchID)
             let time = now()
-            edits = Dictionary(uniqueKeysWithValues: steps.map { ($0.id, PaperStepEdit(step: $0, now: time)) })
+            filled = Dictionary(uniqueKeysWithValues: steps.map { ($0.id, PaperStepEdit(step: $0, now: time)) })
+            edits = filled.merging(kept.filter { filled[$0.key] != nil }) { _, typed in typed }
             load = .ready(steps)
         } catch is CancellationError {
             return
@@ -145,18 +149,22 @@ final class PaperTransferStore {
         }
     }
 
-    private func write(_ operation: @MainActor () async throws -> BrewDayStep) async {
+    private func write(_ stepID: String, _ operation: @MainActor () async throws -> BrewDayStep) async {
         guard !isSaving, case let .ready(steps) = load else { return }
         isSaving = true
         defer { isSaving = false }
         notice = nil
         do {
             let saved = try await operation()
-            edits[saved.id] = PaperStepEdit(step: saved, now: now())
+            let row = PaperStepEdit(step: saved, now: now())
+            filled[saved.id] = row
+            edits[saved.id] = row
             load = .ready(steps.map { $0.id == saved.id ? saved : $0 })
         } catch {
             notice = .of(error)
-            if notice == .stale { await fetch() }
+            guard notice == .stale else { return }
+            // Only the stale step takes the server values; unsaved input of other steps stays.
+            await fetch(keeping: edits.filter { $0.key != stepID && $0.value != filled[$0.key] })
         }
     }
 }

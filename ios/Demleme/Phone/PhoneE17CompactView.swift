@@ -67,11 +67,8 @@ struct PhoneE17CompactView: View {
                 .accessibilityIdentifier("phone.e17.list.empty")
         case .failed(let message):
             VStack(alignment: .leading, spacing: 8) {
-                Text("Could not load ingredients")
-                    .font(.headline)
                 Text(message)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(.headline)
                 Button("Retry") {
                     Task { await load() }
                 }
@@ -97,7 +94,7 @@ struct PhoneE17CompactView: View {
             let ingredients = try await loader.listIngredients()
             state = ingredients.isEmpty ? .empty : .loaded(ingredients)
         } catch {
-            state = .failed(error.localizedDescription)
+            state = .failed(LoadFailureText.message(error))
         }
     }
 }
@@ -118,11 +115,8 @@ struct PhoneE17DetailView: View {
                     .accessibilityIdentifier("phone.e17.detail.loading")
             case .failed(let message):
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("Could not load ingredient")
-                        .font(.headline)
                     Text(message)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .font(.headline)
                     Button("Retry") {
                         Task { await load() }
                     }
@@ -156,7 +150,7 @@ struct PhoneE17DetailView: View {
         do {
             state = .loaded(try await loader.ingredient(id: ingredient.id))
         } catch {
-            state = .failed(error.localizedDescription)
+            state = .failed(LoadFailureText.message(error))
         }
     }
 }

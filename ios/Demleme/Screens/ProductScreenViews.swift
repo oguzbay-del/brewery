@@ -163,8 +163,7 @@ struct BatchStartScreen: View {
     }
 
     private var parsedTargetVolume: Double? {
-        guard let value = Double(targetVolume), value > 0 else { return nil }
-        return value
+        DailyInput.positiveNumber(targetVolume)
     }
 
     private var request: BatchStartRequest {
@@ -233,8 +232,7 @@ struct RecipeScaleScreen: View {
     }
 
     private var parsedTargetVolume: Double? {
-        guard let value = Double(targetVolume), value > 0 else { return nil }
-        return value
+        DailyInput.positiveNumber(targetVolume)
     }
 
     private func preview() async {

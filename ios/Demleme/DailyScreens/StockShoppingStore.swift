@@ -46,7 +46,7 @@ enum StockWrite: Equatable, Sendable {
 protocol StockShoppingService: Sendable {
     func load() async throws -> StockShopping
     func setChecked(_ checked: Bool, item: ShoppingRow) async throws -> ShoppingRow
-    func write(_ write: StockWrite) async throws
+    func write(_ write: StockWrite, idempotencyKey: String) async throws
 }
 
 /// `shopping_list`, `shopping_update`, `stock_totals` and `stock_lot_list`. A receipt and a count
@@ -108,14 +108,15 @@ struct LiveStockShoppingService: StockShoppingService {
         return row
     }
 
-    func write(_ write: StockWrite) async throws {
+    func write(_ write: StockWrite, idempotencyKey: String) async throws {
         let receiving = LiveIPadE31ReceivingService(api: api, workspace: workspace)
         switch write {
         case let .receive(ingredientID, unit, quantity, lotCode):
             let draft = ReceivingDraft(ingredientID: ingredientID, quantity: quantity, lotCode: lotCode, unit: unit)
-            _ = try await receiving.receive(draft)
+            _ = try await receiving.receive(draft, idempotencyKey: idempotencyKey)
         case let .count(lotID, quantity, reason):
-            _ = try await receiving.move(StockMoveDraft(lotID: lotID, countedQuantity: quantity, reason: reason))
+            let draft = StockMoveDraft(lotID: lotID, countedQuantity: quantity, reason: reason)
+            _ = try await receiving.move(draft, idempotencyKey: idempotencyKey)
         }
     }
 
@@ -170,6 +171,7 @@ final class StockShoppingStore {
     private(set) var failureMessage: String?
 
     @ObservationIgnored private let service: any StockShoppingService
+    @ObservationIgnored private var writeKey = DraftIdentity<StockWrite, String>()
 
     init(service: any StockShoppingService) {
         self.service = service
@@ -200,16 +202,28 @@ final class StockShoppingStore {
         }
     }
 
-    func send(_ write: StockWrite) async {
-        guard !isSaving else { return }
+    /// A new form is a new draft, also when its values are the same as before.
+    func startDraft() {
+        writeKey.clear()
+        failureMessage = nil
+    }
+
+    /// Returns `true` when the server accepted the write.
+    @discardableResult
+    func send(_ write: StockWrite) async -> Bool {
+        guard !isSaving else { return false }
         isSaving = true
         defer { isSaving = false }
         failureMessage = nil
+        let key = writeKey.identity(for: write) { UUID().uuidString.lowercased() }
         do {
-            try await service.write(write)
+            try await service.write(write, idempotencyKey: key)
+            writeKey.clear()
             await refresh()
+            return true
         } catch {
             await fail(error)
+            return false
         }
     }
 

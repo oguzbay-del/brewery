@@ -1,5 +1,7 @@
 @testable import Demleme
 import Foundation
+import HTTPTypes
+import OpenAPIRuntime
 import Testing
 
 @MainActor
@@ -50,6 +52,39 @@ struct FermentationReadingsTests {
         #expect(await transport.requests("measurement_list").count == 1)
     }
 
+    @Test("The read asks for the newest readings first")
+    func newestPage() async {
+        let transport = PathRecorder(base: DailyTransport(["measurement_list": (200, Self.page)]))
+        let api = APIClient(serverURL: URL(string: "https://api.example.test")!, transport: transport)
+        let service = LiveFermentationReadingsService(api: api, workspace: WorkspaceResolver(api: api))
+
+        _ = try? await service.readings(batchID: "b1")
+
+        let paths = await transport.paths
+        #expect(paths.contains { $0.contains("/measurements?") && $0.contains("sort=-measured_at") })
+    }
+
+    @Test("A retry of the same reading sends the same id")
+    func retryID() async throws {
+        let transport = DailyTransport(["measurement_create": (500, "{}")])
+        let model = store(transport)
+        model.valueText = "1.012"
+
+        await model.submit()
+        await model.submit()
+        model.valueText = "1.011"
+        await model.submit()
+
+        let ids = try await transport.requests("measurement_create").map { request -> String in
+            let body = try #require(JSONSerialization.jsonObject(with: Data(request.body.utf8)) as? [String: Any])
+            let item = try #require((body["items"] as? [[String: Any]])?.first)
+            return try #require(item["id"] as? String)
+        }
+        #expect(ids.count == 3)
+        #expect(ids[0] == ids[1])
+        #expect(ids[1] != ids[2])
+    }
+
     @Test("A refused save keeps the typed value")
     func refused() async {
         let model = store(DailyTransport(["measurement_create": (403, "{}")]))
@@ -59,5 +94,25 @@ struct FermentationReadingsTests {
 
         #expect(model.saveFailed)
         #expect(model.valueText == "1.012")
+    }
+}
+
+/// Records the request paths and lets `base` answer.
+private actor PathRecorder: ClientTransport {
+    private(set) var paths: [String] = []
+    private let base: DailyTransport
+
+    init(base: DailyTransport) {
+        self.base = base
+    }
+
+    func send(
+        _ request: HTTPRequest,
+        body: HTTPBody?,
+        baseURL: URL,
+        operationID: String
+    ) async throws -> (HTTPResponse, HTTPBody?) {
+        paths.append(request.path ?? "")
+        return try await base.send(request, body: body, baseURL: baseURL, operationID: operationID)
     }
 }

@@ -20,6 +20,24 @@ struct BrewDayStoreTests {
         )
     }
 
+    @Test func handoffRetryKeepsTheReadingIDs() async throws {
+        let service = FakeBrewDayService(steps: BrewDayFixtures.steps)
+        let store = makeStore(service)
+        let readings = FermentationHandoffReadings(originalGravity: 1.05, volumeL: 20)
+        await service.setOffline(true)
+        try? await store.handoff(readings: readings)
+        await service.setOffline(false)
+
+        try await store.handoff(readings: readings)
+        try await store.handoff(readings: readings)
+
+        let stamps = await service.handoffStamps
+        #expect(stamps.count == 3)
+        #expect(stamps[0] == stamps[1])
+        #expect(stamps[1].gravityID != stamps[2].gravityID)
+        #expect(stamps[0].gravityID != stamps[0].volumeID)
+    }
+
     @Test func loadShowsStepsAndKeepsUsablePackage() async {
         let dayPackage = BrewDayFixtures.dayPackage(expiresAt: clock.now.addingTimeInterval(3600))
         let service = FakeBrewDayService(steps: BrewDayFixtures.steps, latest: dayPackage)

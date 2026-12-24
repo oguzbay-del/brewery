@@ -170,6 +170,7 @@ struct IPadE31ReceivingView: View {
                 Button {
                     guard let lotID = currentLotID else { return }
                     updateDraft = LotUpdateDraft(lotID: lotID, note: "")
+                    store.startDraft()
                     sheet = .update
                 } label: {
                     Label(
@@ -180,6 +181,7 @@ struct IPadE31ReceivingView: View {
                 Button {
                     guard let lotID = currentLotID else { return }
                     countDraft = StockMoveDraft(lotID: lotID, countedQuantity: 0, reason: "")
+                    store.startDraft()
                     sheet = .count
                 } label: {
                     Label(
@@ -195,6 +197,7 @@ struct IPadE31ReceivingView: View {
                     lotCode: "",
                     unit: ""
                 )
+                store.startDraft()
                 sheet = .receive
             } label: {
                 Label(
@@ -220,9 +223,17 @@ private extension IPadE31ReceivingView {
         }
     }
 
+    @ViewBuilder
+    private var writeFailure: some View {
+        if let message = store.writeFailureMessage {
+            Callout(tone: .error, title: message)
+        }
+    }
+
     private var receiveSheet: some View {
         NavigationStack {
             Form {
+                writeFailure
                 TextField(
                     UiText.text("inventory.ingredient_id"),
                     text: $receiveDraft.ingredientID
@@ -250,9 +261,11 @@ private extension IPadE31ReceivingView {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(UiText.text("stock_receiving.receive")) {
                         let draft = receiveDraft
-                        sheet = nil
-                        Task { await store.receive(draft) }
+                        Task {
+                            if await store.receive(draft) { sheet = nil }
+                        }
                     }
+                    .disabled(store.isSubmitting)
                 }
             }
         }
@@ -261,6 +274,7 @@ private extension IPadE31ReceivingView {
     private var updateSheet: some View {
         NavigationStack {
             Form {
+                writeFailure
                 TextField(
                     UiText.text("inventory.notes"),
                     text: $updateDraft.note
@@ -274,9 +288,11 @@ private extension IPadE31ReceivingView {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(UiText.text("stock_receiving.count")) {
                         let draft = updateDraft
-                        sheet = nil
-                        Task { await store.updateLot(draft) }
+                        Task {
+                            if await store.updateLot(draft) { sheet = nil }
+                        }
                     }
+                    .disabled(store.isSubmitting)
                 }
             }
         }
@@ -285,6 +301,7 @@ private extension IPadE31ReceivingView {
     private var countSheet: some View {
         NavigationStack {
             Form {
+                writeFailure
                 TextField(
                     UiText.text("stock_receiving.quantity"),
                     value: $countDraft.countedQuantity,
@@ -304,9 +321,11 @@ private extension IPadE31ReceivingView {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(UiText.text("stock_receiving.count")) {
                         let draft = countDraft
-                        sheet = nil
-                        Task { await store.move(draft) }
+                        Task {
+                            if await store.move(draft) { sheet = nil }
+                        }
                     }
+                    .disabled(store.isSubmitting)
                 }
             }
         }

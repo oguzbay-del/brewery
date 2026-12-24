@@ -17,7 +17,8 @@ struct StockShoppingView: View {
             .task { await store.reload() }
             .sheet(item: $form) { form in
                 StockFormView(form: form) { write in
-                    Task { await store.send(write) }
+                    if await store.send(write) { return nil }
+                    return store.failureMessage ?? UiText.text("daily.save_failed")
                 }
             }
             .accessibilityIdentifier("e07.screen")
@@ -97,6 +98,7 @@ struct StockShoppingView: View {
                         Text(row.lotCode)
                     }
                     Button {
+                        store.startDraft()
                         form = StockForm(kind: .count, targetID: row.id, title: row.name, unit: row.unit)
                     } label: {
                         Label(UiText.text("stock_receiving.count_title"), systemImage: "number")
@@ -112,6 +114,7 @@ struct StockShoppingView: View {
 
     private func receiveButton(ingredientID: String, name: String, unit: String) -> some View {
         Button {
+            store.startDraft()
             form = StockForm(kind: .receive, targetID: ingredientID, title: name, unit: unit)
         } label: {
             Label(UiText.text("stock_receiving.receive"), systemImage: "tray.and.arrow.down")
@@ -164,16 +167,22 @@ struct StockForm: Identifiable, Equatable, Sendable {
 
 private struct StockFormView: View {
     let form: StockForm
-    let send: (StockWrite) -> Void
+    /// Returns `nil` when the write is saved, or the message of the failure.
+    let send: @MainActor (StockWrite) async -> String?
 
     @Environment(\.dismiss) private var dismiss
     @State private var quantity = ""
     @State private var note = ""
     @State private var confirms = false
+    @State private var isSending = false
+    @State private var failureMessage: String?
 
     var body: some View {
         NavigationStack {
             Form {
+                if let failureMessage {
+                    Callout(tone: .error, title: failureMessage)
+                }
                 Section(form.title) {
                     TextField(UiText.text(quantityKey), text: $quantity)
                         .keyboardType(.decimalPad)
@@ -188,7 +197,7 @@ private struct StockFormView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(UiText.text("daily.save")) { confirms = true }
-                        .disabled(form.write(quantityText: quantity, note: note) == nil)
+                        .disabled(isSending || form.write(quantityText: quantity, note: note) == nil)
                         .accessibilityIdentifier("e07.form.save")
                 }
             }
@@ -198,12 +207,19 @@ private struct StockFormView: View {
                 titleVisibility: .visible
             ) {
                 Button(UiText.text(titleKey)) {
-                    guard let write = form.write(quantityText: quantity, note: note) else { return }
-                    send(write)
-                    dismiss()
+                    Task { await submit() }
                 }
             }
         }
+    }
+
+    /// The form closes only after a saved write; after a failure it keeps the typed values.
+    private func submit() async {
+        guard !isSending, let write = form.write(quantityText: quantity, note: note) else { return }
+        isSending = true
+        defer { isSending = false }
+        failureMessage = await send(write)
+        if failureMessage == nil { dismiss() }
     }
 
     private var titleKey: String {

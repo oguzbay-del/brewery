@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import OpenAPIRuntime
 import SwiftUI
 
 /// Text of the E16 tools on the iPhone. The catalog is the source of the text; the TR and EN
@@ -362,10 +363,18 @@ final class LivePhoneE16Tools {
                 PhoneE16ToolResult(
                     id: request.action.id,
                     title: PhoneE16Text.errorTitle,
-                    value: error.localizedDescription
+                    value: Self.failureText(error)
                 )
             ])
         }
+    }
+
+    /// The text of a tool error. An API or transport error holds English technical text, so it
+    /// shows the catalog text.
+    static func failureText(_ error: any Error) -> String {
+        let isTechnical = APIError.unwrap(error) != nil || error is ClientError || error is URLError
+        if !isTechnical, let text = (error as? any LocalizedError)?.errorDescription { return text }
+        return LoadFailureText.message(error, errorKey: "how_calculated.error", deniedKey: "how_calculated.denied")
     }
 
     private func append(_ rows: [PhoneE16ToolResult]) {

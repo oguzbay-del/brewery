@@ -511,7 +511,7 @@ extension LiveScreenPackageService {
     }
 
     private func number(_ key: String, in values: [String: String]) throws -> Double {
-        guard let value = Double(try value(key, in: values)) else {
+        guard let value = DailyInput.number(try value(key, in: values)) else {
             throw ScreenPackageServiceError.invalidField(key)
         }
         return value

@@ -68,6 +68,29 @@ struct StockShoppingTests {
         #expect(model.failureMessage == UiText.text("daily.stale"))
     }
 
+    @Test("A retry of the same receipt sends the same Idempotency-Key")
+    func retryKey() async throws {
+        let transport = transport(update: (200, Self.checkedItem))
+        let model = store(transport)
+        let write = StockWrite.receive(ingredientID: "g1", unit: "kg", quantity: 2.5, lotCode: "L-2")
+        let header = try #require(HTTPField.Name("Idempotency-Key"))
+        model.startDraft()
+
+        let first = await model.send(write)
+        await model.send(write)
+        await model.send(.receive(ingredientID: "g1", unit: "kg", quantity: 3, lotCode: "L-2"))
+        model.startDraft()
+        await model.send(.receive(ingredientID: "g1", unit: "kg", quantity: 3, lotCode: "L-2"))
+
+        let keys = await transport.requests("stock_receive").map { $0.headers[header] }
+        #expect(!first)
+        #expect(keys.count == 4)
+        #expect(keys[0] != nil)
+        #expect(keys[0] == keys[1])
+        #expect(keys[1] != keys[2])
+        #expect(keys[2] != keys[3])
+    }
+
     @Test("A form gives a write only for a usable quantity")
     func forms() {
         let receive = StockForm(kind: .receive, targetID: "g1", title: "Pilsner", unit: "kg")

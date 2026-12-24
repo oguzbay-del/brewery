@@ -111,8 +111,8 @@ struct IPadE22PackagingRunSheet: View {
         isWorking = true
         failureText = nil
         defer { isWorking = false }
-        guard let volume = Double(plannedVolume) else {
-            failureText = IPadE22CipPackagingText.text("error_title")
+        guard let volume = DailyInput.number(plannedVolume) else {
+            failureText = DailyInput.invalidMessage(IPadE22CipPackagingText.text("planned_volume_label"))
             return
         }
         do {

@@ -109,6 +109,8 @@ struct LiveIPadE15BatchSummaryService: IPadE15BatchSummaryService {
     func saveActual(_ input: IPadE15ActualInput, batchID: String) async throws -> IPadE15BatchSummary {
         let workspaceID = try await requireWorkspace()
         let idempotencyKey = UUID().uuidString
+        // The PUT replaces the whole record: without the stored note the server erases it.
+        let notes = try await storedNote(input, workspaceID: workspaceID, batchID: batchID)
         // Generated from `PUT /v1/workspaces/{workspace_id}/batches/{id}/actuals/{line_kind}/{line_id}`.
         // The server writes the amount. Then the client loads the summary again.
         let output = try await APIClient.withHeaders(idempotencyKey: idempotencyKey) {
@@ -120,7 +122,7 @@ struct LiveIPadE15BatchSummaryService: IPadE15BatchSummaryService {
                         line_kind: input.lineKind,
                         line_id: input.lineID
                     ),
-                    body: .json(.init(actual_amount_kg: input.amountKg))
+                    body: .json(.init(actual_amount_kg: input.amountKg, notes: notes))
                 )
             )
         }
@@ -194,6 +196,24 @@ private extension LiveIPadE15BatchSummaryService {
             throw IPadE15BatchSummaryServiceError.noWorkspace
         }
         return workspaceID
+    }
+
+    /// The note of the actual amount that the server has for this line (`batchactual_list`).
+    func storedNote(_ input: IPadE15ActualInput, workspaceID: String, batchID: String) async throws -> String? {
+        let data = try await capture {
+            let output = try await api.client.batchactual_list(
+                .init(path: .init(workspace_id: workspaceID, id: batchID))
+            )
+            guard case .ok = output else { throw APIError.unexpected(status: 0) }
+        }
+        guard let page = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let items = page["items"] as? [[String: Any]]
+        else { return nil }
+        let line = items.first { item in
+            item["line_kind"] as? String == input.lineKind
+                && (item["line_id"] as? String)?.caseInsensitiveCompare(input.lineID) == .orderedSame
+        }
+        return line?["notes"] as? String
     }
 
     func capture(_ operation: @escaping @Sendable () async throws -> Void) async throws -> Data {

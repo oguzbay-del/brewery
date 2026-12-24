@@ -49,4 +49,49 @@ enum DailyInput {
         }
         return value
     }
+
+    static func positiveNumber(_ text: String) -> Double? {
+        number(text).flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    /// True for a field that has text which is not a number. An empty field is not unreadable.
+    static func isUnreadable(_ text: String) -> Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && number(text) == nil
+    }
+
+    /// The message of a field that does not hold a number.
+    static func invalidMessage(_ label: String, locale: KatalogLocale = .device) -> String {
+        "\(label): \(UiText.text("recipe_draft.number_invalid", locale: locale))"
+    }
+}
+
+/// The message of a failed read. The server decides the permission.
+enum LoadFailureText {
+    static func message(
+        _ error: any Error,
+        errorKey: String = "daily.error",
+        deniedKey: String = "daily.denied",
+        locale: KatalogLocale = .device
+    ) -> String {
+        let status = APIError.unwrap(error)?.status
+        return UiText.text(status == 401 || status == 403 ? deniedKey : errorKey, locale: locale)
+    }
+}
+
+/// Keeps the identity of a write (an idempotency key or record ids) while the draft is the same,
+/// so that a retry after a lost answer does not write the data a second time.
+struct DraftIdentity<Draft: Equatable & Sendable, Identity: Sendable>: Sendable {
+    private var pending: (draft: Draft, identity: Identity)?
+
+    mutating func identity(for draft: Draft, make: () -> Identity) -> Identity {
+        if let pending, pending.draft == draft { return pending.identity }
+        let identity = make()
+        pending = (draft, identity)
+        return identity
+    }
+
+    /// Call after a saved write or a discarded draft.
+    mutating func clear() {
+        pending = nil
+    }
 }
