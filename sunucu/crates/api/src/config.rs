@@ -172,4 +172,101 @@ mod tests {
     fn missing_database_url_is_an_error() {
         assert!(ApiConfig::from_lookup(|_| None).is_err());
     }
+
+    // ---- parse_u32 ----
+
+    #[test]
+    fn parse_u32_returns_default_when_key_absent() {
+        let result = parse_u32(&|_: &str| None, "X", 42).unwrap();
+        assert_eq!(result, 42);
+    }
+
+    #[test]
+    fn parse_u32_returns_default_when_value_empty() {
+        let result = parse_u32(&|_: &str| Some("".to_owned()), "X", 42).unwrap();
+        assert_eq!(result, 42);
+    }
+
+    #[test]
+    fn parse_u32_returns_default_when_value_blank() {
+        let result = parse_u32(&|_: &str| Some("  ".to_owned()), "X", 42).unwrap();
+        assert_eq!(result, 42);
+    }
+
+    #[test]
+    fn parse_u32_parses_valid_number() {
+        let result = parse_u32(&|_: &str| Some("99".to_owned()), "X", 0).unwrap();
+        assert_eq!(result, 99);
+    }
+
+    #[test]
+    fn parse_u32_trims_whitespace() {
+        let result = parse_u32(&|_: &str| Some("  7  ".to_owned()), "X", 0).unwrap();
+        assert_eq!(result, 7);
+    }
+
+    #[test]
+    fn parse_u32_rejects_non_numeric_text() {
+        let result = parse_u32(&|_: &str| Some("abc".to_owned()), "X", 0);
+        assert!(result.is_err());
+        match result.unwrap_err() {
+            Error::InvalidEnv { name, .. } => assert_eq!(name, "X"),
+            other => panic!("expected InvalidEnv, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn parse_u32_rejects_out_of_range_value() {
+        let big = (u64::from(u32::MAX) + 1).to_string();
+        let result = parse_u32(&|_: &str| Some(big), "X", 0);
+        assert!(result.is_err());
+    }
+
+    // ---- parse_version ----
+
+    #[test]
+    fn parse_version_returns_none_when_key_absent() {
+        let result = parse_version(&|_: &str| None, "V").unwrap();
+        assert_eq!(result, None);
+    }
+
+    #[test]
+    fn parse_version_returns_none_when_value_empty() {
+        let result = parse_version(&|_: &str| Some("".to_owned()), "V").unwrap();
+        assert_eq!(result, None);
+    }
+
+    #[test]
+    fn parse_version_returns_none_when_value_blank() {
+        let result = parse_version(&|_: &str| Some("  ".to_owned()), "V").unwrap();
+        assert_eq!(result, None);
+    }
+
+    #[test]
+    fn parse_version_parses_valid_version() {
+        let result = parse_version(&|_: &str| Some("1.4.0".to_owned()), "V").unwrap();
+        assert!(result.is_some());
+        let v = result.unwrap();
+        assert_eq!(v, AppVersion::parse("1.4.0").unwrap());
+    }
+
+    #[test]
+    fn parse_version_trims_whitespace() {
+        let result = parse_version(&|_: &str| Some(" 2.0.0 ".to_owned()), "V").unwrap();
+        assert!(result.is_some());
+        assert_eq!(result.unwrap(), AppVersion::parse("2.0.0").unwrap());
+    }
+
+    #[test]
+    fn parse_version_rejects_non_version_text() {
+        let result = parse_version(&|_: &str| Some("not-a-version".to_owned()), "V");
+        assert!(result.is_err());
+        match result.unwrap_err() {
+            Error::InvalidEnv { name, reason } => {
+                assert_eq!(name, "V");
+                assert_eq!(reason, "not a dotted version");
+            }
+            other => panic!("expected InvalidEnv, got {other:?}"),
+        }
+    }
 }
