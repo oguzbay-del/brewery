@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// E43 (`pane-dvx`): the batches, and the deviation records of one batch. Read only.
+/// E43 (`pane-dvx`): the batches, and the deviation records of one batch. An open record can be
+/// resolved.
 /// The view needs a `NavigationStack` around it.
 struct QualityDeviationListView: View {
     let service: any QualityDeviationService
@@ -71,7 +72,7 @@ struct BatchDeviationsView: View {
             } else {
                 List(deviations) { deviation in
                     NavigationLink {
-                        QualityDeviationDetailView(deviation: deviation)
+                        QualityDeviationDetailView(deviation: deviation, batchID: batch.id, service: service)
                     } label: {
                         LabeledContent(
                             QualityDeviationDisplay.kind(deviation.kind),
@@ -95,18 +96,26 @@ struct BatchDeviationsView: View {
 }
 
 struct QualityDeviationDetailView: View {
-    let deviation: QualityDeviation
+    @State private var store: QualityDeviationResolveStore
+
+    init(deviation: QualityDeviation, batchID: String, service: any QualityDeviationService) {
+        _store = State(
+            initialValue: QualityDeviationResolveStore(deviation: deviation, batchID: batchID, service: service)
+        )
+    }
 
     var body: some View {
         List {
-            ForEach(QualityDeviationDisplay.rows(deviation), id: \.label) { row in
+            ForEach(QualityDeviationDisplay.rows(store.deviation), id: \.label) { row in
                 LabeledContent(row.label) {
                     Text(row.value)
                         .multilineTextAlignment(.trailing)
                 }
             }
+            QualityDeviationResolveSection(store: store)
         }
-        .navigationTitle(QualityDeviationDisplay.kind(deviation.kind))
+        .navigationTitle(QualityDeviationDisplay.kind(store.deviation.kind))
+        .task { await store.start() }
         .accessibilityIdentifier("screen.e43.detail")
     }
 }
