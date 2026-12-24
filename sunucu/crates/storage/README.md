@@ -11,7 +11,7 @@ Nesne deposu için tek arayüz (T2.18). Dosyalar API'den geçmez: istemci kısa 
 
 ## Yapılandırma
 
-`S3_ENDPOINT` (yoksa dosya uçları `503` verir), `S3_PUBLIC_ENDPOINT` (istemcinin eriştiği adres; imzalı adresler bununla imzalanır; varsayılan `S3_ENDPOINT`), `S3_BUCKET`, `S3_REGION` (`us-east-1`), `S3_ACCESS_KEY` ve `S3_SECRET_KEY` (`*_FILE` ile de), `S3_PATH_STYLE` (`true`), `S3_CREATE_BUCKET` (yalnız yerel yığın), `S3_PRESIGN_TTL_SECS` (600, en çok 3600).
+`S3_ENDPOINT` (yoksa dosya uçları `503` verir), `S3_PUBLIC_ENDPOINT` (istemcinin eriştiği adres; imzalı adresler bununla imzalanır; varsayılan `S3_ENDPOINT`), `S3_BUCKET`, `S3_REGION` (`us-east-1`), `S3_ACCESS_KEY` ve `S3_SECRET_KEY` (`*_FILE` ile de), `S3_PATH_STYLE` (`true`), `S3_CREATE_BUCKET` (yalnız yerel yığın), `S3_PRESIGN_TTL_SECS` (600, en çok 3600), `S3_CHECKSUM_HEADER` (`true`; GCS için `false`: `x-amz-checksum-sha256` GCS belgelerinde yok, bütünlüğü tamamlama adımında API nesneyi özetleyerek denetler).
 
 Yerel yığında `objectstore` servisi (SeaweedFS) `127.0.0.1:8333`'te açılır; anahtar `demleme-yerel`.
 

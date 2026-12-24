@@ -27,6 +27,7 @@ async fn store() -> S3Store {
         secret_key: env("S3_SECRET_KEY", "demleme-yerel-gizli"),
         path_style: true,
         create_bucket: true,
+        checksum_header: true,
         presign_ttl: Duration::from_mins(1),
     })
     .unwrap();

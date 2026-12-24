@@ -26,9 +26,14 @@ variable "noncurrent_version_retention_days" {
 }
 
 variable "cors_origins" {
-  description = "İmzalı bağlantıyla doğrudan yükleme/indirme yapacak web kökenleri."
+  description = "İmzalı bağlantıyla doğrudan yükleme/indirme yapacak web kökenleri (https://konak; yol ve joker yok)."
   type        = list(string)
   default     = []
+
+  validation {
+    condition     = alltrue([for o in var.cors_origins : can(regex("^https://[a-z0-9.-]+(:[0-9]+)?$", o))])
+    error_message = "cors_origins yalnız https://konak biçiminde köken içerir (sonda / yok, * yok)."
+  }
 }
 
 variable "audit_retention_days" {

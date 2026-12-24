@@ -15,6 +15,6 @@ output "auth_string" {
 }
 
 output "server_ca_certs" {
-  description = "TLS bağlantısı için sunucu CA sertifikaları."
-  value       = google_redis_instance.this.server_ca_certs
+  description = "TLS için sunucu CA sertifikaları: PEM demeti (döndürmede iki CA olur; sıra önemsiz). TLS kapalıysa boş. Açık anahtardır, sır değildir."
+  value       = join("\n", [for ca in google_redis_instance.this.server_ca_certs : trimspace(ca.cert)])
 }

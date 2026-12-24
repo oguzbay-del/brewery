@@ -32,6 +32,8 @@ configMapGenerator:
       - S3_PATH_STYLE=true
       - S3_CREATE_BUCKET=false
       - S3_PRESIGN_TTL_SECS=600
+      # false: GCS (bulut overlay'leri). true: S3 ve SeaweedFS.
+      - S3_CHECKSUM_HEADER=true
       - S3_DIGEST_BUCKET=demleme-digests
       - GITHUB_API_URL=https://api.github.com
       - GITHUB_REPO=

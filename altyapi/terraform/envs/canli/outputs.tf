@@ -1,5 +1,5 @@
 output "gke_cluster_name" {
-  description = "GKE Autopilot küme adı."
+  description = "GKE Standard küme adı."
   value       = module.gke.cluster_name
 }
 
@@ -26,6 +26,11 @@ output "redis_host" {
 output "redis_port" {
   description = "Redis bağlantı noktası."
   value       = module.redis.port
+}
+
+output "redis_server_ca_certs" {
+  description = "Redis TLS sunucu CA'ları (PEM demeti; TLS kapalıysa boş). gcp-sirlar.sh aynı değeri gcloud'dan okur ve REDIS_CA_CERT olarak yazar."
+  value       = module.redis.server_ca_certs
 }
 
 output "objects_bucket" {

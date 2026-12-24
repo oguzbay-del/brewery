@@ -9,7 +9,7 @@ variable "name" {
 }
 
 variable "region" {
-  description = "Kümenin bölgesi (Autopilot bölgesel kümedir)."
+  description = "Kümenin bölgesi (iki tür de bölgesel kümedir)."
   type        = string
 }
 
@@ -73,6 +73,64 @@ variable "deletion_protection" {
   description = "Küme silmeye karşı korumalı mı (canlıda true)."
   type        = bool
   default     = true
+}
+
+variable "autopilot" {
+  description = "true: Autopilot (mesh yok). false: Standard küme, Calico ağ politikası ve tek düğüm havuzu (Istio ambient için). Sonradan değişmez: değer değişirse küme yeniden açılır."
+  type        = bool
+  default     = true
+}
+
+variable "node_locations" {
+  description = "Standard: düğümlerin çalışacağı bölgeler (zone), ör. [\"us-east4-a\"]. Az bölge az maliyettir; canlıda en az iki."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = var.autopilot || length(var.node_locations) > 0
+    error_message = "Standard kümede (autopilot = false) node_locations en az bir bölge (zone) içermeli."
+  }
+}
+
+variable "node_machine_type" {
+  description = "Standard: düğüm makine türü. Calico, 1'den çok ayrılabilir işlemcili düğüm ister (e2-medium tek başına yetmez)."
+  type        = string
+  default     = "e2-standard-2"
+}
+
+variable "node_min_count" {
+  description = "Standard: bölge (zone) başına en az düğüm."
+  type        = number
+  default     = 1
+}
+
+variable "node_max_count" {
+  description = "Standard: bölge (zone) başına en çok düğüm (otomatik ölçekleme tavanı; maliyet tavanıdır)."
+  type        = number
+  default     = 3
+
+  validation {
+    condition     = var.node_max_count >= var.node_min_count
+    error_message = "node_max_count, node_min_count değerinden küçük olamaz."
+  }
+}
+
+variable "node_disk_size_gb" {
+  description = "Standard: düğüm önyükleme diski (GB)."
+  type        = number
+  default     = 50
+}
+
+variable "node_disk_type" {
+  description = "Standard: düğüm disk türü."
+  type        = string
+  default     = "pd-balanced"
+}
+
+variable "node_spot" {
+  description = "Standard: Spot düğümler (ucuz, her an kapanabilir). Canlıda false."
+  type        = bool
+  default     = false
 }
 
 variable "labels" {

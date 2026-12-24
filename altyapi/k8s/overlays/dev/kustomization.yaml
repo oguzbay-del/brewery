@@ -4,7 +4,7 @@
 # ServiceAccount'lar ve NetworkPolicy (ikinci katman; Autopilot Dataplane V2 uygular) kalır.
 # Kenar: aynı Gateway ve HTTPRoute'lar, GKE'nin kendi Gateway denetleyicisiyle
 # (gke-l7-global-external-managed; Terraform gcp-gke `gateway_api_config`). Servisler arası mTLS dev'de yok.
-# Canlı için seçim (GKE Standard + Istio ambient ya da Cloud Service Mesh) sahip kararıdır.
+# Test ve canlı GKE Standard + Istio ambient kullanır (../../istio-gke).
 #
 # Yer tutucular depoda kalır; `altyapi/scripts/gcp-dagit.sh` geçici kopyada doldurur:
 #   KAYIT-DEFTERI, SURUM: Artifact Registry yolu (Terraform `image_prefix`) ve commit SHA.
@@ -32,6 +32,8 @@ configMapGenerator:
     # gelirse GCP-HAZIRLIK.md › 1, adım 10.
     literals:
       - TRUSTED_PROXY_HOPS=2
+      # GCS, x-amz-checksum-sha256 başlığını belgelemez (GCP-HAZIRLIK.md › 6.5).
+      - S3_CHECKSUM_HEADER=false
       - SENTRY_ENVIRONMENT=dev
 patches:
   # Istio CRD'leri kümede yok: bütün kimlik politikaları çıkarılır.

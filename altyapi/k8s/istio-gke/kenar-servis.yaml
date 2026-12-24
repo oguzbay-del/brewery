@@ -1,0 +1,36 @@
+# Istio'nun ürettiği `kenar-istio` Servisi (Gateway infrastructure.parametersRef, `service` anahtarı).
+# externalTrafficPolicy Local: düğüm kaynak IP'yi değiştirmez; X-Forwarded-For'a düğüm IP'si değil
+#   bağlanan Cloudflare IP'si girer.
+# loadBalancerSourceRanges: GKE güvenlik duvarı kuralı yalnız bu aralıkları kabul eder. Kural olmazsa
+#   Cloudflare'i atlayan bir istemci X-Forwarded-For'a sahte girdi yazabilir. Liste
+#   https://www.cloudflare.com/ips-v4 (okunma 2026-12-23); değişirse burada güncellenir. Küme yalnız IPv4.
+#   Kalan risk: başka bir Cloudflare müşterisi de bu aralıklardan gelir; tam kapatma için Cloudflare
+#   Authenticated Origin Pulls (mTLS) gerekir (GCP-HAZIRLIK.md › 6.10).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kenar-ayar
+  namespace: demleme
+data:
+  service: |
+    metadata:
+      annotations:
+        cloud.google.com/l4-rbs: "enabled"
+    spec:
+      externalTrafficPolicy: Local
+      loadBalancerSourceRanges:
+        - 173.245.48.0/20
+        - 103.21.244.0/22
+        - 103.22.200.0/22
+        - 103.31.4.0/22
+        - 141.101.64.0/18
+        - 108.162.192.0/18
+        - 190.93.240.0/20
+        - 188.114.96.0/20
+        - 197.234.240.0/22
+        - 198.41.128.0/17
+        - 162.158.0.0/15
+        - 104.16.0.0/13
+        - 104.24.0.0/14
+        - 172.64.0.0/13
+        - 131.0.72.0/22
