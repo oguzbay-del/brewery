@@ -158,7 +158,7 @@ final class IPadE15FollowUpStore {
 
     /// `jpeg` is `nil` when the picked photo could not be read.
     func addPhoto(_ jpeg: Data?, batchID: String) async {
-        await act {
+        await act(conflict: .failed) {
             guard let jpeg else { throw IPadE15FollowUpError.unreadableResponse }
             try await service.addPhoto(jpeg, batchID: batchID)
             return .photoSaved
@@ -166,13 +166,17 @@ final class IPadE15FollowUpStore {
     }
 
     func makeDraft(recipeID: String, fromVersionID: String) async {
-        await act {
+        await act(conflict: .draftRefused) {
             let number = try await service.createDraft(recipeID: recipeID, fromVersionID: fromVersionID)
             return .draftCreated(number: number)
         }
     }
 
-    private func act(_ operation: @MainActor () async throws -> IPadE15FollowUpNotice) async {
+    /// `conflict` is the notice of a `409`: only a draft has a text of its own for it.
+    private func act(
+        conflict: IPadE15FollowUpNotice,
+        _ operation: @MainActor () async throws -> IPadE15FollowUpNotice
+    ) async {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
@@ -184,7 +188,7 @@ final class IPadE15FollowUpStore {
         } catch {
             notice = switch APIError.unwrap(error)?.status {
             case 403: .forbidden
-            case 409: .draftRefused
+            case 409: conflict
             default: .failed
             }
         }
