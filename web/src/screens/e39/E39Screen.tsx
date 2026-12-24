@@ -248,7 +248,7 @@ export function E39Screen({
           onChange={setLoss}
           isDisabled={locked || submitting}
           inputMode="decimal"
-          isInvalid={attempted && !lossValid}
+          isInvalid={!lossValid}
           errorMessage={text.lossError}
         />
         <TextField
