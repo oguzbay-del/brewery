@@ -43,10 +43,13 @@ struct IPadE13StarterPlan: Equatable, Sendable {
 enum IPadE13StarterServiceError: Error, Equatable, Sendable {
     case noWorkspace
     case unreadableResponse
+    /// `422` `yeast_cells_missing`: the library has no cell count for this yeast.
+    case noCellCount
 }
 
 protocol IPadE13StarterService: Sendable {
-    func yeasts() async throws -> [IPadE13Yeast]
+    /// All library yeasts whose name contains `query`.
+    func yeasts(query: String) async throws -> [IPadE13Yeast]
     func calculate(_ request: IPadE13StarterRequest) async throws -> IPadE13StarterPlan
 }
 
@@ -61,12 +64,31 @@ struct LiveIPadE13StarterService: IPadE13StarterService {
         self.workspace = workspace ?? WorkspaceResolver(api: api)
     }
 
-    func yeasts() async throws -> [IPadE13Yeast] {
+    /// Reads every page (`next_cursor`): the library has more yeasts than one page.
+    func yeasts(query: String) async throws -> [IPadE13Yeast] {
         let workspaceID = try await requireWorkspace()
-        var query = Operations.ingredient_list.Input.Query()
-        query.kind = "yeast"
-        query.limit = 200
-        let requestQuery = query
+        var result: [IPadE13Yeast] = []
+        var cursor: String?
+        var seen: Set<String> = []
+        repeat {
+            let page = try await yeastPage(workspaceID: workspaceID, query: query, cursor: cursor)
+            result += page.items
+            cursor = page.nextCursor
+        } while cursor.map { seen.insert($0).inserted } ?? false
+        return result
+    }
+
+    private func yeastPage(
+        workspaceID: String,
+        query: String,
+        cursor: String?
+    ) async throws -> (items: [IPadE13Yeast], nextCursor: String?) {
+        var request = Operations.ingredient_list.Input.Query()
+        request.kind = "yeast"
+        request.limit = 200
+        request.q = query.isEmpty ? nil : query
+        request.cursor = cursor
+        let requestQuery = request
         let response = APIResponseCapture()
         try await APIClient.capturing(response) {
             let output = try await api.client.ingredient_list(
@@ -78,10 +100,11 @@ struct LiveIPadE13StarterService: IPadE13StarterService {
               let page = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               let items = page["items"] as? [[String: Any]]
         else { throw IPadE13StarterServiceError.unreadableResponse }
-        return items.compactMap { item in
+        let yeasts = items.compactMap { item -> IPadE13Yeast? in
             guard let id = item["id"] as? String, let name = item["name"] as? String else { return nil }
             return IPadE13Yeast(id: id, name: name, manufacturer: item["manufacturer"] as? String)
         }
+        return (yeasts, page["next_cursor"] as? String)
     }
 
     func calculate(_ request: IPadE13StarterRequest) async throws -> IPadE13StarterPlan {
@@ -95,11 +118,7 @@ struct LiveIPadE13StarterService: IPadE13StarterService {
             volume_l: request.volumeL,
             yeast_id: request.yeastID
         )
-        let output = try await api.client.yeast_starter_calculate(
-            .init(path: .init(workspace_id: workspaceID), body: .json(body))
-        )
-        guard case let .ok(ok) = output else { throw IPadE13StarterServiceError.unreadableResponse }
-        let plan = try ok.body.json
+        let plan = try await send(body, workspaceID: workspaceID)
         return IPadE13StarterPlan(
             viabilityPct: plan.viability_pct,
             requiredCellsBillion: plan.required_cells_billion,
@@ -109,6 +128,33 @@ struct LiveIPadE13StarterService: IPadE13StarterService {
             },
             warnings: plan.warnings
         )
+    }
+
+    private func send(
+        _ body: Components.Schemas.YeastStarterRequest,
+        workspaceID: String
+    ) async throws -> Components.Schemas.YeastStarterPlan {
+        let response = APIResponseCapture()
+        do {
+            return try await APIClient.capturing(response) {
+                let output = try await api.client.yeast_starter_calculate(
+                    .init(path: .init(workspace_id: workspaceID), body: .json(body))
+                )
+                guard case let .ok(ok) = output else { throw IPadE13StarterServiceError.unreadableResponse }
+                return try ok.body.json
+            }
+        } catch {
+            guard Self.hasCode("yeast_cells_missing", in: response.errorBody) else { throw error }
+            throw IPadE13StarterServiceError.noCellCount
+        }
+    }
+
+    private static func hasCode(_ code: String, in body: Data?) -> Bool {
+        guard let body,
+              let problem = try? JSONSerialization.jsonObject(with: body) as? [String: Any],
+              let errors = problem["errors"] as? [[String: Any]]
+        else { return false }
+        return errors.contains { $0["code"] as? String == code }
     }
 
     private func requireWorkspace() async throws -> String {

@@ -55,6 +55,8 @@ enum IPadE13StarterResult: Equatable, Sendable {
     case denied
     /// The server refused the values (`400`, `422`).
     case invalid
+    /// The library has no cell count for this yeast.
+    case noCellCount
     case failed
 }
 
@@ -67,19 +69,32 @@ final class IPadE13StarterStore {
     @ObservationIgnored private let service: any IPadE13StarterService
     /// Changes with each edit, so a late answer does not show for new inputs.
     @ObservationIgnored private var revision = 0
+    /// Changes with each search, so a late list does not replace a newer one.
+    @ObservationIgnored private var search = 0
 
     init(service: any IPadE13StarterService) {
         self.service = service
     }
 
-    func loadYeasts() async {
-        yeasts = .loading
+    /// Reads the yeasts that match `query`. The old list stays on screen while it reads.
+    func loadYeasts(query: String = "") async {
+        search += 1
+        let current = search
+        if case .ready = yeasts {} else { yeasts = .loading }
         do {
-            yeasts = .ready(try await service.yeasts())
+            let found = try await service.yeasts(query: query)
+            if current == search { yeasts = .ready(found) }
         } catch {
+            guard current == search, !(error is CancellationError) else { return }
             let status = APIError.unwrap(error)?.status
             yeasts = status == 401 || status == 403 ? .denied : .failed
         }
+    }
+
+    /// The picker rows: the found yeasts, and the chosen one when the search does not find it.
+    static func options(_ found: [IPadE13Yeast], chosen: IPadE13Yeast?) -> [IPadE13Yeast] {
+        guard let chosen, !found.contains(where: { $0.id == chosen.id }) else { return found }
+        return [chosen] + found
     }
 
     func invalidate() {
@@ -96,6 +111,10 @@ final class IPadE13StarterStore {
             if current == revision { result = .ready(plan) }
         } catch {
             guard current == revision else { return }
+            if error as? IPadE13StarterServiceError == .noCellCount {
+                result = .noCellCount
+                return
+            }
             result = switch APIError.unwrap(error)?.status {
             case 401, 403: .denied
             case 400, 422: .invalid

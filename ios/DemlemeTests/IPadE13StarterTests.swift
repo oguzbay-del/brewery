@@ -29,7 +29,7 @@ struct IPadE13StarterTests {
 
     @Test func yeastsReadTheYeastKindOfTheLibrary() async throws {
         let transport = QueuedTransport([QueuedTransport.session(), .init(body: yeastPage)])
-        let yeasts = try await service(transport).yeasts()
+        let yeasts = try await service(transport).yeasts(query: "")
 
         let sent = try #require(await transport.requests.last)
         #expect(sent.method == "GET")
@@ -69,6 +69,41 @@ struct IPadE13StarterTests {
         let store = IPadE13StarterStore(service: service(QueuedTransport([QueuedTransport.session()])))
         await store.calculate(starterRequest)
         #expect(store.result == .failed)
+    }
+
+    @Test func searchSendsTheTextAndFollowsTheCursor() async throws {
+        let first = """
+        {"items":[{"id":"y1","name":"Ale One"}],"next_cursor":"page2"}
+        """
+        let transport = QueuedTransport([
+            QueuedTransport.session(),
+            .init(body: first),
+            .init(body: #"{"items":[{"id":"y2","name":"Ale Two"}]}"#),
+        ])
+        let yeasts = try await service(transport).yeasts(query: "ale")
+
+        let paths = await transport.requests.map(\.path)
+        #expect(paths.count == 3)
+        #expect(paths[1].contains("q=ale"))
+        #expect(paths[2].contains("cursor=page2"))
+        #expect(yeasts.map(\.id) == ["y1", "y2"])
+    }
+
+    @Test @MainActor func theChosenYeastStaysInTheOptions() {
+        let chosen = IPadE13Yeast(id: "y1", name: "Ale", manufacturer: nil)
+        #expect(IPadE13StarterStore.options([], chosen: chosen) == [chosen])
+        #expect(IPadE13StarterStore.options([chosen], chosen: chosen) == [chosen])
+    }
+
+    @Test @MainActor func aYeastWithoutCellCountHasItsOwnResult() async {
+        let refusal = """
+        {"code":"validation_failed","status":422,"title":"No",
+         "errors":[{"field":"/yeast_id","code":"yeast_cells_missing"}]}
+        """
+        let transport = QueuedTransport([QueuedTransport.session(), .init(status: 422, body: refusal)])
+        let store = IPadE13StarterStore(service: service(transport))
+        await store.calculate(starterRequest)
+        #expect(store.result == .noCellCount)
     }
 
     @Test func draftNeedsEveryServerInput() {

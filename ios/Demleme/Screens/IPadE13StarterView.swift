@@ -7,6 +7,9 @@ struct IPadE13StarterView: View {
 
     @State private var draft = IPadE13StarterDraft()
     @State private var isInvalid = false
+    @State private var query = ""
+    /// The chosen yeast stays in the picker when a new search does not find it.
+    @State private var chosen: IPadE13Yeast?
 
     var body: some View {
         ScrollView {
@@ -21,7 +24,12 @@ struct IPadE13StarterView: View {
             }
             .padding(DemlemeMetric.space4)
         }
-        .task { await store.loadYeasts() }
+        .task(id: query) {
+            // A short wait, so each typed letter does not start a request.
+            if !query.isEmpty { try? await Task.sleep(for: .milliseconds(300)) }
+            guard !Task.isCancelled else { return }
+            await store.loadYeasts(query: query)
+        }
         .onChange(of: draft) { _, _ in store.invalidate() }
     }
 
@@ -37,19 +45,21 @@ struct IPadE13StarterView: View {
                 tone: .error,
                 title: Self.text("yeasts_failed"),
                 action: CalloutAction(title: IPadText.state("retry")) {
-                    Task { await store.loadYeasts() }
+                    Task { await store.loadYeasts(query: query) }
                 }
             )
-        case let .ready(yeasts) where yeasts.isEmpty:
-            Callout(tone: .info, title: Self.text("no_yeasts"))
         case let .ready(yeasts):
-            form(yeasts)
+            field(Self.text("search"), text: $query, id: "search", keyboard: .default)
+            if yeasts.isEmpty {
+                Callout(tone: .info, title: Self.text("no_yeasts"))
+            }
+            form(IPadE13StarterStore.options(yeasts, chosen: chosen))
         }
     }
 
     private func form(_ yeasts: [IPadE13Yeast]) -> some View {
         VStack(alignment: .leading, spacing: DemlemeMetric.space3) {
-            Picker(Self.text("yeast"), selection: $draft.yeastID) {
+            Picker(Self.text("yeast"), selection: yeastSelection(yeasts)) {
                 Text(Self.text("choose_yeast")).tag("")
                 ForEach(yeasts) { Text($0.label).tag($0.id) }
             }
@@ -79,6 +89,16 @@ struct IPadE13StarterView: View {
         }
     }
 
+    private func yeastSelection(_ yeasts: [IPadE13Yeast]) -> Binding<String> {
+        Binding(
+            get: { draft.yeastID },
+            set: { id in
+                draft.yeastID = id
+                chosen = yeasts.first { $0.id == id }
+            }
+        )
+    }
+
     private func field(
         _ label: String,
         text: Binding<String>,
@@ -106,6 +126,7 @@ struct IPadE13StarterView: View {
         case .calculating: ProgressView()
         case .denied: Callout(tone: .error, title: Self.text("denied"))
         case .invalid: Callout(tone: .error, title: Self.text("invalid"))
+        case .noCellCount: Callout(tone: .error, title: Self.text("no_cell_count"))
         case .failed: Callout(tone: .error, title: Self.text("failed"))
         case let .ready(plan): planView(plan)
         }
