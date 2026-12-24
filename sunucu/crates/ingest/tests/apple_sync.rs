@@ -66,7 +66,11 @@ fn ended_and_revoked_transactions() {
     assert_eq!(expired.kind, UpdateKind::Expired);
     let mut tx = transaction(ws, 30);
     tx["revocationDate"] = json!(Utc::now().timestamp_millis());
-    assert_eq!(parse(&pki, ws, &tx).unwrap().kind, UpdateKind::Refunded);
+    let revoked = parse(&pki, ws, &tx).unwrap();
+    assert_eq!(revoked.kind, UpdateKind::Refunded);
+    // The revocation of a synced transaction is a new delivery, not a duplicate.
+    let synced = parse(&pki, ws, &transaction(ws, 30)).unwrap();
+    assert_ne!(revoked.notification_id, synced.notification_id);
 }
 
 #[test]

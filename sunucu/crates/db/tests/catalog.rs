@@ -38,6 +38,8 @@ const OWNER_LOOKUP: &[&str] = &[
     "idempotency_keys",
     "workspaces",
     "workspace_tombstones",
+    // Store subscription of another workspace: a yes/no answer and the holder for the worker.
+    "subscriptions",
     // Account-deletion worker enumerates memberships before setting each workspace context.
     "workspace_members",
     "roles",

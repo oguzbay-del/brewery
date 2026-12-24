@@ -15,6 +15,7 @@ use axum::{
     http::{Request, StatusCode},
 };
 use billing::{
+    Source, SubscriptionUpdate, UpdateKind,
     access::{self, AccessLevel, AccessSource},
     provider::FakeProvider,
 };
@@ -941,4 +942,142 @@ async fn signed_paddle_downgrade_then_cancellation_keeps_the_final_entitlement(b
         3
     );
     w.finish().await;
+}
+
+/// A workspace without a trial.
+async fn workspace(base: &PgPool) -> Uuid {
+    let ws = Uuid::now_v7();
+    sqlx::query(
+        "INSERT INTO workspaces (id, name, mode, region, country, time_zone, support_pseudonym,
+                                 created_at)
+         VALUES ($1, 'W', 'business', 'us', 'US', 'America/New_York', $2,
+                 now() - interval '2 months')",
+    )
+    .bind(ws)
+    .bind(format!("pseudonym-{ws}"))
+    .execute(base)
+    .await
+    .unwrap();
+    ws
+}
+
+fn store_update(
+    ws: Uuid,
+    kind: UpdateKind,
+    signed_ms_ago: i64,
+    ends_in_days: i64,
+) -> SubscriptionUpdate {
+    let now = Utc::now();
+    SubscriptionUpdate {
+        schema_version: billing::UPDATE_SCHEMA_VERSION,
+        source: Source::AppStore,
+        notification_id: Uuid::now_v7().to_string(),
+        kind,
+        workspace_id: Some(ws),
+        external_id: "1000000000001".to_owned(),
+        product_key: "home.monthly".to_owned(),
+        period_ends_at: Some(now + chrono::Duration::days(ends_in_days)),
+        plan_key: None,
+        seats: None,
+        customer_id: None,
+        occurred_at: now - chrono::Duration::milliseconds(signed_ms_ago),
+    }
+}
+
+async fn apply_as_worker(worker: &PgPool, update: &SubscriptionUpdate) -> bool {
+    let mut tx = worker.begin().await.unwrap();
+    let applied = billing::apply::apply(&mut tx, update).await.unwrap();
+    tx.commit().await.unwrap();
+    applied
+}
+
+async fn elsewhere(api: &PgPool, update: &SubscriptionUpdate, ws: Uuid) -> bool {
+    let mut tx = db::begin(
+        api,
+        &DbContext {
+            user_id: None,
+            workspace_id: Some(ws),
+            actor_kind: ActorKind::System,
+        },
+    )
+    .await
+    .unwrap();
+    billing::apply::live_in_other_workspace(&mut tx, update, ws)
+        .await
+        .unwrap()
+}
+
+async fn scalar(base: &PgPool, sql: &'static str, ws: Uuid) -> i64 {
+    sqlx::query_scalar(sql)
+        .bind(ws)
+        .fetch_one(base)
+        .await
+        .unwrap()
+}
+
+const LIVE_ENTITLEMENTS: &str =
+    "SELECT count(*) FROM entitlements WHERE workspace_id = $1 AND deleted_at IS NULL";
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn a_live_subscription_stays_in_its_workspace(base: PgPool) {
+    let (old, new) = (workspace(&base).await, workspace(&base).await);
+    let (api, worker) = (
+        pool_as(&base, "app_api").await,
+        pool_as(&base, "app_worker").await,
+    );
+    assert!(apply_as_worker(&worker, &store_update(old, UpdateKind::Active, 5000, 30)).await);
+    let other = store_update(new, UpdateKind::Active, 1000, 30);
+    assert!(elsewhere(&api, &other, new).await);
+    assert!(!elsewhere(&api, &other, old).await, "the own subscription");
+
+    assert!(!apply_as_worker(&worker, &other).await);
+    assert!(!apply_as_worker(&worker, &other).await);
+    assert_eq!(scalar(&base, LIVE_ENTITLEMENTS, old).await, 1);
+    assert_eq!(scalar(&base, LIVE_ENTITLEMENTS, new).await, 0);
+    let requests = "SELECT count(*) FROM support_requests WHERE workspace_id = $1 \
+                    AND diagnostics ->> 'kind' = 'other_workspace'";
+    assert_eq!(scalar(&base, requests, new).await, 1, "one request");
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn an_ended_subscription_moves_to_the_new_workspace(base: PgPool) {
+    let (old, new) = (workspace(&base).await, workspace(&base).await);
+    let (api, worker) = (
+        pool_as(&base, "app_api").await,
+        pool_as(&base, "app_worker").await,
+    );
+    // The paid period of the old workspace ended yesterday.
+    assert!(apply_as_worker(&worker, &store_update(old, UpdateKind::Active, 5000, -1)).await);
+    let resubscribe = store_update(new, UpdateKind::Active, 1000, 30);
+    assert!(!elsewhere(&api, &resubscribe, new).await);
+    assert!(apply_as_worker(&worker, &resubscribe).await);
+    assert_eq!(scalar(&base, LIVE_ENTITLEMENTS, old).await, 0);
+    assert_eq!(scalar(&base, LIVE_ENTITLEMENTS, new).await, 1);
+    let audit = "SELECT count(*) FROM audit_log WHERE workspace_id = $1 \
+                 AND record_kind = 'subscription' \
+                 AND new_value ->> 'moved_to_another_workspace' = 'true'";
+    assert_eq!(scalar(&base, audit, old).await, 1);
+    let audit_new =
+        "SELECT count(*) FROM audit_log WHERE workspace_id = $1 AND record_kind = 'entitlement'";
+    assert_eq!(scalar(&base, audit_new, new).await, 1);
+    // A late notification of the old workspace changes nothing.
+    assert!(!apply_as_worker(&worker, &store_update(old, UpdateKind::Active, 3000, 30)).await);
+    assert_eq!(scalar(&base, LIVE_ENTITLEMENTS, new).await, 1);
+}
+
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn an_older_period_does_not_replace_a_newer_one(base: PgPool) {
+    let ws = workspace(&base).await;
+    let worker = pool_as(&base, "app_worker").await;
+    assert!(apply_as_worker(&worker, &store_update(ws, UpdateKind::Active, 5000, 30)).await);
+    // The older transaction is signed later.
+    assert!(!apply_as_worker(&worker, &store_update(ws, UpdateKind::Expired, 3000, -1)).await);
+    assert!(!apply_as_worker(&worker, &store_update(ws, UpdateKind::Active, 2000, 10)).await);
+    assert_eq!(scalar(&base, LIVE_ENTITLEMENTS, ws).await, 1);
+    // A change of plan can have a shorter period.
+    let mut change = store_update(ws, UpdateKind::Active, 1500, 10);
+    change.product_key = "business.monthly".to_owned();
+    assert!(apply_as_worker(&worker, &change).await);
+    // A revocation applies with an older period.
+    assert!(apply_as_worker(&worker, &store_update(ws, UpdateKind::Refunded, 1000, 5)).await);
 }

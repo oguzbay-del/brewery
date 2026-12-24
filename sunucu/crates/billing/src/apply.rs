@@ -259,29 +259,55 @@ async fn has_other_live_subscription(
     Ok(other.is_some())
 }
 
-/// Opens a support request for the double source, once for each incoming subscription (the
-/// actor is the system: the request has no user author). The worker syncs it to the tracker.
-async fn open_double_source_item(
+/// Why a live update is not applied: the kind and the title of its support request.
+#[derive(Debug, Clone, Copy)]
+enum Conflict {
+    /// The workspace has another live subscription.
+    DoubleSource,
+    /// The subscription is live in another workspace.
+    OtherWorkspace,
+}
+
+impl Conflict {
+    const fn request(self) -> (&'static str, &'static str) {
+        match self {
+            Self::DoubleSource => ("double_source", "Second active subscription source"),
+            Self::OtherWorkspace => (
+                "other_workspace",
+                "Subscription is live in another workspace",
+            ),
+        }
+    }
+}
+
+/// Opens a support request for a live update that is not applied, once for each incoming
+/// subscription (the actor is the system: the request has no user author). The worker syncs it to
+/// the tracker.
+async fn open_conflict_item(
     tx: &mut PgConnection,
     workspace_id: Uuid,
     update: &SubscriptionUpdate,
+    conflict: Conflict,
 ) -> Result<(), HandlerError> {
+    let (kind, title) = conflict.request();
     tracing::warn!(
         source = update.source.subscription_source(),
         external_id = %update.external_id,
-        "second active subscription for a workspace: not applied"
+        kind,
+        "live subscription update not applied"
     );
     let open: Option<Uuid> = sqlx::query_scalar(
         "SELECT id FROM support_requests
          WHERE workspace_id = $1 AND topic = 'subscription' AND deleted_at IS NULL
            AND status IN ('open', 'answered')
-           AND diagnostics ->> 'kind' = 'double_source'
+           AND diagnostics ->> 'kind' = $4
            AND diagnostics ->> 'source' = $2 AND diagnostics ->> 'external_id' = $3
          LIMIT 1",
     )
     .bind(workspace_id)
     .bind(update.source.subscription_source())
     .bind(&update.external_id)
+    .bind(kind)
     .fetch_optional(&mut *tx)
     .await
     .map_err(dberr)?;
@@ -295,10 +321,10 @@ async fn open_double_source_item(
     )
     .bind(id)
     .bind(workspace_id)
-    .bind("Second active subscription source")
+    .bind(title)
     .bind(json!({
         "schema_version": 1,
-        "kind": "double_source",
+        "kind": kind,
         "source": update.source.subscription_source(),
         "external_id": update.external_id,
         "product_key": update.product_key,
@@ -310,6 +336,187 @@ async fn open_double_source_item(
         .await
         .map_err(|e| HandlerError::Retry(e.to_string()))?;
     Ok(())
+}
+
+/// Whether the subscription of `update` gives access now in a workspace that is not
+/// `workspace_id`. The answer names no workspace. `conn` has `workspace_id` as its RLS context.
+///
+/// # Errors
+/// Database errors.
+pub async fn live_in_other_workspace(
+    conn: &mut PgConnection,
+    update: &SubscriptionUpdate,
+    workspace_id: Uuid,
+) -> db::Result<bool> {
+    Ok(
+        sqlx::query_scalar("SELECT subscription_live_elsewhere($1, $2, $3)")
+            .bind(update.source.subscription_source())
+            .bind(&update.external_id)
+            .bind(workspace_id)
+            .fetch_one(conn)
+            .await?,
+    )
+}
+
+/// The stored row of a subscription that another workspace holds.
+type HeldRow = (
+    Uuid,
+    i64,
+    String,
+    Option<DateTime<Utc>>,
+    Option<DateTime<Utc>>,
+    bool,
+);
+
+/// What to do with a subscription that another workspace holds (K65).
+enum Held {
+    /// The old row is retired: the new workspace gets its own row.
+    Released,
+    /// The old subscription is live: nothing changes.
+    Live,
+    /// The update is older than the stored state.
+    Stale,
+}
+
+async fn use_workspace(tx: &mut PgConnection, workspace_id: Uuid) -> Result<(), HandlerError> {
+    db::set_workspace_id(tx, workspace_id)
+        .await
+        .map_err(|e| HandlerError::Retry(e.to_string()))
+}
+
+/// Retires the subscription row of `holder` when it gives no access: the workspace loses the
+/// entitlement, and its row gives up the store id. Runs in the RLS context of `holder`.
+async fn release(
+    tx: &mut PgConnection,
+    holder: Uuid,
+    update: &SubscriptionUpdate,
+) -> Result<Held, HandlerError> {
+    let row: Option<HeldRow> = sqlx::query_as(
+        "SELECT id, version, status, period_ends_at, last_verified_at,
+                deleted_at IS NULL AND status IN ('active', 'grace')
+                    AND (period_ends_at IS NULL OR period_ends_at > now())
+         FROM subscriptions WHERE source = $1 AND external_id = $2 FOR UPDATE",
+    )
+    .bind(update.source.subscription_source())
+    .bind(&update.external_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    let Some((id, version, status, period_ends_at, verified_at, live)) = row else {
+        return Ok(Held::Released);
+    };
+    if verified_at.is_some_and(|at| at > update.occurred_at) {
+        return Ok(Held::Stale);
+    }
+    if live {
+        return Ok(Held::Live);
+    }
+    sqlx::query(
+        "UPDATE subscriptions SET external_id = 'moved:' || id,
+                deleted_at = COALESCE(deleted_at, now())
+         WHERE id = $1",
+    )
+    .bind(id)
+    .execute(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    sqlx::query(
+        "UPDATE entitlements SET deleted_at = now()
+         WHERE subscription_id = $1 AND deleted_at IS NULL",
+    )
+    .bind(id)
+    .execute(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    // The audit row of the old workspace names no other workspace.
+    db::append_audit(
+        tx,
+        holder,
+        &db::NewAuditEntry {
+            actor_kind: db::ActorKind::System,
+            actor_id: None,
+            event: db::AuditEvent::EntitlementChange,
+            record_kind: "subscription".to_owned(),
+            record_id: Some(id),
+            previous_value: Some(json!({
+                "external_id": update.external_id,
+                "status": status,
+                "period_ends_at": period_ends_at,
+            })),
+            new_value: Some(json!({ "entitlement": null, "moved_to_another_workspace": true })),
+            reason: None,
+        },
+    )
+    .await
+    .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    enqueue(
+        tx,
+        &NewOutboxEvent {
+            topic: CHANGED_TOPIC.to_owned(),
+            workspace_id: Some(holder),
+            entity: Some(Entity {
+                kind: "subscription".to_owned(),
+                id,
+                version: version + 1,
+            }),
+            data: Some(json!({ "status": "expired" })),
+        },
+    )
+    .await
+    .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    Ok(Held::Released)
+}
+
+/// Makes the store id free for `workspace_id` when another workspace holds it. Returns `false`
+/// when the update must not apply.
+async fn claim(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    update: &SubscriptionUpdate,
+) -> Result<bool, HandlerError> {
+    // One claim of a store id at a time.
+    sqlx::query("SELECT pg_advisory_xact_lock(hashtextextended($1, 1))")
+        .bind(format!(
+            "{}:{}",
+            update.source.subscription_source(),
+            update.external_id
+        ))
+        .execute(&mut *tx)
+        .await
+        .map_err(dberr)?;
+    let holder: Option<Uuid> = sqlx::query_scalar("SELECT subscription_holder($1, $2)")
+        .bind(update.source.subscription_source())
+        .bind(&update.external_id)
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(dberr)?;
+    let Some(holder) = holder.filter(|h| *h != workspace_id) else {
+        return Ok(true);
+    };
+    if !is_live(update) {
+        tracing::info!(
+            external_id = %update.external_id,
+            "subscription update skipped: another workspace holds the subscription"
+        );
+        return Ok(false);
+    }
+    use_workspace(tx, holder).await?;
+    let held = release(tx, holder, update).await;
+    use_workspace(tx, workspace_id).await?;
+    match held? {
+        Held::Released => Ok(true),
+        Held::Live => {
+            open_conflict_item(tx, workspace_id, update, Conflict::OtherWorkspace).await?;
+            Ok(false)
+        }
+        Held::Stale => {
+            tracing::info!(
+                external_id = %update.external_id,
+                "subscription update skipped: older than the stored state"
+            );
+            Ok(false)
+        }
+    }
 }
 
 /// Applies one update: upserts the subscription and its entitlement and writes the
@@ -347,7 +554,10 @@ pub async fn apply(
     }
 
     if is_live(update) && has_other_live_subscription(tx, workspace_id, update).await? {
-        open_double_source_item(tx, workspace_id, update).await?;
+        open_conflict_item(tx, workspace_id, update, Conflict::DoubleSource).await?;
+        return Ok(false);
+    }
+    if !claim(tx, workspace_id, update).await? {
         return Ok(false);
     }
 
@@ -370,6 +580,17 @@ pub async fn apply(
          WHERE subscriptions.workspace_id = EXCLUDED.workspace_id
            AND (subscriptions.last_verified_at IS NULL
                 OR subscriptions.last_verified_at <= EXCLUDED.last_verified_at)
+           -- App Store: two transactions of one subscription can arrive with the older period
+           -- signed later. It does not replace a newer active period; a revocation does. Another
+           -- product can have a shorter period (a change of plan).
+           AND NOT COALESCE(
+                   subscriptions.source = 'app_store'
+                   AND subscriptions.status = 'active'
+                   AND EXCLUDED.status <> 'cancelled'
+                   AND EXCLUDED.period_ends_at < subscriptions.period_ends_at
+                   AND (EXCLUDED.status = 'expired'
+                        OR EXCLUDED.product_key = subscriptions.product_key),
+                   false)
          RETURNING id, version",
     )
     .bind(Uuid::now_v7())
