@@ -21,8 +21,7 @@ struct PhoneDailyScreensSection: View {
             .accessibilityIdentifier("phone.more.e07")
             if showsBoard {
                 NavigationLink {
-                    IPadE55Route(api: live.api, workspace: live.workspace)
-                        .navigationTitle(UiText.text("production_board.title"))
+                    IPadE55Route(api: live.api, workspace: live.workspace, copy: .productionBoard)
                 } label: {
                     Label(UiText.text("production_board.title"), systemImage: "chart.bar")
                 }

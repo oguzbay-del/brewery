@@ -357,6 +357,8 @@ private struct IPadE63Route: View {
 struct IPadE55Route: View {
     let api: APIClient
     let workspace: WorkspaceResolver
+    /// E09 sets the production board copy. E55 keeps the operator view copy.
+    var copy = OperatorView.Copy()
 
     @State private var workspaceID: String?
     @State private var didResolve = false
@@ -364,7 +366,7 @@ struct IPadE55Route: View {
     var body: some View {
         Group {
             if let workspaceID {
-                LiveOperatorBoardScreen(api: api, workspaceID: workspaceID, operatorName: "")
+                LiveOperatorBoardScreen(api: api, workspaceID: workspaceID, operatorName: "", copy: copy)
             } else if didResolve {
                 ContentUnavailableView(RecipeBatchRouteText.unavailable, systemImage: "icloud.slash")
                     .accessibilityIdentifier("ipad_route.e55.unavailable")
