@@ -114,8 +114,14 @@ describe('ProductionBoard', () => {
     expect(screen.queryByText('Tank C')).not.toBeInTheDocument();
   });
 
-  it('marks only the batch whose reading the server calls old', async () => {
-    const at = '2026-11-29T08:20:00Z';
+  it.each([
+    ['today, with the time only', new Date().toISOString(), { timeStyle: 'short' }],
+    [
+      'an earlier day, with the date',
+      '2026-11-29T08:20:00Z',
+      { dateStyle: 'medium', timeStyle: 'short' },
+    ],
+  ] as const)('marks only the batch with an old reading of %s', async (_name, at, format) => {
     const rows = [
       { ...ale, recipe_name: 'Old', last_reading_at: at, reading_stale: true },
       { ...ale, recipe_name: 'Fresh', last_reading_at: at, reading_stale: false },
@@ -127,7 +133,7 @@ describe('ProductionBoard', () => {
       unassigned_vessels: [],
     });
     render(<ProductionBoard workspaceId="ws" allowed labels={labels} />);
-    const time = new Intl.DateTimeFormat(getLocale(), { timeStyle: 'short' }).format(new Date(at));
+    const time = new Intl.DateTimeFormat(getLocale(), format).format(new Date(at));
     const old = (await screen.findByText('Old')).closest('li')!;
     expect(within(old).getByText(`Data is old · ${time}`)).toBeInTheDocument();
     expect(old.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');

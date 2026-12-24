@@ -41,7 +41,13 @@ export interface ProductionBoardProps {
 /** The "data is old" hint. The server decides when a reading is old. */
 function StaleReading({ at, labels }: { at: string; labels: ProductionBoardLabels }) {
   const locale = useLocale();
-  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(new Date(at));
+  const read = new Date(at);
+  // A reading from an earlier day also shows the date, or it looks like a reading of today.
+  const today = read.toDateString() === new Date().toDateString();
+  const time = new Intl.DateTimeFormat(locale, {
+    ...(today ? {} : { dateStyle: 'medium' as const }),
+    timeStyle: 'short',
+  }).format(read);
   return (
     <span className="production-board__stale">
       <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
