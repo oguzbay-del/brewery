@@ -25,6 +25,10 @@ protocol InvitationService: Sendable {
     /// Accepts an invitation token. The server decides whether the token is
     /// valid or expired. The client must not compare it with the device clock.
     func accept(token: String) async throws -> InvitationAcceptance
+
+    /// Sets the caller's PIN for shared devices in one workspace (`shareddevices_pinset`). The
+    /// device keeps no copy and does not check it.
+    func setPin(_ pin: String, workspaceID: UUID) async throws
 }
 
 enum InvitationServiceError: Error, Equatable, Sendable {
@@ -36,6 +40,7 @@ struct UnavailableInvitationService: InvitationService {
 
     func preview(token _: String) async throws -> InvitationDetails { throw error }
     func accept(token _: String) async throws -> InvitationAcceptance { throw error }
+    func setPin(_: String, workspaceID _: UUID) async throws { throw error }
 }
 
 struct LiveInvitationService: InvitationService {
@@ -77,6 +82,13 @@ struct LiveInvitationService: InvitationService {
         } catch {
             throw InvitationServiceError.unreadableResponse
         }
+    }
+
+    func setPin(_ pin: String, workspaceID: UUID) async throws {
+        let output = try await api.client.shareddevices_pinset(
+            .init(path: .init(ws: workspaceID.uuidString.lowercased()), body: .json(.init(pin: pin)))
+        )
+        guard case .noContent = output else { throw InvitationServiceError.unreadableResponse }
     }
 }
 

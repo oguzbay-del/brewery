@@ -96,10 +96,7 @@ struct ContentView: View {
                 WorkspaceSetupView(
                     store: WorkspaceSetupStore(service: LiveWorkspaceSetupService(workspace: live.workspace)),
                     onCreated: { context in
-                        showsEquipmentStep = PhoneFirstLaunchEquipmentStep.isOffered(
-                            isPad: isPad,
-                            mode: context.mode
-                        )
+                        showsEquipmentStep = PhoneFirstLaunchEquipmentStep.isOffered(mode: context.mode)
                         Task { await reload() }
                     }
                 )

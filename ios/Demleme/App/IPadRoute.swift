@@ -49,6 +49,7 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
     case connectedApps // E08
     case account // E62
     case data // E08, Settings > Data
+    case preferences // E08, units, appearance and notifications
     case support // E63
     case deviations // E43
     case tanks // E49
@@ -203,6 +204,10 @@ enum IPadRoute: String, CaseIterable, Identifiable, Sendable {
         .data: IPadRouteInfo(
             screenKeys: "E08-data", section: .workspace, systemImage: "externaldrive", moduleID: nil,
             titleKey: nil, english: "Data", turkish: "Veri"
+        ),
+        .preferences: IPadRouteInfo(
+            screenKeys: "E08-preferences", section: .workspace, systemImage: "gearshape", moduleID: nil,
+            titleKey: "e08.title", english: "Preferences", turkish: "Tercihler"
         ),
         .account: IPadRouteInfo(
             screenKeys: "E62", section: .workspace, systemImage: "person.crop.circle", moduleID: nil,
