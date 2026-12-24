@@ -70,6 +70,7 @@ describe('settings list', () => {
       ['Devices', '#/settings/devices'],
       ['Connected apps', '#/settings/connected-apps'],
       ['Help and support', '#/help'],
+      ['Data', '#/settings/data'],
       ['Delete account', '#/settings/account-deletion'],
     ];
     for (const [name, href] of expected) {

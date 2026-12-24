@@ -28,9 +28,15 @@ export function createMeasurement(
   measurement: NewMeasurement,
   signal?: AbortSignal,
 ): Promise<unknown> {
-  return apiFetch(base(workspaceId, batchId), {
-    method: 'POST',
-    body: { items: [measurement] },
-    signal,
-  });
+  return createMeasurements(workspaceId, batchId, [measurement], signal);
+}
+
+/** Sends more than one measurement in one request (`measurement_create`). */
+export function createMeasurements(
+  workspaceId: string,
+  batchId: string,
+  items: NewMeasurement[],
+  signal?: AbortSignal,
+): Promise<unknown> {
+  return apiFetch(base(workspaceId, batchId), { method: 'POST', body: { items }, signal });
 }

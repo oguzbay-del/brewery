@@ -23,6 +23,7 @@ const PaperTransfer = lazy(() =>
 );
 const LotTraceability = lazy(() => import('../../production/traceability/LotTraceability'));
 const BatchDeviations = lazy(() => import('../../quality/deviations/BatchDeviations'));
+const E43Route = lazy(() => import('../../screens/e43').then((m) => ({ default: m.E43Route })));
 const BoilProgram = lazy(() =>
   import('../../recipes/boil/BoilProgram').then((m) => ({ default: m.BoilProgram })),
 );
@@ -159,6 +160,22 @@ export function Wp01RouteContent({ match }: { match: Wp01RouteMatch }) {
       );
     case 'batch-deviations':
       if (!match.params.batchId) return null;
+      // Deviation records are Business only (owner decision, #1001). Home keeps the amounts.
+      if (workspace.mode === 'business') {
+        return (
+          <E43Route
+            key={`${workspaceId}:${match.params.batchId}`}
+            workspaceId={workspaceId}
+            batchId={match.params.batchId}
+            canRead={canRead}
+            canWrite={
+              canWrite &&
+              (workspace.permissions === undefined ||
+                workspace.permissions.includes('batch.record'))
+            }
+          />
+        );
+      }
       return (
         <BatchDeviations
           workspaceId={workspaceId}

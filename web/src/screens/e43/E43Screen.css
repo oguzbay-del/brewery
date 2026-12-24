@@ -14,3 +14,25 @@
 .e43-form > :first-child {
   flex: 1 1 16rem;
 }
+
+.e43-note {
+  margin: var(--space-1) 0 0;
+  color: var(--label2);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* Words stay whole on a phone; the table scrolls inside its own box. */
+.e43-screen .kit-data-table-column,
+.e43-screen .kit-data-table-cell {
+  overflow-wrap: normal;
+}
+
+.e43-screen .kit-data-table-cell :not(.e43-note) {
+  white-space: nowrap;
+}
+
+.e43-screen .kit-data-table-cell button {
+  display: block;
+  margin-block-start: var(--space-1);
+}

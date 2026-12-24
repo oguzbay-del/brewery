@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ApiError } from '../api/errors';
 import type { ImportPreview } from './api';
 
 const api = vi.hoisted(() => ({
@@ -70,6 +71,28 @@ afterEach(() => {
 });
 
 describe('ImportScreen', () => {
+  it('blocks the form and explains why without the permission', () => {
+    render(<ImportScreen workspaceId="ws-1" canWrite={false} />);
+
+    expect(screen.getByText('You do not have permission to import recipes.')).toBeTruthy();
+    expect(screen.getByLabelText<HTMLInputElement>('Recipe file').disabled).toBe(true);
+    const upload = screen.getByRole<HTMLButtonElement>('button', { name: 'Upload and preview' });
+    expect(upload.disabled).toBe(true);
+  });
+
+  it.each([
+    [403, 'You do not have permission to import recipes.'],
+    [500, 'The import failed.'],
+  ])('shows a readable message for HTTP %i', async (status, message) => {
+    api.createImport.mockRejectedValue(new ApiError(status, null));
+    renderScreen();
+
+    chooseFile();
+    submit();
+
+    expect(await screen.findByText(message)).toBeTruthy();
+  });
+
   it('renders the idle state with the format select and the file input', () => {
     renderScreen();
 

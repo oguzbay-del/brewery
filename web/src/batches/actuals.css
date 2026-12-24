@@ -1,0 +1,106 @@
+.actuals {
+  display: grid;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  container-type: inline-size;
+}
+.actuals h3,
+.actuals h4,
+.actuals p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.actuals__hint,
+.actuals__unit {
+  color: var(--label2);
+}
+.actuals__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.actuals__table th,
+.actuals__table td {
+  padding: var(--space-2);
+  border-block-end: 1px solid var(--sep);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.actuals__entry {
+  display: grid;
+  gap: var(--space-2);
+}
+.actuals__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.actuals__form .kit-text-field {
+  flex: 1 1 5rem;
+  max-inline-size: 8rem;
+}
+.actuals__form .kit-text-field-input {
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+/* The column header and the unit show the meaning. The full label stays for screen readers. */
+.actuals__form .kit-text-field-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.actuals__unit {
+  min-block-size: var(--control-height);
+  display: inline-flex;
+  align-items: center;
+}
+.actuals__deduction {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.actuals__deduction > .kit-button {
+  justify-self: start;
+}
+.actuals__deduction ul {
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+/* A narrow screen shows each line as a block. */
+@container (max-width: 36rem) {
+  .actuals__table,
+  .actuals__table tbody,
+  .actuals__table tr,
+  .actuals__table th,
+  .actuals__table td {
+    display: block;
+  }
+  .actuals__table thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+  .actuals__table tr {
+    padding-block: var(--space-3);
+    border-block-end: 1px solid var(--sep);
+  }
+  .actuals__table th,
+  .actuals__table td {
+    padding: var(--space-1) 0;
+    border: 0;
+  }
+  .actuals__table td[data-label]::before {
+    content: attr(data-label) ': ';
+    color: var(--label2);
+  }
+  .actuals__table .actuals__entry {
+    display: grid;
+  }
+}

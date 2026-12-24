@@ -254,6 +254,9 @@ message RecipeWaterRequest {
   repeated Fermentable fermentables = 18;
   // The recipe has boil ingredients (extract-type recipes only, spec 05 §5.8).
   bool has_boil_ingredients = 19;
+  // Equipment: grain absorption, L/kg. Unset: the constant of spec 05 §1.2 (1.0014 L/kg).
+  // BIAB ignores it and keeps its own constant.
+  optional double grain_absorption_l_per_kg = 20;
 }
 
 message RecipeWaterResponse {

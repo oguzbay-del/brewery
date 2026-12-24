@@ -526,17 +526,19 @@ pub fn mash_vol(water_l: f64, grain_kg: f64) -> f64 {
     water_l + GRAIN_VOL * grain_kg
 }
 
-/// Water absorbed by the mash grain (spec §1.2, `RecipeGrainAbsorb`): `w_mash_kg` kg → litres,
-/// BIAB uses the lower absorption.
+/// Water absorbed by the mash grain (spec §1.2, `RecipeGrainAbsorb`): `w_mash_kg` kg → litres.
+/// `abs_std_l_per_kg` is the absorption of the equipment (default [`ABS_STD`]); BIAB ignores it
+/// and uses the lower constant.
 #[must_use]
-pub fn grain_absorb(w_mash_kg: f64, biab: bool) -> f64 {
-    (if biab { ABS_BIAB } else { ABS_STD }) * w_mash_kg
+pub fn grain_absorb(w_mash_kg: f64, biab: bool, abs_std_l_per_kg: f64) -> f64 {
+    (if biab { ABS_BIAB } else { abs_std_l_per_kg }) * w_mash_kg
 }
 
 /// Water absorbed by sparge grains (spec §1.3, `SpargeAbsorb`): `w_sparge_kg` kg → litres.
+/// `abs_std_l_per_kg` as in [`grain_absorb`].
 #[must_use]
-pub fn sparge_absorb(w_sparge_kg: f64, biab: bool) -> f64 {
-    (if biab { ABS_BIAB } else { ABS_STD }) * w_sparge_kg
+pub fn sparge_absorb(w_sparge_kg: f64, biab: bool, abs_std_l_per_kg: f64) -> f64 {
+    (if biab { ABS_BIAB } else { abs_std_l_per_kg }) * w_sparge_kg
 }
 
 /// Mash grain weight (spec §2.6): sum of `(use, type, amount_kg)` entries with `use < 1`

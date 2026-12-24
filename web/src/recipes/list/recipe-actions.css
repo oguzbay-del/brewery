@@ -1,0 +1,66 @@
+.recipe-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  color: var(--label);
+}
+
+.recipe-actions__panel {
+  flex-basis: 100%;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  max-inline-size: var(--form-max);
+}
+
+.recipe-actions__rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.recipe-actions__folder {
+  display: grid;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.recipe-actions__folder select {
+  min-block-size: var(--control-height);
+  max-inline-size: 100%;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--sep);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--label);
+  font: inherit;
+}
+
+.recipe-actions__folder select:focus-visible {
+  outline: var(--focus-ring-width) solid var(--blue);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.recipe-actions__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.recipe-actions__tags p {
+  margin: 0;
+  color: var(--label2);
+}
+
+.recipe-actions__error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--red);
+}

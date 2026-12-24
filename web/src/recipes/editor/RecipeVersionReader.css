@@ -63,6 +63,45 @@
   color: var(--label);
 }
 
+.recipe-version-reader__chips {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  min-inline-size: 0;
+}
+
+.recipe-version-reader__chip,
+.recipe-version-reader__stock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-inline-size: 100%;
+  min-block-size: var(--badge-size);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--fill2);
+  color: var(--label);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
+
+.recipe-version-reader button.recipe-version-reader__chip-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-inline-size: 100%;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--fill2);
+  color: var(--label);
+  font-size: var(--t-footnote-size);
+  line-height: var(--t-footnote-line);
+  overflow-wrap: anywhere;
+}
+
 .recipe-version-reader__version-heading {
   display: flex;
   flex-wrap: wrap;

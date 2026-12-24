@@ -521,6 +521,63 @@ async fn retention_clears_and_deletes_the_correct_rows(pool: PgPool) {
     assert_eq!((again.events_deleted, again.payloads_cleared), (0, 0));
 }
 
+/// A held device reading (#1924) is removed 30 days after it arrived, not after its measured time.
+#[sqlx::test(migrator = "db::MIGRATOR")]
+async fn retention_removes_held_readings_after_thirty_days(pool: PgPool) {
+    let worker = pool_as(&pool, "app_worker").await;
+    let now = Utc::now();
+    let (ws, vessel) = (id(900), id(901));
+    create_workspace(&pool_as(&pool, "app_api").await, ws).await;
+    sqlx::query(
+        "INSERT INTO vessels (id, workspace_id, code, kind, capacity_l)
+         VALUES ($1, $2, 'FV1', 'fermenter', 80)",
+    )
+    .bind(vessel)
+    .bind(ws)
+    .execute(&pool)
+    .await
+    .unwrap();
+    for (n, arrived_days_ago) in [(1_u128, 29), (2, 31)] {
+        sqlx::query(
+            "INSERT INTO external_events (id, source, delivery_id, payload, received_at,
+                 held_workspace_id, held_vessel_id, held_measured_at)
+             VALUES ($1, 'device', $2, '{\"readings\": []}', $3, $4, $5, $6)",
+        )
+        .bind(id(n))
+        .bind(format!("held-{n}"))
+        .bind(now - chrono::Duration::days(arrived_days_ago))
+        .bind(ws)
+        .bind(vessel)
+        .bind(now - chrono::Duration::days(32))
+        .execute(&pool)
+        .await
+        .unwrap();
+    }
+
+    let report = retention::run(&worker, now).await.unwrap();
+    assert_eq!(report.payloads_cleared, 1);
+    let rows: Vec<(Uuid, bool, bool)> = sqlx::query_as(
+        "SELECT id, held_vessel_id IS NOT NULL, payload = '{}'::jsonb FROM external_events
+         ORDER BY id",
+    )
+    .fetch_all(&pool)
+    .await
+    .unwrap();
+    assert_eq!(rows, [(id(1), true, false), (id(2), false, true)]);
+
+    // A vessel that is deleted for good takes its held readings with it.
+    sqlx::query("DELETE FROM vessels WHERE id = $1")
+        .bind(vessel)
+        .execute(&pool)
+        .await
+        .unwrap();
+    let left: Vec<Uuid> = sqlx::query_scalar("SELECT id FROM external_events")
+        .fetch_all(&pool)
+        .await
+        .unwrap();
+    assert_eq!(left, [id(2)]);
+}
+
 #[sqlx::test(migrator = "db::MIGRATOR")]
 async fn a_job_runs_once_per_interval_and_retries_after_an_error(pool: PgPool) {
     let worker = pool_as(&pool, "app_worker").await;

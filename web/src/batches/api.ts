@@ -94,3 +94,18 @@ export function updateTastingNote(
     signal,
   });
 }
+
+export type BatchStage = Batch['stage'];
+
+/** Moves a batch to its next stage, or cancels it (`batch_transition` with `If-Match`). */
+export function transitionBatch(
+  workspaceId: string,
+  batchId: string,
+  toStage: BatchStage,
+  version: number,
+): Promise<Batch> {
+  return apiFetch<Batch>(
+    `${base(workspaceId)}/batches/${encodeURIComponent(batchId)}/transitions`,
+    { method: 'POST', ifMatch: `"${version}"`, body: { to_stage: toStage } },
+  );
+}

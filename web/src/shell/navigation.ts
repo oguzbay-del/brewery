@@ -59,6 +59,7 @@ export type ScreenRouteId =
   | 'E55'
   | 'E56'
   | 'E57'
+  | 'E59'
   | 'E61'
   | 'E62'
   | 'E63';
@@ -99,6 +100,7 @@ export const SCREEN_ROUTES: readonly ScreenRoute[] = [
   { key: 'E28', pattern: '/settings/alert-rules', moduleId: null },
   { key: 'E29', pattern: '/settings/equipment', moduleId: 'core' },
   { key: 'E30', pattern: '/settings/devices', moduleId: null },
+  { key: 'E59', pattern: '/settings/package-types', moduleId: 'production' },
   { key: 'E35', pattern: '/settings/subscription', moduleId: null },
   { key: 'E32', pattern: '/calendar', moduleId: 'core' },
   { key: 'E41', pattern: '/settings/invite', moduleId: 'team' },
@@ -218,6 +220,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
 /** The settings list of the concept (Settings page). Each entry opens one settings screen. */
 export const SETTINGS_ENTRIES: readonly NavEntry[] = [
   screen('E29', 'ui.nav.settings_equipment'),
+  screen('E59', 'ui.nav.settings_package_types'),
   screen('E41', 'ui.nav.settings_users', { permission: 'users.manage' }),
   screen('E62', 'ui.nav.settings_security'),
   screen('E35', 'ui.nav.subscription'),

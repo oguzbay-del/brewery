@@ -138,6 +138,23 @@ fn main_thickness(
     )
 }
 
+/// Absorption of the mash and the sparge grains, L (spec 05 §1.2, §1.3): the equipment value, or
+/// the constant when the request has none.
+fn water_absorption(
+    r: &RecipeWaterRequest,
+    w_mash: f64,
+    w_sparge: f64,
+) -> Result<(f64, f64), Status> {
+    let abs_std = non_negative(
+        "grain_absorption_l_per_kg",
+        r.grain_absorption_l_per_kg.unwrap_or(mash::ABS_STD),
+    )?;
+    Ok((
+        mash::grain_absorb(w_mash, r.biab, abs_std),
+        mash::sparge_absorb(w_sparge, r.biab, abs_std),
+    ))
+}
+
 /// The water plan of one recipe (`RecipeWater`): the composition of the spec 05 functions.
 fn recipe_water(r: &RecipeWaterRequest) -> Result<RecipeWaterResponse, Status> {
     let recipe_type = engine_code("kind", r.kind, RecipeType::from_code)?;
@@ -206,8 +223,7 @@ fn recipe_water(r: &RecipeWaterRequest) -> Result<RecipeWaterResponse, Status> {
         .map(|(s, x)| (s.kind, x.infusion_l, x.tun_addition_l))
         .collect();
     let mash_water = mash::mash_tot_water(&water);
-    let absorb = mash::grain_absorb(w_mash, r.biab);
-    let sparge_absorb = mash::sparge_absorb(w_sparge, r.biab);
+    let (absorb, sparge_absorb) = water_absorption(r, w_mash, w_sparge)?;
     let sparge = mash::sparge_vol(&SpargeVolInput {
         v_preboil_l: preboil,
         absorb_l: absorb,
@@ -1397,6 +1413,59 @@ mod tests {
         close(r.absorption_l, 3.056_504_380_552_08);
         assert!(r.sparge_l.abs() < 1e-9, "{}", r.sparge_l);
         close(r.total_water_l, r.biab_volume_l + r.sparge_l);
+    }
+
+    async fn water_with(absorption: Option<f64>, biab: bool) -> RecipeWaterResponse {
+        MashHandler
+            .recipe_water(Request::new(RecipeWaterRequest {
+                biab,
+                grain_absorption_l_per_kg: absorption,
+                fermentables: vec![
+                    grain(5.0, FermentableUse::Mash),
+                    grain(1.5, FermentableUse::Sparge),
+                ],
+                ..water_req()
+            }))
+            .await
+            .unwrap()
+            .into_inner()
+    }
+
+    // #1925: an unset absorption and the stored default give the same response, bit for bit.
+    #[tokio::test]
+    async fn recipe_water_default_absorption_is_the_constant() {
+        let unset = water_with(None, false).await;
+        assert_eq!(
+            unset,
+            water_with(Some(1.001_448_534_242_319_6), false).await
+        );
+        close(unset.absorption_l, mash::ABS_STD * 6.5);
+    }
+
+    // #1925: the absorption of the equipment changes the sparge and the total water by the grain
+    // mass (mash 5 kg and sparge 1.5 kg) times the difference; the mash water stays.
+    #[tokio::test]
+    async fn recipe_water_uses_the_equipment_absorption() {
+        let base = water_with(None, false).await;
+        for custom in [0.0, 0.8, 1.04, 1.25] {
+            let r = water_with(Some(custom), false).await;
+            let delta = 6.5 * (custom - mash::ABS_STD);
+            close(r.absorption_l - base.absorption_l, delta);
+            close(r.sparge_l - base.sparge_l, delta);
+            close(r.total_water_l - base.total_water_l, delta);
+            close(r.mash_water_l, base.mash_water_l);
+            assert_eq!(r.steps, base.steps);
+            assert_eq!(r.volumes, base.volumes);
+        }
+    }
+
+    // #1925: BIAB keeps its own constant.
+    #[tokio::test]
+    async fn recipe_water_biab_ignores_the_equipment_absorption() {
+        assert_eq!(
+            water_with(None, true).await,
+            water_with(Some(1.25), true).await
+        );
     }
 
     #[tokio::test]

@@ -1,7 +1,8 @@
 //! Worker side (role `app_worker`): turns a stored reading into `measurements` rows.
 //!
 //! - The device must still exist. A deleted device drops the reading.
-//! - A vessel target uses the actual occupancy at the reading timestamp.
+//! - A vessel target uses the actual occupancy at the reading timestamp. Without one, the
+//!   reading is held for a late placement or transfer entry (see [`crate::held`]).
 //! - A device without an active target only gets `last_data_at`; its values are dropped.
 //! - A batch in stage `completed` or `cancelled` takes no new values.
 //! - Each value becomes one measurement with source `device`. The event
@@ -21,7 +22,7 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::{ENTITY, ReadingBatch, SCHEMA_VERSION, TOPIC};
+use crate::{ENTITY, ReadingBatch, SCHEMA_VERSION, TOPIC, held};
 
 /// The consumer of [`TOPIC`] events.
 #[derive(Debug, Clone, Copy, Default)]
@@ -40,7 +41,7 @@ fn classify(e: &sqlx::Error) -> HandlerError {
     }
 }
 
-fn dberr(e: impl Into<sqlx::Error>) -> HandlerError {
+pub(crate) fn dberr(e: impl Into<sqlx::Error>) -> HandlerError {
     classify(&e.into())
 }
 
@@ -70,30 +71,26 @@ async fn handle_reading(event: &Event, tx: &mut PgConnection) -> Result<(), Hand
         return Ok(());
     }
     let row: Option<(Value, bool)> = sqlx::query_as(
-        "SELECT payload, processed_at IS NOT NULL FROM external_events
+        "SELECT payload, processed_at IS NOT NULL OR held_vessel_id IS NOT NULL
+         FROM external_events
          WHERE id = $1 AND source = 'device' FOR UPDATE",
     )
     .bind(external_id)
     .fetch_optional(&mut *tx)
     .await
     .map_err(dberr)?;
-    let Some((payload, processed)) = row else {
+    let Some((payload, handled)) = row else {
         return Err(HandlerError::Permanent(format!(
             "external event {external_id} not found"
         )));
     };
-    if processed {
+    if handled {
         return Ok(());
     }
-    let batch: ReadingBatch = serde_json::from_value(payload)
-        .map_err(|e| HandlerError::Permanent(format!("bad stored reading: {e}")))?;
-    if batch.schema_version != SCHEMA_VERSION {
-        return Err(HandlerError::Permanent(format!(
-            "unknown reading schema {}",
-            batch.schema_version
-        )));
+    let batch = parse_payload(payload)?;
+    if let Applied::Unplaced(vessel_id, measured_at) = apply_live(tx, &batch).await? {
+        return held::hold(tx, external_id, batch.workspace_id, vessel_id, measured_at).await;
     }
-    apply(tx, &batch).await?;
     sqlx::query("UPDATE external_events SET processed_at = now() WHERE id = $1")
         .bind(external_id)
         .execute(&mut *tx)
@@ -102,13 +99,83 @@ async fn handle_reading(event: &Event, tx: &mut PgConnection) -> Result<(), Hand
     Ok(())
 }
 
-/// The batch that takes the reading: the batch link of the device, or the batch in actual
-/// occupancy of its vessel at the measured time. `None` drops the reading.
-async fn target_batch(
+/// Reads a stored payload.
+pub(crate) fn parse_payload(payload: Value) -> Result<ReadingBatch, HandlerError> {
+    let batch: ReadingBatch = serde_json::from_value(payload)
+        .map_err(|e| HandlerError::Permanent(format!("bad stored reading: {e}")))?;
+    if batch.schema_version != SCHEMA_VERSION {
+        return Err(HandlerError::Permanent(format!(
+            "unknown reading schema {}",
+            batch.schema_version
+        )));
+    }
+    Ok(batch)
+}
+
+/// Where a reading goes.
+enum Target {
+    /// The batch link of the device, or the batch in its vessel at the measured time.
+    Batch(Uuid),
+    /// The vessel of the device holds no batch at the measured time.
+    EmptyVessel(Uuid),
+    /// No active target: the reading is dropped.
+    None,
+}
+
+async fn batch_in_vessel(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    vessel_id: Uuid,
+    at: DateTime<Utc>,
+) -> Result<Option<Uuid>, HandlerError> {
+    sqlx::query_scalar(
+        "SELECT o.batch_id FROM vessel_occupancies o
+             JOIN vessels v ON v.id = o.vessel_id AND v.workspace_id = o.workspace_id
+             WHERE o.vessel_id = $1 AND o.workspace_id = $2
+               AND o.status = 'actual' AND o.deleted_at IS NULL
+               AND v.deleted_at IS NULL AND o.period @> $3::timestamptz",
+    )
+    .bind(vessel_id)
+    .bind(workspace_id)
+    .bind(at)
+    .fetch_optional(tx)
+    .await
+    .map_err(dberr)
+}
+
+/// The target of a vessel-linked device.
+async fn vessel_target(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    vessel_id: Uuid,
+    at: DateTime<Utc>,
+) -> Result<Target, HandlerError> {
+    if let Some(id) = batch_in_vessel(tx, workspace_id, vessel_id, at).await? {
+        return Ok(Target::Batch(id));
+    }
+    // Wait for an API call that places a batch in this vessel now, then look again.
+    let vessel: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM vessels
+         WHERE id = $1 AND workspace_id = $2 AND deleted_at IS NULL FOR SHARE",
+    )
+    .bind(vessel_id)
+    .bind(workspace_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(dberr)?;
+    if vessel.is_none() {
+        return Ok(Target::None);
+    }
+    Ok(batch_in_vessel(tx, workspace_id, vessel_id, at)
+        .await?
+        .map_or(Target::EmptyVessel(vessel_id), Target::Batch))
+}
+
+async fn find_target(
     tx: &mut PgConnection,
     batch: &ReadingBatch,
     at: DateTime<Utc>,
-) -> Result<Option<Uuid>, HandlerError> {
+) -> Result<Target, HandlerError> {
     let device: Option<(Option<Uuid>, Option<Uuid>)> = sqlx::query_as(
         "UPDATE devices SET last_data_at = $2 WHERE id = $1 AND deleted_at IS NULL
          RETURNING batch_id, vessel_id",
@@ -118,24 +185,12 @@ async fn target_batch(
     .fetch_optional(&mut *tx)
     .await
     .map_err(dberr)?;
-    Ok(match device {
-        Some((Some(id), None)) => Some(id),
-        Some((None, Some(vessel_id))) => sqlx::query_scalar(
-            "SELECT o.batch_id FROM vessel_occupancies o
-                 JOIN vessels v ON v.id = o.vessel_id AND v.workspace_id = o.workspace_id
-                 WHERE o.vessel_id = $1 AND o.workspace_id = $2
-                   AND o.status = 'actual' AND o.deleted_at IS NULL
-                   AND v.deleted_at IS NULL AND o.period @> $3::timestamptz",
-        )
-        .bind(vessel_id)
-        .bind(batch.workspace_id)
-        .bind(at)
-        .fetch_optional(&mut *tx)
-        .await
-        .map_err(dberr)?,
+    match device {
+        Some((Some(id), None)) => Ok(Target::Batch(id)),
+        Some((None, Some(vessel_id))) => vessel_target(tx, batch.workspace_id, vessel_id, at).await,
         // Fail closed for legacy rows with two targets. Do not resume a stale batch link.
-        _ => None,
-    })
+        _ => Ok(Target::None),
+    }
 }
 
 /// Inserts one reading, except when the device already has a value of this kind in the same UTC
@@ -158,11 +213,27 @@ pub fn minute_bounds(at: DateTime<Utc>) -> (DateTime<Utc>, DateTime<Utc>) {
     (start, start + Duration::minutes(1))
 }
 
-/// Writes the measurements of one reading. Returns how many it wrote.
+/// Result of one reading.
+enum Applied {
+    /// The number of measurements written. Zero also stands for a dropped reading.
+    Written(u32),
+    /// No batch was in the vessel at the measured time.
+    Unplaced(Uuid, DateTime<Utc>),
+}
+
+/// Writes the measurements of one reading. Returns how many it wrote: 0 when the reading has no
+/// batch. This function does not hold a reading; [`ReadingHandler`] does.
 ///
 /// # Errors
 /// [`HandlerError`] for database errors.
 pub async fn apply(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<u32, HandlerError> {
+    Ok(match apply_live(tx, batch).await? {
+        Applied::Written(n) => n,
+        Applied::Unplaced(..) => 0,
+    })
+}
+
+async fn apply_live(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<Applied, HandlerError> {
     db::set_actor_kind(tx, db::ActorKind::System)
         .await
         .map_err(|e| HandlerError::Retry(e.to_string()))?;
@@ -174,10 +245,18 @@ pub async fn apply(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<u32, H
         .device_time
         .filter(|t| db::validate_measured_at(*t, now).is_ok())
         .unwrap_or(batch.received_at);
-    let batch_id = target_batch(tx, batch, measured_at).await?;
-    let Some(batch_id) = batch_id else {
-        tracing::info!(device_id = %batch.device_id, "reading dropped: no active target");
-        return Ok(0);
+    let target = find_target(tx, batch, measured_at).await?;
+    if db::validate_measured_at(measured_at, now).is_err() {
+        tracing::warn!(device_id = %batch.device_id, "reading dropped: time out of range");
+        return Ok(Applied::Written(0));
+    }
+    let batch_id = match target {
+        Target::Batch(id) => id,
+        Target::EmptyVessel(vessel_id) => return Ok(Applied::Unplaced(vessel_id, measured_at)),
+        Target::None => {
+            tracing::info!(device_id = %batch.device_id, "reading dropped: no active target");
+            return Ok(Applied::Written(0));
+        }
     };
     let row: Option<(String, i64)> =
         sqlx::query_as("SELECT stage, version FROM batches WHERE id = $1 AND deleted_at IS NULL")
@@ -186,15 +265,26 @@ pub async fn apply(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<u32, H
             .await
             .map_err(dberr)?;
     let Some((stage, version)) = row else {
-        return Ok(0);
+        return Ok(Applied::Written(0));
     };
     if matches!(stage.as_str(), "completed" | "cancelled") {
-        return Ok(0);
+        return Ok(Applied::Written(0));
     }
-    if db::validate_measured_at(measured_at, now).is_err() {
-        tracing::warn!(device_id = %batch.device_id, "reading dropped: time out of range");
-        return Ok(0);
+    let written = insert_values(tx, batch, batch_id, measured_at).await?;
+    if written > 0 {
+        enqueue_added(tx, batch.workspace_id, batch_id, version, written).await?;
     }
+    Ok(Applied::Written(written))
+}
+
+/// Inserts the values of one reading for a batch. Returns how many are new (K50). The caller
+/// holds the lock of the device row.
+pub(crate) async fn insert_values(
+    tx: &mut PgConnection,
+    batch: &ReadingBatch,
+    batch_id: Uuid,
+    measured_at: DateTime<Utc>,
+) -> Result<u32, HandlerError> {
     let (minute_start, minute_end) = minute_bounds(measured_at);
     let mut written = 0_u32;
     for r in &batch.readings {
@@ -214,22 +304,31 @@ pub async fn apply(tx: &mut PgConnection, batch: &ReadingBatch) -> Result<u32, H
             .rows_affected();
         written += u32::try_from(n).unwrap_or(0);
     }
-    if written > 0 {
-        enqueue(
-            tx,
-            &NewOutboxEvent {
-                topic: "batch.measurement_added".to_owned(),
-                workspace_id: Some(batch.workspace_id),
-                entity: Some(Entity {
-                    kind: "batch".to_owned(),
-                    id: batch_id,
-                    version,
-                }),
-                data: Some(json!({"count": written, "source": "device"})),
-            },
-        )
-        .await
-        .map_err(|e| HandlerError::Retry(e.to_string()))?;
-    }
     Ok(written)
+}
+
+/// Writes the event `batch.measurement_added`.
+pub(crate) async fn enqueue_added(
+    tx: &mut PgConnection,
+    workspace_id: Uuid,
+    batch_id: Uuid,
+    version: i64,
+    count: u32,
+) -> Result<(), HandlerError> {
+    enqueue(
+        tx,
+        &NewOutboxEvent {
+            topic: "batch.measurement_added".to_owned(),
+            workspace_id: Some(workspace_id),
+            entity: Some(Entity {
+                kind: "batch".to_owned(),
+                id: batch_id,
+                version,
+            }),
+            data: Some(json!({"count": count, "source": "device"})),
+        },
+    )
+    .await
+    .map_err(|e| HandlerError::Retry(e.to_string()))?;
+    Ok(())
 }
